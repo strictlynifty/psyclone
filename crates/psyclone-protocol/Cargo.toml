@@ -1,0 +1,38 @@
+[package]
+name = "psyclone-protocol"
+description = "The wire contract between the Rust core and the TypeScript UI. 03 §6.7: the single source of truth for the envelope, the Command union, the query set, ChangeNotification and PsyError."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+ts-rs = { workspace = true }
+# 03 §6.4's `SetProperty` patch carries an arbitrary JSON value (ADR-032), so the JSON
+# value type is part of the wire contract rather than only of its tests. Not a new
+# dependency under ADR-025: `serde_json` is already a workspace dependency and already a
+# *runtime* dependency of psyclone-wasm, so nothing new enters the wasm artifact.
+serde_json = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+# ADR-018 / 10 §3.2. Already a workspace dependency; ADR-025 tier 1 names proptest in the
+# toolchain set. The fractional index (ADR-030) is exactly the kind of code that is
+# subtly wrong forever if it is only example-tested.
+proptest = { workspace = true }
+
+[[bin]]
+name = "export-ts"
+path = "src/bin/export_ts.rs"
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+# ADR-021 / CLAUDE.md §6 — unwrap/expect in non-test core code is a CI lint failure.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

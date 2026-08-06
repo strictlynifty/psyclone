@@ -1,0 +1,40 @@
+# A harness self-check case.
+#
+# Spec: 10-Testing-Strategy.md §5.1.
+#
+# This exercises the COMPARATOR, not the compositor — Phase 0 has neither a compositor
+# nor a tile pipeline (09 §4 Phase 0 scope-out). The scenario is a flat field, which has
+# no blend semantics to be wrong about, so a failure here is a harness bug by
+# construction.
+#
+# There is deliberately NO blessed image in tests/golden/baseline/ for this case.
+# `pnpm test:golden` therefore reports it as a missing golden, with 10 §5.3's message,
+# which is the correct state: blessing an image for a scenario nothing produces yet
+# would be exactly the tautology 10 §5.2 forbids. `tools/gen-golden` can generate it
+# (`cargo run -p gen-golden -- harness/flat-grey--opaque--8bit out.png`) and it becomes
+# blessable with --origin reference-impl once that generator has a conformance run to
+# point at.
+
+[case]
+id = "harness/flat-grey--opaque--8bit"
+size = { width = 64, height = 64 }
+depth = "u8"
+space = "sRGB"
+# ADR-009 / A2. "1.00" would be the linear permutation of Photoshop's
+# "Blend RGB Colors Using Gamma 1.00" toggle.
+blend_gamma = "document"
+# Spine A1: a case MAY pin a non-default storage tile size. Pinned to the default here;
+# the point of the field is that a case at 256 must produce the same composite.
+tile_size = 128
+
+[provenance]
+origin = "reference-impl"
+generator = "tools/gen-golden@phase-0"
+
+[tolerance]
+# 07 §13.3.2's "Exact" tier, which is the default. Stated explicitly because a flat
+# field has no excuse for any deviation at all.
+mean_de2000 = 0.5
+p999_de2000 = 1.0
+max_de2000 = 2.0
+alpha_max = 1

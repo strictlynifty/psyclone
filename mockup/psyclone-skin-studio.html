@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  PSYCLONE — "STUDIO" SKIN — panel showcase (design-mockup adaptation)
+  ============================================================================
+  Single self-contained HTML file. No external requests, no CDN, no
+  localStorage/sessionStorage. Open by double-click.
+
+  What this is: an adaptation of the three-panel reference image
+  (design-mockup/good_skin2.png — rounded floating cards, a two-tab
+  "Properties | Layer" header with an underline indicator, collapsible
+  chevron sections, a two-column labelled field grid, slider+field combos,
+  and a top icon toolbar / bottom filter bar on the Layers panel) into
+  Psyclone's actual token system and panel content. It is a SKIN — a visual
+  restyle of doc-02's panels — not a new information architecture; every
+  token is doc-12's, and every deliberate visual departure from doc-02/doc-12
+  is named on the page (see "Skin conformance notes" below the header) rather
+  than silently taken.
+
+  Source documents (read these, not this comment, for the normative spec):
+    docs/02-UI-UX-Specification.md   — §3 dock system, §4 panel specs
+                                        (Layers §4.1, Properties §4.2, History
+                                        §4.3, Adjustments/Color §4.4), §5.2
+                                        options-bar widgets, §11 micro-
+                                        interactions, §12 theming/density.
+    docs/12-Design-System.md         — the token system. Palette (§2.1),
+                                        primitive ramps (§2.2), semantic
+                                        tokens (§2.3), the CORRECTED contrast
+                                        audit incl. danger-500 = #FF7571
+                                        (§2.4 finding 11), rung-dependent
+                                        status tokens (§2.4.1), the four-rung
+                                        brightness ladder (§3.1), density
+                                        control heights (§5.2).
+    mockup/psyclone-components.html  — token defs, the live WCAG contrast
+                                        engine, and the icon-sprite convention
+                                        this file reuses verbatim.
+
+  Reading order for a coding agent: (1) :root primitive ramps, (2) the
+  [data-theme][data-brightness] semantic blocks (identical values to
+  psyclone-components.html — copied, not re-derived), (3) [data-density]
+  blocks — THIS FILE'S NAMING (dense/compact/comfortable) maps onto doc-12
+  §5.2's (Compact/Default/Comfortable) tiers 1:1, renamed only, see the
+  on-page density note for why, (4) the Studio-skin-only card/radius tokens,
+  clearly separated from and layered on top of the doc-12 tokens, (5) the
+  icon sprite, (6) per-component CSS, (7) panel markup, (8) JS.
+  ============================================================================
+-->
+<html lang="en" data-theme="dark" data-brightness="dark" data-density="compact" data-layout="showcase">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Psyclone — "Studio" Skin (panel showcase)</title>
+<style>
+/* ==========================================================================
+   1. PRIMITIVE RAMPS — [12 §2.2] — verbatim from psyclone-components.html
+   ========================================================================== */
+:root{
+  --neutral-0:   #FFFFFF;
+  --neutral-50:  #F4F5F6;
+  --neutral-100: #E3E5E7;
+  --neutral-200: #C4C7CD;
+  --neutral-300: #A3A8AF;
+  --neutral-400: #848A93;
+  --neutral-500: #6B7280; /* exact anchor: Muted Slate Gray */
+  --neutral-600: #525863;
+  --neutral-700: #3B4048;
+  --neutral-800: #282C31;
+  --neutral-900: #1A1D21; /* exact anchor: Deep Charcoal */
+  --neutral-950: #000000; /* exact anchor: Pure Black */
+  --neutral-650: #464C55;
+  --neutral-750: #31363C;
+  --neutral-850: #212429;
+
+  --cyan-50:  #E5F8FB;  --cyan-100: #C6F1F8; --cyan-200: #A2ECF9; --cyan-300: #7AEAFC;
+  --cyan-400: #4DE9FF;  --cyan-500: #00E6FF; /* exact anchor: Electric Cyan */
+  --cyan-600: #00CAE3;  --cyan-700: #009FB6; --cyan-800: #007183; --cyan-900: #004855; --cyan-950: #002830;
+
+  --violet-50:  #F4F1FF; --violet-100: #E7E1FF; --violet-200: #D3C8FF; --violet-300: #BEABFF;
+  --violet-400: #A78BFA; /* exact anchor: Soft Violet, Tailwind violet-400 */
+  --violet-500: #906FE7; --violet-600: #7A53D1; --violet-700: #603AAE; --violet-800: #442382;
+  --violet-900: #2E165B; --violet-950: #190A36;
+
+  --sky-highlight-100: #E0F2FE;
+
+  /* Status ramps [12 §2.2/§2.4.1] — -500 = dark-family (Darkest+Dark rungs),
+     -700 = light-family (Light+Lightest rungs). danger-500 is the CORRECTED
+     value (#FF7571, not the failing #FF645F) per 12 §2.4 finding 11 / OQ-12-18. */
+  --success-500: #54D581; --success-700: #005822; /* light-family per §2.4.1, not the earlier #008135 */
+  --warning-500: #FFB225; --warning-700: #773B00;
+  --danger-500:  #FF7571; --danger-700:  #980F1B;
+  --info-500:    #55C4FE; --info-700:    #004F7D;
+
+  /* Doc-12 chrome radius [12 §5.3] — kept, unmodified, for reference and for
+     any control this skin does NOT re-style (see the Studio radius tokens
+     in §3 below, and the on-page conformance note explaining the split). */
+  --radius-control: 3px;
+  --radius-panel: 4px;
+
+  --motion-instant: 0ms;
+  --motion-fast: 100ms;  --motion-fast-ease: cubic-bezier(0.4, 0, 1, 1);
+  --motion-base: 150ms;  --motion-base-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-slow: 220ms;  --motion-slow-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --font-ui: -apple-system, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", -apple-system, "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  --text-heading-size: 0.9375rem; --text-heading-weight: 600;
+  --text-label-size: 0.8125rem;   --text-label-weight: 500;
+  --text-body-size: 0.75rem;      --text-body-weight: 400;
+  --text-caption-size: 0.6875rem;
+  --text-micro-size: 0.625rem;
+  --tracking-display: 0.06em;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+}
+
+/* ==========================================================================
+   2. SEMANTIC TOKENS — [12 §2.3, §2.4.1, §3.1, §3.2]
+   Four (theme, brightness) combinations, not eight — OQ-12-17: "the four
+   brightness rungs ARE the theme." Values copied verbatim from
+   psyclone-components.html / doc-12 §10.1's build-css.ts excerpt and §2.4.0's
+   rung-surface table. This file does not re-derive a single hex.
+   ========================================================================== */
+:root[data-theme='dark']{
+  --fg-primary:   var(--neutral-100);
+  --fg-secondary: var(--neutral-300);
+  --fg-tertiary:  #8E949E; /* corrected, finding 1 */
+  --fg-disabled:  var(--neutral-600);
+  --fg-inverse:   var(--neutral-900); /* never white-on-fill, finding 3 */
+  --border-subtle: var(--neutral-700);
+  --border-strong: var(--neutral-400);
+  --border-default: var(--neutral-700); /* OQ-12-16 open gap; resolved here same as psyclone-components.html */
+  --bg-canvas-void: #000000;
+  --bg-overlay-scrim: rgba(0,0,0,.6);
+
+  --accent: var(--cyan-500); --accent-text: var(--cyan-500); --focus-ring: var(--cyan-500);
+  --accent-hover: var(--cyan-400); --accent-pressed: var(--cyan-600); --accent-subtle-bg: var(--cyan-900);
+  --accent-secondary: var(--violet-400);
+  --accent-secondary-hover: var(--violet-300); --accent-secondary-pressed: var(--violet-500);
+  --accent-secondary-subtle-bg: var(--violet-900);
+  --success: var(--success-500); --warning: var(--warning-500); --danger: var(--danger-500); --info: var(--info-500);
+  --bg-row-selected: var(--cyan-900);
+
+  --shadow-e3: 0 4px 16px rgba(0,0,0,.35);
+  --shadow-e4: 0 8px 32px rgba(0,0,0,.5);
+  --checker-a: #404040; --checker-b: #2E2E2E;
+}
+:root[data-theme='dark'][data-brightness='darkest']{
+  --bg-app: #0B0D11; --bg-panel: #111418; --bg-panel-header: #181B1F;
+  --bg-control: #222429; --bg-control-hover: #2B2E32; --bg-raised: #37393E;
+}
+:root[data-theme='dark'][data-brightness='dark']{
+  --bg-app: #1A1D21; --bg-panel: var(--neutral-850); --bg-panel-header: var(--neutral-800);
+  --bg-control: var(--neutral-750); --bg-control-hover: var(--neutral-700); --bg-raised: var(--neutral-650);
+}
+:root[data-theme='light']{
+  --fg-primary:   var(--neutral-900);
+  --fg-secondary: var(--neutral-700);
+  --fg-tertiary:  #474D58; /* finding 8 */
+  --fg-disabled:  var(--neutral-400);
+  --fg-inverse:   var(--neutral-0); /* NOT near-black in light theme — finding 7 */
+  --border-subtle: var(--neutral-200);
+  --border-strong: var(--neutral-600);
+  --border-default: var(--neutral-200);
+  --bg-canvas-void: #000000;
+  --bg-overlay-scrim: rgba(0,0,0,.35);
+
+  --accent: var(--cyan-800); --accent-text: var(--cyan-900); --focus-ring: var(--cyan-900); /* finding 9 */
+  --accent-hover: var(--cyan-900); --accent-pressed: var(--cyan-950); --accent-subtle-bg: var(--cyan-100);
+  --accent-secondary: var(--violet-700);
+  --accent-secondary-hover: var(--violet-800); --accent-secondary-pressed: var(--violet-900);
+  --accent-secondary-subtle-bg: var(--violet-100);
+  --success: var(--success-700); --warning: var(--warning-700); --danger: var(--danger-700); --info: var(--info-700);
+  --bg-row-selected: var(--cyan-100);
+
+  --shadow-e3: 0 4px 12px rgba(0,0,0,.15);
+  --shadow-e4: 0 8px 24px rgba(0,0,0,.2);
+  --checker-a: #FFFFFF; --checker-b: #CCCCCC;
+}
+:root[data-theme='light'][data-brightness='light']{
+  --bg-app: #BABEC4; --bg-panel: #C4C8CE; --bg-panel-header: #CED2D8;
+  --bg-control: #DBDFE5; --bg-control-hover: #E8ECF2; --bg-raised: #F7FBFF;
+}
+:root[data-theme='light'][data-brightness='lightest']{
+  --bg-app: #E1E5EB; --bg-panel: #EBEFF5; --bg-panel-header: #F5F9FF;
+  --bg-control: #FFFFFF; --bg-control-hover: #FFFFFF; --bg-raised: #FFFFFF; /* clamped, §3.1 */
+}
+:root[data-theme='dark'][data-brightness='darkest']{ --bg-canvas-surround: #111418; }
+:root[data-theme='dark'][data-brightness='dark']{ --bg-canvas-surround: #212429; }
+:root[data-theme='light'][data-brightness='light']{ --bg-canvas-surround: #C4C8CE; }
+:root[data-theme='light'][data-brightness='lightest']{ --bg-canvas-surround: #EBEFF5; }
+
+/* ==========================================================================
+   3. DENSITY — [12 §5.2] / [02 §12.3] — renamed, not re-valued.
+   Doc-12 §5.2 names three tiers "Compact / Default / Comfortable" at row
+   heights 20 / 24 / 28px. This page (per the task brief) exposes three tiers
+   labelled "Dense / Compact / Comfortable". The numbers are IDENTICAL to
+   doc-12's own three values — Dense=20 (doc's "Compact"), Compact=24 (doc's
+   "Default"), Comfortable=28 (doc's "Comfortable") — this file does not
+   invent a fourth number. See the on-page density annotation for the
+   reasoning (a working pro session wants doc-12's tightest tier as the
+   *default*, which is why it is renamed to read as the deliberate choice
+   it is, not merely "the compact option").
+   ========================================================================== */
+:root[data-density='dense']{
+  --size-row: 20px; --size-input: 20px; --size-icon-button: 20px; --size-scrubby: 18px;
+  --card-padding: 10px; --section-gap: 10px; --radius-card: 8px; --radius-input-card: 6px;
+  --field-gap: 6px;
+}
+:root[data-density='compact']{
+  --size-row: 24px; --size-input: 24px; --size-icon-button: 24px; --size-scrubby: 20px;
+  --card-padding: 14px; --section-gap: 14px; --radius-card: 10px; --radius-input-card: 7px;
+  --field-gap: 8px;
+}
+:root[data-density='comfortable']{
+  --size-row: 28px; --size-input: 28px; --size-icon-button: 28px; --size-scrubby: 24px;
+  --card-padding: 20px; --section-gap: 20px; --radius-card: 12px; --radius-input-card: 8px;
+  --field-gap: 10px;
+}
+
+/* ==========================================================================
+   4. BASE / RESET
+   ========================================================================== */
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0; background:var(--bg-app); color:var(--fg-primary);
+  font-family:var(--font-ui); font-size:var(--text-body-size); line-height:1.45;
+  transition:background var(--motion-fast) var(--motion-fast-ease), color var(--motion-fast) var(--motion-fast-ease);
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4,p,ul,ol{ margin:0; }
+button{ font-family:inherit; }
+/* Universal default so every bare <svg><use href="#i-..."/></svg> in the
+   markup renders as flat line-art (12 §6.2 "no glow") even where the
+   markup omitted class="icon" — component rules below size individual
+   instances (e.g. .lt-btn svg, .tab-btn svg); this rule only supplies
+   fill/stroke so a forgotten class doesn't silently render a solid black
+   glyph (SVG's UA default fill is black). Elements with their own explicit
+   fill/stroke attribute (e.g. i-lock's body rect, i-eye's pupil) are
+   unaffected — an element's own presentation attribute always wins over an
+   ancestor's inherited value. */
+svg{ fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+svg.icon{ width:16px; height:16px; flex:0 0 auto; display:block; }
+::selection{ background:var(--accent-subtle-bg); color:var(--fg-primary); }
+code{ font-family:var(--font-mono); }
+a{ color:var(--accent-text); }
+
+/* ==========================================================================
+   5. TOP BAR — brand, skin switcher, brightness/density/layout switchers,
+   spec-overlay toggle.
+   ========================================================================== */
+.topbar{
+  position:sticky; top:0; z-index:200; display:flex; align-items:center; gap:var(--space-5);
+  height:48px; padding:0 var(--space-4); background:var(--bg-panel-header);
+  border-bottom:1px solid var(--border-subtle); flex-wrap:nowrap; overflow-x:auto;
+}
+.brand{ display:flex; align-items:center; gap:7px; font-family:var(--font-display); font-weight:700;
+  font-size:14px; letter-spacing:var(--tracking-display); text-transform:uppercase; white-space:nowrap; }
+.brand svg{ width:19px; height:19px; color:var(--accent); }
+.skin-badge{ display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px; border-radius:999px;
+  border:1px solid var(--accent-secondary); color:var(--fg-primary); font-size:10px; font-weight:600;
+  text-transform:none; letter-spacing:normal; }
+.skin-badge .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent-secondary); }
+.skin-links{ display:flex; align-items:center; gap:4px; white-space:nowrap; }
+.skin-links .sw-label{ font-size:10px; color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.05em; margin-right:2px; }
+.skin-links a, .skin-links span.current{
+  font-size:11px; padding:3px 8px; border-radius:var(--radius-control); text-decoration:none; color:var(--fg-secondary);
+  border:1px solid transparent;
+}
+.skin-links a:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.skin-links span.current{ background:var(--accent-secondary-subtle-bg); color:var(--fg-primary); border-color:var(--accent-secondary); font-weight:600; }
+.tb-group{ display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.tb-label{ font-size:10px; color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.05em; }
+.seg{ display:inline-flex; border:1px solid var(--border-default); border-radius:var(--radius-control); overflow:hidden; }
+.seg button{ appearance:none; border:0; background:var(--bg-control); color:var(--fg-secondary); font-size:11px;
+  padding:4px 9px; cursor:pointer; border-right:1px solid var(--border-default); font-family:inherit; }
+.seg button:last-child{ border-right:0; }
+.seg button:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.seg button.is-active{ background:var(--accent); color:var(--fg-inverse); font-weight:600; }
+.seg button:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.tb-spacer{ flex:1 1 auto; min-width:8px; }
+.icon-toggle-btn{ width:30px; height:30px; border-radius:var(--radius-control); border:1px solid var(--border-default);
+  background:var(--bg-control); color:var(--fg-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto; }
+.icon-toggle-btn:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.icon-toggle-btn.is-on{ background:var(--accent-subtle-bg); color:var(--accent-text); border-color:var(--accent); }
+.icon-toggle-btn:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:1px; }
+
+/* ==========================================================================
+   6. PAGE LAYOUT
+   ========================================================================== */
+.page{ max-width:1500px; margin:0 auto; padding:var(--space-6) var(--space-6) var(--space-12); }
+.intro{ margin-bottom:var(--space-6); }
+.intro h1{ font-family:var(--font-display); font-size:19px; font-weight:700; letter-spacing:var(--tracking-display);
+  text-transform:uppercase; margin-bottom:6px; }
+.intro .sub{ color:var(--fg-secondary); font-size:12px; max-width:900px; }
+.callout{ border:1px solid var(--border-default); border-left:3px solid var(--warning); background:var(--bg-panel);
+  border-radius:var(--radius-panel); padding:var(--space-4); margin-top:var(--space-4); font-size:12px; color:var(--fg-secondary); }
+.callout h3{ font-size:13px; color:var(--fg-primary); margin-bottom:6px; font-weight:600; }
+.callout strong{ color:var(--fg-primary); }
+.callout.trade-off{ border-left-color:var(--accent-secondary); }
+.callout ul{ padding-left:18px; margin:8px 0; display:flex; flex-direction:column; gap:4px; }
+.callout .rec{ margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-subtle); color:var(--fg-primary); }
+.density-metric-row{ display:flex; gap:var(--space-5); margin-top:10px; flex-wrap:wrap; }
+.density-metric{ flex:1 1 140px; background:var(--bg-control); border:1px solid var(--border-default); border-radius:var(--radius-panel); padding:8px 10px; }
+.density-metric .dm-name{ font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--fg-tertiary); }
+.density-metric .dm-val{ font-family:var(--font-mono); font-size:16px; color:var(--fg-primary); font-weight:600; margin-top:2px; }
+.density-metric .dm-note{ font-size:10px; color:var(--fg-tertiary); margin-top:3px; }
+
+details.conform-notes{ margin-top:var(--space-3); }
+details.conform-notes summary{ cursor:pointer; font-size:12px; color:var(--accent-text); font-weight:600; padding:4px 0; }
+details.conform-notes summary:focus-visible{ outline:2px solid var(--focus-ring); }
+.conform-list{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+.conform-item{ font-size:11.5px; color:var(--fg-secondary); padding-left:14px; border-left:2px solid var(--border-strong); }
+.conform-item b{ color:var(--fg-primary); }
+.conform-item .ref{ color:var(--fg-tertiary); font-family:var(--font-mono); font-size:10px; }
+
+.section-title{ font-family:var(--font-display); font-size:13px; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase; color:var(--fg-tertiary); margin:var(--space-8) 0 var(--space-3); display:flex; align-items:center; gap:10px; }
+.section-title::after{ content:''; flex:1; height:1px; background:var(--border-subtle); }
+
+.showcase-grid{ display:flex; flex-wrap:wrap; gap:var(--space-6); align-items:flex-start; }
+[data-layout='docked'] #showcase-view{ display:none; }
+[data-layout='showcase'] #docked-view{ display:none; }
+
+/* ==========================================================================
+   7. STUDIO PANEL CARD — the rounded floating-card shell adapted from the
+   source image. Radius/padding here are STUDIO-SKIN tokens (§3 above), a
+   deliberate departure from doc-12 §5.3's chrome default (3/4px, reserved by
+   that section for marketing surfaces only) — see the conformance note.
+   ========================================================================== */
+.panel-card{
+  width:336px; flex:0 0 auto; background:var(--bg-panel); border:1px solid var(--border-subtle);
+  border-radius:var(--radius-card); overflow:hidden; box-shadow:var(--shadow-e3);
+  display:flex; flex-direction:column;
+}
+.panel-card.wide{ width:392px; }
+[data-layout='docked'] .panel-card{
+  width:100%; border-radius:0; box-shadow:none; border-left:0; border-right:0;
+  border-bottom:1px solid var(--bg-app); /* 4px conceptual splitter, drawn as the app-bg seam per §3.1 dock model */
+}
+[data-layout='docked'] .panel-card:first-child{ border-top:0; }
+
+/* ---- tab strip: the Properties | Layer two-tab header ---- */
+.tabgroup{ display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+.tab-strip{ display:flex; align-items:center; gap:var(--space-5); height:38px; flex:0 0 auto;
+  padding:0 var(--card-padding); background:var(--bg-panel-header); border-bottom:1px solid var(--border-subtle); }
+.tab-btn{ appearance:none; border:0; background:none; color:var(--fg-secondary); font-size:12.5px; font-weight:500;
+  height:100%; padding:0 1px; position:relative; cursor:pointer; display:flex; align-items:center; gap:6px; }
+.tab-btn svg{ width:14px; height:14px; }
+.tab-btn:hover{ color:var(--fg-primary); }
+.tab-btn:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:2px; border-radius:2px; }
+.tab-btn.is-active{ color:var(--fg-primary); font-weight:600; }
+/* Deliberate branding override: underline uses --accent-secondary (violet),
+   NOT doc-12 §7's default Tab-row spec of --accent (cyan) — see the
+   conformance note. Verified >=3:1 against every surface this bar can sit
+   on, all four rungs (this file's own build check; see the report). */
+.tab-btn.is-active::after{ content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--accent-secondary); border-radius:1px; }
+.tab-strip .tab-spacer{ flex:1; }
+.target-row{ display:flex; align-items:center; gap:8px; padding:10px var(--card-padding) 4px; color:var(--fg-primary);
+  font-size:12.5px; font-weight:600; flex:0 0 auto; }
+.target-row svg{ width:16px; height:16px; color:var(--fg-secondary); }
+.tab-panes{ flex:1 1 auto; min-height:0; }
+.tab-pane{ display:none; }
+.tab-pane.is-active{ display:block; }
+
+/* ---- collapsible sections with chevrons ---- */
+.section{ border-bottom:1px solid var(--border-subtle); }
+.section:last-child{ border-bottom:0; }
+.section-head{ appearance:none; width:100%; border:0; background:none; display:flex; align-items:center; gap:7px;
+  height:34px; padding:0 var(--card-padding); color:var(--fg-primary); font-size:12px; font-weight:600; cursor:pointer; text-align:left; }
+.section-head:hover{ background:var(--bg-control-hover); }
+.section-head:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.section-head .chev{ width:13px; height:13px; color:var(--fg-secondary); transition:transform var(--motion-fast) var(--motion-fast-ease); flex:0 0 auto; }
+.section.is-collapsed .section-head .chev{ transform:rotate(-90deg); }
+.section-body{ padding:var(--space-1) var(--card-padding) var(--section-gap); display:flex; flex-direction:column; gap:var(--field-gap); }
+.section.is-collapsed .section-body{ display:none; }
+
+/* ---- two-column labelled field grid (W/H, X/Y + lock-aspect) ---- */
+.dim-grid{ display:grid; grid-template-columns:16px 1fr 30px 16px 1fr; column-gap:8px; row-gap:var(--field-gap); align-items:center; }
+.dim-grid .dg-lock{ grid-column:3; grid-row:1 / span 2; justify-self:center; }
+/* NOTE: grid-column must be explicit here. A grid item with a definite row
+   but an auto column is placed by CSS Grid's "process items locked to a
+   given row" pass, which runs BEFORE fully-auto items and defaults to the
+   first free column (column 1) — not wherever it sits in DOM order. That
+   silently shifted every sibling right by one column until pinned here. */
+.field-lbl{ font-size:11px; color:var(--fg-secondary); font-weight:600; user-select:none; cursor:ew-resize; text-align:right; }
+.field-lbl:hover{ color:var(--accent-text); }
+.field-lbl.is-scrubbing{ color:var(--fg-primary); }
+.field-box{ display:flex; align-items:center; height:var(--size-input); background:var(--bg-control);
+  border:1px solid var(--border-default); border-radius:var(--radius-input-card); padding:0 9px; gap:4px;
+  flex:1 1 auto; min-width:0; }
+/* flex:1/min-width:0 matter when .field-box sits in a flex row (.field-item,
+   .field-row2) — without a grow factor it collapses to content size, and
+   since its own <input> uses width:0 (flex-basis trick, see .field-box
+   input below) the two zero-basis rules compound to an invisible 0px field.
+   Harmless no-op when .field-box is a CSS Grid cell (.dim-grid) instead. */
+.field-box:hover{ border-color:var(--border-strong); }
+.field-box:focus-within{ border-color:var(--accent); outline:2px solid var(--focus-ring); outline-offset:0; }
+.field-box input{ flex:1; width:0; min-width:0; background:none; border:0; color:var(--fg-primary); font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums; font-size:11.5px; padding:0; }
+.field-box input:focus{ outline:none; }
+.field-box .fb-unit{ font-size:10.5px; color:var(--fg-tertiary); flex:0 0 auto; }
+.field-box .fb-chev{ width:10px; height:10px; color:var(--fg-tertiary); flex:0 0 auto; cursor:pointer; }
+.field-row2{ display:flex; gap:var(--space-3); }
+.field-item{ flex:1; display:flex; align-items:center; gap:6px; min-width:0; }
+.field-item .field-lbl{ width:20px; text-align:left; flex:0 0 auto; }
+.icon-toggle{ width:var(--size-icon-button); height:var(--size-icon-button); border-radius:var(--radius-input-card);
+  border:1px solid var(--border-default); background:var(--bg-control); color:var(--fg-secondary);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto; }
+.icon-toggle svg{ width:14px; height:14px; }
+.icon-toggle:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.icon-toggle:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:1px; }
+.icon-toggle.is-on, .icon-toggle[aria-pressed="true"]{ background:var(--accent-subtle-bg); color:var(--accent-text); border-color:var(--accent); }
+.icon-row{ display:flex; gap:6px; align-items:center; }
+.flip-v svg{ transform:rotate(90deg); }
+
+/* ---- slider + numeric field combo (Opacity / Fill / RGB) ---- */
+.slider-field{ display:flex; flex-direction:column; gap:5px; }
+.slider-field .sf-top{ display:flex; align-items:center; justify-content:space-between; }
+.slider-field .sf-controls{ display:flex; align-items:center; gap:10px; }
+input[type="range"].sf-range{
+  -webkit-appearance:none; appearance:none; flex:1 1 0%; min-width:0; width:0; height:16px; background:transparent; cursor:pointer; margin:0;
+  /* min-width:0 matters: a flex item's default min-width is "auto" (its
+     min-content size), and a range input's UA-default intrinsic width
+     (~129px in Chromium) is taken as that min-content floor, so flex-shrink
+     alone never lets it go below ~129px without this override — the exact
+     overflow that pushed the numeric field past the card edge at Dense
+     density in a narrow row (e.g. the Layers panel's Lock+Fill row). */
+}
+input[type="range"].sf-range::-webkit-slider-runnable-track{ height:3px; border-radius:2px;
+  background:linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill-pct,50%), var(--border-default) var(--fill-pct,50%), var(--border-default) 100%); }
+input[type="range"].sf-range::-webkit-slider-thumb{ -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+  background:var(--bg-control); border:1.5px solid var(--accent); margin-top:-5.5px; transition:transform var(--motion-fast) var(--motion-fast-ease); }
+input[type="range"].sf-range:hover::-webkit-slider-thumb, input[type="range"].sf-range:active::-webkit-slider-thumb{ background:var(--accent); }
+input[type="range"].sf-range:focus-visible::-webkit-slider-thumb{ outline:2px solid var(--focus-ring); outline-offset:2px; }
+input[type="range"].sf-range::-moz-range-track{ height:3px; border-radius:2px; background:var(--border-default); }
+input[type="range"].sf-range::-moz-range-progress{ height:3px; border-radius:2px; background:var(--accent); }
+input[type="range"].sf-range::-moz-range-thumb{ width:12px; height:12px; border-radius:50%; background:var(--bg-control); border:1.5px solid var(--accent); }
+.sf-numbox{ display:flex; align-items:center; height:var(--size-input); background:var(--bg-control); border:1px solid var(--border-default);
+  border-radius:var(--radius-input-card); padding:0 8px; gap:3px; width:74px; flex:0 0 auto; }
+.sf-numbox input{ width:0; flex:1; background:none; border:0; color:var(--fg-primary); font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums; font-size:11.5px; text-align:right; }
+.sf-numbox input:focus{ outline:none; }
+.sf-numbox:focus-within{ border-color:var(--accent); outline:2px solid var(--focus-ring); }
+.sf-numbox .fb-chev{ width:10px; height:10px; color:var(--fg-tertiary); }
+.hue-range::-webkit-slider-runnable-track{ background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00) !important; height:10px; border-radius:5px; }
+.hue-range::-webkit-slider-thumb{ margin-top:-4px !important; }
+
+/* ---- dropdown ---- */
+.dd{ position:relative; }
+.dd-trigger{ height:var(--size-input); width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:var(--bg-control); border:1px solid var(--border-default); border-radius:var(--radius-input-card);
+  padding:0 9px; color:var(--fg-primary); font-size:11.5px; cursor:pointer; font-family:inherit; }
+.dd-trigger:hover{ border-color:var(--border-strong); }
+.dd-trigger svg{ width:11px; height:11px; color:var(--fg-secondary); flex:0 0 auto; }
+.dd.is-open .dd-trigger{ background:var(--bg-raised); }
+.dd-trigger:focus-visible{ outline:2px solid var(--focus-ring); }
+.dd-menu{ position:absolute; top:calc(100% + 4px); left:0; min-width:100%; width:max-content; max-width:240px;
+  background:var(--bg-raised); border:1px solid var(--border-strong); border-radius:var(--radius-panel);
+  box-shadow:var(--shadow-e3); padding:4px; z-index:120; display:none; max-height:220px; overflow:auto; }
+.dd.is-open .dd-menu{ display:block; }
+.dd-item{ padding:6px 9px; border-radius:3px; font-size:12px; color:var(--fg-primary); cursor:pointer; white-space:nowrap; }
+.dd-item:hover{ background:var(--accent-subtle-bg); }
+.dd-item.is-selected{ font-weight:600; }
+.dd-item.is-selected::before{ content:'✓ '; color:var(--accent-text); }
+
+/* ---- chip (effects list) ---- */
+.chip-row{ display:flex; flex-wrap:wrap; gap:6px; }
+.chip{ display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 6px 0 10px; border-radius:999px;
+  background:var(--bg-control); border:1px solid var(--border-default); font-size:11px; color:var(--fg-primary); }
+.chip button{ appearance:none; border:0; background:none; color:var(--fg-tertiary); width:14px; height:14px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.chip button:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.chip button svg{ width:9px; height:9px; }
+.ghost-btn{ appearance:none; border:1px dashed var(--border-strong); background:none; color:var(--fg-secondary);
+  border-radius:var(--radius-input-card); height:24px; padding:0 10px; font-size:11px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; }
+.ghost-btn:hover{ color:var(--fg-primary); border-color:var(--accent); background:var(--bg-control-hover); }
+.ghost-btn svg{ width:11px; height:11px; }
+.ghost-btn:focus-visible{ outline:2px solid var(--focus-ring); }
+
+/* ---- type-option toggle glyphs (text-based, per 12 §6.2's "flat, no glow" —
+   these six are rendered as styled text rather than bespoke SVG, a disclosed
+   simplification; see conformance note) ---- */
+.glyph-row{ display:flex; gap:5px; flex-wrap:wrap; }
+.glyph-toggle{ width:30px; height:26px; border-radius:var(--radius-input-card); border:1px solid var(--border-default);
+  background:var(--bg-control); color:var(--fg-secondary); font-size:12px; font-weight:600; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; }
+.glyph-toggle:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.glyph-toggle.is-on{ background:var(--accent-subtle-bg); color:var(--accent-text); border-color:var(--accent); }
+.glyph-toggle:focus-visible{ outline:2px solid var(--focus-ring); }
+
+/* ---- paragraph alignment segmented row ---- */
+.align-row{ display:flex; gap:4px; flex-wrap:wrap; }
+.align-btn{ width:30px; height:26px; border-radius:var(--radius-input-card); border:1px solid var(--border-default);
+  background:var(--bg-control); color:var(--fg-secondary); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.align-btn:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.align-btn.is-on{ background:var(--accent-subtle-bg); color:var(--accent-text); border-color:var(--accent); }
+.align-btn:focus-visible{ outline:2px solid var(--focus-ring); }
+.align-btn svg rect{ fill:currentColor; stroke:none; }
+
+/* ---- color swatch ---- */
+.swatch-btn{ width:34px; height:34px; border-radius:8px; border:1px solid var(--border-strong); cursor:pointer; padding:0; }
+.swatch-btn:hover{ border-color:var(--accent); }
+.swatch-btn:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:2px; }
+
+/* ==========================================================================
+   8. LAYERS PANEL — top toolbar / bottom filter bar (SKIN DEVIATION from
+   doc-02 §4.1's filter-bar-on-top / buttons-on-bottom layout; see the
+   conformance note — content and behavior of both rows is unchanged).
+   ========================================================================== */
+.layer-toolbar{ display:flex; align-items:center; gap:2px; height:38px; padding:0 8px; flex:0 0 auto;
+  background:var(--bg-panel-header); border-bottom:1px solid var(--border-subtle); }
+.layer-toolbar .spacer{ flex:1; }
+.lt-btn{ width:var(--size-icon-button); height:var(--size-icon-button); border-radius:var(--radius-input-card); border:0;
+  background:none; color:var(--fg-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.lt-btn svg{ width:16px; height:16px; }
+.lt-btn:hover{ background:var(--bg-control-hover); color:var(--fg-primary); }
+.lt-btn:focus-visible{ outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.lt-btn.is-danger:hover{ color:var(--danger); }
+
+.layers-headrow{ display:flex; align-items:center; gap:10px; padding:8px var(--card-padding); flex:0 0 auto; }
+.lock-row{ display:flex; align-items:center; gap:6px; padding:2px var(--card-padding) 8px; flex:0 0 auto; }
+.lock-row .lr-label{ font-size:10px; color:var(--fg-tertiary); margin-right:2px; }
+
+.layers-list{ flex:1 1 auto; min-height:120px; overflow-y:auto; border-top:1px solid var(--border-subtle); }
+.layers-list.is-filtered{ border-top:2px solid var(--accent); }
+.layer-row{ display:flex; align-items:center; gap:7px; height:var(--size-row); padding:0 10px; cursor:default;
+  border-bottom:1px solid transparent; }
+.layer-row:hover{ background:var(--bg-control-hover); }
+.layer-row.is-selected{ background:var(--bg-row-selected); }
+.layer-row.is-hidden{ opacity:.45; }
+.layer-row.is-filtered-out{ display:none; }
+.lr-indent{ flex:0 0 auto; width:0; }
+.lr-toggle{ width:14px; height:14px; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary);
+  cursor:pointer; flex:0 0 auto; transition:transform var(--motion-fast) var(--motion-fast-ease); }
+.lr-toggle svg{ width:10px; height:10px; }
+.layer-group.is-expanded > .layer-row .lr-toggle{ transform:rotate(90deg); }
+.lr-eye{ width:20px; height:20px; display:flex; align-items:center; justify-content:center; color:var(--fg-primary); cursor:pointer; flex:0 0 auto; }
+.lr-eye svg{ width:14px; height:14px; }
+.layer-row.is-hidden .lr-eye svg{ opacity:.35; }
+.lr-thumb{ width:22px; height:22px; border-radius:4px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  background:var(--bg-control-hover); color:var(--fg-secondary); }
+.lr-thumb svg{ width:13px; height:13px; }
+.lr-name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.lr-mask{ width:22px; height:22px; border-radius:4px; flex:0 0 auto; border:1px solid var(--border-subtle); overflow:hidden; }
+.lr-mask svg{ width:100%; height:100%; }
+.lr-badge{ width:13px; height:13px; color:var(--fg-tertiary); flex:0 0 auto; }
+.lr-badge svg{ width:11px; height:11px; }
+.layer-group > .children{ display:none; }
+.layer-group.is-expanded > .children{ display:block; }
+
+.filterbar{ display:flex; align-items:center; gap:6px; height:38px; padding:0 8px; flex:0 0 auto;
+  background:var(--bg-panel-header); border-top:1px solid var(--border-subtle); }
+.filterbar .kind-dd{ flex:0 0 auto; width:92px; }
+.kind-icons{ display:flex; gap:2px; }
+.kind-icons .lt-btn{ width:22px; height:22px; }
+.kind-icons .lt-btn svg{ width:13px; height:13px; }
+.kind-icons .lt-btn.is-on{ color:var(--accent-text); background:var(--accent-subtle-bg); }
+.filterbar .spacer{ flex:1; }
+
+/* ---- adjustments grid ---- */
+.adj-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:var(--card-padding); }
+.adj-tile{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border-radius:var(--radius-input-card);
+  border:1px solid var(--border-default); background:var(--bg-control); cursor:pointer; text-align:center; }
+.adj-tile:hover{ background:var(--bg-control-hover); border-color:var(--border-strong); }
+.adj-tile.is-active{ border-color:var(--accent); background:var(--accent-subtle-bg); }
+.adj-tile svg{ width:18px; height:18px; color:var(--fg-secondary); }
+.adj-tile.is-active svg{ color:var(--accent-text); }
+.adj-tile span{ font-size:9.5px; color:var(--fg-secondary); line-height:1.25; }
+.adj-tile:focus-visible{ outline:2px solid var(--focus-ring); }
+
+/* ---- color panel ---- */
+.color-preview{ height:64px; border-radius:var(--radius-input-card); border:1px solid var(--border-subtle); margin:0 var(--card-padding); }
+.fgbg-pair{ position:relative; width:40px; height:40px; margin:0 var(--card-padding); }
+.fgbg-pair .bg-chip, .fgbg-pair .fg-chip{ position:absolute; width:26px; height:26px; border-radius:6px; border:1.5px solid var(--border-strong); cursor:pointer; }
+.fgbg-pair .bg-chip{ right:0; bottom:0; }
+.fgbg-pair .fg-chip{ left:0; top:0; }
+.fgbg-swap{ width:20px; height:20px; border-radius:50%; background:var(--bg-control); border:1px solid var(--border-default);
+  display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); cursor:pointer; position:absolute; right:-6px; top:-6px; }
+.fgbg-swap svg{ width:11px; height:11px; }
+.hex-row{ display:flex; align-items:center; gap:8px; padding:0 var(--card-padding); }
+.hex-row .field-box{ flex:1; }
+
+/* ---- history panel ---- */
+.hist-snap{ display:flex; align-items:center; gap:8px; height:var(--size-row); padding:0 var(--card-padding); font-size:12px; }
+.hist-snap svg{ width:14px; height:14px; color:var(--fg-secondary); }
+.hist-divider{ height:1px; background:var(--border-strong); margin:2px 0; }
+.hist-list{ flex:1 1 auto; overflow-y:auto; max-height:230px; }
+.hist-row{ display:flex; align-items:center; gap:8px; height:var(--size-row); padding:0 var(--card-padding); font-size:12px; cursor:pointer; }
+.hist-row:hover{ background:var(--bg-control-hover); }
+.hist-row.is-current{ background:var(--bg-row-selected); font-weight:600; }
+.hist-row.is-redo{ opacity:.45; }
+.hist-row svg{ width:13px; height:13px; color:var(--fg-secondary); flex:0 0 auto; }
+.hist-radio{ width:12px; height:12px; border-radius:50%; border:1.5px solid var(--border-strong); flex:0 0 auto; }
+.hist-row.is-source .hist-radio{ border-color:var(--accent); background:var(--accent); }
+.hist-footer{ display:flex; align-items:center; gap:2px; height:34px; padding:0 8px; border-top:1px solid var(--border-subtle); }
+
+/* ---- mini layer list embedded in the "Layer" tab pane of the properties cards ---- */
+.mini-layers .layer-row{ height:26px; }
+.mini-note{ padding:6px var(--card-padding) 0; font-size:10.5px; color:var(--fg-tertiary); }
+
+/* ---- reactive properties summary (Layers card's Properties tab) ---- */
+.mini-props-empty{ padding:var(--space-6) var(--card-padding); text-align:center; color:var(--fg-tertiary); font-size:12px; }
+
+/* ==========================================================================
+   9. DOCKED VIEW — realistic right-hand column
+   ========================================================================== */
+.docked-shell{ display:flex; height:min(760px, 82vh); border:1px solid var(--border-subtle); border-radius:8px; overflow:hidden; background:var(--bg-app); }
+.docked-toolrail{ width:44px; flex:0 0 auto; background:var(--bg-panel); border-right:1px solid var(--border-subtle);
+  display:flex; flex-direction:column; align-items:center; padding:8px 0; gap:3px; }
+.docked-toolrail .lt-btn{ width:30px; height:30px; }
+.docked-canvas{ flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:center; position:relative;
+  background-color:var(--bg-canvas-surround);
+  background-image:
+    linear-gradient(45deg, var(--checker-a) 25%, transparent 25%), linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-a) 75%), linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+  background-size:20px 20px; background-position:0 0, 0 10px, 10px -10px, -10px 0px; background-color:var(--checker-b);
+}
+.docked-canvas::before{ content:''; position:absolute; inset:0; background:var(--bg-canvas-surround); opacity:.55; }
+.docked-canvas .dc-label{ position:relative; color:var(--fg-tertiary); font-size:11px; text-align:center; max-width:280px; line-height:1.5; }
+.docked-col{ width:320px; flex:0 0 auto; background:var(--bg-panel); border-left:1px solid var(--border-subtle);
+  display:flex; flex-direction:column; overflow-y:auto; }
+[data-spec-name].docked-col{ scroll-margin:0; }
+
+/* ==========================================================================
+   10. SPEC-OVERLAY MODE — [F1] — identical convention to psyclone-mockup.html
+   ========================================================================== */
+#spec-overlay{ position:fixed; inset:0; z-index:900; pointer-events:none; display:none; }
+#spec-overlay.on{ display:block; }
+.spec-box{ position:absolute; border:1.5px dashed var(--warning); box-sizing:border-box; }
+.spec-badge{ position:absolute; background:#1A1D21; border:1px solid var(--warning); color:var(--warning);
+  font-family:var(--font-mono); font-size:10px; padding:4px 7px; border-radius:3px; line-height:1.5;
+  white-space:normal; box-shadow:0 2px 8px rgba(0,0,0,.6); max-width:280px; }
+.spec-badge .sb-name{ color:#fff; font-weight:700; font-size:11px; display:block; }
+.spec-badge .sb-section{ color:var(--warning); display:block; }
+.spec-badge .sb-dims{ color:var(--cyan-300); display:block; }
+.spec-badge .sb-tokens{ color:var(--violet-300); display:block; word-break:break-word; }
+
+.footer-note{ margin-top:var(--space-10); padding-top:var(--space-4); border-top:1px solid var(--border-subtle);
+  font-size:11px; color:var(--fg-tertiary); line-height:1.6; }
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     ICON SPRITE — 12 §6: flat monochrome line-art, currentColor, no glow.
+     Shared subset reused verbatim from psyclone-mockup.html's sprite, plus a
+     handful this skin needs that the sibling sprite does not define.
+     ========================================================================== -->
+<svg style="display:none" aria-hidden="true">
+<defs>
+  <symbol id="i-spiral" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 7a5 5 0 1 0 5 5" /><path d="M12 11a1 1 0 1 0 1 1" /></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" opacity=".45"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M8 12l-2.5 2.5a3 3 0 0 0 4.2 4.2L12 16"/><path d="M16 12l2.5-2.5a3 3 0 0 0-4.2-4.2L12 8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1" fill="currentColor" stroke="none"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8v8M9 8h3.5a2 2 0 1 1 0 4H9M13 16l3-8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-5-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2 2M17 17l2 2M19.1 4.9l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M6 4l4 4-4 4"/><path d="M18 20l-4-4 4-4"/><path d="M10 8H4M14 16h6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.5 15a8 8 0 1 0 2-9.5L4 10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.1"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1"/><path d="M7 8v3M11 8v3M15 8v3M19 8v3"/></symbol>
+  <symbol id="i-funnel" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kebab" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-channels" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6" opacity=".7"/><circle cx="15" cy="9" r="6" opacity=".7"/><circle cx="12" cy="15" r="6" opacity=".7"/></symbol>
+  <symbol id="i-adjustments" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10" opacity=".5"/></symbol>
+  <symbol id="i-color" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-swatches" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="16" rx="1"/><rect x="10" y="4" width="6" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-histogram" viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20v-11"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-properties" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="17" cy="18" r="1.5"/></symbol>
+  <symbol id="i-eyedropper" viewBox="0 0 24 24"><path d="M13 6l5 5L7 22H3v-4z"/><path d="M17 2l5 5-3.5 3.5-5-5z"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5.5-5.5a1 1 0 0 0-1.4 0L6 19"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.2A1.8 1.8 0 0 1 4.8 5.4h4.4l1.8 2h8.2a1.8 1.8 0 0 1 1.8 1.8v9A1.8 1.8 0 0 1 19.2 20H4.8A1.8 1.8 0 0 1 3 18.2z"/></symbol>
+  <symbol id="i-mask" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><ellipse cx="12" cy="12" rx="6" ry="5"/></symbol>
+  <symbol id="i-adjustment-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M7 4v9a4 4 0 0 0 4 4h6"/><path d="M13 13l4 4 4-4"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2.5 2.5"/><path d="M7 8L4 12l3 4"/><path d="M17 8l3 4-3 4"/></symbol>
+  <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="8" rx="1"/><circle cx="16.5" cy="16.5" r="4.5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M6 6l-3 3 3 3M18 6l3 3-3 3M6 18l-3-3 3-3M18 18l3-3-3-3"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M9 15c-2 0-4 1-4 4 0 0 3 1 5-1"/><path d="M9 15l9-10a2 2 0 0 1 3 3L11 18"/></symbol>
+  <symbol id="i-marquee" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 2"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M8 10h4M10 8v4"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 12l-1.5-1.5a1.6 1.6 0 0 0-2.3 2.2L8 17a6 6 0 0 0 5 3h1a6 6 0 0 0 6-6v-3.5a1.5 1.5 0 0 0-3 0"/></symbol>
+  <symbol id="i-gradient" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M6 6v12M9 6v12M12 6v12M15 6v12M18 6v12" opacity=".5"/></symbol>
+  <symbol id="i-curves" viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M4 18c4 0 6-13 16-13"/></symbol>
+  <symbol id="i-bw" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="3" y="10.8" width="12" height="2.4"/><rect x="3" y="16.6" width="15" height="2.4"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="6" y="10.8" width="12" height="2.4"/><rect x="4.5" y="16.6" width="15" height="2.4"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="9" y="10.8" width="12" height="2.4"/><rect x="6" y="16.6" width="15" height="2.4"/></symbol>
+  <symbol id="i-align-jleft" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="3" y="10.8" width="18" height="2.4"/><rect x="3" y="16.6" width="9" height="2.4"/></symbol>
+  <symbol id="i-align-jcenter" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="3" y="10.8" width="18" height="2.4"/><rect x="7.5" y="16.6" width="9" height="2.4"/></symbol>
+  <symbol id="i-align-jright" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="3" y="10.8" width="18" height="2.4"/><rect x="12" y="16.6" width="9" height="2.4"/></symbol>
+  <symbol id="i-align-jall" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.4"/><rect x="3" y="10.8" width="18" height="2.4"/><rect x="3" y="16.6" width="18" height="2.4"/></symbol>
+</defs>
+</svg>
+
+<div id="spec-overlay"></div>
+
+<!-- ==========================================================================
+     TOP BAR
+     ========================================================================== -->
+<header class="topbar">
+  <div class="brand"><svg viewBox="0 0 24 24" stroke-width="1.6"><use href="#i-spiral"/></svg>Psyclone
+    <span class="skin-badge"><span class="dot"></span>Studio</span>
+  </div>
+  <div class="skin-links">
+    <span class="sw-label">Skins</span>
+    <a href="psyclone-mockup.html" title="Default app-shell mockup">Default</a>
+    <span class="current">Studio</span>
+    <a href="psyclone-skin-precision.html" title="Sibling skin — Precision">Precision</a>
+  </div>
+  <div class="tb-spacer"></div>
+  <div class="tb-group">
+    <span class="tb-label">Brightness</span>
+    <div class="seg" id="brightness-seg" role="group" aria-label="Brightness rung">
+      <button type="button" data-brightness="darkest">Darkest</button>
+      <button type="button" data-brightness="dark" class="is-active">Dark</button>
+      <button type="button" data-brightness="light">Light</button>
+      <button type="button" data-brightness="lightest">Lightest</button>
+    </div>
+  </div>
+  <div class="tb-group">
+    <span class="tb-label">Density</span>
+    <div class="seg" id="density-seg" role="group" aria-label="Density tier">
+      <button type="button" data-density="dense">Dense</button>
+      <button type="button" data-density="compact" class="is-active">Compact</button>
+      <button type="button" data-density="comfortable">Comfortable</button>
+    </div>
+  </div>
+  <div class="tb-group">
+    <span class="tb-label">Layout</span>
+    <div class="seg" id="layout-seg" role="group" aria-label="Layout">
+      <button type="button" data-layout-choice="showcase" class="is-active">Showcase</button>
+      <button type="button" data-layout-choice="docked">Docked</button>
+    </div>
+  </div>
+  <button class="icon-toggle-btn" id="spec-toggle" title="Toggle spec overlay (F1)">
+    <svg class="icon" style="width:16px;height:16px;"><use href="#i-ruler"/></svg>
+  </button>
+</header>
+
+<div class="page">
+
+  <div class="intro">
+    <h1>"Studio" skin — panel showcase</h1>
+    <p class="sub">An adaptation of the rounded-card reference mockup (Image Properties / Text Properties / Layers)
+      into Psyclone's real panel content and doc-12 tokens. Six panels total: Image/Layer Properties, Text
+      Properties, Layers, Adjustments, Color and History — shown side by side below, and again docked in a
+      realistic right-hand column. Press <kbd>F1</kbd> for the spec overlay.</p>
+
+    <div class="callout trade-off">
+      <h3>The honest tension: spacious cards vs. professional density</h3>
+      <p>This skin's rounded floating cards and generous padding read beautifully at Comfortable density — which
+        is exactly the source image's own density — but a professional editor lives or dies on how much of the
+        layer stack, history and property fields are visible without scrolling during an 8-hour session. Every
+        px of card padding and row height is a px the layer list does not get.</p>
+      <div class="density-metric-row">
+        <div class="density-metric"><div class="dm-name">Dense</div><div class="dm-val">20px rows</div><div class="dm-note">= doc-12 §5.2 "Compact" tier, renamed</div></div>
+        <div class="density-metric"><div class="dm-name">Compact</div><div class="dm-val">24px rows</div><div class="dm-note">= doc-12 §5.2 "Default" tier</div></div>
+        <div class="density-metric"><div class="dm-name">Comfortable</div><div class="dm-val">28px rows</div><div class="dm-note">= doc-12 §5.2 "Comfortable" tier, matches the source image</div></div>
+      </div>
+      <p style="margin-top:8px;">Dense fits <strong>40% more rows</strong> than Comfortable in the same dock-column
+        height (28÷20 = 1.4×); Compact sits roughly 17% more than Comfortable (28÷24 ≈ 1.17×). Card padding and
+        section spacing scale the same direction (Comfortable 20px → Dense 10px), which is where most of the
+        felt "spaciousness" actually lives, more than the row-height number itself.</p>
+      <p class="rec"><strong>Recommendation:</strong> ship <strong>Compact</strong> as the application default —
+        it is doc-12's own "Default" tier for a reason, and it keeps the rounded-card identity legible. Reserve
+        <strong>Comfortable</strong> for onboarding, screenshots and screen-sharing, where the source image's
+        spaciousness is a genuine asset, not a cost. Offer <strong>Dense</strong> as the opt-in tier for anyone
+        running an 8-hour retouching session with a large layer stack — that user should not have to fight the
+        skin's default spaciousness to see their own document.</p>
+    </div>
+
+    <details class="conform-notes">
+      <summary>Skin conformance notes — deliberate deviations from doc-02 / doc-12 (click to expand)</summary>
+      <div class="conform-list">
+        <div class="conform-item"><b>Card & input radius.</b> Panel cards use 8–12px radius (density-dependent) and
+          inputs use 6–8px — doc-12 §5.3 fixes chrome at <code>--radius-control: 3px</code> / <code>--radius-panel:
+          4px</code> and explicitly reserves the larger soft radius "for marketing/splash surfaces only." This skin
+          knowingly uses it on working chrome as its visual identity, per the brief. The doc-12 tokens are still
+          defined verbatim above (unused here, kept for reference/other skins); the Studio radius is a separate,
+          named token set (<code>--radius-card</code>, <code>--radius-input-card</code>), not a retuned doc-12 value.
+          <span class="ref">12 §5.3</span></div>
+        <div class="conform-item"><b>Layers panel row order.</b> The action row (add / mask / group / adjustment /
+          clip / link / delete) is moved to a top icon toolbar, and the filter bar (Kind + type icons) moves to the
+          panel footer — doc-02 §4.1 specifies the filter bar as header row 1 and the button row at the bottom. The
+          content and behavior of both rows are unchanged from §4.1; only their vertical position moves, adopted
+          from the source mockup because it reads better top-to-bottom (toolbar actions near the tab strip,
+          search/filter near where the eye naturally lands after scanning the list). <span class="ref">02 §4.1</span></div>
+        <div class="conform-item"><b>Tab-underline color.</b> The Properties/Layer tab strip's active-state
+          underline uses <code>--accent-secondary</code> (violet) rather than doc-12 §7's default Tab-row spec of
+          <code>--accent</code> (cyan) — a deliberate branding choice ("two accents doing two different jobs": cyan
+          stays reserved for primary actions, selection rows and focus rings everywhere else in this file). Verified
+          ≥3:1 (the non-text component threshold) against every surface the bar can sit on — bg-panel-header,
+          bg-control and bg-raised — at all four brightness rungs; worst case 3.18:1 (violet-400 on bg-raised,
+          Dark rung). <span class="ref">12 §7, §2.4</span></div>
+        <div class="conform-item"><b>Properties+Layer two-tab group.</b> Doc-02 §4.2 describes Properties as its own
+          contextual panel, not paired by default with Layers in one tab group. This skin's headline idea (kept
+          because the brief called it "genuinely better than Photoshop's") makes Properties and Layers two tabs of
+          one dock Group (doc-02 §3.1's Group concept: "a tabbed set of 1..n panels with one active panel") — a
+          real, disclosed IA change, not merely a paint change. <span class="ref">02 §3.1, §4.2</span></div>
+        <div class="conform-item"><b>Type-option toggle glyphs.</b> All Caps / Superscript / Subscript /
+          Strikethrough / Underline / Small Caps are rendered as styled text glyphs rather than bespoke per-icon SVG
+          — a disclosed simplification for this mockup, consistent with doc-12 §6.2's "flat, no glow" rule but not
+          with §6.4's "one SVG per icon" production plan. <span class="ref">12 §6.2, §6.4</span></div>
+        <div class="conform-item"><b>Adjustments grid iconography.</b> The 16-tile grid reuses a smaller vocabulary
+          of shared glyphs across several tiles (distinguished by their labels) rather than 16 bespoke icons —
+          the same disclosed simplification psyclone-components.html uses for its icon-size specimens.
+          <span class="ref">02 §4.4</span></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ======================================================================
+       SHOWCASE VIEW — side-by-side comparison
+       ====================================================================== -->
+  <div id="showcase-view">
+    <div class="section-title">Row 1 — the three source-image panels, adapted</div>
+    <div class="showcase-grid">
+
+      <!-- ============================= CARD 1: IMAGE PROPERTIES ============================= -->
+      <div class="panel-card" data-spec-name="Properties/Layer group — pixel layer" data-spec-section="02 §3.1 (Group) + §4.2 (Properties, Pixel layer)"
+           data-spec-tokens="--bg-panel, --bg-panel-header, --accent-secondary (tab underline), --radius-card">
+        <div class="tabgroup" data-tabgroup>
+          <div class="tab-strip">
+            <button class="tab-btn is-active" data-tab="properties"><svg class="icon"><use href="#i-properties"/></svg>Properties</button>
+            <button class="tab-btn" data-tab="layer"><svg class="icon"><use href="#i-layers"/></svg>Layer</button>
+          </div>
+          <div class="tab-panes">
+            <div class="tab-pane is-active" data-tab-pane="properties">
+              <div class="target-row"><svg><use href="#i-image"/></svg>Ground</div>
+
+              <div class="section" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Dimensions</button>
+                <div class="section-body">
+                  <div class="dim-grid" data-aspect-lock="true" data-aspect="0.75">
+                    <span class="field-lbl" data-scrub data-target="img-w" data-step="1" data-min="1" data-max="20000">W</span>
+                    <div class="field-box"><input type="text" inputmode="numeric" value="1024" id="img-w" data-field="w" data-linked-field="img-h"><span class="fb-unit">px</span></div>
+                    <button class="icon-toggle dg-lock is-on" data-action="toggle-aspect-lock" aria-pressed="true" title="Lock aspect ratio (locked)"><svg><use href="#i-lock"/></svg></button>
+                    <span class="field-lbl" data-scrub data-target="img-h" data-step="1" data-min="1" data-max="20000">H</span>
+                    <div class="field-box"><input type="text" inputmode="numeric" value="768" id="img-h" data-field="h" data-linked-field="img-w"><span class="fb-unit">px</span></div>
+
+                    <span class="field-lbl" data-scrub data-target="img-x" data-step="1" data-min="-99999" data-max="99999">X</span>
+                    <div class="field-box"><input type="text" inputmode="numeric" value="240" id="img-x"><span class="fb-unit">px</span></div>
+                    <!-- column 3 (lock button's grid-row span) is auto-skipped by CSS Grid here — do not
+                         add a placeholder element for it, that double-skips the next real column. -->
+                    <span class="field-lbl" data-scrub data-target="img-y" data-step="1" data-min="-99999" data-max="99999">Y</span>
+                    <div class="field-box"><input type="text" inputmode="numeric" value="96" id="img-y"><span class="fb-unit">px</span></div>
+                  </div>
+                  <div class="field-row2" style="margin-top:2px;">
+                    <div class="field-item">
+                      <span class="field-lbl" data-scrub data-target="img-angle" data-step="0.1" data-min="-360" data-max="360" style="width:auto;">∠</span>
+                      <div class="field-box"><input type="text" inputmode="numeric" value="0.00" id="img-angle"><span class="fb-unit">°</span></div>
+                    </div>
+                    <div class="icon-row">
+                      <button class="icon-toggle" title="Flip horizontal" data-action="toggle-flip"><svg><use href="#i-flip"/></svg></button>
+                      <button class="icon-toggle flip-v" title="Flip vertical" data-action="toggle-flip"><svg><use href="#i-flip"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Appearance</button>
+                <div class="section-body">
+                  <label style="font-size:11px;color:var(--fg-secondary);">Blend Mode</label>
+                  <div class="dd" data-dropdown>
+                    <button class="dd-trigger" data-action="toggle-dd"><span data-dd-label>Normal</span><svg><use href="#i-chevron-down"/></svg></button>
+                    <div class="dd-menu">
+                      <div class="dd-item is-selected" data-action="pick-dd">Normal</div>
+                      <div class="dd-item" data-action="pick-dd">Multiply</div>
+                      <div class="dd-item" data-action="pick-dd">Screen</div>
+                      <div class="dd-item" data-action="pick-dd">Overlay</div>
+                      <div class="dd-item" data-action="pick-dd">Soft Light</div>
+                      <div class="dd-item" data-action="pick-dd">Pass Through</div>
+                    </div>
+                  </div>
+                  <div class="slider-field" data-slider-field>
+                    <div class="sf-top"><span class="field-lbl" data-scrub data-target="img-opacity-num" style="text-align:left;" data-step="1" data-min="0" data-max="100">Opacity</span></div>
+                    <div class="sf-controls">
+                      <input type="range" class="sf-range" min="0" max="100" step="1" value="100" data-bound="img-opacity-num">
+                      <div class="sf-numbox"><input type="text" inputmode="numeric" value="100" id="img-opacity-num" data-bound-range><span class="fb-unit">%</span></div>
+                    </div>
+                  </div>
+                  <div class="slider-field" data-slider-field>
+                    <div class="sf-top"><span class="field-lbl" data-scrub data-target="img-fill-num" style="text-align:left;" data-step="1" data-min="0" data-max="100">Fill</span></div>
+                    <div class="sf-controls">
+                      <input type="range" class="sf-range" min="0" max="100" step="1" value="100" data-bound="img-fill-num">
+                      <div class="sf-numbox"><input type="text" inputmode="numeric" value="100" id="img-fill-num" data-bound-range><span class="fb-unit">%</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Effects</button>
+                <div class="section-body">
+                  <div class="chip-row" id="img-fx-chips">
+                    <span class="chip">Drop Shadow<button data-action="remove-chip" title="Remove"><svg><use href="#i-close"/></svg></button></span>
+                    <span class="chip">Stroke<button data-action="remove-chip" title="Remove"><svg><use href="#i-close"/></svg></button></span>
+                  </div>
+                  <button class="ghost-btn" data-action="add-fx-chip"><svg><use href="#i-plus"/></svg>Add Effect</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-pane" data-tab-pane="layer">
+              <div class="mini-note">Layer tab shows the same dock Group's Layers panel — the compact preview
+                below; see the full Layers card for the top toolbar and filter bar.</div>
+              <div class="mini-layers layers-list" data-layers style="min-height:0;">
+                <!-- filled by JS: renderLayerTree -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================= CARD 2: TEXT PROPERTIES ============================= -->
+      <div class="panel-card" data-spec-name="Properties/Layer group — type layer" data-spec-section="02 §4.4 (Character + Paragraph) via §4.2's Type-layer row"
+           data-spec-tokens="--bg-panel, --accent-secondary (tab underline), --fg-tertiary">
+        <div class="tabgroup" data-tabgroup>
+          <div class="tab-strip">
+            <button class="tab-btn is-active" data-tab="properties"><svg class="icon"><use href="#i-properties"/></svg>Properties</button>
+            <button class="tab-btn" data-tab="layer"><svg class="icon"><use href="#i-layers"/></svg>Layer</button>
+          </div>
+          <div class="tab-panes">
+            <div class="tab-pane is-active" data-tab-pane="properties">
+              <div class="target-row"><svg><use href="#i-type"/></svg>Character Name</div>
+
+              <div class="section" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Character</button>
+                <div class="section-body">
+                  <div class="dd" data-dropdown>
+                    <button class="dd-trigger" data-action="toggle-dd"><span data-dd-label>Inter</span><svg><use href="#i-chevron-down"/></svg></button>
+                    <div class="dd-menu">
+                      <div class="dd-item is-selected" data-action="pick-dd">Inter</div>
+                      <div class="dd-item" data-action="pick-dd">Georgia</div>
+                      <div class="dd-item" data-action="pick-dd">Courier New</div>
+                      <div class="dd-item" data-action="pick-dd">Freestyle Script</div>
+                    </div>
+                  </div>
+                  <div class="dd" data-dropdown>
+                    <button class="dd-trigger" data-action="toggle-dd"><span data-dd-label>Semibold</span><svg><use href="#i-chevron-down"/></svg></button>
+                    <div class="dd-menu">
+                      <div class="dd-item" data-action="pick-dd">Regular</div>
+                      <div class="dd-item" data-action="pick-dd">Italic</div>
+                      <div class="dd-item is-selected" data-action="pick-dd">Semibold</div>
+                      <div class="dd-item" data-action="pick-dd">Bold</div>
+                    </div>
+                  </div>
+                  <div class="field-row2">
+                    <div class="field-item"><span class="field-lbl" style="width:16px;">Sz</span>
+                      <div class="field-box"><input type="text" value="24" id="txt-size" data-scrub-self data-step="1" data-min="1" data-max="1296"><span class="fb-unit">pt</span></div>
+                    </div>
+                    <div class="field-item"><span class="field-lbl" style="width:16px;">Ld</span>
+                      <div class="dd" data-dropdown style="flex:1;">
+                        <button class="dd-trigger" data-action="toggle-dd"><span data-dd-label>(Auto)</span><svg><use href="#i-chevron-down"/></svg></button>
+                        <div class="dd-menu">
+                          <div class="dd-item is-selected" data-action="pick-dd">(Auto)</div>
+                          <div class="dd-item" data-action="pick-dd">28 pt</div>
+                          <div class="dd-item" data-action="pick-dd">32 pt</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field-row2">
+                    <div class="field-item"><span class="field-lbl" style="width:16px;">Tr</span>
+                      <div class="field-box"><input type="text" value="0" id="txt-tracking" data-scrub-self data-step="1" data-min="-500" data-max="1000"></div>
+                    </div>
+                    <div class="field-item"><span class="field-lbl" style="width:16px;">VS</span>
+                      <div class="field-box"><input type="text" value="100" id="txt-vscale" data-scrub-self data-step="1" data-min="0" data-max="1000"><span class="fb-unit">%</span></div>
+                    </div>
+                  </div>
+                  <div class="field-row2">
+                    <div class="field-item"><span class="field-lbl" style="width:16px;">HS</span>
+                      <div class="field-box"><input type="text" value="100" id="txt-hscale" data-scrub-self data-step="1" data-min="0" data-max="1000"><span class="fb-unit">%</span></div>
+                    </div>
+                    <div class="field-item"><span class="field-lbl" style="width:16px;">BL</span>
+                      <div class="field-box"><input type="text" value="0" id="txt-baseline" data-scrub-self data-step="1" data-min="-1000" data-max="1000"><span class="fb-unit">pt</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Type Options</button>
+                <div class="section-body">
+                  <div class="glyph-row">
+                    <button class="glyph-toggle" data-action="toggle-glyph" title="All Caps">TT</button>
+                    <button class="glyph-toggle" data-action="toggle-glyph" title="Small Caps">SC</button>
+                    <button class="glyph-toggle" data-action="toggle-glyph" title="Superscript">T¹</button>
+                    <button class="glyph-toggle" data-action="toggle-glyph" title="Subscript">T₁</button>
+                    <button class="glyph-toggle" data-action="toggle-glyph" title="Strikethrough" style="text-decoration:line-through;">T</button>
+                    <button class="glyph-toggle" data-action="toggle-glyph" title="Underline" style="text-decoration:underline;">T</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Paragraph</button>
+                <div class="section-body">
+                  <div class="align-row" role="group" aria-label="Paragraph alignment" data-exclusive-group>
+                    <button class="align-btn is-on" data-action="pick-align" title="Align Left"><svg class="icon"><use href="#i-align-left"/></svg></button>
+                    <button class="align-btn" data-action="pick-align" title="Align Center"><svg class="icon"><use href="#i-align-center"/></svg></button>
+                    <button class="align-btn" data-action="pick-align" title="Align Right"><svg class="icon"><use href="#i-align-right"/></svg></button>
+                    <button class="align-btn" data-action="pick-align" title="Justify, Left"><svg class="icon"><use href="#i-align-jleft"/></svg></button>
+                    <button class="align-btn" data-action="pick-align" title="Justify, Center"><svg class="icon"><use href="#i-align-jcenter"/></svg></button>
+                    <button class="align-btn" data-action="pick-align" title="Justify, Right"><svg class="icon"><use href="#i-align-jright"/></svg></button>
+                    <button class="align-btn" data-action="pick-align" title="Justify All"><svg class="icon"><use href="#i-align-jall"/></svg></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section is-collapsed" data-section>
+                <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Appearance</button>
+                <div class="section-body">
+                  <label style="font-size:11px;color:var(--fg-secondary);">Fill</label>
+                  <button class="swatch-btn" id="txt-fill-swatch" style="background:#54D581;" data-action="cycle-swatch" title="Click to cycle demo colors"></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-pane" data-tab-pane="layer">
+              <div class="mini-note">Layer tab — same dock Group, showing the Layers panel.</div>
+              <div class="mini-layers layers-list" data-layers style="min-height:0;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================= CARD 3: LAYERS ============================= -->
+      <div class="panel-card wide" data-spec-name="Layers panel (full)" data-spec-section="02 §4.1 — Layers, exhaustive"
+           data-spec-tokens="--bg-panel-header, --bg-row-selected, --accent-subtle-bg, --radius-card">
+        <div class="tabgroup" data-tabgroup>
+          <div class="tab-strip">
+            <button class="tab-btn" data-tab="properties"><svg class="icon"><use href="#i-properties"/></svg>Properties</button>
+            <button class="tab-btn is-active" data-tab="layer"><svg class="icon"><use href="#i-layers"/></svg>Layer</button>
+          </div>
+          <div class="tab-panes">
+            <div class="tab-pane" data-tab-pane="properties">
+              <div id="layers-card-props-sync">
+                <div class="mini-props-empty">Select a layer to see its properties.<br><span style="font-size:10.5px;">(02 §4.2 empty state — click a row in the Layer tab first)</span></div>
+              </div>
+            </div>
+            <div class="tab-pane is-active" data-tab-pane="layer">
+
+              <!-- top icon toolbar — SKIN DEVIATION, see conformance note -->
+              <div class="layer-toolbar">
+                <button class="lt-btn" title="New layer (add)"><svg><use href="#i-plus"/></svg></button>
+                <button class="lt-btn" title="Add layer mask"><svg><use href="#i-mask"/></svg></button>
+                <button class="lt-btn" title="New group"><svg><use href="#i-folder"/></svg></button>
+                <button class="lt-btn" title="New fill/adjustment layer"><svg><use href="#i-adjustment-half"/></svg></button>
+                <button class="lt-btn" title="Create clipping mask"><svg><use href="#i-clip"/></svg></button>
+                <button class="lt-btn" title="Link layers"><svg><use href="#i-link"/></svg></button>
+                <span class="spacer"></span>
+                <button class="lt-btn is-danger" title="Delete layer (Alt-click skips confirm)"><svg><use href="#i-trash"/></svg></button>
+              </div>
+
+              <div class="layers-headrow">
+                <div class="dd" data-dropdown style="width:104px;flex:0 0 auto;">
+                  <button class="dd-trigger" data-action="toggle-dd"><span data-dd-label>Normal</span><svg><use href="#i-chevron-down"/></svg></button>
+                  <div class="dd-menu">
+                    <div class="dd-item is-selected" data-action="pick-dd">Normal</div>
+                    <div class="dd-item" data-action="pick-dd">Multiply</div>
+                    <div class="dd-item" data-action="pick-dd">Screen</div>
+                    <div class="dd-item" data-action="pick-dd">Pass Through</div>
+                  </div>
+                </div>
+                <div class="slider-field" data-slider-field style="flex:1;">
+                  <div class="sf-controls">
+                    <span class="field-lbl" data-scrub data-target="lay-opacity-num" style="width:auto;">Opacity</span>
+                    <input type="range" class="sf-range" min="0" max="100" step="1" value="100" data-bound="lay-opacity-num">
+                    <div class="sf-numbox"><input type="text" value="100" id="lay-opacity-num" data-bound-range><span class="fb-unit">%</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="lock-row">
+                <span class="lr-label">Lock:</span>
+                <button class="lt-btn" style="width:22px;height:22px;" title="Lock transparent pixels"><svg style="width:12px;height:12px;"><use href="#i-shape"/></svg></button>
+                <button class="lt-btn" style="width:22px;height:22px;" title="Lock image pixels"><svg style="width:12px;height:12px;"><use href="#i-brush"/></svg></button>
+                <button class="lt-btn" style="width:22px;height:22px;" title="Lock position"><svg style="width:12px;height:12px;"><use href="#i-move"/></svg></button>
+                <button class="lt-btn" style="width:22px;height:22px;" title="Lock all"><svg style="width:12px;height:12px;"><use href="#i-lock"/></svg></button>
+                <div class="slider-field" data-slider-field style="flex:1;margin-left:8px;">
+                  <div class="sf-controls">
+                    <span class="field-lbl" data-scrub data-target="lay-fill-num" style="width:auto;">Fill</span>
+                    <input type="range" class="sf-range" min="0" max="100" step="1" value="100" data-bound="lay-fill-num">
+                    <div class="sf-numbox"><input type="text" value="100" id="lay-fill-num" data-bound-range><span class="fb-unit">%</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="layers-list" data-layers data-sync-target="#layers-card-props-sync" id="layers-full-list"></div>
+
+              <!-- bottom filter bar — SKIN DEVIATION, see conformance note -->
+              <div class="filterbar">
+                <div class="dd kind-dd" data-dropdown>
+                  <button class="dd-trigger" data-action="toggle-dd"><svg style="width:12px;height:12px;"><use href="#i-funnel"/></svg><span data-dd-label>Kind</span><svg><use href="#i-chevron-down"/></svg></button>
+                  <div class="dd-menu">
+                    <div class="dd-item is-selected" data-action="pick-dd">Kind</div>
+                    <div class="dd-item" data-action="pick-dd">Name</div>
+                    <div class="dd-item" data-action="pick-dd">Effect</div>
+                    <div class="dd-item" data-action="pick-dd">Mode</div>
+                    <div class="dd-item" data-action="pick-dd">Color</div>
+                  </div>
+                </div>
+                <div class="kind-icons" data-kind-filter>
+                  <button class="lt-btn is-on" data-kind="pixel" title="Pixel layers"><svg><use href="#i-image"/></svg></button>
+                  <button class="lt-btn is-on" data-kind="adjustment" title="Adjustment layers"><svg><use href="#i-adjustment-half"/></svg></button>
+                  <button class="lt-btn is-on" data-kind="type" title="Type layers"><svg><use href="#i-type"/></svg></button>
+                  <button class="lt-btn is-on" data-kind="group" title="Groups"><svg><use href="#i-folder"/></svg></button>
+                </div>
+                <span class="spacer"></span>
+                <button class="icon-toggle-btn" style="width:26px;height:26px;" id="layer-filter-onoff" title="Enable/disable filtering (criteria kept)">
+                  <svg class="icon" style="width:13px;height:13px;"><use href="#i-funnel"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Row 2 — Adjustments, Color, History</div>
+    <div class="showcase-grid">
+
+      <!-- ============================= ADJUSTMENTS ============================= -->
+      <div class="panel-card" data-spec-name="Adjustments panel" data-spec-section="02 §4.4 — Adjustments"
+           data-spec-tokens="--bg-control, --accent-subtle-bg">
+        <div class="target-row" style="padding-top:14px;"><svg><use href="#i-adjustments"/></svg>Adjustments</div>
+        <div class="adj-grid">
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-histogram"/></svg><span>Levels</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-curves"/></svg><span>Curves</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-color"/></svg><span>Hue/Sat</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-bw"/></svg><span>Black &amp; White</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-channels"/></svg><span>Channel Mixer</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-swatches"/></svg><span>Selective Color</span></button>
+          <button class="adj-tile is-active" data-action="pick-adj"><svg><use href="#i-adjustments"/></svg><span>Brightness/Contrast</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-sun"/></svg><span>Vibrance</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg style="transform:rotate(20deg);"><use href="#i-sun"/></svg><span>Exposure</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-swap"/></svg><span>Color Balance</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg style="opacity:.7;"><use href="#i-color"/></svg><span>Photo Filter</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-gradient"/></svg><span>Color Lookup</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg style="transform:rotate(90deg);"><use href="#i-gradient"/></svg><span>Gradient Map</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg style="transform:scaleX(-1);"><use href="#i-swap"/></svg><span>Invert</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg style="transform:rotate(45deg);"><use href="#i-histogram"/></svg><span>Posterize</span></button>
+          <button class="adj-tile" data-action="pick-adj"><svg><use href="#i-bw"/></svg><span>Threshold</span></button>
+        </div>
+        <div class="section" data-section style="border-top:1px solid var(--border-subtle);">
+          <button class="section-head" data-action="toggle-section"><svg class="icon chev"><use href="#i-chevron-down"/></svg>Presets</button>
+          <div class="section-body" style="font-size:11.5px;color:var(--fg-secondary);">
+            <div>Levels — Increase Contrast 1 / 2 / 3</div>
+            <div>Curves — Darker / Lighter / Strong Contrast</div>
+            <div>Black &amp; White — Infrared / High Contrast</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================= COLOR ============================= -->
+      <div class="panel-card" data-spec-name="Color panel" data-spec-section="02 §4.4 — Color + Swatches"
+           data-spec-tokens="--bg-control, --border-strong">
+        <div class="target-row" style="padding-top:14px;"><svg><use href="#i-color"/></svg>Color</div>
+        <div class="section-body" style="padding-top:0;">
+          <div class="dd" data-dropdown>
+            <button class="dd-trigger" data-action="toggle-dd"><span data-dd-label>RGB Sliders</span><svg><use href="#i-chevron-down"/></svg></button>
+            <div class="dd-menu">
+              <div class="dd-item is-selected" data-action="pick-dd">RGB Sliders</div>
+              <div class="dd-item" data-action="pick-dd">HSB Sliders</div>
+              <div class="dd-item" data-action="pick-dd">Hue Cube</div>
+              <div class="dd-item" data-action="pick-dd">Color Wheel</div>
+              <div class="dd-item" data-action="pick-dd">Web Color</div>
+            </div>
+          </div>
+        </div>
+        <div class="color-preview" id="color-preview" style="background:#3aa0e6;"></div>
+        <div class="section-body">
+          <input type="range" class="sf-range hue-range" min="0" max="360" step="1" value="200" id="color-hue" title="Hue">
+          <div class="slider-field" data-slider-field data-rgb="r">
+            <div class="sf-controls"><span class="field-lbl" style="width:10px;">R</span>
+              <input type="range" class="sf-range" min="0" max="255" step="1" value="58" data-bound="rgb-r-num">
+              <div class="sf-numbox"><input type="text" value="58" id="rgb-r-num" data-bound-range></div></div>
+          </div>
+          <div class="slider-field" data-slider-field data-rgb="g">
+            <div class="sf-controls"><span class="field-lbl" style="width:10px;">G</span>
+              <input type="range" class="sf-range" min="0" max="255" step="1" value="160" data-bound="rgb-g-num">
+              <div class="sf-numbox"><input type="text" value="160" id="rgb-g-num" data-bound-range></div></div>
+          </div>
+          <div class="slider-field" data-slider-field data-rgb="b">
+            <div class="sf-controls"><span class="field-lbl" style="width:10px;">B</span>
+              <input type="range" class="sf-range" min="0" max="255" step="1" value="230" data-bound="rgb-b-num">
+              <div class="sf-numbox"><input type="text" value="230" id="rgb-b-num" data-bound-range></div></div>
+          </div>
+        </div>
+        <div class="hex-row">
+          <span style="font-size:11px;color:var(--fg-secondary);">Hex</span>
+          <div class="field-box"><input type="text" id="color-hex" value="#3AA0E6" readonly></div>
+        </div>
+        <div class="section-body" style="flex-direction:row;align-items:center;gap:14px;">
+          <div class="fgbg-pair">
+            <div class="bg-chip" style="background:#FFFFFF;" title="Background color"></div>
+            <div class="fg-chip" id="fg-chip" style="background:#3aa0e6;" title="Foreground color"></div>
+            <button class="fgbg-swap" data-action="swap-fgbg" title="Swap foreground/background (X)"><svg><use href="#i-swap"/></svg></button>
+          </div>
+          <span class="badge" style="font-size:10px;color:var(--warning);border:1px solid var(--warning);border-radius:999px;padding:2px 8px;">⚠ out of gamut</span>
+        </div>
+      </div>
+
+      <!-- ============================= HISTORY ============================= -->
+      <div class="panel-card" data-spec-name="History panel" data-spec-section="02 §4.3 — History, exhaustive"
+           data-spec-tokens="--bg-row-selected, --fg-disabled (redo tail @45%)">
+        <div class="target-row" style="padding-top:14px;"><svg><use href="#i-history"/></svg>History</div>
+        <div class="hist-snap"><svg><use href="#i-image"/></svg>Document Opened <span style="color:var(--fg-tertiary);margin-left:auto;font-size:10px;">snapshot</span></div>
+        <div class="hist-divider"></div>
+        <div class="hist-list" data-history>
+          <div class="hist-row is-source" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-image"/></svg>Open</div>
+          <div class="hist-row" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-brush"/></svg>Brush Stroke</div>
+          <div class="hist-row" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-histogram"/></svg>Levels Adjustment</div>
+          <div class="hist-row" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-move"/></svg>Move Layer</div>
+          <div class="hist-row is-current" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-plus"/></svg>New Layer</div>
+          <div class="hist-row is-redo" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-crop"/></svg>Free Transform</div>
+          <div class="hist-row is-redo" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-color"/></svg>Fill Layer</div>
+          <div class="hist-row is-redo" data-action="set-history-current"><span class="hist-radio"></span><svg><use href="#i-adjustments"/></svg>Gaussian Blur</div>
+        </div>
+        <div class="hist-footer">
+          <button class="lt-btn" title="New document from current state"><svg><use href="#i-image"/></svg></button>
+          <button class="lt-btn" title="New snapshot"><svg><use href="#i-search"/></svg></button>
+          <span class="spacer"></span>
+          <button class="lt-btn is-danger" title="Delete state and everything after"><svg><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       DOCKED VIEW — same six components, realistic right-hand dock column
+       ====================================================================== -->
+  <div id="docked-view">
+    <div class="section-title">Docked — realistic right-hand column (02 §3.1)</div>
+    <div class="docked-shell">
+      <div class="docked-toolrail" data-spec-name="Toolbar (decorative)" data-spec-section="02 §5.1 — Toolbar" data-spec-tokens="--bg-panel">
+        <button class="lt-btn" title="Move"><svg><use href="#i-move"/></svg></button>
+        <button class="lt-btn" title="Marquee"><svg><use href="#i-marquee"/></svg></button>
+        <button class="lt-btn" title="Brush"><svg><use href="#i-brush"/></svg></button>
+        <button class="lt-btn" title="Type"><svg><use href="#i-type"/></svg></button>
+        <button class="lt-btn" title="Crop"><svg><use href="#i-crop"/></svg></button>
+        <button class="lt-btn" title="Zoom"><svg><use href="#i-zoom"/></svg></button>
+        <button class="lt-btn" title="Hand"><svg><use href="#i-hand"/></svg></button>
+      </div>
+      <div class="docked-canvas" data-spec-name="Canvas viewport (neutral surround)" data-spec-section="02 §6.6 / 12 §2.6 — canvas neutrality"
+           data-spec-tokens="--bg-canvas-surround, --checker-a, --checker-b">
+        <div class="dc-label">Canvas area — neutral, desaturated surround per 12 §2.6's canvas-neutrality rule.
+          No accent color is used here; only the dock column at right carries the skin's identity.</div>
+      </div>
+      <div class="docked-col" data-spec-name="Right dock — column 0" data-spec-section="02 §3.1 — Dock column (320px)"
+           data-spec-tokens="--bg-panel, --border-subtle" id="docked-col-target">
+        <!-- populated by JS: clones the six showcase cards into a tight accordion stack -->
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Psyclone — "Studio" skin. Panel-focused showcase, not the full application shell (see
+    <a href="psyclone-mockup.html">psyclone-mockup.html</a> for the shell). No external requests; no
+    localStorage/sessionStorage. Tokens: docs/12-Design-System.md. Layout/panels: docs/02-UI-UX-Specification.md.
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ===========================================================================
+   1. TOP-BAR SWITCHERS — brightness (4 rungs), density (3 tiers), layout
+   =========================================================================== */
+var root = document.documentElement;
+function setSeg(container, attr, value){
+  container.querySelectorAll('button').forEach(function(b){ b.classList.toggle('is-active', b.dataset[attr] === value); });
+}
+document.getElementById('brightness-seg').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-brightness]'); if(!b) return;
+  var v = b.dataset.brightness;
+  root.setAttribute('data-brightness', v);
+  root.setAttribute('data-theme', (v === 'darkest' || v === 'dark') ? 'dark' : 'light');
+  setSeg(this, 'brightness', v);
+});
+document.getElementById('density-seg').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-density]'); if(!b) return;
+  root.setAttribute('data-density', b.dataset.density);
+  setSeg(this, 'density', b.dataset.density);
+});
+document.getElementById('layout-seg').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-layout-choice]'); if(!b) return;
+  root.setAttribute('data-layout', b.dataset.layoutChoice);
+  setSeg(this, 'layoutChoice', b.dataset.layoutChoice);
+  if (b.dataset.layoutChoice === 'docked') buildDockedColumn();
+});
+
+/* ===========================================================================
+   2. TABS — Properties | Layer, scoped per .tabgroup (delegated, no IDs)
+   =========================================================================== */
+document.addEventListener('click', function(e){
+  var tabBtn = e.target.closest('.tab-btn');
+  if (tabBtn){
+    var group = tabBtn.closest('.tabgroup');
+    group.querySelectorAll(':scope > .tab-strip > .tab-btn').forEach(function(b){ b.classList.toggle('is-active', b === tabBtn); });
+    var name = tabBtn.dataset.tab;
+    group.querySelectorAll(':scope > .tab-panes > .tab-pane').forEach(function(p){ p.classList.toggle('is-active', p.dataset.tabPane === name); });
+    return;
+  }
+
+  /* ===================== 3. COLLAPSIBLE SECTIONS ===================== */
+  var sectionHead = e.target.closest('[data-action="toggle-section"]');
+  if (sectionHead){
+    sectionHead.closest('.section').classList.toggle('is-collapsed');
+    return;
+  }
+
+  /* ===================== 4. LOCK-ASPECT TOGGLE ===================== */
+  var lockBtn = e.target.closest('[data-action="toggle-aspect-lock"]');
+  if (lockBtn){
+    var grid = lockBtn.closest('.dim-grid');
+    var locked = grid.dataset.aspectLock !== 'false';
+    locked = !locked;
+    grid.dataset.aspectLock = locked ? 'true' : 'false';
+    lockBtn.classList.toggle('is-on', locked);
+    lockBtn.setAttribute('aria-pressed', locked ? 'true' : 'false');
+    lockBtn.querySelector('use').setAttribute('href', locked ? '#i-lock' : '#i-lock-open');
+    lockBtn.title = locked ? 'Lock aspect ratio (locked)' : 'Lock aspect ratio (unlocked)';
+    if (locked){
+      var w = grid.querySelector('[data-field="w"]'), h = grid.querySelector('[data-field="h"]');
+      if (w && h) grid.dataset.aspect = (parseFloat(h.value) / parseFloat(w.value)).toFixed(4);
+    }
+    return;
+  }
+
+  /* ===================== 5. FLIP TOGGLES (visual demo) ===================== */
+  var flipBtn = e.target.closest('[data-action="toggle-flip"]');
+  if (flipBtn){ flipBtn.classList.toggle('is-on'); return; }
+
+  /* ===================== 6. GLYPH / ALIGN TOGGLES ===================== */
+  var glyphBtn = e.target.closest('[data-action="toggle-glyph"]');
+  if (glyphBtn){ glyphBtn.classList.toggle('is-on'); return; }
+  var alignBtn = e.target.closest('[data-action="pick-align"]');
+  if (alignBtn){
+    alignBtn.closest('[data-exclusive-group]').querySelectorAll('.align-btn').forEach(function(b){ b.classList.toggle('is-on', b === alignBtn); });
+    return;
+  }
+
+  /* ===================== 7. CHIPS (Effects) ===================== */
+  if (e.target.closest('[data-action="remove-chip"]')){ e.target.closest('.chip').remove(); return; }
+  if (e.target.closest('[data-action="add-fx-chip"]')){
+    var row = e.target.closest('.section-body').querySelector('.chip-row');
+    var chip = document.createElement('span'); chip.className = 'chip';
+    chip.innerHTML = 'Inner Glow<button data-action="remove-chip" title="Remove"><svg class="icon" style="width:9px;height:9px;"><use href="#i-close"/></svg></button>';
+    row.appendChild(chip);
+    return;
+  }
+
+  /* ===================== 8. DROPDOWNS ===================== */
+  var ddTrig = e.target.closest('[data-action="toggle-dd"]');
+  if (ddTrig){
+    var dd = ddTrig.closest('.dd');
+    var wasOpen = dd.classList.contains('is-open');
+    closeAllDropdowns();
+    if (!wasOpen) dd.classList.add('is-open');
+    return;
+  }
+  var ddItem = e.target.closest('[data-action="pick-dd"]');
+  if (ddItem){
+    var ddRoot = ddItem.closest('.dd');
+    ddRoot.querySelectorAll('.dd-item').forEach(function(i){ i.classList.toggle('is-selected', i === ddItem); });
+    ddRoot.querySelector('[data-dd-label]').textContent = ddItem.textContent;
+    ddRoot.classList.remove('is-open');
+    return;
+  }
+  if (!e.target.closest('.dd')) closeAllDropdowns();
+
+  /* ===================== 9. ADJUSTMENT TILES ===================== */
+  var adjTile = e.target.closest('[data-action="pick-adj"]');
+  if (adjTile){
+    adjTile.closest('.adj-grid').querySelectorAll('.adj-tile').forEach(function(t){ t.classList.toggle('is-active', t === adjTile); });
+    return;
+  }
+
+  /* ===================== 10. COLOR SWATCH CYCLE (Text Properties Fill) ===================== */
+  var swatch = e.target.closest('[data-action="cycle-swatch"]');
+  if (swatch){
+    var demoColors = ['#54D581', '#00E6FF', '#A78BFA', '#FFB225', '#FF7571'];
+    var cur = demoColors.indexOf(rgbToHexLoose(getComputedStyle(swatch).backgroundColor));
+    var next = demoColors[(cur + 1) % demoColors.length];
+    swatch.style.background = next;
+    return;
+  }
+
+  /* ===================== 11. FG/BG SWAP ===================== */
+  var swap = e.target.closest('[data-action="swap-fgbg"]');
+  if (swap){
+    var pair = swap.closest('.fgbg-pair');
+    var fg = pair.querySelector('.fg-chip'), bg = pair.querySelector('.bg-chip');
+    var t = fg.style.background; fg.style.background = bg.style.background; bg.style.background = t;
+    return;
+  }
+
+  /* ===================== 12. HISTORY ROW SELECT ===================== */
+  var histRow = e.target.closest('[data-action="set-history-current"]');
+  if (histRow){
+    var list = histRow.closest('.hist-list');
+    var rows = Array.prototype.slice.call(list.querySelectorAll('.hist-row'));
+    var idx = rows.indexOf(histRow);
+    rows.forEach(function(r, i){ r.classList.toggle('is-current', i === idx); r.classList.toggle('is-redo', i > idx); });
+    return;
+  }
+
+  /* ===================== 13. LAYER FILTER ON/OFF ===================== */
+  if (e.target.closest('#layer-filter-onoff')){
+    var btn = e.target.closest('#layer-filter-onoff');
+    btn.classList.toggle('is-on');
+    var list = btn.closest('.panel-card').querySelector('#layers-full-list');
+    list.classList.toggle('is-filtered', btn.classList.contains('is-on'));
+    applyLayerFilter(list);
+    return;
+  }
+  var kindBtn = e.target.closest('[data-kind-filter] [data-kind]');
+  if (kindBtn){
+    kindBtn.classList.toggle('is-on');
+    applyLayerFilter(kindBtn.closest('.panel-card').querySelector('#layers-full-list'));
+    return;
+  }
+});
+
+function closeAllDropdowns(){ document.querySelectorAll('.dd.is-open').forEach(function(d){ d.classList.remove('is-open'); }); }
+function rgbToHexLoose(rgbStr){
+  var m = rgbStr.match(/\d+/g); if(!m) return rgbStr;
+  return '#' + m.slice(0,3).map(function(n){ return parseInt(n,10).toString(16).padStart(2,'0'); }).join('').toUpperCase();
+}
+
+/* ===========================================================================
+   14. SLIDER + NUMERIC FIELD TWO-WAY BINDING
+   =========================================================================== */
+// NOTE ON SCOPING: the docked view (§17 below) clones whole .panel-card subtrees, which
+// duplicates every id= in this file. document.getElementById()/document.querySelector()
+// with a bare id selector would always resolve to the FIRST such node in document order —
+// silently reading/writing the showcase copy while the user interacts with the docked copy
+// (or vice versa). Element.querySelector() restricts its search to the calling element's
+// OWN descendants, so scoping every id-selector lookup to `.closest('.panel-card')` first
+// keeps each clone fully independent without renaming every id to a class.
+function scopedById(el, id){
+  if (!id) return null;
+  var scope = el.closest('.panel-card') || document;
+  return scope.querySelector('#' + id);
+}
+document.addEventListener('input', function(e){
+  var hueEl = e.target.closest('.hue-range');
+  if (hueEl){ updateColorFromHue(hueEl); return; }
+  var range = e.target.closest('.sf-range[data-bound]');
+  if (range){
+    var numInput = scopedById(range, range.dataset.bound);
+    if (numInput) numInput.value = range.value;
+    range.style.setProperty('--fill-pct', ((range.value - range.min) / (range.max - range.min) * 100) + '%');
+    if (range.dataset.bound === 'rgb-r-num' || range.dataset.bound === 'rgb-g-num' || range.dataset.bound === 'rgb-b-num'){
+      updateColorPreview(range.closest('.panel-card'));
+    }
+    return;
+  }
+  var num = e.target.closest('[data-bound-range]');
+  if (num){
+    var card = num.closest('.panel-card');
+    var pairedRange = card && card.querySelector('.sf-range[data-bound="' + num.id + '"]');
+    if (pairedRange){
+      var v = Math.min(parseFloat(pairedRange.max), Math.max(parseFloat(pairedRange.min), parseFloat(num.value) || 0));
+      pairedRange.value = v;
+      pairedRange.style.setProperty('--fill-pct', ((v - pairedRange.min) / (pairedRange.max - pairedRange.min) * 100) + '%');
+    }
+    if (['rgb-r-num','rgb-g-num','rgb-b-num'].indexOf(num.id) !== -1) updateColorPreview(card);
+    return;
+  }
+});
+// initialize range fill visuals on load
+document.querySelectorAll('.sf-range').forEach(function(r){
+  r.style.setProperty('--fill-pct', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
+});
+
+function updateColorPreview(card){
+  if (!card) return;
+  var rEl = card.querySelector('#rgb-r-num'), gEl = card.querySelector('#rgb-g-num'), bEl = card.querySelector('#rgb-b-num');
+  if (!rEl || !gEl || !bEl) return;
+  var hex = '#' + [rEl.value, gEl.value, bEl.value].map(function(v){ return Math.max(0,Math.min(255,parseInt(v,10)||0)).toString(16).padStart(2,'0'); }).join('').toUpperCase();
+  var preview = card.querySelector('#color-preview'); if (preview) preview.style.background = hex;
+  var hexInput = card.querySelector('#color-hex'); if (hexInput) hexInput.value = hex;
+  var fgChip = card.querySelector('#fg-chip'); if (fgChip) fgChip.style.background = hex;
+}
+function updateColorFromHue(hueEl){
+  var card = hueEl.closest('.panel-card');
+  var preview = card && card.querySelector('#color-preview');
+  if (preview) preview.style.filter = 'hue-rotate(' + (hueEl.value - 200) + 'deg)';
+}
+
+/* ===========================================================================
+   15. SCRUBBY DRAG ON FIELD LABELS — 02 §11.1
+   =========================================================================== */
+var scrubState = null;
+document.addEventListener('pointerdown', function(e){
+  var label = e.target.closest('[data-scrub], [data-scrub-self]');
+  if (!label) return;
+  var targetInput = label.hasAttribute('data-scrub-self')
+    ? label.closest('.field-box').querySelector('input')
+    : scopedById(label, label.dataset.target);
+  if (!targetInput) return;
+  scrubState = {
+    label: label, input: targetInput, startX: e.clientX,
+    startValue: parseFloat(targetInput.value) || 0,
+    step: parseFloat(label.dataset.step || '1'),
+    min: parseFloat(label.dataset.min != null ? label.dataset.min : '-999999'),
+    max: parseFloat(label.dataset.max != null ? label.dataset.max : '999999')
+  };
+  label.classList.add('is-scrubbing');
+  label.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+document.addEventListener('pointermove', function(e){
+  if (!scrubState) return;
+  var mult = e.shiftKey ? 10 : (e.altKey ? 0.1 : 1);
+  var dx = e.clientX - scrubState.startX;
+  var v = scrubState.startValue + dx * scrubState.step * mult;
+  v = Math.min(scrubState.max, Math.max(scrubState.min, v));
+  var decimals = scrubState.step < 1 ? 2 : 0;
+  v = Math.round(v / scrubState.step) * scrubState.step;
+  scrubState.input.value = decimals ? v.toFixed(decimals) : Math.round(v);
+  scrubState.input.dispatchEvent(new Event('input', { bubbles: true }));
+  applyAspectLink(scrubState.input);
+});
+document.addEventListener('pointerup', function(){
+  if (!scrubState) return;
+  scrubState.label.classList.remove('is-scrubbing');
+  scrubState = null;
+});
+document.addEventListener('change', function(e){
+  if (e.target.matches('.dim-grid input[data-field]')) applyAspectLink(e.target);
+});
+function applyAspectLink(input){
+  var grid = input.closest('.dim-grid');
+  if (!grid || grid.dataset.aspectLock === 'false') return;
+  var linkedId = input.dataset.linkedField;
+  if (!linkedId) return;
+  var linked = grid.querySelector('#' + linkedId);
+  if (!linked) return;
+  var aspect = parseFloat(grid.dataset.aspect || '1');
+  if (input.dataset.field === 'w') linked.value = Math.round(parseFloat(input.value) * aspect) || linked.value;
+  else if (input.dataset.field === 'h') linked.value = Math.round(parseFloat(input.value) / aspect) || linked.value;
+}
+
+/* ===========================================================================
+   16. LAYER TREE — data model, render, select/visibility/group-toggle/filter
+   =========================================================================== */
+var LAYER_TREE = [
+  { id:'grp-character', kind:'group', name:'Character', expanded:true, visible:true, icon:'i-folder', children:[
+    { id:'lyr-charname', kind:'type', name:'Character Name', visible:true, icon:'i-type' }
+  ]},
+  { id:'grp-props', kind:'group', name:'Props', expanded:false, visible:true, icon:'i-folder', children:[
+    { id:'lyr-paperbin', kind:'pixel', name:'Paper Bin', visible:true, icon:'i-image' },
+    { id:'lyr-table', kind:'pixel', name:'Table', visible:true, icon:'i-image' }
+  ]},
+  { id:'lyr-graphics', kind:'pixel', name:'Graphics', visible:true, icon:'i-image' },
+  { id:'lyr-curves', kind:'adjustment', name:'Curves', visible:true, icon:'i-adjustment-half' },
+  { id:'lyr-clock', kind:'pixel', name:'Clock', visible:true, icon:'i-image' },
+  { id:'lyr-plants', kind:'pixel', name:'Plants', visible:false, icon:'i-image' },
+  { id:'grp-background', kind:'group', name:'Background', expanded:true, visible:true, icon:'i-folder', children:[
+    { id:'lyr-bgfill', kind:'pixel', name:'Background Fill', visible:true, icon:'i-image', mask:true }
+  ]}
+];
+
+function renderLayerNode(node, depth){
+  var isGroup = node.kind === 'group';
+  var rowHtml = '<div class="layer-row' + (node.visible ? '' : ' is-hidden') + '" data-layer-id="' + node.id + '" data-kind="' + node.kind + '" style="padding-left:' + (10 + depth * 16) + 'px;">' +
+    (isGroup ? '<span class="lr-toggle" data-action="toggle-group"><svg class="icon"><use href="#i-chevron-right"/></svg></span>' : '<span class="lr-indent" style="width:14px;"></span>') +
+    '<span class="lr-eye" data-action="toggle-visibility"><svg class="icon"><use href="#' + (node.visible ? 'i-eye' : 'i-eye-off') + '"/></svg></span>' +
+    '<span class="lr-thumb"><svg class="icon"><use href="#' + node.icon + '"/></svg></span>' +
+    (node.mask ? '<span class="lr-mask" title="Layer mask"><svg viewBox="0 0 24 24" fill="#000"><rect width="24" height="24" fill="#111"/><ellipse cx="12" cy="12" rx="8" ry="6" fill="#eee"/></svg></span>' : '') +
+    '<span class="lr-name" data-action="select-layer">' + node.name + '</span>' +
+    (node.kind === 'adjustment' ? '<span class="lr-badge" title="Adjustment layer"><svg class="icon"><use href="#i-fx"/></svg></span>' : '') +
+    '</div>';
+  if (isGroup){
+    var childrenHtml = node.children.map(function(c){ return renderLayerNode(c, depth + 1); }).join('');
+    return '<div class="layer-group' + (node.expanded ? ' is-expanded' : '') + '" data-group-id="' + node.id + '">' + rowHtml +
+      '<div class="children">' + childrenHtml + '</div></div>';
+  }
+  return rowHtml;
+}
+function renderLayerListInto(container){
+  container.innerHTML = LAYER_TREE.map(function(n){ return renderLayerNode(n, 0); }).join('');
+}
+document.querySelectorAll('.layers-list[data-layers]').forEach(renderLayerListInto);
+
+function findNode(id, list){
+  list = list || LAYER_TREE;
+  for (var i=0;i<list.length;i++){
+    if (list[i].id === id) return list[i];
+    if (list[i].children){ var f = findNode(id, list[i].children); if (f) return f; }
+  }
+  return null;
+}
+document.addEventListener('click', function(e){
+  var toggleGrp = e.target.closest('[data-action="toggle-group"]');
+  if (toggleGrp){
+    var grpEl = toggleGrp.closest('.layer-group');
+    var node = findNode(grpEl.dataset.groupId);
+    node.expanded = !node.expanded;
+    grpEl.classList.toggle('is-expanded', node.expanded);
+    return;
+  }
+  var eyeEl = e.target.closest('[data-action="toggle-visibility"]');
+  if (eyeEl){
+    var row = eyeEl.closest('.layer-row');
+    var node2 = findNode(row.dataset.layerId);
+    node2.visible = !node2.visible;
+    row.classList.toggle('is-hidden', !node2.visible);
+    row.querySelector('.lr-eye use').setAttribute('href', node2.visible ? '#i-eye' : '#i-eye-off');
+    return;
+  }
+  var nameEl = e.target.closest('[data-action="select-layer"]');
+  if (nameEl){
+    var row2 = nameEl.closest('.layer-row');
+    var list = row2.closest('.layers-list');
+    list.querySelectorAll('.layer-row').forEach(function(r){ r.classList.remove('is-selected'); });
+    row2.classList.add('is-selected');
+    var node3 = findNode(row2.dataset.layerId);
+    var syncSel = list.dataset.syncTarget;
+    if (syncSel){
+      var syncScope = list.closest('.panel-card') || document;
+      var syncTarget = syncScope.querySelector(syncSel);
+      if (syncTarget) syncTarget.innerHTML = renderMiniProps(node3);
+    }
+    return;
+  }
+});
+function renderMiniProps(node){
+  var kindLabel = { pixel:'Pixel Layer', type:'Type Layer', adjustment:'Adjustment Layer', group:'Layer Group' }[node.kind] || 'Layer';
+  return '<div class="target-row"><svg><use href="#' + node.icon + '"/></svg>' + node.name + '</div>' +
+    '<div class="section-body" style="padding-top:0;">' +
+    '<div style="font-size:10.5px;color:var(--fg-tertiary);text-transform:uppercase;letter-spacing:.04em;">' + kindLabel + '</div>' +
+    '<label style="font-size:11px;color:var(--fg-secondary);margin-top:6px;">Blend Mode</label>' +
+    '<div class="field-box" style="pointer-events:none;"><span style="color:var(--fg-primary);font-size:11.5px;">Normal</span></div>' +
+    '<div class="slider-field"><div class="sf-top"><span class="field-lbl" style="text-align:left;">Opacity</span></div>' +
+    '<div class="sf-controls"><input type="range" class="sf-range" min="0" max="100" value="100" style="pointer-events:none;">' +
+    '<div class="sf-numbox"><input type="text" value="100" readonly><span class="fb-unit">%</span></div></div></div>' +
+    '</div>';
+}
+
+function applyLayerFilter(list){
+  if (!list) return;
+  var card = list.closest('.panel-card');
+  var onoffBtn = card && card.querySelector('#layer-filter-onoff');
+  var on = !!(onoffBtn && onoffBtn.classList.contains('is-on'));
+  var activeKinds = card ? Array.prototype.slice.call(card.querySelectorAll('[data-kind-filter] [data-kind].is-on')).map(function(b){ return b.dataset.kind; }) : [];
+  list.querySelectorAll('.layer-row').forEach(function(row){
+    var show = !on || activeKinds.length === 0 || activeKinds.indexOf(row.dataset.kind) !== -1 || row.dataset.kind === 'group';
+    row.classList.toggle('is-filtered-out', !show);
+  });
+}
+
+/* ===========================================================================
+   17. DOCKED VIEW — clone the six showcase cards into one accordion stack
+   =========================================================================== */
+// NOTE: cloning duplicates every id= from the showcase card into this dock column, which is
+// technically invalid HTML (ids should be document-unique). It is left this way deliberately
+// rather than stripped, because every interactive handler in this file (§8, §14, §15, plus
+// applyAspectLink/applyLayerFilter/updateColorPreview above) resolves ids via scopedById() /
+// card.querySelector('#...'), which is scoped to the nearest .panel-card ancestor — so the
+// showcase and docked copies of a field/slider/list never read or write each other's state,
+// even though document.getElementById() on that same id would return the showcase node first.
+// (No <label for> or aria-*by references exist in this file, so duplicate ids don't break any
+// accessibility association either.)
+var dockedBuilt = false;
+function buildDockedColumn(){
+  if (dockedBuilt) return;
+  dockedBuilt = true;
+  var target = document.getElementById('docked-col-target');
+  var cards = document.querySelectorAll('#showcase-view .panel-card');
+  cards.forEach(function(card){
+    var clone = card.cloneNode(true);
+    clone.removeAttribute('data-spec-name'); clone.removeAttribute('data-spec-section'); clone.removeAttribute('data-spec-tokens');
+    var wrap = document.createElement('div');
+    wrap.className = 'panel-card';
+    wrap.innerHTML = clone.innerHTML;
+    target.appendChild(wrap);
+    // re-render the layer lists inside the clone (fresh DOM, same shared model)
+    wrap.querySelectorAll('.layers-list[data-layers]').forEach(renderLayerListInto);
+  });
+  target.setAttribute('data-spec-name', 'Right dock — column 0 (populated)');
+  target.setAttribute('data-spec-section', '02 §3.1 — Dock column, accordion stack of Groups');
+  target.setAttribute('data-spec-tokens', '--bg-panel, --border-subtle, 320px column width');
+}
+
+/* ===========================================================================
+   18. SPEC-OVERLAY MODE — [F1], identical convention to psyclone-mockup.html
+   =========================================================================== */
+var STATE = { specOverlay: false };
+function buildSpecOverlay(){
+  var host = document.getElementById('spec-overlay');
+  host.innerHTML = '';
+  if (!STATE.specOverlay) return;
+  var frag = document.createDocumentFragment();
+  var placed = [];
+  var anchors = [];
+  document.querySelectorAll('[data-spec-name]').forEach(function(el){
+    if (el.offsetParent === null && el !== document.body) return;
+    var r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    var box = document.createElement('div');
+    box.className = 'spec-box';
+    box.style.left = r.left + 'px'; box.style.top = r.top + 'px'; box.style.width = r.width + 'px'; box.style.height = r.height + 'px';
+    frag.appendChild(box);
+    var badge = document.createElement('div');
+    badge.className = 'spec-badge';
+    badge.style.visibility = 'hidden';
+    badge.innerHTML = '<span class="sb-name">' + el.dataset.specName + '</span>' +
+      '<span class="sb-section">' + (el.dataset.specSection || '') + '</span>' +
+      '<span class="sb-dims">' + (el.dataset.specDims || (Math.round(r.width) + '×' + Math.round(r.height) + 'px (measured)')) + '</span>' +
+      (el.dataset.specTokens ? '<span class="sb-tokens">tokens: ' + el.dataset.specTokens + '</span>' : '');
+    frag.appendChild(badge);
+    anchors.push({ el: badge, r: r });
+  });
+  host.appendChild(frag);
+  anchors.forEach(function(a){
+    var badge = a.el, r = a.r;
+    var bw = badge.offsetWidth, bh = badge.offsetHeight;
+    var narrow = r.width < 120;
+    var bx = narrow ? Math.min(r.right + 8, window.innerWidth - bw - 4) : Math.min(Math.max(r.left + 6, 4), window.innerWidth - bw - 4);
+    var by = r.top + 6;
+    function fitsAt(x, y){ return !placed.some(function(p){ return x < p.right + 4 && x + bw > p.left - 4 && y < p.bottom + 4 && y + bh > p.top - 4; }); }
+    var guard = 0;
+    while (!fitsAt(bx, by) && guard++ < 60){ by += bh + 6; if (by + bh > window.innerHeight - 4){ by = 4; bx += bw + 6; } }
+    bx = Math.min(bx, window.innerWidth - bw - 4);
+    by = Math.min(Math.max(by, 4), window.innerHeight - bh - 4);
+    badge.style.left = bx + 'px'; badge.style.top = by + 'px'; badge.style.visibility = 'visible';
+    placed.push({ left: bx, top: by, right: bx + bw, bottom: by + bh });
+  });
+}
+function toggleSpecOverlay(){
+  STATE.specOverlay = !STATE.specOverlay;
+  document.getElementById('spec-overlay').classList.toggle('on', STATE.specOverlay);
+  document.getElementById('spec-toggle').classList.toggle('is-on', STATE.specOverlay);
+  buildSpecOverlay();
+}
+document.getElementById('spec-toggle').addEventListener('click', toggleSpecOverlay);
+window.addEventListener('resize', function(){ if (STATE.specOverlay) buildSpecOverlay(); });
+document.addEventListener('keydown', function(e){
+  if (e.isComposing) return;
+  var tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') return;
+  if (e.key === 'F1'){ e.preventDefault(); toggleSpecOverlay(); }
+});
+</script>
+</body>
+</html>

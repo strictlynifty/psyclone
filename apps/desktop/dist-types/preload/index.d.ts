@@ -1,0 +1,48 @@
+/**
+ * `PreloadBridge` — component **C10** (`03` §4).
+ *
+ * Spec: [`03-Architecture-Overview.md` §3.2, §4 C10, §12.2], `09` §4 **P0-08**,
+ * `09` §5 day 5.
+ *
+ * > "`src/preload/` — **contextBridge — the ONLY main↔renderer API**" — `03` §3.2
+ * > "The only main↔renderer surface; `contextBridge`, **no Node in the renderer**"
+ * > — `03` §4 C10
+ *
+ * # Why the surface is this small
+ *
+ * `contextIsolation: true` and `nodeIntegration: false` are non-negotiable (set in
+ * `src/main/windows/`). Everything the renderer may do to the OS goes through this
+ * object, which means every addition here is a security review. The Phase 0 surface is
+ * what `09` §4's Phase 0 items actually need: the platform identity the UI branches on
+ * (`02` §10.4's `Ctrl`→`⌘` mapping), the threading-mode report Spine C6 requires, and
+ * the menu→command channel `09` §5 day 6 wires up.
+ *
+ * `12.2`'s full `PlatformServices` interface — dialogs, clipboard, scratch root,
+ * display info — is **not** here. It lands in `packages/platform` with its per-shell
+ * implementations, and this bridge becomes its Electron transport. Exposing a
+ * half-implemented `PlatformServices` now would let the UI code against a shape that is
+ * going to change.
+ */
+/** The entire renderer-visible surface. Keep it auditable. */
+export interface PsycloneBridge {
+  /** `02` §10.4's platform keymap mapping depends on this. */
+  readonly platform: NodeJS.Platform;
+  /** Electron/Chromium/Node versions, for Help ▸ About and crash reports. */
+  readonly versions: {
+    readonly electron: string;
+    readonly chrome: string;
+    readonly node: string;
+  };
+  /**
+   * Report the renderer's threading mode to the main process at boot.
+   *
+   * `09` §4 Phase 0 exit criterion 11: "`crossOriginIsolated === true` in the packaged
+   * app under the `psy://` protocol, and the app **logs which threading mode it
+   * selected**." The renderer is the only place that can observe this, and the main
+   * process is the only place that can log it durably.
+   */
+  reportThreadingMode(isolated: boolean): void;
+  /** Menu ▸ command dispatch (`03` §4 C03/C24, `09` §5 day 6). */
+  onMenuCommand(handler: (commandId: string) => void): () => void;
+}
+//# sourceMappingURL=index.d.ts.map

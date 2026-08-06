@@ -1,0 +1,132 @@
+# electron-builder configuration — `pnpm package`.
+#
+# Spec: 03-Architecture-Overview.md §13.3, 09 §4 P0-27 ("Unattended packaging, three
+# OSes, **unsigned**").
+#
+# 09 §4 Phase 0 explicitly defers signing and notarisation to Phase 2 — "they need a
+# product to sign". So there is no `identity`, no notarize block and no cert reference
+# here, and `--publish never` is the only supported invocation. Adding signing config
+# that cannot be exercised produces a pipeline that is green until the day it matters.
+#
+# Sizes to expect (R4 §8): ~250–400 MB installed, 100–200 MB downloads. The Electron
+# framework alone is ~116–138 MB before a line of our code.
+
+appId: dev.psyclone.app
+productName: Psyclone
+copyright: Psyclone
+
+# Without this the binary is named after the npm package — `@psyclonedesktop`, observed
+# 2026-08-06 in a real `--linux dir` run. `productName` drives the installer's display
+# name, `executableName` drives the file on disk, and only the second one appears in a
+# process list, a `.desktop` entry or a taskbar tooltip.
+executableName: psyclone
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+  # 03 §13.1: the wasm artifact is loaded at runtime. It is emitted into the renderer
+  # bundle by Vite, so it arrives through `out/**` — do not add a second copy.
+  #
+  # P0-13 / ADR-012: the napi addon. `pnpm build:napi` writes it here (03 §3.3), and
+  # `apps/desktop/src/main/native/nativeHostEntry.ts` looks for it at runtime. Absent
+  # from a fresh clone by design — a glob that matches nothing is not an error, which
+  # is what keeps `pnpm package` working before `pnpm build:napi` has ever been run.
+  - native/**/*.node
+
+asar: true
+# A `.node` cannot be `dlopen`ed from inside an asar archive; it has to exist as a real
+# file. electron-builder mirrors these paths into `app.asar.unpacked/`, which is the
+# second candidate directory `nativeHostEntry.ts` searches.
+asarUnpack:
+  - '**/*.node'
+
+# We ship no node-gyp dependency — the one native artifact is built by `napi build`
+# against Node-API's stable ABI (ADR-012), which is the whole reason that choice was
+# made. Running @electron/rebuild anyway costs ~10 s per package job and can only
+# introduce a failure.
+npmRebuild: false
+# 03 §13.3: ASAR integrity validation via the EnableEmbeddedAsarIntegrityValidation +
+# OnlyLoadAppFromAsar fuses.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+# --- Windows: the primary platform (Spine §0) --------------------------------
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  # Signing is Phase 2 (03 §13.3: Azure Artifact Signing, ~$120/yr).
+  signAndEditExecutable: false
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # 03 §13.3: .blockmap for differential updates via electron-updater.
+  differentialPackage: true
+
+# --- macOS --------------------------------------------------------------------
+mac:
+  # 03 §13.3: "DMG per arch (arm64, x64) — **not** universal, which roughly doubles the
+  # binary."
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.graphics-design
+  hardenedRuntime: true
+  # Phase 2. Not the Mac App Store: the sandbox disables crashReporter AND autoUpdater
+  # (R4 §7), and ADR-022 depends on both.
+  identity: null
+  notarize: false
+
+# --- Linux --------------------------------------------------------------------
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+  category: Graphics
+  synopsis: Professional non-destructive raster image editor
+  # deb and rpm default their filename to the *npm* package name, which here produces
+  # `@psyclone/desktop_0.1.0_amd64.deb` — a filename containing a path separator,
+  # observed 2026-08-06 in a real run. Scoped to `linux` deliberately: the Windows and
+  # macOS defaults are already correct and this file cannot be exercised on either from
+  # this container, so overriding them blind would be a change nobody has watched work.
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  # deb and rpm both REQUIRE a maintainer; without it electron-builder fails with
+  # "Please specify author 'email' in the application package.json". An unattended
+  # pipeline (P0-27) cannot answer a prompt, so the value is stated here.
+  maintainer: Psyclone <maintainers@psyclone.dev>
+  # Electron uses `desktopName` as the app_id / WM_CLASS for window association. Without
+  # the sync, a running window is not linked to its .desktop entry and the taskbar shows
+  # a generic Electron icon.
+  syncDesktopName: true
+
+# --- File associations (03 §4 C04) --------------------------------------------
+fileAssociations:
+  - ext: psy
+    name: Psyclone Document
+    role: Editor
+    # `.psy` is ours: owner rank.
+    rank: Owner
+  - ext: psd
+    name: Photoshop Document
+    role: Editor
+    # 03 §4 C04: `.psd` is registered as an ALTERNATE, never as owner. Stealing the
+    # association from an installed Photoshop is hostile and gets the app uninstalled.
+    rank: Alternate
+
+publish: null

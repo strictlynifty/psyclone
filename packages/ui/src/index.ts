@@ -1,0 +1,40 @@
+/**
+ * `@psyclone/ui` — layer 5 of `03` §2's cake.
+ *
+ * Panels, menus, options bar, dialogs, viewport host, overlay renderer, tool UI, input
+ * capture. Phase 0 ships the app shell and nothing else (`09` §4 Phase 0 scope-out:
+ * "Any panel other than an empty shell").
+ *
+ * `03` §2.1: **React components may not import from `apps/desktop`. The UI cannot know
+ * it is inside Electron.**
+ */
+
+export { AppShell } from './app/AppShell.js';
+export { PerfHudHost } from './perf/PerfHudHost.js';
+export { createPerfHud } from './perf/hud/perfHud.js';
+export type {
+  CrossingCounts,
+  PerfHud,
+  PerfHudOptions,
+  PerfHudSources,
+  TileCacheReadout,
+} from './perf/hud/perfHud.js';
+export { createHudSources, resetBackendProbe } from './perf/hud/hudSources.js';
+export {
+  DEFAULT_SPARKLINE_PALETTE,
+  drawSparkline,
+  FRAME_BUDGET_US,
+  FRAME_WARN_US,
+  resolveSparklinePalette,
+  SPARKLINE_FRAMES,
+} from './perf/hud/sparkline.js';
+export type { Sparkline2D, SparklineOptions, SparklinePalette } from './perf/hud/sparkline.js';
+export {
+  connectCore,
+  coreGeneration,
+  coreHandle,
+  disconnectCore,
+  onCoreReloaded,
+  reloadCore,
+} from './app/coreConnection.js';
+export type { CoreConnection } from './app/coreConnection.js';

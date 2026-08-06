@@ -1,0 +1,46 @@
+# cargo-nextest configuration.
+#
+# Spec: ADR-018 (the Rust test tooling), 10-Testing-Strategy.md §3, §13.
+#
+# nextest runs each test in its own process, which matters more here than usual: the
+# tile store and the WASM instance both hold process-global state, and 10 §12.3's
+# determinism requirement is far easier to keep when a leaked `thread_local!` cannot
+# reach the next test.
+
+[profile.default]
+# 10 §13.3 caps stage 2 at 10 minutes. A test that takes a minute is a test that is
+# doing something it should not be, so surface it early rather than at the cap.
+slow-timeout = { period = "30s", terminate-after = 4 }
+fail-fast = false
+failure-output = "immediate-final"
+status-level = "retry"
+final-status-level = "slow"
+
+[profile.ci]
+# 10 §13.2 stage 2: "jobs run to completion even when a sibling fails, because
+# 'conformance *and* golden failed' is a materially different diagnosis from
+# 'conformance failed', and re-running to find out wastes ten minutes."
+fail-fast = false
+failure-output = "immediate-final"
+status-level = "skip"
+# A flaky test is a bug, not a retry budget. One retry only, and it is reported.
+retries = { backoff = "fixed", count = 1, delay = "1s" }
+
+[profile.ci.junit]
+path = "junit.xml"
+
+# 10 §3.2's deep property run: `cargo nextest run --profile deep`, nightly.
+# PROPTEST_CASES is read by proptest itself; the profile exists so the intent is
+# recorded in the repository rather than in a CI YAML file.
+[profile.deep]
+slow-timeout = { period = "120s", terminate-after = 10 }
+fail-fast = false
+
+[test-groups]
+# The golden harness writes into tests/golden/artifacts/. Serialising it keeps two
+# cases from racing on the same triptych path.
+golden = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = 'package(psyclone-testkit)'
+test-group = 'golden'

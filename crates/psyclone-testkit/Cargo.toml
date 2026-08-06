@@ -1,0 +1,33 @@
+[package]
+name = "psyclone-testkit"
+description = "Fixtures, the golden-image harness and the corpus loader (03 §3.2). Test infrastructure, not shipped code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+psyclone-protocol = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+png = { workspace = true }
+
+# ADR-018 / 10 §3.2: `proptest` is the workspace's property-testing framework. It is
+# already a workspace dependency (psyclone-core uses it); this is not a new dependency
+# under ADR-025, it is the sanctioned one applied to P0-22's oracle.
+[dev-dependencies]
+proptest = { workspace = true }
+
+[[bin]]
+name = "golden-bless"
+path = "src/bin/golden_bless.rs"
+
+[lints.clippy]
+# Test infrastructure is allowed to panic — that is how a harness reports. ADR-021's
+# no-unwrap rule governs *core* code (CLAUDE.md §6), and `assert_golden` panicking with
+# a diagnostic is the documented behaviour in 10 §5.3.
+unwrap_used = "allow"
+expect_used = "allow"
+panic = "allow"

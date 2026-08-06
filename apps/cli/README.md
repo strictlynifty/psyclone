@@ -1,0 +1,1 @@
+# `apps/cli` — headless open → transform → export. **Phase 6** (`03` §3.2). It exists in the tree now because `packages/core-bindings` must stay usable without a browser (`03` §2.1), and this is what will prove it.

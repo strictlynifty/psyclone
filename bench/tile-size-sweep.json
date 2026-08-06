@@ -1,0 +1,13 @@
+{
+  "benchmark": "tile-size-sweep",
+  "gate": false,
+  "note": "10 §10.1 classifies this as one-shot: an experiment, not a gate. Synthetic workload — see 09 §4 Phase 0 exit criterion 8.",
+  "rows": [
+    {"tileSize":64,"depth":"U8","bytesPerTile":16384,"tilesPerAtlasPage":64,"tiles":1024,"p50Ms":19.571018,"p95Ms":21.107143,"mad":0.518035,"status":"OK"},
+    {"tileSize":64,"depth":"F32","bytesPerTile":65536,"tilesPerAtlasPage":64,"tiles":256,"p50Ms":19.387772,"p95Ms":19.808397,"mad":0.260865,"status":"OK"},
+    {"tileSize":128,"depth":"U8","bytesPerTile":65536,"tilesPerAtlasPage":16,"tiles":256,"p50Ms":19.859627,"p95Ms":24.258150,"mad":0.725675,"status":"OK"},
+    {"tileSize":128,"depth":"F32","bytesPerTile":262144,"tilesPerAtlasPage":16,"tiles":64,"p50Ms":20.577092,"p95Ms":21.821459,"mad":0.491168,"status":"OK"},
+    {"tileSize":256,"depth":"U8","bytesPerTile":262144,"tilesPerAtlasPage":4,"tiles":64,"p50Ms":20.366663,"p95Ms":20.752022,"mad":0.305126,"status":"OK"},
+    {"tileSize":256,"depth":"F32","bytesPerTile":1048576,"tilesPerAtlasPage":4,"tiles":16,"p50Ms":21.751458,"p95Ms":22.480997,"mad":0.366705,"status":"OK"}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "//": "Repo-level TypeScript that belongs to no package: vitest config, the boundary-check fixtures. Kept in its own project so the package graph above stays exactly the layer cake.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "./.turbo/tsc/tools",
+    "rootDir": ".",
+    "types": ["node"],
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["vitest.config.ts", "playwright.config.ts"]
+}

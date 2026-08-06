@@ -1,0 +1,21 @@
+{
+  "note": "Rolling-baseline seed for tools/perf-report. 10 §10.2 mechanism 5: the real baseline is the median of the last 20 green runs on main, in bench/history.ndjson; this file seeds it so a fresh clone has something to compare against. 08 B.4.6: baseline updates require an explicit commit with the reason, recorded in bench/CHANGELOG.md.",
+  "recordedOn": "unpinned-container",
+  "warning": "These numbers were NOT measured on 08 B.4.6's pinned self-hosted runner with a real GPU and no co-tenants. They exist so the gate has a shape to exercise, and they must be re-recorded on the reference machine before any of them blocks a merge. 10 §10.2 mechanism 1: 'a benchmark on a shared cloud VM measures the cloud.'",
+  "benches": {
+    "boundary-roundtrip/submit/256": {
+      "p50Ms": 0.05,
+      "p95Ms": 0.08,
+      "madMs": 0.004,
+      "hardBudgetMs": null,
+      "comment": "09 §4 Phase 0 exit criterion 4 requires the full UI -> core -> UI round trip under 2 ms p99. This metric is the encode/dispatch/decode floor only; the postMessage hop is measured from TypeScript. The hard budget stays null until the whole path is measurable."
+    },
+    "tile-store/repeat-write/128": {
+      "p50Ms": 0.0005,
+      "p95Ms": 0.001,
+      "madMs": 0.0001,
+      "hardBudgetMs": null,
+      "comment": "04 §5.3: a stroke clones a tile once and then writes in place. If this ever approaches write-after-snapshot, COW has inverted and brush latency dies quietly."
+    }
+  }
+}

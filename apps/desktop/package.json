@@ -1,0 +1,34 @@
+{
+  "name": "@psyclone/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//packaging": "These four fields are read by electron-builder, not by npm. Observed in real runs on 2026-08-06: without `author` deb/rpm fail on the maintainer; without `homepage` the fpm targets fail outright ('Please specify project homepage'); without `desktopName` Electron cannot associate a running window with the .desktop entry on Linux. P0-27's pipeline is unattended, so nothing may prompt and nothing may be filled in by hand.",
+  "description": "Professional non-destructive raster image editor with high-fidelity PSD interop.",
+  "author": "Psyclone <maintainers@psyclone.dev>",
+  "homepage": "https://psyclone.dev",
+  "desktopName": "psyclone.desktop",
+  "//": "Layer 7 of 03 §2's cake — the Electron shell. It may depend on layer 1 (shared-types) and layer 6 (the platform interface). Nothing may depend on IT: 03 §2.1, 'React components may not import from apps/desktop.'",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev --watch",
+    "build": "electron-vite build",
+    "typecheck": "tsc -b",
+    "//package": "The root `pnpm package` (03 §3.3) drives tools/release/package.mjs, which shells out to THIS script. Kept so the app can be packaged on its own, and so there is exactly one electron-builder invocation in the repo.",
+    "package": "electron-builder --config electron-builder.yml --publish never"
+  },
+  "dependencies": {
+    "@psyclone/core-bindings": "workspace:*",
+    "@psyclone/shared-types": "workspace:*",
+    "@psyclone/tokens": "workspace:*",
+    "@psyclone/ui": "workspace:*",
+    "@psyclone/ui-state": "workspace:*",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "electron": "44.0.0-alpha.9",
+    "electron-builder": "26.15.3",
+    "electron-vite": "5.0.0"
+  }
+}

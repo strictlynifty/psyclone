@@ -1,0 +1,30 @@
+{
+  "name": "@psyclone/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": "Layer 5 of 03 \u00a72's cake. May depend on 4, 3, 2, 1 and 6 \u2014 and MUST NOT import from apps/desktop: 03 \u00a72.1, 'The UI cannot know it is inside Electron.'",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./app.css": "./src/app/appShell.css"
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project ui"
+  },
+  "dependencies": {
+    "@psyclone/core-bindings": "workspace:*",
+    "@psyclone/gpu": "workspace:*",
+    "@psyclone/shared-types": "workspace:*",
+    "@psyclone/tokens": "workspace:*",
+    "@psyclone/ui-state": "workspace:*",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  }
+}

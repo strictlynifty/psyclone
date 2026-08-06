@@ -1,0 +1,1 @@
+# `src/viewport` — `ViewportHost.tsx` (the `<canvas>`, DPR sizing, `OffscreenCanvas` transfer), `overlay/` (marching ants, handles, cursors — **imperative 2D, no React**) and `input/` (pointer/gesture state machines, Spine Rule 4c). `10` §7.2: `ViewportHost` is tested for four things and **never for what it drew**.

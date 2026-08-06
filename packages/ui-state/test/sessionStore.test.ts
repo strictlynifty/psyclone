@@ -1,0 +1,188 @@
+/**
+ * Session store and command registry tests.
+ *
+ * Spec: [`10-Testing-Strategy.md` §7.1] — Zustand stores are one of the five areas that
+ * "carry the real state machines", because "they hold the document *mirror*; drift from
+ * the core is a whole bug class".
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  acceleratorConflicts,
+  allCommands,
+  asCommandId,
+  registerCommand,
+  resetCommandRegistry,
+  resetSessionStore,
+  runCommand,
+  selectCoreBanner,
+  selectCoreStatus,
+  selectPerfHudOpen,
+  useSessionStore,
+} from '../src/index.js';
+
+beforeEach(() => {
+  resetSessionStore();
+  resetCommandRegistry();
+});
+
+describe('SessionStore (C23) — ADR-016', () => {
+  it('starts in the booting state with no core information', () => {
+    const s = useSessionStore.getState();
+    expect(selectCoreStatus(s)).toBe('booting');
+    expect(selectCoreBanner(s)).toBe('');
+    expect(selectPerfHudOpen(s)).toBe(false);
+  });
+
+  it('records the core banner as a plain string', () => {
+    useSessionStore.getState().setCoreReady({
+      banner: 'core 0.1.0 (wasm32-unknown-unknown)',
+      protocol: '0.1',
+      topology: 'worker',
+    });
+    const s = useSessionStore.getState();
+    expect(selectCoreStatus(s)).toBe('ready');
+    expect(selectCoreBanner(s)).toBe('core 0.1.0 (wasm32-unknown-unknown)');
+  });
+
+  /**
+   * ADR-016 / CLAUDE.md §3 Rule 2: "No pixel data, no tile data, no `ArrayBuffer` and
+   * no core handle may be stored in any React state or Zustand store."
+   *
+   * A structural assertion rather than a comment, because this is the rule an agent
+   * will break first and the breakage is invisible until the hot path exists.
+   */
+  it('holds nothing that is not a plain serialisable value', () => {
+    const state = useSessionStore.getState() as Record<string, unknown>;
+    for (const [key, value] of Object.entries(state)) {
+      if (typeof value === 'function') continue; // actions
+      expect(
+        value === null || ['string', 'number', 'boolean'].includes(typeof value),
+        `session store field \`${key}\` is a ${typeof value}. ADR-016 forbids pixel data, ` +
+          `tile data, ArrayBuffers and core handles in a Zustand store.`,
+      ).toBe(true);
+      expect(value).not.toBeInstanceOf(ArrayBuffer);
+      expect(ArrayBuffer.isView(value)).toBe(false);
+    }
+  });
+
+  /**
+   * ADR-016's whole reason for existing: "changing one layer's opacity re-renders the
+   * Layers panel row and nothing else." A selector must not fire for an unrelated
+   * change, or `03` R6's "React leaking into the hot path" risk is already live.
+   */
+  it('a selector-based subscription does not fire for an unrelated change', () => {
+    const bannerListener = vi.fn();
+    const unsubscribe = useSessionStore.subscribe((s, prev) => {
+      if (selectCoreBanner(s) !== selectCoreBanner(prev)) bannerListener();
+    });
+
+    useSessionStore.getState().togglePerfHud();
+    expect(bannerListener).not.toHaveBeenCalled();
+
+    useSessionStore
+      .getState()
+      .setCoreReady({ banner: 'core 0.1.0 (x)', protocol: '0.1', topology: 'direct' });
+    expect(bannerListener).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+  });
+
+  it('toggles the perf HUD', () => {
+    useSessionStore.getState().togglePerfHud();
+    expect(selectPerfHudOpen(useSessionStore.getState())).toBe(true);
+    useSessionStore.getState().togglePerfHud();
+    expect(selectPerfHudOpen(useSessionStore.getState())).toBe(false);
+  });
+});
+
+describe('CommandRegistry (C24) — 02 §10.4', () => {
+  const noop = () => {};
+
+  it('registers and runs an enabled command', async () => {
+    const run = vi.fn();
+    registerCommand({
+      id: asCommandId('ShowAbout'),
+      label: 'About Psyclone',
+      menuPath: ['Help'],
+      accelerator: null,
+      isEnabled: () => true,
+      run,
+    });
+    expect(await runCommand(asCommandId('ShowAbout'))).toBe(true);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('does not run a disabled command', async () => {
+    const run = vi.fn();
+    registerCommand({
+      id: asCommandId('SaveDocument'),
+      label: 'Save',
+      menuPath: ['File'],
+      accelerator: 'CommandOrControl+S',
+      isEnabled: () => false,
+      run,
+    });
+    expect(await runCommand(asCommandId('SaveDocument'))).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('returns false for an unknown command rather than throwing', async () => {
+    expect(await runCommand(asCommandId('NoSuchCommand'))).toBe(false);
+  });
+
+  /** 02 §10.4: "conflicts are detected **at registration**, not on press". */
+  it('rejects a duplicate command id at registration', () => {
+    const d = {
+      id: asCommandId('TogglePerformanceHud'),
+      label: 'Performance HUD',
+      menuPath: ['View'],
+      accelerator: 'CommandOrControl+Alt+P',
+      isEnabled: () => true,
+      run: noop,
+    };
+    registerCommand(d);
+    expect(() => {
+      registerCommand(d);
+    }).toThrow(/duplicate command id/);
+  });
+
+  it('detects accelerator collisions across the registry', () => {
+    registerCommand({
+      id: asCommandId('OpenDocument'),
+      label: 'Open…',
+      menuPath: ['File'],
+      accelerator: 'CommandOrControl+O',
+      isEnabled: () => true,
+      run: noop,
+    });
+    expect(acceleratorConflicts()).toHaveLength(0);
+
+    registerCommand({
+      id: asCommandId('OpenRecent'),
+      label: 'Open Recent',
+      menuPath: ['File'],
+      accelerator: 'CommandOrControl+O',
+      isEnabled: () => true,
+      run: noop,
+    });
+    const conflicts = acceleratorConflicts();
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.[0]).toBe('CommandOrControl+O');
+    expect(conflicts[0]?.[1]).toHaveLength(2);
+  });
+
+  it('enumerates everything registered', () => {
+    expect(allCommands()).toHaveLength(0);
+    registerCommand({
+      id: asCommandId('QuitApp'),
+      label: 'Quit',
+      menuPath: ['File'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: noop,
+    });
+    expect(allCommands()).toHaveLength(1);
+  });
+});

@@ -1,0 +1,73 @@
+/*
+ * Design tokens as CSS custom properties.
+ *
+ * Spec: 02-UI-UX-Specification.md §12, ADR-024 (tokens as CSS custom properties, no
+ * runtime CSS-in-JS). 09 §4 P0-11.
+ *
+ * ADR-024's property that matters: "theming is a property swap with no re-render;
+ * canvas overlays and DOM panels read the same token values, so a selection marquee
+ * matches the panel accent by construction." That only holds if the *canvas* reads
+ * these too — which is why they are custom properties rather than a TS object.
+ *
+ * Phase 0 ships the minimum the empty app shell needs. 02 §12 is the authority for the
+ * full set and this file must be regenerated against it, not extended by guesswork.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --psy-bg-app: #1b1b1e;
+  --psy-bg-panel: #232327;
+  --psy-bg-canvas: #131315;
+  --psy-bg-raised: #2c2c31;
+
+  /* Borders */
+  --psy-border-subtle: #35353b;
+  --psy-border-strong: #4a4a52;
+
+  /* Text */
+  --psy-text-primary: #e8e8ea;
+  --psy-text-secondary: #a0a0a8;
+  --psy-text-disabled: #63636c;
+
+  /* Accent */
+  --psy-accent: #4d8dff;
+  --psy-accent-hover: #6ba1ff;
+
+  /* Status */
+  --psy-status-ok: #4ec27a;
+  --psy-status-warn: #e0a33e;
+  --psy-status-error: #e05c5c;
+
+  /* Metrics */
+  --psy-radius-sm: 3px;
+  --psy-radius-md: 6px;
+  --psy-space-1: 4px;
+  --psy-space-2: 8px;
+  --psy-space-3: 12px;
+  --psy-space-4: 16px;
+  --psy-space-6: 24px;
+
+  /* Type */
+  --psy-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --psy-font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace;
+  --psy-font-size-sm: 11px;
+  --psy-font-size-md: 13px;
+  --psy-font-size-lg: 16px;
+}
+
+/* 02 §11.4 / 10 §7.4: every token-set animation needs a reduced-motion branch. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --psy-transition-fast: 0ms;
+    --psy-transition-base: 0ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --psy-transition-fast: 80ms;
+    --psy-transition-base: 160ms;
+  }
+}

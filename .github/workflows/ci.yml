@@ -1,0 +1,496 @@
+# Psyclone CI.
+#
+# Spec: 10-Testing-Strategy.md §13 (the matrix, the stage ordering, the runtime targets)
+# and 03-Architecture-Overview.md §13.2. `09` §4 P0-16; `09` §5 day 7 — "CI, before
+# anything else can rot ... Deliberately break each gate once to prove it fails."
+#
+# 10 §13.2's stage ordering, with fail-fast PER STAGE, not globally:
+#
+#   Stage 0  gate        lint · clippy · fmt · eslint · depcruise · typecheck · codegen drift
+#   Stage 1  build       build:wasm (4 MB gz budget) · build:napi ×6 · build:xcframework · ui
+#   Stage 2  correctness test:rust (3 OS) · test:unit · test:integration · headless (ADR-033)
+#   Stage 3  fidelity    test:golden
+#   Stage 4  main only   test:e2e · bench gate
+#
+# "Stage 0 cancels everything downstream — no point compiling code that does not lint.
+#  Inside stages 2 and 3 jobs run to completion even when a sibling fails, because
+#  'conformance *and* golden failed' is a materially different diagnosis from
+#  'conformance failed', and re-running to find out wastes ten minutes."
+#
+# WHAT IS NOT HERE YET, and why:
+#   * `test:conformance` (10 §4's four-oracle runner) — there is no compositor to be an
+#     oracle for. Lands with P0-22 / Phase 1.
+#   * `test:fidelity` (the 200-file PSD corpus) — no corpus, no PSD code (09 §4 Phase 0
+#     scope-out). Nightly + release from Phase 4.
+#   * `test:e2e` — Playwright against a packaged Electron app needs a packaged Electron
+#     app (P0-27).
+#   * software-rasterizer golden jobs (10 §5.4's lavapipe/WARP/SwiftShader matrix) —
+#     Phase 0 goldens are CPU-only, so there is nothing for a rasterizer pin to stabilise
+#     yet. The pin belongs in tests/golden/HARNESS.md before the first GPU golden.
+# Adding a job for work that does not exist produces a green check that means nothing.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # 10 §13: builds must not depend on a network fetch mid-job.
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Stage 0 — gate. Target 2 min, cap 3 min (10 §13.3). Blocking.
+  # ---------------------------------------------------------------------------
+  gate:
+    name: 'stage 0 · gate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+      - name: rustfmt
+        run: cargo fmt --all --check
+
+      - name: clippy (-D warnings)
+        # CLAUDE.md §6: this exact command must pass.
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: eslint + boundaries
+        # 03 §2.2: "A boundary violation is a build failure, not a review comment."
+        run: pnpm exec eslint .
+
+      - name: dependency-cruiser (no cycles)
+        run: pnpm lint:deps
+
+      - name: arch-check
+        # 03 §2.2: psyclone-core stays embedder-agnostic.
+        # 10 §5.2: gen-golden shares no code with psyclone-core.
+        run: pnpm lint:arch
+
+      - name: prettier
+        run: pnpm exec prettier --check .
+
+      - name: typecheck
+        run: pnpm typecheck
+
+      - name: codegen drift — shared-types
+        # 03 §6.7: "CI runs the generator and fails if the working tree differs — the
+        # same discipline as a checked-in lockfile."
+        run: |
+          pnpm codegen:types
+          if ! git diff --quiet -- packages/shared-types; then
+            echo '::error::packages/shared-types is stale. Run `pnpm codegen:types` and commit.'
+            git diff --stat -- packages/shared-types
+            exit 1
+          fi
+
+      - name: xcframework ABI drift (P0-14)
+        # The half of `build:xcframework` that does not need Xcode: the crate compiles,
+        # its tests pass, and the hand-written C header matches the exported symbols.
+        # P0-14's recorded decision is that `psyclone-uniffi` exposes a plain extern "C"
+        # ABI rather than taking the `uniffi` dependency (see the crate's lib.rs), so
+        # this check is what replaces the generator that decision declines. It runs in
+        # stage 0 so a header/ABI mismatch is caught in two minutes on ubuntu instead of
+        # eight on the macos-14 runner.
+        run: bash tools/release/build-xcframework.sh --check
+
+      - name: packaging config (P0-27)
+        # 09 §4 exit criterion 2 needs an artefact on all three OSes from an unattended
+        # pipeline. The build itself is per-OS (stage 4), but the invariants — signing
+        # off in Phase 0, the napi addon shipped and unpacked, `.psd` registered as an
+        # alternate (03 §4 C04), a maintainer for deb/rpm — are checkable in
+        # milliseconds and are the ones a green per-OS build would NOT catch.
+        run: pnpm package:validate
+
+  # ---------------------------------------------------------------------------
+  # Stage 1 — build. Target 6 min, cap 8 min. Blocking.
+  # ---------------------------------------------------------------------------
+  build-wasm:
+    name: 'stage 1 · build:wasm + size budget'
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: 'v0.13.1'
+
+      - name: install binaryen (pinned)
+        # Pinned to a version, not "latest": 03 §13.2's 4 MB gzipped budget is a
+        # blocking gate, and a gate whose optimizer floats is not a gate. Same argument
+        # 10 §5.4 makes for pinning the golden rasterizer to a container digest.
+        run: |
+          BINARYEN=version_117
+          curl -sSL "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN}/binaryen-${BINARYEN}-x86_64-linux.tar.gz" | tar xz
+          echo "$PWD/binaryen-${BINARYEN}/bin" >> "$GITHUB_PATH"
+
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+      - name: build:wasm (release) + 4 MB gzipped budget
+        run: pnpm build:wasm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: packages/core-bindings/wasm/
+          retention-days: 7
+
+  build-napi:
+    name: 'stage 1 · build:napi (${{ matrix.target }})'
+    needs: gate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    # 03 §13.2 lists six targets. 09 §4's risk table: "The addon is empty in Phase 0 by
+    # design. If a target will not build, ship five and open an issue; only the Windows
+    # x64 target is load-bearing before Phase 5." Hence fail-fast: false.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `host: true` means the runner can execute what it builds, so the job also
+          # emits the real `.node` through `pnpm build:napi` and smoke-tests it. The
+          # cross rows prove the crate COMPILES, which is what 09 §4's risk table asks
+          # for ("the toolchain archaeology is paid for before anything depends on it");
+          # producing a cross artifact needs a sysroot this matrix does not set up.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, host: true }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-gnu, host: false }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, host: true }
+          - { os: windows-latest, target: aarch64-pc-windows-msvc, host: false }
+          - { os: macos-14, target: x86_64-apple-darwin, host: false }
+          - { os: macos-14, target: aarch64-apple-darwin, host: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+
+      - name: aarch64 cross linker
+        # `cargo build --target aarch64-unknown-linux-gnu` on an x64 ubuntu runner fails
+        # at LINK, not at compile, without a cross gcc. Installing it is what makes this
+        # row test the thing it claims to test.
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          echo 'CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc' >> "$GITHUB_ENV"
+
+      - name: cargo build -p psyclone-napi
+        run: cargo build -p psyclone-napi --release --target ${{ matrix.target }}
+
+      # --- the host rows also produce and exercise the artifact ---------------
+      - uses: pnpm/action-setup@v4
+        if: matrix.host
+      - uses: actions/setup-node@v4
+        if: matrix.host
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: pnpm install
+        if: matrix.host
+        run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+      - name: pnpm build:napi
+        if: matrix.host
+        run: pnpm build:napi
+
+      - name: smoke-test the addon (ADR-012 fill-my-buffer, ADR-021 rule 1)
+        # Asserts the three properties P0-13 delivers, on a real loaded `.node`:
+        # the caps report, the fill-my-buffer pair, and — the one that matters —
+        # that a Rust panic is CONTAINED rather than taking the process (ADR-027 says
+        # this holds on native and not on wasm; ADR-028 is what keeps it true).
+        if: matrix.host
+        run: node tools/release/smoke-napi.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.host
+        with:
+          name: napi-${{ matrix.target }}
+          path: apps/desktop/native/
+          retention-days: 7
+
+  build-xcframework:
+    name: 'stage 1 · build:xcframework'
+    needs: gate
+    runs-on: macos-14
+    timeout-minutes: 20
+    # 10 §13.3: "`build:xcframework` is required although nothing consumes it — 03 §12.3
+    # is right that the escape hatch is insurance only while it compiles, and finding
+    # out in a day beats month 18."
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+      - run: bash tools/release/build-xcframework.sh
+
+  # ---------------------------------------------------------------------------
+  # Stage 2 — correctness. Target 8 min, cap 10 min. Blocking.
+  # 10 §13.1: test:rust runs on all three OSes because "endianness, f32 codegen and
+  # HashMap seeding differ by target".
+  # ---------------------------------------------------------------------------
+  test-rust:
+    name: 'stage 2 · test:rust (${{ matrix.os }})'
+    needs: gate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@nextest
+      - name: cargo nextest run --workspace
+        run: cargo nextest run --workspace --profile ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nextest-junit-${{ matrix.os }}
+          path: target/nextest/ci/junit.xml
+          retention-days: 7
+
+  test-unit:
+    name: 'stage 2 · test:unit + integration'
+    needs: [gate, build-wasm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # 10 §8: the boundary tests run against a REAL psyclone-wasm build, never a mock.
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm
+          path: packages/core-bindings/wasm/
+      - run: pnpm test:unit
+
+  # ---------------------------------------------------------------------------
+  # Stage 2 — the headless core (ADR-033, work item P0-29). Blocking on every merge.
+  #
+  # 09 §4 Phase 0 exit criterion 14: "`pnpm build:headless && pnpm test:headless` pass in
+  # CI on every merge, with no GPU, no windowing and no browser present in the job."
+  #
+  # ADR-033 on why this is a job and not a note: the property being protected — the core
+  # depends on no host — "is destroyed by accretion and is expensive to recover once lost",
+  # and a feature flag "will be got wrong at least once; the mitigation is that the CI job
+  # fails loudly and immediately."
+  #
+  # Deliberately NO `pnpm install`: nothing in a headless build needs a node module, and a
+  # job that quietly grew an Electron download would stop testing what it claims to test.
+  # `pnpm run` reads the root package.json without a node_modules tree.
+  # ---------------------------------------------------------------------------
+  test-headless:
+    name: 'stage 2 · build:headless + test:headless'
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: assert the job really has no GPU, no display and no browser
+        # Criterion 14 says "with no GPU, no windowing and no browser present in the job".
+        # An assertion, not a hope: a runner image that grew a GPU would make this job
+        # green for the wrong reason, which is worse than red.
+        run: |
+          set -eu
+          if [ -n "${DISPLAY:-}" ]; then
+            echo "::error::DISPLAY is set ($DISPLAY) — this job must have no windowing system"
+            exit 1
+          fi
+          if [ -e /dev/dri ]; then
+            echo "::error::/dev/dri exists — this job must have no GPU"
+            exit 1
+          fi
+          echo "no DISPLAY, no /dev/dri — headless confirmed"
+
+      - name: pnpm build:headless
+        run: pnpm build:headless
+
+      - name: pnpm test:headless
+        run: pnpm test:headless
+
+      - name: arch-check (ADR-033 dependency gate)
+        # The half `build:headless` cannot catch: an *unconditional* GPU dependency still
+        # compiles and still passes every test. It shows up only in the dependency tree, so
+        # the tree is what is asserted. Also runs in stage 0; repeated here so a red
+        # headless job names its own cause.
+        run: pnpm lint:arch
+
+  # ---------------------------------------------------------------------------
+  # Stage 3 — fidelity. Blocking.
+  # ---------------------------------------------------------------------------
+  test-golden:
+    name: 'stage 3 · test:golden'
+    needs: [test-rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: golden harness
+        run: cargo test -p psyclone-testkit
+      - name: upload failure triptychs
+        # 10 §13.3: golden failure triptychs, 30-day retention. "Long enough to debug,
+        # short enough not to accumulate."
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-triptychs
+          path: tests/golden/artifacts/
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # Stage 4 — main only.
+  # 03 §13.2 (changed 2026-08-06): `bench` is a BLOCKING gate on every merge to main,
+  # deferring to 08 B.4.6. It requires the pinned self-hosted runner (10 §10.2
+  # mechanism 1: "a benchmark on a shared cloud VM measures the cloud"), so it runs the
+  # counter gate here — the only perf gate 10 §10.1 says can run on a shared runner,
+  # "because it does not measure time" — and defers timings to the self-hosted job.
+  # ---------------------------------------------------------------------------
+  bench-gate:
+    name: 'stage 4 · bench gate (counters)'
+    needs: [test-rust, test-unit]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: ADR-013 sweep rig still runs
+        # 09 §4 Phase 0 exit criterion 8. Not a gate (10 §10.1 classifies it one-shot) —
+        # this only asserts the rig has not rotted.
+        run: cargo bench -p psyclone-bench --bench tile_size_sweep -- --tile-size 64,128,256
+      - name: perf gate
+        run: pnpm bench:gate
+
+  # ---------------------------------------------------------------------------
+  # Stage 4 — unattended packaging on three OSes, unsigned (P0-27).
+  #
+  # 09 §4 Phase 0 exit criterion 2: "`pnpm package` produces an installable artefact on
+  # all three desktop OSes from an unattended pipeline (minus signing, which is deferred
+  # to Phase 2)."
+  #
+  # 03 §13.3 packages PER-OS, and that is not a preference: verified 2026-08-06 building
+  # from Linux, NSIS needs `wine` and DMG needs macOS-only `sips`/`hdiutil`. The Linux
+  # targets all build anywhere; the other two do not, so each runs on its own runner.
+  #
+  # `main` only, not every PR: the job downloads an Electron distribution and emits
+  # ~100–200 MB of artifacts (R4 §8), which is not worth paying on every push. The cheap
+  # half — the config invariants — already runs in stage 0 on every PR.
+  # ---------------------------------------------------------------------------
+  package:
+    name: 'stage 4 · package (${{ matrix.os }}, unsigned)'
+    needs: [gate, test-unit]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: 'v0.13.1'
+
+      - name: rpmbuild (Linux rpm target)
+        # fpm shells out to `rpmbuild`; without it the rpm target fails with "Need
+        # executable 'rpmbuild' to convert dir to rpm". AppImage and deb do not need it.
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: pnpm package
+        # `turbo run build` then tools/release/package.mjs, which validates the config
+        # and then runs electron-builder for the host platform with `--publish never`
+        # and CSC_IDENTITY_AUTO_DISCOVERY=false. Nothing prompts; nothing is signed.
+        run: pnpm package
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: package-${{ matrix.os }}
+          path: |
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.rpm
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.blockmap
+          if-no-files-found: error
+          retention-days: 7

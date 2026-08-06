@@ -1,0 +1,707 @@
+//! `psyclone-wasm` — the `wasm-bindgen` boundary.
+//!
+//! Spec: [`03-Architecture-Overview.md` §6.5] (zero-copy pixels and the memory-growth
+//! hazard), [`§6.6`] (error model), **ADR-021**, **Spine Rule 1**.
+//!
+//! `03` §2.1: this crate exists so that `psyclone-core` never learns what it is
+//! embedded in. Everything here is marshalling, guarding and counting.
+//!
+//! # ADR-021 rule 1 — no panic ever crosses the boundary
+//!
+//! Every exported function routes through [`guarded`], which wraps the body in
+//! `catch_unwind` and converts a caught panic into `PsyError::Internal`. The point is
+//! not tidiness: a `panic!` across `wasm-bindgen` aborts the WASM instance, and the
+//! instance holds the entire tile store — so a bug in a filter kernel would otherwise
+//! destroy the user's document.
+//!
+//! ## ⚠ Known gap on `wasm32-unknown-unknown` — ESCALATED, see `CHANGELOG.md`
+//!
+//! **`catch_unwind` does not catch on `wasm32-unknown-unknown` today.** The target's
+//! precompiled `panic_unwind` is built with the `abort` strategy, so a `panic!` becomes
+//! an `unreachable` trap and the instance dies. Verified on stable 1.95.0:
+//!
+//! ```text
+//! $ RUSTFLAGS="-C panic=unwind -C target-feature=+exception-handling" \
+//!     cargo build -p psyclone-wasm --target wasm32-unknown-unknown
+//! error: the crate `panic_unwind` does not have the panic strategy `unwind`
+//! ```
+//!
+//! Enabling it needs `-Z build-std`, which is nightly — and **Spine §5 pins Rust to
+//! stable**. So ADR-021 rule 1 is currently satisfiable on the native targets
+//! (`psyclone-napi`, `psyclone-uniffi`, every `cargo test`) and **not** on wasm.
+//!
+//! This is escalated rather than routed around (CLAUDE.md §2). What is in place
+//! meanwhile is `03` §6.6's **Poison** path, which the architecture already specifies
+//! for exactly this class of event: the panic hook reports the cause through
+//! [`report_panic`] *before* the trap, `documentWorker.ts` converts the trap into a
+//! `Poisoned` reply, and `WorkerHost` tears the worker down, respawns it and replays
+//! from the last journal checkpoint (`03` §9.6). The document survives; the *instance*
+//! does not. The guard below stays because it is correct on every other target and
+//! becomes correct on wasm the day the toolchain allows it.
+//!
+//! # `03` §6.5 — the memory-growth guard, all three parts
+//!
+//! 1. **Epoch stamping.** [`memory_epoch`] is exported and incremented in the one place
+//!    that ever grows the heap ([`psy_scratch_reserve`]). Every `TileView` on the
+//!    TypeScript side records the epoch it was minted at.
+//! 2. **Grow is deferred to a safepoint.** [`psy_scratch_reserve`] refuses with
+//!    `BudgetExceeded` + `would_grow` context while any lease is open, rather than
+//!    growing under a live view. The scheduler drains leases and retries
+//!    (`crate::sched` in `psyclone-core` owns the queue in Phase 1).
+//! 3. **Views are scoped, never stored.** Enforced on the TypeScript side by
+//!    `withTiles()` — `packages/core-bindings/src/tiles/`.
+
+#![allow(clippy::unused_unit)] // wasm_bindgen's generated glue trips this
+
+use std::cell::RefCell;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+use psyclone_protocol::{
+    BatchAck, BoundaryClass, Command, CommandBatch, PROTOCOL_VERSION, PsyError, PsyErrorCode,
+    Query, QueryResult,
+};
+use serde::Serialize;
+use wasm_bindgen::prelude::*;
+
+// ---------------------------------------------------------------------------
+// Instance state.
+//
+// A `thread_local!` rather than a `static mut`: the WASM instance is
+// single-threaded per worker (03 §5.2), and this keeps the crate `unsafe`-free.
+// ---------------------------------------------------------------------------
+
+thread_local! {
+    /// `03` §6.5's epoch. Bumped on every heap growth, never decremented.
+    static MEMORY_EPOCH: RefCell<u32> = const { RefCell::new(0) };
+    /// Outstanding tile leases. Growth is forbidden while this is non-zero.
+    static OPEN_LEASES: RefCell<u32> = const { RefCell::new(0) };
+    /// The scratch arena. Phase 0's stand-in for the tile cache: the only allocation
+    /// large enough to move the linear memory, and therefore the only thing that can
+    /// detach a JS view.
+    static SCRATCH: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    /// `08` §B.4.5's session-cumulative boundary-crossing counter.
+    ///
+    /// The *per-frame* count that the budget is asserted against lives in the core's
+    /// `FrameRecord` ring (`08` §B.4.1) and is written by the same [`counted`] /
+    /// [`guarded`] wrappers; this one never resets, so the HUD can show a session total
+    /// and `bench/boundary-crossing-census` has something to read at the end of a run.
+    static CROSSINGS: RefCell<u32> = const { RefCell::new(0) };
+}
+
+/// The wire form of `Result` (ADR-021 rule 3).
+///
+/// TypeScript consumes this as a discriminated union; `throw` is never control flow
+/// across the boundary. See `packages/core-bindings/src/protocol/result.ts`.
+#[derive(Serialize)]
+#[serde(tag = "ok")]
+enum WireResult<T> {
+    #[serde(rename = "true")]
+    Ok { value: T },
+    #[serde(rename = "false")]
+    Err { error: PsyError },
+}
+
+/// Serialise a `WireResult`. Infallible by construction — but `serde_json` is not, so
+/// the fallback is a hand-rolled `Internal` envelope rather than an `unwrap()`.
+fn encode<T: Serialize>(r: Result<T, PsyError>) -> String {
+    let wire = match r {
+        Ok(value) => WireResult::Ok { value },
+        Err(error) => WireResult::Err { error },
+    };
+    serde_json::to_string(&wire).unwrap_or_else(|e| {
+        format!(
+            r#"{{"ok":"false","error":{{"code":"Internal","numericCode":{},"message":"failed to encode response: {}","userMessage":null,"retryable":false,"context":{{}},"commandIndex":null}}}}"#,
+            PsyErrorCode::Internal.code(),
+            e.to_string().replace('"', "'")
+        )
+    })
+}
+
+/// **`08` §B.4.5's counter increment**, applied to every crossing.
+///
+/// > "Every generated binding function is wrapped, at build time, in a counter increment
+/// > for its boundary class, plus a byte count where a payload is passed."
+///
+/// Both wrappers in this crate call it and nothing else does. `crates/psyclone-protocol/
+/// build.rs` scans this file for exactly these two call sites, so an export that skips
+/// them is not merely uncounted — it fails `boundary_instrumentation`, by name.
+///
+/// `site` is `&'static str` rather than something derived at runtime because §B.4.5
+/// wants the budget violation to *name the offending call site*, and because a string
+/// literal costs nothing at the call.
+fn count_crossing(_site: &'static str, bytes: usize) {
+    CROSSINGS.with(|c| *c.borrow_mut() += 1);
+    psyclone_core::perf::count_crossing(BoundaryClass::JsWasm, bytes);
+}
+
+/// **`08` §B.4.5** for an export that cannot fail and returns no wire result.
+///
+/// The counting half of [`guarded`] without the `catch_unwind`: a getter that reads one
+/// `Copy` value has nothing to convert, and wrapping it in a `Result` envelope would
+/// make the caller pay a JSON parse for a `u32`.
+fn counted<T>(site: &'static str, f: impl FnOnce() -> T) -> T {
+    count_crossing(site, 0);
+    f()
+}
+
+/// **ADR-021 rule 1.** Run `f`, converting any panic into `PsyError::Internal` and
+/// leaving instance state — critically, the tile store — intact.
+///
+/// Also **`08` §B.4.5**'s counter increment for the crossing (see [`count_crossing`]).
+fn guarded<T: Serialize>(site: &'static str, f: impl FnOnce() -> Result<T, PsyError>) -> String {
+    count_crossing(site, 0);
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(r) => encode(r),
+        Err(payload) => {
+            // The payload can contain user data (a path, a layer name), so it is not
+            // put in `message` verbatim — only a correlation handle is (ADR-022).
+            let backtrace_id = format!("{site}#{}", payload_discriminant(&payload));
+            encode::<T>(Err(PsyError::internal_from_panic(backtrace_id, site)))
+        }
+    }
+}
+
+/// A cheap, stable-ish discriminator for a panic payload. Not a backtrace; a handle
+/// that lets two reports of the same defect be recognised as the same defect.
+fn payload_discriminant(payload: &Box<dyn std::any::Any + Send>) -> u32 {
+    let s: &str = payload
+        .downcast_ref::<&'static str>()
+        .copied()
+        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("<opaque>");
+    // FNV-1a. Deterministic across runs, which `Hash` with a random seed is not.
+    s.bytes().fold(2_166_136_261_u32, |h, b| {
+        (h ^ u32::from(b)).wrapping_mul(16_777_619)
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle
+// ---------------------------------------------------------------------------
+
+/// Called once by the loader. Installs the clock, the `tracing` bridge and the panic
+/// hook that routes a panic into the structured log rather than an opaque `unreachable`.
+#[wasm_bindgen(start)]
+pub fn start() {
+    // P0-20 / ADR-032 rule 8: the core reads no clock of its own, so the embedder gives
+    // it one. `performance.now()` is monotonic and is the same clock the TypeScript
+    // recorder and `performance.mark` use — which is what lets one merged timeline
+    // (`03` §14.1) actually line up.
+    psyclone_core::log::set_clock(perf_now_ms);
+    psyclone_core::log::install();
+
+    std::panic::set_hook(Box::new(|info| {
+        // Deliberately not `console_error_panic_hook`: ADR-025 tier 4 forbids taking a
+        // dependency for a twenty-line problem, and ADR-022 wants the record
+        // structured. `guarded` is what actually converts this into a value.
+        let msg = info.to_string();
+
+        // **ADR-027 / `03` §6.6 item 1 — report BEFORE the trap.**
+        //
+        // On `wasm32-unknown-unknown` this hook is the last code that runs with the
+        // instance intact: `panic!` lowers to an `unreachable` trap, linear memory is
+        // left in an arbitrary state and `CoreClient` latches `Poisoned`, so **no later
+        // call may touch this instance** — including a later drain of the log ring.
+        // Everything the crash record needs has to cross the boundary here.
+        //
+        // The panic message is included deliberately. ADR-022's "no user content in
+        // logs" governs routine logging; a panic payload is developer-authored text and
+        // is the only thing that makes the record actionable, and ADR-022's bundle is
+        // shown to the user in full before it is sent.
+        psyclone_core::log::log(
+            psyclone_core::log::LogRecord::new(
+                psyclone_core::log::LogLevel::Error,
+                psyclone_core::log::LogSource::Core,
+                "core.panic",
+                msg.clone(),
+            )
+            .with_field("poison", true)
+            .with_field("crossings", CROSSINGS.with(|c| *c.borrow())),
+        );
+        report_log_batch(&psyclone_core::log::drain_json());
+        report_panic(&msg);
+    }));
+}
+
+#[wasm_bindgen]
+unsafe extern "C" {
+    /// The host's panic sink. Implemented in
+    /// `packages/core-bindings/src/worker/documentWorker.ts`.
+    #[wasm_bindgen(js_namespace = __psyclone, js_name = onCorePanic)]
+    fn report_panic(message: &str);
+
+    /// The host's log sink, taking a JSON array of `03` §14.1 `LogRecord`s.
+    ///
+    /// Used by the panic hook — the ordinary path is the host pulling with
+    /// [`psy_log_drain`] on ADR-022's 250 ms timer, because a push per record would be
+    /// per-object chatter across the boundary (Spine Rule 3).
+    #[wasm_bindgen(js_namespace = __psyclone, js_name = onCoreLogBatch)]
+    fn report_log_batch(records_json: &str);
+
+    /// `performance.now()`, in milliseconds since app start. Monotonic.
+    #[wasm_bindgen(js_namespace = performance, js_name = now)]
+    fn perf_now_ms() -> f64;
+}
+
+// ---------------------------------------------------------------------------
+// The Phase 0 vertical slice (09 §4 Phase 0 exit criterion 3)
+// ---------------------------------------------------------------------------
+
+/// The banner `09` §4's demo script points at: `core 0.1.0 (wasm32-unknown-unknown)`.
+///
+/// Returned as a bare string rather than a `WireResult` because it cannot fail and
+/// because the loader needs something to show before the protocol handshake completes.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_version_banner() -> String {
+    counted("psy_version_banner", psyclone_core::version_banner)
+}
+
+/// `03` §6.7 — the version this build speaks, as `{"major":n,"minor":n}`.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_protocol_version() -> String {
+    guarded("psy_protocol_version", || Ok(PROTOCOL_VERSION))
+}
+
+/// Answer a [`Query`] (`03` §6.1: queries are separate, asynchronous and never mutate).
+///
+/// Takes and returns JSON. `03` §6.1's rule that the boundary is coarse means the cost
+/// of a string encode per *batch* is irrelevant; it is per-*object* chatter that is
+/// forbidden. When profiling says otherwise, the replacement is a binary codec behind
+/// this same signature — not a finer-grained API.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_query(request_json: &str) -> String {
+    guarded("psy_query", || {
+        let q: Query = serde_json::from_str(request_json).map_err(|e| {
+            PsyError::new(PsyErrorCode::ProtocolMismatch, "could not decode Query")
+                .with_context("detail", e.to_string())
+        })?;
+        match q {
+            Query::Version => Ok(QueryResult::Version {
+                core_version: psyclone_core::version().to_owned(),
+                target: psyclone_core::target().to_owned(),
+                protocol: PROTOCOL_VERSION,
+            }),
+            // `Query` is #[non_exhaustive]; a future minor may add kinds this build
+            // does not know (03 §6.7). That is an error value, not a panic.
+            #[allow(unreachable_patterns)]
+            _ => Err(PsyError::new(
+                PsyErrorCode::UnsupportedFeature,
+                "query kind not supported by this core build",
+            )),
+        }
+    })
+}
+
+/// Apply a [`CommandBatch`] (`03` §6.3). All of it or none of it.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_submit(batch_json: &str) -> String {
+    guarded("psy_submit", || {
+        let batch: CommandBatch = serde_json::from_str(batch_json).map_err(|e| {
+            PsyError::new(
+                PsyErrorCode::ProtocolMismatch,
+                "could not decode CommandBatch",
+            )
+            .with_context("detail", e.to_string())
+        })?;
+        if batch.commands.is_empty() {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "a CommandBatch must be non-empty (03 §6.3)",
+            ));
+        }
+        for (index, command) in batch.commands.iter().enumerate() {
+            match command {
+                Command::Ping { .. } => {}
+                // Same reasoning as above: an unknown command from a newer UI is a
+                // negotiated failure, not a crash.
+                #[allow(unreachable_patterns)]
+                _ => {
+                    return Err(PsyError::new(
+                        PsyErrorCode::UnsupportedFeature,
+                        "command not supported by this core build",
+                    )
+                    .with_command_index(u32::try_from(index).unwrap_or(u32::MAX)));
+                }
+            }
+        }
+        Ok(BatchAck {
+            batch_id: batch.batch_id,
+            ok: true,
+            // Phase 0 has no document tree, so the revision is the sequence number.
+            // 03 §6.3's contract — "revision AFTER the batch" — is what matters to the
+            // client, and it is monotonic, which is what it actually depends on.
+            revision: batch.seq,
+            entry_id: None,
+            error: None,
+            elapsed_ms: 0.0,
+        })
+    })
+}
+
+// ---------------------------------------------------------------------------
+// 03 §6.5 — the memory-growth guard
+// ---------------------------------------------------------------------------
+
+/// **`03` §6.5 part 1.** The current memory epoch.
+///
+/// "Bumped on every `WebAssembly.Memory.grow()`. Any view created at an older epoch is
+/// poison." `TileLeaseManager` validates this on every access in debug builds and on
+/// every `release()` in release builds.
+#[wasm_bindgen]
+#[must_use]
+pub fn memory_epoch() -> u32 {
+    counted("memory_epoch", current_epoch)
+}
+
+/// The epoch, without counting a crossing. **Internal callers use this one.**
+///
+/// The distinction matters to `08` §B.4.5: the counter measures *boundary* crossings,
+/// and a Rust-to-Rust call is not one. Counting it would inflate the number the budget
+/// assertion fires on and make the HUD lie in the safe direction, which is worse than
+/// not counting at all.
+fn current_epoch() -> u32 {
+    MEMORY_EPOCH.with(|e| *e.borrow())
+}
+
+/// Open a lease. **`03` §6.5 part 2**: the core cannot grow memory while a lease is
+/// outstanding.
+///
+/// Returns the epoch the lease was minted at, which is what the view records.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_lease_open() -> u32 {
+    counted("psy_lease_open", || {
+        OPEN_LEASES.with(|n| *n.borrow_mut() += 1);
+        current_epoch()
+    })
+}
+
+/// Release a lease. Idempotent below zero — a double release is a client bug that must
+/// not become an underflow panic.
+#[wasm_bindgen]
+pub fn psy_lease_release() {
+    counted("psy_lease_release", || {
+        OPEN_LEASES.with(|n| {
+            let mut n = n.borrow_mut();
+            *n = n.saturating_sub(1);
+        });
+    });
+}
+
+/// How many leases are open. Exported for the regression test in `10` §8.2 and for the
+/// perf HUD.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_open_lease_count() -> u32 {
+    counted("psy_open_lease_count", open_leases)
+}
+
+/// The open-lease count, without counting a crossing. See [`current_epoch`].
+fn open_leases() -> u32 {
+    OPEN_LEASES.with(|n| *n.borrow())
+}
+
+/// Grow the scratch arena to at least `bytes`, bumping the epoch if the backing
+/// allocation moved.
+///
+/// **This is the one place that grows the heap** (`03` §6.5 part 1), and it is the one
+/// place that increments [`memory_epoch`].
+///
+/// # Errors
+///
+/// `BudgetExceeded` with `would_grow: 1` in the context while any lease is open —
+/// `03` §6.5 part 2's `WouldGrow`. The caller drains its leases and retries at the next
+/// safepoint. ADR-021: this is an expected error value, never a panic.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_scratch_reserve(bytes: u32) -> String {
+    guarded("psy_scratch_reserve", || {
+        if open_leases() > 0 {
+            return Err(PsyError::new(
+                PsyErrorCode::BudgetExceeded,
+                "cannot grow the heap while a tile lease is open (03 §6.5)",
+            )
+            .with_context("would_grow", 1_u32)
+            .with_context("open_leases", open_leases()));
+        }
+        let bumped = SCRATCH.with(|s| {
+            let mut s = s.borrow_mut();
+            let before_ptr = s.as_ptr() as usize;
+            let before_cap = s.capacity();
+            s.resize(bytes as usize, 0);
+            s.shrink_to_fit();
+            let moved = s.as_ptr() as usize != before_ptr || s.capacity() != before_cap;
+            if moved {
+                MEMORY_EPOCH.with(|e| *e.borrow_mut() += 1);
+            }
+            moved
+        });
+        Ok(ScratchInfo {
+            ptr: scratch_offset(),
+            len: scratch_length(),
+            epoch: current_epoch(),
+            grew: bumped,
+        })
+    })
+}
+
+/// What a caller needs to mint a view over the scratch arena.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ScratchInfo {
+    ptr: u32,
+    len: u32,
+    epoch: u32,
+    grew: bool,
+}
+
+/// Byte offset of the scratch arena within the linear memory.
+#[wasm_bindgen]
+#[must_use]
+pub fn scratch_ptr() -> u32 {
+    counted("scratch_ptr", scratch_offset)
+}
+
+/// Length of the scratch arena in bytes.
+#[wasm_bindgen]
+#[must_use]
+pub fn scratch_len() -> u32 {
+    counted("scratch_len", scratch_length)
+}
+
+/// The offset, without counting a crossing. See [`current_epoch`].
+fn scratch_offset() -> u32 {
+    SCRATCH.with(|s| u32::try_from(s.borrow().as_ptr() as usize).unwrap_or(0))
+}
+
+/// The length, without counting a crossing. See [`current_epoch`].
+fn scratch_length() -> u32 {
+    SCRATCH.with(|s| u32::try_from(s.borrow().len()).unwrap_or(u32::MAX))
+}
+
+/// Write a recognisable pattern into the scratch arena so a test can tell a live view
+/// from a detached one. Deterministic — CLAUDE.md §10 forbids `Math.random()`-style
+/// non-reproducibility anywhere a result must be reproducible.
+#[wasm_bindgen]
+pub fn psy_scratch_fill(seed: u8) {
+    counted("psy_scratch_fill", || {
+        SCRATCH.with(|s| {
+            for (i, b) in s.borrow_mut().iter_mut().enumerate() {
+                *b = seed.wrapping_add(u8::try_from(i % 251).unwrap_or(0));
+            }
+        });
+    });
+}
+
+/// `08` §B.4.5's session-cumulative boundary-crossing counter for this instance.
+///
+/// The returned figure **includes this call**, because reading the counter is itself a
+/// crossing and pretending otherwise would make the number wrong in the direction that
+/// flatters us.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_crossings() -> u32 {
+    counted("psy_crossings", || CROSSINGS.with(|c| *c.borrow()))
+}
+
+// ---------------------------------------------------------------------------
+// 08 §B.4.1 — the frame-timing harness (P0-17), and 03 §14.1 — the log bridge (P0-20)
+// ---------------------------------------------------------------------------
+
+/// **One crossing per frame.** Close the core's open frame and open the next.
+///
+/// `08` §B.4.1 has both languages writing the same record; this is the seam. The
+/// TypeScript recorder owns the frame timeline — it is the side with
+/// `requestAnimationFrame` and `performance.now()` — and calls this once at the top of
+/// each frame to (a) close the frame that just ended and get the core's counters for it,
+/// and (b) open the new one so that crossings and phases recorded inside wasm during
+/// this frame land in the right slot.
+///
+/// **One call, not two, and not one per phase.** Spine Rule 3: a per-phase call into
+/// wasm would be exactly the chatter the rule forbids, and would spend `08` §B.4.5's
+/// 32-crossing budget on measuring the 32-crossing budget.
+///
+/// Returns the closed [`FrameRecord`](psyclone_protocol::FrameRecord) as JSON, or a
+/// `null` value on the first call of a session, when there is nothing to close.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_perf_frame(frame_id: f64, begin_us: f64, present_us: f64) -> String {
+    guarded("psy_perf_frame", || {
+        let closed = psyclone_core::perf::end_frame(to_u64(present_us));
+        psyclone_core::perf::begin_frame(to_u64(frame_id), to_u64(begin_us));
+        Ok(closed)
+    })
+}
+
+/// Drain up to `max_frames` of the core's ring, newest first, as JSON.
+///
+/// The HUD (`03` §14.2), `Help > Export Performance Trace` and ADR-022's diagnostic
+/// bundle. **Not** a per-frame call: the ring is 600 frames and this allocates.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_perf_drain(max_frames: u32) -> String {
+    guarded("psy_perf_drain", || {
+        Ok(psyclone_core::perf::recent(max_frames as usize))
+    })
+}
+
+/// Reset the core's frame ring. Tests, and `Help > Reset counters`.
+#[wasm_bindgen]
+pub fn psy_perf_reset() {
+    counted("psy_perf_reset", psyclone_core::perf::reset);
+}
+
+/// **`03` §14.1's drain.** Take everything in the core's log ring as a JSON array.
+///
+/// Called by `packages/core-bindings/src/log.ts` on ADR-022's 250 ms timer — one
+/// crossing per drain regardless of how many records it carries. Oldest first, so the
+/// host can merge into a chronological stream without re-sorting.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_log_drain() -> String {
+    counted("psy_log_drain", psyclone_core::log::drain_json)
+}
+
+/// Set the core's log threshold (ADR-022: settable at runtime, no restart).
+///
+/// Takes one of `trace` / `debug` / `info` / `warn` / `error`.
+///
+/// # Errors
+///
+/// `UnsupportedFeature` for an unknown level name — a typo in a diagnostics panel is an
+/// error value, never a panic (ADR-021).
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_log_set_level(level: &str) -> String {
+    guarded(
+        "psy_log_set_level",
+        || match psyclone_core::log::LogLevel::from_str_name(level) {
+            Some(l) => {
+                psyclone_core::log::set_min_level(l);
+                Ok(l.as_str())
+            }
+            None => Err(
+                PsyError::new(PsyErrorCode::UnsupportedFeature, "unknown log level")
+                    .with_context("level", level),
+            ),
+        },
+    )
+}
+
+/// How many records are waiting to be drained. HUD affordance.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_log_pending() -> u32 {
+    counted("psy_log_pending", || {
+        u32::try_from(psyclone_core::log::pending()).unwrap_or(u32::MAX)
+    })
+}
+
+/// Emit one record into the core's ring, so a test can prove the drain end to end.
+///
+/// Named `__test_` per `10` §8.1's convention, exactly as [`__test_panic`] is: the point
+/// of the prefix is that a grep for the shipped surface excludes it.
+#[wasm_bindgen]
+pub fn __test_log(level: &str, scope: &str, msg: &str) {
+    counted("__test_log", || {
+        let level = psyclone_core::log::LogLevel::from_str_name(level)
+            .unwrap_or(psyclone_core::log::LogLevel::Info);
+        psyclone_core::log::record(level, scope, msg);
+    });
+}
+
+/// `f64` (the only numeric type that crosses `wasm-bindgen` without a wrapper) to `u64`.
+///
+/// Saturating and NaN-safe: a timestamp is diagnostic, and `as` on a NaN is 0 while on a
+/// huge value it is implementation-defined. Neither may become a panic (ADR-021).
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn to_u64(v: f64) -> u64 {
+    if v.is_finite() && v > 0.0 {
+        v as u64
+    } else {
+        0
+    }
+}
+
+/// Force a panic, to prove ADR-021 rule 1 end to end.
+///
+/// `10` §8.1 requires a test named `panic_poisons_and_recovers`, and it cannot exist
+/// without a way to make the core panic on demand. Named `__test_` exactly as `10` §8.1
+/// writes it, so the grep in that section finds this.
+#[wasm_bindgen]
+#[must_use]
+pub fn __test_panic() -> String {
+    guarded("__test_panic", || -> Result<(), PsyError> {
+        panic!("deliberate panic from __test_panic (10 §8.1)")
+    })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    /// ADR-021 rule 1, tested on the native target where `catch_unwind` is the same
+    /// mechanism. A panic must become a value, and the instance must stay usable.
+    #[test]
+    fn a_panic_becomes_an_internal_error_value() {
+        let out = guarded("t", || -> Result<u32, PsyError> { panic!("boom") });
+        assert!(out.contains(r#""ok":"false""#), "got {out}");
+        assert!(out.contains(r#""code":"Internal""#), "got {out}");
+        assert!(out.contains("1013"), "stable numeric code missing: {out}");
+        // ...and the instance survives.
+        let ok = guarded("t", || Ok(7_u32));
+        assert!(ok.contains(r#""ok":"true""#), "got {ok}");
+    }
+
+    #[test]
+    fn query_version_answers_with_the_core_version() {
+        let out = psy_query(r#"{"kind":"Version"}"#);
+        assert!(out.contains(r#""ok":"true""#), "got {out}");
+        assert!(out.contains("0.1.0"), "got {out}");
+    }
+
+    #[test]
+    fn a_malformed_request_is_a_protocol_mismatch_not_a_panic() {
+        let out = psy_query("not json");
+        assert!(out.contains(r#""code":"ProtocolMismatch""#), "got {out}");
+    }
+
+    #[test]
+    fn empty_batch_is_rejected() {
+        let out = psy_submit(
+            r#"{"batchId":"b","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{"kind":"none"},"commands":[],"deadlineMs":null,"seq":1}"#,
+        );
+        assert!(out.contains(r#""code":"InvalidDocument""#), "got {out}");
+    }
+
+    /// `03` §6.5 part 2 — growth is refused while a lease is open, and the refusal is
+    /// an error value carrying `would_grow`.
+    #[test]
+    fn growth_is_refused_while_a_lease_is_open() {
+        let epoch_before = memory_epoch();
+        let _minted_at = psy_lease_open();
+        let out = psy_scratch_reserve(1 << 20);
+        assert!(out.contains(r#""code":"BudgetExceeded""#), "got {out}");
+        assert!(out.contains("would_grow"), "got {out}");
+        assert_eq!(memory_epoch(), epoch_before, "epoch must not move");
+
+        psy_lease_release();
+        assert_eq!(psy_open_lease_count(), 0);
+        let out = psy_scratch_reserve(1 << 20);
+        assert!(out.contains(r#""ok":"true""#), "got {out}");
+        assert!(memory_epoch() > epoch_before, "growth must bump the epoch");
+    }
+
+    #[test]
+    fn double_release_does_not_underflow() {
+        psy_lease_release();
+        psy_lease_release();
+        assert_eq!(psy_open_lease_count(), 0);
+    }
+}

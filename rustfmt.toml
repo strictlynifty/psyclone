@@ -1,0 +1,6 @@
+# CLAUDE.md §6 — Rust formatting is not a per-file preference.
+# CI runs `cargo fmt --all --check` in stage 0 (10 §13.2).
+edition = "2024"
+max_width = 100
+use_field_init_shorthand = true
+newline_style = "Unix"

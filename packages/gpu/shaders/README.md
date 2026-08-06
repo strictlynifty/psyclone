@@ -1,0 +1,1 @@
+# `shaders/` — WGSL is the **only** hand-written shader source. GLSL ES 3.00 is generated offline by `naga` (`pnpm codegen:shaders`) and **committed**, so a transpiler regression shows up in a PR rather than at runtime (ADR-019).

@@ -1,0 +1,237 @@
+/*
+ * App shell styling.
+ *
+ * Spec: 02-UI-UX-Specification.md §2, ADR-024 (CSS custom properties, no runtime
+ * CSS-in-JS). Every colour and metric below is a token from @psyclone/tokens — a
+ * literal hex here would break ADR-024's guarantee that canvas overlays and DOM panels
+ * read the same values.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#psyclone-root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--psy-bg-app);
+  color: var(--psy-text-primary);
+  font-family: var(--psy-font-ui);
+  font-size: var(--psy-font-size-md);
+  /* The app is a tool window, not a document. 02 §2. */
+  overflow: hidden;
+  user-select: none;
+}
+
+.psy-app {
+  display: grid;
+  grid-template-rows: 32px 1fr 24px;
+  height: 100%;
+}
+
+.psy-titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--psy-space-3);
+  padding: 0 var(--psy-space-3);
+  background: var(--psy-bg-panel);
+  border-bottom: 1px solid var(--psy-border-subtle);
+}
+
+.psy-wordmark {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.psy-phase {
+  color: var(--psy-text-secondary);
+  font-size: var(--psy-font-size-sm);
+}
+
+.psy-canvas-region {
+  display: grid;
+  place-items: center;
+  background: var(--psy-bg-canvas);
+  padding: var(--psy-space-6);
+  min-height: 0;
+}
+
+.psy-slice-card {
+  background: var(--psy-bg-panel);
+  border: 1px solid var(--psy-border-subtle);
+  border-radius: var(--psy-radius-md);
+  padding: var(--psy-space-6);
+  max-width: 560px;
+  width: 100%;
+}
+
+.psy-slice-heading {
+  margin: 0 0 var(--psy-space-2);
+  font-size: var(--psy-font-size-lg);
+  font-weight: 600;
+}
+
+.psy-slice-note {
+  margin: 0 0 var(--psy-space-4);
+  color: var(--psy-text-secondary);
+  font-size: var(--psy-font-size-sm);
+  line-height: 1.5;
+}
+
+.psy-slice-note code {
+  font-family: var(--psy-font-mono);
+  color: var(--psy-text-primary);
+}
+
+.psy-banner {
+  display: block;
+  font-family: var(--psy-font-mono);
+  font-size: var(--psy-font-size-lg);
+  color: var(--psy-accent);
+  background: var(--psy-bg-raised);
+  border: 1px solid var(--psy-border-strong);
+  border-radius: var(--psy-radius-sm);
+  padding: var(--psy-space-3);
+  user-select: text;
+}
+
+.psy-banner-pending {
+  color: var(--psy-text-secondary);
+}
+
+.psy-banner-error {
+  color: var(--psy-status-error);
+}
+
+.psy-status {
+  margin-top: var(--psy-space-4);
+  display: grid;
+  gap: var(--psy-space-1);
+}
+
+.psy-status-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--psy-font-size-sm);
+  border-bottom: 1px dotted var(--psy-border-subtle);
+  padding-bottom: 2px;
+}
+
+.psy-status-label {
+  color: var(--psy-text-secondary);
+}
+
+.psy-status-value {
+  font-family: var(--psy-font-mono);
+}
+
+.psy-error {
+  margin-top: var(--psy-space-3);
+  padding: var(--psy-space-2);
+  background: var(--psy-bg-raised);
+  border-left: 3px solid var(--psy-status-error);
+  color: var(--psy-status-error);
+  font-family: var(--psy-font-mono);
+  font-size: var(--psy-font-size-sm);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.psy-statusbar {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--psy-space-3);
+  background: var(--psy-bg-panel);
+  border-top: 1px solid var(--psy-border-subtle);
+  color: var(--psy-text-secondary);
+  font-size: var(--psy-font-size-sm);
+}
+
+/* ---------------------------------------------------------------------------
+ * Perf HUD — P0-31. 03 §14.2 / 08 §B.4.3.
+ *
+ * Styling only. Every value inside the HUD is written imperatively by
+ * packages/ui/src/perf/hud/perfHud.ts; nothing here is produced by React, and
+ * nothing here may depend on a class React toggles per frame.
+ * ------------------------------------------------------------------------ */
+
+.psy-hud-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.psy-hud {
+  position: absolute;
+  top: var(--psy-space-4);
+  right: var(--psy-space-4);
+  width: 372px;
+  padding: var(--psy-space-2) var(--psy-space-3) var(--psy-space-3);
+  background: color-mix(in srgb, var(--psy-bg-panel) 92%, transparent);
+  border: 1px solid var(--psy-border-strong);
+  border-radius: var(--psy-radius-md);
+  color: var(--psy-text-primary);
+  font-family: var(--psy-font-mono);
+  font-size: var(--psy-font-size-sm);
+  pointer-events: auto;
+  user-select: text;
+  /* Its own compositing layer: the HUD repaints every frame and must not drag the
+     rest of the shell into the repaint with it (08 §B.6). */
+  will-change: contents;
+  z-index: 100;
+}
+
+.psy-hud-title {
+  font-family: var(--psy-font-ui);
+  font-size: var(--psy-font-size-md);
+  color: var(--psy-text-primary);
+  padding-bottom: var(--psy-space-1);
+  border-bottom: 1px solid var(--psy-border-subtle);
+}
+
+.psy-hud-section {
+  margin-top: var(--psy-space-2);
+}
+
+.psy-hud-heading {
+  margin: 0 0 var(--psy-space-1);
+  font-family: var(--psy-font-ui);
+  font-size: var(--psy-font-size-sm);
+  font-weight: 600;
+  color: var(--psy-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.psy-hud-sparkline {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-bottom: var(--psy-space-1);
+  background: var(--psy-bg-canvas);
+  border: 1px solid var(--psy-border-subtle);
+  border-radius: var(--psy-radius-sm);
+  image-rendering: pixelated;
+}
+
+.psy-hud-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--psy-space-2);
+  line-height: 1.5;
+}
+
+.psy-hud-key {
+  color: var(--psy-text-secondary);
+  white-space: nowrap;
+}
+
+.psy-hud-value {
+  text-align: right;
+  color: var(--psy-text-primary);
+}

@@ -1,0 +1,8 @@
+# ADR-017 / 03 §3.1 — pnpm workspaces for package resolution.
+# The strict, non-hoisted node_modules is what makes 03 §2.2's dependency rule
+# enforceable at *resolution* time: an import from a package that is not in the
+# importer's `dependencies` simply fails to resolve. Do not enable hoisting.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'tools/*'

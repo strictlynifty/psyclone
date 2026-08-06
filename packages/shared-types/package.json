@@ -1,0 +1,20 @@
+{
+  "name": "@psyclone/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": "GENERATED from crates/psyclone-protocol (03 §6.7). Never hand-edit src/. Run `pnpm codegen:types`; CI fails if the working tree differs from a fresh generation. `test/` is NOT generated: it asserts what the generator must keep emitting, which the drift check cannot (drift catches a stale file, not a deleted type).",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project shared-types"
+  }
+}

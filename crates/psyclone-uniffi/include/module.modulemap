@@ -1,0 +1,12 @@
+// Makes the XCFramework importable from Swift as `import Psyclone`.
+//
+// Without a modulemap beside the header, `xcodebuild -create-xcframework -headers`
+// produces a framework Swift cannot `import` — the classic silent failure of a
+// hand-packaged static XCFramework, and the reason `build-xcframework.sh` asserts this
+// file's presence rather than trusting it.
+//
+// ADR-011, 03 §12.3, 09 §4 P0-14.
+module Psyclone {
+    header "psyclone.h"
+    export *
+}

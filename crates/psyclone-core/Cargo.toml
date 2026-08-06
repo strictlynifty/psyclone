@@ -1,0 +1,64 @@
+[package]
+name = "psyclone-core"
+description = "THE core (03 §4). Document model, tile store, compositor, filters, history, selection, scheduler, codecs. Knows nothing about its embedder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# 03 §2.1: "crates/psyclone-core may not depend on wasm-bindgen, napi, or uniffi. Those
+# live in the three thin adapter crates. The core does not know what it is embedded in."
+# `tools/arch-check` asserts this against `cargo tree` on every CI run (03 §2.2).
+[dependencies]
+psyclone-protocol = { workspace = true }
+serde = { workspace = true }
+# ADR-022: "Rust core: `tracing` with structured spans, compiled to a level-filtered
+# subscriber writing into a bounded in-memory ring buffer (default 4 MiB)." Already in
+# 03 §3.4's declared workspace set, so this is the decided dependency arriving at the
+# crate that needs it, not a new one (ADR-025). `tracing-subscriber` is deliberately NOT
+# taken: the `Subscriber` trait lives in `tracing` itself and the ring is ours — see
+# src/log/bridge.rs.
+tracing = { workspace = true }
+serde_json = { workspace = true }
+hashbrown = { workspace = true }
+im = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+# ADR-033 rule 2 (P0-29): "The GPU is behind a Cargo feature. **Default-off in the core**;
+# the wasm, napi and uniffi targets enable it. No `psyclone-core` code path may require a
+# GPU adapter, a canvas, a window, or any browser global to reach a correct result — only
+# to reach a *fast* one."
+#
+# `default` is empty and stays empty. `pnpm build:headless` / `pnpm test:headless` build
+# and test this crate with `--no-default-features` (03 §3.3), and a CI job runs both on
+# every merge (09 §4 Phase 0 exit criterion 14).
+#
+# The feature carries no code today, and that is the honest state: Spine Rule 4(b) puts
+# the GPU backend abstraction and shader dispatch in TypeScript (`packages/gpu`), so the
+# core has no GPU code to gate. What the feature IS, is the declared place an optional GPU
+# dependency would have to be attached —
+#
+#     [dependencies] wgpu = { version = "…", optional = true }
+#     [features]     gpu = ["dep:wgpu"]
+#
+# — and `tools/arch-check` asserts that `cargo tree -p psyclone-core --no-default-features`
+# contains no GPU, windowing or browser crate, so an *unconditional* one fails the build
+# rather than quietly making the core un-headless. ADR-033's own note applies: "a feature
+# flag that will be got wrong at least once; the mitigation is that the CI job fails
+# loudly and immediately."
+[features]
+default = []
+gpu = []
+
+[lints.clippy]
+# ADR-021 / CLAUDE.md §6: "unwrap() / expect() in non-test core code is a CI lint
+# failure". `--all-targets` includes tests, so the deny is scoped by `#[allow]` inside
+# `#[cfg(test)]` modules rather than turned off here.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "warn"

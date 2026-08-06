@@ -1,0 +1,49 @@
+[package]
+name = "psyclone-bench"
+description = "criterion benches and the ADR-013 sweep rig (03 §3.2, 08 B.5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+psyclone-core = { workspace = true }
+psyclone-protocol = { workspace = true }
+psyclone-wasm = { path = "../psyclone-wasm" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "boundary_roundtrip"
+harness = false
+
+[[bench]]
+name = "tile_store"
+harness = false
+
+# P0-17. 08 §B.4.1 claims the frame-timing harness is "cheap enough to leave on
+# permanently"; this measures it rather than asserting it, against 08 B.1's P3 budget.
+[[bench]]
+name = "frame_recorder"
+harness = false
+
+# 09 §4 Phase 0 exit criterion 8:
+#   `cargo bench --bench tile_size_sweep -- --tile-size 64,128,256`
+# criterion's own argument parser rejects unknown flags, so this bench brings its own
+# main. 10 §10.1 classifies tile-size-sweep as "One-shot ... Not a gate — an experiment,
+# run on demand", so it wants a comparison table, not a regression band.
+[[bench]]
+name = "tile_size_sweep"
+harness = false
+
+[[bin]]
+name = "seed-regression"
+path = "src/bin/seed_regression.rs"
+
+[lints.clippy]
+unwrap_used = "allow"
+expect_used = "allow"
+panic = "allow"

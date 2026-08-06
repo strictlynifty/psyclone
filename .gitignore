@@ -1,0 +1,47 @@
+# --- toolchain output -------------------------------------------------------
+node_modules/
+target/
+dist/
+out/
+lib/
+*.tsbuildinfo
+.turbo/
+**/.turbo/
+.vite/
+
+# --- generated build artefacts ----------------------------------------------
+# The wasm bundle is BUILT, never committed. 03 §13.1: it is loaded at runtime, not
+# bundled, so a Rust rebuild never invalidates the Vite module graph.
+packages/core-bindings/wasm/
+apps/desktop/native/
+apps/desktop/release/
+
+# NOTE: packages/shared-types/src/generated/ is deliberately NOT ignored.
+# 03 §6.7 — the codegen output is committed and CI fails if regeneration changes it.
+
+# --- test artefacts ---------------------------------------------------------
+# 10 §5.1: tests/golden/artifacts/ is gitignored; triptychs on failure only.
+tests/golden/artifacts/
+tests/e2e/artifacts/
+playwright-report/
+test-results/
+coverage/
+
+# --- editor / OS ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- secrets ----------------------------------------------------------------
+.env
+.env.local
+*.p12
+*.mobileprovision
+
+# --- packaging archives (source of truth is the tree, not the zip) ----------
+psyclone-repo.zip
+psyclone-scaffold.zip
+mockup.zip

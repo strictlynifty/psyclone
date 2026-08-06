@@ -1,0 +1,76 @@
+# Cargo workspace — 03-Architecture-Overview.md §3.4 (verbatim members) and ADR-017
+# (one Cargo workspace: shared Cargo.lock, one target/, no version drift between the
+# core and its adapters).
+#
+# `tools/gen-golden` is a member beyond §3.4's eight. 10-Testing-Strategy.md §5.2
+# requires it to be a separate crate with NO dependency on psyclone-core, and
+# `tools/arch-check` enforces that. It must be in the workspace to share the lockfile.
+
+[workspace]
+resolver = "3"
+members = [
+  "crates/psyclone-protocol",
+  "crates/psyclone-core",
+  "crates/psyclone-psd",
+  "crates/psyclone-wasm",
+  "crates/psyclone-napi",
+  "crates/psyclone-uniffi",
+  "crates/psyclone-testkit",
+  "crates/psyclone-bench",
+  "tools/gen-golden",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Spine §5: "Rust stable, MSRV pinned per release."
+rust-version = "1.90"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+# 03 §3.4's declared set. ADR-025 tier 1 (toolchain) / tier 2 (small Rust
+# infrastructure, replaceable behind an interface we own). Nothing here is added
+# without applying ADR-025's four tiers.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hashbrown = "0.15"
+parking_lot = "0.12"
+im = "15"                             # persistent maps for TileSnapshot (04 §5.3)
+thiserror = "2"
+tracing = "0.1"
+ts-rs = "10"                          # protocol -> TypeScript (03 §6.7)
+
+# Test / bench toolchain — ADR-018.
+criterion = { version = "0.7", default-features = false, features = ["cargo_bench_support"] }
+proptest = "1"
+insta = "1"
+png = "0.18"                          # golden-image I/O (10 §5.3). Pure Rust, image-rs.
+toml = "0.9"                          # `case.toml` (10 §5.1). ADR-025 tier 2.
+
+# Workspace-internal crates.
+psyclone-protocol = { path = "crates/psyclone-protocol" }
+psyclone-core = { path = "crates/psyclone-core" }
+psyclone-psd = { path = "crates/psyclone-psd" }
+psyclone-testkit = { path = "crates/psyclone-testkit" }
+
+[profile.dev-fast]                    # fast wasm iteration — 03 §13.1
+inherits = "dev"
+opt-level = 1
+incremental = true
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# NOTE: 03 §3.4 specifies `panic = "abort"` for the release profile. ADR-021 rule 1
+# requires every exported WASM function to wrap its body in `catch_unwind`, which is a
+# no-op under `panic = "abort"` — the panic would abort the instance and take the tile
+# store with it, which is the exact failure ADR-021 exists to prevent. The two cannot
+# both hold, so the release profile keeps unwinding and the size cost is accepted.
+# Registered for the architect in CHANGELOG.md; see crates/psyclone-wasm/src/lib.rs.
+panic = "unwind"
+
+[profile.bench]
+inherits = "release"
+debug = true                          # criterion needs symbols for useful profiles

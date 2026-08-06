@@ -1,0 +1,1 @@
+# `apps/ipad` — Capacitor shell over the same UI. **Phase 5** (ADR-011, `03` §12). `ios/App/` is the Xcode project and WKWebView host; `src/plugins/` holds the `CapacitorPlatformServices` implementation. Empty until gate G4 (`09` §6.4) chooses WKWebView over a native shell.

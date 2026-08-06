@@ -1,0 +1,1 @@
+# `@psyclone/platform` — the `PlatformServices` interface and its per-shell implementations: dialogs, clipboard, menus, scratch root, display info (`03` §12.2). Layer 6. This is how the UI reaches the OS **without knowing it is inside Electron** (`03` §2.1).

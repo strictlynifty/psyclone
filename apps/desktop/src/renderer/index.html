@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      CSP is set as a *header* by the psy:// handler (03 §5.4), which is the
+      authoritative copy. This meta tag is the belt to that braces: it applies in the
+      electron-vite dev server too, where the custom scheme is not in play.
+      'wasm-unsafe-eval' is required to instantiate the core (03 §13.1).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' psy:; script-src 'self' psy: 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'self' psy: 'unsafe-inline'; img-src 'self' psy: data: blob:; connect-src 'self' psy: ws: http://localhost:*; worker-src 'self' psy: blob:; object-src 'none'"
+    />
+    <title>Psyclone</title>
+  </head>
+  <body>
+    <div id="psyclone-root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

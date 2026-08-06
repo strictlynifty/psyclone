@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    // DOM for WebGL2RenderingContext, WebWorker for OffscreenCanvas — the probe has to
+    // run in a worker as well as on the main thread (03 §5.2 puts the GPU context in
+    // the document worker).
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "references": [{ "path": "../shared-types" }]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@psyclone/gpu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": "Layer 1 of 03 §2's cake — a LEAF. It may depend on nothing but @psyclone/shared-types, and nothing but the UI may depend on it. Phase 0 ships only P0-25's capability probe; the ~20-method GpuBackend, the WebGPU and WebGL2 implementations and the 512×512 atlas allocator are Phase 1 (P1-09, P1-10).",
+  "//deps": "Deliberately no `@webgpu/types`. ADR-025's test is 'if this package were abandoned tomorrow, what is our move?' — for a types-only package used by one file the answer is 'declare the four interfaces ourselves', which is what src/probe.ts does. Taking a dependency to describe five properties is exactly the accretion ADR-025 exists to stop.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project gpu"
+  },
+  "dependencies": {
+    "@psyclone/shared-types": "workspace:*"
+  }
+}

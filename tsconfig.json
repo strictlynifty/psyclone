@@ -1,0 +1,14 @@
+{
+  "//": "Solution-style root. `pnpm typecheck` == `tsc -b`, which walks these references in dependency order. The order below is the layer cake of 03 §2, bottom-up: shared-types (layer 1 artefacts) -> gpu (layer 1, leaf) -> core-bindings (layer 3) -> ui-state (layer 4) -> ui (layer 5) -> desktop (layer 7).",
+  "files": [],
+  "references": [
+    { "path": "./packages/shared-types" },
+    { "path": "./packages/gpu" },
+    { "path": "./packages/core-bindings" },
+    { "path": "./packages/tokens" },
+    { "path": "./packages/ui-state" },
+    { "path": "./packages/ui" },
+    { "path": "./apps/desktop" },
+    { "path": "./tsconfig.tools.json" }
+  ]
+}

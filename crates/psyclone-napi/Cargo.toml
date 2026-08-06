@@ -1,0 +1,29 @@
+[package]
+name = "psyclone-napi"
+description = "napi-rs addon for desktop-only hot paths (ADR-012). Empty in Phase 0 by design."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# ADR-033 rule 2: the GPU feature is "default-off in the core; the wasm, napi and uniffi
+# targets enable it". This adapter is a host, so it enables it. The feature carries no code
+# today (Spine Rule 4(b) puts the GPU backend in TypeScript) — enabling it here is what
+# keeps the *declaration* honest, so that the day an optional GPU dependency is attached to
+# it, the hosts get it and `pnpm build:headless` still does not.
+psyclone-core = { workspace = true, features = ["gpu"] }
+# ADR-025 tier 1: napi-rs is taken without argument.
+napi = { version = "3", default-features = false, features = ["napi4"] }
+napi-derive = "3"
+
+[build-dependencies]
+napi-build = "2"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

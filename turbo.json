@@ -1,0 +1,47 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "//": "ADR-017 / 03 §3.1. Turborepo owns the task graph and the content-hash cache. The WASM artefact is a declared output of build:wasm whose declared inputs are the Rust sources and Cargo.lock, so TS packages invalidate correctly when Rust changes (ADR-017). 09 §5 day 1: crates/** must appear in the inputs.",
+  "globalDependencies": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "pnpm-lock.yaml",
+    "tsconfig.base.json"
+  ],
+  "globalEnv": ["CI", "PSYCLONE_LOG"],
+  "ui": "stream",
+  "tasks": {
+    "build:wasm": {
+      "inputs": ["../../crates/**/*.rs", "../../crates/**/Cargo.toml", "../../Cargo.lock"],
+      "outputs": ["wasm/**"],
+      "cache": true
+    },
+    "build": {
+      "dependsOn": ["^build", "build:wasm"],
+      "inputs": ["src/**", "shaders/**", "package.json", "tsconfig.json", "vite.config.ts"],
+      "outputs": ["dist/**", "out/**", "lib/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "test/**", "tsconfig.json"],
+      "outputs": ["*.tsbuildinfo"]
+    },
+    "test": {
+      "dependsOn": ["build:wasm"],
+      "inputs": ["src/**", "test/**", "wasm/**"],
+      "outputs": []
+    },
+    "lint": {
+      "inputs": ["src/**", "test/**", "eslint.config.js"],
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "//#build:wasm": {
+      "inputs": ["crates/**/*.rs", "crates/**/Cargo.toml", "Cargo.lock"],
+      "outputs": ["packages/core-bindings/wasm/**"]
+    }
+  }
+}

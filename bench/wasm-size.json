@@ -1,0 +1,8 @@
+{
+  "note": "Recorded by tools/release/wasm-opt.mjs --record. 03 §13.2 size gate baseline.",
+  "rawBytes": 213835,
+  "gzippedBytes": 91071,
+  "budgetGzippedBytes": 4194304,
+  "recordedAt": "2026-08-06",
+  "reason": "P0-17/18/19/20 — the instrumentation cluster. 08 §B.4.1 is explicit that the harness is NOT a debug-build feature (\"the frames that matter happen on users machines\"), and ADR-022 puts the tracing ring in the shipped core, so the FrameRecord ring, the tracing subscriber, the log ring and eight new exports are release-artifact weight by design. 69.2 -> 88.9 KiB gzipped (+28.5%), which is 2.1% of 03 §13.2 4 MB gzipped budget. Baseline moved deliberately per 10 §10.3 (\"Baseline updates require an explicit commit with the reason\"); the 5% band still governs everything after this point."
+}

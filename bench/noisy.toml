@@ -1,0 +1,23 @@
+# The `noisy` allowlist.
+#
+# Spec: 10-Testing-Strategy.md §10.3 —
+#
+#   "The `noisy` allowlist is a file — `bench/noisy.toml`, one entry per metric with a
+#    reason, a wider band and a **mandatory `review_by` date; an expired entry fails the
+#    build**. 'The temptation to grow it is exactly how a benchmark gate dies', and an
+#    expiry date is the cheapest defence available."
+#
+# `tools/perf-report` parses `review_by` and fails the build on an expired entry, so an
+# entry added "just for now" cannot become permanent by inattention.
+#
+# It is EMPTY, and that is the correct state. Adding an entry is an admission that a
+# benchmark cannot be measured reliably; it needs a named reason and a date by which the
+# benchmark will have been fixed, not by which the date will be extended.
+#
+# Shape:
+#
+# [[metric]]
+# name = "composite-viewport"
+# band = 0.35
+# reason = "GPU scheduling variance on the AMD runner; tracked in #123"
+# review_by = "2026-10-01"

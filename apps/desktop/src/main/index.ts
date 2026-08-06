@@ -1,0 +1,121 @@
+/**
+ * `ShellMain` — component **C01** (`03` §4). The Electron main entry.
+ *
+ * Spec: [`03-Architecture-Overview.md` §5.1], `09` §4 **P0-08 / P0-09 / P0-10**,
+ * `09` §5 day 5–6.
+ *
+ * Order matters here and the ordering bugs are all silent:
+ *
+ * 1. `registerPsySchemePrivileges()` **before** `app.whenReady()` — Electron reads the
+ *    privileged-scheme table during protocol setup and ignores a later call.
+ * 2. `registerPsySchemeHandler()` **after** ready, before the first `loadURL`.
+ * 3. The menu is built **once** (`03` §4 C03) and mutated thereafter.
+ */
+
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { app, ipcMain, type WebContents } from 'electron';
+
+import { applyMenuState, buildApplicationMenu, installApplicationMenu } from './menu/buildMenu.js';
+import { NativeAddonHost } from './native/NativeAddonHost.js';
+import { registerPsySchemeHandler, registerPsySchemePrivileges } from './protocol/psyScheme.js';
+import {
+  createDocumentWindow,
+  rendererRoot,
+  type DocumentWindowHandle,
+} from './windows/createDocumentWindow.js';
+
+const MAIN_DIR = dirname(fileURLToPath(import.meta.url));
+
+/** electron-vite sets this in dev. `null` in a packaged build. */
+const DEV_SERVER_URL: string | null = process.env['ELECTRON_RENDERER_URL'] ?? null;
+
+let mainWindow: DocumentWindowHandle | null = null;
+
+/** C07 (`03` §4). Started after ready; absence is a supported state, not a failure. */
+const nativeHost = new NativeAddonHost();
+
+// (1) Must happen at module scope, before `whenReady`.
+registerPsySchemePrivileges();
+
+// 03 §5.1 / ADR-005: one window holds every document, so a second instance must focus
+// the first rather than open its own.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    mainWindow?.window.focus();
+  });
+}
+
+app
+  .whenReady()
+  .then(() => {
+    // (2) The scheme handler, before any load.
+    if (DEV_SERVER_URL === null) {
+      registerPsySchemeHandler(rendererRoot(MAIN_DIR));
+    } else {
+      console.warn(
+        '[psyclone] dev server mode: the renderer is served over http, NOT psy://. ' +
+          'crossOriginIsolated will be false and SharedArrayBuffer unavailable ' +
+          '(Spine C6 degradation). 09 §4 exit criterion 11 is a packaged-mode criterion.',
+      );
+    }
+
+    // 09 §4 exit criterion 11: log which threading mode the renderer selected.
+    ipcMain.on('psyclone:threading-mode', (_event, isolated: boolean) => {
+      console.info(
+        `[psyclone] renderer threading mode: ${isolated ? 'shared (crossOriginIsolated)' : 'message-passing'}`,
+      );
+    });
+
+    // P0-13 / ADR-012: fork the native addon's host. This is deliberately NOT awaited
+    // — the addon is optional by construction (`03` §6.2 reports it as a capability),
+    // and blocking window creation on an optional child would make a missing `.node`
+    // look like a hang. The report is logged when it arrives.
+    void nativeHost.start(join(MAIN_DIR, 'nativeHostEntry.js')).then((status) => {
+      console.info(
+        status.kind === 'ready'
+          ? `[psyclone] native addon ready: ${status.caps.addonVersion} ` +
+              `(core ${status.caps.coreVersion}, ${status.caps.target}, ` +
+              `panic containment ${status.caps.panicContainment ? 'on' : 'OFF'})`
+          : `[psyclone] native addon unavailable (${status.reason}): ${status.detail}`,
+      );
+    });
+
+    // `.cjs`, not `.mjs`: a sandboxed preload (`03` §4 C10) must be CommonJS. See the
+    // comment on `preload.build.rollupOptions` in `electron.vite.config.ts`.
+    const preloadPath = join(MAIN_DIR, '../preload/index.cjs');
+    mainWindow = createDocumentWindow(preloadPath, DEV_SERVER_URL);
+
+    // (3) One template, built once.
+    const send = (target: WebContents, commandId: string): void => {
+      target.send('psyclone:menu-command', commandId);
+    };
+    const menu = buildApplicationMenu(send, () => mainWindow?.documentView.webContents ?? null);
+    installApplicationMenu(menu, null);
+    applyMenuState({ hasDocument: false });
+
+    app.on('activate', () => {
+      // macOS convention (Spine §4: "honours macOS window conventions").
+      if (mainWindow === null) {
+        mainWindow = createDocumentWindow(preloadPath, DEV_SERVER_URL);
+      }
+    });
+  })
+  .catch((cause: unknown) => {
+    console.error('[psyclone] main process failed to start:', cause);
+    app.quit();
+  });
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+// The utility process does not die with the last window on macOS, and an orphaned
+// child holding an mmap'd scratch file is exactly the kind of leak that only shows up
+// after a long session.
+app.on('before-quit', () => {
+  nativeHost.dispose();
+});

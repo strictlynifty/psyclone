@@ -1,0 +1,24 @@
+{
+  "name": "@psyclone/ui-state",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": "Layer 4 of 03 §2's cake: session/view state, the document read-model, keymap, preferences, command registry. ADR-016: Zustand, selector-based subscriptions ONLY.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project ui-state"
+  },
+  "dependencies": {
+    "@psyclone/shared-types": "workspace:*",
+    "zustand": "5.0.14"
+  }
+}

@@ -1,0 +1,1 @@
+# `src/viewport/input` — pointer/pen/touch capture, `getCoalescedEvents()`, and the gesture state machines Spine Rule 4(c) assigns to TypeScript. XState per ADR-016: illegal transitions should be unrepresentable.

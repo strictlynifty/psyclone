@@ -1,0 +1,28 @@
+{
+  "name": "@psyclone/core-bindings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": "Layer 3 of 03 \u00a72's cake. May depend on layers 2 and 1 only. It MUST NOT import React \u2014 eslint-plugin-boundaries enforces it (03 \u00a72.2), because this package has to remain usable from a CLI and from a test harness.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./wasm": {
+      "types": "./wasm/psyclone_wasm.d.ts",
+      "default": "./wasm/psyclone_wasm.js"
+    },
+    "./src/*": "./src/*"
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project core-bindings"
+  },
+  "dependencies": {
+    "@psyclone/shared-types": "workspace:*"
+  }
+}

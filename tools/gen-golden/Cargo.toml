@@ -1,0 +1,25 @@
+[package]
+name = "gen-golden"
+description = "The independently-written golden generator (10 §5.2). MUST NOT depend on psyclone-core — tools/arch-check enforces it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# 10 §5.2: "`tools/gen-golden` is a separate crate with **no dependency on
+# `psyclone-core`**, CI-enforced (`cargo tree -p gen-golden | grep psyclone-core` must
+# be empty)... Its only job is to be **differently wrong** from the production
+# compositor, and a shared dependency destroys that property."
+#
+# Adding psyclone-core, psyclone-protocol or psyclone-testkit here is a build failure,
+# not a review comment. `png` is shared with the testkit and that is fine: it is an
+# encoder, not an implementation of anything this crate is supposed to be independent
+# about.
+[dependencies]
+png = { workspace = true }
+
+[lints.clippy]
+unwrap_used = "allow"
+expect_used = "allow"
+panic = "allow"

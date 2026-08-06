@@ -1,0 +1,1 @@
+# `src/shell-renderer` — the chrome-only `WebContentsView`: tab strip and title bar (ADR-005, `03` §3.2). **Phase 2**, when there is more than one document to tab between. The window is already a `BaseWindow` + `WebContentsView` so this is an addition, not a rewrite.

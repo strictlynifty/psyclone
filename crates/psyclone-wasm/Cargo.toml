@@ -1,0 +1,45 @@
+[package]
+name = "psyclone-wasm"
+description = "The wasm-bindgen boundary crate (03 §2.1). Thin adapter: it owns catch_unwind, the memory epoch and JSON marshalling, and nothing else."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# ADR-033 rule 2: the GPU feature is "default-off in the core; the wasm, napi and uniffi
+# targets enable it". This adapter is a host, so it enables it. The feature carries no code
+# today (Spine Rule 4(b) puts the GPU backend in TypeScript) — enabling it here is what
+# keeps the *declaration* honest, so that the day an optional GPU dependency is attached to
+# it, the hosts get it and `pnpm build:headless` still does not.
+psyclone-core = { workspace = true, features = ["gpu"] }
+psyclone-protocol = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# ADR-025 tier 1: "wasm-bindgen" is taken without argument.
+wasm-bindgen = "0.2"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+# wasm-opt is run as an explicit, separately-pinned step by `tools/release/wasm-opt.mjs`
+# rather than by wasm-pack's own auto-download. Two reasons, both about 03 §13.2's
+# "4 MB gzipped" size budget being a *blocking* CI gate:
+#
+#   1. wasm-pack silently fetches a binaryen release at first build. A gate whose
+#      optimizer version can change under it is not a gate — the same argument
+#      10 §5.4 makes about pinning the golden rasterizer to a container digest.
+#   2. The download requires GitHub reachability from the build machine, which is not
+#      a property we want `pnpm build:wasm` to depend on.
+#
+# `pnpm build:wasm` therefore runs wasm-pack, then the optimizer, then the size report.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
+[package.metadata.wasm-pack.profile.dev]
+wasm-opt = false

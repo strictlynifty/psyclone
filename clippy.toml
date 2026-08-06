@@ -1,0 +1,16 @@
+# ADR-021 / CLAUDE.md §6: `unwrap()` and `expect()` in non-test core code is a CI lint
+# failure. The lint levels themselves are declared per-crate in `[lints.clippy]` so that
+# `crates/psyclone-testkit` and the bench crate — which are test infrastructure — can
+# relax them explicitly rather than by accident.
+#
+# This file carries only the settings clippy reads globally.
+msrv = "1.90"
+
+# 03 §6.1 / Spine Rule 3: the boundary is coarse. A wide argument list on an exported
+# function is a smell that per-object chatter is creeping in; make the threshold visible.
+too-many-arguments-threshold = 8
+
+# Spine §6: tile arithmetic must read `store.tile_size()`, never a literal. Allowing the
+# small permitted set as "not a magic number" would defeat the point, so nothing is
+# whitelisted here.
+allow-print-in-tests = true

@@ -1,0 +1,1 @@
+# `@psyclone/psd-ts` — the `ag-psd` wrapper for Phases 1–3 (ADR-008). Two rules from `07` §7.6 that are not optional: `readPsd` is fully synchronous so it must never run on a main thread, and it is always called with `useRawData: true` and an explicit `totalMemoryLimit`. Never its canvas mode (ADR-010). Note Spine A4: `R2` §5.3 supersedes `R6` §4.3 on what ag-psd can actually do.

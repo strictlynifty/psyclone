@@ -1,0 +1,1 @@
+# `src/main/services` — `ElectronPlatformServices` and the `MemoryBroker` (`03` §4 C08, §12.2). The broker divides one global tile-cache ceiling among live document processes (Spine C3); it lands with the tile cache in Phase 1.

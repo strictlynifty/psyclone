@@ -1,0 +1,1 @@
+# `src/viewport/overlay` — imperative 2D only. **No React** — `eslint-plugin-boundaries` forbids importing it here (`03` §2.2), because a React commit in this path puts React in the per-frame loop (Spine Rule 2).

@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<!--
+  PSYCLONE — Application shell mockup
+  ====================================
+  Purpose: a static, self-contained, interactive HTML reference for a coding agent
+  implementing the real Electron + React + TypeScript shell. It is NOT the product;
+  it is a labelled blueprint. Every region below is commented with the doc section
+  that specifies it:
+
+    docs/02-UI-UX-Specification.md   -> layout, panels, shortcuts, interaction (cited as "02 §x")
+    docs/12-Design-System.md         -> tokens, color, type, density          (cited as "12 §x")
+    docs/_SPINE.md §0                -> product name "Psyclone"
+
+  Per 12 §1.1 conflict #2: the INFORMATION ARCHITECTURE here is 02's Photoshop-style
+  shell (menu bar -> options bar -> tool bar -> canvas -> panel docks -> status bar).
+  The mood-board JPGs (dark charcoal, cyan/violet accents, spiral logo, line-art icons)
+  supply AESTHETIC ONLY and are not copied structurally.
+
+  No external requests, no CDN, no localStorage/sessionStorage. Everything inline.
+-->
+<html lang="en" data-theme="dark" data-brightness="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Psyclone — UI Shell Mockup (spec reference)</title>
+<style>
+/* ======================================================================
+   1. DESIGN TOKENS — transcribed from docs/12-Design-System.md §2–§5, §10.1
+   Named exactly as the doc specifies so a coding model can map
+   mockup -> token -> real CSS 1:1. Do not hand-edit in the real repo
+   (12 §10.1: tokens.generated.css is a build artifact) — here, in the
+   mockup, this block IS the source, for legibility.
+   ====================================================================== */
+:root {
+  /* -- 12 §2.2 primitive ramps (neutral / cyan / violet) -- */
+  --neutral-0:#FFFFFF; --neutral-50:#F4F5F6; --neutral-100:#E3E5E7; --neutral-200:#C4C7CD;
+  --neutral-300:#A3A8AF; --neutral-400:#848A93; --neutral-500:#6B7280; --neutral-600:#525863;
+  --neutral-700:#3B4048; --neutral-800:#282C31; --neutral-900:#1A1D21; --neutral-950:#000000;
+  --cyan-50:#E5F8FB; --cyan-100:#C6F1F8; --cyan-200:#A2ECF9; --cyan-300:#7AEAFC; --cyan-400:#4DE9FF;
+  --cyan-500:#00E6FF; --cyan-600:#00CAE3; --cyan-700:#009FB6; --cyan-800:#007183; --cyan-900:#004855; --cyan-950:#002830;
+  --violet-50:#F4F1FF; --violet-100:#E7E1FF; --violet-200:#D3C8FF; --violet-300:#BEABFF; --violet-400:#A78BFA;
+  --violet-500:#906FE7; --violet-600:#7A53D1; --violet-700:#603AAE; --violet-800:#442382; --violet-900:#2E165B; --violet-950:#190A36;
+  --sky-highlight-100:#E0F2FE;
+
+  /* -- 12 §2.3 semantic tokens, dark theme (12 §10.1's generated block) -- */
+  --bg-app:#1A1D21; --bg-panel:#212429; --bg-panel-header:#282C31;
+  --bg-control:#31363C; --bg-control-hover:#3B4048; --bg-raised:#464C55;
+  --bg-canvas-void:#000000; --bg-canvas-surround: var(--bg-panel); /* 12 §2.6 default = Dark Gray */
+  --bg-overlay-scrim: rgba(0,0,0,.6);
+  --bg-row-selected:#004855;
+  --fg-primary:#E3E5E7; --fg-secondary:#A3A8AF; --fg-tertiary:#8E949E; /* corrected value, 12 §2.4 finding 1 */
+  --fg-disabled:#525863; --fg-inverse:#1A1D21; /* never white-on-accent, 12 §2.4 finding 3 */
+  --border-subtle:#3B4048; --border-strong:#848A93;
+  --border-default:#525863; /* neutral-600, used only for e2 elevation per 12 §5.4 */
+  --accent:#00E6FF; --accent-hover:#4DE9FF; --accent-pressed:#00CAE3; --accent-subtle-bg:#004855;
+  --accent-secondary:#A78BFA; --accent-secondary-hover:#BEABFF; --accent-secondary-pressed:#906FE7; --accent-secondary-subtle-bg:#2E165B;
+  --success:#54D581; --warning:#FFB225; --danger: #FF7571; --info:#55C4FE;
+
+  /* -- 02 §12.1 tokens not superseded by 12 (canvas overlays, kept as-is) -- */
+  --guide:#00A0FF; --smart-guide:#FF00FF; --grid:#808080;
+  --checker-a:#404040; --checker-b:#2E2E2E; /* 02 §6.6, dark */
+
+  /* -- 12 §5.3 radius / 02 §2.3 row size -- */
+  --radius-control:3px; --radius-panel:4px; --size-row:24px;
+
+  /* -- 12 §4 typography scale (100% UI scale) -- */
+  --font-ui: -apple-system, "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", -apple-system, "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  --type-display: 600 20px/1.2 var(--font-display);
+  --type-heading: 600 15px/1.3 var(--font-ui);
+  --type-label: 500 13px/1.4 var(--font-ui);
+  --type-body: 400 12px/1.45 var(--font-ui);
+  --type-body-emphasis: 600 12px/1.45 var(--font-ui);
+  --type-caption: 400 11px/1.4 var(--font-ui);
+  --type-micro: 500 10px/1.35 var(--font-ui);
+  --type-mono: 400 12px/1.4 var(--font-mono);
+
+  /* -- 12 §5.1 spacing scale -- */
+  --space-0:0px; --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+  --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
+  --space-16:64px; --space-20:80px;
+
+  /* -- 12 §8 motion tokens (chrome only — never the canvas render path, never ants §7) -- */
+  --motion-instant:0ms; --motion-fast:100ms; --motion-base:150ms; --motion-slow:220ms;
+  --ease-in: cubic-bezier(.4,0,1,1); --ease-out: cubic-bezier(.2,0,0,1);
+
+  /* -- 02 §2.3 region dimensions (logical CSS px @ 100% UI scale) — the spine of the layout -- */
+  --dim-titlebar: 32px;
+  --dim-optionsbar: 34px;
+  --dim-tabstrip: 30px;
+  --dim-toolbar-single: 44px;
+  --dim-toolbar-double: 84px;
+  --dim-statusbar: 24px;
+  --dim-ruler: 18px;
+  --dim-dock-col0: 320px;
+  --dim-dock-col1: 260px;
+  --dim-icon-rail: 44px;
+  --dim-panel-header: 26px;
+  --dim-control-row: 24px; /* "Default" density, 12 §5.2 */
+}
+
+/* ======================================================================
+   2. RESET + BASE
+   ====================================================================== */
+* { box-sizing: border-box; }
+html, body { height:100%; margin:0; padding:0; }
+body {
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  font: var(--type-body);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+button, input, select { font: inherit; color: inherit; }
+button { background:none; border:none; cursor:pointer; padding:0; }
+svg.icon { width:16px; height:16px; flex:0 0 auto; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+svg.icon.filled { fill:currentColor; stroke:none; }
+.mono { font: var(--type-mono); font-variant-numeric: tabular-nums; }
+.hidden { display:none !important; }
+::-webkit-scrollbar { width:12px; height:12px; }
+::-webkit-scrollbar-track { background: var(--bg-panel); }
+::-webkit-scrollbar-thumb { background: var(--bg-control-hover); border-radius:6px; border:2px solid var(--bg-panel); }
+::selection { background: var(--accent-subtle-bg); }
+
+/* ======================================================================
+   3. APP SHELL — 02 §2.1/§2.2 region map, §2.3 dimensions
+   #app is the single BaseWindow's shell WebContentsView (real app);
+   the canvas viewport below stands in for the per-document WebContentsView.
+   ====================================================================== */
+#app { display:flex; flex-direction:column; width:100vw; height:100vh; position:relative; }
+
+/* ---- 3.1 Title + menu bar — 02 §2.3 "32px fixed" ---- */
+#titlebar {
+  flex: 0 0 var(--dim-titlebar); height: var(--dim-titlebar);
+  display:flex; align-items:stretch;
+  background: var(--bg-app); color: var(--fg-primary);
+  border-bottom:1px solid var(--border-subtle);
+  -webkit-app-region: drag; /* Electron: draggable titlebar, real app only */
+}
+#titlebar .brand { display:flex; align-items:center; gap:var(--space-2); padding:0 var(--space-3); -webkit-app-region:no-drag; flex:0 0 auto; }
+#titlebar .brand svg.icon { width:18px; height:18px; color: var(--fg-primary); } /* 12 §9: monochrome mark, NO glow in titlebar */
+#titlebar .brand .wordmark { font: var(--type-label); letter-spacing:.02em; color:var(--fg-primary); white-space:nowrap; }
+#menubar { display:flex; align-items:stretch; -webkit-app-region:no-drag; }
+#menubar .menu-item {
+  display:flex; align-items:center; padding:0 var(--space-3); height:100%;
+  font:var(--type-body); color:var(--fg-primary); cursor:default; position:relative;
+}
+#menubar .menu-item:hover, #menubar .menu-item.open { background: var(--bg-control-hover); }
+#titlebar .spacer { flex:1 1 auto; -webkit-app-region:drag; }
+#titlebar .titlebar-tools { display:flex; align-items:stretch; -webkit-app-region:no-drag; }
+#titlebar .titlebar-btn {
+  display:flex; align-items:center; justify-content:center; width:32px; height:100%;
+  color: var(--fg-secondary);
+}
+#titlebar .titlebar-btn:hover { background: var(--bg-control-hover); color:var(--fg-primary); }
+#titlebar .titlebar-btn.active { color: var(--warning); background: var(--bg-control-hover); }
+#titlebar .win-controls { display:flex; align-items:stretch; }
+#titlebar .win-controls .titlebar-btn:last-child:hover { background: var(--danger); color:#fff; }
+
+/* ---- dropdown menu panel — 02 §10.2/§10.3 style; e3 elevation, 12 §5.4 ---- */
+.menu-panel {
+  position:fixed; min-width:220px; background:var(--bg-raised); border:1px solid var(--border-strong);
+  border-radius: var(--radius-panel); box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  padding:var(--space-1) 0; z-index:500; font:var(--type-body);
+}
+.menu-panel .menu-row {
+  display:flex; align-items:center; padding:0 var(--space-3); height:24px; gap:var(--space-2); position:relative;
+  color:var(--fg-primary); white-space:nowrap;
+}
+.menu-panel .menu-row:hover:not(.disabled), .menu-panel .menu-row.submenu-open { background:var(--accent-subtle-bg); }
+.menu-panel .menu-row.disabled { color:var(--fg-disabled); }
+.menu-panel .menu-row .label { flex:1 1 auto; }
+.menu-panel .menu-row .shortcut { color:var(--fg-tertiary); font:var(--type-caption); margin-left:var(--space-6); }
+.menu-panel .menu-row .submenu-caret { width:12px; height:12px; color:var(--fg-secondary); margin-left:var(--space-2); }
+.menu-panel .menu-sep { height:1px; background:var(--border-subtle); margin:var(--space-1) var(--space-2); }
+.menu-panel .menu-row.checked .check { width:12px; height:12px; color:var(--accent); }
+.menu-panel .menu-row .check { width:12px; height:12px; visibility:hidden; }
+.menu-panel .menu-row.checked .check { visibility:visible; }
+
+/* ---- 3.2 Options bar — 02 §2.3 "34px fixed", §5.2 schema ---- */
+#optionsbar {
+  flex:0 0 var(--dim-optionsbar); height:var(--dim-optionsbar);
+  display:flex; align-items:center; gap:var(--space-3); padding:0 var(--space-2);
+  background:var(--bg-panel-header); border-bottom:1px solid var(--border-subtle);
+  overflow:hidden; white-space:nowrap;
+}
+#optionsbar .ob-tool-id { display:flex; align-items:center; gap:var(--space-1); flex:0 0 auto; color:var(--fg-primary); }
+#optionsbar .ob-tool-id svg.icon { width:18px; height:18px; }
+#optionsbar .ob-group { display:flex; align-items:center; gap:var(--space-2); flex:0 0 auto; }
+#optionsbar .ob-sep { width:1px; align-self:stretch; margin:6px 0; background:var(--border-subtle); flex:0 0 auto; }
+#optionsbar .ob-label { color:var(--fg-secondary); font:var(--type-body); flex:0 0 auto; }
+#optionsbar .spacer { flex:1 1 auto; }
+
+/* Standard widgets, reused across options bar / panels — 02 §5.2 "Standard widgets" table */
+.ctl-dropdown {
+  display:flex; align-items:center; gap:6px; height:var(--dim-control-row); padding:0 8px;
+  background:var(--bg-control); border:1px solid var(--border-subtle); border-radius:var(--radius-control);
+  color:var(--fg-primary); position:relative; flex:0 0 auto;
+}
+.ctl-dropdown:hover { border-color:var(--border-strong); }
+.ctl-dropdown.open { background:var(--bg-raised); }
+.ctl-dropdown svg.icon { width:12px; height:12px; color:var(--fg-secondary); }
+.ctl-checkbox { display:flex; align-items:center; gap:6px; height:var(--dim-control-row); color:var(--fg-primary); flex:0 0 auto; }
+.ctl-checkbox .box { width:14px; height:14px; border:1px solid var(--border-strong); border-radius:2px; background:var(--bg-control); display:flex; align-items:center; justify-content:center; }
+.ctl-checkbox .box svg.icon { width:10px; height:10px; color:var(--accent); visibility:hidden; }
+.ctl-checkbox.checked .box svg.icon { visibility:visible; }
+.ctl-checkbox.checked .box { border-color:var(--accent); }
+.ctl-togglegroup { display:flex; align-items:stretch; border:1px solid var(--border-subtle); border-radius:var(--radius-control); overflow:hidden; flex:0 0 auto; }
+.ctl-togglegroup button { width:24px; height:24px; display:flex; align-items:center; justify-content:center; background:var(--bg-control); color:var(--fg-secondary); border-right:1px solid var(--border-subtle); }
+.ctl-togglegroup button:last-child { border-right:none; }
+.ctl-togglegroup button:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.ctl-togglegroup button.active { background:var(--accent-subtle-bg); color:var(--accent); }
+.ctl-togglegroup button svg.icon { width:14px; height:14px; }
+.ctl-iconbtn { width:24px; height:24px; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); border-radius:var(--radius-control); flex:0 0 auto; }
+.ctl-iconbtn:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.ctl-iconbtn.active { color:var(--accent); background:var(--accent-subtle-bg); }
+.ctl-swatch { width:20px; height:20px; border:1px solid var(--border-strong); border-radius:2px; flex:0 0 auto; }
+.ctl-btn { height:24px; padding:0 10px; display:flex; align-items:center; gap:4px; background:var(--bg-control); border:1px solid var(--border-subtle); border-radius:var(--radius-control); color:var(--fg-primary); flex:0 0 auto; }
+.ctl-btn:hover { background:var(--bg-control-hover); border-color:var(--border-strong); }
+.ctl-btn.primary { background:var(--accent); color:var(--fg-inverse); border-color:var(--accent); font-weight:600; }
+.ctl-btn.primary:hover { background:var(--accent-hover); }
+.ctl-input-num { width:44px; height:var(--dim-control-row); background:var(--bg-control); border:1px solid var(--border-subtle); border-radius:var(--radius-control); color:var(--fg-primary); font:var(--type-mono); font-variant-numeric:tabular-nums; text-align:right; padding:0 4px; }
+
+/* Scrubby numeric field — 02 §11.1, "the" signature interaction. Hover label -> cursor ew-resize
+   (stand-in for the spec's custom <-> glyph, §8.2) after ~120ms dwell; drag adjusts continuously. */
+.scrubby { display:inline-flex; align-items:center; height:20px; gap:2px; padding:0 6px; border-radius:var(--radius-control); background:var(--bg-control); flex:0 0 auto; }
+.scrubby .scrubby-label { color:var(--fg-secondary); cursor:ew-resize; font:var(--type-body); user-select:none; }
+.scrubby .scrubby-label:hover { color:var(--accent); }
+.scrubby.dragging { background:var(--bg-raised); outline:1px solid var(--accent); }
+.scrubby .scrubby-value { font:var(--type-mono); font-variant-numeric:tabular-nums; color:var(--fg-primary); min-width:1.4em; text-align:right; }
+.scrubby .scrubby-unit { color:var(--fg-tertiary); font:var(--type-caption); }
+
+/* ---- 3.3 Document tab strip — 02 §2.3 "30px fixed" ---- */
+#tabstrip { flex:0 0 var(--dim-tabstrip); height:var(--dim-tabstrip); display:flex; align-items:stretch;
+  background:var(--bg-panel-header); border-bottom:1px solid var(--border-subtle); }
+#tabstrip .doc-tab { display:flex; align-items:center; gap:6px; padding:0 var(--space-2); min-width:120px; max-width:240px;
+  border-right:1px solid var(--border-subtle); color:var(--fg-secondary); position:relative; cursor:default; }
+#tabstrip .doc-tab .name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--type-body); }
+#tabstrip .doc-tab.active { background:var(--bg-app); color:var(--fg-primary); }
+#tabstrip .doc-tab.active::after { content:""; position:absolute; left:0; right:0; top:0; height:2px; background:var(--accent); }
+#tabstrip .doc-tab .close-x { width:16px; height:16px; display:flex; align-items:center; justify-content:center; border-radius:2px; color:var(--fg-tertiary); flex:0 0 auto; }
+#tabstrip .doc-tab .close-x:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+#tabstrip .doc-tab .dirty-dot { width:6px; height:6px; border-radius:50%; background:var(--fg-secondary); flex:0 0 auto; }
+#tabstrip .new-doc-btn { display:flex; align-items:center; justify-content:center; width:30px; color:var(--fg-secondary); }
+#tabstrip .new-doc-btn:hover { color:var(--fg-primary); background:var(--bg-control-hover); }
+#tabstrip .tabstrip-fill { flex:1 1 auto; }
+
+/* ---- 3.4 Body row ---- */
+#bodyrow { flex:1 1 auto; display:flex; min-height:0; min-width:0; }
+
+/* ---- 3.5 Left toolbar — 02 §5.1, §2.3 "44px single / 84px double" ---- */
+#toolbar { flex:0 0 var(--dim-toolbar-single); width:var(--dim-toolbar-single); background:var(--bg-panel);
+  border-right:1px solid var(--border-subtle); display:flex; flex-direction:column; overflow-y:auto; overflow-x:hidden; }
+#toolbar.double { flex-basis:var(--dim-toolbar-double); width:var(--dim-toolbar-double); }
+#toolbar .col-toggle { height:18px; display:flex; align-items:center; justify-content:center; color:var(--fg-tertiary); flex:0 0 auto; }
+#toolbar .col-toggle:hover { color:var(--fg-primary); background:var(--bg-control-hover); }
+#toolbar .tool-grid { display:flex; flex-direction:column; align-items:center; padding:2px 0; flex:1 1 auto; }
+#toolbar.double .tool-grid { display:grid; grid-template-columns:repeat(2,1fr); }
+#toolbar .tool-sep { height:1px; align-self:stretch; background:var(--border-subtle); margin:4px 6px; }
+#toolbar.double .tool-sep { grid-column:1/3; margin:4px 8px; }
+.tool-slot { position:relative; width:32px; height:32px; margin:1px 0; display:flex; align-items:center; justify-content:center;
+  border-radius:var(--radius-control); color:var(--fg-secondary); flex:0 0 auto; }
+.tool-slot:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.tool-slot.active { background:var(--accent-subtle-bg); color:var(--accent); }
+.tool-slot.active::before { content:""; position:absolute; left:-6px; top:6px; bottom:6px; width:2px; background:var(--accent); }
+#toolbar.double .tool-slot.active::before { display:none; }
+.tool-slot svg.icon { width:18px; height:18px; }
+.tool-slot .flyout-tri { position:absolute; right:2px; bottom:2px; width:0; height:0; border-style:solid;
+  border-width:0 0 5px 5px; border-color:transparent transparent var(--fg-tertiary) transparent; }
+.tool-slot.active .flyout-tri { border-bottom-color:var(--accent); }
+#toolbar .footer { flex:0 0 auto; padding:8px 0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.fgbg-swatches { position:relative; width:34px; height:34px; flex:0 0 auto; }
+.fgbg-swatches .sw { position:absolute; width:20px; height:20px; border-radius:2px; border:1px solid var(--border-strong); box-shadow:0 1px 2px rgba(0,0,0,.5); }
+.fgbg-swatches .sw-bg { right:0; bottom:0; background:#FFFFFF; }
+.fgbg-swatches .sw-fg { left:0; top:0; background:#000000; z-index:1; }
+.fgbg-swatches .mini-btn { position:absolute; width:11px; height:11px; color:var(--fg-tertiary); }
+.fgbg-swatches .mini-btn:hover { color:var(--fg-primary); }
+.fgbg-swatches .reset-btn { left:0; top:0; }
+.fgbg-swatches .swap-btn { right:0; top:0; }
+.qm-toggle, .screenmode-btn { width:26px; height:26px; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); border-radius:var(--radius-control); flex:0 0 auto; }
+.qm-toggle:hover, .screenmode-btn:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.qm-toggle.active { color:var(--danger); background:var(--accent-subtle-bg); }
+.qm-toggle svg.icon, .screenmode-btn svg.icon { width:16px; height:16px; }
+
+/* ---- flyout popover (toolbar slot alternates) — 02 §5.1 "Flyout behavior" ---- */
+.flyout-popover { position:fixed; z-index:400; background:var(--bg-raised); border:1px solid var(--border-strong);
+  border-radius:var(--radius-panel); box-shadow:0 4px 16px rgba(0,0,0,.35); display:flex; padding:2px; }
+.flyout-popover .flyout-item { display:flex; align-items:center; gap:8px; padding:6px 10px; color:var(--fg-primary); white-space:nowrap; border-radius:var(--radius-control); }
+.flyout-popover .flyout-item:hover { background:var(--accent-subtle-bg); }
+.flyout-popover .flyout-item svg.icon { width:16px; height:16px; }
+.flyout-popover .flyout-item .kb { margin-left:auto; color:var(--fg-tertiary); font:var(--type-caption); }
+
+/* ---- generic popover (color picker, gradient/blendmode dropdown lists) ---- */
+.popover { position:fixed; z-index:450; background:var(--bg-raised); border:1px solid var(--border-strong);
+  border-radius:var(--radius-panel); box-shadow:0 4px 16px rgba(0,0,0,.35); padding:8px; color:var(--fg-primary); }
+.popover .pop-title { font:var(--type-caption); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px; }
+.dropdown-list { position:fixed; z-index:450; background:var(--bg-raised); border:1px solid var(--border-strong);
+  border-radius:var(--radius-panel); box-shadow:0 4px 16px rgba(0,0,0,.35); padding:4px 0; max-height:320px; overflow-y:auto; min-width:180px; }
+.dropdown-list .dd-group-label { padding:4px 10px 2px; font:var(--type-caption); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.03em; }
+.dropdown-list .dd-item { display:flex; align-items:center; gap:8px; height:24px; padding:0 10px; color:var(--fg-primary); }
+.dropdown-list .dd-item:hover { background:var(--accent-subtle-bg); }
+.dropdown-list .dd-item.selected { color:var(--accent); }
+.dropdown-list .dd-sep { height:1px; background:var(--border-subtle); margin:4px 8px; }
+.swatch-grid { display:grid; grid-template-columns:repeat(8, 18px); gap:4px; }
+.swatch-grid .sw-cell { width:18px; height:18px; border-radius:2px; border:1px solid var(--border-subtle); }
+.swatch-grid .sw-cell:hover { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* ---- 3.6 Canvas viewport — 02 §6, §6.4 rulers, §6.6 checkerboard, §7 ants ---- */
+#canvas-viewport { flex:1 1 auto; min-width:320px; min-height:240px; background:var(--bg-canvas-surround);
+  display:grid; grid-template-columns:var(--dim-ruler) 1fr; grid-template-rows:var(--dim-ruler) 1fr; position:relative; }
+#ruler-corner { grid-column:1; grid-row:1; background:var(--bg-panel-header); border-right:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle); }
+#ruler-top { grid-column:2; grid-row:1; background:var(--bg-panel-header); border-bottom:1px solid var(--border-subtle); position:relative; overflow:hidden; }
+#ruler-left { grid-column:1; grid-row:2; background:var(--bg-panel-header); border-right:1px solid var(--border-subtle); position:relative; overflow:hidden; }
+.ruler-tick { position:absolute; background:var(--border-strong); }
+#ruler-top .ruler-tick { bottom:0; width:1px; }
+#ruler-left .ruler-tick { right:0; height:1px; }
+.ruler-tick.major { background:var(--fg-secondary); }
+.ruler-label { position:absolute; font:var(--type-micro); color:var(--fg-tertiary); white-space:nowrap; }
+#ruler-top .ruler-label { top:1px; }
+#ruler-left .ruler-label { left:2px; writing-mode:vertical-rl; text-orientation:mixed; }
+
+#canvas-stage { grid-column:2; grid-row:2; position:relative; overflow:auto; display:flex; align-items:center; justify-content:center; }
+#doc-frame { position:relative; box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 8px 24px rgba(0,0,0,.4);
+  background-color: var(--checker-b);
+  background-image:
+    linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+  background-size:16px 16px; /* 02 §6.6: fixed device-px cells, independent of zoom */
+  background-position:0 0, 0 8px, 8px -8px, -8px 0px;
+  flex:0 0 auto;
+}
+#doc-svg { display:block; }
+/* Marching ants — 02 §7.1: two-tone (white solid underlay + black animated dash), non-scaling-stroke
+   keeps the 1px/4-4 dash a literal DEVICE pixel regardless of the SVG's zoom-driven viewBox scale. */
+.ants-white { fill:none; stroke:#FFFFFF; stroke-width:1px; vector-effect:non-scaling-stroke; }
+.ants-black { fill:none; stroke:#000000; stroke-width:1px; stroke-dasharray:4 4; vector-effect:non-scaling-stroke;
+  animation: ants-march 500ms linear infinite; }
+@keyframes ants-march { from { stroke-dashoffset:8; } to { stroke-dashoffset:0; } }
+.ants-static { animation-play-state: paused !important; } /* 02 §7.6 degradation: static two-tone outline */
+.guide-line { stroke:var(--guide); stroke-width:1px; vector-effect:non-scaling-stroke; stroke-dasharray:1 0; }
+.grid-line { stroke:var(--grid); stroke-width:1px; vector-effect:non-scaling-stroke; opacity:.35; }
+
+#canvas-viewport.qm-active #doc-frame::after { content:""; position:absolute; inset:0; background:rgba(255,0,0,.28); pointer-events:none; }
+
+/* ---- 3.7 Right dock stack — 02 §2.3 "320px / 260px", §3 panel system ---- */
+.dock-col { flex:0 0 auto; background:var(--bg-panel); border-left:1px solid var(--border-subtle);
+  display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+.dock-col.col-a { width:var(--dim-dock-col0); }
+.dock-col.col-b { width:var(--dim-dock-col1); }
+.dock-col.rail { width:var(--dim-icon-rail); }
+.dock-col-head { height:20px; flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; padding:0 4px;
+  background:var(--bg-panel); }
+.dock-col-head .rail-toggle { width:18px; height:18px; display:flex; align-items:center; justify-content:center; color:var(--fg-tertiary); border-radius:2px; }
+.dock-col-head .rail-toggle:hover { color:var(--fg-primary); background:var(--bg-control-hover); }
+.dock-stack { flex:1 1 auto; display:flex; flex-direction:column; overflow-y:auto; min-height:0; }
+
+/* Icon rail — 02 §3.1 "44px collapsed dock column" */
+.dock-rail-list { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; padding-top:4px; }
+.rail-icon { width:32px; height:32px; margin:1px 0; border-radius:var(--radius-control); display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); }
+.rail-icon:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.rail-icon.rail-open-anchor { background:var(--accent-subtle-bg); color:var(--accent); }
+.rail-icon svg.icon { width:16px; height:16px; }
+
+/* Group = tabbed panel set — 02 §3.1/§3.2. weight flex or pinnedHeight */
+.dock-group { display:flex; flex-direction:column; border-bottom:4px solid var(--bg-app); min-height:26px; }
+.dock-group:last-child { border-bottom:none; }
+.dock-group.flex1 { flex:1 1 auto; min-height:120px; }
+.dock-group.collapsed .group-body { display:none; }
+.group-tabstrip { height:var(--dim-panel-header); flex:0 0 auto; display:flex; align-items:stretch; background:var(--bg-panel-header); }
+.group-tabstrip .g-tab { padding:0 10px; display:flex; align-items:center; font:var(--type-label); color:var(--fg-secondary); position:relative; border-right:1px solid var(--border-subtle); }
+.group-tabstrip .g-tab:hover { color:var(--fg-primary); }
+.group-tabstrip .g-tab.active { color:var(--fg-primary); background:var(--bg-panel); }
+.group-tabstrip .g-tab.active::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:var(--accent); }
+.group-tabstrip .g-tab.filtered::before { content:""; position:absolute; top:0; left:0; right:0; height:2px; background:var(--accent); }
+.group-tabstrip .g-head-tools { margin-left:auto; display:flex; align-items:center; gap:2px; padding-right:4px; }
+.group-tabstrip .g-head-btn { width:18px; height:18px; display:flex; align-items:center; justify-content:center; color:var(--fg-tertiary); border-radius:2px; }
+.group-tabstrip .g-head-btn:hover { color:var(--fg-primary); background:var(--bg-control-hover); }
+.group-tabstrip .g-head-btn svg.icon { width:12px; height:12px; }
+.group-body { flex:1 1 auto; overflow-y:auto; background:var(--bg-panel); display:flex; flex-direction:column; min-height:0; }
+.panel-pane { display:none; flex-direction:column; flex:1 1 auto; min-height:0; }
+.panel-pane.active { display:flex; }
+
+/* Panel-internal generic bits */
+.panel-toolbar { flex:0 0 auto; display:flex; align-items:center; gap:4px; padding:4px 6px; border-bottom:1px solid var(--border-subtle); }
+.panel-section-pad { padding:8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
+.field-row { display:flex; align-items:center; gap:6px; }
+.field-row label { color:var(--fg-secondary); font:var(--type-body); width:64px; flex:0 0 auto; }
+.subhead { font:var(--type-caption); color:var(--fg-tertiary); text-transform:uppercase; letter-spacing:.04em; margin-top:2px; }
+.empty-state { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--fg-tertiary); text-align:center; padding:16px; font:var(--type-body); }
+
+/* ======================================================================
+   4. LAYERS PANEL — 02 §4.1, exhaustive row anatomy
+   ====================================================================== */
+.layers-filterbar { flex:0 0 auto; display:flex; align-items:center; gap:4px; padding:4px 6px; border-bottom:1px solid var(--border-subtle); }
+.layers-filterbar .kind-icons { display:flex; align-items:center; gap:2px; }
+.layers-headerrow2, .layers-headerrow3 { flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:4px 6px; border-bottom:1px solid var(--border-subtle); }
+.layers-headerrow3 .lock-cluster { display:flex; align-items:center; gap:2px; }
+.layers-headerrow3 .lock-cluster .ctl-iconbtn { width:20px; height:20px; }
+.layers-headerrow3 .lock-cluster .lock-all-sep { width:1px; height:14px; background:var(--border-subtle); margin:0 2px; }
+.layer-list { flex:1 1 auto; overflow-y:auto; }
+
+.layer-row { display:flex; align-items:center; height:32px; position:relative; border-bottom:1px solid transparent; cursor:default; }
+.layer-row:hover { background:var(--bg-control-hover); }
+.layer-row.selected { background:var(--bg-row-selected); }
+/* Color label stripe is always flush at the row's true left edge (02 §4.1 row #1) —
+   positioned absolutely so the clip/depth indent (applied as padding-left on the
+   row) never drags it inward. */
+.layer-row .color-stripe { position:absolute; left:0; top:0; bottom:0; width:4px; }
+.layer-row .clip-indent { flex:0 0 auto; }
+.layer-row .clip-glyph { color:var(--fg-tertiary); width:14px; text-align:center; flex:0 0 auto; }
+.layer-row .eye-btn { width:24px; height:24px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--fg-primary); }
+.layer-row .eye-btn svg.icon { width:15px; height:15px; }
+.layer-row.hidden-layer { opacity:.4; }
+.layer-row.hidden-layer .eye-btn svg.icon { opacity:.5; }
+.layer-thumb { width:32px; height:32px; flex:0 0 auto; border-radius:2px; overflow:hidden; position:relative; margin-right:2px;
+  background:var(--checker-b); box-shadow:inset 0 0 0 1px var(--border-subtle); }
+.layer-thumb svg { width:100%; height:100%; display:block; }
+.layer-thumb.mask-thumb { background:#000; }
+.layer-thumb .badge { position:absolute; right:-1px; bottom:-1px; width:11px; height:11px; background:var(--bg-panel); border-radius:2px; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); }
+.layer-thumb .badge svg.icon { width:8px; height:8px; }
+.layer-row .link-chain { width:12px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--fg-tertiary); }
+.layer-row .link-chain svg.icon { width:10px; height:10px; }
+.layer-row.active-target .layer-thumb { box-shadow:0 0 0 1px #fff; }
+.layer-row .layer-name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--type-body); padding:0 4px; }
+.layer-row .layer-name.base-of-clip { text-decoration:underline; text-decoration-color:var(--border-strong); }
+.layer-row .lock-indicator { width:14px; flex:0 0 auto; color:var(--fg-secondary); display:flex; align-items:center; justify-content:center; }
+.layer-row .lock-indicator svg.icon { width:11px; height:11px; }
+.layer-row .fx-badge { width:14px; flex:0 0 auto; color:var(--fg-secondary); display:flex; align-items:center; justify-content:center; }
+.layer-row .fx-badge svg.icon { width:11px; height:11px; }
+.layer-row .fx-disclosure { width:14px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); margin-right:2px; }
+.layer-row .fx-disclosure svg.icon { width:10px; height:10px; transition:transform var(--motion-fast) var(--ease-out); }
+.layer-row.fx-open .fx-disclosure svg.icon { transform:rotate(90deg); }
+.layer-group-row .grp-disclosure { width:14px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); }
+.layer-group-row .grp-disclosure svg.icon { width:10px; height:10px; transition:transform var(--motion-fast) var(--ease-out); }
+.layer-group-row.expanded .grp-disclosure svg.icon { transform:rotate(90deg); }
+.layer-children { display:none; }
+.layer-children.expanded { display:block; }
+.layer-indent-1 .layer-name-wrap, .layer-indent-1 { padding-left:16px; }
+.effects-sublist { display:none; background:var(--bg-app); }
+.effects-sublist.expanded { display:block; }
+.effect-row { display:flex; align-items:center; height:24px; padding-left:44px; gap:6px; color:var(--fg-secondary); font:var(--type-caption); }
+.effect-row .eye-btn { width:20px; height:20px; color:var(--fg-secondary); display:flex; align-items:center; }
+.effect-row .eye-btn svg.icon { width:13px; height:13px; }
+.effect-row.master { color:var(--fg-primary); font:var(--type-body); }
+
+.layers-footer { flex:0 0 auto; height:28px; display:flex; align-items:center; padding:0 6px; gap:2px; border-top:1px solid var(--border-subtle); }
+.layers-footer .spacer { flex:1 1 auto; }
+
+/* ======================================================================
+   5. OTHER PANELS — 02 §4.2–§4.4
+   ====================================================================== */
+/* History — 02 §4.3 */
+.history-snapshot-region { flex:0 0 auto; border-bottom:1px solid var(--border-subtle); padding:4px 0; }
+.history-row { display:flex; align-items:center; height:26px; padding:0 8px; gap:8px; }
+.history-row .radio { width:14px; height:14px; border:1px solid var(--border-strong); border-radius:50%; flex:0 0 auto; }
+.history-row .radio.marked { background:var(--accent); border-color:var(--accent); }
+.history-row svg.icon { width:14px; height:14px; color:var(--fg-secondary); flex:0 0 auto; }
+.history-row .h-label { flex:1 1 auto; font:var(--type-body); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.history-list { flex:1 1 auto; overflow-y:auto; }
+.history-row.current { background:var(--bg-row-selected); }
+.history-row.redo-tail { opacity:.45; }
+.history-row:hover { background:var(--bg-control-hover); }
+.history-footer { flex:0 0 auto; height:26px; display:flex; align-items:center; padding:0 6px; gap:2px; border-top:1px solid var(--border-subtle); }
+
+/* Channels / Paths — list rows share the .plist-row look */
+.plist-row { display:flex; align-items:center; height:36px; padding:0 8px; gap:8px; }
+.plist-row:hover { background:var(--bg-control-hover); }
+.plist-row.selected { background:var(--bg-row-selected); }
+.plist-thumb { width:28px; height:28px; border-radius:2px; box-shadow:inset 0 0 0 1px var(--border-subtle); flex:0 0 auto; overflow:hidden; }
+.plist-thumb svg { width:100%; height:100%; }
+.plist-row .eye-btn { width:22px; height:22px; display:flex; align-items:center; justify-content:center; color:var(--fg-primary); flex:0 0 auto; }
+.plist-row .eye-btn svg.icon { width:14px; height:14px; }
+.plist-row .p-name { flex:1 1 auto; font:var(--type-body); }
+.plist-footer { flex:0 0 auto; height:26px; display:flex; align-items:center; padding:0 6px; gap:2px; border-top:1px solid var(--border-subtle); }
+
+/* Adjustments panel — 4-column icon grid of 16 types, 02 §4.4 */
+.adj-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:2px; padding:8px; }
+.adj-cell { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 2px; border-radius:var(--radius-control); color:var(--fg-secondary); }
+.adj-cell:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.adj-cell svg.icon { width:20px; height:20px; }
+.adj-cell span { font:var(--type-micro); text-align:center; line-height:1.2; }
+.accordion-head { display:flex; align-items:center; gap:6px; height:24px; padding:0 8px; color:var(--fg-primary); border-top:1px solid var(--border-subtle); }
+.accordion-head:hover { background:var(--bg-control-hover); }
+.accordion-head svg.icon { width:11px; height:11px; color:var(--fg-secondary); transition:transform var(--motion-fast) var(--ease-out); }
+.accordion-head.open svg.icon { transform:rotate(90deg); }
+.accordion-body { display:none; padding:4px 8px 8px 24px; font:var(--type-caption); color:var(--fg-tertiary); }
+.accordion-body.open { display:block; }
+
+/* Color + Swatches */
+.color-sliders { display:flex; flex-direction:column; gap:6px; padding:8px; }
+.color-slider-row { display:flex; align-items:center; gap:8px; }
+.color-slider-row label { width:14px; color:var(--fg-secondary); font:var(--type-body); }
+.color-slider-row input[type=range] { flex:1 1 auto; accent-color:var(--accent); }
+.color-preview-row { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+.color-preview-row .chip { display:flex; align-items:center; gap:4px; font:var(--type-caption); color:var(--fg-tertiary); }
+.color-preview-row .chip svg.icon { width:12px; height:12px; }
+.color-preview-row .chip.warn { color:var(--warning); }
+.color-preview-row .chip.info { color:var(--info); }
+.swatch-group-head { display:flex; align-items:center; gap:6px; padding:4px 8px; color:var(--fg-secondary); font:var(--type-caption); text-transform:uppercase; letter-spacing:.03em; }
+.swatch-panel-grid { display:grid; grid-template-columns:repeat(8, 1fr); gap:3px; padding:0 8px 8px; }
+.swatch-panel-grid .sw { aspect-ratio:1; border-radius:2px; border:1px solid var(--border-subtle); }
+.swatch-panel-grid .sw:hover { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* Navigator */
+.navigator-body { padding:8px; display:flex; flex-direction:column; gap:8px; align-items:center; }
+.nav-proxy { position:relative; width:260px; height:150px; background:var(--checker-b); border:1px solid var(--border-subtle); overflow:hidden; }
+.nav-proxy .nav-viewrect { position:absolute; border:1px solid var(--danger); box-shadow:0 0 0 1px rgba(0,0,0,.5); }
+.nav-zoom-row { display:flex; align-items:center; gap:6px; width:100%; }
+.nav-zoom-row input[type=range] { flex:1 1 auto; accent-color:var(--accent); }
+
+/* Histogram */
+.histogram-controls { display:flex; gap:6px; padding:8px; flex-wrap:wrap; }
+.histogram-chart { height:110px; margin:0 8px; background:var(--bg-app); border:1px solid var(--border-subtle); position:relative; }
+.histogram-stats { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; padding:8px; font:var(--type-caption); color:var(--fg-secondary); }
+.histogram-stats b { color:var(--fg-primary); font-weight:500; }
+
+/* Properties — 02 §4.2 */
+.prop-header { display:flex; align-items:center; gap:8px; padding:8px; border-bottom:1px solid var(--border-subtle); }
+.prop-header svg.icon { width:18px; height:18px; color:var(--fg-secondary); }
+.prop-header .t { font:var(--type-label); color:var(--fg-primary); }
+.prop-header .sub { font:var(--type-caption); color:var(--fg-tertiary); }
+.align-cluster { display:grid; grid-template-columns:repeat(6, 24px); gap:2px; }
+.align-cluster button { width:24px; height:24px; display:flex; align-items:center; justify-content:center; color:var(--fg-secondary); border-radius:var(--radius-control); }
+.align-cluster button:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+.align-cluster button svg.icon { width:14px; height:14px; }
+.quick-action-btn { display:flex; align-items:center; gap:6px; height:26px; padding:0 8px; background:var(--bg-control); border:1px solid var(--border-subtle); border-radius:var(--radius-control); color:var(--fg-primary); }
+.quick-action-btn:hover { background:var(--bg-control-hover); }
+.quick-action-btn svg.icon { width:13px; height:13px; }
+.xywh-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.curve-grid-demo { width:100%; height:120px; background:var(--bg-app); border:1px solid var(--border-subtle); }
+
+/* ======================================================================
+   6. STATUS BAR — 02 §2.3 "24px fixed"
+   ====================================================================== */
+#statusbar { flex:0 0 var(--dim-statusbar); height:var(--dim-statusbar); display:flex; align-items:stretch;
+  background:var(--bg-panel-header); border-top:1px solid var(--border-subtle); font:var(--type-caption); color:var(--fg-tertiary); }
+#statusbar .sb-cell { display:flex; align-items:center; gap:6px; padding:0 var(--space-2); border-right:1px solid var(--border-subtle); white-space:nowrap; }
+#statusbar .sb-cell:hover.sb-interactive { background:var(--bg-control-hover); color:var(--fg-primary); }
+#statusbar .sb-cell.sb-fill { flex:1 1 auto; border-right:none; }
+#statusbar svg.icon { width:12px; height:12px; }
+#statusbar .sb-dot { width:6px; height:6px; border-radius:50%; background:var(--success); }
+#statusbar .mono { color:var(--fg-secondary); }
+
+/* ======================================================================
+   7. SPEC-OVERLAY MODE — the annotation layer for the coding agent.
+   Uses --warning as the callout color: distinct from --accent/--accent-secondary
+   (which are load-bearing UI colors already in use), legible on the dark chrome.
+   ====================================================================== */
+#spec-overlay { position:fixed; inset:0; z-index:900; pointer-events:none; display:none; }
+#spec-overlay.on { display:block; }
+.spec-box { position:absolute; border:1.5px dashed var(--warning); box-sizing:border-box; }
+.spec-dim-h { position:absolute; height:0; border-top:1px solid var(--warning); }
+.spec-dim-h::before, .spec-dim-h::after { content:""; position:absolute; top:-3px; width:0; height:0; border-top:3px solid transparent; border-bottom:3px solid transparent; }
+.spec-dim-h::before { left:0; border-right:5px solid var(--warning); }
+.spec-dim-h::after { right:0; border-left:5px solid var(--warning); }
+.spec-dim-v { position:absolute; width:0; border-left:1px solid var(--warning); }
+.spec-dim-v::before, .spec-dim-v::after { content:""; position:absolute; left:-3px; width:0; height:0; border-left:3px solid transparent; border-right:3px solid transparent; }
+.spec-dim-v::before { top:0; border-bottom:5px solid var(--warning); }
+.spec-dim-v::after { bottom:0; border-top:5px solid var(--warning); }
+.spec-badge { position:absolute; background:#1A1D21; border:1px solid var(--warning); color:var(--warning);
+  font:var(--type-micro); font-family:var(--font-mono); padding:3px 6px; border-radius:3px; line-height:1.5;
+  white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.6); max-width:280px; white-space:normal; }
+.spec-badge .sb-name { color:#fff; font-weight:700; font-size:11px; display:block; }
+.spec-badge .sb-section { color:var(--warning); display:block; }
+.spec-badge .sb-dims { color:var(--cyan-300); display:block; }
+.spec-badge .sb-tokens { color:var(--violet-300); display:block; word-break:break-word; }
+
+/* ======================================================================
+   8. LEGEND / HELP OVERLAY
+   ====================================================================== */
+#legend-btn { position:fixed; right:16px; bottom:16px; z-index:850; width:32px; height:32px; border-radius:50%;
+  background:var(--bg-raised); border:1px solid var(--border-strong); color:var(--fg-primary); display:flex;
+  align-items:center; justify-content:center; box-shadow:0 4px 16px rgba(0,0,0,.4); }
+#legend-btn:hover { background:var(--bg-control-hover); }
+#legend-btn svg.icon { width:16px; height:16px; }
+#legend-panel { position:fixed; right:16px; bottom:56px; z-index:850; width:340px; max-height:70vh; overflow-y:auto;
+  background:var(--bg-raised); border:1px solid var(--border-strong); border-radius:var(--radius-panel);
+  box-shadow:0 8px 32px rgba(0,0,0,.5); padding:12px 14px; display:none; }
+#legend-panel.on { display:block; }
+#legend-panel h3 { margin:0 0 8px; font:var(--type-heading); color:var(--fg-primary); }
+#legend-panel ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px; }
+#legend-panel li { font:var(--type-caption); color:var(--fg-secondary); line-height:1.5; }
+#legend-panel kbd { background:var(--bg-control); border:1px solid var(--border-strong); border-radius:3px; padding:0 4px; font:var(--type-micro); font-family:var(--font-mono); color:var(--fg-primary); }
+#legend-panel .close-legend { position:absolute; top:8px; right:8px; width:20px; height:20px; display:flex; align-items:center; justify-content:center; color:var(--fg-tertiary); border-radius:2px; }
+#legend-panel .close-legend:hover { background:var(--bg-control-hover); color:var(--fg-primary); }
+
+/*__CSS_INSERT_POINT_9__*/
+
+</style>
+</head>
+<body>
+<!-- ==========================================================================
+     ICON SPRITE — 12 §6: flat monochrome line-art, inherits currentColor,
+     NO glow (glow is reserved for the splash/about surface only, 12 §6.2/§9).
+     One <symbol> per icon, referenced everywhere via <use href="#i-...">.
+     ========================================================================== -->
+<svg style="display:none" aria-hidden="true">
+<defs>
+  <!-- brand -->
+  <symbol id="i-spiral" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 7a5 5 0 1 0 5 5" /><path d="M12 11a1 1 0 1 0 1 1" /></symbol>
+  <!-- tools, 02 §5.1 order -->
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M6 6l-3 3 3 3M18 6l3 3-3 3M6 18l-3-3 3-3M18 18l3-3-3-3"/></symbol>
+  <symbol id="i-marquee" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 2"/></symbol>
+  <symbol id="i-lasso" viewBox="0 0 24 24"><path d="M13 3C7 3 4 7 4 11c0 3.5 2.5 6 6 6 .5 2 2 3.5 4 3.5 1.5 0 2.5-1 2.5-2.2 0-1-.7-1.7-1.7-1.7"/><circle cx="17" cy="14" r="1.2"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9"/><path d="M17 3v3M21 5h-3M20 9l-1.5 1.5M14 3.5L13 5"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/><rect x="7" y="7" width="10" height="10"/></symbol>
+  <symbol id="i-eyedropper" viewBox="0 0 24 24"><path d="M13 6l5 5L7 22H3v-4z"/><path d="M17 2l5 5-3.5 3.5-5-5z"/></symbol>
+  <symbol id="i-heal" viewBox="0 0 24 24"><circle cx="8" cy="16" r="4"/><circle cx="16" cy="8" r="4"/><path d="M11 13l2-2" stroke-dasharray="1.5 1.5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M9 15c-2 0-4 1-4 4 0 0 3 1 5-1"/><path d="M9 15l9-10a2 2 0 0 1 3 3L11 18"/></symbol>
+  <symbol id="i-clone" viewBox="0 0 24 24"><rect x="4" y="9" width="11" height="11" rx="1"/><path d="M8 9V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></symbol>
+  <symbol id="i-historybrush" viewBox="0 0 24 24"><path d="M9 15l9-10a2 2 0 0 1 3 3L11 18l-4 1z"/><circle cx="7" cy="18" r="3.2"/><path d="M7 16.6V18l1 .8"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M17 3l4 4L9 19H5v-4z"/><path d="M9 19h11"/></symbol>
+  <symbol id="i-gradient" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 6h18" opacity="0"/><defs/><path d="M6 6v12M9 6v12M12 6v12M15 6v12M18 6v12" opacity=".5"/></symbol>
+  <symbol id="i-blur" viewBox="0 0 24 24"><path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 6-6"/><circle cx="17" cy="17" r="3"/></symbol>
+  <symbol id="i-dodge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/><circle cx="4.6" cy="19.4" r=".6" fill="currentColor" stroke="none"/><circle cx="16" cy="4" r="1.2"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-pathselect" viewBox="0 0 24 24"><path d="M5 3l4 16 2-6 6-2z"/><circle cx="15" cy="9" r="1.2"/></symbol>
+  <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="8" rx="1"/><circle cx="16.5" cy="16.5" r="4.5"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 12l-1.5-1.5a1.6 1.6 0 0 0-2.3 2.2L8 17a6 6 0 0 0 5 3h1a6 6 0 0 0 6-6v-3.5a1.5 1.5 0 0 0-3 0"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M8 10h4M10 8v4"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <!-- chrome / UI glyphs -->
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chevron-dleft" viewBox="0 0 24 24"><path d="M18 6l-6 6 6 6M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chevron-dright" viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" opacity=".45"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M8 12l-2.5 2.5a3 3 0 0 0 4.2 4.2L12 16"/><path d="M16 12l2.5-2.5a3 3 0 0 0-4.2-4.2L12 8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1" fill="currentColor" stroke="none"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8v8M9 8h3.5a2 2 0 1 1 0 4H9M13 16l3-8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-5-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2 2M17 17l2 2M19.1 4.9l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M6 4l4 4-4 4"/><path d="M18 20l-4-4 4-4"/><path d="M10 8H4M14 16h6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.5 15a8 8 0 1 0 2-9.5L4 10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.1"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1"/><path d="M7 8v3M11 8v3M15 8v3M19 8v3"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-1 .5-1 1.2-1 2.2"/><path d="M12 17.5v.1"/></symbol>
+  <symbol id="i-funnel" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kebab" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-channels" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6" opacity=".7"/><circle cx="15" cy="9" r="6" opacity=".7"/><circle cx="12" cy="15" r="6" opacity=".7"/></symbol>
+  <symbol id="i-paths" viewBox="0 0 24 24"><path d="M4 18c4-10 12-10 16-14" stroke-dasharray="2 2"/><circle cx="4" cy="18" r="1.4"/><circle cx="20" cy="4" r="1.4"/></symbol>
+  <symbol id="i-adjustments" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10" opacity=".5"/></symbol>
+  <symbol id="i-color" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-swatches" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="16" rx="1"/><rect x="10" y="4" width="6" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-navigator" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="8" y="8" width="8" height="6" stroke="var(--danger)"/></symbol>
+  <symbol id="i-histogram" viewBox="0 0 24 24"><path d="M4 20V10M9 20V4M14 20v-7M19 20v-11"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-properties" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="17" cy="18" r="1.5"/></symbol>
+  <symbol id="i-quickmask" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="8"/><path d="M4 4l16 16" opacity=".5"/></symbol>
+  <symbol id="i-screenmode" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="1"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 4v16"/><rect x="7" y="6" width="10" height="4"/><rect x="7" y="14" width="6" height="4"/></symbol>
+  <symbol id="i-align-hcenter" viewBox="0 0 24 24"><path d="M12 2v20"/><rect x="6" y="6" width="12" height="4"/><rect x="8" y="14" width="8" height="4"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M20 4v16"/><rect x="7" y="6" width="10" height="4"/><rect x="11" y="14" width="6" height="4"/></symbol>
+  <symbol id="i-align-top" viewBox="0 0 24 24"><path d="M4 4h16"/><rect x="6" y="7" width="4" height="10"/><rect x="14" y="7" width="4" height="6"/></symbol>
+  <symbol id="i-align-vcenter" viewBox="0 0 24 24"><path d="M2 12h20"/><rect x="6" y="6" width="4" height="12"/><rect x="14" y="8" width="4" height="8"/></symbol>
+  <symbol id="i-align-bottom" viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="6" y="7" width="4" height="10"/><rect x="14" y="11" width="4" height="6"/></symbol>
+</defs>
+</svg>
+
+<div id="app">
+
+  <!-- ====================================================================
+       TITLE + MENU BAR — 02 §2.3 "32px fixed". Real app: Win/Linux custom
+       bar inside titleBarOverlay; macOS native app menu + hiddenInset.
+       This mockup renders one cross-platform bar for legibility.
+       ==================================================================== -->
+  <div id="titlebar"
+       data-spec-name="Title + menu bar" data-spec-section="02 §2.3 — Title + menu bar (row 1)"
+       data-spec-dims="32px tall, full width" data-spec-tokens="--bg-app, --fg-primary, --border-subtle">
+    <div class="brand">
+      <svg class="icon"><use href="#i-spiral"/></svg>
+      <span class="wordmark">Psyclone</span>
+    </div>
+    <div id="menubar"><!-- populated by JS from MENU_DEFS, 02 §10.2 / doc 01 command inventory --></div>
+    <div class="spacer"></div>
+    <div class="titlebar-tools">
+      <button class="titlebar-btn" id="btn-spec-overlay" data-action="toggle-spec-overlay" title="Toggle spec overlay (F1 or ?)">
+        <svg class="icon"><use href="#i-ruler"/></svg>
+      </button>
+      <button class="titlebar-btn" id="btn-legend" data-action="toggle-legend" title="What can I click? (legend)">
+        <svg class="icon"><use href="#i-question"/></svg>
+      </button>
+    </div>
+    <div class="win-controls">
+      <button class="titlebar-btn" title="Minimize (visual only)"><svg class="icon"><use href="#i-minus"/></svg></button>
+      <button class="titlebar-btn" title="Maximize (visual only)"><svg class="icon"><use href="#i-square"/></svg></button>
+      <button class="titlebar-btn" title="Close (visual only)"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       OPTIONS BAR — 02 §2.3 "34px fixed", §5.2 declarative schema.
+       Content is rebuilt by JS on every tool change (renderOptionsBar()).
+       ==================================================================== -->
+  <div id="optionsbar"
+       data-spec-name="Options bar" data-spec-section="02 §2.3 / §5.2 — contextual per active tool"
+       data-spec-dims="34px tall, full width" data-spec-tokens="--bg-panel-header, --border-subtle">
+    <!-- filled by renderOptionsBar() -->
+  </div>
+
+  <!-- ====================================================================
+       DOCUMENT TAB STRIP — 02 §2.3 "30px fixed"
+       ==================================================================== -->
+  <div id="tabstrip"
+       data-spec-name="Document tab strip" data-spec-section="02 §2.3 — Document tab strip"
+       data-spec-dims="30px tall, tab min 120 / max 240px" data-spec-tokens="--bg-panel-header, --accent (active underline)">
+    <div class="doc-tab active"><span class="name">landscape-study.psy</span><span class="dirty-dot"></span><span class="close-x" title="Close (visual only)"><svg class="icon"><use href="#i-close"/></svg></span></div>
+    <div class="doc-tab"><span class="name">poster-comp.psd</span><span class="close-x"><svg class="icon"><use href="#i-close"/></svg></span></div>
+    <div class="doc-tab"><span class="name">Untitled-3</span><span class="close-x"><svg class="icon"><use href="#i-close"/></svg></span></div>
+    <div class="tabstrip-fill"></div>
+    <button class="new-doc-btn" title="New document (visual only)"><svg class="icon"><use href="#i-plus"/></svg></button>
+  </div>
+
+  <!-- ====================================================================
+       BODY ROW — left toolbar | canvas viewport | right dock stack
+       ==================================================================== -->
+  <div id="bodyrow">
+
+    <!-- ==================================================================
+         LEFT TOOLBAR — 02 §5.1 (order/groups), §2.3 "44px single / 84px double"
+         Populated by renderToolbar() from TOOL_SLOTS below (keeps the 22-slot
+         table in JS as one source of truth for the toolbar, shortcuts, flyouts
+         AND the options-bar tool identity).
+         ================================================================== -->
+    <div id="toolbar"
+         data-spec-name="Left toolbar" data-spec-section="02 §2.3 / §5.1 — Left toolbar"
+         data-spec-dims="44px single-col / 84px double-col" data-spec-tokens="--bg-panel, --border-subtle, --accent (active)">
+      <button class="col-toggle" data-action="toggle-toolbar-columns" title="Toggle single/double column (02 §5.1)">
+        <svg class="icon"><use href="#i-chevron-dright"/></svg>
+      </button>
+      <div class="tool-grid" id="tool-grid"><!-- renderToolbar() --></div>
+      <div class="footer">
+        <div class="fgbg-swatches" title="Foreground / background color (02 §5.1 footer)">
+          <svg class="icon mini-btn reset-btn" data-action="reset-colors" title="Reset to black/white (D)"><use href="#i-reset"/></svg>
+          <svg class="icon mini-btn swap-btn" data-action="swap-colors" title="Swap foreground/background (X)"><use href="#i-swap"/></svg>
+          <div class="sw sw-bg" id="sw-bg" data-action="open-color-picker" data-target="bg" title="Background color"></div>
+          <div class="sw sw-fg" id="sw-fg" data-action="open-color-picker" data-target="fg" title="Foreground color"></div>
+        </div>
+        <button class="qm-toggle" data-action="toggle-quickmask" title="Quick Mask mode (Q) — 02 §5.1">
+          <svg class="icon"><use href="#i-quickmask"/></svg>
+        </button>
+        <button class="screenmode-btn" data-action="cycle-screenmode" title="Screen mode (F) — 02 §5.1">
+          <svg class="icon"><use href="#i-screenmode"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================================================================
+         CANVAS VIEWPORT — 02 §6 (zoom/pan), §6.4 (rulers), §6.6 (checkerboard),
+         §7 (marching ants). Stands in for the per-document WebContentsView.
+         ================================================================== -->
+    <div id="canvas-viewport"
+         data-spec-name="Canvas viewport" data-spec-section="02 §2.3 / §6 — Canvas viewport"
+         data-spec-dims="fills remaining space, min 320×240" data-spec-tokens="--bg-canvas-surround (=--bg-panel by default, 12 §2.6), --bg-canvas-void">
+      <div id="ruler-corner" title="Ruler origin (double-click resets, 02 §6.4)"></div>
+      <div id="ruler-top" data-spec-name="Ruler (horizontal)" data-spec-section="02 §6.4 — Rulers" data-spec-dims="18px tall" data-spec-tokens="--bg-panel-header, --fg-tertiary"></div>
+      <div id="ruler-left" data-spec-name="Ruler (vertical)" data-spec-section="02 §6.4 — Rulers" data-spec-dims="18px wide" data-spec-tokens="--bg-panel-header, --fg-tertiary"></div>
+      <div id="canvas-stage">
+        <div id="doc-frame">
+          <!-- doc-svg is populated by JS: composition matches the Layers panel 1:1 -->
+          <svg id="doc-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================================================================
+         RIGHT DOCK — COLUMN 0 (320px) — 02 §2.3/§3. Essentials workspace
+         order (02 §3.4): Color+Swatches · Adjustments · Layers+Channels+Paths
+         ================================================================== -->
+    <div class="dock-col col-a" id="dock-col-a"
+         data-spec-name="Right dock — column 0" data-spec-section="02 §2.3 / §3.1 — Dock column"
+         data-spec-dims="320px expanded / 44px rail (200–640 drag range)" data-spec-tokens="--bg-panel, --border-subtle">
+      <div class="dock-col-head">
+        <button class="rail-toggle" data-action="toggle-rail" data-col="a" title="Collapse to icon rail (02 §3.1)"><svg class="icon"><use href="#i-chevron-dright"/></svg></button>
+      </div>
+      <div class="dock-rail-list" id="rail-a" style="display:none;">
+        <div class="rail-icon" data-action="rail-open" data-col="a" data-group="group-color" title="Color / Swatches"><svg class="icon"><use href="#i-color"/></svg></div>
+        <div class="rail-icon" data-action="rail-open" data-col="a" data-group="group-adjustments" title="Adjustments"><svg class="icon"><use href="#i-adjustments"/></svg></div>
+        <div class="rail-icon rail-open-anchor" data-action="rail-open" data-col="a" data-group="group-layers" title="Layers / Channels / Paths"><svg class="icon"><use href="#i-layers"/></svg></div>
+      </div>
+      <div class="dock-stack" id="dockstack-a">
+
+        <!-- Group: Color / Swatches — 02 §4.4 -->
+        <div class="dock-group" id="group-color" data-pinned="true">
+          <div class="group-tabstrip">
+            <div class="g-tab active" data-action="switch-tab" data-group="group-color" data-panel="pane-color">Color</div>
+            <div class="g-tab" data-action="switch-tab" data-group="group-color" data-panel="pane-swatches">Swatches</div>
+            <div class="g-head-tools">
+              <button class="g-head-btn" data-action="toggle-group-collapse" data-group="group-color" title="Collapse group"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
+            </div>
+          </div>
+          <div class="group-body" style="max-height:184px;">
+            <div class="panel-pane active" id="pane-color">
+              <div class="color-preview-row">
+                <div class="fgbg-swatches" style="transform:scale(.8); transform-origin:left top;">
+                  <div class="sw sw-bg" data-action="open-color-picker" data-target="bg"></div>
+                  <div class="sw sw-fg" data-action="open-color-picker" data-target="fg"></div>
+                </div>
+                <div class="ctl-dropdown" data-action="toggle-dropdown" data-dropdown="color-mode" style="margin-left:8px;">
+                  <span id="color-mode-label">RGB Sliders</span><svg class="icon"><use href="#i-chevron-down"/></svg>
+                </div>
+              </div>
+              <div class="color-sliders">
+                <div class="color-slider-row"><label>R</label><input type="range" min="0" max="255" value="20" data-action="color-channel" data-ch="r"><span class="scrubby-value mono" id="ch-r-val">20</span></div>
+                <div class="color-slider-row"><label>G</label><input type="range" min="0" max="255" value="22" data-action="color-channel" data-ch="g"><span class="scrubby-value mono" id="ch-g-val">22</span></div>
+                <div class="color-slider-row"><label>B</label><input type="range" min="0" max="255" value="25" data-action="color-channel" data-ch="b"><span class="scrubby-value mono" id="ch-b-val">25</span></div>
+              </div>
+              <div class="color-preview-row">
+                <div class="chip warn"><svg class="icon"><use href="#i-warning"/></svg>out of gamut</div>
+                <div class="chip info"><svg class="icon"><use href="#i-shape"/></svg>not web-safe</div>
+              </div>
+            </div>
+            <div class="panel-pane" id="pane-swatches">
+              <div class="swatch-group-head">Psyclone defaults</div>
+              <div class="swatch-panel-grid" id="swatches-grid"><!-- filled by JS --></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group: Adjustments — 02 §4.4 -->
+        <div class="dock-group" id="group-adjustments">
+          <div class="group-tabstrip">
+            <div class="g-tab active" data-action="switch-tab" data-group="group-adjustments" data-panel="pane-adjustments">Adjustments</div>
+            <div class="g-head-tools">
+              <button class="g-head-btn" data-action="toggle-group-collapse" data-group="group-adjustments" title="Collapse group"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
+            </div>
+          </div>
+          <div class="group-body" style="max-height:326px;">
+            <div class="panel-pane active" id="pane-adjustments">
+              <div class="adj-grid" id="adjustments-grid"><!-- filled by JS, 16 types --></div>
+              <div class="accordion-head" data-action="toggle-accordion" data-target="acc-presets"><svg class="icon"><use href="#i-chevron-right"/></svg>Presets</div>
+              <div class="accordion-body" id="acc-presets">Levels · Curves · Exposure · Hue/Saturation · Black &amp; White · Channel Mixer · Selective Color</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group: Layers / Channels / Paths — 02 §4.1 (exhaustive) -->
+        <div class="dock-group flex1" id="group-layers">
+          <div class="group-tabstrip">
+            <div class="g-tab active" data-action="switch-tab" data-group="group-layers" data-panel="pane-layers">Layers</div>
+            <div class="g-tab" data-action="switch-tab" data-group="group-layers" data-panel="pane-channels">Channels</div>
+            <div class="g-tab" data-action="switch-tab" data-group="group-layers" data-panel="pane-paths">Paths</div>
+            <div class="g-head-tools">
+              <button class="g-head-btn" title="Panel menu (visual only)"><svg class="icon"><use href="#i-kebab"/></svg></button>
+              <button class="g-head-btn" data-action="toggle-group-collapse" data-group="group-layers" title="Collapse group"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
+            </div>
+          </div>
+          <div class="group-body">
+
+            <!-- ===== LAYERS pane — 02 §4.1 full anatomy ===== -->
+            <div class="panel-pane active" id="pane-layers" style="min-height:0;">
+              <!-- header row 1: filter bar -->
+              <div class="layers-filterbar">
+                <div class="ctl-dropdown" data-action="toggle-dropdown" data-dropdown="layer-filter-kind" style="flex:0 0 auto;">
+                  <svg class="icon"><use href="#i-funnel"/></svg><span>Kind</span><svg class="icon"><use href="#i-chevron-down"/></svg>
+                </div>
+                <div class="kind-icons">
+                  <button class="ctl-iconbtn active" title="Pixel layers" style="width:20px;height:20px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-shape"/></svg></button>
+                  <button class="ctl-iconbtn active" title="Adjustment layers" style="width:20px;height:20px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-adjustments"/></svg></button>
+                  <button class="ctl-iconbtn active" title="Type layers" style="width:20px;height:20px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-type"/></svg></button>
+                  <button class="ctl-iconbtn active" title="Shape layers" style="width:20px;height:20px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-shape"/></svg></button>
+                  <button class="ctl-iconbtn active" title="Smart objects" style="width:20px;height:20px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-layers"/></svg></button>
+                  <button class="ctl-iconbtn active" title="Groups" style="width:20px;height:20px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-layers"/></svg></button>
+                </div>
+                <div class="spacer" style="flex:1 1 auto;"></div>
+                <button class="ctl-iconbtn" id="layer-filter-onoff" data-action="toggle-layer-filter" title="Enable/disable filtering without clearing criteria">
+                  <svg class="icon"><use href="#i-funnel"/></svg>
+                </button>
+              </div>
+              <!-- header row 2: blend mode + opacity -->
+              <div class="layers-headerrow2">
+                <div class="ctl-dropdown" id="blendmode-dropdown" data-action="toggle-dropdown" data-dropdown="blendmode" style="width:120px;">
+                  <span id="blendmode-label">Normal</span><svg class="icon" style="margin-left:auto;"><use href="#i-chevron-down"/></svg>
+                </div>
+                <div class="scrubby" data-min="0" data-max="100" data-step="1" data-unit="%" data-value="100" id="scrubby-opacity">
+                  <span class="scrubby-label">Opacity</span><span class="scrubby-value">100</span><span class="scrubby-unit">%</span>
+                </div>
+              </div>
+              <!-- header row 3: lock cluster + fill -->
+              <div class="layers-headerrow3">
+                <span class="ob-label">Lock:</span>
+                <div class="lock-cluster">
+                  <button class="ctl-iconbtn" title="Lock transparent pixels"><svg class="icon"><use href="#i-shape"/></svg></button>
+                  <button class="ctl-iconbtn" title="Lock image pixels"><svg class="icon"><use href="#i-brush"/></svg></button>
+                  <button class="ctl-iconbtn" title="Lock position"><svg class="icon"><use href="#i-move"/></svg></button>
+                  <button class="ctl-iconbtn" title="Prevent auto-nesting"><svg class="icon"><use href="#i-frame"/></svg></button>
+                  <div class="lock-all-sep"></div>
+                  <button class="ctl-iconbtn" title="Lock all"><svg class="icon"><use href="#i-lock"/></svg></button>
+                </div>
+                <div class="scrubby" data-min="0" data-max="100" data-step="1" data-unit="%" data-value="100" id="scrubby-fill" style="margin-left:auto;">
+                  <span class="scrubby-label">Fill</span><span class="scrubby-value">100</span><span class="scrubby-unit">%</span>
+                </div>
+              </div>
+              <!-- rows -->
+              <div class="layer-list" id="layer-list"><!-- filled by renderLayers() --></div>
+              <!-- bottom button row -->
+              <div class="layers-footer">
+                <button class="ctl-iconbtn" title="Link layers"><svg class="icon"><use href="#i-link"/></svg></button>
+                <button class="ctl-iconbtn" title="Add a layer style (fx)"><svg class="icon"><use href="#i-fx"/></svg></button>
+                <button class="ctl-iconbtn" title="Add layer mask (Alt-click = Hide All)"><svg class="icon"><use href="#i-quickmask"/></svg></button>
+                <button class="ctl-iconbtn" title="Create new fill/adjustment layer"><svg class="icon"><use href="#i-adjustments"/></svg></button>
+                <button class="ctl-iconbtn" title="New group"><svg class="icon"><use href="#i-layers"/></svg></button>
+                <span class="spacer"></span>
+                <button class="ctl-iconbtn" title="New layer (Alt-click = dialog)"><svg class="icon"><use href="#i-plus"/></svg></button>
+                <button class="ctl-iconbtn" title="Delete layer (Alt-click skips confirm)"><svg class="icon"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+
+            <!-- ===== CHANNELS pane — 02 §4.4 ===== -->
+            <div class="panel-pane" id="pane-channels">
+              <div id="channels-list"><!-- filled by JS --></div>
+              <div class="plist-footer">
+                <button class="ctl-iconbtn" title="Load channel as selection"><svg class="icon"><use href="#i-marquee"/></svg></button>
+                <span class="spacer"></span>
+                <button class="ctl-iconbtn" title="New channel"><svg class="icon"><use href="#i-plus"/></svg></button>
+                <button class="ctl-iconbtn" title="Delete channel"><svg class="icon"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+
+            <!-- ===== PATHS pane — 02 §4.4 ===== -->
+            <div class="panel-pane" id="pane-paths">
+              <div id="paths-list"><!-- filled by JS --></div>
+              <div class="plist-footer">
+                <button class="ctl-iconbtn" title="Fill path with foreground"><svg class="icon"><use href="#i-shape"/></svg></button>
+                <button class="ctl-iconbtn" title="Stroke path with brush"><svg class="icon"><use href="#i-brush"/></svg></button>
+                <button class="ctl-iconbtn" title="Load path as selection"><svg class="icon"><use href="#i-marquee"/></svg></button>
+                <span class="spacer"></span>
+                <button class="ctl-iconbtn" title="New path"><svg class="icon"><use href="#i-plus"/></svg></button>
+                <button class="ctl-iconbtn" title="Delete path"><svg class="icon"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================================================================
+         RIGHT DOCK — COLUMN 1 (260px) — 02 §2.3 says col1 defaults empty;
+         this mockup populates it (Properties+Navigator+Histogram, History)
+         so all 10 required panels are demonstrable at once. Noted here since
+         it is a deliberate demo augmentation of the spec's stated default.
+         ================================================================== -->
+    <div class="dock-col col-b" id="dock-col-b"
+         data-spec-name="Right dock — column 1" data-spec-section="02 §2.3 / §3.1 — Dock column (2nd column)"
+         data-spec-dims="260px expanded / 44px rail" data-spec-tokens="--bg-panel, --border-subtle">
+      <div class="dock-col-head">
+        <button class="rail-toggle" data-action="toggle-rail" data-col="b" title="Collapse to icon rail (02 §3.1)"><svg class="icon"><use href="#i-chevron-dright"/></svg></button>
+      </div>
+      <div class="dock-rail-list" id="rail-b" style="display:none;">
+        <div class="rail-icon rail-open-anchor" data-action="rail-open" data-col="b" data-group="group-properties" title="Properties / Navigator / Histogram"><svg class="icon"><use href="#i-properties"/></svg></div>
+        <div class="rail-icon" data-action="rail-open" data-col="b" data-group="group-history" title="History"><svg class="icon"><use href="#i-history"/></svg></div>
+      </div>
+      <div class="dock-stack" id="dockstack-b">
+
+        <!-- Group: Properties / Navigator / Histogram -->
+        <div class="dock-group flex1" id="group-properties">
+          <div class="group-tabstrip">
+            <div class="g-tab active" data-action="switch-tab" data-group="group-properties" data-panel="pane-properties">Properties</div>
+            <div class="g-tab" data-action="switch-tab" data-group="group-properties" data-panel="pane-navigator">Navigator</div>
+            <div class="g-tab" data-action="switch-tab" data-group="group-properties" data-panel="pane-histogram">Histogram</div>
+            <div class="g-head-tools">
+              <button class="g-head-btn" data-action="toggle-group-collapse" data-group="group-properties" title="Collapse group"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
+            </div>
+          </div>
+          <div class="group-body">
+            <!-- ===== PROPERTIES pane — 02 §4.2, contextual on selected layer ===== -->
+            <div class="panel-pane active" id="pane-properties"><!-- filled by renderProperties() --></div>
+
+            <!-- ===== NAVIGATOR pane — 02 §4.4 ===== -->
+            <div class="panel-pane" id="pane-navigator">
+              <div class="navigator-body">
+                <div class="nav-proxy" id="nav-proxy">
+                  <svg id="nav-proxy-svg" width="100%" height="100%"></svg>
+                  <div class="nav-viewrect" id="nav-viewrect"></div>
+                </div>
+                <div class="nav-zoom-row">
+                  <button class="ctl-iconbtn" data-action="zoom-step" data-dir="-1" title="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button>
+                  <input type="range" min="10" max="400" value="100" id="nav-zoom-slider" data-action="nav-zoom-slider">
+                  <button class="ctl-iconbtn" data-action="zoom-step" data-dir="1" title="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </div>
+                <div class="scrubby" data-min="1" data-max="3200" data-step="1" data-unit="%" data-value="100" id="scrubby-nav-zoom" style="align-self:flex-start;">
+                  <span class="scrubby-label">Zoom</span><span class="scrubby-value">100</span><span class="scrubby-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== HISTOGRAM pane — 02 §4.4 ===== -->
+            <div class="panel-pane" id="pane-histogram">
+              <div class="histogram-controls">
+                <div class="ctl-dropdown" style="height:20px;"><span>Channel: RGB</span><svg class="icon"><use href="#i-chevron-down"/></svg></div>
+                <div class="ctl-dropdown" style="height:20px;"><span>Source: Entire Image</span><svg class="icon"><use href="#i-chevron-down"/></svg></div>
+              </div>
+              <svg class="histogram-chart" id="histogram-chart" preserveAspectRatio="none"></svg>
+              <div class="histogram-stats">
+                <div>Mean: <b>118.4</b></div><div>Std Dev: <b>52.1</b></div>
+                <div>Median: <b>112</b></div><div>Pixels: <b>2,304,000</b></div>
+                <div>Level: <b>—</b></div><div>Count: <b>—</b></div>
+                <div>Percentile: <b>—</b></div><div>Cache Level: <b>2</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group: History — 02 §4.3 -->
+        <div class="dock-group" id="group-history" style="flex:0 0 240px;">
+          <div class="group-tabstrip">
+            <div class="g-tab active" data-action="switch-tab" data-group="group-history" data-panel="pane-history">History</div>
+            <div class="g-head-tools">
+              <button class="g-head-btn" data-action="toggle-group-collapse" data-group="group-history" title="Collapse group"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
+            </div>
+          </div>
+          <div class="group-body">
+            <div class="panel-pane active" id="pane-history" style="min-height:0;">
+              <div class="history-snapshot-region">
+                <div class="history-row"><span class="radio"></span><svg class="icon"><use href="#i-navigator"/></svg><span class="h-label">Open (snapshot)</span></div>
+              </div>
+              <div class="history-list" id="history-list"><!-- filled by JS --></div>
+              <div class="history-footer">
+                <button class="ctl-iconbtn" title="New document from current state"><svg class="icon"><use href="#i-frame"/></svg></button>
+                <button class="ctl-iconbtn" title="New snapshot"><svg class="icon"><use href="#i-navigator"/></svg></button>
+                <span class="spacer"></span>
+                <button class="ctl-iconbtn" title="Delete state"><svg class="icon"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /#bodyrow -->
+
+  <!-- ====================================================================
+       STATUS BAR — 02 §2.3 "24px fixed"
+       ==================================================================== -->
+  <div id="statusbar"
+       data-spec-name="Status bar" data-spec-section="02 §2.3 — Status bar"
+       data-spec-dims="24px tall, full width" data-spec-tokens="--bg-panel-header, --fg-tertiary">
+    <div class="sb-cell sb-interactive" id="sb-zoom" data-action="open-zoom-menu" title="Click to change zoom (02 §6.1)">
+      <span class="mono" id="sb-zoom-value">66.7%</span><svg class="icon"><use href="#i-chevron-down"/></svg>
+    </div>
+    <div class="sb-cell"><span>Doc:</span><span class="mono">24.5M/61.2M</span></div>
+    <div class="sb-cell"><span class="sb-dot"></span><span id="sb-activity">ready</span></div>
+    <div class="sb-cell"><svg class="icon"><use href="#i-gear"/></svg><span>GPU: WebGPU</span></div>
+    <div class="sb-cell mono" id="sb-docdims">4096×2304 @300ppi RGB/8</div>
+    <div class="sb-cell" id="sb-tool-hint">Tool: <span id="sb-tool-name">Move</span> — click and drag to reposition the layer or selection</div>
+    <div class="sb-cell sb-fill"></div>
+    <div class="sb-cell"><span class="mono">⏱ 0.8&nbsp;GB / 1.0&nbsp;GB</span></div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- ==========================================================================
+     SPEC-OVERLAY layer — built at runtime by buildSpecOverlay() from every
+     element carrying data-spec-name / data-spec-section / data-spec-dims /
+     data-spec-tokens. Toggle: titlebar ruler icon, or F1 / ?.
+     ========================================================================== -->
+<div id="spec-overlay"></div>
+
+<!-- ==========================================================================
+     LEGEND / HELP — lists the interactions this mockup supports.
+     ========================================================================== -->
+<button id="legend-btn" data-action="toggle-legend" title="What can I click?"><svg class="icon"><use href="#i-question"/></svg></button>
+<div id="legend-panel">
+  <button class="close-legend" data-action="toggle-legend"><svg class="icon"><use href="#i-close"/></svg></button>
+  <h3>Try these interactions</h3>
+  <ul>
+    <li>Click a tool in the left toolbar, or press <kbd>V</kbd> <kbd>M</kbd> <kbd>L</kbd> <kbd>W</kbd> <kbd>C</kbd> <kbd>B</kbd> <kbd>E</kbd> <kbd>G</kbd> <kbd>T</kbd> <kbd>P</kbd> <kbd>U</kbd> <kbd>Z</kbd> <kbd>H</kbd> — the options bar and status bar update to match.</li>
+    <li>Right-click (or click the small triangle on) a grouped tool slot to open its flyout of hidden members.</li>
+    <li>Click <b>File / Edit / Image / Layer / Select / Filter / View / Window / Help</b> to open a menu; hover across the bar to switch; <kbd>Esc</kbd> or click away to close. Some items open a submenu.</li>
+    <li>Drag left/right on any underlined numeric label — Opacity, Fill, Size, Hardness, Flow, X/Y/W/H, Angle — to scrub its value (02 §11.1). Hold <kbd>Shift</kbd> for ×10, <kbd>Alt</kbd> for ×0.1.</li>
+    <li>Click the blend-mode dropdown in the Layers panel header to change it.</li>
+    <li>Click a layer's eye to hide/show it; click a group's disclosure triangle to expand/collapse it; click the <b>fx</b> disclosure to reveal nested effect rows.</li>
+    <li>Click a layer row to select it — the Properties panel updates to match its type (pixel / type / adjustment / group).</li>
+    <li>Click panel tabs (e.g. Color/Swatches, Layers/Channels/Paths) to switch; click a group header's chevron to collapse it to its header; click the rail chevron at the top of a dock column to collapse the whole column to an icon rail, then click a rail icon to reopen it.</li>
+    <li>Click the zoom readout in the status bar (or the Navigator's zoom field) to change zoom — the canvas scales; the ants stay a crisp 1px regardless of zoom.</li>
+    <li>Press <kbd>D</kbd> to reset the foreground/background swatches to black/white, <kbd>X</kbd> to swap them, <kbd>Q</kbd> to toggle Quick Mask, <kbd>F</kbd> to cycle screen mode.</li>
+    <li>Press <kbd>F1</kbd> or <kbd>?</kbd> to toggle the spec-overlay annotation mode.</li>
+    <li>The marching ants around the sun, and the effects/lock/mask glyphs in the Layers panel, are live — not screenshots.</li>
+  </ul>
+</div>
+
+<!-- Popover mount points, positioned by JS -->
+<div id="popover-root"></div>
+
+<!--__BODY_INSERT_POINT_6__-->
+<script>
+// ===========================================================================
+// PSYCLONE MOCKUP — behaviour. Vanilla JS, event delegation throughout so
+// re-rendered subtrees (options bar, layer list, menus) never need rebinding.
+// Section numbers in comments refer to docs/02-UI-UX-Specification.md unless
+// another doc is named.
+// ===========================================================================
+'use strict';
+
+// ---------------------------------------------------------------------------
+// 1. TOOL INVENTORY — 02 §5.1, table order. Each slot may have >1 "member"
+//    (flyout). key=null means "no default shortcut" (02 §5.1 rows 14 Blur,
+//    22 Edit Toolbar). sepBefore marks the group breaks the table calls out.
+// ---------------------------------------------------------------------------
+const TOOL_SLOTS = [
+  { id:'move', key:'V', members:[
+    {id:'move', label:'Move', icon:'i-move'},
+    {id:'artboard', label:'Artboard', icon:'i-frame'}]},
+  { id:'marquee', key:'M', members:[
+    {id:'marquee-rect', label:'Rectangular Marquee', icon:'i-marquee'},
+    {id:'marquee-ellipse', label:'Elliptical Marquee', icon:'i-marquee'},
+    {id:'marquee-row', label:'Single Row Marquee', icon:'i-marquee'},
+    {id:'marquee-col', label:'Single Column Marquee', icon:'i-marquee'}]},
+  { id:'lasso', key:'L', members:[
+    {id:'lasso', label:'Lasso', icon:'i-lasso'},
+    {id:'lasso-poly', label:'Polygonal Lasso', icon:'i-lasso'},
+    {id:'lasso-magnetic', label:'Magnetic Lasso', icon:'i-lasso'}]},
+  { id:'quickselect', key:'W', members:[
+    {id:'object-select', label:'Object Selection', icon:'i-wand'},
+    {id:'quick-select', label:'Quick Selection', icon:'i-wand'},
+    {id:'magic-wand', label:'Magic Wand', icon:'i-wand'}]},
+  { id:'crop', key:'C', sepBefore:true, members:[
+    {id:'crop', label:'Crop', icon:'i-crop'},
+    {id:'perspective-crop', label:'Perspective Crop', icon:'i-crop'},
+    {id:'slice', label:'Slice', icon:'i-crop'},
+    {id:'slice-select', label:'Slice Select', icon:'i-crop'}]},
+  { id:'frame', key:'K', members:[{id:'frame', label:'Frame', icon:'i-frame'}]},
+  { id:'eyedropper', key:'I', members:[
+    {id:'eyedropper', label:'Eyedropper', icon:'i-eyedropper'},
+    {id:'color-sampler', label:'Color Sampler', icon:'i-eyedropper'},
+    {id:'ruler-tool', label:'Ruler', icon:'i-ruler'},
+    {id:'note', label:'Note', icon:'i-properties'},
+    {id:'count', label:'Count', icon:'i-adjustments'}]},
+  { id:'healing', key:'J', sepBefore:true, members:[
+    {id:'spot-heal', label:'Spot Healing Brush', icon:'i-heal'},
+    {id:'healing-brush', label:'Healing Brush', icon:'i-heal'},
+    {id:'patch', label:'Patch', icon:'i-heal'},
+    {id:'content-aware-move', label:'Content-Aware Move', icon:'i-heal'},
+    {id:'red-eye', label:'Red Eye', icon:'i-heal'}]},
+  { id:'brush', key:'B', members:[
+    {id:'brush', label:'Brush', icon:'i-brush'},
+    {id:'pencil', label:'Pencil', icon:'i-brush'},
+    {id:'color-replacement', label:'Color Replacement', icon:'i-brush'},
+    {id:'mixer-brush', label:'Mixer Brush', icon:'i-brush'}]},
+  { id:'clonestamp', key:'S', members:[
+    {id:'clone-stamp', label:'Clone Stamp', icon:'i-clone'},
+    {id:'pattern-stamp', label:'Pattern Stamp', icon:'i-clone'}]},
+  { id:'historybrush', key:'Y', members:[
+    {id:'history-brush', label:'History Brush', icon:'i-historybrush'},
+    {id:'art-history-brush', label:'Art History Brush', icon:'i-historybrush'}]},
+  { id:'eraser', key:'E', members:[
+    {id:'eraser', label:'Eraser', icon:'i-eraser'},
+    {id:'background-eraser', label:'Background Eraser', icon:'i-eraser'},
+    {id:'magic-eraser', label:'Magic Eraser', icon:'i-eraser'}]},
+  { id:'gradient', key:'G', members:[
+    {id:'gradient', label:'Gradient', icon:'i-gradient'},
+    {id:'paint-bucket', label:'Paint Bucket', icon:'i-gradient'}]},
+  { id:'blur', key:null, members:[
+    {id:'blur', label:'Blur', icon:'i-blur'},
+    {id:'sharpen', label:'Sharpen', icon:'i-blur'},
+    {id:'smudge', label:'Smudge', icon:'i-blur'}]},
+  { id:'dodge', key:'O', members:[
+    {id:'dodge', label:'Dodge', icon:'i-dodge'},
+    {id:'burn', label:'Burn', icon:'i-dodge'},
+    {id:'sponge', label:'Sponge', icon:'i-dodge'}]},
+  { id:'pen', key:'P', sepBefore:true, members:[
+    {id:'pen', label:'Pen', icon:'i-pen'},
+    {id:'freeform-pen', label:'Freeform Pen', icon:'i-pen'},
+    {id:'curvature-pen', label:'Curvature Pen', icon:'i-pen'},
+    {id:'add-anchor', label:'Add Anchor Point', icon:'i-pen'},
+    {id:'delete-anchor', label:'Delete Anchor Point', icon:'i-pen'},
+    {id:'convert-point', label:'Convert Point', icon:'i-pen'}]},
+  { id:'type', key:'T', members:[
+    {id:'type-horizontal', label:'Horizontal Type', icon:'i-type'},
+    {id:'type-vertical', label:'Vertical Type', icon:'i-type'},
+    {id:'type-vertical-mask', label:'Vertical Type Mask', icon:'i-type'},
+    {id:'type-horizontal-mask', label:'Horizontal Type Mask', icon:'i-type'}]},
+  { id:'pathselect', key:'A', members:[
+    {id:'path-select', label:'Path Selection', icon:'i-pathselect'},
+    {id:'direct-select', label:'Direct Selection', icon:'i-pathselect'}]},
+  { id:'shape', key:'U', members:[
+    {id:'rect-shape', label:'Rectangle', icon:'i-shape'},
+    {id:'ellipse-shape', label:'Ellipse', icon:'i-shape'},
+    {id:'triangle-shape', label:'Triangle', icon:'i-shape'},
+    {id:'polygon-shape', label:'Polygon', icon:'i-shape'},
+    {id:'line-shape', label:'Line', icon:'i-shape'},
+    {id:'custom-shape', label:'Custom Shape', icon:'i-shape'}]},
+  { id:'hand', key:'H', sepBefore:true, members:[
+    {id:'hand', label:'Hand', icon:'i-hand'},
+    {id:'rotate-view', label:'Rotate View', icon:'i-hand', shortcut:'R'}]},
+  { id:'zoom', key:'Z', members:[{id:'zoom', label:'Zoom', icon:'i-zoom'}]},
+  { id:'edit-toolbar', key:null, sepBefore:true, members:[{id:'edit-toolbar', label:'Edit Toolbar…', icon:'i-dots'}]},
+];
+// Flat lookup: memberId -> {slot, member}
+const TOOL_INDEX = {};
+TOOL_SLOTS.forEach(slot => slot.members.forEach(m => { TOOL_INDEX[m.id] = { slot, member: m }; }));
+
+// ---------------------------------------------------------------------------
+// 2. MENU BAR — 02 §10.2 (shortcut table) + doc 01's command inventory
+//    (§5.1 Image>Adjustments, §5.2-5.11 Filter menu, §2.4 layer styles, etc).
+//    `sep:true` = separator. `sub:[...]` = submenu (nested, click-to-open —
+//    Image>Adjustments>… and Filter>Blur>… each go two levels deep).
+//    `dis:true` = disabled (shown, per spec, not hidden).
+// ---------------------------------------------------------------------------
+const K = navigator.platform.includes('Mac') ? '⌘' : 'Ctrl';
+const ALT = navigator.platform.includes('Mac') ? '⌥' : 'Alt';
+const SHIFT = navigator.platform.includes('Mac') ? '⇧' : 'Shift';
+
+const MENU_DEFS = [
+{ id:'file', label:'File', items:[
+  {label:'New…', sc:`${K}+N`}, {label:'Open…', sc:`${K}+O`},
+  {label:'Open Recent', sub:[
+    {label:'landscape-study.psy'}, {label:'poster-comp.psd'}, {label:'texture-scan-04.tif'}, {sep:true}, {label:'Clear Recent'}]},
+  {label:'Open as Smart Object…'}, {label:'Close', sc:`${K}+W`}, {label:'Close All', sc:`${ALT}+${K}+W`},
+  {label:'Close and Go to Bridge…', dis:true}, {sep:true},
+  {label:'Save', sc:`${K}+S`}, {label:'Save As…', sc:`${SHIFT}+${K}+S`}, {label:'Save a Copy…', sc:`${ALT}+${K}+S`},
+  {label:'Revert', dis:true}, {sep:true},
+  {label:'Place Embedded…'}, {label:'Place Linked…'}, {sep:true},
+  {label:'Export', sub:[
+    {label:'Quick Export as PNG', sc:`${SHIFT}+${K}+'`}, {label:'Export As…', sc:`${ALT}+${SHIFT}+${K}+'`},
+    {label:'Export Preferences…'}, {sep:true}, {label:'Save for Web (Legacy)…', sc:`${ALT}+${SHIFT}+${K}+S`}]},
+  {sep:true}, {label:'File Info…', sc:`${ALT}+${SHIFT}+${K}+I`},
+  {label:'Print…', sc:`${K}+P`}, {label:'Print One Copy', sc:`${ALT}+${SHIFT}+${K}+P`}, {sep:true},
+  {label:'Exit', sc:`${K}+Q`},
+]},
+{ id:'edit', label:'Edit', items:[
+  {label:'Undo Free Transform', sc:`${K}+Z`}, {label:'Redo', sc:`${SHIFT}+${K}+Z`, dis:true}, {label:'Toggle Last State', sc:`${ALT}+${K}+Z`}, {sep:true},
+  {label:'Cut', sc:`${K}+X`}, {label:'Copy', sc:`${K}+C`}, {label:'Copy Merged', sc:`${SHIFT}+${K}+C`}, {label:'Paste', sc:`${K}+V`}, {label:'Paste Special', sub:[
+    {label:'Paste in Place', sc:`${SHIFT}+${K}+V`}, {label:'Paste Into'}, {label:'Paste Outside'}]},
+  {label:'Clear', sc:'Delete'}, {sep:true},
+  {label:'Fill…', sc:`${SHIFT}+F5`}, {label:'Stroke…'}, {sep:true},
+  {label:'Free Transform', sc:`${K}+T`}, {label:'Transform', sub:[
+    {label:'Again', sc:`${SHIFT}+${K}+T`}, {label:'Scale'}, {label:'Rotate'}, {label:'Skew'}, {label:'Distort'}, {label:'Perspective'}, {label:'Warp'}, {sep:true},
+    {label:'Flip Horizontal'}, {label:'Flip Vertical'}]},
+  {sep:true},
+  {label:'Define Brush Preset…'}, {label:'Define Pattern…'}, {label:'Define Custom Shape…'}, {sep:true},
+  {label:'Color Settings…', sc:`${SHIFT}+${K}+K`}, {label:'Keyboard Shortcuts…', sc:`${ALT}+${SHIFT}+${K}+K`}, {label:'Menus…'}, {label:'Preferences', sub:[
+    {label:'General…', sc:`${K}+K`}, {label:'Interface…'}, {label:'Cursors…'}, {label:'Units &amp; Rulers…'}, {label:'Guides, Grid &amp; Slices…'}, {label:'Transparency &amp; Gamut…'}, {label:'History Log…'}, {label:'Performance…'}]},
+]},
+{ id:'image', label:'Image', items:[
+  {label:'Mode', sub:[
+    {label:'RGB Color', checked:true}, {label:'CMYK Color', dis:true}, {label:'Lab Color', dis:true}, {label:'Grayscale'}, {sep:true}, {label:'8 Bits/Channel', checked:true}, {label:'16 Bits/Channel'}, {label:'32 Bits/Channel', dis:true}]},
+  {sep:true},
+  {label:'Adjustments', sub:[
+    {label:'Brightness/Contrast…'}, {label:'Levels…', sc:`${K}+L`}, {label:'Curves…', sc:`${K}+M`}, {label:'Exposure…'}, {sep:true},
+    {label:'Vibrance…'}, {label:'Hue/Saturation…', sc:`${K}+U`}, {label:'Color Balance…', sc:`${K}+B`}, {label:'Black &amp; White…', sc:`${ALT}+${SHIFT}+${K}+B`}, {sep:true},
+    {label:'Photo Filter…'}, {label:'Channel Mixer…'}, {label:'Color Lookup…'}, {sep:true},
+    {label:'Invert', sc:`${K}+I`}, {label:'Posterize…'}, {label:'Threshold…'}, {label:'Gradient Map…'}, {label:'Selective Color…'}, {sep:true},
+    {label:'Shadows/Highlights…'}, {label:'HDR Toning…', dis:true}, {sep:true},
+    {label:'Desaturate', sc:`${SHIFT}+${K}+U`}, {label:'Match Color…', dis:true}, {label:'Replace Color…'}, {label:'Equalize'}, {sep:true},
+    {label:'Auto Tone', sc:`${SHIFT}+${K}+L`}, {label:'Auto Contrast', sc:`${ALT}+${SHIFT}+${K}+L`}, {label:'Auto Color', sc:`${SHIFT}+${K}+B`}]},
+  {label:'Apply Image…'}, {label:'Calculations…'}, {sep:true},
+  {label:'Image Size…', sc:`${ALT}+${K}+I`}, {label:'Canvas Size…', sc:`${ALT}+${K}+C`}, {label:'Image Rotation', sub:[
+    {label:'180°'}, {label:'90° Clockwise'}, {label:'90° Counter Clockwise'}, {label:'Arbitrary…'}, {sep:true}, {label:'Flip Canvas Horizontal'}, {label:'Flip Canvas Vertical'}]},
+  {label:'Crop'}, {label:'Trim…'}, {label:'Reveal All'}, {sep:true},
+  {label:'Duplicate…'}, {label:'Apply Data Set…', dis:true}, {label:'Variables', dis:true},
+]},
+{ id:'layer', label:'Layer', items:[
+  {label:'New', sub:[
+    {label:'Layer…', sc:`${SHIFT}+${K}+N`}, {label:'Layer from Background…'}, {sep:true},
+    {label:'Group…', sc:`${K}+G`}, {label:'Group from Layers…'}, {sep:true},
+    {label:'Artboard…'}, {label:'Frame…'}]},
+  {label:'Duplicate Layer…'}, {label:'Delete', sub:[{label:'Delete Layer'}, {label:'Delete Hidden Layers'}]}, {sep:true},
+  {label:'Layer Style', sub:[
+    {label:'Blending Options…'}, {sep:true},
+    {label:'Bevel &amp; Emboss…'}, {label:'Stroke…'}, {label:'Inner Shadow…'}, {label:'Inner Glow…'}, {label:'Satin…'},
+    {label:'Color Overlay…'}, {label:'Gradient Overlay…'}, {label:'Pattern Overlay…'}, {label:'Outer Glow…'}, {label:'Drop Shadow…', checked:true}, {sep:true},
+    {label:'Copy Layer Style'}, {label:'Paste Layer Style'}, {label:'Clear Layer Style'}]},
+  {label:'New Fill Layer', sub:[{label:'Solid Color…'}, {label:'Gradient…'}, {label:'Pattern…'}]},
+  {label:'New Adjustment Layer', sub:[
+    {label:'Brightness/Contrast…'}, {label:'Levels…'}, {label:'Curves…'}, {label:'Exposure…'}, {label:'Vibrance…'}, {label:'Hue/Saturation…'},
+    {label:'Color Balance…'}, {label:'Black &amp; White…'}, {label:'Photo Filter…'}, {label:'Channel Mixer…'}, {label:'Color Lookup…'},
+    {label:'Invert'}, {label:'Posterize…'}, {label:'Threshold…'}, {label:'Gradient Map…'}, {label:'Selective Color…'}]},
+  {label:'Layer Mask', sub:[{label:'Reveal All'}, {label:'Hide All'}, {label:'Reveal Selection'}, {label:'Hide Selection'}, {sep:true}, {label:'Enable Layer Mask'}, {label:'Delete'}, {label:'Apply'}]},
+  {label:'Vector Mask', sub:[{label:'Reveal All'}, {label:'Hide All'}, {label:'Current Path'}]},
+  {label:'Smart Objects', sub:[{label:'Convert to Smart Object'}, {label:'Edit Contents'}, {label:'Export Contents…'}, {label:'Replace Contents…'}, {sep:true}, {label:'Rasterize'}]},
+  {label:'Type', sub:[{label:'Create Work Path'}, {label:'Convert to Shape'}, {label:'Horizontal'}, {label:'Vertical'}, {sep:true}, {label:'Anti-Alias', sub:[{label:'None'},{label:'Sharp'},{label:'Crisp'},{label:'Strong'},{label:'Smooth', checked:true}]}]},
+  {sep:true},
+  {label:'Group Layers', sc:`${K}+G`}, {label:'Ungroup Layers', sc:`${SHIFT}+${K}+G`, dis:true}, {label:'Hide Layers'}, {sep:true},
+  {label:'Arrange', sub:[
+    {label:'Bring to Front', sc:`${SHIFT}+${K}+]`}, {label:'Bring Forward', sc:`${K}+]`}, {label:'Send Backward', sc:`${K}+[`}, {label:'Send to Back', sc:`${SHIFT}+${K}+[`}]},
+  {label:'Align', dis:true}, {label:'Distribute', dis:true}, {sep:true},
+  {label:'Merge Down', sc:`${K}+E`}, {label:'Merge Visible', sc:`${SHIFT}+${K}+E`}, {label:'Flatten Image'},
+]},
+{ id:'select', label:'Select', items:[
+  {label:'All', sc:`${K}+A`}, {label:'Deselect', sc:`${K}+D`}, {label:'Reselect', sc:`${SHIFT}+${K}+D`, dis:true}, {label:'Inverse', sc:`${SHIFT}+${K}+I`}, {sep:true},
+  {label:'All Layers', sc:`${ALT}+${K}+A`}, {label:'Deselect Layers'}, {label:'Find Layers…', sc:`${ALT}+${SHIFT}+${K}+F`}, {label:'Isolate Layers'}, {sep:true},
+  {label:'Color Range…'}, {label:'Focus Area…'}, {label:'Subject'}, {label:'Sky'}, {sep:true},
+  {label:'Modify', sub:[{label:'Border…'}, {label:'Smooth…'}, {label:'Expand…'}, {label:'Contract…'}, {label:'Feather…', sc:`${SHIFT}+F6`}]},
+  {label:'Grow'}, {label:'Similar'}, {sep:true},
+  {label:'Transform Selection'}, {label:'Edit in Quick Mask Mode', sc:'Q'}, {sep:true},
+  {label:'Select and Mask…', sc:`${ALT}+${K}+R`}, {sep:true},
+  {label:'Save Selection…'}, {label:'Load Selection…'},
+]},
+{ id:'filter', label:'Filter', items:[
+  {label:'Last Filter', sc:`${ALT}+${K}+F`, dis:true}, {sep:true},
+  {label:'Convert for Smart Filters'}, {sep:true},
+  {label:'Filter Gallery…'}, {label:'Adaptive Wide Angle…', dis:true}, {label:'Camera Raw Filter…', dis:true}, {label:'Lens Correction…'}, {label:'Liquify…', sc:`${SHIFT}+${K}+X`}, {label:'Vanishing Point…', sc:`${ALT}+${K}+V`}, {sep:true},
+  {label:'Blur', sub:[
+    {label:'Gaussian Blur…'}, {label:'Box Blur…'}, {label:'Motion Blur…'}, {label:'Radial Blur…'}, {label:'Blur'}, {label:'Blur More'}, {label:'Average'}, {label:'Surface Blur…'}, {label:'Smart Blur…'}, {label:'Shape Blur…'}, {label:'Lens Blur…'}]},
+  {label:'Blur Gallery', sub:[{label:'Field Blur…'}, {label:'Iris Blur…'}, {label:'Tilt-Shift…'}, {label:'Path Blur…'}, {label:'Spin Blur…'}]},
+  {label:'Distort', sub:[
+    {label:'Displace…'}, {label:'Pinch…'}, {label:'Polar Coordinates…'}, {label:'Ripple…'}, {label:'Shear…'}, {label:'Spherize…'}, {label:'Twirl…'}, {label:'Wave…'}, {label:'ZigZag…'}, {label:'Kaleidoscope…'}]},
+  {label:'Noise', sub:[{label:'Add Noise…'}, {label:'Reduce Noise…'}, {label:'Dust &amp; Scratches…'}, {label:'Median…'}, {label:'Despeckle'}]},
+  {label:'Pixelate', sub:[{label:'Mosaic…'}, {label:'Crystallize…'}, {label:'Color Halftone…'}, {label:'Facet'}, {label:'Fragment'}, {label:'Mezzotint…'}, {label:'Pointillize…'}]},
+  {label:'Render', sub:[{label:'Clouds'}, {label:'Difference Clouds'}, {label:'Fibers…'}, {label:'Lens Flare…'}, {label:'Lighting Effects…', dis:true}, {label:'Picture Frame…', dis:true}, {label:'Tree…', dis:true}]},
+  {label:'Sharpen', sub:[{label:'Unsharp Mask…'}, {label:'Smart Sharpen…'}, {label:'Sharpen'}, {label:'Sharpen More'}, {label:'Sharpen Edges'}]},
+  {label:'Stylize', sub:[{label:'Find Edges'}, {label:'Emboss…'}, {label:'Diffuse…'}, {label:'Solarize'}, {label:'Trace Contour…'}, {label:'Wind…'}, {label:'Extrude…'}, {label:'Tiles…'}, {label:'Oil Paint…'}]},
+  {label:'Other', sub:[{label:'High Pass…'}, {label:'Custom…'}, {label:'Maximum…'}, {label:'Minimum…'}, {label:'Offset…'}]},
+]},
+{ id:'view', label:'View', items:[
+  {label:'Zoom In', sc:`${K}++`}, {label:'Zoom Out', sc:`${K}+-`}, {label:'Fit on Screen', sc:`${K}+0`}, {label:'100%', sc:`${K}+1`}, {label:'Fit Layer(s)', sc:`${ALT}+${K}+0`}, {sep:true},
+  {label:'Proof Setup', dis:true}, {label:'Proof Colors', sc:`${K}+Y`}, {label:'Gamut Warning', sc:`${SHIFT}+${K}+Y`}, {sep:true},
+  {label:'Rulers', sc:`${K}+R`, checked:true}, {label:'Show', sub:[
+    {label:'Selection Edges', checked:true}, {label:'Guides', checked:true}, {label:'Smart Guides', checked:true}, {label:'Grid'}, {label:'Pixel Grid'}]},
+  {label:'Snap', sc:`${SHIFT}+${K}+;`, checked:true}, {label:'Snap To', sub:[{label:'Guides', checked:true}, {label:'Grid'}, {label:'Layers', checked:true}, {label:'Document Bounds'}, {label:'All'}]}, {sep:true},
+  {label:'Lock Guides', sc:`${ALT}+${K}+;`}, {label:'Clear Guides'}, {label:'New Guide…'}, {label:'New Guide Layout…'}, {sep:true},
+  {label:'Extras', sc:`${K}+H`}, {label:'Screen Mode', sub:[{label:'Standard', checked:true}, {label:'Full Screen with Menu Bar'}, {label:'Full Screen'}]},
+]},
+{ id:'window', label:'Window', items:[
+  {label:'Workspace', sub:[
+    {label:'Essentials (Default)', checked:true}, {label:'Painting'}, {label:'Photography'}, {label:'Typography'}, {sep:true},
+    {label:'Reset Essentials'}, {label:'New Workspace…'}, {label:'Delete Workspace…'}, {label:'Lock Workspace'}]},
+  {sep:true},
+  {label:'Adjustments', checked:true}, {label:'Channels'}, {label:'Character', dis:false}, {label:'Clone Source'}, {label:'Color', checked:true},
+  {label:'Histogram'}, {label:'History'}, {label:'Layers', checked:true}, {label:'Navigator'}, {label:'Paragraph'},
+  {label:'Paths'}, {label:'Properties', checked:true}, {label:'Swatches', checked:true}, {label:'Tool Presets'}, {sep:true},
+  {label:'Arrange', sub:[{label:'Cascade'}, {label:'Tile'}, {label:'Consolidate All to Tabs'}, {sep:true}, {label:'Match Zoom'}, {label:'Match Location'}, {label:'Match Rotation'}, {label:'Match All'}]},
+  {sep:true},
+  {label:'1 landscape-study.psy', checked:true}, {label:'2 poster-comp.psd'}, {label:'3 Untitled-3'},
+]},
+{ id:'help', label:'Help', items:[
+  {label:'Psyclone Help…', sc:'F1'}, {label:'Keyboard Shortcuts Reference…'}, {sep:true},
+  {label:'About Psyclone…'}, {label:'System Info…'}, {sep:true},
+  {label:'Check for Updates…'}, {label:'Release Notes…'}, {sep:true},
+  {label:'Report a Problem…'},
+]},
+];
+
+// ---------------------------------------------------------------------------
+// 3. DOCUMENT MODEL FOR THE DEMO — a small layer stack that the Layers panel
+//    (02 §4.1), the Properties panel (02 §4.2) and the canvas composition all
+//    read from, so selecting/toggling a layer changes all three consistently.
+//    Thumbnails are tiny inline SVGs (never a fetched image, per the brief).
+// ---------------------------------------------------------------------------
+let STATE = {
+  activeTool: 'move',
+  toolbarDouble: false,
+  zoom: 66.7,
+  fg: '#0B0D10', bg: '#FFFFFF',
+  quickMask: false,
+  screenModeIdx: 0,
+  activeLayer: 'type-logo',
+  blendMode: 'Normal',
+  menuOpen: null,
+  specOverlay: false,
+  legendOpen: false,
+  historyCurrent: 3,
+};
+const SCREEN_MODES = ['Standard', 'Full Screen with Menu Bar', 'Full Screen'];
+const BLEND_GROUPS = [
+  { label:'Normal', modes:['Normal','Dissolve'] },
+  { label:'Darken', modes:['Darken','Multiply','Color Burn','Linear Burn','Darker Color'] },
+  { label:'Lighten', modes:['Lighten','Screen','Color Dodge','Linear Dodge (Add)','Lighter Color'] },
+  { label:'Contrast', modes:['Overlay','Soft Light','Hard Light','Vivid Light','Linear Light','Pin Light','Hard Mix'] },
+  { label:'Comparative', modes:['Difference','Exclusion','Subtract','Divide'] },
+  { label:'Composite', modes:['Hue','Saturation','Color','Luminosity'] },
+];
+
+// Layer "kinds" drive both the row chrome (02 §4.1) and the Properties panel
+// content (02 §4.2's per-target-type table).
+const LAYERS = [
+  { id:'type-logo', kind:'type', name:'PSYCLONE', visible:true, colorLabel:'violet',
+    fx:['Drop Shadow','Stroke'], locked:'none', fxExpanded:false },
+  { id:'curves-adj', kind:'adjustment', adjType:'Curves', name:'Curves', visible:true, clip:true, locked:'none' },
+  { id:'clouds', kind:'pixel', name:'Clouds', visible:true, mask:true, linked:true, baseOfClip:true, locked:'partial' },
+  { id:'group-mountains', kind:'group', name:'Mountains', visible:true, expanded:true, locked:'none', children:[
+      { id:'mtn-near', kind:'pixel', name:'Mountains – Near', visible:true, colorLabel:'blue', locked:'none' },
+      { id:'mtn-far', kind:'pixel', name:'Mountains – Far', visible:false, locked:'none' },
+    ]},
+  { id:'sky', kind:'pixel', name:'Sky', visible:true, locked:'none' },
+  { id:'background', kind:'pixel', name:'Background', visible:true, locked:'all' },
+];
+function flattenLayers(list = LAYERS, depth = 0, out = []) {
+  list.forEach(l => { out.push({ ...l, depth }); if (l.children && l.expanded) flattenLayers(l.children, depth + 1, out); });
+  return out;
+}
+function findLayer(id, list = LAYERS) {
+  for (const l of list) { if (l.id === id) return l; if (l.children) { const f = findLayer(id, l.children); if (f) return f; } }
+  return null;
+}
+
+// Tiny inline-SVG "thumbnails" per layer — deliberately abstract shapes, not
+// fetched art, matching the canvas composition's palette.
+const LAYER_THUMB = {
+  'type-logo': `<rect width="32" height="32" fill="#161a1e"/><text x="16" y="20" font-size="9" fill="#00E6FF" text-anchor="middle" font-family="monospace">Aa</text>`,
+  'curves-adj': `<rect width="32" height="32" fill="#1A1D21"/><path d="M4 28 C 12 28 12 4 28 4" stroke="#A78BFA" fill="none" stroke-width="2"/>`,
+  'clouds': `<rect width="32" height="32" fill="#2b3d55"/><ellipse cx="12" cy="16" rx="9" ry="5" fill="#dfe8f2"/><ellipse cx="21" cy="13" rx="7" ry="4" fill="#dfe8f2"/>`,
+  'mtn-near': `<rect width="32" height="32" fill="#0e1720"/><path d="M0 26 L10 10 L18 22 L24 14 L32 26 Z" fill="#2b3a44"/>`,
+  'mtn-far': `<rect width="32" height="32" fill="#141d29"/><path d="M0 24 L8 16 L16 22 L22 12 L32 22 L32 32 L0 32 Z" fill="#3a4a5c"/>`,
+  'sky': `<rect width="32" height="32" fill="#0d1b2a"/><rect width="32" height="16" fill="#274b6b"/><circle cx="23" cy="9" r="4" fill="#ffe9b0"/>`,
+  'background': `<rect width="32" height="32" fill="#101317"/>`,
+};
+
+// ---------------------------------------------------------------------------
+// 4. MENU BAR — 02 §10.2/§10.3 semantics, simplified for a static mockup:
+//    real app uses the scoped keymap of §10.4; here one delegated handler
+//    covers click-open, hover-switch-while-open, and Escape/click-away close.
+// ---------------------------------------------------------------------------
+function renderMenuBar() {
+  const bar = document.getElementById('menubar');
+  bar.innerHTML = MENU_DEFS.map(m => `<div class="menu-item" data-menu-btn="${m.id}">${m.label}</div>`).join('');
+}
+function iconForCheck(item) { return item.checked ? 'i-check' : ''; }
+function renderMenuItems(items) {
+  return items.map(it => {
+    if (it.sep) return '<div class="menu-sep"></div>';
+    const hasSub = !!it.sub;
+    return `<div class="menu-row ${it.dis ? 'disabled' : ''} ${it.checked ? 'checked' : ''}" ${hasSub ? 'data-has-sub="1"' : 'data-menu-command="1"'}>
+      <svg class="icon check"><use href="#i-check"/></svg>
+      <span class="label">${it.label}</span>
+      ${it.sc ? `<span class="shortcut">${it.sc}</span>` : ''}
+      ${hasSub ? `<svg class="icon submenu-caret"><use href="#i-chevron-right"/></svg>` : ''}
+      ${hasSub ? `<div class="menu-panel submenu">${renderMenuItems(it.sub)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+function closeAllMenus() {
+  document.querySelectorAll('.menu-panel.top-level').forEach(p => p.remove());
+  document.querySelectorAll('#menubar .menu-item.open').forEach(b => b.classList.remove('open'));
+  STATE.menuOpen = null;
+}
+function openMenu(menuId) {
+  closeAllMenus();
+  const def = MENU_DEFS.find(m => m.id === menuId);
+  if (!def) return;
+  const btn = document.querySelector(`#menubar .menu-item[data-menu-btn="${menuId}"]`);
+  btn.classList.add('open');
+  const rect = btn.getBoundingClientRect();
+  const panel = document.createElement('div');
+  panel.className = 'menu-panel top-level';
+  panel.dataset.menuId = menuId;
+  panel.style.left = rect.left + 'px';
+  panel.style.top = rect.bottom + 'px';
+  panel.innerHTML = renderMenuItems(def.items);
+  document.body.appendChild(panel);
+  positionSubmenus(panel);
+  STATE.menuOpen = menuId;
+}
+// Submenus are pre-rendered nested; position each relative to its parent row.
+function positionSubmenus(root) {
+  root.querySelectorAll(':scope > .menu-row > .submenu, .menu-row .submenu').forEach(sub => {
+    sub.style.display = 'none';
+  });
+}
+document.addEventListener('click', (e) => {
+  const menuBtn = e.target.closest('#menubar .menu-item');
+  if (menuBtn) {
+    const id = menuBtn.dataset.menuBtn;
+    if (STATE.menuOpen === id) { closeAllMenus(); } else { openMenu(id); }
+    e.stopPropagation();
+    return;
+  }
+  const subParent = e.target.closest('.menu-row[data-has-sub="1"]');
+  if (subParent) {
+    if (subParent.classList.contains('disabled')) { e.stopPropagation(); return; } // defensive: a disabled parent row should not open its submenu either (no current MENU_DEFS entry combines dis+sub, but keep this inert for consistency)
+    const sub = subParent.querySelector(':scope > .submenu');
+    const isOpen = sub.style.display === 'block';
+    // close sibling submenus at this level
+    const parentPanel = subParent.parentElement;
+    parentPanel.querySelectorAll(':scope > .menu-row > .submenu').forEach(s => { s.style.display = 'none'; s.parentElement.classList.remove('submenu-open'); });
+    if (!isOpen) {
+      sub.style.display = 'block';
+      const pr = subParent.getBoundingClientRect();
+      sub.style.left = pr.right + 'px';
+      sub.style.top = pr.top + 'px';
+      // keep on screen
+      requestAnimationFrame(() => {
+        const sr = sub.getBoundingClientRect();
+        if (sr.right > window.innerWidth) sub.style.left = (pr.left - sr.width) + 'px';
+        if (sr.bottom > window.innerHeight) sub.style.top = Math.max(4, window.innerHeight - sr.height - 4) + 'px';
+      });
+      subParent.classList.add('submenu-open');
+    }
+    e.stopPropagation();
+    return;
+  }
+  const cmd = e.target.closest('.menu-row[data-menu-command="1"]');
+  if (cmd) {
+    if (cmd.classList.contains('disabled')) { e.stopPropagation(); return; } // disabled items are inert, per 02 §4.1's "disabled with a reason tooltip" convention
+    flashCommand(cmd);
+    closeAllMenus();
+    return;
+  }
+  // click-away closes menus (but not clicks inside an open menu panel with a submenu toggle, handled above)
+  if (!e.target.closest('.menu-panel')) closeAllMenus();
+});
+function flashCommand(rowEl) {
+  rowEl.style.background = 'var(--accent)';
+  rowEl.style.color = 'var(--fg-inverse)';
+  setTimeout(() => { rowEl.style.background = ''; rowEl.style.color = ''; }, 120);
+  setStatusActivity((rowEl.querySelector('.label') || rowEl).textContent.trim() + ' (visual only — no document engine in this mockup)');
+}
+// hover-switch: moving across the bar while one menu is open jumps to the new one
+document.addEventListener('mouseover', (e) => {
+  if (!STATE.menuOpen) return;
+  const menuBtn = e.target.closest('#menubar .menu-item');
+  if (menuBtn && menuBtn.dataset.menuBtn !== STATE.menuOpen) openMenu(menuBtn.dataset.menuBtn);
+});
+
+// ---------------------------------------------------------------------------
+// 5. LEFT TOOLBAR — 02 §5.1
+// ---------------------------------------------------------------------------
+const slotCurrentMember = {}; // slotId -> memberId currently shown in that slot
+TOOL_SLOTS.forEach(s => { slotCurrentMember[s.id] = s.members[0].id; });
+
+function renderToolbar() {
+  const grid = document.getElementById('tool-grid');
+  grid.innerHTML = TOOL_SLOTS.map(slot => {
+    const memberId = slotCurrentMember[slot.id];
+    const member = slot.members.find(m => m.id === memberId);
+    const isActive = STATE.activeTool === memberId;
+    const sep = slot.sepBefore ? '<div class="tool-sep"></div>' : '';
+    const flyout = slot.members.length > 1 ? '<span class="flyout-tri"></span>' : '';
+    return `${sep}<div class="tool-slot ${isActive ? 'active' : ''}" data-slot="${slot.id}" data-tool="${memberId}"
+        title="${member.label}${slot.key ? ' (' + slot.key + ')' : ''}">
+        <svg class="icon"><use href="#${member.icon}"/></svg>${flyout}
+      </div>`;
+  }).join('');
+}
+function selectTool(toolId) {
+  const entry = TOOL_INDEX[toolId];
+  if (!entry) return;
+  slotCurrentMember[entry.slot.id] = toolId;
+  STATE.activeTool = toolId;
+  renderToolbar();
+  renderOptionsBar(toolId);
+  updateStatusTool(entry.member.label);
+  updateCanvasCursor(toolId);
+}
+function cycleSlot(slotId) {
+  const slot = TOOL_SLOTS.find(s => s.id === slotId);
+  if (!slot) return;
+  const curIdx = slot.members.findIndex(m => m.id === slotCurrentMember[slot.id]);
+  const next = slot.members[(curIdx + 1) % slot.members.length];
+  selectTool(next.id);
+}
+function openFlyout(slotEl) {
+  closeFlyout();
+  const slotId = slotEl.dataset.slot;
+  const slot = TOOL_SLOTS.find(s => s.id === slotId);
+  if (!slot || slot.members.length < 2) return;
+  const rect = slotEl.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.className = 'flyout-popover';
+  pop.id = 'active-flyout';
+  pop.style.flexDirection = 'column';
+  pop.style.left = (rect.right + 4) + 'px';
+  pop.style.top = rect.top + 'px';
+  pop.innerHTML = slot.members.map(m => `<div class="flyout-item" data-tool="${m.id}">
+      <svg class="icon"><use href="#${m.icon}"/></svg><span>${m.label}</span>
+      ${m.shortcut ? `<span class="kb">${m.shortcut}</span>` : (slot.key ? `<span class="kb">${slot.key}</span>` : '')}
+    </div>`).join('');
+  document.body.appendChild(pop);
+}
+function closeFlyout() { const f = document.getElementById('active-flyout'); if (f) f.remove(); }
+
+function updateStatusTool(label) { document.getElementById('sb-tool-name').textContent = label; }
+const CURSOR_BY_TOOL = {
+  'marquee-rect':'crosshair', 'marquee-ellipse':'crosshair', 'marquee-row':'crosshair', 'marquee-col':'crosshair',
+  'lasso':'crosshair', 'lasso-poly':'crosshair', 'lasso-magnetic':'crosshair',
+  'eyedropper':'crosshair', 'ruler-tool':'crosshair', 'pen':'crosshair', 'gradient':'crosshair',
+  'hand':'grab', 'zoom':'zoom-in', 'move':'move', 'crop':'crosshair', 'type-horizontal':'text', 'type-vertical':'text',
+};
+function updateCanvasCursor(toolId) {
+  document.getElementById('canvas-stage').style.cursor = CURSOR_BY_TOOL[toolId] || 'default';
+}
+function setStatusActivity(text) {
+  const el = document.getElementById('sb-activity');
+  el.textContent = text;
+  clearTimeout(setStatusActivity._t);
+  setStatusActivity._t = setTimeout(() => { el.textContent = 'ready'; }, 2200);
+}
+
+// ---------------------------------------------------------------------------
+// 6. OPTIONS BAR — 02 §5.2 declarative schema, rendered as static HTML per
+//    tool (a real build generates this from OptionsBarSchema; the mockup
+//    hand-authors the equivalent markup for legibility). Helper builders
+//    below mirror the schema's `OptionControl` kinds 1:1 (see §5.2 TS block).
+// ---------------------------------------------------------------------------
+let scrubbyUid = 0;
+function scrubby(label, value, unit, min, max, step) {
+  const id = 'scr' + (scrubbyUid++);
+  return `<div class="scrubby" id="${id}" data-min="${min}" data-max="${max}" data-step="${step}" data-unit="${unit}" data-value="${value}">
+    <span class="scrubby-label">${label}</span><span class="scrubby-value">${value}</span><span class="scrubby-unit">${unit}</span>
+  </div>`;
+}
+function dd(label, width) { return `<div class="ctl-dropdown" data-action="toggle-dropdown" data-dropdown="generic" style="${width ? 'width:' + width + 'px;' : ''}"><span>${label}</span><svg class="icon"><use href="#i-chevron-down"/></svg></div>`; }
+function cb(label, checked) { return `<div class="ctl-checkbox ${checked ? 'checked' : ''}" data-action="toggle-checkbox"><div class="box"><svg class="icon"><use href="#i-check"/></svg></div><span class="ob-label">${label}</span></div>`; }
+function togglegroup(icons, activeIdx) { return `<div class="ctl-togglegroup" data-action="toggle-group-member">${icons.map((ic, i) => `<button class="${i === activeIdx ? 'active' : ''}" data-idx="${i}" title="${ic.t}"><svg class="icon"><use href="#${ic.i}"/></svg></button>`).join('')}</div>`; }
+function iconbtn(icon, title, active) { return `<button class="ctl-iconbtn ${active ? 'active' : ''}" title="${title}"><svg class="icon"><use href="#${icon}"/></svg></button>`; }
+function swatch(color, title) { return `<div class="ctl-swatch" style="background:${color}" title="${title}" data-action="open-color-picker" data-target="custom"></div>`; }
+function btn(label, primary) { return `<button class="ctl-btn ${primary ? 'primary' : ''}">${label}</button>`; }
+function sep() { return '<div class="ob-sep"></div>'; }
+function grp(inner) { return `<div class="ob-group">${inner}</div>`; }
+function toolIdBlock(toolLabel, icon) {
+  return `<div class="ob-tool-id"><svg class="icon"><use href="#${icon}"/></svg><span>${toolLabel}</span><svg class="icon" style="width:10px;height:10px;color:var(--fg-tertiary)"><use href="#i-chevron-down"/></svg></div>`;
+}
+
+const COMBINE_ICONS = [{i:'i-marquee',t:'New selection'},{i:'i-plus',t:'Add to selection'},{i:'i-minus',t:'Subtract from selection'},{i:'i-wand',t:'Intersect'},{i:'i-close',t:'Exclude (Psyclone addition, 02 §5.2)'}];
+const ALIGN_ICONS = [
+  {i:'i-align-left',t:'Align left edges'}, {i:'i-align-hcenter',t:'Align horizontal centers'}, {i:'i-align-right',t:'Align right edges'},
+  {i:'i-align-top',t:'Align top edges'}, {i:'i-align-vcenter',t:'Align vertical centers'}, {i:'i-align-bottom',t:'Align bottom edges'},
+];
+
+// Each function returns the INNER html of #optionsbar (groups + separators).
+const OB = {
+  move: () => toolIdBlock('Move', 'i-move') + sep() +
+    grp(cb('Auto-Select', true) + dd('Layer')) + sep() + grp(cb('Show Transform Controls', false)) + sep() +
+    grp(`<div class="align-cluster" style="grid-template-columns:repeat(6,24px);display:grid;">${ALIGN_ICONS.map(a => `<button class="ctl-iconbtn" title="${a.t}"><svg class="icon"><use href="#${a.i}"/></svg></button>`).join('')}</div>`),
+
+  'marquee-rect': () => toolIdBlock('Rectangular Marquee', 'i-marquee') + sep() +
+    grp(togglegroup(COMBINE_ICONS, 0)) + sep() +
+    grp(scrubby('Feather', 0, 'px', 0, 1000, 1)) + sep() +
+    grp(cb('Anti-alias', false)) + sep() +
+    grp(dd('Style: Normal', 140)) + sep() +
+    grp(btn('Select and Mask…')),
+
+  lasso: () => toolIdBlock('Lasso', 'i-lasso') + sep() +
+    grp(togglegroup(COMBINE_ICONS, 0)) + sep() + grp(scrubby('Feather', 0, 'px', 0, 1000, 1)) + sep() +
+    grp(cb('Anti-alias', true)) + sep() + grp(btn('Select and Mask…')),
+
+  'magic-wand': () => toolIdBlock('Magic Wand', 'i-wand') + sep() +
+    grp(togglegroup(COMBINE_ICONS, 0)) + sep() +
+    grp(dd('Sample: Point Sample', 150)) + sep() +
+    grp(scrubby('Tolerance', 32, '', 0, 255, 1)) + sep() +
+    grp(cb('Anti-alias', true) + cb('Contiguous', true) + cb('Sample All Layers', false)) + sep() +
+    grp(btn('Select and Mask…')),
+
+  crop: () => toolIdBlock('Crop', 'i-crop') + sep() +
+    grp(dd('Ratio', 90) + iconbtn('i-swap', 'Swap width/height')) + sep() +
+    grp(scrubby('W', 4096, 'px', 1, 300000, 1) + scrubby('H', 2304, 'px', 1, 300000, 1) + scrubby('Res', 300, 'ppi', 1, 4000, 1)) + sep() +
+    grp(iconbtn('i-frame', 'Straighten')) + sep() + grp(dd('Overlay: Rule of Thirds', 160)) + sep() +
+    grp(cb('Delete Cropped Pixels', false) + cb('Content-Aware Fill', false)) + sep() +
+    grp(iconbtn('i-reset', 'Reset') + btn('Cancel') + btn('Commit ✓', true)),
+
+  brush: () => toolIdBlock('Brush', 'i-brush') + sep() +
+    grp(dd('● 120', 70) + scrubby('Hardness', 65, '%', 0, 100, 1)) + sep() +
+    grp(dd('Mode: Normal', 110)) + sep() +
+    grp(scrubby('Opacity', 100, '%', 0, 100, 1) + iconbtn('i-brush', 'Pressure controls opacity')) + sep() +
+    grp(scrubby('Flow', 100, '%', 0, 100, 1) + iconbtn('i-dodge', 'Airbrush (⌁)')) + sep() +
+    grp(scrubby('Smoothing', 10, '%', 0, 100, 1) + iconbtn('i-gear', 'Smoothing options')),
+
+  eraser: () => toolIdBlock('Eraser', 'i-eraser') + sep() +
+    grp(dd('● 80', 70)) + sep() + grp(dd('Mode: Brush', 110)) + sep() +
+    grp(scrubby('Opacity', 100, '%', 0, 100, 1)) + sep() + grp(scrubby('Flow', 100, '%', 0, 100, 1) + iconbtn('i-dodge', 'Airbrush')) + sep() +
+    grp(cb('Erase to History', false)),
+
+  gradient: () => toolIdBlock('Gradient', 'i-gradient') + sep() +
+    grp(swatch('linear-gradient(90deg,#0B0D10,#00E6FF)', 'Gradient preset') + dd('▾', 26)) + sep() +
+    grp(togglegroup([{i:'i-gradient',t:'Linear'},{i:'i-adjustments',t:'Radial'},{i:'i-zoom',t:'Angle'},{i:'i-swap',t:'Reflected'},{i:'i-shape',t:'Diamond'}], 0)) + sep() +
+    grp(dd('Mode: Normal', 100) + scrubby('Opacity', 100, '%', 0, 100, 1)) + sep() +
+    grp(cb('Reverse', false) + cb('Dither', true) + cb('Transparency', true)) + sep() +
+    grp(dd('Method: Perceptual', 130)),
+
+  'type-horizontal': () => toolIdBlock('Horizontal Type', 'i-type') + sep() +
+    grp(dd('Segoe UI Variable', 140) + dd('Semibold', 90)) + sep() +
+    grp(scrubby('Size', 96, 'pt', 1, 1296, 1) + dd('Smooth', 90)) + sep() +
+    grp(togglegroup([{i:'i-align-left',t:'Left'},{i:'i-align-hcenter',t:'Center'},{i:'i-align-right',t:'Right'}], 1)) + sep() +
+    grp(swatch('#00E6FF', 'Text color')) + sep() +
+    grp(btn('Create warped text') + iconbtn('i-properties', 'Toggle Character/Paragraph panels')),
+
+  pen: () => toolIdBlock('Pen', 'i-pen') + sep() +
+    grp(togglegroup([{i:'i-shape',t:'Shape'},{i:'i-pen',t:'Path'},{i:'i-brush',t:'Pixels'}], 1)) + sep() +
+    grp(dd('Path operations: Combine', 150)) + sep() +
+    grp(`<div class="align-cluster" style="grid-template-columns:repeat(6,24px);display:grid;">${ALIGN_ICONS.map(a => `<button class="ctl-iconbtn" title="${a.t}"><svg class="icon"><use href="#${a.i}"/></svg></button>`).join('')}</div>`) + sep() +
+    grp(cb('Auto Add/Delete', true) + cb('Rubber Band', false)),
+
+  'rect-shape': () => toolIdBlock('Rectangle', 'i-shape') + sep() +
+    grp(togglegroup([{i:'i-shape',t:'Shape'},{i:'i-pen',t:'Path'},{i:'i-brush',t:'Pixels'}], 0)) + sep() +
+    grp(swatch('#00E6FF', 'Fill') + swatch('none', 'Stroke') + scrubby('Stroke W', 2, 'px', 0, 1000, 1) + dd('—', 40)) + sep() +
+    grp(scrubby('W', 240, 'px', 0, 300000, 1) + iconbtn('i-link', 'Link W/H') + scrubby('H', 160, 'px', 0, 300000, 1)) + sep() +
+    grp(scrubby('Radii', 8, 'px', 0, 4000, 1) + iconbtn('i-link', 'Link corners')) + sep() +
+    grp(dd('Path operations: Combine', 150)),
+
+  zoom: () => toolIdBlock('Zoom', 'i-zoom') + sep() +
+    grp(togglegroup([{i:'i-zoom',t:'Zoom in'},{i:'i-zoom',t:'Zoom out'}], 0)) + sep() +
+    grp(cb('Resize Windows to Fit', false) + cb('Zoom All Windows', false) + cb('Scrubby Zoom', true)) + sep() +
+    grp(btn('100%') + btn('Fit Screen') + btn('Fill Screen')),
+
+  // -- generic / secondary tools: still genuinely tool-specific, lighter detail --
+  artboard: () => toolIdBlock('Artboard', 'i-frame') + sep() + grp(dd('Size: Web 1920×1080', 170)) + sep() + grp(cb('Auto-nest', true)),
+  'marquee-ellipse': () => OB['marquee-rect']().replace('Rectangular Marquee', 'Elliptical Marquee').replace('i-marquee', 'i-marquee') + sep() + grp(cb('Anti-alias', true)),
+  'marquee-row': () => toolIdBlock('Single Row Marquee', 'i-marquee') + sep() + grp(togglegroup(COMBINE_ICONS, 0)),
+  'marquee-col': () => toolIdBlock('Single Column Marquee', 'i-marquee') + sep() + grp(togglegroup(COMBINE_ICONS, 0)),
+  'lasso-poly': () => toolIdBlock('Polygonal Lasso', 'i-lasso') + sep() + grp(togglegroup(COMBINE_ICONS, 0)) + sep() + grp(scrubby('Feather', 0, 'px', 0, 1000, 1)) + sep() + grp(cb('Anti-alias', true)),
+  'lasso-magnetic': () => toolIdBlock('Magnetic Lasso', 'i-lasso') + sep() + grp(togglegroup(COMBINE_ICONS, 0)) + sep() + grp(scrubby('Width', 10, 'px', 1, 256, 1) + scrubby('Contrast', 10, '%', 1, 100, 1) + scrubby('Frequency', 57, '', 0, 100, 1)),
+  'object-select': () => toolIdBlock('Object Selection', 'i-wand') + sep() + grp(dd('Mode: Rectangle', 110)) + sep() + grp(cb('Sample All Layers', false) + cb('Hard Edge', false)),
+  'quick-select': () => toolIdBlock('Quick Selection', 'i-wand') + sep() + grp(togglegroup(COMBINE_ICONS.slice(0,3), 1)) + sep() + grp(dd('● 30', 70)) + sep() + grp(cb('Sample All Layers', false) + cb('Auto-Enhance', true)),
+  'perspective-crop': () => toolIdBlock('Perspective Crop', 'i-crop') + sep() + grp(scrubby('W', 4096, 'px', 1, 300000, 1) + scrubby('H', 2304, 'px', 1, 300000, 1)) + sep() + grp(cb('Show Grid', true)),
+  slice: () => toolIdBlock('Slice', 'i-crop') + sep() + grp(dd('Style: Normal', 100)),
+  'slice-select': () => toolIdBlock('Slice Select', 'i-crop') + sep() + grp(btn('Delete') + btn('Promote')),
+  frame: () => toolIdBlock('Frame', 'i-frame') + sep() + grp(togglegroup([{i:'i-shape',t:'Rectangle'},{i:'i-adjustments',t:'Ellipse'}], 0)),
+  eyedropper: () => toolIdBlock('Eyedropper', 'i-eyedropper') + sep() + grp(dd('Sample Size: Point Sample', 150)) + sep() + grp(dd('Sample: All Layers', 120)) + sep() + grp(cb('Show Sampling Ring', true)),
+  'color-sampler': () => toolIdBlock('Color Sampler', 'i-eyedropper') + sep() + grp(dd('Sample Size: 3×3 Average', 150)) + sep() + grp(btn('Clear')),
+  'ruler-tool': () => toolIdBlock('Ruler', 'i-ruler') + sep() + grp(scrubby('X1', 0,'px',0,99999,1) + scrubby('Y1', 0,'px',0,99999,1) + scrubby('Angle', 0,'°',-360,360,0.1)) + sep() + grp(btn('Clear') + btn('Straighten Layer')),
+  note: () => toolIdBlock('Note', 'i-properties') + sep() + grp(swatch('#FFB225','Note color') + dd('Segoe UI', 100)),
+  count: () => toolIdBlock('Count', 'i-adjustments') + sep() + grp(scrubby('Count', 0, '', 0, 9999, 1)) + sep() + grp(btn('Clear Counter')),
+  'spot-heal': () => toolIdBlock('Spot Healing Brush', 'i-heal') + sep() + grp(dd('● 40', 70)) + sep() + grp(dd('Mode: Normal', 100)) + sep() + grp(togglegroup([{i:'i-heal',t:'Proximity Match'},{i:'i-heal',t:'Create Texture'},{i:'i-heal',t:'Content-Aware'}], 2)) + sep() + grp(cb('Sample All Layers', false)),
+  'healing-brush': () => toolIdBlock('Healing Brush', 'i-heal') + sep() + grp(dd('● 45', 70)) + sep() + grp(dd('Mode: Normal', 100)) + sep() + grp(togglegroup([{i:'i-heal',t:'Sampled'},{i:'i-gradient',t:'Pattern'}], 0)) + sep() + grp(cb('Aligned', true)),
+  patch: () => toolIdBlock('Patch', 'i-heal') + sep() + grp(togglegroup([{i:'i-shape',t:'Source'},{i:'i-adjustments',t:'Destination'}], 0)) + sep() + grp(cb('Transparent', false)) + sep() + grp(btn('Diffusion: 5')),
+  'content-aware-move': () => toolIdBlock('Content-Aware Move', 'i-heal') + sep() + grp(dd('Mode: Move', 90)) + sep() + grp(scrubby('Structure', 4, '', 1, 7, 1) + scrubby('Color', 4, '', 0, 10, 1)),
+  'red-eye': () => toolIdBlock('Red Eye', 'i-heal') + sep() + grp(scrubby('Pupil Size', 50, '%', 0, 100, 1) + scrubby('Darken', 50, '%', 0, 100, 1)),
+  pencil: () => toolIdBlock('Pencil', 'i-brush') + sep() + grp(dd('● 3', 60)) + sep() + grp(dd('Mode: Normal', 100)) + sep() + grp(scrubby('Opacity', 100, '%', 0, 100, 1)) + sep() + grp(cb('Auto Erase', false)),
+  'color-replacement': () => toolIdBlock('Color Replacement', 'i-brush') + sep() + grp(dd('Mode: Hue', 90)) + sep() + grp(dd('Sampling: Continuous', 130)) + sep() + grp(scrubby('Tolerance', 30, '%', 0, 100, 1)),
+  'mixer-brush': () => toolIdBlock('Mixer Brush', 'i-brush') + sep() + grp(cb('Load', true) + cb('Clean', true)) + sep() + grp(scrubby('Wet', 50, '%', 0, 100, 1) + scrubby('Load', 65, '%', 0, 100, 1) + scrubby('Mix', 0, '%', 0, 100, 1)),
+  'clone-stamp': () => toolIdBlock('Clone Stamp', 'i-clone') + sep() + grp(dd('● 60', 70)) + sep() + grp(dd('Mode: Normal', 100)) + sep() + grp(scrubby('Opacity', 100, '%', 0, 100, 1) + scrubby('Flow', 100, '%', 0, 100, 1)) + sep() + grp(cb('Aligned', true) + cb('Sample: Current Layer', false)),
+  'pattern-stamp': () => toolIdBlock('Pattern Stamp', 'i-clone') + sep() + grp(swatch('repeating-linear-gradient(45deg,#333,#333 4px,#222 4px,#222 8px)', 'Pattern')) + sep() + grp(cb('Aligned', true) + cb('Impressionist', false)),
+  'history-brush': () => toolIdBlock('History Brush', 'i-historybrush') + sep() + grp(dd('● 45', 70)) + sep() + grp(dd('Mode: Normal', 100)) + sep() + grp(scrubby('Opacity', 100, '%', 0, 100, 1) + scrubby('Flow', 100, '%', 0, 100, 1)),
+  'art-history-brush': () => toolIdBlock('Art History Brush', 'i-historybrush') + sep() + grp(dd('Style: Tight Curl', 120)) + sep() + grp(scrubby('Area', 50, 'px', 0, 500, 1) + scrubby('Tolerance', 0, '%', 0, 100, 1)),
+  'background-eraser': () => toolIdBlock('Background Eraser', 'i-eraser') + sep() + grp(dd('● 80', 70)) + sep() + grp(dd('Limits: Contiguous', 110)) + sep() + grp(scrubby('Tolerance', 50, '%', 0, 100, 1)) + sep() + grp(cb('Protect Foreground Color', false)),
+  'magic-eraser': () => toolIdBlock('Magic Eraser', 'i-eraser') + sep() + grp(scrubby('Tolerance', 32, '', 0, 255, 1)) + sep() + grp(cb('Anti-alias', true) + cb('Contiguous', true)),
+  'paint-bucket': () => toolIdBlock('Paint Bucket', 'i-gradient') + sep() + grp(dd('Fill: Foreground', 110)) + sep() + grp(dd('Mode: Normal', 100) + scrubby('Opacity', 100, '%', 0, 100, 1)) + sep() + grp(scrubby('Tolerance', 32, '', 0, 255, 1)) + sep() + grp(cb('Anti-alias', true) + cb('Contiguous', true) + cb('All Layers', false)),
+  blur: () => toolIdBlock('Blur', 'i-blur') + sep() + grp(dd('● 40', 70)) + sep() + grp(dd('Mode: Normal', 100)) + sep() + grp(scrubby('Strength', 50, '%', 0, 100, 1)) + sep() + grp(cb('Sample All Layers', false)),
+  sharpen: () => toolIdBlock('Sharpen', 'i-blur') + sep() + grp(dd('● 40', 70)) + sep() + grp(scrubby('Strength', 50, '%', 0, 100, 1)) + sep() + grp(cb('Protect Detail', true) + cb('Sample All Layers', false)),
+  smudge: () => toolIdBlock('Smudge', 'i-blur') + sep() + grp(dd('● 40', 70)) + sep() + grp(scrubby('Strength', 50, '%', 0, 100, 1)) + sep() + grp(cb('Finger Painting', false)),
+  dodge: () => toolIdBlock('Dodge', 'i-dodge') + sep() + grp(dd('● 60', 70)) + sep() + grp(dd('Range: Midtones', 100)) + sep() + grp(scrubby('Exposure', 50, '%', 0, 100, 1)) + sep() + grp(iconbtn('i-brush','Airbrush') + cb('Protect Tones', true)),
+  burn: () => toolIdBlock('Burn', 'i-dodge') + sep() + grp(dd('● 60', 70)) + sep() + grp(dd('Range: Midtones', 100)) + sep() + grp(scrubby('Exposure', 50, '%', 0, 100, 1)) + sep() + grp(cb('Protect Tones', true)),
+  sponge: () => toolIdBlock('Sponge', 'i-dodge') + sep() + grp(dd('● 60', 70)) + sep() + grp(dd('Mode: Saturate', 100)) + sep() + grp(scrubby('Flow', 50, '%', 0, 100, 1)) + sep() + grp(cb('Vibrance', true)),
+  'freeform-pen': () => toolIdBlock('Freeform Pen', 'i-pen') + sep() + grp(cb('Magnetic', false)) + sep() + grp(scrubby('Curve Fit', 2, 'px', 0.5, 10, 0.5)),
+  'curvature-pen': () => toolIdBlock('Curvature Pen', 'i-pen') + sep() + grp(cb('Auto Add/Delete', true)) + sep() + grp(dd('Path operations: Combine', 150)),
+  'add-anchor': () => toolIdBlock('Add Anchor Point', 'i-pen'),
+  'delete-anchor': () => toolIdBlock('Delete Anchor Point', 'i-pen'),
+  'convert-point': () => toolIdBlock('Convert Point', 'i-pen'),
+  'type-vertical': () => OB['type-horizontal']().replace('Horizontal Type', 'Vertical Type'),
+  'type-vertical-mask': () => toolIdBlock('Vertical Type Mask', 'i-type') + sep() + grp(dd('Segoe UI Variable', 140) + scrubby('Size', 96, 'pt', 1, 1296, 1)),
+  'type-horizontal-mask': () => toolIdBlock('Horizontal Type Mask', 'i-type') + sep() + grp(dd('Segoe UI Variable', 140) + scrubby('Size', 96, 'pt', 1, 1296, 1)),
+  'path-select': () => toolIdBlock('Path Selection', 'i-pathselect') + sep() + grp(cb('Show Bounding Box', false) + cb('Show Transform Controls', false)) + sep() + grp(dd('Path operations: Combine', 150)),
+  'direct-select': () => toolIdBlock('Direct Selection', 'i-pathselect') + sep() + grp(cb('Show Bounding Box', false)),
+  'ellipse-shape': () => OB['rect-shape']().replace('Rectangle', 'Ellipse').replace('grp(scrubby(\'Radii\'', 'grp(scrubby(\'—\''),
+  'triangle-shape': () => OB['rect-shape']().replace('Rectangle', 'Triangle'),
+  'polygon-shape': () => toolIdBlock('Polygon', 'i-shape') + sep() + grp(swatch('#00E6FF','Fill') + swatch('none','Stroke')) + sep() + grp(scrubby('Sides', 5, '', 3, 100, 1)),
+  'line-shape': () => toolIdBlock('Line', 'i-shape') + sep() + grp(swatch('#00E6FF','Fill')) + sep() + grp(scrubby('Weight', 3, 'px', 1, 1000, 1)),
+  'custom-shape': () => toolIdBlock('Custom Shape', 'i-shape') + sep() + grp(dd('Shape: Spiral Mark', 140)),
+  hand: () => toolIdBlock('Hand', 'i-hand') + sep() + grp(cb('Scroll All Windows', false)) + sep() + grp(btn('100%') + btn('Fit Screen') + btn('Fill Screen')),
+  'rotate-view': () => toolIdBlock('Rotate View', 'i-hand') + sep() + grp(scrubby('Angle', 0, '°', -180, 180, 1)) + sep() + grp(btn('Reset View') + cb('Rotate All Windows', false)),
+  'edit-toolbar': () => toolIdBlock('Edit Toolbar…', 'i-dots') + sep() + grp(btn('Opens the Customize Toolbar dialog (02 §5.1) — visual only')),
+};
+
+function renderOptionsBar(toolId) {
+  const fn = OB[toolId];
+  document.getElementById('optionsbar').innerHTML = (fn ? fn() : toolIdBlock(toolId, 'i-move')) +
+    `<div class="spacer"></div><button class="ctl-iconbtn" title="Options bar overflow (⋯)"><svg class="icon"><use href="#i-dots"/></svg></button>`;
+  initScrubbies();
+}
+
+// ---------------------------------------------------------------------------
+// 7. SCRUBBY NUMERIC FIELDS — 02 §11.1, the signature interaction.
+//    Delegated pointer events so re-rendered options-bar/panel markup never
+//    needs re-binding. Drag on the LABEL: 1 device px = 1 step; Shift = x10,
+//    Alt = x0.1. Pointer is captured for the duration of the drag (§11.1).
+// ---------------------------------------------------------------------------
+function initScrubbies() { /* no-op: delegation below covers all .scrubby-label elements, present or future */ }
+
+let dragState = null;
+document.addEventListener('pointerdown', (e) => {
+  const label = e.target.closest('.scrubby-label');
+  if (!label) return;
+  const wrap = label.closest('.scrubby');
+  dragState = {
+    wrap, startX: e.clientX,
+    startValue: parseFloat(wrap.dataset.value),
+    min: parseFloat(wrap.dataset.min), max: parseFloat(wrap.dataset.max), step: parseFloat(wrap.dataset.step),
+    unit: wrap.dataset.unit,
+  };
+  wrap.classList.add('dragging');
+  label.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+document.addEventListener('pointermove', (e) => {
+  if (!dragState) return;
+  const mult = e.shiftKey ? 10 : (e.altKey ? 0.1 : 1);
+  const dx = e.clientX - dragState.startX;
+  let v = dragState.startValue + dx * dragState.step * mult;
+  v = Math.min(dragState.max, Math.max(dragState.min, v));
+  const decimals = dragState.step < 1 ? 1 : 0;
+  v = Math.round(v / dragState.step) * dragState.step;
+  v = parseFloat(v.toFixed(decimals + 2));
+  dragState.wrap.dataset.value = v;
+  dragState.wrap.querySelector('.scrubby-value').textContent = (decimals ? v.toFixed(1) : Math.round(v));
+  onScrubbyLiveChange(dragState.wrap, v);
+});
+document.addEventListener('pointerup', (e) => {
+  if (!dragState) return;
+  dragState.wrap.classList.remove('dragging');
+  dragState = null;
+});
+// A handful of scrubby fields drive visible state (opacity/fill/zoom); others are decorative sliders.
+function onScrubbyLiveChange(wrap, v) {
+  if (wrap.id === 'scrubby-opacity') setLayerOpacityFill('opacity', v);
+  if (wrap.id === 'scrubby-fill') setLayerOpacityFill('fill', v);
+  if (wrap.id === 'scrubby-nav-zoom') setZoom(v, true);
+}
+function setLayerOpacityFill(which, v) {
+  const layer = findLayer(STATE.activeLayer);
+  if (!layer) return;
+  layer[which] = v;
+  const row = document.querySelector(`.layer-row[data-layer="${layer.id}"]`);
+  if (row) row.style.opacity = which === 'opacity' ? Math.max(0.25, v / 100) : row.style.opacity;
+}
+
+// ---------------------------------------------------------------------------
+// 8. DROPDOWNS (blend mode, generic) — 02 §5.2 "Dropdown" widget:
+//    @floating-ui-style listbox, optional group headers, click outside closes.
+// ---------------------------------------------------------------------------
+function closeAllDropdowns() { document.querySelectorAll('.dropdown-list').forEach(d => d.remove()); document.querySelectorAll('.ctl-dropdown.open').forEach(d => d.classList.remove('open')); }
+function openBlendModeDropdown(anchor) {
+  closeAllDropdowns();
+  anchor.classList.add('open');
+  const rect = anchor.getBoundingClientRect();
+  const list = document.createElement('div');
+  list.className = 'dropdown-list';
+  list.style.left = rect.left + 'px'; list.style.top = rect.bottom + 'px'; list.style.minWidth = rect.width + 'px';
+  list.innerHTML = BLEND_GROUPS.map(g => `<div class="dd-group-label">${g.label}</div>` +
+    g.modes.map(m => `<div class="dd-item ${m === STATE.blendMode ? 'selected' : ''}" data-blend="${m}">${m}</div>`).join('')).join('<div class="dd-sep"></div>');
+  document.body.appendChild(list);
+}
+document.addEventListener('click', (e) => {
+  const blendAnchor = e.target.closest('#blendmode-dropdown');
+  if (blendAnchor) { openBlendModeDropdown(blendAnchor); e.stopPropagation(); return; }
+  const blendItem = e.target.closest('.dd-item[data-blend]');
+  if (blendItem) {
+    STATE.blendMode = blendItem.dataset.blend;
+    document.getElementById('blendmode-label').textContent = STATE.blendMode;
+    closeAllDropdowns();
+    return;
+  }
+  const genericDd = e.target.closest('.ctl-dropdown[data-action="toggle-dropdown"]:not(#blendmode-dropdown)');
+  if (genericDd) {
+    const wasOpen = genericDd.classList.contains('open');
+    closeAllDropdowns();
+    if (!wasOpen) genericDd.classList.add('open'); // purely visual state for non-wired dropdowns
+    e.stopPropagation();
+    return;
+  }
+  if (!e.target.closest('.dropdown-list') && !e.target.closest('.ctl-dropdown')) closeAllDropdowns();
+});
+
+// ---------------------------------------------------------------------------
+// 9. CHECKBOXES / TOGGLE GROUPS — purely visual state toggles (no document
+//    engine behind this mockup); still real DOM state changes, not screenshots.
+// ---------------------------------------------------------------------------
+document.addEventListener('click', (e) => {
+  const box = e.target.closest('.ctl-checkbox');
+  if (box) { box.classList.toggle('checked'); return; }
+  const tgBtn = e.target.closest('.ctl-togglegroup button');
+  if (tgBtn) {
+    const group = tgBtn.parentElement;
+    group.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    tgBtn.classList.add('active');
+    return;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 10. FOREGROUND/BACKGROUND SWATCHES, QUICK MASK, SCREEN MODE — 02 §5.1 footer
+// ---------------------------------------------------------------------------
+function paintSwatches() {
+  document.querySelectorAll('#sw-fg, .sw-fg').forEach(el => el.style.background = STATE.fg);
+  document.querySelectorAll('#sw-bg, .sw-bg').forEach(el => el.style.background = STATE.bg);
+}
+function swapColors() { const t = STATE.fg; STATE.fg = STATE.bg; STATE.bg = t; paintSwatches(); setStatusActivity('Swap foreground/background (X)'); }
+function resetColors() { STATE.fg = '#0B0D10'; STATE.bg = '#FFFFFF'; paintSwatches(); setStatusActivity('Reset colors (D)'); }
+const SWATCH_PRESETS = ['#0B0D10','#FFFFFF','#00E6FF','#4DE9FF','#00CAE3','#A78BFA','#BEABFF','#7A53D1',
+  '#54D581','#FFB225','#FF645F','#55C4FE','#6B7280','#A3A8AF','#282C31','#1A1D21'];
+function openColorPicker(anchor, target) {
+  closeAllPopovers();
+  const rect = anchor.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.className = 'popover active-popover';
+  pop.style.left = rect.left + 'px'; pop.style.top = rect.bottom + 6 + 'px';
+  pop.innerHTML = `<div class="pop-title">${target === 'bg' ? 'Background' : target === 'fg' ? 'Foreground' : 'Color'} — 12 §2.3 semantic accents + neutrals</div>
+    <div class="swatch-grid">${SWATCH_PRESETS.map(c => `<div class="sw-cell" style="background:${c}" data-color="${c}" data-target="${target}"></div>`).join('')}</div>`;
+  document.body.appendChild(pop);
+}
+function closeAllPopovers() { document.querySelectorAll('.active-popover').forEach(p => p.remove()); }
+document.addEventListener('click', (e) => {
+  const opener = e.target.closest('[data-action="open-color-picker"]');
+  if (opener) { openColorPicker(opener, opener.dataset.target); e.stopPropagation(); return; }
+  const cell = e.target.closest('.sw-cell[data-color]');
+  if (cell) {
+    const t = cell.dataset.target;
+    if (t === 'fg') STATE.fg = cell.dataset.color; else if (t === 'bg') STATE.bg = cell.dataset.color;
+    paintSwatches(); closeAllPopovers();
+    return;
+  }
+  if (e.target.closest('[data-action="swap-colors"]')) { swapColors(); return; }
+  if (e.target.closest('[data-action="reset-colors"]')) { resetColors(); return; }
+  if (e.target.closest('[data-action="toggle-quickmask"]')) { toggleQuickMask(); return; }
+  if (e.target.closest('[data-action="cycle-screenmode"]')) { cycleScreenMode(); return; }
+  if (!e.target.closest('.popover')) closeAllPopovers();
+});
+function toggleQuickMask() {
+  STATE.quickMask = !STATE.quickMask;
+  document.querySelector('.qm-toggle').classList.toggle('active', STATE.quickMask);
+  document.getElementById('canvas-viewport').classList.toggle('qm-active', STATE.quickMask);
+  setStatusActivity('Quick Mask ' + (STATE.quickMask ? 'on' : 'off') + ' (Q) — 02 §5.1, §9.2');
+}
+function cycleScreenMode() {
+  STATE.screenModeIdx = (STATE.screenModeIdx + 1) % SCREEN_MODES.length;
+  setStatusActivity('Screen mode: ' + SCREEN_MODES[STATE.screenModeIdx] + ' (F)');
+}
+
+// ---------------------------------------------------------------------------
+// 11. TOOLBAR interactions — select / flyout / column toggle
+// ---------------------------------------------------------------------------
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="toggle-toolbar-columns"]')) {
+    const tb = document.getElementById('toolbar');
+    tb.classList.toggle('double');
+    STATE.toolbarDouble = tb.classList.contains('double');
+    e.target.closest('.col-toggle').querySelector('use').setAttribute('href', STATE.toolbarDouble ? '#i-chevron-dleft' : '#i-chevron-dright');
+    return;
+  }
+  const flyoutItem = e.target.closest('.flyout-item');
+  if (flyoutItem) { selectTool(flyoutItem.dataset.tool); closeFlyout(); return; }
+  const slot = e.target.closest('.tool-slot');
+  if (slot) {
+    if (e.target.closest('.flyout-tri')) { openFlyout(slot); e.stopPropagation(); return; }
+    closeFlyout();
+    selectTool(slot.dataset.tool);
+    return;
+  }
+  if (!e.target.closest('.flyout-popover')) closeFlyout();
+});
+document.addEventListener('contextmenu', (e) => {
+  const slot = e.target.closest('.tool-slot');
+  if (slot) { e.preventDefault(); openFlyout(slot); }
+});
+// long-press (>=400ms) also opens the flyout, per 02 §5.1 "Flyout behavior"
+(function () {
+  let pressTimer = null, pressSlot = null;
+  document.addEventListener('pointerdown', (e) => {
+    const slot = e.target.closest('.tool-slot');
+    if (!slot) return;
+    pressSlot = slot;
+    pressTimer = setTimeout(() => { openFlyout(slot); pressSlot = null; }, 400);
+  });
+  document.addEventListener('pointerup', () => { clearTimeout(pressTimer); });
+  document.addEventListener('pointermove', (e) => { if (pressSlot && !pressSlot.contains(e.target)) clearTimeout(pressTimer); });
+})();
+
+// ---------------------------------------------------------------------------
+// 12. PANEL SYSTEM — 02 §3: tab switching, group collapse, icon-rail collapse.
+// ---------------------------------------------------------------------------
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-action="switch-tab"]');
+  if (tab) {
+    const groupEl = document.getElementById(tab.dataset.group);
+    groupEl.querySelectorAll(':scope > .group-tabstrip > .g-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    groupEl.querySelectorAll(':scope > .group-body > .panel-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById(tab.dataset.panel).classList.add('active');
+    return;
+  }
+  const collapseBtn = e.target.closest('[data-action="toggle-group-collapse"]');
+  if (collapseBtn) {
+    const groupEl = document.getElementById(collapseBtn.dataset.group);
+    groupEl.classList.toggle('collapsed');
+    collapseBtn.querySelector('use').setAttribute('href', groupEl.classList.contains('collapsed') ? '#i-chevron-right' : '#i-chevron-down');
+    return;
+  }
+  const railToggle = e.target.closest('[data-action="toggle-rail"]');
+  if (railToggle) { toggleDockRail(railToggle.dataset.col); return; }
+  const railOpen = e.target.closest('[data-action="rail-open"]');
+  if (railOpen) { railOpenGroup(railOpen.dataset.col, railOpen.dataset.group); return; }
+  const accHead = e.target.closest('[data-action="toggle-accordion"]');
+  if (accHead) {
+    accHead.classList.toggle('open');
+    document.getElementById(accHead.dataset.target).classList.toggle('open');
+    return;
+  }
+  const layerFilterOnOff = e.target.closest('#layer-filter-onoff');
+  if (layerFilterOnOff) { layerFilterOnOff.classList.toggle('active'); document.querySelector('.group-tabstrip .g-tab.active[data-group="group-layers"]')?.classList.toggle('filtered', layerFilterOnOff.classList.contains('active')); return; }
+});
+function toggleDockRail(col) {
+  const dockCol = document.getElementById('dock-col-' + col);
+  const stack = document.getElementById('dockstack-' + col);
+  const rail = document.getElementById('rail-' + col);
+  const collapsing = !dockCol.classList.contains('rail');
+  dockCol.classList.toggle('rail', collapsing);
+  stack.style.display = collapsing ? 'none' : '';
+  rail.style.display = collapsing ? 'flex' : 'none';
+  const btn = dockCol.querySelector('.rail-toggle use');
+  btn.setAttribute('href', collapsing ? '#i-chevron-dleft' : '#i-chevron-dright');
+  if (STATE.specOverlay) buildSpecOverlay();
+}
+function railOpenGroup(col, groupId) {
+  // Icon rail entries pop the group open as a 320px overlay anchored to the rail (02 §3.1).
+  document.querySelectorAll(`#rail-${col} .rail-icon`).forEach(r => r.classList.toggle('rail-open-anchor', r.dataset.group === groupId));
+  closeAllPopovers();
+  const railIcon = document.querySelector(`#rail-${col} .rail-icon[data-group="${groupId}"]`);
+  const rect = railIcon.getBoundingClientRect();
+  const sourceGroup = document.getElementById(groupId);
+  const pop = document.createElement('div');
+  pop.className = 'popover active-popover';
+  pop.style.left = (col === 'a' || col === 'b' ? rect.left - 324 : rect.right + 4) + 'px';
+  pop.style.top = rect.top + 'px';
+  pop.style.width = '300px'; pop.style.maxHeight = '70vh'; pop.style.overflowY = 'auto'; pop.style.padding = '0';
+  pop.appendChild(sourceGroup.cloneNode(true));
+  document.body.appendChild(pop);
+}
+
+// ---------------------------------------------------------------------------
+// 13. LAYERS PANEL RENDERING — 02 §4.1, row anatomy elements 1–11
+// ---------------------------------------------------------------------------
+const COLOR_LABELS = { none:'transparent', red:'#FF645F', orange:'#FFB225', yellow:'#FFE066', green:'#54D581', blue:'#55C4FE', violet:'#A78BFA', gray:'#848A93' };
+function lockIcon(locked) {
+  if (locked === 'all') return `<span class="lock-indicator" title="Locked: all"><svg class="icon"><use href="#i-lock"/></svg></span>`;
+  if (locked === 'partial') return `<span class="lock-indicator" title="Locked: transparent pixels"><svg class="icon"><use href="#i-lock-open"/></svg></span>`;
+  return `<span class="lock-indicator"></span>`;
+}
+function renderLayerRow(l) {
+  const stripe = l.colorLabel ? COLOR_LABELS[l.colorLabel] : 'transparent';
+  const isGroup = l.kind === 'group';
+  const rowClasses = ['layer-row', l.id === STATE.activeLayer ? 'selected' : '', l.visible ? '' : 'hidden-layer',
+    isGroup ? 'layer-group-row' : '', (isGroup ? l.expanded : l.fxExpanded) ? 'expanded' : '', (!isGroup && l.fxExpanded) ? 'fx-open' : '',
+    l.id === STATE.activeLayer ? 'active-target' : ''].join(' ');
+  // 02 §4.1 row #2: clipping indent, 16px per clip level. Depth (group nesting) and
+  // clip-to-below are independent indents; the color stripe stays flush at the row's
+  // true left edge (it's positioned absolutely) so indentation never moves it.
+  const indentPx = (l.depth ? l.depth * 16 : 0) + (l.clip ? 16 : 0);
+  const clipGlyph = l.clip ? `<span class="clip-glyph">↳</span>` : '';
+  const nameClass = l.baseOfClip ? 'base-of-clip' : '';
+  const thumb = isGroup ? `<rect width="32" height="32" fill="#20262c"/><path d="M5 11 L5 24 L27 24 L27 13 L15 13 L13 11 Z" fill="#5b6875"/>` : (LAYER_THUMB[l.id] || `<rect width="32" height="32" fill="#222"/>`);
+  const maskThumb = l.mask ? `<div class="link-chain">${l.linked ? '<svg class="icon"><use href="#i-link"/></svg>' : ''}</div><div class="layer-thumb mask-thumb" title="Layer mask"><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#000"/><ellipse cx="16" cy="16" rx="11" ry="8" fill="#fff"/></svg></div>` : '';
+  const groupDisclosure = isGroup ? `<span class="grp-disclosure" data-action="toggle-group-expand" data-layer="${l.id}"><svg class="icon"><use href="#i-chevron-right"/></svg></span>` : '';
+  const fxBadge = (l.fx && l.fx.length) ? `<span class="fx-badge" title="Has layer effects"><svg class="icon"><use href="#i-fx"/></svg></span>` : `<span class="fx-badge"></span>`;
+  const fxDisclosure = (l.fx && l.fx.length) ? `<span class="fx-disclosure" data-action="toggle-fx-expand" data-layer="${l.id}"><svg class="icon"><use href="#i-chevron-right"/></svg></span>` : `<span style="width:14px;display:inline-block;"></span>`;
+  return `<div class="${rowClasses}" data-layer="${l.id}" data-kind="${l.kind}" style="padding-left:${indentPx + 6}px;">
+    <div class="color-stripe" style="background:${stripe}"></div>
+    ${clipGlyph}
+    ${groupDisclosure}
+    <span class="eye-btn" data-action="toggle-layer-visibility" data-layer="${l.id}" title="Toggle visibility (Alt-click = solo)">
+      <svg class="icon"><use href="#${l.visible ? 'i-eye' : 'i-eye-off'}"/></svg>
+    </span>
+    <div class="layer-thumb" title="${l.name} thumbnail (mip read, C2)"><svg viewBox="0 0 32 32">${thumb}</svg></div>
+    ${maskThumb}
+    <span class="layer-name ${nameClass}" data-action="select-layer" data-layer="${l.id}" title="${l.name}">${l.name}</span>
+    ${lockIcon(l.locked)}
+    ${fxBadge}
+    ${fxDisclosure}
+  </div>
+  ${(l.fx && l.fx.length) ? `<div class="effects-sublist ${l.fxExpanded ? 'expanded' : ''}" data-effects-for="${l.id}">
+    <div class="effect-row master"><span class="eye-btn"><svg class="icon"><use href="#i-eye"/></svg></span>Effects</div>
+    ${l.fx.map(fx => `<div class="effect-row"><span class="eye-btn"><svg class="icon"><use href="#i-eye"/></svg></span>${fx}</div>`).join('')}
+  </div>` : ''}`;
+}
+function renderLayers() {
+  const flat = flattenLayers();
+  document.getElementById('layer-list').innerHTML = flat.map(renderLayerRow).join('');
+  const active = findLayer(STATE.activeLayer);
+  if (active) {
+    document.getElementById('scrubby-opacity').dataset.value = active.opacity ?? 100;
+    document.getElementById('scrubby-opacity').querySelector('.scrubby-value').textContent = active.opacity ?? 100;
+    document.getElementById('scrubby-fill').dataset.value = active.fill ?? 100;
+    document.getElementById('scrubby-fill').querySelector('.scrubby-value').textContent = active.fill ?? 100;
+  }
+}
+document.addEventListener('click', (e) => {
+  const eyeBtn = e.target.closest('[data-action="toggle-layer-visibility"]');
+  if (eyeBtn) {
+    const l = findLayer(eyeBtn.dataset.layer);
+    l.visible = !l.visible;
+    renderLayers(); renderDocComposition();
+    return;
+  }
+  const grpDisc = e.target.closest('[data-action="toggle-group-expand"]');
+  if (grpDisc) { const l = findLayer(grpDisc.dataset.layer); l.expanded = !l.expanded; renderLayers(); return; }
+  const fxDisc = e.target.closest('[data-action="toggle-fx-expand"]');
+  if (fxDisc) { const l = findLayer(fxDisc.dataset.layer); l.fxExpanded = !l.fxExpanded; renderLayers(); return; }
+  const nameSel = e.target.closest('[data-action="select-layer"]');
+  if (nameSel) { STATE.activeLayer = nameSel.dataset.layer; renderLayers(); renderProperties(); return; }
+  const rowBg = e.target.closest('.layer-row');
+  if (rowBg && !e.target.closest('.eye-btn, .grp-disclosure, .fx-disclosure, .layer-name')) {
+    STATE.activeLayer = rowBg.dataset.layer; renderLayers(); renderProperties();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 14. PROPERTIES PANEL — 02 §4.2, contextual per selected-layer kind
+// ---------------------------------------------------------------------------
+const PROPERTIES_BY_KIND = {
+  pixel: (l) => `<div class="prop-header"><svg class="icon"><use href="#i-shape"/></svg><div><div class="t">${l.name}</div><div class="sub">Pixel layer</div></div></div>
+    <div class="panel-section-pad">
+      <div class="subhead">Transform</div>
+      <div class="xywh-grid">${scrubby('X', 0, 'px', -99999, 99999, 1)}${scrubby('Y', 0, 'px', -99999, 99999, 1)}${scrubby('W', 4096, 'px', 1, 300000, 1)}${scrubby('H', 2304, 'px', 1, 300000, 1)}</div>
+      ${scrubby('Angle', 0, '°', -360, 360, 0.1)}
+      <div class="subhead">Align &amp; Distribute</div>
+      <div class="align-cluster">${ALIGN_ICONS.map(a => `<button title="${a.t}"><svg class="icon"><use href="#${a.i}"/></svg></button>`).join('')}</div>
+      <div class="subhead">Quick Actions</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">${quickAction('Remove Background')}${quickAction('Select Subject')}</div>
+      <div class="subhead">Appearance</div>
+      <div class="field-row"><label>Blend</label>${dd(STATE.blendMode, 120)}</div>
+      <div class="field-row"><label>Opacity</label>${scrubby('Opacity', l.opacity ?? 100, '%', 0, 100, 1)}</div>
+      <div class="field-row"><label>Fill</label>${scrubby('Fill', l.fill ?? 100, '%', 0, 100, 1)}</div>
+    </div>`,
+  group: (l) => `<div class="prop-header"><svg class="icon"><use href="#i-layers"/></svg><div><div class="t">${l.name}</div><div class="sub">Layer group</div></div></div>
+    <div class="panel-section-pad">
+      <div class="subhead">Transform</div>
+      <div class="xywh-grid">${scrubby('X', 0, 'px', -99999, 99999, 1)}${scrubby('Y', 0, 'px', -99999, 99999, 1)}${scrubby('W', 4096, 'px', 1, 300000, 1)}${scrubby('H', 2304, 'px', 1, 300000, 1)}</div>
+      <div class="subhead">Appearance</div>
+      <div class="field-row"><label>Blend</label>${dd('Pass Through', 120)}</div>
+      <div class="field-row"><label>Opacity</label>${scrubby('Opacity', 100, '%', 0, 100, 1)}</div>
+    </div>`,
+  type: (l) => `<div class="prop-header"><svg class="icon"><use href="#i-type"/></svg><div><div class="t">${l.name}</div><div class="sub">Type layer</div></div></div>
+    <div class="panel-section-pad">
+      <div class="field-row"><label>Font</label>${dd('Segoe UI Variable', 140)}</div>
+      <div class="field-row"><label>Style</label>${dd('Semibold', 100)}</div>
+      <div class="field-row"><label>Size</label>${scrubby('Size', 96, 'pt', 1, 1296, 1)}</div>
+      <div class="field-row"><label>Leading</label>${scrubby('Leading', 116, 'pt', 0, 5000, 1)}</div>
+      <div class="field-row"><label>Tracking</label>${scrubby('Tracking', 40, '', -1000, 10000, 1)}</div>
+      <div class="field-row"><label>Color</label>${swatch('#00E6FF', 'Text color')}</div>
+      <div class="field-row"><label>Align</label>${togglegroup([{i:'i-align-left',t:'Left'},{i:'i-align-hcenter',t:'Center'},{i:'i-align-right',t:'Right'}], 1)}</div>
+      <div class="field-row"><label>Anti-alias</label>${dd('Smooth', 100)}</div>
+      <div style="display:flex; gap:6px;">${quickAction('Convert to Frame')}</div>
+      <a href="#" style="color:var(--accent); font:var(--type-caption); text-decoration:none;">Open Character panel →</a>
+    </div>`,
+  adjustment: (l) => `<div class="prop-header"><svg class="icon"><use href="#i-adjustments"/></svg><div><div class="t">${l.name}</div><div class="sub">Adjustment layer — ${l.adjType || 'Curves'}</div></div></div>
+    <div class="panel-section-pad">
+      <div class="field-row"><label>Channel</label>${dd('RGB', 90)}</div>
+      <svg class="curve-grid-demo" viewBox="0 0 120 120" preserveAspectRatio="none">
+        <rect width="120" height="120" fill="none"/>
+        ${[1,2,3].map(i => `<line x1="${i*30}" y1="0" x2="${i*30}" y2="120" stroke="var(--border-subtle)"/><line x1="0" y1="${i*30}" x2="120" y2="${i*30}" stroke="var(--border-subtle)"/>`).join('')}
+        <path d="M4 116 C 30 116 40 40 116 4" stroke="var(--accent-secondary)" stroke-width="2" fill="none"/>
+        <circle cx="4" cy="116" r="3" fill="var(--accent-secondary)"/><circle cx="116" cy="4" r="3" fill="var(--accent-secondary)"/>
+      </svg>
+      <div style="display:flex; gap:4px;">${iconbtn('i-eyedropper','Black point eyedropper')}${iconbtn('i-eyedropper','Gray point eyedropper')}${iconbtn('i-eyedropper','White point eyedropper')}<span style="flex:1"></span>${dd('Presets', 90)}</div>
+      <div class="field-row" style="justify-content:space-between; margin-top:4px;">
+        ${cb('Clip to layer below', l.clip)}
+        <div style="display:flex; gap:2px;">${iconbtn('i-eye','View previous state')}${iconbtn('i-reset','Reset')}${iconbtn('i-eye','Toggle visibility')}${iconbtn('i-trash','Delete')}</div>
+      </div>
+    </div>`,
+};
+function quickAction(label) { return `<button class="quick-action-btn"><svg class="icon"><use href="#i-adjustments"/></svg>${label}</button>`; }
+function renderProperties() {
+  const l = findLayer(STATE.activeLayer);
+  const host = document.getElementById('pane-properties');
+  if (!l) { host.innerHTML = `<div class="empty-state">Select a layer to see its properties.</div>`; return; }
+  const fn = PROPERTIES_BY_KIND[l.kind] || PROPERTIES_BY_KIND.pixel;
+  host.innerHTML = fn(l);
+}
+
+// ---------------------------------------------------------------------------
+// 15. CHANNELS / PATHS / ADJUSTMENTS / SWATCHES / HISTORY / HISTOGRAM
+//     — 02 §4.4 "Remaining panels" table
+// ---------------------------------------------------------------------------
+const CHANNELS = [
+  { name:'RGB', color:'#cfd3d8', selected:true }, { name:'Red', color:'#ff6b64', selected:true },
+  { name:'Green', color:'#5edc86', selected:true }, { name:'Blue', color:'#5aa9ff', selected:true },
+];
+function renderChannels() {
+  document.getElementById('channels-list').innerHTML = CHANNELS.map((c, i) => `
+    <div class="plist-row ${i === 0 ? 'selected' : ''}">
+      <span class="eye-btn"><svg class="icon"><use href="#i-eye"/></svg></span>
+      <div class="plist-thumb"><svg viewBox="0 0 28 28"><rect width="28" height="28" fill="${c.color}"/></svg></div>
+      <span class="p-name">${c.name}</span>
+      <span class="ob-label mono" style="color:var(--fg-tertiary);">${['⌘~','⌘1','⌘2','⌘3'][i]}</span>
+    </div>`).join('');
+}
+const PATHS = [ { name:'Work Path' }, { name:'Vector Mask — PSYCLONE' } ];
+function renderPaths() {
+  document.getElementById('paths-list').innerHTML = PATHS.map((p, i) => `
+    <div class="plist-row ${i === 0 ? 'selected' : ''}">
+      <div class="plist-thumb"><svg viewBox="0 0 28 28"><rect width="28" height="28" fill="#1A1D21"/><path d="M4 24 L14 4 L24 24" stroke="#00E6FF" fill="none" stroke-width="1.5"/></svg></div>
+      <span class="p-name">${p.name}</span>
+    </div>`).join('') || `<div class="empty-state">No paths. Draw with the Pen tool.</div>`;
+}
+const ADJUSTMENT_TYPES = [ // 02 §4.4: "4-column icon grid (16 types)" — the exact 16 from doc 01 §5.1
+  ['i-adjustments','Brightness/\nContrast'], ['i-histogram','Levels'], ['i-adjustments','Curves'], ['i-zoom','Exposure'],
+  ['i-color','Vibrance'], ['i-color','Hue/\nSaturation'], ['i-color','Color\nBalance'], ['i-adjustments','Black &amp;\nWhite'],
+  ['i-color','Photo\nFilter'], ['i-channels','Channel\nMixer'], ['i-swatches','Color\nLookup'], ['i-quickmask','Invert'],
+  ['i-adjustments','Posterize'], ['i-adjustments','Threshold'], ['i-gradient','Gradient\nMap'], ['i-color','Selective\nColor'],
+];
+function renderAdjustmentsGrid() {
+  document.getElementById('adjustments-grid').innerHTML = ADJUSTMENT_TYPES.map(([icon, label]) => `
+    <div class="adj-cell" title="New ${label.replace('\n',' ')} adjustment layer"><svg class="icon"><use href="#${icon}"/></svg><span>${label}</span></div>`).join('');
+}
+function renderSwatchesGrid() {
+  const colors = ['#00E6FF','#4DE9FF','#00CAE3','#009FB6','#A78BFA','#BEABFF','#906FE7','#603AAE',
+    '#54D581','#FFB225','#FF645F','#55C4FE','#FFFFFF','#E3E5E7','#A3A8AF','#6B7280','#3B4048','#1A1D21','#000000','#282C31',
+    '#E5F8FB','#F4F1FF','#190A36','#002830'];
+  document.getElementById('swatches-grid').innerHTML = colors.map(c => `<div class="sw" style="background:${c}" title="${c}" data-action="open-color-picker" data-target="fg"></div>`).join('');
+}
+const HISTORY_STATES = [
+  { icon:'i-frame', label:'Open Document' }, { icon:'i-plus', label:'New Layer' },
+  { icon:'i-brush', label:'Brush Stroke' }, { icon:'i-move', label:'Free Transform' },
+  { icon:'i-adjustments', label:'Curves Adjustment' }, { icon:'i-quickmask', label:'Add Layer Mask' },
+];
+function renderHistory() {
+  document.getElementById('history-list').innerHTML = HISTORY_STATES.map((h, i) => `
+    <div class="history-row ${i === STATE.historyCurrent ? 'current' : i > STATE.historyCurrent ? 'redo-tail' : ''}" data-history-idx="${i}">
+      <span class="radio ${i === 1 ? 'marked' : ''}" title="${i === 1 ? 'History Brush source' : ''}"></span>
+      <svg class="icon"><use href="#${h.icon}"/></svg><span class="h-label">${h.label}</span>
+    </div>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const hrow = e.target.closest('[data-history-idx]');
+  if (hrow) { STATE.historyCurrent = parseInt(hrow.dataset.historyIdx, 10); renderHistory(); setStatusActivity('History: moved to “' + HISTORY_STATES[STATE.historyCurrent].label + '”'); }
+});
+function renderHistogramChart() {
+  const svg = document.getElementById('histogram-chart');
+  const bars = 64; let d = 'M0,100 ';
+  let pts = [];
+  for (let i = 0; i < bars; i++) {
+    const x = (i / (bars - 1)) * 100;
+    const t = i / (bars - 1);
+    const v = 8 + 55 * Math.exp(-Math.pow((t - 0.28) / 0.12, 2)) + 38 * Math.exp(-Math.pow((t - 0.72) / 0.18, 2)) + 10 * Math.exp(-Math.pow((t - 0.5) / 0.4, 2));
+    pts.push(`${x},${100 - Math.min(100, v)}`);
+  }
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.innerHTML = `<polyline points="0,100 ${pts.join(' ')} 100,100" fill="var(--accent-subtle-bg)" stroke="var(--accent)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`;
+}
+function renderNavigator() {
+  const svg = document.getElementById('nav-proxy-svg');
+  svg.setAttribute('viewBox', `0 0 ${DOC_W} ${DOC_H}`);
+  svg.innerHTML = buildCompositionSVG(false);
+  updateNavViewRect();
+}
+function updateNavViewRect() {
+  const rect = document.getElementById('nav-viewrect');
+  const proxy = document.getElementById('nav-proxy');
+  const pw = proxy.clientWidth, ph = proxy.clientHeight;
+  // proxy shows the whole doc scaled to fit; the "view rect" approximates the visible fraction at current zoom
+  const stage = document.getElementById('canvas-stage');
+  const visW = Math.min(1, stage.clientWidth / (DOC_W * STATE.zoom / 100));
+  const visH = Math.min(1, stage.clientHeight / (DOC_H * STATE.zoom / 100));
+  const w = pw * visW, h = ph * visH;
+  rect.style.width = w + 'px'; rect.style.height = h + 'px';
+  rect.style.left = ((pw - w) / 2) + 'px'; rect.style.top = ((ph - h) / 2) + 'px';
+}
+
+// ---------------------------------------------------------------------------
+// 16. CANVAS COMPOSITION — CSS/SVG placeholder art (no fetched image, per the
+//     brief). The shapes correspond 1:1 to the Layers panel above, so toggling
+//     a layer's eye visibly changes the canvas. Working coordinate system is
+//     1024×576 (16:9, same ratio as the "4096×2304" doc size in the status bar).
+// ---------------------------------------------------------------------------
+const DOC_W = 1024, DOC_H = 576;
+const SUN_CX = 760, SUN_CY = 140, SUN_R = 46;
+function buildCompositionSVG(withOverlays) {
+  const bg = findLayer('background'), sky = findLayer('sky'), clouds = findLayer('clouds');
+  const mtnNear = findLayer('mtn-near'), mtnFar = findLayer('mtn-far'), curves = findLayer('curves-adj');
+  const typeLogo = findLayer('type-logo');
+  // Content is inset from the canvas edge by CM so a checkerboard border stays
+  // visible behind it (02 §6.6) — i.e. no pixel layer here spans the full canvas,
+  // the same as any real document with content narrower than its canvas size.
+  const CM = 34;
+  let s = `<defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0a1622"/><stop offset="55%" stop-color="#274b6b"/><stop offset="100%" stop-color="#7fa9c4"/>
+      </linearGradient>
+      <filter id="dropshadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.55"/>
+      </filter>
+      <clipPath id="docInset"><rect x="${CM}" y="${CM}" width="${DOC_W - CM * 2}" height="${DOC_H - CM * 2}"/></clipPath>
+    </defs><g clip-path="url(#docInset)">`;
+  if (bg?.visible) s += `<rect width="${DOC_W}" height="${DOC_H}" fill="#101317"/>`;
+  if (sky?.visible) {
+    s += `<rect width="${DOC_W}" height="${DOC_H}" fill="url(#skyGrad)"/>`;
+    s += `<circle cx="${SUN_CX}" cy="${SUN_CY}" r="${SUN_R}" fill="#ffe9b0"/>`;
+    s += `<circle cx="${SUN_CX}" cy="${SUN_CY}" r="${SUN_R + 22}" fill="#ffe9b0" opacity="0.18"/>`;
+  }
+  if (mtnFar?.visible) s += `<path d="M0,${DOC_H*0.62} L120,${DOC_H*0.42} L260,${DOC_H*0.55} L420,${DOC_H*0.34} L620,${DOC_H*0.5} L${DOC_W},${DOC_H*0.4} L${DOC_W},${DOC_H} L0,${DOC_H} Z" fill="#3a4a5c"/>`;
+  if (mtnNear?.visible) s += `<path d="M0,${DOC_H*0.78} L160,${DOC_H*0.5} L300,${DOC_H*0.68} L470,${DOC_H*0.44} L${DOC_W},${DOC_H*0.74} L${DOC_W},${DOC_H} L0,${DOC_H} Z" fill="#212f38"/>`;
+  if (clouds?.visible) {
+    const op = clouds.mask ? 0.75 : 1;
+    s += `<g opacity="${op}" fill="#dfe8f2">
+      <ellipse cx="220" cy="90" rx="95" ry="24"/><ellipse cx="300" cy="75" rx="70" ry="20"/>
+      <ellipse cx="520" cy="60" rx="60" ry="15"/><ellipse cx="580" cy="72" rx="45" ry="13"/>
+    </g>`;
+  }
+  if (curves?.visible) s += `<rect width="${DOC_W}" height="${DOC_H}" fill="#A78BFA" opacity="0.06" style="mix-blend-mode:overlay"/>`;
+  if (typeLogo?.visible) {
+    s += `<text x="${DOC_W/2}" y="${DOC_H - 60}" text-anchor="middle" font-family="var(--font-display)" font-weight="700"
+      font-size="54" letter-spacing="6" fill="#0B0D10" stroke="#00E6FF" stroke-width="2" paint-order="stroke"
+      filter="url(#dropshadow)">PSYCLONE</text>`;
+  }
+  s += `</g>`; // end clip-path group — guides/ants below are drawn full-canvas, unclipped
+  if (withOverlays) {
+    // Guides — 02 §6.4, non-scaling-stroke so they read as 1px hairlines at any zoom.
+    s += `<line class="guide-line" x1="${DOC_W/3}" y1="0" x2="${DOC_W/3}" y2="${DOC_H}"/>`;
+    s += `<line class="guide-line" x1="0" y1="${DOC_H*2/3}" x2="${DOC_W}" y2="${DOC_H*2/3}"/>`;
+    // Marching ants around the sun — 02 §7.1 two-tone construction.
+    s += `<circle class="ants-white" cx="${SUN_CX}" cy="${SUN_CY}" r="${SUN_R + 10}"/>`;
+    s += `<circle class="ants-black" id="ants-path" cx="${SUN_CX}" cy="${SUN_CY}" r="${SUN_R + 10}"/>`;
+  }
+  return s;
+}
+function renderDocComposition() {
+  const svg = document.getElementById('doc-svg');
+  svg.setAttribute('viewBox', `0 0 ${DOC_W} ${DOC_H}`);
+  svg.innerHTML = buildCompositionSVG(true);
+  renderNavigator();
+}
+
+// ---------------------------------------------------------------------------
+// 17. ZOOM & RULERS — 02 §6.1 (zoom), §6.4 (rulers). Zoom sets the SVG's
+//     rendered CSS width/height; the viewBox stays in document units, so all
+//     ants/guides (vector-effect:non-scaling-stroke) keep a literal 1 device-
+//     px stroke width regardless of scale (02 §7.1/§7.3, P6).
+// ---------------------------------------------------------------------------
+const ZOOM_LADDER = [10, 25, 50, 66.7, 100, 150, 200, 300, 400];
+function setZoom(pct, fromScrubby) {
+  STATE.zoom = Math.min(3200, Math.max(1, pct));
+  const frame = document.getElementById('doc-frame');
+  frame.style.width = (DOC_W * STATE.zoom / 100) + 'px';
+  frame.style.height = (DOC_H * STATE.zoom / 100) + 'px';
+  document.getElementById('sb-zoom-value').textContent = (Number.isInteger(STATE.zoom) ? STATE.zoom : STATE.zoom.toFixed(1)) + '%';
+  document.getElementById('nav-zoom-slider').value = STATE.zoom;
+  if (!fromScrubby) {
+    const sc = document.getElementById('scrubby-nav-zoom');
+    sc.dataset.value = STATE.zoom; sc.querySelector('.scrubby-value').textContent = Math.round(STATE.zoom);
+  }
+  renderRulers();
+  updateNavViewRect();
+}
+function renderRulers() {
+  const zf = STATE.zoom / 100;
+  buildRuler(document.getElementById('ruler-top'), DOC_W, zf, false);
+  buildRuler(document.getElementById('ruler-left'), DOC_H, zf, true);
+}
+function buildRuler(container, docLen, zf, vertical) {
+  container.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  const minorStep = 20, majorStep = 100;
+  const offset = (vertical ? container.clientHeight : container.clientWidth) / 2 - (docLen * zf) / 2;
+  for (let u = 0; u <= docLen; u += minorStep) {
+    const pos = offset + u * zf;
+    if (pos < -2 || pos > (vertical ? container.clientHeight : container.clientWidth) + 2) continue;
+    const isMajor = u % majorStep === 0;
+    const tick = document.createElement('div');
+    tick.className = 'ruler-tick' + (isMajor ? ' major' : '');
+    if (vertical) { tick.style.top = pos + 'px'; tick.style.width = (isMajor ? '10px' : '5px'); }
+    else { tick.style.left = pos + 'px'; tick.style.height = (isMajor ? '10px' : '5px'); }
+    frag.appendChild(tick);
+    if (isMajor) {
+      const label = document.createElement('div');
+      label.className = 'ruler-label';
+      label.textContent = u;
+      if (vertical) label.style.top = pos + 'px'; else label.style.left = (pos + 2) + 'px';
+      frag.appendChild(label);
+    }
+  }
+  container.appendChild(frag);
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="open-zoom-menu"]')) { openZoomMenu(e.target.closest('#sb-zoom')); e.stopPropagation(); return; }
+  const zoomOpt = e.target.closest('[data-zoom-set]');
+  if (zoomOpt) { setZoom(parseFloat(zoomOpt.dataset.zoomSet)); closeAllDropdowns(); return; }
+  if (e.target.closest('[data-action="zoom-step"]')) { setZoom(STATE.zoom + (e.target.closest('[data-action="zoom-step"]').dataset.dir === '1' ? 10 : -10)); return; }
+  if (e.target.closest('[data-action="nav-zoom-slider"]')) return; // handled by 'input' listener below
+});
+document.getElementById('nav-zoom-slider').addEventListener('input', (e) => setZoom(parseFloat(e.target.value)));
+function openZoomMenu(anchor) {
+  closeAllDropdowns();
+  const rect = anchor.getBoundingClientRect();
+  const list = document.createElement('div');
+  list.className = 'dropdown-list';
+  list.style.left = rect.left + 'px'; list.style.bottom = (window.innerHeight - rect.top) + 'px';
+  list.innerHTML = `<div class="dd-group-label">Zoom — 02 §6.1 ladder (subset)</div>` +
+    ZOOM_LADDER.map(z => `<div class="dd-item" data-zoom-set="${z}">${z}%</div>`).join('') +
+    `<div class="dd-sep"></div><div class="dd-item" data-zoom-set="__fit">Fit on Screen (Ctrl/⌘+0)</div>`;
+  document.body.appendChild(list);
+}
+document.addEventListener('click', (e) => {
+  const fitOpt = e.target.closest('[data-zoom-set="__fit"]');
+  if (fitOpt) { setZoom(66.7); closeAllDropdowns(); }
+});
+
+// ---------------------------------------------------------------------------
+// 18. COLOR PANEL — RGB sliders write straight to the foreground swatch
+// ---------------------------------------------------------------------------
+const chVal = { r: 20, g: 22, b: 25 };
+document.addEventListener('input', (e) => {
+  const range = e.target.closest('input[type=range][data-action="color-channel"]');
+  if (range) {
+    chVal[range.dataset.ch] = parseInt(range.value, 10);
+    document.getElementById('ch-' + range.dataset.ch + '-val').textContent = range.value;
+    STATE.fg = '#' + [chVal.r, chVal.g, chVal.b].map(v => v.toString(16).padStart(2, '0')).join('');
+    paintSwatches();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 19. SPEC-OVERLAY MODE — the primary deliverable for the coding agent.
+//     Walks every [data-spec-name] element, draws a dashed outline, width/
+//     height dimension lines with arrowheads, and a badge with the region
+//     name, doc-02 section reference, pixel dimensions and token names.
+// ---------------------------------------------------------------------------
+function buildSpecOverlay() {
+  const host = document.getElementById('spec-overlay');
+  host.innerHTML = '';
+  if (!STATE.specOverlay) return;
+  const frag = document.createDocumentFragment();
+  const placed = []; // previously-placed badge rects, for collision avoidance below
+  const anchors = []; // {bx,by,bw,bh,anchorX,anchorY} for leader-line pass after layout
+
+  document.querySelectorAll('[data-spec-name]').forEach(el => {
+    if (el.offsetParent === null && el !== document.body) return; // skip hidden regions (e.g. collapsed rail's stack)
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    const box = document.createElement('div');
+    box.className = 'spec-box';
+    box.style.left = r.left + 'px'; box.style.top = r.top + 'px'; box.style.width = r.width + 'px'; box.style.height = r.height + 'px';
+    frag.appendChild(box);
+
+    // width dimension line along the top edge; height dimension line along the left edge
+    const hLine = document.createElement('div');
+    hLine.className = 'spec-dim-h';
+    hLine.style.left = r.left + 'px'; hLine.style.top = (r.top + 3) + 'px'; hLine.style.width = r.width + 'px';
+    frag.appendChild(hLine);
+    const vLine = document.createElement('div');
+    vLine.className = 'spec-dim-v';
+    vLine.style.left = (r.left + 3) + 'px'; vLine.style.top = r.top + 'px'; vLine.style.height = r.height + 'px';
+    frag.appendChild(vLine);
+
+    const badge = document.createElement('div');
+    badge.className = 'spec-badge';
+    badge.style.visibility = 'hidden'; // measured, then placed, then revealed below
+    badge.innerHTML = `<span class="sb-name">${el.dataset.specName}</span>` +
+      `<span class="sb-section">${el.dataset.specSection || ''}</span>` +
+      `<span class="sb-dims">${el.dataset.specDims || Math.round(r.width) + '×' + Math.round(r.height) + 'px (measured)'}</span>` +
+      (el.dataset.specTokens ? `<span class="sb-tokens">tokens: ${el.dataset.specTokens}</span>` : '');
+    frag.appendChild(badge);
+    anchors.push({ el: badge, r });
+  });
+  host.appendChild(frag);
+
+  // Second pass: many regions (title bar, options bar, tab strip, rulers, status
+  // bar) are thinner than a badge is tall, so anchoring every badge at its
+  // region's top-left would stack them on top of each other. Instead: try the
+  // natural top-left spot, and if it collides with an already-placed badge,
+  // slide down the same column until it's clear (simple shelf-packing) — then
+  // draw a short leader line from the region's edge to the badge if they end
+  // up more than a few px apart, so the annotation never reads as ambiguous.
+  anchors.forEach(({ el: badge, r }) => {
+    const bw = badge.offsetWidth, bh = badge.offsetHeight;
+    // Narrow columns (toolbar, rulers, icon rails) anchor the badge just past
+    // their right edge instead of inside them, so it never sits on top of the
+    // very icons it is describing.
+    const narrow = r.width < 120;
+    let bx = narrow ? Math.min(r.right + 8, window.innerWidth - bw - 4) : Math.min(Math.max(r.left + 6, 4), window.innerWidth - bw - 4);
+    let by = r.top + 6;
+    const fitsAt = (x, y) => !placed.some(p => x < p.right + 4 && x + bw > p.left - 4 && y < p.bottom + 4 && y + bh > p.top - 4);
+    let guard = 0;
+    while (!fitsAt(bx, by) && guard++ < 60) { by += bh + 6; if (by + bh > window.innerHeight - 4) { by = 4; bx += bw + 6; } }
+    bx = Math.min(bx, window.innerWidth - bw - 4);
+    by = Math.min(Math.max(by, 4), window.innerHeight - bh - 4);
+    badge.style.left = bx + 'px'; badge.style.top = by + 'px'; badge.style.visibility = 'visible';
+    placed.push({ left: bx, top: by, right: bx + bw, bottom: by + bh });
+
+    // Leader line from the region's own corner (top-left, or top-right for
+    // narrow columns) to the badge, only drawn when the badge moved away from it.
+    const anchorX = narrow ? r.right : r.left, anchorY = r.top;
+    const badgeX = bx, badgeY = by + bh / 2;
+    const dist = Math.hypot(badgeX - anchorX, badgeY - anchorY);
+    if (dist > 26) {
+      const line = document.createElement('div');
+      const len = dist;
+      const ang = Math.atan2(badgeY - anchorY, badgeX - anchorX) * 180 / Math.PI;
+      line.style.cssText = `position:absolute; left:${anchorX}px; top:${anchorY}px; width:${len}px; height:0; border-top:1px dotted var(--warning); transform-origin:0 0; transform:rotate(${ang}deg); opacity:.6;`;
+      host.appendChild(line);
+      const dot = document.createElement('div');
+      dot.style.cssText = `position:absolute; left:${anchorX - 2}px; top:${anchorY - 2}px; width:4px; height:4px; border-radius:50%; background:var(--warning);`;
+      host.appendChild(dot);
+    }
+  });
+}
+function toggleSpecOverlay() {
+  STATE.specOverlay = !STATE.specOverlay;
+  document.getElementById('spec-overlay').classList.toggle('on', STATE.specOverlay);
+  document.getElementById('btn-spec-overlay').classList.toggle('active', STATE.specOverlay);
+  buildSpecOverlay();
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-action="toggle-spec-overlay"]')) toggleSpecOverlay(); });
+window.addEventListener('resize', () => { if (STATE.specOverlay) buildSpecOverlay(); renderRulers(); });
+
+// ---------------------------------------------------------------------------
+// 20. LEGEND / HELP toggle
+// ---------------------------------------------------------------------------
+function toggleLegend() {
+  STATE.legendOpen = !STATE.legendOpen;
+  document.getElementById('legend-panel').classList.toggle('on', STATE.legendOpen);
+  document.getElementById('btn-legend').classList.toggle('active', STATE.legendOpen);
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-action="toggle-legend"]')) toggleLegend(); });
+
+// ---------------------------------------------------------------------------
+// 21. KEYBOARD SHORTCUTS — 02 §10.1 tool letters + a handful of §10.2 commands.
+//     Simplified vs. the real scoped-dispatch model of §10.4 (text/modal/
+//     toolState/panel/canvas/global scopes): this mockup has no text-editing
+//     surface, so a single guarded listener is sufficient for the demo and is
+//     noted here as a deliberate simplification, not a misunderstanding of §10.4.
+// ---------------------------------------------------------------------------
+const KEY_TO_SLOT = { v:'move', m:'marquee', l:'lasso', w:'quickselect', c:'crop', b:'brush', e:'eraser',
+  g:'gradient', t:'type', p:'pen', u:'shape', z:'zoom', h:'hand' };
+document.addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return; // 02 §10.4 rule 1, text scope swallows
+
+  if (e.key === 'Escape') { closeAllMenus(); closeFlyout(); closeAllDropdowns(); closeAllPopovers(); return; }
+  if (e.key === 'F1' || e.key === '?') { e.preventDefault(); toggleSpecOverlay(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // tool letters are unmodified, 02 §10.1
+
+  const k = e.key.toLowerCase();
+  if (KEY_TO_SLOT[k]) { cycleOrSelect(KEY_TO_SLOT[k], e.shiftKey); return; }
+  if (k === 'x') { swapColors(); return; }
+  if (k === 'd') { resetColors(); return; }
+  if (k === 'q') { toggleQuickMask(); return; }
+  if (k === 'f') { cycleScreenMode(); return; }
+});
+function cycleOrSelect(slotId, shiftHeld) {
+  if (shiftHeld) { cycleSlot(slotId); return; }
+  selectTool(slotCurrentMember[slotId]);
+}
+
+// ---------------------------------------------------------------------------
+// 22. INIT
+// ---------------------------------------------------------------------------
+function init() {
+  renderMenuBar();
+  renderToolbar();
+  renderOptionsBar(STATE.activeTool);
+  updateStatusTool(TOOL_INDEX[STATE.activeTool].member.label);
+  updateCanvasCursor(STATE.activeTool);
+  paintSwatches();
+  renderLayers();
+  renderProperties();
+  renderChannels();
+  renderPaths();
+  renderAdjustmentsGrid();
+  renderSwatchesGrid();
+  renderHistory();
+  renderHistogramChart();
+  renderDocComposition();
+  setZoom(66.7);
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>

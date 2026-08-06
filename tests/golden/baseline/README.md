@@ -1,0 +1,1 @@
+# `baseline/` — **the ONLY place a blessed golden image may live** (`10` §5.1). Nothing writes here except `pnpm golden:bless`. See `../HARNESS.md` for why that is enforced structurally rather than by convention.

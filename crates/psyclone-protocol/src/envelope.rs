@@ -1,0 +1,226 @@
+//! The command envelope, the query set and the change-notification format.
+//!
+//! Spec: [`03-Architecture-Overview.md` §6.3] (envelope), [`§6.4`] (notifications).
+//!
+//! **Phase 0 scope** (`09` §4 P0-03; `09` §5 day 3): one command, one query, one
+//! notification — but the *envelope* is the real shape, because the envelope is what
+//! the whole architecture is betting on (Spine Rule 3: coarse, batched, serializable;
+//! design it as a network hop). `03` §6.3's remaining `Command` variants land with the
+//! subsystems that implement them, in Phase 1 and later.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::error::PsyError;
+use crate::geometry::DocRect;
+
+/// Transaction semantics for a batch (`03` §6.3).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export_to = "generated/")]
+pub enum TransactionMode {
+    /// All-or-nothing; one revision bump. **The default** (`03` §6.3).
+    #[default]
+    Atomic,
+    /// In-flight interaction (a stroke): per-batch revision, no invariant check until
+    /// `EndStroke`.
+    Streaming,
+}
+
+/// What the batch should do to the history log (`03` §6.3).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+#[ts(export_to = "generated/")]
+pub enum HistoryIntent {
+    /// Preview, viewport, cache warm — nothing is recorded.
+    None,
+    /// One new `HistoryEntry`.
+    Entry {
+        /// User-visible label, e.g. "Set Layer Opacity".
+        label: String,
+    },
+    /// Merge into the open entry carrying this key (`03` §9.3 coalescing).
+    Coalesce {
+        /// User-visible label.
+        label: String,
+        /// Coalescing key. Batches sharing it merge.
+        key: String,
+    },
+    /// Extend the entry this batch continues.
+    Amend,
+}
+
+/// The command union.
+///
+/// Phase 0 carries exactly one variant. `03` §6.3 lists the full Phase 1+ set
+/// (`AddLayer`, `SetLayerBlend`, `BeginStroke`, …); they are **deliberately absent**
+/// rather than stubbed, because a union whose variants all `todo!()` gives the UI a
+/// compiling API that lies about what the core can do.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "op")]
+#[non_exhaustive]
+#[ts(export_to = "generated/")]
+pub enum Command {
+    /// Round-trip probe. Exists so `bench/boundary-roundtrip` (`09` §4 Phase 0 exit
+    /// criterion 4, "< 2 ms p99") has something to measure, and so day 3's vertical
+    /// slice has a command that is not a query.
+    Ping {
+        /// Echoed back in the ack's `elapsed_ms` sibling; lets the client correlate.
+        nonce: u32,
+    },
+}
+
+/// One transactional unit of work (`03` §6.3).
+///
+/// `CoreClient` maintains one open batch per document and flushes on the earliest of:
+/// the next `requestAnimationFrame`, an explicit `flush()`, 256 commands, or a 4 ms
+/// timer. See `packages/core-bindings/src/CoreClient.ts`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "generated/")]
+pub struct CommandBatch {
+    /// Client-assigned id, echoed in the ack.
+    pub batch_id: String,
+    /// Target document.
+    pub document_id: String,
+    /// Optimistic concurrency. `None` = don't care.
+    // `Option<u64>` must stay nullable; `number` alone would erase the "don't care"
+    // case that 03 §6.3 defines as `null`.
+    #[ts(type = "number | null")]
+    pub base_revision: Option<u64>,
+    /// Atomic (default) or streaming.
+    pub transaction: TransactionMode,
+    /// What to record in history.
+    pub history: HistoryIntent,
+    /// Applied in order. Non-empty.
+    pub commands: Vec<Command>,
+    /// Soft deadline; the scheduler may shed non-essential work to meet it.
+    pub deadline_ms: Option<f64>,
+    /// Monotonic per-document sequence, assigned by `CoreClient`. **A gap in `seq` is a
+    /// fatal protocol error, not a recoverable one** (`03` §6.3).
+    #[ts(type = "number")]
+    pub seq: u64,
+}
+
+/// The result of applying a batch (`03` §6.3).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "generated/")]
+pub struct BatchAck {
+    /// Correlates with `CommandBatch::batch_id`.
+    pub batch_id: String,
+    /// False if the batch rolled back. The core never returns a partially-applied batch.
+    pub ok: bool,
+    /// Revision **after** the batch; unchanged on failure.
+    #[ts(type = "number")]
+    pub revision: u64,
+    /// The history entry created, if any.
+    pub entry_id: Option<String>,
+    /// Set when `ok` is false.
+    pub error: Option<PsyError>,
+    /// Wall-clock ms inside the core. Feeds the perf HUD (`08` B.4.1).
+    pub elapsed_ms: f64,
+}
+
+/// Queries never mutate and carry the revision they answered from (`03` §6.1).
+///
+/// Phase 0 carries the one query `09` §5 day 3 names.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind")]
+#[non_exhaustive]
+#[ts(export_to = "generated/")]
+pub enum Query {
+    /// The core's own version strings. This is the query the Phase 0 vertical slice
+    /// rides on (`09` §4 Phase 0 exit criterion 3).
+    Version,
+}
+
+/// The answer to a [`Query`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind")]
+#[non_exhaustive]
+#[ts(export_to = "generated/")]
+pub enum QueryResult {
+    /// Answer to [`Query::Version`].
+    Version {
+        /// `psyclone-core`'s crate version, e.g. `0.1.0`.
+        #[serde(rename = "coreVersion")]
+        #[ts(rename = "coreVersion")]
+        core_version: String,
+        /// The compilation target the core was built for, e.g.
+        /// `wasm32-unknown-unknown`. Phase 0 exit criterion 3's demo string is
+        /// `core 0.1.0 (wasm32-unknown-unknown)`.
+        target: String,
+        /// The wire contract this build speaks (`03` §6.7).
+        protocol: crate::version::ProtocolVersion,
+    },
+}
+
+/// What actually changed, reported by the core — the UI never infers it (`03` §6.4).
+///
+/// Phase 0 has no tiles and no compositor, so every collection here is empty in
+/// practice. The **shape** exists now because `03` §6.4's three rules (coalesced
+/// tile-aligned dirt, `structure_changed` reported separately, one notification per
+/// rAF) are properties of the transport, and retrofitting them later means rewriting
+/// every consumer.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "generated/")]
+pub struct ChangeNotification {
+    /// Which document.
+    pub document_id: String,
+    /// Revision after the change.
+    #[ts(type = "number")]
+    pub revision: u64,
+    /// The batch that caused it, or `None` for internal causes (mip build, cache wash).
+    pub cause: Option<String>,
+    /// True when the tree shape changed. Forces a mirror rebuild (`03` §7.2).
+    pub structure_changed: bool,
+    /// Layers whose *properties* changed.
+    pub changed_layers: Vec<String>,
+    /// Layers whose rendered output is no longer valid, **including transitively**.
+    pub invalidated_layers: Vec<String>,
+    /// Composite dirt in document space — what the viewport must repaint. Already
+    /// coalesced and tile-aligned by the core.
+    pub composite_dirty: Vec<DocRect>,
+    /// Whether the selection changed.
+    pub selection_changed: bool,
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_round_trips_through_json() {
+        let b = CommandBatch {
+            batch_id: "b-1".into(),
+            document_id: "d-1".into(),
+            base_revision: Some(7),
+            transaction: TransactionMode::Atomic,
+            history: HistoryIntent::Entry {
+                label: "Ping".into(),
+            },
+            commands: vec![Command::Ping { nonce: 42 }],
+            deadline_ms: Some(8.0),
+            seq: 1,
+        };
+        let s = serde_json::to_string(&b).expect("serialize");
+        // Spine §6: commands are verb-noun; the tag on the wire is `op`, matching
+        // 03 §6.3's TypeScript union exactly.
+        assert!(s.contains(r#""op":"Ping""#), "unexpected wire shape: {s}");
+        let back: CommandBatch = serde_json::from_str(&s).expect("deserialize");
+        assert_eq!(b, back);
+    }
+
+    #[test]
+    fn history_intent_is_a_discriminated_union_on_kind() {
+        let s = serde_json::to_string(&HistoryIntent::Coalesce {
+            label: "Brush".into(),
+            key: "stroke-1".into(),
+        })
+        .expect("serialize");
+        assert!(s.contains(r#""kind":"coalesce""#), "got {s}");
+    }
+}

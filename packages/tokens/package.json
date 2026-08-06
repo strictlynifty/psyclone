@@ -1,0 +1,20 @@
+{
+  "name": "@psyclone/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": "Design tokens -> CSS custom properties (03 §3.2, ADR-024). 02 §12 owns the token vocabulary; Phase 0 ships only what the empty app shell needs to look like the product rather than a blank page (09 §5 day 6).",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./tokens.css": "./src/tokens.css"
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b"
+  }
+}
