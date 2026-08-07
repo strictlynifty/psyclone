@@ -19,8 +19,15 @@ use super::engine::{PaintAt, StrokeEngine};
 use super::stamp::{stamp_dabs, PaintColor};
 use super::tip::BrushTip;
 use crate::composite::flatten::{flatten_layers_rgba8, FlattenLayer};
-use crate::document::BlendMode;
-use crate::filters::adjust::RgbLut;
+use crate::document::{AdjustmentParams, BlendMode};
+use crate::filters::adjust::{build_lut, RgbLut};
+use crate::style::apply::apply_layer_style_rgba8;
+use crate::style::engine::LayerStyle;
+use crate::style::glow::OuterGlowParams;
+use crate::style::ops::GlobalLight;
+use crate::style::overlay::ColorOverlayParams;
+use crate::style::shadow::DropShadowParams;
+use crate::style::stroke::StrokeParams;
 use crate::tiles::{BitDepth, TileStore, TileStoreId, TileStoreSpec};
 
 /// One open stroke.
@@ -45,10 +52,12 @@ pub struct PaintWorkspace {
     order: Vec<LayerId>,
     /// Per-layer visibility for flatten (DocTree SetLayerVisible sync).
     visible: HashMap<LayerId, bool>,
+    /// Per-layer style stack applied on flatten (**P3-01…P3-07** CPU path).
+    styles: HashMap<LayerId, LayerStyle>,
     open: Option<OpenStroke>,
     revision: u64,
     last_dirty: Option<DocRect>,
-    /// Optional display LUT applied on flatten (P2-09 CPU path).
+    /// Optional display LUT applied on flatten (P2-09 / P3-19 CPU path).
     display_lut: Option<RgbLut>,
     /// True when Invert display LUT is active (reported by WorkspaceInfo).
     invert_active: bool,
@@ -75,6 +84,7 @@ impl PaintWorkspace {
             stores: HashMap::new(),
             order: Vec::new(),
             visible: HashMap::new(),
+            styles: HashMap::new(),
             open: None,
             revision: 0,
             last_dirty: None,
@@ -121,9 +131,84 @@ impl PaintWorkspace {
         self.revision = self.revision.saturating_add(1);
     }
 
+    /// P3-19: named display LUT (`none` | `invert` | `posterize` | `threshold`).
+    pub fn set_display_lut_kind(&mut self, kind: &str, param: u8) -> PsyResult<()> {
+        let kind = kind.trim().to_ascii_lowercase();
+        match kind.as_str() {
+            "none" | "" => {
+                self.display_lut = None;
+                self.invert_active = false;
+            }
+            "invert" => {
+                self.display_lut = Some(build_lut(&AdjustmentParams::Invert));
+                self.invert_active = true;
+            }
+            "posterize" => {
+                let levels = param.max(2);
+                self.display_lut = Some(build_lut(&AdjustmentParams::Posterize { levels }));
+                self.invert_active = false;
+            }
+            "threshold" => {
+                self.display_lut = Some(build_lut(&AdjustmentParams::Threshold { level: param }));
+                self.invert_active = false;
+            }
+            other => {
+                return Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("unknown display LUT kind: {other}"),
+                ));
+            }
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     #[must_use]
     pub fn invert_active(&self) -> bool {
         self.invert_active
+    }
+
+    /// Attach or clear a layer style preset for flatten (**P3-07**).
+    pub fn set_layer_style_preset(
+        &mut self,
+        id: LayerId,
+        effect: &str,
+        enabled: bool,
+    ) -> PsyResult<()> {
+        let effect = effect.trim().to_ascii_lowercase();
+        if !enabled || effect == "none" || effect.is_empty() {
+            self.styles.remove(&id);
+            self.revision = self.revision.saturating_add(1);
+            return Ok(());
+        }
+        let mut style = LayerStyle::default();
+        style.enabled = true;
+        match effect.as_str() {
+            "dropshadow" | "drop_shadow" | "drop-shadow" => {
+                style.drop_shadow = vec![DropShadowParams::default()];
+            }
+            "outerglow" | "outer_glow" | "outer-glow" => {
+                style.outer_glow = Some(OuterGlowParams::default());
+            }
+            "stroke" => {
+                style.stroke = vec![StrokeParams::default()];
+            }
+            "coloroverlay" | "color_overlay" | "color-overlay" => {
+                let mut co = ColorOverlayParams::default();
+                co.color = [80, 140, 255];
+                co.common.opacity = 128;
+                style.color_overlay = vec![co];
+            }
+            other => {
+                return Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("unknown paint layer style effect: {other}"),
+                ));
+            }
+        }
+        self.styles.insert(id, style);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
     }
 
     /// Drop all layers and open stroke; keep or change canvas size.
@@ -139,6 +224,7 @@ impl PaintWorkspace {
         self.stores.clear();
         self.order.clear();
         self.visible.clear();
+        self.styles.clear();
         self.open = None;
         self.last_dirty = None;
         self.display_lut = None;
@@ -255,6 +341,7 @@ impl PaintWorkspace {
         self.stores.remove(&id);
         self.order.retain(|x| *x != id);
         self.visible.remove(&id);
+        self.styles.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
 
@@ -452,6 +539,7 @@ impl PaintWorkspace {
             if !is_visible {
                 continue;
             }
+            let style = self.styles.get(&id).cloned();
             let Some(store) = self.stores.get_mut(&id) else {
                 continue;
             };
@@ -461,10 +549,16 @@ impl PaintWorkspace {
                 blend: BlendMode::NORMAL,
                 visible: true,
             }];
-            let flat = flatten_layers_rgba8(&mut one, roi).map_err(|e| {
+            let mut flat = flatten_layers_rgba8(&mut one, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "flatten_layers_rgba8 failed")
                     .with_context("detail", e)
             })?;
+            // P3-07: apply layer style on the leaf before compositing (CPU path).
+            if let Some(ref st) = style {
+                let w = u32::try_from(roi.width.max(0)).unwrap_or(0);
+                let h = u32::try_from(roi.height.max(0)).unwrap_or(0);
+                apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
+            }
             match &mut dst {
                 None => dst = Some(flat),
                 Some(acc) => {
@@ -698,6 +792,68 @@ mod tests {
             .unwrap();
         // No visible layers → fully transparent ROI.
         assert_eq!(hidden[3], 0);
+    }
+
+    #[test]
+    fn drop_shadow_preset_darkens_outside_opaque_blob() {
+        // White bg + black square; drop shadow should darken some exterior pixels.
+        let mut w = PaintWorkspace::new(64, 64, 64).unwrap();
+        let bg = lid(20);
+        let fg = lid(21);
+        w.ensure_layer(bg, true).unwrap();
+        // Manual load: 16×16 opaque black at (16,16)
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(fg, 16, 16, 16, 16, &rgba).unwrap();
+        w.set_layer_style_preset(fg, "dropShadow", true).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 64,
+                height: 64,
+            })
+            .unwrap();
+        // Sample a pixel below the blob where shadow should land (angle ~120°, distance 5).
+        let sx = 20;
+        let sy = 36;
+        let o = (sy * 64 + sx) * 4;
+        // Not pure white (255) if shadow contributed.
+        assert!(
+            flat[o] < 250 || flat[o + 1] < 250 || flat[o + 2] < 250,
+            "expected drop shadow darkening near blob, got RGB {} {} {}",
+            flat[o],
+            flat[o + 1],
+            flat[o + 2]
+        );
+    }
+
+    #[test]
+    fn posterize_display_lut_quantizes() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let layer = lid(22);
+        // mid-gray fill
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 100;
+            px[1] = 100;
+            px[2] = 100;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        w.set_display_lut_kind("posterize", 2).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // 2-level posterize of 100 → 0 or 255
+        assert!(flat[0] == 0 || flat[0] == 255);
     }
 
     #[test]

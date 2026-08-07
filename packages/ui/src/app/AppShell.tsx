@@ -35,6 +35,7 @@ import {
   coreDocumentHasPixels,
   coreEnsureLayer,
   coreFlattenToCanvas,
+  coreSetPaintLayerStyle,
   coreSyncNewDocument,
   isCorePaintAvailable,
 } from '../viewport/corePaint.js';
@@ -486,10 +487,40 @@ export function AppShell() {
         onClose={() => {
           setStyleOpen(false);
         }}
+        onApply={(effect, enabled) => {
+          const d = useSessionStore.getState().document;
+          const layerId = d.activeLayerId;
+          if (!layerId || !isCorePaintAvailable()) {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Layer Style: need active layer + core paint');
+            return;
+          }
+          void coreSetPaintLayerStyle(layerId, effect, enabled).then((ok) => {
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (ok && canvas && coreDocumentHasPixels()) {
+              void coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                useSessionStore.getState().view.zoom,
+              );
+            }
+            useSessionStore.getState().setStatusMessage(
+              ok
+                ? enabled
+                  ? `Layer Style: ${effect} on active layer`
+                  : 'Layer Style cleared'
+                : 'Layer Style failed',
+            );
+          });
+        }}
         onCommand={(cmd) => {
           useSessionStore
             .getState()
-            .setStatusMessage(`Layer Style: ${cmd.type} (P3-07 scaffold)`);
+            .setStatusMessage(`Layer Style: ${cmd.type}`);
         }}
       />
     </div>

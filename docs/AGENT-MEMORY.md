@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Import .psy, DocTree, P2-36, P2-09 lut, P3-07 style dialog)  
-**Tip:** `git log -1` → `3be91c0` · branch `main` (often ahead of origin)  
+**Last updated:** 2026-08-07 (P3-07 paint styles + P3-19 display LUTs on flatten)  
+**Tip:** `git log -1` · branch `main` (often ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -126,11 +126,17 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 |---------|--------|
 | File ▸ Export .psy | Query `ExportPsy` → download tile archive |
 | File ▸ Open .psy… | `ImportPsy` + mirror keys = **core ULIDs** (`mirrorFromCoreLayers`) |
-| Image ▸ Invert Preview (Ctrl/Cmd+I) | `SetDisplayInvert` display LUT on flatten |
+| Image ▸ Invert / Posterize / Threshold Preview | `SetDisplayLut` on flatten (CPU) |
+| Layer Style… | `SetPaintLayerStyle` presets → dropShadow/outerGlow/stroke/colorOverlay on flatten |
 | File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
-| Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden |
+| Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden + re-present |
 
 **ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
+
+### Protocol (added this pass)
+
+- `SetDisplayLut { kind, param }` — none/invert/posterize/threshold  
+- `SetPaintLayerStyle { layer, effect, enabled }` — paint-host style presets
 
 ---
 
@@ -164,6 +170,9 @@ npx pnpm@10 test:shell
 
 | Commit | What |
 |--------|------|
+| (tip) | P3-07 SetPaintLayerStyle on flatten; P3-19 SetDisplayLut; style dialog apply |
+| `0e90b16` | Free development path (unsigned desktop, free iPad smoke) |
+| `3f11142` | App icons from design-mockup logo |
 | `3be91c0` | P3-07 Layer Style dialog mounted in AppShell title bar |
 | `1546bc8` / `7deb715` | P2-09 lutPack + present displayLut bind + Invert → GPU texture |
 | `f9fde31` | P2-36 DocumentViewManager + N WebContentsViews + MemoryBroker tests |

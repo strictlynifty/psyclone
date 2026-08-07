@@ -190,6 +190,27 @@ pub enum Command {
         /// When true, flatten applies a full Invert LUT.
         enabled: bool,
     },
+    /// Set a display-time LUT kind on flatten (**P3-19** depth; still CPU path).
+    ///
+    /// `kind`: `"none"` | `"invert"` | `"posterize"` | `"threshold"`.
+    /// `param`: posterize levels (2–256) or threshold 0–255; ignored for none/invert.
+    SetDisplayLut {
+        /// LUT preset name.
+        kind: String,
+        /// Kind-specific parameter (levels or threshold).
+        param: u8,
+    },
+    /// Attach a paint-host layer style preset (**P3-07** depth) applied on flatten.
+    ///
+    /// `effect`: `"none"` | `"dropShadow"` | `"outerGlow"` | `"stroke"` | `"colorOverlay"`.
+    SetPaintLayerStyle {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Style preset name.
+        effect: String,
+        /// Master enable for the preset.
+        enabled: bool,
+    },
     /// Replace the paint workspace from a `.psy` zip (base64) — **P2-33** import.
     ImportPsy {
         /// Base64 of STORE-only `.psy` bytes.

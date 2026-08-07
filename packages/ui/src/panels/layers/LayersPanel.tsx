@@ -12,7 +12,12 @@ import {
   type MirrorLayer,
 } from '@psyclone/ui-state';
 
-import { isCorePaintAvailable, coreSetLayerVisible } from '../../viewport/corePaint.js';
+import {
+  coreDocumentHasPixels,
+  coreFlattenToCanvas,
+  coreSetLayerVisible,
+  isCorePaintAvailable,
+} from '../../viewport/corePaint.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
 function LayerThumb({ layerId }: { readonly layerId: string }): ReactNode {
@@ -51,7 +56,21 @@ function LayerRow({ layer }: { readonly layer: MirrorLayer }): ReactNode {
           setLayerVisible(layer.id, next);
           // Present path: core FlattenRgba respects paint-host visibility.
           if (isCorePaintAvailable()) {
-            void coreSetLayerVisible(layer.id, next);
+            void coreSetLayerVisible(layer.id, next).then((ok) => {
+              if (!ok || !coreDocumentHasPixels()) return;
+              const doc = useSessionStore.getState().document;
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              if (canvas) {
+                void coreFlattenToCanvas(
+                  canvas,
+                  doc.width,
+                  doc.height,
+                  useSessionStore.getState().view.zoom,
+                );
+              }
+            });
           }
         }}
       >

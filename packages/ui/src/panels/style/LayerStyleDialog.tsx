@@ -1,6 +1,9 @@
 /**
- * Layer Style dialog scaffold — **P3-07** UI half.
- * Effect params live in core; this panel only sends commands.
+ * Layer Style dialog — **P3-07** UI half.
+ *
+ * Wired presets (`dropShadow`, `outerGlow`, `stroke`, `colorOverlay`) hit the
+ * paint host via `SetPaintLayerStyle` and affect FlattenRgba. Other tabs remain
+ * UI-only until their presets land.
  */
 import { useState } from "react";
 
@@ -16,29 +19,63 @@ export type StyleEffectTab =
   | "patternOverlay"
   | "stroke";
 
-const TABS: { id: StyleEffectTab; label: string }[] = [
-  { id: "dropShadow", label: "Drop Shadow" },
-  { id: "innerShadow", label: "Inner Shadow" },
-  { id: "outerGlow", label: "Outer Glow" },
-  { id: "innerGlow", label: "Inner Glow" },
-  { id: "bevel", label: "Bevel & Emboss" },
-  { id: "satin", label: "Satin" },
-  { id: "colorOverlay", label: "Color Overlay" },
-  { id: "gradientOverlay", label: "Gradient Overlay" },
-  { id: "patternOverlay", label: "Pattern Overlay" },
-  { id: "stroke", label: "Stroke" },
+/** Effects the paint host understands today. */
+export type PaintStyleEffect =
+  | "none"
+  | "dropShadow"
+  | "outerGlow"
+  | "stroke"
+  | "colorOverlay";
+
+const TABS: { id: StyleEffectTab; label: string; wired: boolean }[] = [
+  { id: "dropShadow", label: "Drop Shadow", wired: true },
+  { id: "innerShadow", label: "Inner Shadow", wired: false },
+  { id: "outerGlow", label: "Outer Glow", wired: true },
+  { id: "innerGlow", label: "Inner Glow", wired: false },
+  { id: "bevel", label: "Bevel & Emboss", wired: false },
+  { id: "satin", label: "Satin", wired: false },
+  { id: "colorOverlay", label: "Color Overlay", wired: true },
+  { id: "gradientOverlay", label: "Gradient Overlay", wired: false },
+  { id: "patternOverlay", label: "Pattern Overlay", wired: false },
+  { id: "stroke", label: "Stroke", wired: true },
 ];
+
+export function tabToPaintEffect(tab: StyleEffectTab): PaintStyleEffect | null {
+  switch (tab) {
+    case "dropShadow":
+      return "dropShadow";
+    case "outerGlow":
+      return "outerGlow";
+    case "stroke":
+      return "stroke";
+    case "colorOverlay":
+      return "colorOverlay";
+    default:
+      return null;
+  }
+}
 
 export interface LayerStyleDialogProps {
   open: boolean;
   onClose: () => void;
+  /**
+   * Apply style to the active paint layer.
+   * `effect` null means clear; otherwise a wired preset.
+   */
+  onApply?: (effect: PaintStyleEffect, enabled: boolean) => void;
   /** Emits core command payloads; no pixel buffers. */
   onCommand?: (cmd: { type: string; payload: unknown }) => void;
 }
 
-export function LayerStyleDialog({ open, onClose, onCommand }: LayerStyleDialogProps) {
+export function LayerStyleDialog({
+  open,
+  onClose,
+  onApply,
+  onCommand,
+}: LayerStyleDialogProps) {
   const [tab, setTab] = useState<StyleEffectTab>("dropShadow");
   const [enabled, setEnabled] = useState(true);
+  const wired = TABS.find((t) => t.id === tab)?.wired ?? false;
 
   if (!open) return null;
 
@@ -111,9 +148,18 @@ export function LayerStyleDialog({ open, onClose, onCommand }: LayerStyleDialogP
             ))}
           </nav>
           <div style={{ flex: 1, padding: 12 }}>
-            <p style={{ opacity: 0.7, fontSize: 12 }}>
-              Effect: <code>{tab}</code> — params bind to core LayerStyle in a follow-up.
+            <p style={{ opacity: 0.7, fontSize: 12, marginTop: 0 }}>
+              Effect: <code>{tab}</code>
+              {wired
+                ? " — applies on FlattenRgba via paint host (default params)."
+                : " — UI only until this effect preset is wired."}
             </p>
+            {!wired ? (
+              <p style={{ fontSize: 12, color: "#c90" }}>
+                Unwired tabs do not change pixels yet. Use Drop Shadow, Outer Glow,
+                Stroke, or Color Overlay.
+              </p>
+            ) : null}
           </div>
         </div>
         <footer
@@ -130,8 +176,22 @@ export function LayerStyleDialog({ open, onClose, onCommand }: LayerStyleDialogP
           </button>
           <button
             type="button"
+            data-testid="layer-style-ok"
             onClick={() => {
-              onCommand?.({ type: "CommitLayerStyle", payload: {} });
+              const effect = tabToPaintEffect(tab);
+              if (effect && enabled) {
+                onApply?.(effect, true);
+                onCommand?.({
+                  type: "SetPaintLayerStyle",
+                  payload: { effect, enabled: true },
+                });
+              } else {
+                onApply?.("none", false);
+                onCommand?.({
+                  type: "SetPaintLayerStyle",
+                  payload: { effect: "none", enabled: false },
+                });
+              }
               onClose();
             }}
           >

@@ -168,6 +168,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::EnsurePaintLayer { .. }
         | Command::RemovePaintLayer { .. }
         | Command::SetDisplayInvert { .. }
+        | Command::SetDisplayLut { .. }
+        | Command::SetPaintLayerStyle { .. }
         | Command::ImportPsy { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.

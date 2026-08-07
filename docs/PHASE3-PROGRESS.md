@@ -14,20 +14,20 @@ Read docs/AGENT-MEMORY.md, docs/PHASE2-PROGRESS.md, docs/PHASE3-PROGRESS.md,
   CLAUDE.md, docs/_SPINE.md.
 Phase 2 deepened: Import .psy, DocTree wasm host, paint visibility, P2-36
   DocumentViewManager, P2-09 CPU Invert + lutPack GPU bind.
-Phase 3 structural table largely covered (P3-01…P3-31 scaffolds/partials).
-NEXT depth: GPU fullscreen lut.wgsl on composite target; shell-renderer chrome
-  split; P3-19 UI adjustment commands; descriptor harvest CI; lcms2/rustybuzz
-  (ADR escalations).
+Phase 3: P3-07 paint styles on FlattenRgba (dropShadow/outerGlow/stroke/
+  colorOverlay presets + dialog apply); P3-19 display LUT posterize/threshold.
+NEXT depth: more style param UI; GPU fullscreen lut.wgsl; shell chrome split;
+  descriptor harvest CI; lcms2/rustybuzz (ADR escalations). Free path: no paid certs.
 ```
 
 ## Status (condensed)
 
 | Band | Status |
 |---|---|
-| P3-01…08 styles | DONE (CPU + leaf wire); **P3-07 dialog** mounted in AppShell |
+| P3-01…08 styles | DONE (CPU); **P3-07** dialog → paint host presets on flatten |
 | P3-09…14 SO/path/UI | DONE / scaffolds |
 | P3-15…18 type | STUB + fallback + tool/panels UI |
-| P3-19…21 adj/filter/select | PARTIAL (growing) |
+| P3-19…21 adj/filter/select | PARTIAL — **display LUT** invert/posterize/threshold UI wired |
 | P3-22 heal | DONE |
 | P3-23 CMM | API identity (no lcms2) |
 | P3-24…25 channels/dock | UI/model scaffolds |
@@ -70,6 +70,7 @@ User-testable (web: https://ps.strictlynifty.xyz · desktop after napi):
 - File ▸ Open PSD/PNG/WEBP/GIF → core tiles + FlattenRgba
 - File ▸ Export / Open .psy (paint tile archive)
 - New / + Layer → EnsurePaintLayer
-- Brush strokes → tiles; Invert Preview (CPU LUT)
-- Layers eye → SetLayerVisible skips flatten
+- Brush strokes → tiles; Invert / Posterize / Threshold Preview (display LUT)
+- Layer Style… → drop shadow / outer glow / stroke / color overlay on flatten
+- Layers eye → SetLayerVisible skips flatten + re-present
 - DocumentViewManager multi-view + MemoryBroker (desktop main)

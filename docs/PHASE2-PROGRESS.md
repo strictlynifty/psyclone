@@ -37,7 +37,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-06 | **DONE** | ScrubbySlider, numeric expr |
 | P2-07 | **DONE** (deepened) | layer ops + Ensure/Remove paint; SetLayerVisible → paint flatten skip |
 | P2-08 | **DONE** | AdjustmentParams + CPU apply |
-| P2-09 | **DONE** (CPU deepened) | RgbLut + SetDisplayInvert on flatten; lut.wgsl still not in GPU present |
+| P2-09 | **DONE** (CPU + bind) | RgbLut + SetDisplayLut/Invert; lutPack + present bind; fullscreen WGSL pass still open |
 | P2-10 | **DONE** | CurveEditor + pointsToLut |
 | P2-11 | **DONE** | Solid/Gradient fill |
 | P2-12/13 | **DONE** | filter framework + 4 kernels |

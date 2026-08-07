@@ -145,6 +145,26 @@ layer: LayerId, } | { "op": "SetDisplayInvert",
 /**
  * When true, flatten applies a full Invert LUT.
  */
+enabled: boolean, } | { "op": "SetDisplayLut", 
+/**
+ * LUT preset name.
+ */
+kind: string, 
+/**
+ * Kind-specific parameter (levels or threshold).
+ */
+param: number, } | { "op": "SetPaintLayerStyle", 
+/**
+ * Target layer.
+ */
+layer: LayerId, 
+/**
+ * Style preset name.
+ */
+effect: string, 
+/**
+ * Master enable for the preset.
+ */
 enabled: boolean, } | { "op": "ImportPsy", 
 /**
  * Base64 of STORE-only `.psy` bytes.

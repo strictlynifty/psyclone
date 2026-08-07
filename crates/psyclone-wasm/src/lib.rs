@@ -709,6 +709,31 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::SetDisplayLut { kind, param } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_display_lut_kind(kind, *param).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SetPaintLayerStyle {
+                    layer,
+                    effect,
+                    enabled,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_layer_style_preset(*layer, effect, *enabled)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::ImportPsy { psy_b64 } => {
                     let zip = b64_decode(psy_b64).map_err(cmd_err)?;
                     let ws = import_paint_workspace(&zip).map_err(cmd_err)?;

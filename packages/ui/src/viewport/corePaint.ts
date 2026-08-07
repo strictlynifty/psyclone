@@ -162,15 +162,55 @@ export async function coreEnsureLayer(
 
 /** Toggle Invert display LUT on core flatten (P2-09 CPU path). */
 export async function coreSetDisplayInvert(enabled: boolean): Promise<boolean> {
+  return coreSetDisplayLut(enabled ? 'invert' : 'none', 0);
+}
+
+/**
+ * Display LUT on flatten — **P2-09 / P3-19**.
+ * `kind`: `none` | `invert` | `posterize` | `threshold`
+ */
+export async function coreSetDisplayLut(
+  kind: 'none' | 'invert' | 'posterize' | 'threshold',
+  param = 0,
+): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
-    batchId: `invert-${enabled}`,
+    batchId: `display-lut-${kind}-${param}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
     history: { kind: 'none' },
-    commands: [{ op: 'SetDisplayInvert', enabled }],
+    commands: [{ op: 'SetDisplayLut', kind, param }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
+/** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
+export async function coreSetPaintLayerStyle(
+  mirrorLayerId: string,
+  effect: 'none' | 'dropShadow' | 'outerGlow' | 'stroke' | 'colorOverlay',
+  enabled: boolean,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `style-${mirrorLayerId}-${effect}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Layer Style' },
+    commands: [
+      {
+        op: 'SetPaintLayerStyle',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        effect,
+        enabled,
+      },
+    ],
     deadlineMs: null,
     seq: nextSeq(),
   };

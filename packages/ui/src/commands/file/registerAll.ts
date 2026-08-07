@@ -19,6 +19,7 @@ import {
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
   coreSetDisplayInvert,
+  coreSetDisplayLut,
   coreSyncNewDocument,
   isCorePaintAvailable,
   setPaintDocumentId,
@@ -234,6 +235,7 @@ export function registerShellFileCommands(): void {
         const g = globalThis as unknown as Record<string, boolean>;
         const next = !g[key];
         g[key] = next;
+        g['__psyDisplayLut'] = next ? 'invert' : 'none';
         const ok = await coreSetDisplayInvert(next);
         setPresentDisplayInvert(next);
         const d = run().document;
@@ -244,6 +246,60 @@ export function registerShellFileCommands(): void {
               ? 'Display Invert LUT on (CPU flatten + GPU LUT bind)'
               : 'Display Invert LUT off'
             : 'Invert preview failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.posterizePreview'),
+      label: 'Posterize Preview (2 levels)',
+      menuPath: ['Image'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const g = globalThis as unknown as Record<string, string>;
+        const on = g['__psyDisplayLut'] === 'posterize';
+        const ok = await coreSetDisplayLut(on ? 'none' : 'posterize', 2);
+        g['__psyDisplayLut'] = on ? 'none' : 'posterize';
+        setPresentDisplayInvert(false);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? on
+              ? 'Posterize preview off'
+              : 'Posterize display LUT on (2 levels)'
+            : 'Posterize preview failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.thresholdPreview'),
+      label: 'Threshold Preview (mid)',
+      menuPath: ['Image'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const g = globalThis as unknown as Record<string, string>;
+        const on = g['__psyDisplayLut'] === 'threshold';
+        const ok = await coreSetDisplayLut(on ? 'none' : 'threshold', 128);
+        g['__psyDisplayLut'] = on ? 'none' : 'threshold';
+        setPresentDisplayInvert(false);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? on
+              ? 'Threshold preview off'
+              : 'Threshold display LUT on (128)'
+            : 'Threshold preview failed',
         );
       },
     });
