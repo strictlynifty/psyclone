@@ -28,6 +28,7 @@ import {
 
 import { registerShellFileCommands } from '../commands/file/registerAll.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
+import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
@@ -227,6 +228,8 @@ export function AppShell() {
 
   const viewportWrapRef = useRef<HTMLDivElement | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 640, height: 400 });
+  /** P3-07 Layer Style dialog (params still structure-only until style commands wire). */
+  const [styleOpen, setStyleOpen] = useState(false);
 
   // Fill the canvas region — fixed 720×480 left most of the shell empty and
   // stacked content below the fold on short viewports.
@@ -373,6 +376,15 @@ export function AppShell() {
           >
             Open…
           </button>
+          <button
+            type="button"
+            data-testid="btn-layer-style"
+            onClick={() => {
+              setStyleOpen(true);
+            }}
+          >
+            Layer Style…
+          </button>
         </div>
       </header>
 
@@ -468,6 +480,18 @@ export function AppShell() {
         <span data-testid="status-message">{statusMessage}</span>
         <span>Perf HUD: {perfHudOpen ? 'open' : 'closed'} (Ctrl/⌘+Alt+P)</span>
       </footer>
+
+      <LayerStyleDialog
+        open={styleOpen}
+        onClose={() => {
+          setStyleOpen(false);
+        }}
+        onCommand={(cmd) => {
+          useSessionStore
+            .getState()
+            .setStatusMessage(`Layer Style: ${cmd.type} (P3-07 scaffold)`);
+        }}
+      />
     </div>
   );
 }
