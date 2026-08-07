@@ -30,6 +30,7 @@
 mod cache;
 mod cow;
 mod depth;
+mod f32;
 mod fixed;
 mod mip;
 mod pressure;
@@ -44,6 +45,10 @@ pub use cow::TileSnapshot;
 pub use depth::{
     blends_linear, bytes_per_pixel, expand_u8_channel, quantize_u16_channel, render_target_format,
     rgba16_to_rgba8, rgba8_to_rgba16,
+};
+pub use f32::{
+    f32_documents_blend_linear, linear_f32_to_rgba8, linear_to_srgb, rgba8_to_linear_f32,
+    srgb_to_linear,
 };
 pub use fixed::{FIXED_BUFFER_MAX_BYTES, FixedBuffer};
 pub use mip::{MAX_MIP_LEVEL_CAP, MipPyramid};

@@ -1,14 +1,16 @@
-#![allow(clippy::indexing_slicing)]
-//! Codec hub — **P1-31 / P3-30**, `07` section 8.
+﻿#![allow(clippy::indexing_slicing)]
+//! Codec hub â€” **P1-31 / P3-30**, `07` section 8.
 //!
 //! PNG (workspace `png` crate). JPEG/WebP/GIF: sniff + refuse until ADR-025.
 //! TIFF: minimal uncompressed RGB scaffold (no new dep).
 
+mod extra;
 mod jpeg;
 mod png;
 mod tiff;
 mod webp_gif;
 
+pub use extra::{decode_bmp_rgba8, encode_bmp_rgba8, encode_tga_rgba8, sniff_bmp, sniff_tga};
 pub use jpeg::{JpegInfo, sniff_jpeg};
 pub use png::{decode_png_rgba8, encode_png_rgba8};
 pub use tiff::{decode_tiff_rgb8, encode_tiff_rgb8, sniff_tiff};
@@ -24,6 +26,8 @@ pub enum CodecFormat {
     Tiff,
     Webp,
     Gif,
+    Bmp,
+    Tga,
     Unknown,
 }
 
@@ -45,6 +49,12 @@ pub fn sniff(bytes: &[u8]) -> CodecFormat {
     if sniff_gif(bytes) {
         return CodecFormat::Gif;
     }
+    if sniff_bmp(bytes) {
+        return CodecFormat::Bmp;
+    }
+    if sniff_tga(bytes) {
+        return CodecFormat::Tga;
+    }
     CodecFormat::Unknown
 }
 
@@ -57,7 +67,7 @@ pub struct DecodedImage {
     pub format: CodecFormat,
 }
 
-/// Open by signature (not extension) — **P1-32** open path.
+/// Open by signature (not extension) â€” **P1-32** open path.
 pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
     match sniff(bytes) {
         CodecFormat::Png => {
@@ -88,6 +98,19 @@ pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
         }
         CodecFormat::Webp => decode_webp(bytes),
         CodecFormat::Gif => decode_gif(bytes),
+        CodecFormat::Bmp => {
+            let (w, h, rgba) = decode_bmp_rgba8(bytes)?;
+            Ok(DecodedImage {
+                width: w,
+                height: h,
+                rgba,
+                format: CodecFormat::Bmp,
+            })
+        }
+        CodecFormat::Tga => Err(PsyError::new(
+            PsyErrorCode::UnsupportedFeature,
+            "TGA decode scaffold: encode-only in P6-11 hand-rolled path",
+        )),
         CodecFormat::Unknown => Err(PsyError::new(
             PsyErrorCode::CodecError,
             "unrecognized image signature",

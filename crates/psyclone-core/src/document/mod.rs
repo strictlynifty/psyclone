@@ -1,9 +1,9 @@
-//! Document tree, layer arena, blend params, invariants — **P1-07 / P1-08**.
+﻿//! Document tree, layer arena, blend params, invariants â€” **P1-07 / P1-08**.
 //!
-//! Spec: [`04-Document-Model.md` §3–§4, §10], ADR-029/030/031.
+//! Spec: [`04-Document-Model.md` Â§3â€“Â§4, Â§10], ADR-029/030/031.
 //!
 //! * **Identity** is [`LayerId`] (ULID). [`LayerHandle`] is a runtime accelerator only.
-//! * **Order** is [`LayerPosition`] `(parent, frac)` — one atomic property.
+//! * **Order** is [`LayerPosition`] `(parent, frac)` â€” one atomic property.
 //! * **Pixels** are referenced only via [`crate::tiles::TileStoreId`] (ADR-031).
 //! * **Validation** reports [`validate::Violation`]s; it never panics on bad input.
 //!
@@ -12,6 +12,8 @@
 #![allow(missing_docs)]
 
 mod adjustment;
+mod artboard;
+mod comps;
 mod apply;
 mod fill;
 mod meta;
@@ -34,6 +36,8 @@ mod validate;
 
 pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
+pub use artboard::Artboard;
+pub use comps::{LayerComp, LayerComps, write_pairing_complete};
 pub use gray::{ga_to_rgba, rgba_to_gray_rgba};
 pub use linked::{
     LinkedBadge, LinkedSmartObjectStatus, badge_for_state, mark_linked_missing, mark_linked_modified,

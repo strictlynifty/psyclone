@@ -2,20 +2,19 @@
 
 ## Project
 - Repo: https://github.com/strictlynifty/psyclone.git (`main`)
-- Normative: `_SPINE.md`; task IDs from `09` only; README → docs/README; CLAUDE.md contract
+- Normative: `_SPINE.md`; task IDs from `09`; README + CLAUDE.md
 
 ## Phase status
 | Phase | Status |
 |---|---|
-| 0–3 | Structural/partial complete |
-| 4 | **Complete** structural+depth (200 corpus) — PHASE4-PROGRESS.md |
-| 5 | **Structural pass P5-01…P5-21** — PHASE5-PROGRESS.md (hardware measurements residual) |
+| 0–4 | Complete structural (+ P4 depth 200 corpus) |
+| 5 | Structural pass — hardware B.1 still GAP |
+| 6 | **Structural pass P6-01…** — PHASE6-PROGRESS.md |
 
-## Next
-1. Phase 6 ecosystem (Actions, CLI, formats) when starting new work
-2. Reference-host B.5 fill-in for Phase 5 exit criteria
-3. Human: signing, App Store, Photoshop licence, ADR-025 deps
-4. GPU present + WASM paint bind residual
+## Residual / human
+- Reference desktop B.5 fill-in; iPad soak; App Store; signing; Photoshop licence
+- ADR-025 deps (rustybuzz, lcms2, zune-jpeg)
+- Liquify/Blur Gallery depth; Variables dialog; a11y pass
 
 ## Commands
 ```
@@ -23,5 +22,6 @@ cargo test -p psyclone-core --lib
 cargo clippy -p psyclone-core --all-targets -- -D warnings
 node tools/perf-report/phase5.mjs
 REQUIRE_CORPUS_200=1 node tests/fidelity/roundtrip.mjs
+node apps/cli/src/main.mjs --script x.ts --out target/cli-out
 pnpm dev:desktop
 ```

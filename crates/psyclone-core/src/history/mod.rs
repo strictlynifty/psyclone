@@ -1,18 +1,23 @@
-//! Command-log history — **P1-21**, `03` §9, ADR-007.
+﻿//! Command-log history â€” **P1-21**, `03` Â§9, ADR-007.
 //!
 //! Op-based entries with COW [`TileSnapshot`]s. No full-image snapshots.
-//! `TreeDelta` is not used — inverse is `Vec<Patch>` (ADR-032 / P1-38).
+//! `TreeDelta` is not used â€” inverse is `Vec<Patch>` (ADR-032 / P1-38).
 
 #![allow(missing_docs)]
 
 pub mod brush;
 pub mod coalesce;
 pub mod journal;
+pub mod record;
 pub mod snapshot;
 
 pub use brush::{fade_rgba8, history_brush_dab};
 pub use coalesce::{default_window_ms, may_coalesce};
 pub use journal::{journal_for_document, CrashJournal, JournalRecord};
+pub use record::{
+    audit_registry, params_complete, params_roundtrip_identity, registry_report_markdown,
+    seed_command_registry, CommandDescriptor, Recordability, RecordedStep,
+};
 pub use snapshot::{HistorySnapshot, SnapshotStore};
 
 use psyclone_protocol::{
@@ -21,7 +26,7 @@ use psyclone_protocol::{
 
 use crate::tiles::TileSnapshot;
 
-/// Who produced the entry (`03` §9.2 / R7).
+/// Who produced the entry (`03` Â§9.2 / R7).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
     User,
@@ -41,11 +46,11 @@ pub enum EntryKind {
     Meta,
 }
 
-/// Coalescing key (`03` §9.3). `None` closes the entry immediately.
+/// Coalescing key (`03` Â§9.3). `None` closes the entry immediately.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CoalesceKey(pub String);
 
-/// One history step — op-based, not a document snapshot (`03` §9.2).
+/// One history step â€” op-based, not a document snapshot (`03` Â§9.2).
 #[derive(Debug, Clone)]
 pub struct HistoryEntry {
     pub id: HistoryEntryId,
@@ -55,11 +60,11 @@ pub struct HistoryEntry {
     pub origin: Origin,
     /// Inverse patches applied in order to undo (ADR-032).
     pub inverse: Vec<Patch>,
-    /// Nodes touched — keyed on `LayerId` ULID, never arena handle (`03` §9.6).
+    /// Nodes touched â€” keyed on `LayerId` ULID, never arena handle (`03` Â§9.6).
     pub touched: Vec<LayerId>,
     /// Pixel content hashes kept alive by `before` snapshots.
     pub blobs: Vec<ContentHash>,
-    /// Pixel state before the entry (COW — no pixel copy).
+    /// Pixel state before the entry (COW â€” no pixel copy).
     pub before: Vec<TileSnapshot>,
     /// Present only when inverse is not derivable (lossy ops).
     pub after: Option<Vec<TileSnapshot>>,
@@ -77,14 +82,14 @@ pub struct HistoryLog {
     /// Index of the current head in `entries` (exclusive end of undoable prefix).
     /// `head == entries.len()` means at tip; `head == 0` means fully undone.
     head: usize,
-    /// Soft byte budget for uniquely retained snapshot bytes (`03` §9.4).
+    /// Soft byte budget for uniquely retained snapshot bytes (`03` Â§9.4).
     budget_bytes: u64,
     /// Running sum of `retained_bytes` for live entries.
     used_bytes: u64,
 }
 
 impl HistoryLog {
-    /// Default budget ≈ 512 MiB of retained unique tile bytes (desktop ballpark).
+    /// Default budget â‰ˆ 512 MiB of retained unique tile bytes (desktop ballpark).
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -154,7 +159,7 @@ impl HistoryLog {
         self.evict_over_budget();
     }
 
-    /// Try to coalesce into the head entry when keys match (`03` §9.3).
+    /// Try to coalesce into the head entry when keys match (`03` Â§9.3).
     ///
     /// Keeps the **original** `before` snapshot; extends dirty union and inverse.
     pub fn push_or_coalesce(&mut self, mut entry: HistoryEntry) -> bool {
@@ -227,7 +232,7 @@ pub fn mint_entry_id(timestamp_ms: u64, randomness: u128) -> Result<HistoryEntry
     Ok(HistoryEntryId(Ulid::from_parts(timestamp_ms, randomness)?))
 }
 
-/// Estimate retained bytes from snapshots (unique Arc weight is approximate: sum of tile counts × tile bytes).
+/// Estimate retained bytes from snapshots (unique Arc weight is approximate: sum of tile counts Ã— tile bytes).
 #[must_use]
 pub fn estimate_snapshot_bytes(snaps: &[TileSnapshot], bytes_per_tile: u64) -> u64 {
     snaps
@@ -301,7 +306,7 @@ mod tests {
         log.push(entry("A", 10, None));
         log.push(entry("B", 10, None));
         log.push(entry("C", 10, None));
-        // over budget → drop A
+        // over budget â†’ drop A
         assert!(log.len() <= 2);
         assert!(log.used_bytes() <= 25);
     }

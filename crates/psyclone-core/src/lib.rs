@@ -41,6 +41,7 @@ pub mod log;
 pub mod perf;
 pub mod psd;
 pub mod psy;
+pub mod registry;
 pub mod sched;
 pub mod select;
 pub mod style;
