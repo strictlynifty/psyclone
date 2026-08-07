@@ -169,40 +169,118 @@ export interface MirrorIngestLayer {
   readonly clipping?: boolean;
 }
 
+/**
+ * Nested group/pixel tree from PSD ingest (preserves folder structure).
+ * Paint host still only holds pixel layers; groups are mirror UI structure.
+ */
+export type MirrorIngestNode =
+  | (MirrorIngestLayer & { readonly kind?: 'pixel' })
+  | {
+      readonly kind: 'group';
+      readonly name: string;
+      readonly blendMode?: string;
+      readonly opacity?: number;
+      readonly open?: boolean;
+      readonly children: readonly MirrorIngestNode[];
+    };
+
 export function mirrorFromPsdIngest(info: {
   title: string;
   width: number;
   height: number;
-  /** Prefer full rows; `layerNames` kept for older call sites. */
+  /** Nested tree from ingest (preferred). */
+  tree?: readonly MirrorIngestNode[];
+  /** Flat rows; `layerNames` kept for older call sites. */
   layers?: readonly MirrorIngestLayer[];
   layerNames?: readonly string[];
 }): DocumentMirror {
   const id = nextId('doc');
   const layers: Record<string, MirrorLayer> = {};
-  const roots: string[] = [];
   const colors = ['#cccccc', '#6ba3d6', '#e8a87c', '#85c1a0', '#c39bd3', '#f5b7b1'];
-  const rows: MirrorIngestLayer[] =
-    info.layers && info.layers.length > 0
-      ? [...info.layers]
-      : (info.layerNames ?? []).map((name) => ({ name }));
-  rows.forEach((row, i) => {
+  let colorI = 0;
+  let lastPixelId: string | null = null;
+
+  const addPixel = (
+    row: MirrorIngestLayer,
+    parent: string | null,
+  ): string => {
     const lid = nextId('L');
-    roots.push(lid);
     const blend = (row.blendMode ?? 'norm').padEnd(4, ' ').slice(0, 4);
     layers[lid] = {
       id: lid,
       name: row.name,
       visible: row.visible !== false,
-      locked: i === 0,
+      locked: false,
       kind: 'pixel',
       opacity: Math.max(0, Math.min(255, row.opacity ?? 255)),
       blendMode: blend,
       clipping: row.clipping ?? false,
-      parent: null,
+      parent,
       colorLabel: 0,
-      previewColor: colors[i % colors.length],
+      previewColor: colors[colorI++ % colors.length],
     };
-  });
+    lastPixelId = lid;
+    return lid;
+  };
+
+  const addGroup = (
+    name: string,
+    parent: string | null,
+    blendMode: string | undefined,
+    opacity: number | undefined,
+    childrenIds: string[],
+  ): string => {
+    const gid = nextId('G');
+    const blend = (blendMode ?? 'pass').padEnd(4, ' ').slice(0, 4);
+    layers[gid] = {
+      id: gid,
+      name,
+      visible: true,
+      locked: false,
+      kind: 'group',
+      opacity: Math.max(0, Math.min(255, opacity ?? 255)),
+      blendMode: blend,
+      clipping: false,
+      parent,
+      children: childrenIds,
+      colorLabel: 0,
+    };
+    return gid;
+  };
+
+  const walk = (
+    nodes: readonly MirrorIngestNode[],
+    parent: string | null,
+  ): string[] => {
+    const ids: string[] = [];
+    for (const n of nodes) {
+      if (n.kind === 'group') {
+        const childIds = walk(n.children, null); // parent set after group id known
+        const gid = addGroup(n.name, parent, n.blendMode, n.opacity, childIds);
+        // Fix parent pointers on children
+        for (const cid of childIds) {
+          const ch = layers[cid];
+          if (ch) layers[cid] = { ...ch, parent: gid };
+        }
+        ids.push(gid);
+      } else {
+        ids.push(addPixel(n, parent));
+      }
+    }
+    return ids;
+  };
+
+  let roots: string[];
+  if (info.tree && info.tree.length > 0) {
+    roots = walk(info.tree, null);
+  } else {
+    const rows: MirrorIngestLayer[] =
+      info.layers && info.layers.length > 0
+        ? [...info.layers]
+        : (info.layerNames ?? []).map((name) => ({ name }));
+    roots = rows.map((row) => addPixel(row, null));
+  }
+
   if (roots.length === 0) {
     return newDocumentMirror(info.width, info.height, info.title);
   }
@@ -213,10 +291,25 @@ export function mirrorFromPsdIngest(info: {
     height: info.height,
     roots,
     layers,
-    activeLayerId: roots[roots.length - 1] ?? null,
+    activeLayerId: lastPixelId ?? roots[roots.length - 1] ?? null,
     revision: 1,
     dirty: false,
   };
+}
+
+/** Depth-first pixel layer ids (bottom-first within each sibling list). */
+export function collectMirrorPixelIds(doc: DocumentMirror): string[] {
+  const out: string[] = [];
+  const walk = (ids: readonly string[]): void => {
+    for (const id of ids) {
+      const L = doc.layers[id];
+      if (!L) continue;
+      if (L.kind === 'group' && L.children) walk(L.children);
+      else if (L.kind === 'pixel') out.push(id);
+    }
+  };
+  walk(doc.roots);
+  return out;
 }
 
 /**

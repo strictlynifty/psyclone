@@ -42,7 +42,9 @@ export type {
 export {
   mirrorFromPsdIngest,
   mirrorFromCoreLayers,
+  collectMirrorPixelIds,
 } from './session/documentMirror.js';
+export type { MirrorIngestLayer, MirrorIngestNode } from './session/documentMirror.js';
 
 export {
   acceleratorConflicts,

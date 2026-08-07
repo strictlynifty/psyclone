@@ -139,6 +139,17 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 
 **Flatten stack (2026-08-07 fix):** paint host composites with **PSD opacity + 4CC blend** via `composite_layer_over_rgba8` (was naive source-over). PSD open copies blend/opacity/visible into mirror + `SetLayerBlend` / `SetLayerVisible` after load.
 
+### PSD open limitations (peer feedback 2026-08-07 — honest)
+
+| Peer report | Cause | Status |
+|-------------|--------|--------|
+| Layers not **grouped** | Open path flattened groups into a pixel-only list | **Fixed:** mirror tree + indented Layers panel |
+| **“White squares”** on vectors | Empty/shape layers got invented opaque RGBA (`alpha ?? 255`) | **Fixed:** no R/G/B/A channel data → `rgba: null`, skip load |
+| Layers **“connected”** | Likely **clipping groups** — flag shown as `⤵` but paint flatten does **not** clip yet | **Known gap** (not decorative; do not fake) |
+| Blend modes / thumbs / zoom | Partial | Blend on paint host yes; thumbs still 2D stand-in; Hand/Zoom tools live |
+
+**Still not PSD-Photoshop parity:** vector live shapes, smart objects, adjustment layers as nodes, clip-to-base, pass-through groups on paint stack.
+
 ### Protocol (added this pass)
 
 - `SetDisplayLut { kind, param }` — none/invert/posterize/threshold  

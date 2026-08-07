@@ -92,23 +92,38 @@ function layerToPixel(L: PsdLayerRecord): IngestedPixelLayer {
   };
 }
 
+/**
+ * Build RGBA only when real raster channels exist.
+ * Vector / empty shape layers often have no R/G/B data — inventing opaque
+ * black/white rectangles for them is a fidelity lie (peer: "white squares").
+ */
 function assembleLayerRgba(
   L: PsdLayerRecord,
   width: number,
   height: number,
-): Uint8ClampedArray {
+): Uint8ClampedArray | null {
   const n = width * height;
-  const out = new Uint8ClampedArray(n * 4);
   const r = L.channelData['0'];
   const g = L.channelData['1'];
   const b = L.channelData['2'];
   const a = L.channelData['-1'];
+  const hasRgb =
+    (r !== undefined && r.length >= n) ||
+    (g !== undefined && g.length >= n) ||
+    (b !== undefined && b.length >= n);
+  const hasAlpha = a !== undefined && a.length >= n;
+  // No raster payload → skip (do not synthesise opaque fills).
+  if (!hasRgb && !hasAlpha) {
+    return null;
+  }
+  const out = new Uint8ClampedArray(n * 4);
   for (let i = 0; i < n; i++) {
     const o = i * 4;
     out[o] = r?.[i] ?? 0;
     out[o + 1] = g?.[i] ?? 0;
     out[o + 2] = b?.[i] ?? 0;
-    out[o + 3] = a?.[i] ?? 255;
+    // Missing alpha: PS treats as opaque only when colour channels exist.
+    out[o + 3] = hasAlpha ? (a![i] ?? 0) : hasRgb ? 255 : 0;
   }
   return out;
 }

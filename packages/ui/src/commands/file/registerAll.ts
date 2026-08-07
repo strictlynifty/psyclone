@@ -4,11 +4,14 @@
 
 import {
   asCommandId,
+  collectMirrorPixelIds,
   mirrorFromCoreLayers,
   mirrorFromPsdIngest,
   registerCommand,
   useSessionStore,
+  type MirrorIngestNode,
 } from '@psyclone/ui-state';
+import type { IngestedNode } from '@psyclone/psd-ts';
 
 import {
   collectPixelLayers,
@@ -48,6 +51,29 @@ function presentCore(docW: number, docH: number): void {
   if (!canvas) return;
   const v = useSessionStore.getState().view;
   void coreFlattenToCanvas(canvas, docW, docH, v.zoom, v.panX, v.panY);
+}
+
+/** Map ingested PSD tree → mirror tree (groups preserved). */
+function ingestTreeToMirror(nodes: readonly IngestedNode[]): MirrorIngestNode[] {
+  return nodes.map((n): MirrorIngestNode => {
+    if (n.kind === 'group') {
+      return {
+        kind: 'group',
+        name: n.name,
+        blendMode: n.blendMode,
+        opacity: n.opacity,
+        open: n.open,
+        children: ingestTreeToMirror(n.children),
+      };
+    }
+    return {
+      name: n.name,
+      blendMode: n.blendMode,
+      opacity: n.opacity,
+      visible: n.visible,
+      clipping: n.clipping,
+    };
+  });
 }
 
 export function registerShellFileCommands(): void {
@@ -98,41 +124,39 @@ export function registerShellFileCommands(): void {
         const buf = new Uint8Array(await file.arrayBuffer());
         const result = openBySignature(buf);
         if (result.format === 'psd' && result.psd) {
+          const tree = ingestTreeToMirror(result.psd.roots);
           const pixels = collectPixelLayers(result.psd.roots);
-          const layerRows =
-            pixels.length > 0
-              ? pixels.map((p) => ({
-                  name: p.name,
-                  blendMode: p.blendMode,
-                  opacity: p.opacity,
-                  visible: p.visible,
-                  clipping: p.clipping,
-                }))
-              : result.psd.compositeRgba
-                ? [{ name: 'Background' }]
-                : [{ name: 'Background' }];
           const doc = mirrorFromPsdIngest({
             title: file.name,
             width: result.psd.width || 800,
             height: result.psd.height || 600,
-            layers: layerRows,
+            tree:
+              tree.length > 0
+                ? tree
+                : result.psd.compositeRgba
+                  ? [{ name: 'Background' }]
+                  : [{ name: 'Background' }],
           });
           if (doc.documentId) setPaintDocumentId(doc.documentId);
           run().openDocument(doc);
           let pixelNote = 'structure only';
           if (isCorePaintAvailable()) {
+            const pixelIds = collectMirrorPixelIds(doc);
             const { loaded, failed } = await coreLoadIngestedDocument(
               result.psd,
-              doc.roots,
+              pixelIds,
             );
+            const skipped = Math.max(0, pixels.length - loaded - failed);
             pixelNote =
               loaded > 0
-                ? `${loaded} layer(s) → core tiles${failed ? `, ${failed} failed` : ''}`
-                : 'no pixels loaded (empty/unsupported channels)';
+                ? `${loaded} raster layer(s) → tiles` +
+                  (failed ? `, ${failed} failed` : '') +
+                  (skipped ? `, ${skipped} empty/vector skipped` : '')
+                : 'no raster pixels (vectors/empty channels skipped; try composite)';
             presentCore(doc.width, doc.height);
           }
           run().setStatusMessage(
-            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}, ${layerRows.length} layers; ${pixelNote})`,
+            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}; groups in panel)`,
           );
           return;
         }

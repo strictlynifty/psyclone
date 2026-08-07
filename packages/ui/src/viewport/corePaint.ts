@@ -93,7 +93,7 @@ export function coreDocumentHasPixels(): boolean {
   return coreHasPixels && isCorePaintAvailable();
 }
 
-/** Collect pixel layers bottom-first (document stack order). */
+/** Collect pixel layers bottom-first (document stack order). Flattens groups. */
 export function collectPixelLayers(
   nodes: readonly IngestedNode[],
   out: IngestedPixelLayer[] = [],
