@@ -61,7 +61,10 @@ export function PerfHudHost() {
     const container = containerRef.current;
     if (!open || container === null) return;
 
-    const hud = createPerfHud(container, createHudSources(jobQueueDepth));
+    // P1-22 present session owns the frame ring — do not double-drive it.
+    const hud = createPerfHud(container, createHudSources(jobQueueDepth), {
+      driveFrameRing: false,
+    });
     hudRef.current = hud;
     return () => {
       hudRef.current = null;

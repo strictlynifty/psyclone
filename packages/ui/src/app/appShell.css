@@ -14,8 +14,12 @@
 html,
 body,
 #psyclone-root {
+  width: 100%;
   height: 100%;
+  /* dvh survives mobile browser chrome; plain % is the fallback. */
+  height: 100dvh;
   margin: 0;
+  overflow: hidden;
 }
 
 body {
@@ -28,10 +32,20 @@ body {
   user-select: none;
 }
 
+/*
+ * Flex column, not a fixed grid-template-rows list. The shell children are
+ * titlebar → tabs → options (optional) → body → statusbar, plus an absolute
+ * PerfHudHost. A 4-row grid put OptionsBar on `1fr` and collapsed the body to
+ * 24px — content appeared "too far down" and out of reach.
+ */
 .psy-app {
-  display: grid;
-  grid-template-rows: 32px auto auto 1fr 24px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   height: 100%;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
 }
 
 .psy-titlebar {
@@ -237,14 +251,19 @@ body {
 }
 
 /* --- Phase 2 two-column shell (P2-01) --- */
-.psy-app {
-  grid-template-rows: 32px auto 1fr 24px;
+.psy-titlebar {
+  flex: 0 0 32px;
+}
+
+.psy-doc-tabs {
+  flex: 0 0 auto;
 }
 
 .psy-options-bar {
   display: flex;
   align-items: center;
   gap: var(--psy-space-3);
+  flex: 0 0 34px;
   height: 34px;
   padding: 0 var(--psy-space-3);
   background: var(--psy-bg-panel);
@@ -276,6 +295,7 @@ body {
 .psy-body {
   display: grid;
   grid-template-columns: 44px 1fr auto;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -307,19 +327,23 @@ body {
 }
 
 .psy-canvas-region {
-  display: block;
+  display: flex;
+  flex-direction: column;
   place-items: unset;
   padding: 0;
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  overflow: hidden;
   position: relative;
 }
 
 .psy-viewport-wrap {
   position: relative;
+  flex: 1 1 auto;
   width: 100%;
-  height: 100%;
-  min-height: 320px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .psy-core-chip {
@@ -430,15 +454,20 @@ body {
 }
 
 .psy-doc-title {
-  margin-left: auto;
   color: var(--psy-text-secondary);
   font-size: var(--psy-font-size-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .psy-statusbar {
   display: flex;
   align-items: center;
   gap: var(--psy-space-4);
+  flex: 0 0 24px;
+  height: 24px;
   padding: 0 var(--psy-space-3);
   font-size: var(--psy-font-size-sm);
   background: var(--psy-bg-panel);
@@ -449,8 +478,25 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  cursor: ew-resize;
   user-select: none;
+}
+
+.psy-scrubby button {
+  background: var(--psy-bg-raised, #2c2c31);
+  border: 1px solid var(--psy-border-subtle, #555);
+  color: inherit;
+  border-radius: 3px;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.psy-scrubby button:hover {
+  background: var(--psy-bg-app, #1b1b1e);
 }
 
 .psy-scrubby input {
@@ -506,33 +552,42 @@ body {
 }
 
 .psy-viewport-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  display: block;
 }
 .psy-document-canvas {
-  border: 1px solid var(--psy-border-subtle, #444);
-  border-radius: 2px;
-  background: #222;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: #1a1a1a;
 }
 .psy-tool-hint {
+  flex: 0 0 auto;
   font-size: 12px;
   color: var(--psy-text-secondary, #aaa);
-  max-width: 720px;
+  padding: 6px 12px;
   text-align: center;
   line-height: 1.5;
+  border-top: 1px solid var(--psy-border-subtle, #444);
+  background: var(--psy-bg-panel, #2a2a2a);
 }
 .psy-tool-hint button {
   margin-left: 8px;
   cursor: pointer;
 }
 .psy-core-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   font-size: 11px;
-  opacity: 0.85;
+  opacity: 0.9;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
 }
 .psy-layers-panel {
   display: flex;
@@ -608,15 +663,26 @@ body {
 .psy-body {
   display: grid;
   grid-template-columns: 40px 1fr auto;
+  flex: 1 1 auto;
   min-height: 0;
 }
 .psy-statusbar {
   display: flex;
   align-items: center;
   gap: 16px;
+  flex: 0 0 24px;
+  height: 24px;
   padding: 0 12px;
   font-size: 11px;
   background: var(--psy-bg-panel, #2a2a2a);
   border-top: 1px solid var(--psy-border-subtle, #444);
   color: var(--psy-text-secondary, #aaa);
+}
+
+/* HUD must not consume a flex/grid track — overlay only. */
+.psy-hud-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
 }

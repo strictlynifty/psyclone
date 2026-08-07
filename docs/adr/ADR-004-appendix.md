@@ -34,7 +34,7 @@ Markers below are **generated**. Edit the probe source, not the interiors of the
 **Adapter:** ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
 **`MAX_TEXTURE_SIZE`:** 8192
 **512×512 atlas pages per texture edge:** 16 (Spine A1 rule 4 — the GPU never sees a storage tile)
-**Probe cost:** 8.8 ms
+**Probe cost:** 8.7 ms
 
 #### Fallback ladder (`05` §9.3)
 
@@ -82,7 +82,7 @@ Markers below are **generated**. Edit the probe source, not the interiors of the
 **Adapter:** ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
 **`MAX_TEXTURE_SIZE`:** 8192
 **512×512 atlas pages per texture edge:** 16 (Spine A1 rule 4 — the GPU never sees a storage tile)
-**Probe cost:** 9.2 ms
+**Probe cost:** 9.5 ms
 
 #### Fallback ladder (`05` §9.3)
 
@@ -130,7 +130,7 @@ Markers below are **generated**. Edit the probe source, not the interiors of the
 **Adapter:** ANGLE (AMD, AMD Radeon RX 6400 (0x0000743F) Direct3D11 vs_5_0 ps_5_0, D3D11)
 **`MAX_TEXTURE_SIZE`:** 16384
 **512×512 atlas pages per texture edge:** 32 (Spine A1 rule 4 — the GPU never sees a storage tile)
-**Probe cost:** 32.9 ms
+**Probe cost:** 34.8 ms
 
 #### Fallback ladder (`05` §9.3)
 
@@ -179,7 +179,7 @@ Markers below are **generated**. Edit the probe source, not the interiors of the
 **Adapter:** ANGLE (AMD, AMD Radeon RX 6400 (0x0000743F) Direct3D11 vs_5_0 ps_5_0, D3D11)
 **`MAX_TEXTURE_SIZE`:** 16384
 **512×512 atlas pages per texture edge:** 32 (Spine A1 rule 4 — the GPU never sees a storage tile)
-**Probe cost:** 194.6 ms
+**Probe cost:** 169.1 ms
 
 #### Fallback ladder (`05` §9.3)
 

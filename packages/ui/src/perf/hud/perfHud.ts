@@ -261,6 +261,8 @@ export function createPerfHud(
   const frameTimeRow = addRow(frameSection, 'p50 / p95 / max', 'perf-hud-frame-time');
   const framesRow = addRow(frameSection, 'frames closed', 'perf-hud-frames');
   const backendRow = addRow(frameSection, 'backend', 'perf-hud-backend');
+  // Default until first refreshText — e2e waits for this to leave 'probing…'.
+  setRow(backendRow, 'probing…');
 
   // --- Boundary (08 §B.4.5) --------------------------------------------------
   //
@@ -396,7 +398,13 @@ export function createPerfHud(
 
   // Seed the first frame so the very first tick has something to close and the HUD is
   // never blank for a frame.
-  if (driveFrameRing) sources.recorder.beginFrame(undefined, nowMs() * 1000);
+  if (driveFrameRing) {
+    sources.recorder.beginFrame(undefined, nowMs() * 1000);
+  } else {
+    // P1-22 present session owns the ring. Paint once immediately so shell/e2e
+    // reads never race the first rAF (Electron opens HUD and asserts same-turn).
+    tick(nowMs());
+  }
   handle = requestFrame(loop);
 
   return {

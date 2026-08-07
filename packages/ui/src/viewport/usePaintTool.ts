@@ -9,6 +9,7 @@ import { useSessionStore } from '@psyclone/ui-state';
 import {
   compositeToCanvas,
   ensureLayerSurface,
+  fitDocumentScale,
   stampDab,
 } from './paintSurface.js';
 
@@ -19,6 +20,8 @@ function hexToRgba(hex: string | undefined): [number, number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
 }
 
+// Residual spacing carries across pointermove events within a stroke (06 §2.2).
+// It is reset only on stroke end (pointerup), never per move.
 let residual = 0;
 let last: { x: number; y: number } | null = null;
 let painting = false;
@@ -26,6 +29,7 @@ let painting = false;
 export function usePaintTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
   const doc = useSessionStore((s) => s.document);
+  const zoom = useSessionStore((s) => s.view.zoom);
 
   useEffect(() => {
     const canvas = document.querySelector<HTMLCanvasElement>(
@@ -38,16 +42,15 @@ export function usePaintTool(): void {
       const rect = canvas.getBoundingClientRect();
       const cssX = e.clientX - rect.left;
       const cssY = e.clientY - rect.top;
-      const pad = 24;
-      const scale = Math.min(
-        (rect.width - pad * 2) / doc.width,
-        (rect.height - pad * 2) / doc.height,
-        1,
+      // CSS-pixel fit must match compositeToCanvas's device-pixel letterbox.
+      const { scale, ox, oy } = fitDocumentScale(
+        rect.width,
+        rect.height,
+        doc.width,
+        doc.height,
+        zoom,
+        24,
       );
-      const dw = doc.width * scale;
-      const dh = doc.height * scale;
-      const ox = (rect.width - dw) / 2;
-      const oy = (rect.height - dh) / 2;
       const x = (cssX - ox) / scale;
       const y = (cssY - oy) / scale;
       if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) return null;
@@ -68,7 +71,7 @@ export function usePaintTool(): void {
           isBg ? [rgba[0], rgba[1], rgba[2], 255] : undefined,
         );
       }
-      compositeToCanvas(canvas, visible, doc.width, doc.height);
+      compositeToCanvas(canvas, visible, doc.width, doc.height, zoom);
     };
 
     repaint();
@@ -79,6 +82,7 @@ export function usePaintTool(): void {
       if (!p || !doc.activeLayerId) return;
       canvas.setPointerCapture(e.pointerId);
       painting = true;
+      // New stroke: residual starts clean. Mid-stroke residual survives moves.
       residual = 0;
       last = p;
       const layer = doc.layers[doc.activeLayerId];
@@ -145,5 +149,5 @@ export function usePaintTool(): void {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
     };
-  }, [tool, doc, doc.revision, doc.activeLayerId, doc.roots, doc.width, doc.height]);
+  }, [tool, doc, doc.revision, doc.activeLayerId, doc.roots, doc.width, doc.height, zoom]);
 }

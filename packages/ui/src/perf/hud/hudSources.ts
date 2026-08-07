@@ -27,6 +27,10 @@
 import { beginFrame, frameCounters, frameRecorder, sessionCounters } from '@psyclone/core-bindings';
 import { probeGpu, summarizeProbe } from '@psyclone/gpu';
 
+import {
+  presentSessionInfo,
+  presentSessionLabel,
+} from '../../viewport/presentSession.js';
 import type { CrossingCounts, PerfHudSources, TileCacheReadout } from './perfHud.js';
 
 const NO_CACHE: TileCacheReadout = {
@@ -85,7 +89,15 @@ export function createHudSources(jobQueueDepth: () => number): PerfHudSources {
     frameCrossings: (): CrossingCounts => frameCounters(),
     sessionCrossings: (): CrossingCounts => sessionCounters(),
     beginFrameCounters: beginFrame,
-    backendName: (): string | null => backendLabel,
+    backendName: (): string | null => {
+      // Prefer live present session once P1-22 is running; probe is fallback.
+      const session = presentSessionInfo();
+      if (session.frames > 0) {
+        const base = presentSessionLabel();
+        return backendLabel ? `${base} · ${backendLabel}` : base;
+      }
+      return backendLabel;
+    },
     jobQueueDepth,
     tileCache: (): TileCacheReadout => {
       let out: TileCacheReadout = NO_CACHE;

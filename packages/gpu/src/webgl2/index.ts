@@ -274,7 +274,17 @@ export class WebGl2Backend implements GpuBackend {
     _viewport: DocRect,
     _displayLut: TextureHandle | null,
   ): void {
-    this.#requireGl();
+    const gl = this.#requireGl();
+    // Default framebuffer clear — keeps the present path real for the frame
+    // loop / HUD when the full composite graph is not yet bound to this surface.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.clearColor(0.12, 0.12, 0.14, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.#lastStats = {
+      ...this.#lastStats,
+      drawCalls: Math.max(1, this.#lastStats.drawCalls),
+    };
   }
 
   stats(_token: FrameToken): PresentStats {

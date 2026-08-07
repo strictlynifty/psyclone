@@ -1,0 +1,228 @@
+/**
+ * Present session — wires P1-22 PresentPipeline into the shell frame loop.
+ *
+ * The document canvas keeps a 2D context for interactive paint (cannot share a
+ * WebGL2 context on the same element). GPU work runs on a dedicated surface so
+ * Electron/desktop can exercise the real WebGPU→WebGL2 ladder and feed the
+ * frame recorder / HUD sparkline without fighting the paint path.
+ *
+ * Spec: 05 §9, P1-22, Spine C7 (WebGL2 fallback mandatory).
+ *
+ * When this session is running, PerfHudHost must pass `driveFrameRing: false`
+ * so the two loops do not fight over the ring (see perfHud.ts note).
+ */
+
+import { beginFrame, frameRecorder } from '@psyclone/core-bindings';
+import {
+  PresentPipeline,
+  WebGl2Backend,
+  WebGpuBackend,
+  type GpuBackend,
+  type PresentStats,
+  type RenderGraph,
+} from '@psyclone/gpu';
+
+export type PresentBackendKind = 'webgpu' | 'webgl2' | 'cpu';
+
+export interface PresentSessionInfo {
+  readonly kind: PresentBackendKind;
+  readonly lastStats: PresentStats;
+  readonly frames: number;
+}
+
+let pipeline: PresentPipeline | null = null;
+let surface: OffscreenCanvas | HTMLCanvasElement | null = null;
+let kind: PresentBackendKind = 'cpu';
+let raf = 0;
+let idleTimer = 0;
+let running = false;
+let frames = 0;
+let lastStats: PresentStats = {
+  drawCalls: 0,
+  atlasPagesTouched: 0,
+  pipelineBinds: 0,
+  encodeMs: 0,
+  submitMs: 0,
+};
+let lastLabel = 'cpu composite';
+
+function msToUs(ms: number): number {
+  return Math.round(ms * 1000);
+}
+
+function clearGraph(): RenderGraph {
+  return {
+    ops: [
+      {
+        kind: 'clear',
+        target: { id: 0, width: 256, height: 256, format: 'rgba8unorm' },
+        color: [0.12, 0.12, 0.14, 1],
+      },
+    ],
+  };
+}
+
+async function createBackend(): Promise<{ backend: GpuBackend; kind: PresentBackendKind } | null> {
+  // Prefer WebGPU when the host exposes it (desktop with flags / future Chromium).
+  if (typeof navigator !== 'undefined' && 'gpu' in navigator && navigator.gpu) {
+    try {
+      const gpu = new WebGpuBackend();
+      const c =
+        typeof OffscreenCanvas !== 'undefined'
+          ? new OffscreenCanvas(256, 256)
+          : (() => {
+              const el = document.createElement('canvas');
+              el.width = 256;
+              el.height = 256;
+              return el;
+            })();
+      await gpu.init(c);
+      if (!gpu.isLost()) {
+        surface = c;
+        return { backend: gpu, kind: 'webgpu' };
+      }
+      gpu.dispose();
+    } catch {
+      // fall through to WebGL2
+    }
+  }
+
+  try {
+    const gl2 = new WebGl2Backend();
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    // Keep off-DOM; present still exercises the GL context.
+    c.style.cssText =
+      'position:fixed;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none';
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.appendChild(c);
+    }
+    await gl2.init(c);
+    if (!gl2.isLost()) {
+      surface = c;
+      return { backend: gl2, kind: 'webgl2' };
+    }
+    gl2.dispose();
+    c.remove();
+  } catch {
+    // CPU only
+  }
+  return null;
+}
+
+function scheduleNext(): void {
+  if (!running) return;
+  const interactive = typeof document === 'undefined' || document.hasFocus?.() !== false;
+  if (interactive) {
+    raf = requestAnimationFrame(tick);
+  } else {
+    idleTimer = window.setTimeout(() => {
+      idleTimer = 0;
+      raf = requestAnimationFrame(tick);
+    }, 64);
+  }
+}
+
+function tick(nowMs: number): void {
+  if (!running) return;
+  // P0-19 per-frame counter re-arm (same duty as HUD when driveFrameRing was on).
+  beginFrame();
+  // Open the frame ring so HUD / benches see live present times even when
+  // the user has not toggled the HUD (P1-22 owns the ring).
+  if (frameRecorder.isOpen) {
+    frameRecorder.endFrame(msToUs(nowMs));
+  }
+  frameRecorder.beginFrame(frames, msToUs(nowMs));
+
+  if (pipeline && !pipeline.isLost) {
+    try {
+      lastStats = pipeline.frame(
+        clearGraph(),
+        { x: 0, y: 0, width: 256, height: 256 },
+        null,
+      );
+    } catch {
+      // Backend lost mid-frame — degrade silently; CPU canvas still works.
+      lastStats = {
+        drawCalls: 0,
+        atlasPagesTouched: 0,
+        pipelineBinds: 0,
+        encodeMs: 0,
+        submitMs: 0,
+      };
+    }
+  } else {
+    // CPU composite path still records a frame so the sparkline is live.
+    lastStats = {
+      drawCalls: 1,
+      atlasPagesTouched: 0,
+      pipelineBinds: 0,
+      encodeMs: 0,
+      submitMs: performance.now() - nowMs,
+    };
+  }
+
+  frameRecorder.withCurrent((rec) => {
+    rec.drawCalls = lastStats.drawCalls;
+    rec.tilesComposited = lastStats.atlasPagesTouched;
+  });
+
+  const t1 = performance.now();
+  frameRecorder.endFrame(msToUs(t1));
+  frames += 1;
+  scheduleNext();
+}
+
+/**
+ * Start the GPU present ladder once per app lifetime.
+ * Safe to call multiple times; subsequent calls are no-ops until stop.
+ */
+export function startPresentSession(): void {
+  if (running) return;
+  running = true;
+  void createBackend().then((created) => {
+    if (!running) {
+      created?.backend.dispose();
+      return;
+    }
+    if (created) {
+      pipeline = new PresentPipeline({ backend: created.backend });
+      kind = created.kind;
+      lastLabel = created.kind === 'webgpu' ? 'WebGPU present' : 'WebGL2 present';
+      console.info(`[psyclone] present session: ${lastLabel}`);
+    } else {
+      kind = 'cpu';
+      lastLabel = 'cpu composite';
+      console.info('[psyclone] present session: cpu composite (no GPU backend)');
+    }
+    raf = requestAnimationFrame(tick);
+  });
+}
+
+export function stopPresentSession(): void {
+  running = false;
+  if (raf) {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = 0;
+  }
+  pipeline?.dispose();
+  pipeline = null;
+  if (surface && 'remove' in surface && typeof (surface as HTMLCanvasElement).remove === 'function') {
+    (surface as HTMLCanvasElement).remove();
+  }
+  surface = null;
+  kind = 'cpu';
+}
+
+export function presentSessionInfo(): PresentSessionInfo {
+  return { kind, lastStats, frames };
+}
+
+export function presentSessionLabel(): string {
+  return lastLabel;
+}

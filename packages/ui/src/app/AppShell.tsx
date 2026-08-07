@@ -4,7 +4,7 @@
  * Canvas shows document preview; tabs + File/Layer commands are interactive.
  */
 
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   selectActiveToolId,
@@ -21,12 +21,20 @@ import {
   selectStatusMessage,
   selectView,
   useSessionStore,
+  zoomAt,
 } from '@psyclone/ui-state';
 
 import { registerShellFileCommands } from '../commands/file/registerAll.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
+import {
+  clearSurfaces,
+  compositeToCanvas,
+  ensureLayerSurface,
+  getLayerSurface,
+} from '../viewport/paintSurface.js';
+import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
@@ -35,6 +43,52 @@ import { OptionsBar } from './OptionsBar.js';
 import { PanelHost } from './PanelHost.js';
 import type { PanelDescriptor } from './panelContract.js';
 import { Toolbar } from './Toolbar.js';
+
+/** Public web / shell phase label — phases 0–6 structural work is landed. */
+const PHASE_LABEL = 'Phase 6 · preview';
+
+function hexToRgba(hex: string | undefined): [number, number, number, number] {
+  const h = (hex ?? '#888888').replace('#', '');
+  if (h.length !== 6) return [136, 136, 136, 255];
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+}
+
+/** Prefer paint surfaces when any layer has real pixels; else solid preview. */
+function repaintDocumentCanvas(
+  canvas: HTMLCanvasElement,
+  doc: ReturnType<typeof useSessionStore.getState>['document'],
+): void {
+  if (doc.width <= 0 || doc.height <= 0) {
+    paintDocumentPreview(canvas, doc);
+    return;
+  }
+  let hasPaint = false;
+  for (const id of doc.roots) {
+    if (getLayerSurface(id)) {
+      hasPaint = true;
+      break;
+    }
+  }
+  if (!hasPaint) {
+    // Seed layer surfaces so brush + preview share one composite path.
+    for (const id of doc.roots) {
+      const layer = doc.layers[id];
+      if (!layer) continue;
+      const isBg = id === doc.roots[0];
+      const rgba = hexToRgba(layer.previewColor);
+      ensureLayerSurface(
+        id,
+        doc.width,
+        doc.height,
+        isBg ? [rgba[0], rgba[1], rgba[2], 255] : undefined,
+      );
+    }
+  }
+  const visible = doc.roots.filter((id) => doc.layers[id]?.visible);
+  const zoom = useSessionStore.getState().view.zoom;
+  compositeToCanvas(canvas, visible, doc.width, doc.height, zoom);
+}
 
 function useCoreBoot(): void {
   const setCoreReady = useSessionStore((s) => s.setCoreReady);
@@ -147,23 +201,72 @@ export function AppShell() {
   const newDocument = useSessionStore((s) => s.newDocument);
   const addLayer = useSessionStore((s) => s.addLayer);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
+  const setView = useSessionStore((s) => s.setView);
+
+  const viewportWrapRef = useRef<HTMLDivElement | null>(null);
+  const [viewportSize, setViewportSize] = useState({ width: 640, height: 400 });
+
+  // Fill the canvas region — fixed 720×480 left most of the shell empty and
+  // stacked content below the fold on short viewports.
+  useEffect(() => {
+    const el = viewportWrapRef.current;
+    if (!el) return;
+    const apply = (w: number, h: number): void => {
+      const width = Math.max(64, Math.floor(w));
+      const height = Math.max(64, Math.floor(h));
+      setViewportSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height },
+      );
+    };
+    apply(el.clientWidth, el.clientHeight);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      apply(width, height);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
+
+  // GPU present session (WebGL2/WebGPU ladder) for frame stats + composite path.
+  useEffect(() => {
+    startPresentSession();
+    return () => {
+      stopPresentSession();
+    };
+  }, []);
 
   const onSurfaceReady = useCallback(
     (surface: OffscreenCanvas | HTMLCanvasElement, _geo: ViewportGeometry) => {
       if (surface instanceof HTMLCanvasElement) {
-        paintDocumentPreview(surface, useSessionStore.getState().document);
+        repaintDocumentCanvas(surface, useSessionStore.getState().document);
       }
     },
     [],
   );
 
-  // Repaint when document/view changes
+  // Drop paint surfaces when the active document identity changes (new/open/tab).
+  // Not on every layer add — that would wipe strokes mid-session.
+  const docIdentity = doc.documentId ?? `${doc.title}|${doc.width}x${doc.height}`;
+  const prevIdentity = useRef(docIdentity);
+  useEffect(() => {
+    if (prevIdentity.current !== docIdentity) {
+      clearSurfaces();
+      prevIdentity.current = docIdentity;
+    }
+  }, [docIdentity]);
+
+  // Repaint when document/view/viewport size changes
   useEffect(() => {
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-testid="document-canvas"]',
     );
-    if (canvas) paintDocumentPreview(canvas, doc);
-  }, [doc, view, doc.revision, doc.activeLayerId]);
+    if (canvas) repaintDocumentCanvas(canvas, doc);
+  }, [doc, view, doc.revision, doc.activeLayerId, viewportSize.width, viewportSize.height, docIdentity]);
 
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
@@ -176,7 +279,7 @@ export function AppShell() {
     <div className="psy-app" data-core-status={status} data-testid="app-shell">
       <header className="psy-titlebar">
         <span className="psy-wordmark">Psyclone</span>
-        <span className="psy-phase">Phase 3 — building</span>
+        <span className="psy-phase">{PHASE_LABEL}</span>
         <span className="psy-doc-title" data-testid="doc-title">
           {doc.title}
           {doc.dirty ? ' •' : ''}
@@ -266,10 +369,10 @@ export function AppShell() {
       <div className="psy-body">
         <Toolbar />
         <main className="psy-canvas-region" data-testid="canvas-region">
-          <div className="psy-viewport-wrap">
+          <div className="psy-viewport-wrap" ref={viewportWrapRef}>
             <ViewportHost
-              width={720}
-              height={480}
+              width={viewportSize.width}
+              height={viewportSize.height}
               transferToOffscreen={false}
               onSurfaceReady={onSurfaceReady}
               className="psy-document-canvas"
@@ -297,8 +400,8 @@ export function AppShell() {
             )}
           </div>
           <div className="psy-tool-hint">
-            Try: <strong>New</strong>, <strong>+ Layer</strong>, toggle eye icons, switch tools.
-            Brush/marquee tools select mode (full stroke path still deepening).
+            <strong>New</strong> · <strong>Open…</strong> · <strong>+ Layer</strong> · tools on
+            the left · paint with Brush on the canvas.
             <button
               type="button"
               onClick={() => {
@@ -315,7 +418,36 @@ export function AppShell() {
       <PerfHudHost />
 
       <footer className="psy-statusbar">
-        <span data-testid="status-zoom">{Math.round(view.zoom * 100)}%</span>
+        <span className="psy-scrubby" data-testid="status-zoom">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => {
+              setView(zoomAt(view, 1 / 1.25, doc.width / 2, doc.height / 2));
+            }}
+          >
+            −
+          </button>
+          <span>{Math.round(view.zoom * 100)}%</span>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => {
+              setView(zoomAt(view, 1.25, doc.width / 2, doc.height / 2));
+            }}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label="Reset zoom"
+            onClick={() => {
+              setView({ ...view, zoom: 1, panX: 0, panY: 0 });
+            }}
+          >
+            100%
+          </button>
+        </span>
         <span>
           {doc.width}×{doc.height}
         </span>

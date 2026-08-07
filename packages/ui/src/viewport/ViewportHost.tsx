@@ -34,7 +34,7 @@ export interface ViewportHostProps {
   readonly 'data-testid'?: string;
 }
 
-function measure(el: HTMLCanvasElement, cssW: number, cssH: number): ViewportGeometry {
+function measure(_el: HTMLCanvasElement, cssW: number, cssH: number): ViewportGeometry {
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
   const deviceWidth = Math.max(1, Math.round(cssW * dpr));
   const deviceHeight = Math.max(1, Math.round(cssH * dpr));
@@ -63,7 +63,10 @@ export function ViewportHost(props: ViewportHostProps): React.ReactElement {
     'data-testid': dataTestId = 'document-canvas',
   } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** True once control was handed to OffscreenCanvas (main canvas is then frozen). */
   const transferred = useRef(false);
+  /** True once `onSurfaceReady` has fired for this mount. */
+  const readyNotified = useRef(false);
   const [geometry, setGeometry] = useState<ViewportGeometry>(() =>
     measure(document.createElement('canvas'), width, height),
   );
@@ -73,19 +76,23 @@ export function ViewportHost(props: ViewportHostProps): React.ReactElement {
     if (!canvas) return;
 
     const geo = measure(canvas, width, height);
+    // After Offscreen transfer the main-thread canvas is detached — only the
+    // OffscreenCanvas can be resized. Until then, keep CSS size and backing
+    // store in lockstep (shell ResizeObserver changes width/height often).
     if (!transferred.current) {
-      canvas.width = geo.deviceWidth;
-      canvas.height = geo.deviceHeight;
+      if (canvas.width !== geo.deviceWidth) canvas.width = geo.deviceWidth;
+      if (canvas.height !== geo.deviceHeight) canvas.height = geo.deviceHeight;
     }
     setGeometry(geo);
     onGeometry?.(geo);
 
-    if (!transferred.current) {
-      transferred.current = true;
+    if (!readyNotified.current) {
+      readyNotified.current = true;
       if (
         transferToOffscreen &&
         typeof canvas.transferControlToOffscreen === 'function'
       ) {
+        transferred.current = true;
         const off = canvas.transferControlToOffscreen();
         off.width = geo.deviceWidth;
         off.height = geo.deviceHeight;

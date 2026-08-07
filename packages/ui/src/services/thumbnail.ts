@@ -1,9 +1,11 @@
 /**
  * ThumbnailService — **P2-02**, C22 (`03` §4).
  *
- * 2D canvas only — **never a second GPU context**. Mip-backed later; Phase 2
- * ships a solid-colour placeholder from layer id hash.
+ * 2D canvas only — **never a second GPU context**. When a layer has a paint
+ * surface, sample that; otherwise solid-colour placeholder from layer id hash.
  */
+
+import { getLayerSurface } from '../viewport/paintSurface.js';
 
 export interface ThumbnailRequest {
   readonly layerId: string;
@@ -11,7 +13,7 @@ export interface ThumbnailRequest {
 }
 
 /**
- * Draw a placeholder thumbnail into an existing canvas (imperative).
+ * Draw a thumbnail into an existing canvas (imperative).
  * Call from effects / rAF — not from React render.
  */
 export function paintLayerThumbnail(
@@ -36,6 +38,26 @@ export function paintLayerThumbnail(
       ctx.fillRect(x, y, cell, cell);
     }
   }
+
+  const surf = getLayerSurface(layerId);
+  if (surf && surf.width > 0 && surf.height > 0) {
+    const tmp = document.createElement('canvas');
+    tmp.width = surf.width;
+    tmp.height = surf.height;
+    const tctx = tmp.getContext('2d');
+    if (tctx) {
+      const pixels = new Uint8ClampedArray(surf.data);
+      tctx.putImageData(new ImageData(pixels, surf.width, surf.height), 0, 0);
+      const scale = Math.min(size / surf.width, size / surf.height);
+      const dw = Math.max(1, Math.floor(surf.width * scale));
+      const dh = Math.max(1, Math.floor(surf.height * scale));
+      const ox = Math.floor((size - dw) / 2);
+      const oy = Math.floor((size - dh) / 2);
+      ctx.drawImage(tmp, 0, 0, surf.width, surf.height, ox, oy, dw, dh);
+      return;
+    }
+  }
+
   // Stable colour from id
   let h = 0;
   for (let i = 0; i < layerId.length; i++) h = (h * 31 + layerId.charCodeAt(i)) >>> 0;

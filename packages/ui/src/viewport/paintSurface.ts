@@ -91,12 +91,34 @@ export function stampDab(
   }
 }
 
+/**
+ * Letterbox scale for document into a surface of size `surfaceW`×`surfaceH`
+ * (same unit as the pad — CSS px or device px). Callers pass consistent units.
+ */
+export function fitDocumentScale(
+  surfaceW: number,
+  surfaceH: number,
+  docW: number,
+  docH: number,
+  viewZoom = 1,
+  pad = 24,
+): { scale: number; ox: number; oy: number; dw: number; dh: number } {
+  const fit = Math.min((surfaceW - pad * 2) / docW, (surfaceH - pad * 2) / docH, 1);
+  const scale = Math.max(1e-6, fit * Math.max(0.05, Math.min(32, viewZoom)));
+  const dw = docW * scale;
+  const dh = docH * scale;
+  const ox = (surfaceW - dw) / 2;
+  const oy = (surfaceH - dh) / 2;
+  return { scale, ox, oy, dw, dh };
+}
+
 /** Composite all listed layers bottom-first onto canvas. */
 export function compositeToCanvas(
   canvas: HTMLCanvasElement,
   layerIds: readonly string[],
   docW: number,
   docH: number,
+  viewZoom = 1,
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -113,11 +135,14 @@ export function compositeToCanvas(
   }
   if (docW <= 0 || docH <= 0) return;
   const pad = 24 * dpr;
-  const scale = Math.min((canvas.width - pad * 2) / docW, (canvas.height - pad * 2) / docH, 1);
-  const dw = docW * scale;
-  const dh = docH * scale;
-  const ox = (canvas.width - dw) / 2;
-  const oy = (canvas.height - dh) / 2;
+  const { scale, ox, oy, dw, dh } = fitDocumentScale(
+    canvas.width,
+    canvas.height,
+    docW,
+    docH,
+    viewZoom,
+    pad,
+  );
 
   const tmp = document.createElement('canvas');
   tmp.width = docW;
@@ -128,7 +153,9 @@ export function compositeToCanvas(
   for (const id of layerIds) {
     const s = surfaces.get(id);
     if (!s) continue;
-    const img = new ImageData(s.data, s.width, s.height);
+    // Copy into a fresh buffer so ImageData gets a plain ArrayBuffer (not SAB).
+    const pixels = new Uint8ClampedArray(s.data);
+    const img = new ImageData(pixels, s.width, s.height);
     tctx.clearRect(0, 0, docW, docH);
     tctx.putImageData(img, 0, 0);
     ctx.drawImage(tmp, 0, 0, docW, docH, ox, oy, dw, dh);
