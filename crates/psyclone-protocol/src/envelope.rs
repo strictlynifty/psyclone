@@ -674,6 +674,24 @@ pub enum Command {
         #[serde(default)]
         rotation_deg: f32,
     },
+    /// Copy paint-host selection into a user layer mask (**PSD channel −2**).
+    /// No selection → reveal-all (255) mask.
+    SelectionToLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+    },
+    /// Remove user layer mask.
+    ClearLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+    },
+    /// Load full-canvas A8 user mask (base64, length = width×height).
+    LoadLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+        /// Standard base64 of A8 bytes.
+        a8_b64: String,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).
@@ -820,6 +838,13 @@ pub enum Query {
         /// Crop to content bounds when true.
         tight: bool,
     },
+    /// User layer mask A8 for PSD channel −2 export.
+    LayerMask {
+        /// Layer to sample.
+        layer: crate::id::LayerId,
+        /// Crop to non-255 content when true.
+        tight: bool,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -911,6 +936,21 @@ pub enum QueryResult {
         clipping: bool,
         /// Standard base64 of `width * height * 4` straight RGBA8 (empty when width/height 0).
         rgba_b64: String,
+    },
+    /// Answer to [`Query::LayerMask`]. `has` is false when no user mask is attached.
+    LayerMask {
+        /// Whether a user mask exists.
+        has: bool,
+        /// Mask origin x.
+        left: i32,
+        /// Mask origin y.
+        top: i32,
+        /// Mask buffer width.
+        width: i32,
+        /// Mask buffer height.
+        height: i32,
+        /// Standard base64 of `width * height` A8 (empty when `has` is false).
+        a8_b64: String,
     },
     /// Answer to [`Query::LayerContentBounds`].
     LayerContentBounds {

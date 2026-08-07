@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (multi-layer PSD + groups · empty-layer flatten skip)
+**Last updated:** 2026-08-07 (layer masks · multi-layer PSD · empty flatten skip)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -10,8 +10,7 @@
 
 ## Session rule
 
-Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
-**Never bless style goldens from self** (Spine trap).
+Phase-scale chunks. Never FlattenRgba on pan. **Never bless style goldens from self.**
 
 ---
 
@@ -21,8 +20,6 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 |------|--------|
 | What undoes | Paint-host tiles only |
 | **Never** on undo | `openDocument` / `mirrorFromCoreLayers` / wasm replace_document |
-| Clear stack | Reset / ImportPsy |
-| Register | `registerOrReplaceCommand` edit.undo/redo |
 
 ---
 
@@ -34,34 +31,33 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ## This session shipped
 
-### Multi-layer PSD (**P2-32 / P2-35 / P4-01**)
+### Layer masks (PSD channel −2)
 | Piece | Status |
 |-------|--------|
-| `Query::LayerRgba` | tight/full per-layer RGBA |
-| Export / Save As / Save a Copy PSD | multi-layer pixels + **lsct groups** |
-| `flattenMirrorToPsdWriteOrder` | divider → children → open |
-| Preserve bag | multi-layer index remap |
-| Writer | negative layer count |
+| Paint host `layer_masks` A8 | multiply alpha on flatten |
+| Commands | SelectionToLayerMask / ClearLayerMask / LoadLayerMask |
+| Query | LayerMask (tight/full) |
+| PSD write | mask record 20B + channel −2 |
+| PSD open | ingest `maskA8` → LoadLayerMask |
+| UI | Layer ▸ Add Layer Mask from Selection / Delete |
 
-### Interactive exit #3 partial
-| Piece | Status |
-|-------|--------|
-| `flatten_rgba` empty skip | transparent ROI layers without styles skipped |
-| ROI present | already live (`preferDirty`) |
-| Product gate 60L &lt;100ms | **not** CI-proven |
+### Multi-layer PSD (prior)
+LayerRgba · groups lsct · preserve by index · Save As
 
-## Blocked / external
-1. **PS style goldens** (±2/255) — never self-bless
-2. **style_stack** ref-machine gate
-3. Layer **masks** on write (no paint mask store yet)
-4. Kill e2e Electron recovery
-5. Photoshop-provenance corpus (synthetic ≠ public PS)
+### Interactive #3 partial
+empty-layer skip · ROI present · wall-clock scaffold tests (not product gate)
+
+## Exit honesty
+Product-complete Phase 3: **NO**
+- #1 ±2/255 vs PS: external goldens only
+- #3 wall-clock 60L: not CI-proven
+- #7 CMM demoted MVP-0
 
 ## Next
-1. External PS goldens for styles
-2. Mask channel model + export
-3. Interactive wall-clock harness
-4. Phase 4 EngineData / Blend If (after exit honesty)
+1. PS style goldens (external)
+2. Interactive wasm wall-clock harness on ref machine
+3. Paint mask (brush on mask) / density-feather
+4. Phase 4 after exit honesty
 
 ## Verify
 

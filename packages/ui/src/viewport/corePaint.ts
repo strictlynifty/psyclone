@@ -1233,6 +1233,122 @@ export async function coreLayerRgba(
   };
 }
 
+/** User layer mask A8 for PSD channel −2. */
+export interface LayerMaskExport {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly a8: Uint8Array;
+}
+
+export async function coreLayerMask(
+  mirrorLayerId: string,
+  tight = true,
+): Promise<LayerMaskExport | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({
+    kind: 'LayerMask',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+    tight,
+  });
+  if (!isOk(r) || r.value.kind !== 'LayerMask') return null;
+  const v = r.value as {
+    kind: 'LayerMask';
+    has: boolean;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    a8_b64: string;
+  };
+  if (!v.has || v.width < 1 || v.height < 1) return null;
+  return {
+    left: v.left,
+    top: v.top,
+    width: v.width,
+    height: v.height,
+    a8: b64ToBytes(v.a8_b64),
+  };
+}
+
+export async function coreSelectionToLayerMask(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `sel-mask-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Add Layer Mask' },
+    commands: [
+      {
+        op: 'SelectionToLayerMask',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreClearLayerMask(mirrorLayerId: string): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `clr-mask-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Delete Layer Mask' },
+    commands: [
+      {
+        op: 'ClearLayerMask',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
+export async function coreLoadLayerMaskA8(
+  mirrorLayerId: string,
+  a8: Uint8Array,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `load-mask-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'LoadLayerMask',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        a8_b64: bytesToB64(a8),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
 /** Destructive filter on one paint layer (**P2-13**). */
 export type PaintFilterName =
   | 'gaussianBlur'
@@ -1765,6 +1881,10 @@ export async function coreLoadIngestedDocument(
       });
       if (L.visible === false) {
         await coreSetLayerVisible(id, false);
+      }
+      // User mask (channel −2) when ingest assembled full-canvas A8.
+      if (L.maskA8 && L.maskA8.length > 0) {
+        await coreLoadLayerMaskA8(id, L.maskA8);
       }
     } else failed += 1;
   }

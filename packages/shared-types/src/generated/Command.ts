@@ -949,4 +949,29 @@ export type Command =
        * Rotation degrees clockwise around the box centre (default 0).
        */
       rotation_deg: number;
+    }
+  | {
+      op: 'SelectionToLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'ClearLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'LoadLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Standard base64 of A8 bytes.
+       */
+      a8_b64: string;
     };

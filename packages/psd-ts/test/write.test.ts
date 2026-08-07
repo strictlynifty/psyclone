@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   emptyPreserveBag,
+  ingestPsd,
   layersToTree,
   pushBlock,
   readPsdTier2,
@@ -115,6 +116,75 @@ describe('PSD write Tier 2 P2-32', () => {
     // Blue plane should be non-zero for solid blue patch
     const bPlane = planes['2'] ?? planes['0'];
     expect(bPlane && bPlane.some((v) => v > 0)).toBe(true);
+  });
+
+  it('writes user layer mask channel −2 and parses mask record', () => {
+    const w = 4;
+    const h = 4;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[i * 4] = 200;
+      rgba[i * 4 + 3] = 255;
+    }
+    // 2×2 mask at (1,1) — half transparent
+    const a8 = new Uint8Array([255, 0, 128, 255]);
+    const buf = writePsdTier2({
+      width: w,
+      height: h,
+      layers: [
+        {
+          name: 'Masked',
+          top: 0,
+          left: 0,
+          bottom: h,
+          right: w,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba,
+          mask: {
+            top: 1,
+            left: 1,
+            bottom: 3,
+            right: 3,
+            defaultColor: 255,
+            a8,
+          },
+        },
+      ],
+      compositeRgba: rgba,
+    });
+    const r = readPsdTier2(buf);
+    expect(r.layers.length).toBe(1);
+    const L = r.layers[0]!;
+    expect(L.mask).not.toBeNull();
+    expect(L.mask?.left).toBe(1);
+    expect(L.mask?.top).toBe(1);
+    expect(L.mask?.right).toBe(3);
+    expect(L.mask?.bottom).toBe(3);
+    // Channel −2 present
+    const maskPlane = L.channelData['-2'];
+    expect(maskPlane?.length).toBe(4);
+    // Ingest assembles full-canvas maskA8
+    const ing = ingestPsd(buf);
+    const walk = (nodes: typeof ing.roots): (typeof ing.roots)[0] | undefined => {
+      for (const n of nodes) {
+        if (n.kind === 'pixel') return n;
+        if (n.kind === 'group') {
+          const f = walk(n.children);
+          if (f) return f;
+        }
+      }
+      return undefined;
+    };
+    const px = walk(ing.roots);
+    expect(px?.kind).toBe('pixel');
+    if (px?.kind === 'pixel') {
+      expect(px.maskA8?.length).toBe(w * h);
+      // Interior at (1,1) is first mask sample 255
+      expect(px.maskA8![1 * w + 1]).toBe(255);
+    }
   });
 
   it('writes group markers (lsct) and rebuilds a group tree', () => {

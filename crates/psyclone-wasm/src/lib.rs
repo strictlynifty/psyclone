@@ -601,6 +601,33 @@ pub fn psy_query(request_json: &str) -> String {
                     rgba_b64: b64_encode(&rgba),
                 })
             }),
+            Query::LayerMask { layer, tight } => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "LayerMask: no paint workspace",
+                    )
+                })?;
+                match ws.export_layer_mask(layer, tight)? {
+                    None => Ok(QueryResult::LayerMask {
+                        has: false,
+                        left: 0,
+                        top: 0,
+                        width: 0,
+                        height: 0,
+                        a8_b64: String::new(),
+                    }),
+                    Some((left, top, width, height, a8)) => Ok(QueryResult::LayerMask {
+                        has: true,
+                        left,
+                        top,
+                        width,
+                        height,
+                        a8_b64: b64_encode(&a8),
+                    }),
+                }
+            }),
             Query::SelectionBounds => PAINT.with(|p| {
                 let slot = p.borrow();
                 let ws = slot.as_ref().ok_or_else(|| {
@@ -1612,6 +1639,40 @@ pub fn psy_submit(batch_json: &str) -> String {
                     });
                     // DocTree mirrors paint layer ids so SetVisible/Name/etc. can apply.
                     replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)?;
+                }
+                Command::SelectionToLayerMask { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.selection_to_layer_mask(*layer).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ClearLayerMask { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.clear_layer_mask(*layer).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::LoadLayerMask { layer, a8_b64 } => {
+                    let a8 = b64_decode(a8_b64).map_err(cmd_err)?;
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.set_layer_mask_a8(*layer, &a8).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
                 }
                 Command::SelectionToWorkPath => {
                     PAINT.with(|p| {

@@ -103,6 +103,9 @@ pub struct PaintWorkspace {
     so_filter_masks: HashMap<LayerId, Vec<u8>>,
     /// Placement of rendered SO content (source stays untransformed) (**P3-09**).
     so_placements: HashMap<LayerId, SmartPlacement>,
+    /// Per-layer user mask (A8, full canvas) — **P1 layer mask / PSD channel −2**.
+    /// Absent = no mask (fully revealed). 0 hides, 255 reveals; multiplies layer alpha.
+    layer_masks: HashMap<LayerId, Vec<u8>>,
 }
 
 impl PaintWorkspace {
@@ -140,7 +143,118 @@ impl PaintWorkspace {
             so_sources: HashMap::new(),
             so_filter_masks: HashMap::new(),
             so_placements: HashMap::new(),
+            layer_masks: HashMap::new(),
         })
+    }
+
+    /// Whether the layer has a user mask.
+    #[must_use]
+    pub fn has_layer_mask(&self, id: LayerId) -> bool {
+        self.layer_masks.contains_key(&id)
+    }
+
+    /// Replace layer mask with full-canvas A8 (`len == width*height`). 255 = reveal.
+    pub fn set_layer_mask_a8(&mut self, id: LayerId, a8: &[u8]) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetLayerMask: missing layer",
+            ));
+        }
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        if a8.len() != need {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetLayerMask: A8 length must equal width×height",
+            ));
+        }
+        self.layer_masks.insert(id, a8.to_vec());
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Copy current selection into the layer's user mask (creates if needed).
+    /// No selection → reveal-all mask (255).
+    pub fn selection_to_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SelectionToLayerMask: missing layer",
+            ));
+        }
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        let mask = match self.selection.as_ref() {
+            Some(sel) if sel.len() == need => sel.clone(),
+            _ => vec![255u8; need],
+        };
+        self.layer_masks.insert(id, mask);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Remove user mask (layer fully revealed).
+    pub fn clear_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
+        self.layer_masks.remove(&id);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Export user mask for PSD channel −2. Returns `(left, top, width, height, a8)`.
+    /// When `tight`, crops to non-255 default exterior... actually tight to non-default
+    /// content: any value ≠ 255 when default is reveal. Simple: tight to any value ≠ 0
+    /// if mask has both; else full canvas. For MVP: full canvas when present.
+    pub fn export_layer_mask(
+        &self,
+        id: LayerId,
+        tight: bool,
+    ) -> PsyResult<Option<(i32, i32, i32, i32, Vec<u8>)>> {
+        let Some(full) = self.layer_masks.get(&id) else {
+            return Ok(None);
+        };
+        let w = self.width;
+        let h = self.height;
+        let wu = w as usize;
+        let hu = h as usize;
+        if full.len() < wu * hu {
+            return Ok(None);
+        }
+        if !tight {
+            return Ok(Some((0, 0, w, h, full.clone())));
+        }
+        // Tight AABB of values that are not fully revealed (≠ 255) OR not fully
+        // hidden — use any non-255 as "mask content" so white exterior crops away.
+        let mut min_x = w;
+        let mut min_y = h;
+        let mut max_x = 0;
+        let mut max_y = 0;
+        let mut any = false;
+        for y in 0..hu {
+            for x in 0..wu {
+                if full[y * wu + x] == 255 {
+                    continue;
+                }
+                any = true;
+                min_x = min_x.min(x as i32);
+                min_y = min_y.min(y as i32);
+                max_x = max_x.max(x as i32 + 1);
+                max_y = max_y.max(y as i32 + 1);
+            }
+        }
+        if !any {
+            // Fully white mask — emit 1×1 white
+            return Ok(Some((0, 0, 1, 1, vec![255u8])));
+        }
+        let bw = max_x - min_x;
+        let bh = max_y - min_y;
+        let mut out = vec![0u8; (bw as usize) * (bh as usize)];
+        for yy in 0..bh as usize {
+            for xx in 0..bw as usize {
+                let sx = min_x as usize + xx;
+                let sy = min_y as usize + yy;
+                out[yy * bw as usize + xx] = full[sy * wu + sx];
+            }
+        }
+        Ok(Some((min_x, min_y, bw, bh, out)))
     }
 
     /// Whether a work path is present (**P3-14**).
@@ -744,6 +858,12 @@ impl PaintWorkspace {
         self.last_dirty = None;
         self.display_lut = None;
         self.invert_active = false;
+        self.selection = None;
+        self.work_path = None;
+        self.so_sources.clear();
+        self.so_filter_masks.clear();
+        self.so_placements.clear();
+        self.layer_masks.clear();
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -910,6 +1030,7 @@ impl PaintWorkspace {
         self.so_sources.remove(&id);
         self.so_filter_masks.remove(&id);
         self.so_placements.remove(&id);
+        self.layer_masks.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
 
@@ -3335,6 +3456,23 @@ impl PaintWorkspace {
             if let Some(ref st) = style {
                 apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
             }
+            // User layer mask (PSD −2): multiplies leaf alpha in ROI (**MVP**: after styles).
+            if let Some(mask) = self.layer_masks.get(&id) {
+                let mw = self.width as usize;
+                let mh = self.height as usize;
+                if mask.len() >= mw * mh {
+                    for i in 0..pixels {
+                        let dx = roi.x + (i % roi.width.max(1) as usize) as i32;
+                        let dy = roi.y + (i / roi.width.max(1) as usize) as i32;
+                        if dx < 0 || dy < 0 || dx >= self.width || dy >= self.height {
+                            continue;
+                        }
+                        let m = mask[dy as usize * mw + dx as usize];
+                        let o = i * 4 + 3;
+                        flat[o] = ((u16::from(flat[o]) * u16::from(m)) / 255) as u8;
+                    }
+                }
+            }
             // Pre-multiply layer opacity into alpha so clip mask matches PS shape.
             if opacity < 255 {
                 let op = f32::from(opacity) / 255.0;
@@ -4601,6 +4739,47 @@ mod tests {
         // Pixel just outside the square should brighten from bleed.
         let o = (11 * 32 + 16) * 4;
         assert!(after[o] > before[o] || after[o + 3] > before[o + 3]);
+    }
+
+    #[test]
+    fn layer_mask_multiplies_alpha_on_flatten() {
+        let mut w = PaintWorkspace::new(8, 8, 8).unwrap();
+        let layer = lid(88);
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        // Left half revealed, right half hidden
+        let mut mask = vec![0u8; 8 * 8];
+        for y in 0..8 {
+            for x in 0..4 {
+                mask[y * 8 + x] = 255;
+            }
+        }
+        w.set_layer_mask_a8(layer, &mask).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert_eq!(flat[3], 255); // left revealed
+        let right = (0 * 8 + 6) * 4 + 3;
+        assert_eq!(flat[right], 0); // right masked out
+        w.clear_layer_mask(layer).unwrap();
+        let flat2 = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert_eq!(flat2[right], 255);
     }
 
     #[test]

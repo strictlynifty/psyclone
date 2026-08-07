@@ -52,4 +52,15 @@ export type Query =
        * Crop to content bounds when true.
        */
       tight: boolean;
+    }
+  | {
+      kind: 'LayerMask';
+      /**
+       * Layer to sample.
+       */
+      layer: LayerId;
+      /**
+       * Crop to non-255 content when true.
+       */
+      tight: boolean;
     };

@@ -6,6 +6,18 @@
  * RLE is the Phase 3 default for production writers.
  */
 
+/** User layer mask for PSD channel −2 (20-byte mask record + A8 plane). */
+export interface WriteLayerMask {
+  readonly top: number;
+  readonly left: number;
+  readonly bottom: number;
+  readonly right: number;
+  /** 0 or 255 typical; exterior default. */
+  readonly defaultColor: number;
+  /** A8 covering [left,right)×[top,bottom). */
+  readonly a8: Uint8Array;
+}
+
 export interface WriteLayer {
   readonly name: string;
   readonly top: number;
@@ -22,6 +34,8 @@ export interface WriteLayer {
   readonly sectionDivider?: 1 | 2 | 3;
   /** Extra 8BIM tagged blocks (key → payload). */
   readonly extraTagged?: Readonly<Record<string, Uint8Array>>;
+  /** User mask (channel −2). */
+  readonly mask?: WriteLayerMask | null;
 }
 
 export interface WriteDocument {
@@ -85,10 +99,24 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
   const w = Math.max(0, L.right - L.left);
   const h = Math.max(0, L.bottom - L.top);
   const plane = w * h;
-  const channels = [0, 1, 2, -1];
-  const chDataLen = 2 + plane; // compression + data
+  const hasMask =
+    L.mask != null &&
+    L.mask.right > L.mask.left &&
+    L.mask.bottom > L.mask.top &&
+    L.mask.a8.length >=
+      (L.mask.right - L.mask.left) * (L.mask.bottom - L.mask.top);
+
+  const mw = hasMask ? L.mask!.right - L.mask!.left : 0;
+  const mh = hasMask ? L.mask!.bottom - L.mask!.top : 0;
+  const mplane = mw * mh;
+
+  // Channel order: R G B A then user mask −2 (Photoshop convention).
+  const channelIds = hasMask ? [0, 1, 2, -1, -2] : [0, 1, 2, -1];
   const chInfo = cat(
-    channels.map((id) => cat([i16(id), u32(chDataLen)])),
+    channelIds.map((id) => {
+      const plen = id === -2 ? mplane : plane;
+      return cat([i16(id), u32(2 + plen)]);
+    }),
   );
 
   let lsct: Uint8Array = new Uint8Array(0);
@@ -105,8 +133,22 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     }
   }
 
+  // 20-byte mask data when present (no parameters block).
+  let maskData: Uint8Array = new Uint8Array(0);
+  if (hasMask && L.mask) {
+    const M = L.mask;
+    maskData = cat([
+      i32(M.top),
+      i32(M.left),
+      i32(M.bottom),
+      i32(M.right),
+      new Uint8Array([M.defaultColor & 0xff, 0, 0, 0]), // flags + pad
+    ]);
+  }
+
   const extraBody = cat([
-    u32(0), // mask size
+    u32(maskData.length),
+    maskData,
     u32(0), // blending ranges
     pascalName(L.name),
     lsct,
@@ -117,7 +159,7 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     i32(L.left),
     i32(L.bottom),
     i32(L.right),
-    u16(4),
+    u16(channelIds.length),
     chInfo,
     ascii('8BIM'),
     blendKey(L.blendMode || 'norm'),
@@ -126,7 +168,7 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     extraBody,
   ]);
 
-  // channel image data
+  // channel image data (order matches chInfo)
   const planes: Uint8Array[] = [];
   for (let c = 0; c < 4; c++) {
     const pl = new Uint8Array(plane);
@@ -137,9 +179,13 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     }
     planes.push(pl);
   }
-  const channelBytes = cat(
-    planes.map((pl) => cat([u16(0), pl])),
-  );
+  if (hasMask && L.mask) {
+    const mpl = new Uint8Array(mplane);
+    const src = L.mask.a8;
+    mpl.set(src.subarray(0, Math.min(src.length, mplane)));
+    planes.push(mpl);
+  }
+  const channelBytes = cat(planes.map((pl) => cat([u16(0), pl])));
   return { rec, channelBytes };
 }
 

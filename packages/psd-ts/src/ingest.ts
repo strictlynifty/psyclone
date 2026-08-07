@@ -28,6 +28,11 @@ export interface IngestedPixelLayer {
   readonly bounds: { x: number; y: number; width: number; height: number };
   /** Straight RGBA8 for the layer bounds, or null if empty/section. */
   readonly rgba: Uint8ClampedArray | null;
+  /**
+   * Full-document A8 user mask (PSD channel −2), or null if none.
+   * Exterior filled with mask defaultColor (usually 255 = reveal).
+   */
+  readonly maskA8?: Uint8Array | null;
   /** Stable owner id for PreserveBag layer attachment (layer index name). */
   readonly preserveOwnerId?: string;
 }
@@ -108,13 +113,22 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   if (pc > 0) {
     notes.push(`preserve: ${pc} opaque tagged block(s)`);
   }
+  const dw = r.header.width;
+  const dh = r.header.height;
+  let maskLayers = 0;
+  const roots = tree.map((n) => nodeToIngested(n, dw, dh, () => {
+    maskLayers += 1;
+  }));
+  if (maskLayers > 0) {
+    notes.push(`layer masks: ${maskLayers}`);
+  }
   return {
-    width: r.header.width,
-    height: r.header.height,
+    width: dw,
+    height: dh,
     depth: r.header.depth,
     colorMode: r.header.colorMode,
     hasRealMergedData: r.hasRealMergedData,
-    roots: tree.map(nodeToIngested),
+    roots,
     compositeRgba: r.compositeRgba,
     notes,
     preserve: bag,
@@ -122,7 +136,12 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   };
 }
 
-function nodeToIngested(n: LayerTreeNode): IngestedNode {
+function nodeToIngested(
+  n: LayerTreeNode,
+  docW: number,
+  docH: number,
+  onMask: () => void,
+): IngestedNode {
   if (n.kind === 'group') {
     return {
       kind: 'group',
@@ -130,10 +149,13 @@ function nodeToIngested(n: LayerTreeNode): IngestedNode {
       blendMode: n.blendMode === 'pass' ? 'pass' : n.blendMode,
       opacity: n.opacity,
       open: n.open,
-      children: n.children.map(nodeToIngested),
+      children: n.children.map((c) => nodeToIngested(c, docW, docH, onMask)),
     };
   }
-  return layerToPixel(n.layer);
+  const px = layerToPixel(n.layer);
+  const maskA8 = assembleUserMaskA8(n.layer, docW, docH);
+  if (maskA8) onMask();
+  return maskA8 ? { ...px, maskA8 } : px;
 }
 
 function layerToPixel(L: PsdLayerRecord): IngestedPixelLayer {
@@ -151,7 +173,35 @@ function layerToPixel(L: PsdLayerRecord): IngestedPixelLayer {
     visible: L.visible,
     bounds: { x: L.left, y: L.top, width, height },
     rgba,
+    // maskA8 is filled by ingestPsd once document size is known.
+    maskA8: null,
   };
+}
+
+/** Place channel −2 into a full-canvas A8 mask using the mask record bounds. */
+export function assembleUserMaskA8(
+  L: PsdLayerRecord,
+  docW: number,
+  docH: number,
+): Uint8Array | null {
+  if (!L.mask || docW < 1 || docH < 1) return null;
+  const plane = L.channelData['-2'];
+  const mw = Math.max(0, L.mask.right - L.mask.left);
+  const mh = Math.max(0, L.mask.bottom - L.mask.top);
+  if (!plane || mw < 1 || mh < 1 || plane.length < mw * mh) return null;
+  const def = L.mask.defaultColor & 0xff;
+  const out = new Uint8Array(docW * docH);
+  out.fill(def);
+  for (let y = 0; y < mh; y++) {
+    const dy = L.mask.top + y;
+    if (dy < 0 || dy >= docH) continue;
+    for (let x = 0; x < mw; x++) {
+      const dx = L.mask.left + x;
+      if (dx < 0 || dx >= docW) continue;
+      out[dy * docW + dx] = plane[y * mw + x] ?? def;
+    }
+  }
+  return out;
 }
 
 /**

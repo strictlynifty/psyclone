@@ -143,6 +143,33 @@ export type QueryResult =
       rgba_b64: string;
     }
   | {
+      kind: 'LayerMask';
+      /**
+       * Whether a user mask exists.
+       */
+      has: boolean;
+      /**
+       * Mask origin x.
+       */
+      left: number;
+      /**
+       * Mask origin y.
+       */
+      top: number;
+      /**
+       * Mask buffer width.
+       */
+      width: number;
+      /**
+       * Mask buffer height.
+       */
+      height: number;
+      /**
+       * Standard base64 of `width * height` A8 (empty when `has` is false).
+       */
+      a8_b64: string;
+    }
+  | {
       kind: 'LayerContentBounds';
       /**
        * Whether the layer has any opaque content.

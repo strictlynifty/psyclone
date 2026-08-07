@@ -6,12 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: Multi-layer PSD Export/Save (LayerRgba + groups + preserve);
-empty-layer skip in flatten_rgba (exit #3 partial). Phase 3 product-complete: NO.
-NEXT: PS style goldens; masks; interactive wall-clock; Phase 4 after exit honesty.
+SHIPPED: User layer masks (paint host + flatten + PSD −2 write/read ingest +
+Layer menu); multi-layer export/groups; empty-layer flatten skip; interactive
+scaffold tests. Phase 3 product-complete: NO.
+NEXT: PS style goldens; ref-machine interactive; Phase 4 after exit honesty.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 197 · psd-ts: 39 · wasm · harvest · corpus 200
+ui: 199 · psd-ts: 40+ · wasm · corpus 200

@@ -1499,6 +1499,57 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // User layer mask (PSD channel −2) from selection.
+  try {
+    registerCommand({
+      id: asCommandId('layer.addLayerMask'),
+      label: 'Add Layer Mask from Selection',
+      menuPath: ['Layer'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { coreSelectionToLayerMask } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreSelectionToLayerMask(id);
+        if (ok) {
+          presentCore(run().document.width, run().document.height);
+          run().setStatusMessage('Layer mask added (selection → user mask)');
+        } else {
+          run().setStatusMessage('Add Layer Mask failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.deleteLayerMask'),
+      label: 'Delete Layer Mask',
+      menuPath: ['Layer'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { coreClearLayerMask } = await import('../../viewport/corePaint.js');
+        const ok = await coreClearLayerMask(id);
+        if (ok) {
+          presentCore(run().document.width, run().document.height);
+          run().setStatusMessage('Layer mask deleted');
+        } else {
+          run().setStatusMessage('Delete Layer Mask failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.newSmartObjectViaCopy'),
@@ -2313,6 +2364,7 @@ export function registerShellFileCommands(): void {
     }
     const {
       coreLayerRgba,
+      coreLayerMask,
       coreWorkspaceInfo,
       coreFlattenRgbaBytes,
     } = await import('../../viewport/corePaint.js');
@@ -2341,9 +2393,32 @@ export function registerShellFileCommands(): void {
       rgba: Uint8Array | null;
       kind: 'pixel' | 'group';
       sectionDivider?: 1 | 2 | 3;
+      mask?: {
+        top: number;
+        left: number;
+        bottom: number;
+        right: number;
+        defaultColor: number;
+        a8: Uint8Array;
+      } | null;
     };
     const layers: WriteLayer[] = [];
     let groupMarkers = 0;
+    let maskCount = 0;
+
+    async function maskFor(mirrorId: string): Promise<WriteLayer['mask']> {
+      const m = await coreLayerMask(mirrorId, true);
+      if (!m || m.width < 1 || m.height < 1) return null;
+      maskCount += 1;
+      return {
+        top: m.top,
+        left: m.left,
+        bottom: m.top + m.height,
+        right: m.left + m.width,
+        defaultColor: 255,
+        a8: m.a8,
+      };
+    }
 
     // Prefer mirror tree (includes lsct groups) when present.
     const writeOrder = flattenMirrorToPsdWriteOrder(d);
@@ -2384,6 +2459,7 @@ export function registerShellFileCommands(): void {
           clipping: exp?.clipping ?? entry.clipping,
           rgba: empty || !exp ? null : exp.rgba,
           kind: 'pixel',
+          mask: await maskFor(entry.mirrorId),
         });
       }
     } else {
@@ -2405,6 +2481,7 @@ export function registerShellFileCommands(): void {
           clipping: exp.clipping,
           rgba: empty ? null : exp.rgba,
           kind: 'pixel',
+          mask: await maskFor(pid),
         });
       }
     }
@@ -2464,7 +2541,7 @@ export function registerShellFileCommands(): void {
     }
     const pixelCount = layers.filter((L) => L.kind === 'pixel').length;
     run().setStatusMessage(
-      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group marker(s) (${psd.byteLength} B)` +
+      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask(s) (${psd.byteLength} B)` +
         (getSessionPreserveCount() > 0
           ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
           : ' · empty preserve bag'),

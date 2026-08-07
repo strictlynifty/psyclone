@@ -172,6 +172,7 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
     rgba: L.rgba,
     sectionDivider: L.sectionDivider,
     extraTagged: L.extraTagged,
+    mask: L.mask,
   }));
 
   const psd = writePsdTier2({
