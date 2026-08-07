@@ -16,12 +16,14 @@ import type { IngestedNode } from '@psyclone/psd-ts';
 import {
   collectPixelLayers,
   coreCropWorkspace,
+  coreDodgeBurn,
   coreDuplicateLayer,
   coreEnsureLayer,
   coreExportPsy,
   coreFillLayer,
   coreFlattenToCanvas,
   coreFlattenVisible,
+  coreFlip,
   coreImportPsy,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
@@ -29,6 +31,8 @@ import {
   coreMergeDown,
   coreRedoPaint,
   coreRemoveLayer,
+  coreResize,
+  coreRotate90,
   coreSetDisplayInvert,
   coreSetDisplayLut,
   coreSyncNewDocument,
@@ -820,6 +824,127 @@ export function registerShellFileCommands(): void {
     });
   } catch {
     /* already */
+  }
+
+  const imageOps: Array<{
+    id: string;
+    label: string;
+    run: () => Promise<void>;
+  }> = [
+    {
+      id: 'image.flipHorizontal',
+      label: 'Flip Horizontal',
+      run: async () => {
+        const ok = await coreFlip(true, false);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Flipped horizontal' : 'Flip failed');
+      },
+    },
+    {
+      id: 'image.flipVertical',
+      label: 'Flip Vertical',
+      run: async () => {
+        const ok = await coreFlip(false, true);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Flipped vertical' : 'Flip failed');
+      },
+    },
+    {
+      id: 'image.rotate90cw',
+      label: 'Rotate 90° CW',
+      run: async () => {
+        const ok = await coreRotate90(1);
+        if (ok) {
+          const info = await coreWorkspaceInfo();
+          if (info) {
+            const d = run().document;
+            run().setDocument({
+              ...d,
+              width: info.width,
+              height: info.height,
+              revision: d.revision + 1,
+              dirty: true,
+            });
+            presentCore(info.width, info.height);
+          }
+          run().setStatusMessage('Rotated 90° CW');
+        } else {
+          run().setStatusMessage('Rotate failed');
+        }
+      },
+    },
+    {
+      id: 'image.rotate180',
+      label: 'Rotate 180°',
+      run: async () => {
+        const ok = await coreRotate90(2);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Rotated 180°' : 'Rotate failed');
+      },
+    },
+    {
+      id: 'image.resizeHalf',
+      label: 'Image Size 50%…',
+      run: async () => {
+        const d = run().document;
+        const nw = Math.max(1, Math.floor(d.width / 2));
+        const nh = Math.max(1, Math.floor(d.height / 2));
+        const ok = await coreResize(nw, nh, 'bilinear');
+        if (ok) {
+          run().setDocument({
+            ...d,
+            width: nw,
+            height: nh,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+          presentCore(nw, nh);
+          run().setStatusMessage(`Resized to ${nw}×${nh}`);
+        } else {
+          run().setStatusMessage('Resize failed');
+        }
+      },
+    },
+  ];
+  for (const cmd of imageOps) {
+    try {
+      registerCommand({
+        id: asCommandId(cmd.id),
+        label: cmd.label,
+        menuPath: ['Image'],
+        isEnabled: () => isCorePaintAvailable(),
+        run: cmd.run,
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  for (const [id, label, burn] of [
+    ['edit.dodge', 'Dodge (selection)', false],
+    ['edit.burn', 'Burn (selection)', true],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Image'],
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          const d = run().document;
+          if (!d.activeLayerId) return;
+          const ok = await coreDodgeBurn(d.activeLayerId, burn, 0.35);
+          presentCore(d.width, d.height);
+          run().setStatusMessage(ok ? label : `${label} failed`);
+        },
+      });
+    } catch {
+      /* already */
+    }
   }
 
   registerFileCommands({

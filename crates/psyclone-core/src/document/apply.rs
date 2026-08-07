@@ -183,6 +183,16 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::FlattenPaintVisible { .. }
         | Command::UndoPaint
         | Command::RedoPaint
+        | Command::SetSelectionEllipse { .. }
+        | Command::SetSelectionPolygon { .. }
+        | Command::ModifySelection { .. }
+        | Command::SelectLayerTransparency { .. }
+        | Command::ColourRangeSelect { .. }
+        | Command::ApplyGradientPaint { .. }
+        | Command::FlipPaintWorkspace { .. }
+        | Command::RotatePaintWorkspace { .. }
+        | Command::ResizePaintWorkspace { .. }
+        | Command::DodgeBurnPaint { .. }
         | Command::ImportPsy { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.

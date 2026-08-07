@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 
 export type PanelId =
   | 'layers'
+  | 'channels'
   | 'properties'
   | 'history'
   | 'color'

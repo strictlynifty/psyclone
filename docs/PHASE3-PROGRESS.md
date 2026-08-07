@@ -1,32 +1,26 @@
 ﻿# Phase 3 progress — agent handoff
 
 **Last updated:** 2026-08-07  
-**Tip:** `git log -1`
 
 ## Resume
 
 ```
-Read docs/AGENT-MEMORY.md + PHASE3-PROGRESS + CLAUDE + _SPINE.
-Live: paint stack, wand+mask fill, merge/flatten, undo/redo snapshots,
-  expanded filters, blend/clip/opacity, crop, bucket, eyedropper.
-NEXT: soft selection, GPU lut, shell chrome, type blocked.
-Deploy: tools/web-deploy.mjs → ps.strictlynifty.xyz
+AGENT-MEMORY + PHASE3 + CLAUDE + _SPINE.
+Mega batch: soft selection ops, ellipse/lasso, gradient, flip/rotate/resize,
+  dodge/burn, History panel. Live at ps.strictlynifty.xyz.
+NEXT: marching ants, GPU lut, clone/smudge, chrome split.
 ```
 
-## Status
+## Status deltas
 
-| Band | Status |
-|---|---|
-| P3-01…08 styles | DONE (CPU) |
-| P3-19…21 adj/filter/select | PARTIAL — LUTs, many filters, wand + hard mask, rect marquee |
-| P2-07 merge/flatten | DONE on paint host |
-| Paint undo | DONE wasm `.psy` stack (not full command log) |
-| P3-15…18 type | STUB (rustybuzz blocked) |
-| P3-23 CMM | identity (lcms2 blocked) |
+| Area | Status |
+|------|--------|
+| P2-14/15/17 selection | Deepened — ellipse, lasso, feather, expand, invert, transparency |
+| P2-25 gradient | Live linear/radial drag |
+| P2-28 transform | Flip, rotate 90/180, resize half |
+| P2-24 dodge/burn | Selection-scoped |
+| History panel | Dock tab + undo/redo |
 
-## Verify
+## Tests
 
-```
-cargo test -p psyclone-core --lib paint::session   # 25+
-npx pnpm@10 --filter @psyclone/ui test             # 115
-```
+paint::session 28 · ui 115 · deploy OK  

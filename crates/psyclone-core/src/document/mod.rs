@@ -26,7 +26,7 @@ mod linked;
 mod new;
 mod pattern;
 mod ops;
-mod resample;
+pub mod resample;
 mod snap;
 mod tree;
 mod view;

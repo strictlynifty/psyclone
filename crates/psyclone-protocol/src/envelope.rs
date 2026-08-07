@@ -277,6 +277,96 @@ pub enum Command {
     UndoPaint,
     /// Redo paint mutation.
     RedoPaint,
+    /// Elliptical selection mask.
+    SetSelectionEllipse {
+        /// Left of bounding box.
+        x: i32,
+        /// Top of bounding box.
+        y: i32,
+        /// Width.
+        width: i32,
+        /// Height.
+        height: i32,
+    },
+    /// Polygonal selection: flat `[x0,y0,x1,y1,…]` (≥3 points).
+    SetSelectionPolygon {
+        /// Coordinate pairs.
+        coords: Vec<i32>,
+    },
+    /// Modify selection: invert|expand|contract|feather|smooth|grow|border.
+    ModifySelection {
+        /// Operation name (`invert`, `expand`, …).
+        mode: String,
+        /// Radius / strength.
+        param: f32,
+    },
+    /// Load layer alpha as selection.
+    SelectLayerTransparency {
+        /// Layer to sample.
+        layer: crate::id::LayerId,
+    },
+    /// Colour Range selection from a layer.
+    ColourRangeSelect {
+        /// Sample layer.
+        layer: crate::id::LayerId,
+        /// Target R.
+        r: u8,
+        /// Target G.
+        g: u8,
+        /// Target B.
+        b: u8,
+        /// Fuzziness (RGB distance).
+        fuzziness: f32,
+    },
+    /// Two-stop gradient fill on a layer (**P2-25**).
+    ApplyGradientPaint {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Start x.
+        x0: f32,
+        /// Start y.
+        y0: f32,
+        /// End x.
+        x1: f32,
+        /// End y.
+        y1: f32,
+        /// Colour 0 RGBA.
+        c0: [u8; 4],
+        /// Colour 1 RGBA.
+        c1: [u8; 4],
+        /// When true, radial from (x0,y0).
+        radial: bool,
+    },
+    /// Flip canvas.
+    FlipPaintWorkspace {
+        /// Flip X.
+        horizontal: bool,
+        /// Flip Y.
+        vertical: bool,
+    },
+    /// Rotate canvas 90° CW × `quarters`.
+    RotatePaintWorkspace {
+        /// 1..=3.
+        quarters: i32,
+    },
+    /// Resize canvas (**P2-28**).
+    ResizePaintWorkspace {
+        /// New width.
+        width: i32,
+        /// New height.
+        height: i32,
+        /// nearest|bilinear|bicubic.
+        mode: String,
+    },
+    /// Dodge or burn under selection (**P2-24** depth).
+    DodgeBurnPaint {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// When true, burn; else dodge.
+        burn: bool,
+        /// Strength 0..=1.
+        amount: f32,
+    },
     /// Flood-fill (paint bucket) on one layer at document (x,y).
     FloodFillPaint {
         /// Target layer.

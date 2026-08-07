@@ -122,6 +122,18 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag rect · Esc clear · Delete cuts · Enter crops canvas
         </span>
+      ) : toolId === 'gradient' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag FG→transparent · Shift = radial
+        </span>
+      ) : toolId === 'lasso' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Click points · Enter/double-click close · Esc cancel
+        </span>
+      ) : toolId === 'ellipse' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag elliptical selection
+        </span>
       ) : toolId === 'wand' ? (
         <label className="psy-options-control" data-control="tolerance">
           <span className="psy-options-label">Tolerance</span>

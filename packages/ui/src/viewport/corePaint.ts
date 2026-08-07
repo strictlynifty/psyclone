@@ -420,6 +420,163 @@ export async function coreSelectionBounds(): Promise<{
   return { has: v.has, bounds: v.bounds };
 }
 
+async function submitPaint(
+  batchId: string,
+  commands: Command[],
+  label?: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: label ? { kind: 'entry', label } : { kind: 'none' },
+    commands,
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreSetSelectionEllipse(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  return submitPaint(`sel-ell-${x},${y}`, [
+    {
+      op: 'SetSelectionEllipse',
+      x: Math.floor(x),
+      y: Math.floor(y),
+      width: Math.floor(width),
+      height: Math.floor(height),
+    },
+  ]);
+}
+
+export async function coreSetSelectionPolygon(coords: number[]): Promise<boolean> {
+  return submitPaint('sel-poly', [{ op: 'SetSelectionPolygon', coords }]);
+}
+
+export async function coreModifySelection(
+  mode: string,
+  param: number,
+): Promise<boolean> {
+  return submitPaint(`sel-${mode}`, [{ op: 'ModifySelection', mode, param }]);
+}
+
+export async function coreSelectTransparency(mirrorLayerId: string): Promise<boolean> {
+  return submitPaint(`sel-alpha-${mirrorLayerId}`, [
+    {
+      op: 'SelectLayerTransparency',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+    },
+  ]);
+}
+
+export async function coreColourRange(
+  mirrorLayerId: string,
+  r: number,
+  g: number,
+  b: number,
+  fuzziness: number,
+): Promise<boolean> {
+  return submitPaint(`sel-cr-${mirrorLayerId}`, [
+    {
+      op: 'ColourRangeSelect',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      r: r & 255,
+      g: g & 255,
+      b: b & 255,
+      fuzziness,
+    },
+  ]);
+}
+
+export async function coreApplyGradient(
+  mirrorLayerId: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  c0: [number, number, number, number],
+  c1: [number, number, number, number],
+  radial = false,
+): Promise<boolean> {
+  return submitPaint(
+    `grad-${mirrorLayerId}`,
+    [
+      {
+        op: 'ApplyGradientPaint',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        x0,
+        y0,
+        x1,
+        y1,
+        c0,
+        c1,
+        radial,
+      },
+    ],
+    'Gradient',
+  );
+}
+
+export async function coreFlip(horizontal: boolean, vertical: boolean): Promise<boolean> {
+  return submitPaint(
+    `flip-${horizontal}-${vertical}`,
+    [{ op: 'FlipPaintWorkspace', horizontal, vertical }],
+    'Flip',
+  );
+}
+
+export async function coreRotate90(quarters: number): Promise<boolean> {
+  return submitPaint(
+    `rot-${quarters}`,
+    [{ op: 'RotatePaintWorkspace', quarters }],
+    'Rotate',
+  );
+}
+
+export async function coreResize(
+  width: number,
+  height: number,
+  mode = 'bilinear',
+): Promise<boolean> {
+  return submitPaint(
+    `resize-${width}x${height}`,
+    [{ op: 'ResizePaintWorkspace', width, height, mode }],
+    'Image Size',
+  );
+}
+
+export async function coreDodgeBurn(
+  mirrorLayerId: string,
+  burn: boolean,
+  amount: number,
+): Promise<boolean> {
+  return submitPaint(
+    `db-${burn}-${mirrorLayerId}`,
+    [
+      {
+        op: 'DodgeBurnPaint',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        burn,
+        amount,
+      },
+    ],
+    burn ? 'Burn' : 'Dodge',
+  );
+}
+
 /** Paint-bucket flood fill at document (x,y). */
 export async function coreFloodFill(
   mirrorLayerId: string,

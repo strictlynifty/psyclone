@@ -15,6 +15,7 @@ import {
   coreClearSelection,
   coreDocumentHasPixels,
   coreFlattenToCanvas,
+  coreSetSelectionEllipse,
   coreSetSelectionRect,
   isCorePaintAvailable,
 } from './corePaint.js';
@@ -64,11 +65,12 @@ export function useMarqueeTool(): void {
   }, [selection, width, height, zoom, panX, panY]);
 
   useEffect(() => {
-    if (tool !== 'marquee') return;
+    if (tool !== 'marquee' && tool !== 'ellipse') return;
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-testid="document-canvas"]',
     );
     if (!canvas) return;
+    const isEllipse = tool === 'ellipse';
 
     let dragging = false;
     let x0 = 0;
@@ -136,12 +138,16 @@ export function useMarqueeTool(): void {
       const sel = useSessionStore.getState().selection;
       if (sel) {
         if (isCorePaintAvailable()) {
-          void coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height);
+          if (isEllipse) {
+            void coreSetSelectionEllipse(sel.x, sel.y, sel.width, sel.height);
+          } else {
+            void coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height);
+          }
         }
         useSessionStore
           .getState()
           .setStatusMessage(
-            `Marquee ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · Delete / Fill / Enter crop`,
+            `${isEllipse ? 'Ellipse' : 'Marquee'} ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · Delete / Fill / Enter crop`,
           );
       }
     };

@@ -52,8 +52,11 @@ import {
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
 import { registerSelectCommands } from '../commands/select/index.js';
+import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
+import { useGradientTool } from '../viewport/useGradientTool.js';
+import { useLassoTool } from '../viewport/useLassoTool.js';
 import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
@@ -238,6 +241,18 @@ function usePerfHudShortcut(): void {
 function useRegisterCommands(): void {
   useEffect(() => {
     registerShellFileCommands();
+    const syncBounds = async (): Promise<void> => {
+      const { coreSelectionBounds, coreSetSelectionRect, isCorePaintAvailable } =
+        await import('../viewport/corePaint.js');
+      if (!isCorePaintAvailable()) return;
+      const b = await coreSelectionBounds();
+      if (b?.has && b.bounds) {
+        useSessionStore.getState().setSelection(b.bounds);
+      } else {
+        useSessionStore.getState().setSelection(null);
+      }
+      void coreSetSelectionRect;
+    };
     registerSelectCommands({
       selectAll: () => {
         const d = useSessionStore.getState().document;
@@ -248,12 +263,24 @@ function useRegisterCommands(): void {
           width: d.width,
           height: d.height,
         });
+        void import('../viewport/corePaint.js').then(
+          ({ coreSetSelectionRect, isCorePaintAvailable }) => {
+            if (isCorePaintAvailable()) {
+              void coreSetSelectionRect(0, 0, d.width, d.height);
+            }
+          },
+        );
         useSessionStore
           .getState()
           .setStatusMessage(`Select All ${d.width}×${d.height}`);
       },
       deselect: () => {
         useSessionStore.getState().setSelection(null);
+        void import('../viewport/corePaint.js').then(
+          ({ coreClearSelection, isCorePaintAvailable }) => {
+            if (isCorePaintAvailable()) void coreClearSelection();
+          },
+        );
         useSessionStore.getState().setStatusMessage('Deselect');
       },
       reselect: () => {
@@ -263,67 +290,76 @@ function useRegisterCommands(): void {
           return;
         }
         useSessionStore.getState().setSelection(last);
+        void import('../viewport/corePaint.js').then(
+          ({ coreSetSelectionRect, isCorePaintAvailable }) => {
+            if (isCorePaintAvailable()) {
+              void coreSetSelectionRect(last.x, last.y, last.width, last.height);
+            }
+          },
+        );
         useSessionStore.getState().setStatusMessage('Reselect');
       },
       inverse: () => {
-        // Rect-only inverse: if full canvas → deselect; else select all.
-        const d = useSessionStore.getState().document;
-        const sel = useSessionStore.getState().selection;
-        if (
-          sel &&
-          sel.x === 0 &&
-          sel.y === 0 &&
-          sel.width === d.width &&
-          sel.height === d.height
-        ) {
-          useSessionStore.getState().setSelection(null);
-          useSessionStore.getState().setStatusMessage('Inverse → none');
-        } else {
-          useSessionStore.getState().setSelection({
-            x: 0,
-            y: 0,
-            width: d.width,
-            height: d.height,
-          });
-          useSessionStore.getState().setStatusMessage('Inverse → all (rect model)');
-        }
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('invert', 0);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage('Inverse selection (mask)');
+            }
+          },
+        );
       },
       expand: (px) => {
-        const sel = useSessionStore.getState().selection;
-        const d = useSessionStore.getState().document;
-        if (!sel) return;
-        const x = Math.max(0, sel.x - px);
-        const y = Math.max(0, sel.y - px);
-        const r = Math.min(d.width, sel.x + sel.width + px);
-        const b = Math.min(d.height, sel.y + sel.height + px);
-        useSessionStore.getState().setSelection({
-          x,
-          y,
-          width: Math.max(1, r - x),
-          height: Math.max(1, b - y),
-        });
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('expand', px);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage(`Expand ${px}px`);
+            }
+          },
+        );
       },
       contract: (px) => {
-        const sel = useSessionStore.getState().selection;
-        if (!sel) return;
-        const w = Math.max(1, sel.width - px * 2);
-        const h = Math.max(1, sel.height - px * 2);
-        useSessionStore.getState().setSelection({
-          x: sel.x + px,
-          y: sel.y + px,
-          width: w,
-          height: h,
-        });
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('contract', px);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage(`Contract ${px}px`);
+            }
+          },
+        );
       },
-      feather: (_px) => {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Feather: soft mask not in rect selection model yet');
+      feather: (px) => {
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('feather', px);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage(`Feather ${px}px (soft mask)`);
+            }
+          },
+        );
       },
       loadLayerTransparency: () => {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Load transparency: needs alpha mask selection (later)');
+        const id = useSessionStore.getState().document.activeLayerId;
+        if (!id) return;
+        void import('../viewport/corePaint.js').then(
+          async ({ coreSelectTransparency, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreSelectTransparency(id);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage('Loaded layer transparency');
+            }
+          },
+        );
       },
     });
   }, []);
@@ -336,6 +372,8 @@ export function AppShell() {
   usePaintTool();
   useBucketTool();
   useMagicWandTool();
+  useGradientTool();
+  useLassoTool();
   useEyedropperTool();
   useViewTools();
   useMarqueeTool();
@@ -452,7 +490,7 @@ export function AppShell() {
         />
       ),
     },
-    // Properties / History / Color docks only when they have live controls.
+    { id: 'history', title: 'History', render: () => <HistoryPanel /> },
   ];
 
   return (

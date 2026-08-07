@@ -313,6 +313,156 @@ export type Command =
   | { op: 'UndoPaint' }
   | { op: 'RedoPaint' }
   | {
+      op: 'SetSelectionEllipse';
+      /**
+       * Left of bounding box.
+       */
+      x: number;
+      /**
+       * Top of bounding box.
+       */
+      y: number;
+      /**
+       * Width.
+       */
+      width: number;
+      /**
+       * Height.
+       */
+      height: number;
+    }
+  | {
+      op: 'SetSelectionPolygon';
+      /**
+       * Coordinate pairs.
+       */
+      coords: Array<number>;
+    }
+  | {
+      op: 'ModifySelection';
+      /**
+       * Operation name (`invert`, `expand`, …).
+       */
+      mode: string;
+      /**
+       * Radius / strength.
+       */
+      param: number;
+    }
+  | {
+      op: 'SelectLayerTransparency';
+      /**
+       * Layer to sample.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'ColourRangeSelect';
+      /**
+       * Sample layer.
+       */
+      layer: LayerId;
+      /**
+       * Target R.
+       */
+      r: number;
+      /**
+       * Target G.
+       */
+      g: number;
+      /**
+       * Target B.
+       */
+      b: number;
+      /**
+       * Fuzziness (RGB distance).
+       */
+      fuzziness: number;
+    }
+  | {
+      op: 'ApplyGradientPaint';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Start x.
+       */
+      x0: number;
+      /**
+       * Start y.
+       */
+      y0: number;
+      /**
+       * End x.
+       */
+      x1: number;
+      /**
+       * End y.
+       */
+      y1: number;
+      /**
+       * Colour 0 RGBA.
+       */
+      c0: [number, number, number, number];
+      /**
+       * Colour 1 RGBA.
+       */
+      c1: [number, number, number, number];
+      /**
+       * When true, radial from (x0,y0).
+       */
+      radial: boolean;
+    }
+  | {
+      op: 'FlipPaintWorkspace';
+      /**
+       * Flip X.
+       */
+      horizontal: boolean;
+      /**
+       * Flip Y.
+       */
+      vertical: boolean;
+    }
+  | {
+      op: 'RotatePaintWorkspace';
+      /**
+       * 1..=3.
+       */
+      quarters: number;
+    }
+  | {
+      op: 'ResizePaintWorkspace';
+      /**
+       * New width.
+       */
+      width: number;
+      /**
+       * New height.
+       */
+      height: number;
+      /**
+       * nearest|bilinear|bicubic.
+       */
+      mode: string;
+    }
+  | {
+      op: 'DodgeBurnPaint';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * When true, burn; else dodge.
+       */
+      burn: boolean;
+      /**
+       * Strength 0..=1.
+       */
+      amount: number;
+    }
+  | {
       op: 'FloodFillPaint';
       /**
        * Target layer.

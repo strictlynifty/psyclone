@@ -1031,6 +1031,163 @@ pub fn psy_submit(batch_json: &str) -> String {
                         replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)
                     })?;
                 }
+                Command::SetSelectionEllipse {
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_selection_ellipse(*x, *y, *width, *height)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SetSelectionPolygon { coords } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_selection_polygon(coords).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ModifySelection { mode, param } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.modify_selection(mode, *param).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SelectLayerTransparency { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.select_layer_transparency(*layer).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ColourRangeSelect {
+                    layer,
+                    r,
+                    g,
+                    b,
+                    fuzziness,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.colour_range_select(*layer, *r, *g, *b, *fuzziness)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ApplyGradientPaint {
+                    layer,
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    c0,
+                    c1,
+                    radial,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.apply_gradient(*layer, *x0, *y0, *x1, *y1, *c0, *c1, *radial)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::FlipPaintWorkspace {
+                    horizontal,
+                    vertical,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.flip(*horizontal, *vertical).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::RotatePaintWorkspace { quarters } => {
+                    let (cw, ch, order) = PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "RotatePaintWorkspace: no paint workspace",
+                            ))
+                        })?;
+                        push_paint_undo(ws);
+                        ws.rotate_90(*quarters).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(i32, i32, Vec<_>), PsyError>((
+                            ws.width(),
+                            ws.height(),
+                            ws.layer_order().to_vec(),
+                        ))
+                    })?;
+                    replace_document_with_layers(cw, ch, batch.seq, &order).map_err(cmd_err)?;
+                }
+                Command::ResizePaintWorkspace {
+                    width,
+                    height,
+                    mode,
+                } => {
+                    let (cw, ch, order) = PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "ResizePaintWorkspace: no paint workspace",
+                            ))
+                        })?;
+                        push_paint_undo(ws);
+                        ws.resize(*width, *height, mode).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(i32, i32, Vec<_>), PsyError>((
+                            ws.width(),
+                            ws.height(),
+                            ws.layer_order().to_vec(),
+                        ))
+                    })?;
+                    replace_document_with_layers(cw, ch, batch.seq, &order).map_err(cmd_err)?;
+                }
+                Command::DodgeBurnPaint {
+                    layer,
+                    burn,
+                    amount,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.dodge_burn(*layer, *burn, *amount).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::ReorderPaintLayer { layer, toward_top } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();

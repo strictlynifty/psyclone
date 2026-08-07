@@ -20,10 +20,16 @@ use super::stamp::{stamp_dabs, PaintColor};
 use super::tip::BrushTip;
 use crate::composite::flatten::composite_layer_over_rgba8;
 use crate::document::{AdjustmentParams, BlendMode};
+use crate::document::resample::{self, ResampleMode};
 use crate::filters::adjust::{build_lut, RgbLut};
 use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
+use crate::select::advanced::{
+    border_selection, colour_range_mask, contract_selection, grow_selection, smooth_selection,
+};
+use crate::select::mask::inverse_coverage;
 use crate::style::apply::apply_layer_style_rgba8;
+use crate::vector::CoverageBuffer;
 use crate::style::engine::LayerStyle;
 use crate::style::glow::OuterGlowParams;
 use crate::style::ops::GlobalLight;
@@ -1097,15 +1103,475 @@ impl PaintWorkspace {
             PsyError::new(PsyErrorCode::Internal, "selection vanished")
         })?;
         for idx in 0..(w * h) {
-            if mask.get(idx).copied().unwrap_or(0) == 0 {
+            let m = mask.get(idx).copied().unwrap_or(0);
+            if m == 0 {
                 continue;
             }
             let i = idx * 4;
-            buf[i] = r;
-            buf[i + 1] = g;
-            buf[i + 2] = b;
-            buf[i + 3] = a;
+            // Soft mask: lerp toward fill by coverage.
+            if m >= 255 {
+                buf[i] = r;
+                buf[i + 1] = g;
+                buf[i + 2] = b;
+                buf[i + 3] = a;
+            } else {
+                let t = f32::from(m) / 255.0;
+                buf[i] = (f32::from(buf[i]) * (1.0 - t) + f32::from(r) * t).round() as u8;
+                buf[i + 1] = (f32::from(buf[i + 1]) * (1.0 - t) + f32::from(g) * t).round() as u8;
+                buf[i + 2] = (f32::from(buf[i + 2]) * (1.0 - t) + f32::from(b) * t).round() as u8;
+                buf[i + 3] = (f32::from(buf[i + 3]) * (1.0 - t) + f32::from(a) * t).round() as u8;
+            }
         }
+        self.reload_layer_rgba(id, &buf)?;
+        Ok(())
+    }
+
+    /// Elliptical hard selection (**P2-14**).
+    pub fn set_selection_ellipse(
+        &mut self,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    ) -> PsyResult<()> {
+        if width < 1 || height < 1 {
+            self.selection = None;
+            return Ok(());
+        }
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let mut mask = vec![0u8; w * h];
+        let cx = x as f32 + width as f32 * 0.5;
+        let cy = y as f32 + height as f32 * 0.5;
+        let rx = (width as f32 * 0.5).max(1e-3);
+        let ry = (height as f32 * 0.5).max(1e-3);
+        for yy in 0..h {
+            for xx in 0..w {
+                let nx = (xx as f32 + 0.5 - cx) / rx;
+                let ny = (yy as f32 + 0.5 - cy) / ry;
+                if nx * nx + ny * ny <= 1.0 {
+                    mask[yy * w + xx] = 255;
+                }
+            }
+        }
+        self.selection = Some(mask);
+        Ok(())
+    }
+
+    /// Polygonal selection from flat `[x0,y0,x1,y1,…]` (**P2-14** lasso).
+    pub fn set_selection_polygon(&mut self, coords: &[i32]) -> PsyResult<()> {
+        if coords.len() < 6 || coords.len() % 2 != 0 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetSelectionPolygon: need ≥3 points",
+            ));
+        }
+        let mut pts: Vec<(f32, f32)> = Vec::with_capacity(coords.len() / 2);
+        for c in coords.chunks_exact(2) {
+            pts.push((c[0] as f32, c[1] as f32));
+        }
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let mut mask = vec![0u8; w * h];
+        for yy in 0..h {
+            for xx in 0..w {
+                if crate::select::tools::point_in_poly(&pts, xx as f32 + 0.5, yy as f32 + 0.5) {
+                    mask[yy * w + xx] = 255;
+                }
+            }
+        }
+        self.selection = Some(mask);
+        Ok(())
+    }
+
+    /// Modify selection mask (**P2-17 / P3-21**).
+    ///
+    /// `op`: invert | expand | contract | feather | smooth | grow | border
+    pub fn modify_selection(&mut self, op: &str, param: f32) -> PsyResult<()> {
+        let op = op.trim().to_ascii_lowercase();
+        if op == "invert" {
+            let w = self.width as usize;
+            let h = self.height as usize;
+            let mut mask = self
+                .selection
+                .clone()
+                .unwrap_or_else(|| vec![0u8; w * h]);
+            if mask.len() < w * h {
+                mask.resize(w * h, 0);
+            }
+            for v in &mut mask {
+                *v = (inverse_coverage(f32::from(*v) / 255.0) * 255.0).round() as u8;
+            }
+            self.selection = Some(mask);
+            return Ok(());
+        }
+        let Some(sel) = self.selection.as_ref() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "modify selection: no selection",
+            ));
+        };
+        let mut cov = CoverageBuffer {
+            width: self.width as u32,
+            height: self.height as u32,
+            data: sel.clone(),
+        };
+        let r = param.round() as i32;
+        match op.as_str() {
+            "expand" | "grow" => grow_selection(&mut cov, r.max(1)),
+            "contract" => contract_selection(&mut cov, r.max(1)),
+            "feather" | "smooth" => smooth_selection(&mut cov, r.max(1)),
+            "border" => {
+                cov = border_selection(&cov, r.max(1));
+            }
+            other => {
+                return Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("unknown selection op: {other}"),
+                ));
+            }
+        }
+        self.selection = Some(cov.data);
+        Ok(())
+    }
+
+    /// Selection from layer alpha (Load Transparency) (**P2-17**).
+    pub fn select_layer_transparency(&mut self, id: LayerId) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "select alpha: store")
+        })?;
+        let buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "select alpha flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let n = (self.width as usize) * (self.height as usize);
+        let mut mask = vec![0u8; n];
+        for i in 0..n {
+            mask[i] = buf[i * 4 + 3];
+        }
+        self.selection = Some(mask);
+        Ok(())
+    }
+
+    /// Colour Range selection from a layer (**P3-21**).
+    pub fn colour_range_select(
+        &mut self,
+        id: LayerId,
+        r: u8,
+        g: u8,
+        b: u8,
+        fuzziness: f32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "colour range store")
+        })?;
+        let buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "colour range flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let m = colour_range_mask(
+            self.width as u32,
+            self.height as u32,
+            &buf,
+            [r, g, b],
+            fuzziness.max(0.0),
+        );
+        self.selection = Some(m.data);
+        Ok(())
+    }
+
+    /// Linear (or radial) two-stop gradient fill on a layer (**P2-25**).
+    pub fn apply_gradient(
+        &mut self,
+        id: LayerId,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        c0: [u8; 4],
+        c1: [u8; 4],
+        radial: bool,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let dx = x1 - x0;
+        let dy = y1 - y0;
+        let len2 = (dx * dx + dy * dy).max(1e-6);
+        let len = len2.sqrt();
+        let mut rgba = vec![0u8; w * h * 4];
+        let mask = self.selection.clone();
+        for y in 0..h {
+            for x in 0..w {
+                let fx = x as f32 + 0.5;
+                let fy = y as f32 + 0.5;
+                let t = if radial {
+                    (((fx - x0).powi(2) + (fy - y0).powi(2)).sqrt() / len).clamp(0.0, 1.0)
+                } else {
+                    (((fx - x0) * dx + (fy - y0) * dy) / len2).clamp(0.0, 1.0)
+                };
+                let i = (y * w + x) * 4;
+                let lerp = |a: u8, b: u8| -> u8 {
+                    (f32::from(a) * (1.0 - t) + f32::from(b) * t).round() as u8
+                };
+                let mut out = [
+                    lerp(c0[0], c1[0]),
+                    lerp(c0[1], c1[1]),
+                    lerp(c0[2], c1[2]),
+                    lerp(c0[3], c1[3]),
+                ];
+                if let Some(ref m) = mask {
+                    let cov = m.get(y * w + x).copied().unwrap_or(0);
+                    if cov == 0 {
+                        continue; // leave transparent (will composite over existing below)
+                    }
+                    if cov < 255 {
+                        let t2 = f32::from(cov) / 255.0;
+                        out[3] = (f32::from(out[3]) * t2).round() as u8;
+                    }
+                }
+                rgba[i] = out[0];
+                rgba[i + 1] = out[1];
+                rgba[i + 2] = out[2];
+                rgba[i + 3] = out[3];
+            }
+        }
+        // If masked, composite gradient over existing layer pixels.
+        if mask.is_some() {
+            let roi = DocRect {
+                x: 0,
+                y: 0,
+                width: self.width,
+                height: self.height,
+            };
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "grad store")
+            })?;
+            let mut base = flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "grad flatten")
+                    .with_context("detail", e.to_string())
+            })?;
+            composite_layer_over_rgba8(&rgba, &mut base, 255, BlendMode::NORMAL);
+            self.reload_layer_rgba(id, &base)?;
+        } else {
+            self.reload_layer_rgba(id, &rgba)?;
+        }
+        Ok(())
+    }
+
+    /// Flip all layers (+ selection) horizontally and/or vertically (**P2-28**).
+    pub fn flip(&mut self, horizontal: bool, vertical: bool) -> PsyResult<()> {
+        if !horizontal && !vertical {
+            return Ok(());
+        }
+        let w = self.width;
+        let h = self.height;
+        let order = self.order.clone();
+        for id in order {
+            let rgba = self.flatten_one(id)?;
+            let flipped = flip_rgba8(w, h, &rgba, horizontal, vertical);
+            self.reload_layer_rgba(id, &flipped)?;
+        }
+        if let Some(sel) = self.selection.take() {
+            self.selection = Some(flip_a8(w, h, &sel, horizontal, vertical));
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Rotate canvas 90° clockwise `quarters` times (1..=3) (**P2-28**).
+    pub fn rotate_90(&mut self, quarters: i32) -> PsyResult<()> {
+        let q = ((quarters % 4) + 4) % 4;
+        if q == 0 {
+            return Ok(());
+        }
+        for _ in 0..q {
+            let old_w = self.width;
+            let old_h = self.height;
+            let order = self.order.clone();
+            let mut payloads: Vec<(LayerId, Vec<u8>, u8, BlendMode, bool, bool, Option<LayerStyle>)> =
+                Vec::new();
+            for id in &order {
+                let rgba = self.flatten_one(*id)?;
+                let rot = rotate90_cw_rgba8(old_w, old_h, &rgba);
+                let op = self.layer_opacity(*id);
+                let bl = self.layer_blend(*id);
+                let vis = self.layer_visible(*id);
+                let clip = self.layer_clipping(*id);
+                let style = self.styles.get(id).cloned();
+                payloads.push((*id, rot, op, bl, vis, clip, style));
+            }
+            let sel = self.selection.take().map(|s| rotate90_cw_a8(old_w, old_h, &s));
+            let tile = self.tile_size;
+            *self = Self::new(old_h, old_w, tile)?;
+            for (id, rgba, op, bl, vis, clip, style) in payloads {
+                self.ensure_layer(id, false)?;
+                self.load_layer_rgba(id, 0, 0, self.width, self.height, &rgba)?;
+                self.set_layer_blend_params(id, Some(op), Some(bl));
+                self.set_layer_visible(id, vis);
+                self.set_layer_clipping(id, clip);
+                if let Some(st) = style {
+                    self.styles.insert(id, st);
+                }
+            }
+            self.selection = sel;
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Resize canvas with resampling (**P2-28**).
+    pub fn resize(
+        &mut self,
+        new_w: i32,
+        new_h: i32,
+        mode: &str,
+    ) -> PsyResult<()> {
+        if new_w < 1 || new_h < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "resize: empty size",
+            ));
+        }
+        let rm = match mode.trim().to_ascii_lowercase().as_str() {
+            "nearest" => ResampleMode::Nearest,
+            "bicubic" => ResampleMode::Bicubic,
+            _ => ResampleMode::Bilinear,
+        };
+        let old_w = self.width;
+        let old_h = self.height;
+        let order = self.order.clone();
+        let mut payloads: Vec<(LayerId, Vec<u8>, u8, BlendMode, bool, bool, Option<LayerStyle>)> =
+            Vec::new();
+        for id in &order {
+            let rgba = self.flatten_one(*id)?;
+            let out = resample::resize_rgba8(
+                old_w as u32,
+                old_h as u32,
+                &rgba,
+                new_w as u32,
+                new_h as u32,
+                rm,
+            )
+            .map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "resize failed").with_context("detail", e)
+            })?;
+            let op = self.layer_opacity(*id);
+            let bl = self.layer_blend(*id);
+            let vis = self.layer_visible(*id);
+            let clip = self.layer_clipping(*id);
+            let style = self.styles.get(id).cloned();
+            payloads.push((*id, out, op, bl, vis, clip, style));
+        }
+        let sel = if let Some(s) = self.selection.take() {
+            // Nearest-neighbour resize for mask.
+            let mut m = vec![0u8; (new_w * new_h) as usize];
+            for y in 0..new_h {
+                for x in 0..new_w {
+                    let sx = ((x as f32 + 0.5) * old_w as f32 / new_w as f32).floor() as i32;
+                    let sy = ((y as f32 + 0.5) * old_h as f32 / new_h as f32).floor() as i32;
+                    let sx = sx.clamp(0, old_w - 1) as usize;
+                    let sy = sy.clamp(0, old_h - 1) as usize;
+                    m[(y * new_w + x) as usize] = s[sy * old_w as usize + sx];
+                }
+            }
+            Some(m)
+        } else {
+            None
+        };
+        let tile = self.tile_size;
+        *self = Self::new(new_w, new_h, tile)?;
+        for (id, rgba, op, bl, vis, clip, style) in payloads {
+            self.ensure_layer(id, false)?;
+            self.load_layer_rgba(id, 0, 0, new_w, new_h, &rgba)?;
+            self.set_layer_blend_params(id, Some(op), Some(bl));
+            self.set_layer_visible(id, vis);
+            self.set_layer_clipping(id, clip);
+            if let Some(st) = style {
+                self.styles.insert(id, st);
+            }
+        }
+        self.selection = sel;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Dodge (lighten) or burn (darken) under selection / full layer.
+    pub fn dodge_burn(
+        &mut self,
+        id: LayerId,
+        burn: bool,
+        amount: f32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "dodge store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "dodge flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let amt = amount.clamp(0.0, 1.0);
+        let mask = self.selection.as_ref();
+        let n = (self.width as usize) * (self.height as usize);
+        for i in 0..n {
+            let cov = mask.map(|m| m.get(i).copied().unwrap_or(0)).unwrap_or(255);
+            if cov == 0 {
+                continue;
+            }
+            let t = f32::from(cov) / 255.0 * amt;
+            let o = i * 4;
+            for c in 0..3 {
+                let v = f32::from(buf[o + c]) / 255.0;
+                let nv = if burn {
+                    v * (1.0 - t * 0.5)
+                } else {
+                    v + (1.0 - v) * t * 0.5
+                };
+                buf[o + c] = (nv.clamp(0.0, 1.0) * 255.0).round() as u8;
+            }
+        }
+        self.reload_layer_rgba(id, &buf)?;
+        Ok(())
+    }
+
+    fn flatten_one(&mut self, id: LayerId) -> PsyResult<Vec<u8>> {
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::InvalidDocument, "layer store missing")
+        })?;
+        flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "flatten_one failed")
+                .with_context("detail", e.to_string())
+        })
+    }
+
+    fn reload_layer_rgba(&mut self, id: LayerId, rgba: &[u8]) -> PsyResult<()> {
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
         let vis = self.layer_visible(id);
@@ -1113,7 +1579,7 @@ impl PaintWorkspace {
         self.stores.remove(&id);
         self.order.retain(|x| *x != id);
         self.ensure_layer(id, false)?;
-        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, rgba)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
         self.set_layer_clipping(id, clip);
@@ -1368,6 +1834,71 @@ impl PaintWorkspace {
     }
 }
 
+fn flip_rgba8(w: i32, h: i32, src: &[u8], horizontal: bool, vertical: bool) -> Vec<u8> {
+    let wu = w as usize;
+    let hu = h as usize;
+    let mut out = vec![0u8; wu * hu * 4];
+    for y in 0..hu {
+        for x in 0..wu {
+            let sx = if horizontal { wu - 1 - x } else { x };
+            let sy = if vertical { hu - 1 - y } else { y };
+            let si = (sy * wu + sx) * 4;
+            let di = (y * wu + x) * 4;
+            out[di..di + 4].copy_from_slice(&src[si..si + 4]);
+        }
+    }
+    out
+}
+
+fn flip_a8(w: i32, h: i32, src: &[u8], horizontal: bool, vertical: bool) -> Vec<u8> {
+    let wu = w as usize;
+    let hu = h as usize;
+    let mut out = vec![0u8; wu * hu];
+    for y in 0..hu {
+        for x in 0..wu {
+            let sx = if horizontal { wu - 1 - x } else { x };
+            let sy = if vertical { hu - 1 - y } else { y };
+            out[y * wu + x] = src[sy * wu + sx];
+        }
+    }
+    out
+}
+
+fn rotate90_cw_rgba8(w: i32, h: i32, src: &[u8]) -> Vec<u8> {
+    // (x,y) → (h-1-y, x) in new (h × w) canvas.
+    let wu = w as usize;
+    let hu = h as usize;
+    let nw = hu;
+    let nh = wu;
+    let mut out = vec![0u8; nw * nh * 4];
+    for y in 0..hu {
+        for x in 0..wu {
+            let nx = hu - 1 - y;
+            let ny = x;
+            let si = (y * wu + x) * 4;
+            let di = (ny * nw + nx) * 4;
+            out[di..di + 4].copy_from_slice(&src[si..si + 4]);
+        }
+    }
+    out
+}
+
+fn rotate90_cw_a8(w: i32, h: i32, src: &[u8]) -> Vec<u8> {
+    let wu = w as usize;
+    let hu = h as usize;
+    let nw = hu;
+    let nh = wu;
+    let mut out = vec![0u8; nw * nh];
+    for y in 0..hu {
+        for x in 0..wu {
+            let nx = hu - 1 - y;
+            let ny = x;
+            out[ny * nw + nx] = src[y * wu + x];
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
@@ -1589,6 +2120,54 @@ mod tests {
             })
             .unwrap();
         assert_eq!(rgba.len(), 16 * 16 * 4);
+    }
+
+    #[test]
+    fn flip_and_rotate_preserve_pixel_count() {
+        let mut w = PaintWorkspace::new(8, 4, 64).unwrap();
+        let layer = lid(70);
+        w.fill_layer_solid(layer, 1, 2, 3, 255).unwrap();
+        w.flip(true, false).unwrap();
+        assert_eq!(w.width(), 8);
+        assert_eq!(w.height(), 4);
+        w.rotate_90(1).unwrap();
+        assert_eq!(w.width(), 4);
+        assert_eq!(w.height(), 8);
+    }
+
+    #[test]
+    fn feather_softens_selection_mask() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        w.set_selection_rect(4, 4, 8, 8).unwrap();
+        w.modify_selection("feather", 2.0).unwrap();
+        let b = w.selection_bounds().unwrap();
+        assert!(b.width >= 8);
+    }
+
+    #[test]
+    fn gradient_fill_runs() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let layer = lid(71);
+        w.apply_gradient(
+            layer,
+            0.0,
+            0.0,
+            16.0,
+            0.0,
+            [0, 0, 0, 255],
+            [255, 255, 255, 255],
+            false,
+        )
+        .unwrap();
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert!(rgba[0] < rgba[(15 * 4)]);
     }
 
     #[test]
