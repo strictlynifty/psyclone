@@ -52,6 +52,17 @@ struct OpenStroke {
     seed: u64,
 }
 
+/// Smart-object placement (rendered box) — separate from retained source (**P3-09**).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SmartPlacement {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    /// Clockwise degrees around box centre.
+    pub rotation_deg: f32,
+}
+
 /// Editing session: document-sized canvas + tiled stores keyed by layer ULID.
 #[derive(Debug)]
 pub struct PaintWorkspace {
@@ -90,6 +101,8 @@ pub struct PaintWorkspace {
     /// Shared smart-filter mask (A8, full canvas) — **one per SO stack** (**P3-10**).
     /// Where mask is 0, the source body shows through; where 255, filtered result.
     so_filter_masks: HashMap<LayerId, Vec<u8>>,
+    /// Placement of rendered SO content (source stays untransformed) (**P3-09**).
+    so_placements: HashMap<LayerId, SmartPlacement>,
 }
 
 impl PaintWorkspace {
@@ -126,6 +139,7 @@ impl PaintWorkspace {
             work_path: None,
             so_sources: HashMap::new(),
             so_filter_masks: HashMap::new(),
+            so_placements: HashMap::new(),
         })
     }
 
@@ -895,6 +909,7 @@ impl PaintWorkspace {
         self.styles.remove(&id);
         self.so_sources.remove(&id);
         self.so_filter_masks.remove(&id);
+        self.so_placements.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
 
@@ -920,6 +935,30 @@ impl PaintWorkspace {
                 .with_context("detail", e.to_string())
         })?;
         self.so_sources.insert(id, buf);
+        // Seed placement from tight content bounds (or full canvas).
+        if let Ok(Some(b)) = self.layer_content_bounds(id) {
+            self.so_placements.insert(
+                id,
+                SmartPlacement {
+                    x: b.x,
+                    y: b.y,
+                    width: b.width.max(1),
+                    height: b.height.max(1),
+                    rotation_deg: 0.0,
+                },
+            );
+        } else {
+            self.so_placements.insert(
+                id,
+                SmartPlacement {
+                    x: 0,
+                    y: 0,
+                    width: self.width.max(1),
+                    height: self.height.max(1),
+                    rotation_deg: 0.0,
+                },
+            );
+        }
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -934,7 +973,79 @@ impl PaintWorkspace {
     pub fn clear_smart_source(&mut self, id: LayerId) {
         self.so_sources.remove(&id);
         self.so_filter_masks.remove(&id);
+        self.so_placements.remove(&id);
         self.revision = self.revision.saturating_add(1);
+    }
+
+    /// Set SO placement (does not re-render; call reeval or apply_smart_placement).
+    pub fn set_smart_placement(
+        &mut self,
+        id: LayerId,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        rotation_deg: f32,
+    ) -> PsyResult<()> {
+        if !self.so_sources.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetSmartPlacement: no SO source",
+            ));
+        }
+        if width < 1 || height < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetSmartPlacement: empty box",
+            ));
+        }
+        self.so_placements.insert(
+            id,
+            SmartPlacement {
+                x,
+                y,
+                width,
+                height,
+                rotation_deg,
+            },
+        );
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn smart_placement(&self, id: LayerId) -> Option<SmartPlacement> {
+        self.so_placements.get(&id).copied()
+    }
+
+    /// Translate SO placement by (dx, dy) and re-render from source.
+    pub fn translate_smart_placement(
+        &mut self,
+        id: LayerId,
+        dx: i32,
+        dy: i32,
+        filters: &[(String, f32)],
+    ) -> PsyResult<()> {
+        let mut p = self.so_placements.get(&id).copied().ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "TranslateSmartPlacement: no placement",
+            )
+        })?;
+        p.x += dx;
+        p.y += dy;
+        self.so_placements.insert(id, p);
+        self.reeval_smart_filters(id, filters)
+    }
+
+    /// Apply placement transform to live tiles (source buffer unchanged).
+    pub fn apply_smart_placement(&mut self, id: LayerId) -> PsyResult<()> {
+        let Some(p) = self.so_placements.get(&id).copied() else {
+            return Ok(());
+        };
+        // transform_layer_affine maps current content AABB → dest box + rotation.
+        self.transform_layer_affine(id, p.x, p.y, p.width, p.height, p.rotation_deg)?;
+        Ok(())
     }
 
     /// Capture the current selection as the **shared** smart-filter mask (**P3-10**).
@@ -1078,6 +1189,8 @@ impl PaintWorkspace {
             self.set_layer_blend_params(id, Some(op), Some(bl));
             self.set_layer_visible(id, vis);
         }
+        // Placement last: source body stays untransformed (**P3-09**).
+        self.apply_smart_placement(id)?;
         Ok(())
     }
 
@@ -1576,6 +1689,9 @@ impl PaintWorkspace {
         }
         if let Some(mask) = self.so_filter_masks.get(&source).cloned() {
             self.so_filter_masks.insert(dest, mask);
+        }
+        if let Some(place) = self.so_placements.get(&source).copied() {
+            self.so_placements.insert(dest, place);
         }
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -2419,6 +2535,97 @@ impl PaintWorkspace {
             }
         }
         self.selection = sel;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Background Eraser dab: clear pixels similar to the sample under the brush
+    /// centre within `tolerance` (**P3-21**).
+    pub fn background_eraser_dab(
+        &mut self,
+        id: LayerId,
+        x: f32,
+        y: f32,
+        radius: f32,
+        tolerance: f32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let r = radius.max(0.5).ceil() as i32;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "bg-eraser store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "bg-eraser flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let wu = self.width as usize;
+        let cx = x.round() as i32;
+        let cy = y.round() as i32;
+        if cx < 0 || cy < 0 || cx >= self.width || cy >= self.height {
+            return Ok(());
+        }
+        let si = (cy as usize * wu + cx as usize) * 4;
+        if si + 3 >= buf.len() {
+            return Ok(());
+        }
+        let sr = buf[si];
+        let sg = buf[si + 1];
+        let sb = buf[si + 2];
+        let tol = tolerance.max(0.0);
+        let tol2 = tol * tol;
+        let r2 = r * r;
+        for dy in -r..=r {
+            for dx in -r..=r {
+                if dx * dx + dy * dy > r2 {
+                    continue;
+                }
+                let px = cx + dx;
+                let py = cy + dy;
+                if px < 0 || py < 0 || px >= self.width || py >= self.height {
+                    continue;
+                }
+                let i = (py as usize * wu + px as usize) * 4;
+                if i + 3 >= buf.len() || buf[i + 3] == 0 {
+                    continue;
+                }
+                let dr = f32::from(buf[i]) - f32::from(sr);
+                let dg = f32::from(buf[i + 1]) - f32::from(sg);
+                let db = f32::from(buf[i + 2]) - f32::from(sb);
+                if dr * dr + dg * dg + db * db <= tol2 {
+                    // Soft falloff at edge
+                    let dist = ((dx * dx + dy * dy) as f32).sqrt();
+                    let t = 1.0 - (dist / (r as f32 + 1e-3)).clamp(0.0, 1.0);
+                    let a = f32::from(buf[i + 3]) * (1.0 - t);
+                    buf[i + 3] = a.round().clamp(0.0, 255.0) as u8;
+                    if buf[i + 3] == 0 {
+                        buf[i] = 0;
+                        buf[i + 1] = 0;
+                        buf[i + 2] = 0;
+                    }
+                }
+            }
+        }
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        self.stores.remove(&id);
+        self.order.retain(|lid| *lid != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        self.last_dirty = Some(DocRect {
+            x: (cx - r - 1).max(0),
+            y: (cy - r - 1).max(0),
+            width: (r * 2 + 2).min(self.width),
+            height: (r * 2 + 2).min(self.height),
+        });
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -3880,6 +4087,40 @@ mod tests {
         // Speck should move toward green (G higher, R lower than pure red).
         assert!(flat[o + 1] > 50, "G after heal {:?}", &flat[o..o + 4]);
         assert!(flat[o] < 200, "R after heal {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn smart_placement_survives_reeval() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(47);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        // 4×4 red block at (4,4)
+        for y in 4..8 {
+            for x in 4..8 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 220;
+                rgba[o + 3] = 255;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        w.snapshot_smart_source(id).unwrap();
+        let p0 = w.smart_placement(id).expect("placement");
+        assert_eq!(p0.x, 4);
+        assert_eq!(p0.y, 4);
+        // Move placement
+        w.set_smart_placement(id, 16, 16, 8, 8, 0.0).unwrap();
+        w.reeval_smart_filters(id, &[]).unwrap();
+        let b = w.layer_content_bounds(id).unwrap().expect("bounds");
+        // Content should land near new placement
+        assert!(
+            (b.x - 16).abs() <= 2 && (b.y - 16).abs() <= 2,
+            "bounds after place {:?}",
+            b
+        );
+        // Source still has original at 4,4 when restored without place... 
+        // has_smart_source remains
+        assert!(w.has_smart_source(id));
     }
 
     #[test]

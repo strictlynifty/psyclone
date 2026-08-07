@@ -48,6 +48,7 @@ export function OptionsBar(): ReactNode {
       {toolId === 'brush' ||
       toolId === 'eraser' ||
       toolId === 'pencil' ||
+      toolId === 'backgroundEraser' ||
       toolId === 'clone' ||
       toolId === 'spotHeal' ||
       toolId === 'heal' ||
@@ -246,6 +247,10 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'quickSelect' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag to grow selection · size + bucket tolerance = fuzz
+        </span>
+      ) : toolId === 'backgroundEraser' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag · erase colour under brush · tolerance from bucket
         </span>
       ) : toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

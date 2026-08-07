@@ -30,6 +30,7 @@ import {
   coreLayerContentBounds,
   coreLayerThumb,
   coreSetLayerVisible,
+  coreSetSmartPlacementAndReeval,
   coreTransformLayer,
   isCorePaintAvailable,
 } from './corePaint.js';
@@ -379,14 +380,57 @@ export function useFreeTransformTool(): void {
       const layerId = d.activeLayerId;
       if (commit && t && layerId && canvas) {
         modal = commitModal(modal);
-        const ok = await coreTransformLayer(
-          layerId,
-          Math.round(t.x),
-          Math.round(t.y),
-          Math.round(t.width),
-          Math.round(t.height),
-          t.rotationDeg,
-        );
+        const layer = d.layers[layerId];
+        const isSo = layer?.kind === 'smartObject';
+        let ok = false;
+        if (isSo && layer) {
+          // Placement only — re-eval from retained source (P3-09).
+          const filters = (layer.smartFilters ?? [])
+            .filter((f) => f.enabled)
+            .map((f) => ({ filter: f.filterType, param: f.param }));
+          ok = await coreSetSmartPlacementAndReeval(
+            layerId,
+            t.x,
+            t.y,
+            t.width,
+            t.height,
+            t.rotationDeg,
+            filters,
+          );
+          if (ok) {
+            const cur = useSessionStore.getState().document;
+            const L = cur.layers[layerId];
+            if (L) {
+              useSessionStore.getState().setDocument({
+                ...cur,
+                layers: {
+                  ...cur.layers,
+                  [layerId]: {
+                    ...L,
+                    smartPlacement: {
+                      x: Math.round(t.x),
+                      y: Math.round(t.y),
+                      width: Math.round(t.width),
+                      height: Math.round(t.height),
+                      rotationDeg: t.rotationDeg,
+                    },
+                  },
+                },
+                revision: cur.revision + 1,
+                dirty: true,
+              });
+            }
+          }
+        } else {
+          ok = await coreTransformLayer(
+            layerId,
+            Math.round(t.x),
+            Math.round(t.y),
+            Math.round(t.width),
+            Math.round(t.height),
+            t.rotationDeg,
+          );
+        }
         await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
           preferDirty: false,
         });
@@ -395,7 +439,9 @@ export function useFreeTransformTool(): void {
           .getState()
           .setStatusMessage(
             ok
-              ? `Free Transform committed · ${Math.round(t.rotationDeg)}°`
+              ? isSo
+                ? `SO Free Transform · placement · ${Math.round(t.rotationDeg)}°`
+                : `Free Transform committed · ${Math.round(t.rotationDeg)}°`
               : 'Free Transform failed',
           );
       } else if (canvas) {

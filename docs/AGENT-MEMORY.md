@@ -1,10 +1,10 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-10 Smart Filters panel + mask · Magnetic Lasso)  
+**Last updated:** 2026-08-07 (SO placement · Background Eraser · harvest)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
-**Operator:** Prefer long autonomous runs. Memory + main history recover condensed context.
+**Operator:** Prefer long autonomous runs. Memory + main recover condensed context.
 
 ---
 
@@ -20,50 +20,47 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 ---
 
-## Present
-
-| Path | When |
-|------|------|
-| Full FlattenRgba → doc cache | Seed, styles, Move/FT/heal/SO re-eval |
-| Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm |
-| blitDocCacheToViewport | Hand/zoom |
-
----
-
-## Smart objects / filters
+## Smart objects (**P3-09**)
 
 | Op | Behaviour |
 |----|-----------|
-| Convert SO | Snapshot source body |
-| Filter on SO | Stack + **ReevalSmartFilters** from source |
-| **Smart Filters panel** | Toggle · reorder ↑↓ · remove · **Mask from selection** · Clear mask |
-| Shared mask | A8 in paint host; re-eval lerps filtered↔source (**one mask for stack**) |
-| Rasterize | Clear source + mask |
-| Magnetic Lasso | Toolbar · edge snap · Enter close |
-| Quick Selection | Toolbar · drag grow by colour · `QuickSelect` |
+| Convert | Snapshot source + **placement** from content bounds |
+| Filter | Reeval from source → mask → **placement transform** |
+| Free Transform on SO | **SetSmartPlacement** + re-eval (source not baked) |
+| Move on SO | Translate placement + re-eval |
+| Rasterize | Clear source, mask, placement |
 
-## Protocol (paint host)
+## Selection / erase (**P3-21**)
 
-`Snapshot/Restore/ClearSmartSource` · `ReevalSmartFilters`  
-`SetSmartFilterMaskFromSelection` · `ClearSmartFilterMask`  
-Heal family · Patch · bilinear FT · content bounds
+| Tool | Notes |
+|------|--------|
+| Magnetic Lasso | Edge snap |
+| Quick Selection | Colour expand brush |
+| **Background Eraser** | Sample under brush · tolerance from bucket |
 
-## Key UI files
+## Smart filters (**P3-10**)
 
-- `panels/filters/SmartFiltersPanel.tsx`  
-- `select/magnetic.ts` · `viewport/useMagneticLassoTool.ts`  
+Dock panel · shared mask · re-eval · rebuild/clear last
+
+## Descriptor harvest (**P3-27**)
+
+```
+node tools/psd-corpus/harvest.mjs --strict
+```
+Reads KEY table from `write.ts`; smoke keys must be covered; optional `observed-keys.json`.
 
 ## Next
 
-1. SO transform placement (quad separate from source; FT must not bake source)  
-2. P3-27 descriptor harvest CI  
-3. Type / shape depth · Background Eraser  
-4. Panel docking P3-25 polish  
+1. Type engine depth (P3-15…18) / Character panel polish  
+2. Shape layers + stroke options (P3-13)  
+3. Grow harvest corpus keys from real PSDs  
+4. Panel docking P3-25  
 
 ## Verify
 
 ```powershell
 npx pnpm@10 --filter @psyclone/ui test
+node tools/psd-corpus/harvest.mjs --strict
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs

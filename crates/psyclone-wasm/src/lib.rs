@@ -635,6 +635,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     | Command::SpotHealDab { .. }
                     | Command::HealDab { .. }
                     | Command::RedEyeDab { .. }
+                    | Command::BackgroundEraserDab { .. }
                     | Command::SmudgeSegment { .. }
             )
         });
@@ -1494,6 +1495,49 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             ws.clear_smart_filter_mask(*layer);
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SetSmartPlacement {
+                    layer,
+                    x,
+                    y,
+                    width,
+                    height,
+                    rotation_deg,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.set_smart_placement(
+                                *layer,
+                                *x,
+                                *y,
+                                *width,
+                                *height,
+                                *rotation_deg,
+                            )
+                            .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::BackgroundEraserDab {
+                    layer,
+                    x,
+                    y,
+                    radius,
+                    tolerance,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.background_eraser_dab(*layer, *x, *y, *radius, *tolerance)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

@@ -117,6 +117,7 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   brush: 'brush',
   pencil: 'pen',
   eraser: 'eraser',
+  backgroundEraser: 'eraser',
   clone: 'clone-source',
   spotHeal: 'healing',
   heal: 'healing',

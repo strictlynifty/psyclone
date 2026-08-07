@@ -1290,8 +1290,30 @@ export function registerShellFileCommands(): void {
           : `Smart Object (${layer.name})`;
         const soId = mintSmartObjectId();
         let snapped = false;
+        let place:
+          | {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+              rotationDeg: number;
+            }
+          | undefined;
         if (isCorePaintAvailable()) {
           snapped = await coreSnapshotSmartSource(id);
+          const { coreLayerContentBounds } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const b = await coreLayerContentBounds(id);
+          if (b) {
+            place = {
+              x: b.x,
+              y: b.y,
+              width: b.width,
+              height: b.height,
+              rotationDeg: 0,
+            };
+          }
         }
         run().setDocument({
           ...d,
@@ -1304,6 +1326,7 @@ export function registerShellFileCommands(): void {
               locked: false,
               smartObjectId: soId,
               smartFilters: layer.smartFilters ?? [],
+              smartPlacement: place,
             },
           },
           revision: d.revision + 1,
@@ -1311,7 +1334,7 @@ export function registerShellFileCommands(): void {
         });
         run().setStatusMessage(
           snapped
-            ? `Converted “${layer.name}” → smart object · source retained`
+            ? `Converted “${layer.name}” → smart object · source + placement retained`
             : `Converted “${layer.name}” → smart object (mirror only; snapshot failed)`,
         );
       },

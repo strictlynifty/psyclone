@@ -521,6 +521,34 @@ pub enum Command {
         /// Layer.
         layer: crate::id::LayerId,
     },
+    /// Set smart-object placement (source body unchanged) (**P3-09**).
+    SetSmartPlacement {
+        /// Layer with SO source.
+        layer: crate::id::LayerId,
+        /// Dest box x.
+        x: i32,
+        /// Dest box y.
+        y: i32,
+        /// Dest width.
+        width: i32,
+        /// Dest height.
+        height: i32,
+        /// Rotation degrees clockwise.
+        rotation_deg: f32,
+    },
+    /// Background Eraser dab — erase colour similar to centre sample (**P3-21**).
+    BackgroundEraserDab {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Centre x.
+        x: f32,
+        /// Centre y.
+        y: f32,
+        /// Radius.
+        radius: f32,
+        /// RGB distance tolerance.
+        tolerance: f32,
+    },
     /// Smudge segment between two points (**P2-24**).
     SmudgeSegment {
         /// Target layer.

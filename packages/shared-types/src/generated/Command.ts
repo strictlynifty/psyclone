@@ -707,6 +707,56 @@ export type Command =
       layer: LayerId;
     }
   | {
+      op: 'SetSmartPlacement';
+      /**
+       * Layer with SO source.
+       */
+      layer: LayerId;
+      /**
+       * Dest box x.
+       */
+      x: number;
+      /**
+       * Dest box y.
+       */
+      y: number;
+      /**
+       * Dest width.
+       */
+      width: number;
+      /**
+       * Dest height.
+       */
+      height: number;
+      /**
+       * Rotation degrees clockwise.
+       */
+      rotation_deg: number;
+    }
+  | {
+      op: 'BackgroundEraserDab';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Centre x.
+       */
+      x: number;
+      /**
+       * Centre y.
+       */
+      y: number;
+      /**
+       * Radius.
+       */
+      radius: number;
+      /**
+       * RGB distance tolerance.
+       */
+      tolerance: number;
+    }
+  | {
       op: 'SmudgeSegment';
       /**
        * Target layer.

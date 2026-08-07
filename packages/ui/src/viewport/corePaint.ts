@@ -935,6 +935,58 @@ export async function coreClearSmartFilterMask(
   ]);
 }
 
+/** Background Eraser dabs (**P3-21**). */
+export async function coreBackgroundEraserDabs(
+  mirrorLayerId: string,
+  dabs: ReadonlyArray<{ x: number; y: number; radius: number; tolerance: number }>,
+): Promise<boolean> {
+  if (dabs.length === 0) return true;
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = dabs.map((d) => ({
+    op: 'BackgroundEraserDab' as const,
+    layer,
+    x: d.x,
+    y: d.y,
+    radius: d.radius,
+    tolerance: d.tolerance,
+  }));
+  return submitPaint(`bg-erase-${dabs.length}`, commands, 'Background Eraser');
+}
+
+/**
+ * Set SO placement then re-evaluate filters so live tiles match (**P3-09**).
+ * Source body is not baked by Free Transform.
+ */
+export async function coreSetSmartPlacementAndReeval(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  rotationDeg: number,
+  filters: ReadonlyArray<{ filter: string; param: number }> = [],
+): Promise<boolean> {
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = [
+    {
+      op: 'SetSmartPlacement',
+      layer,
+      x: Math.round(x),
+      y: Math.round(y),
+      width: Math.max(1, Math.round(width)),
+      height: Math.max(1, Math.round(height)),
+      rotation_deg: rotationDeg,
+    },
+    {
+      op: 'ReevalSmartFilters',
+      layer,
+      filters: filters.map((f) => f.filter),
+      params: filters.map((f) => f.param),
+    },
+  ];
+  return submitPaint(`so-place-${mirrorLayerId}`, commands, 'SO Placement');
+}
+
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,

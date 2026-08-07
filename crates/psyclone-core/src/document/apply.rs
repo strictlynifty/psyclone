@@ -208,6 +208,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::ReevalSmartFilters { .. }
         | Command::SetSmartFilterMaskFromSelection { .. }
         | Command::ClearSmartFilterMask { .. }
+        | Command::SetSmartPlacement { .. }
+        | Command::BackgroundEraserDab { .. }
         | Command::SmudgeSegment { .. }
         | Command::ImportPsy { .. }
         | Command::SelectionToWorkPath

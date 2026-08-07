@@ -14,6 +14,8 @@ import {
   coreFlattenToCanvas,
   coreLayerThumb,
   coreSetLayerVisible,
+  coreSetSmartPlacementAndReeval,
+  coreLayerContentBounds,
   coreTranslateLayer,
   isCorePaintAvailable,
 } from './corePaint.js';
@@ -252,9 +254,71 @@ export function useMoveTool(): void {
         return;
       }
       void (async () => {
-        // Ensure layer is visible before translate.
         await coreSetLayerVisible(activeLayerId, true);
-        const ok = await coreTranslateLayer(activeLayerId, dx, dy);
+        const d = useSessionStore.getState().document;
+        const layer = d.layers[activeLayerId];
+        let ok = false;
+        if (layer?.kind === 'smartObject') {
+          // SO: move placement, re-render from source (P3-09).
+          const place = layer.smartPlacement;
+          const filters = (layer.smartFilters ?? [])
+            .filter((f) => f.enabled)
+            .map((f) => ({ filter: f.filterType, param: f.param }));
+          let px: number;
+          let py: number;
+          let pw: number;
+          let ph: number;
+          let prot: number;
+          if (place) {
+            px = place.x + dx;
+            py = place.y + dy;
+            pw = place.width;
+            ph = place.height;
+            prot = place.rotationDeg;
+          } else {
+            const b = await coreLayerContentBounds(activeLayerId);
+            px = (b?.x ?? 0) + dx;
+            py = (b?.y ?? 0) + dy;
+            pw = b?.width ?? Math.max(1, width);
+            ph = b?.height ?? Math.max(1, height);
+            prot = 0;
+          }
+          ok = await coreSetSmartPlacementAndReeval(
+            activeLayerId,
+            px,
+            py,
+            pw,
+            ph,
+            prot,
+            filters,
+          );
+          if (ok) {
+            const cur = useSessionStore.getState().document;
+            const L = cur.layers[activeLayerId];
+            if (L) {
+              useSessionStore.getState().setDocument({
+                ...cur,
+                layers: {
+                  ...cur.layers,
+                  [activeLayerId]: {
+                    ...L,
+                    smartPlacement: {
+                      x: Math.round(px),
+                      y: Math.round(py),
+                      width: Math.round(pw),
+                      height: Math.round(ph),
+                      rotationDeg: prot,
+                    },
+                  },
+                },
+                revision: cur.revision + 1,
+                dirty: true,
+              });
+            }
+          }
+        } else {
+          ok = await coreTranslateLayer(activeLayerId, dx, dy);
+        }
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
@@ -262,7 +326,11 @@ export function useMoveTool(): void {
           useSessionStore.getState().markDirty();
           useSessionStore
             .getState()
-            .setStatusMessage(`Move: layer by ${dx}, ${dy}`);
+            .setStatusMessage(
+              layer?.kind === 'smartObject'
+                ? `Move SO placement by ${dx}, ${dy}`
+                : `Move: layer by ${dx}, ${dy}`,
+            );
         } else {
           useSessionStore.getState().setStatusMessage('Move: translate failed');
         }

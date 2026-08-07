@@ -45,6 +45,17 @@ export interface MirrorLayer {
    * (one mask for the whole stack — not per filter).
    */
   readonly smartFilterMask?: boolean;
+  /**
+   * Rendered placement of SO content (source body stays at identity).
+   * Free Transform / Move update this; re-eval re-renders from source.
+   */
+  readonly smartPlacement?: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly rotationDeg: number;
+  };
 }
 
 export interface DocumentMirror {
