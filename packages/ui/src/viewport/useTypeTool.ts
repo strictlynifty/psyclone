@@ -129,8 +129,26 @@ type Session = {
   originX: number;
   originY: number;
   text: string;
+  /** Caret index (UTF-16 code units — matches JS string). */
   caret: number;
+  /** Selection anchor; when ≠ caret a range is selected. */
+  anchor: number;
+  /** IME composition buffer (empty when not composing). */
+  composing: string;
 };
+
+function selRange(s: Session): { start: number; end: number } {
+  const start = Math.min(s.anchor, s.caret);
+  const end = Math.max(s.anchor, s.caret);
+  return { start, end };
+}
+
+function replaceSelection(s: Session, insert: string): Session {
+  const { start, end } = selRange(s);
+  const text = s.text.slice(0, start) + insert + s.text.slice(end);
+  const caret = start + insert.length;
+  return { ...s, text, caret, anchor: caret, composing: '' };
+}
 
 let basemap: HTMLCanvasElement | null = null;
 let modal: ModalSession = idleModal();
@@ -181,29 +199,60 @@ function paintPreview(
   const size = typeToolSettings.sizePx;
   const family = typeToolSettings.family;
   const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
-  const lines = session.text.split('\n');
+  const displayText =
+    session.composing.length > 0
+      ? session.text.slice(0, session.caret) +
+        session.composing +
+        session.text.slice(session.caret)
+      : session.text;
+  const lines = displayText.split('\n');
   const lineH = size * 1.25;
   ctx.save();
-  ctx.font = fontCss(family, size * scale);
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = fg;
   // Scale font for device: measure in device px
   ctx.font = fontCss(family, Math.max(8, size * scale));
+  // Selection highlight
+  const { start: sel0, end: sel1 } = selRange(session);
+  if (sel1 > sel0 && !session.composing) {
+    ctx.fillStyle = 'rgba(0, 120, 215, 0.35)';
+    // Approximate: highlight full lines spanning selection (good enough for MVP).
+    const beforeSel = session.text.slice(0, sel0).split('\n');
+    const midSel = session.text.slice(sel0, sel1).split('\n');
+    let row = beforeSel.length - 1;
+    let colStart = (beforeSel[row] ?? '').length;
+    for (let li = 0; li < midSel.length; li++) {
+      const line = lines[row + li] ?? '';
+      const from = li === 0 ? colStart : 0;
+      const to =
+        li === midSel.length - 1
+          ? from + (midSel[li] ?? '').length
+          : line.length;
+      const pre = line.slice(0, from);
+      const mid = line.slice(from, to);
+      const dx = ox + session.originX * scale + ctx.measureText(pre).width;
+      const dy = oy + (session.originY + (row + li) * lineH) * scale;
+      const mw = Math.max(2, ctx.measureText(mid || ' ').width);
+      ctx.fillRect(dx, dy - size * scale, mw, size * scale * 1.1);
+    }
+  }
+  ctx.fillStyle = fg;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
     const dx = ox + session.originX * scale;
     const dy = oy + (session.originY + i * lineH) * scale;
     ctx.fillText(line, dx, dy);
   }
-  // Caret
-  const before = session.text.slice(0, session.caret);
+  // Caret (at end of selection when range)
+  const caretIdx =
+    session.composing.length > 0
+      ? session.caret + session.composing.length
+      : session.caret;
+  const before = displayText.slice(0, caretIdx);
   const caretLines = before.split('\n');
   const row = caretLines.length - 1;
   const colText = caretLines[row] ?? '';
   const caretX =
-    ox +
-    session.originX * scale +
-    ctx.measureText(colText).width;
+    ox + session.originX * scale + ctx.measureText(colText).width;
   const caretY0 = oy + (session.originY + row * lineH) * scale;
   const caretH = size * scale;
   ctx.strokeStyle = fg;
@@ -348,6 +397,7 @@ export function useTypeTool(): void {
         cropped.width,
         cropped.height,
         cropped.pixels,
+        { sourceOver: true },
       );
       sessionRef.current = null;
       basemap = null;
@@ -396,12 +446,14 @@ export function useTypeTool(): void {
         originY: p.y,
         text: seed,
         caret: seed.length,
+        anchor: seed.length,
+        composing: '',
       };
       modal = beginType();
       useSessionStore
         .getState()
         .setStatusMessage(
-          'Type: editing — Enter = newline · Ctrl+Enter commit · Esc cancel',
+          'Type: edit · Shift+arrows select · IME ok · Ctrl+Enter commit · Esc',
         );
       redraw();
     };
@@ -412,6 +464,10 @@ export function useTypeTool(): void {
       // Do not steal keys from panel inputs
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+        return;
+      }
+      // During IME composition, let the browser feed composition events.
+      if (s.composing.length > 0 && e.key !== 'Escape') {
         return;
       }
 
@@ -432,57 +488,154 @@ export function useTypeTool(): void {
       }
       if (e.key === 'Enter') {
         e.preventDefault();
-        const next =
-          s.text.slice(0, s.caret) + '\n' + s.text.slice(s.caret);
-        sessionRef.current = { ...s, text: next, caret: s.caret + 1 };
+        sessionRef.current = replaceSelection(s, '\n');
+        redraw();
+        return;
+      }
+      if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        sessionRef.current = {
+          ...s,
+          anchor: 0,
+          caret: s.text.length,
+        };
         redraw();
         return;
       }
       if (e.key === 'Backspace') {
         e.preventDefault();
-        if (s.caret <= 0) return;
-        const next = s.text.slice(0, s.caret - 1) + s.text.slice(s.caret);
-        sessionRef.current = { ...s, text: next, caret: s.caret - 1 };
+        const { start, end } = selRange(s);
+        if (end > start) {
+          sessionRef.current = replaceSelection(s, '');
+        } else if (s.caret > 0) {
+          const next = s.text.slice(0, s.caret - 1) + s.text.slice(s.caret);
+          sessionRef.current = {
+            ...s,
+            text: next,
+            caret: s.caret - 1,
+            anchor: s.caret - 1,
+          };
+        }
         redraw();
         return;
       }
       if (e.key === 'Delete') {
         e.preventDefault();
-        if (s.caret >= s.text.length) return;
-        const next = s.text.slice(0, s.caret) + s.text.slice(s.caret + 1);
-        sessionRef.current = { ...s, text: next };
+        const { start, end } = selRange(s);
+        if (end > start) {
+          sessionRef.current = replaceSelection(s, '');
+        } else if (s.caret < s.text.length) {
+          const next = s.text.slice(0, s.caret) + s.text.slice(s.caret + 1);
+          sessionRef.current = { ...s, text: next, anchor: s.caret };
+        }
         redraw();
         return;
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        sessionRef.current = { ...s, caret: Math.max(0, s.caret - 1) };
+        const nextCaret = Math.max(0, s.caret - 1);
+        sessionRef.current = {
+          ...s,
+          caret: nextCaret,
+          anchor: e.shiftKey ? s.anchor : nextCaret,
+        };
         redraw();
         return;
       }
       if (e.key === 'ArrowRight') {
         e.preventDefault();
+        const nextCaret = Math.min(s.text.length, s.caret + 1);
         sessionRef.current = {
           ...s,
-          caret: Math.min(s.text.length, s.caret + 1),
+          caret: nextCaret,
+          anchor: e.shiftKey ? s.anchor : nextCaret,
+        };
+        redraw();
+        return;
+      }
+      if (e.key === 'Home') {
+        e.preventDefault();
+        const lineStart =
+          s.text.lastIndexOf('\n', Math.max(0, s.caret - 1)) + 1;
+        sessionRef.current = {
+          ...s,
+          caret: lineStart,
+          anchor: e.shiftKey ? s.anchor : lineStart,
+        };
+        redraw();
+        return;
+      }
+      if (e.key === 'End') {
+        e.preventDefault();
+        const nl = s.text.indexOf('\n', s.caret);
+        const lineEnd = nl < 0 ? s.text.length : nl;
+        sessionRef.current = {
+          ...s,
+          caret: lineEnd,
+          anchor: e.shiftKey ? s.anchor : lineEnd,
         };
         redraw();
         return;
       }
       if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        const next = s.text.slice(0, s.caret) + e.key + s.text.slice(s.caret);
-        sessionRef.current = { ...s, text: next, caret: s.caret + 1 };
+        sessionRef.current = replaceSelection(s, e.key);
         redraw();
       }
     };
 
+    const onCompStart = (e: CompositionEvent): void => {
+      const s = sessionRef.current;
+      if (!s || committing.current) return;
+      e.preventDefault();
+      // Collapse selection into insert point for composition.
+      if (selRange(s).end > selRange(s).start) {
+        sessionRef.current = replaceSelection(s, '');
+      }
+      const s2 = sessionRef.current!;
+      sessionRef.current = { ...s2, composing: '' };
+    };
+
+    const onCompUpdate = (e: CompositionEvent): void => {
+      const s = sessionRef.current;
+      if (!s || committing.current) return;
+      sessionRef.current = { ...s, composing: e.data ?? '' };
+      redraw();
+    };
+
+    const onCompEnd = (e: CompositionEvent): void => {
+      const s = sessionRef.current;
+      if (!s || committing.current) return;
+      const insert = e.data ?? s.composing;
+      sessionRef.current = replaceSelection(
+        { ...s, composing: '' },
+        insert,
+      );
+      redraw();
+    };
+
+    // Hidden editable host so IME composition events fire while tool is active.
+    const ime = document.createElement('textarea');
+    ime.setAttribute('data-testid', 'type-ime-host');
+    ime.setAttribute('aria-label', 'Type IME host');
+    ime.style.cssText =
+      'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ime);
+    ime.focus();
+
     canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
+    ime.addEventListener('compositionstart', onCompStart);
+    ime.addEventListener('compositionupdate', onCompUpdate);
+    ime.addEventListener('compositionend', onCompEnd);
     canvas.style.cursor = 'text';
     return () => {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey);
+      ime.removeEventListener('compositionstart', onCompStart);
+      ime.removeEventListener('compositionupdate', onCompUpdate);
+      ime.removeEventListener('compositionend', onCompEnd);
+      ime.remove();
       canvas.style.cursor = '';
       sessionRef.current = null;
       basemap = null;

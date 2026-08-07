@@ -171,6 +171,10 @@ pub enum Command {
         height: i32,
         /// Base64-encoded straight RGBA8.
         rgba_b64: String,
+        /// When true, composite with source-over (skip a=0; blend partial alpha).
+        /// Default false = replace (open/decode path). Type/path stroke use true.
+        #[serde(default)]
+        source_over: bool,
     },
     /// Ensure a pixel store exists for `layer` in the paint workspace (P2-07 depth).
     /// Used by New / + Layer so brush targets a real tile store, not only a mirror row.
@@ -221,6 +225,15 @@ pub enum Command {
         /// Effect opacity 0..=255 (optional).
         #[serde(default)]
         opacity: Option<u8>,
+        /// Optional red channel tint 0..=255.
+        #[serde(default)]
+        color_r: Option<u8>,
+        /// Optional green channel tint 0..=255.
+        #[serde(default)]
+        color_g: Option<u8>,
+        /// Optional blue channel tint 0..=255.
+        #[serde(default)]
+        color_b: Option<u8>,
     },
     /// Destructive filter apply on one paint layer (**P2-13 / P3-20**).
     ///

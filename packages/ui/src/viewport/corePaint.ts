@@ -959,6 +959,8 @@ export interface PaintLayerStyleParams {
   readonly distance?: number;
   readonly size?: number;
   readonly opacity?: number;
+  /** RGB 0–255 tint for shadow/glow/overlay/stroke. */
+  readonly color?: readonly [number, number, number];
 }
 
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
@@ -988,6 +990,9 @@ export async function coreSetPaintLayerStyle(
           params?.opacity !== undefined
             ? Math.max(0, Math.min(255, Math.round(params.opacity)))
             : null,
+        color_r: params?.color?.[0] ?? null,
+        color_g: params?.color?.[1] ?? null,
+        color_b: params?.color?.[2] ?? null,
       },
     ],
     deadlineMs: null,
@@ -1259,6 +1264,7 @@ async function coreLoadLayerPixelsOnce(
   width: number,
   height: number,
   rgba: Uint8ClampedArray | Uint8Array,
+  sourceOver = false,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -1271,6 +1277,7 @@ async function coreLoadLayerPixelsOnce(
     width,
     height,
     rgba_b64: bytesToB64(rgba),
+    source_over: sourceOver,
   };
   const batch: CommandBatch = {
     batchId: `load-${mirrorLayerId}-${x},${y}`,
@@ -1301,12 +1308,14 @@ export async function coreLoadLayerPixels(
   width: number,
   height: number,
   rgba: Uint8ClampedArray | Uint8Array,
+  opts?: { readonly sourceOver?: boolean },
 ): Promise<boolean> {
   if (width < 1 || height < 1 || rgba.length !== width * height * 4) return false;
+  const sourceOver = opts?.sourceOver === true;
   const rowBytes = width * 4;
   const maxRows = Math.max(1, Math.floor(LOAD_CHUNK_MAX_BYTES / rowBytes));
   if (height <= maxRows && rgba.length <= LOAD_CHUNK_MAX_BYTES) {
-    return coreLoadLayerPixelsOnce(mirrorLayerId, x, y, width, height, rgba);
+    return coreLoadLayerPixelsOnce(mirrorLayerId, x, y, width, height, rgba, sourceOver);
   }
   let okAll = true;
   for (let row = 0; row < height; row += maxRows) {
@@ -1314,7 +1323,15 @@ export async function coreLoadLayerPixels(
     const start = row * rowBytes;
     const end = start + h * rowBytes;
     const strip = rgba.subarray(start, end);
-    const ok = await coreLoadLayerPixelsOnce(mirrorLayerId, x, y + row, width, h, strip);
+    const ok = await coreLoadLayerPixelsOnce(
+      mirrorLayerId,
+      x,
+      y + row,
+      width,
+      h,
+      strip,
+      sourceOver,
+    );
     if (!ok) okAll = false;
   }
   return okAll;

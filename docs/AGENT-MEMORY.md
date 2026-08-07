@@ -1,80 +1,68 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (dirty-ROI present + style params + Type options bar)  
+**Last updated:** 2026-08-07 (Type IME/select · Direct Select · path stroke · source-over load)  
 **Tip:** `git log -1` · branch `main`  
-**Contract:** README.md · docs/_SPINE.md · CLAUDE.md · mockup/ · task IDs from docs/09 §4
+**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 ---
 
-## Session operating rule (operator feedback — binding)
+## Session rule
 
-**Plans in `09` are phase-scoped, not session-scoped.** Prefer ~⅓–majority of a phase critical path per session. Mockup toolbar tools ship as tool + enough behaviour to test. Never FlattenRgba on pan.
-
----
-
-## 1. Deploy
-
-| Public | **https://ps.strictlynifty.xyz** |
-| Remote | `https://github.com/strictlynifty/psyclone.git` |
+Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
 
 ---
 
-## 2. Present architecture (critical)
+## Deploy
 
-| Path | When | Work |
-|------|------|------|
-| **FlattenRgba full → doc cache** | Seed, style apply, large dirty, cold cache | Full composite |
-| **FlattenRgba dirty ROI → patch cache** | Stroke end etc. when dirty &lt; ~45% of frame + cache warm | ROI + `patchDocCacheRoi` |
-| **blitDocCacheToViewport** | Pan / zoom / Hand | Sync blit only |
-
-Files: `viewPresent.ts` (cache + patch), `coreFlattenToCanvas` (`preferDirty`), `WorkspaceInfo.dirty`, AppShell view split.
+**https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
 
 ---
 
-## 3. Demo stack
+## Present
 
-Background · Sky · **Layer 1** (active). Fwd/Back reorder.
-
----
-
-## 4. Tools
-
-| Tool | Behaviour |
-|------|-----------|
-| Brush | basemap mid-stroke; EndStroke + dirty-prefer Flatten |
-| Type | modal caret · Ctrl+Enter → new layer; **options bar** family/size/seed |
-| Pen | Bézier drag · Paths list |
-| Hand / Zoom | cache blit |
-| Layer Style | dialog + **distance/size/opacity** → `SetPaintLayerStyle` |
+| Path | When |
+|------|------|
+| Full FlattenRgba → doc cache | Seed, styles, large dirty, cold |
+| Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm cache |
+| blitDocCacheToViewport | Hand/zoom pan |
 
 ---
 
-## 5. Type / vector / styles
+## Tools (testable)
 
-| ID | State |
-|----|--------|
-| P3-17 Type | LIVE modal + options bar |
-| P3-12 Pen | LIVE Bézier |
-| P3-07 styles | LIVE presets + param overrides |
-| Dirty present | LIVE preferDirty path |
-
-**Decisions:** Type → new layer; style exterior → full flatten (`preferDirty: false`); ROI pad 48px for styles/fringe.
+| Tool | Keys / use |
+|------|------------|
+| Brush | basemap + dirty present |
+| **Type (T)** | click caret · type · **Shift+arrows select** · **IME** · Ctrl+Enter commit new layer · source-over load |
+| **Pen (P)** | Bézier · close keeps path in `pathSession` |
+| **Direct Select (A)** | drag anchors · Enter update work path · **Ctrl+Enter stroke** FG |
+| Paths panel | Work Path / Path↔Sel / **Stroke** |
+| Layer Style | distance/size/opacity/**color** |
+| Hand/Zoom | cache blit |
 
 ---
 
-## 6. Next wide chunks
+## Protocol / core decisions
 
-1. Type IME / selection range / paragraph box  
-2. Direct Selection + path stroke UI  
-3. Style color picker + multi-effect stack  
-4. P2-36 chrome split  
-5. More P3-19 adjustments if UI gaps remain  
+1. `LoadLayerPixels.source_over` — type/path stroke; open/decode uses replace.  
+2. Type still commits a **new** layer; stamp uses source-over (safe if reused).  
+3. Style color via `color_r/g/b` optional on `SetPaintLayerStyle`.  
+4. Closed Pen path kept client-side for Direct Select (core has work path polyline only).
 
-## 7. Verify
+---
+
+## Next
+
+1. Move tool (layer translate)  
+2. Multi-effect style stack  
+3. Paragraph box type  
+4. Path booleans UI  
+
+## Verify
 
 ```powershell
 npx pnpm@10 --filter @psyclone/ui test
-npx pnpm@10 build:wasm:fast   # after Rust
+npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
 git push origin main

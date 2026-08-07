@@ -717,6 +717,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     width,
                     height,
                     rgba_b64,
+                    source_over,
                 } => {
                     let rgba = b64_decode(rgba_b64).map_err(cmd_err)?;
                     let (cw, ch) = PAINT.with(|p| {
@@ -735,8 +736,16 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "paint workspace missing for LoadLayerPixels",
                             ))
                         })?;
-                        ws.load_layer_rgba(*layer, *x, *y, *width, *height, &rgba)
-                            .map_err(cmd_err)?;
+                        ws.load_layer_rgba_ex(
+                            *layer,
+                            *x,
+                            *y,
+                            *width,
+                            *height,
+                            &rgba,
+                            *source_over,
+                        )
+                        .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
                     })?;
@@ -812,10 +821,17 @@ pub fn psy_submit(batch_json: &str) -> String {
                     distance,
                     size,
                     opacity,
+                    color_r,
+                    color_g,
+                    color_b,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
+                            let color = match (*color_r, *color_g, *color_b) {
+                                (Some(r), Some(g), Some(b)) => Some([r, g, b]),
+                                _ => None,
+                            };
                             ws.set_layer_style_preset_params(
                                 *layer,
                                 effect,
@@ -823,6 +839,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *distance,
                                 *size,
                                 *opacity,
+                                color,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

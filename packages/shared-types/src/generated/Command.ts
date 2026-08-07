@@ -163,6 +163,11 @@ export type Command =
        * Base64-encoded straight RGBA8.
        */
       rgba_b64: string;
+      /**
+       * When true, composite with source-over (skip a=0; blend partial alpha).
+       * Default false = replace (open/decode path). Type/path stroke use true.
+       */
+      source_over: boolean;
     }
   | {
       op: 'EnsurePaintLayer';
@@ -226,6 +231,12 @@ export type Command =
        * Effect opacity 0..=255 (optional).
        */
       opacity: number | null;
+      /**
+       * Optional RGB tint for shadow/glow/overlay/stroke (0..=255 each).
+       */
+      color_r: number | null;
+      color_g: number | null;
+      color_b: number | null;
     }
   | {
       op: 'ApplyPaintFilter';

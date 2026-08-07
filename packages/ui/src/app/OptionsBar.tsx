@@ -171,6 +171,10 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Click anchors · drag Bézier · Enter/dbl-click close · Esc clear
         </span>
+      ) : toolId === 'pathSelect' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag anchors · Enter update path · Ctrl+Enter stroke FG
+        </span>
       ) : toolId === 'hand' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag to pan (cached composite — no re-flatten)

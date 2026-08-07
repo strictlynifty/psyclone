@@ -18,6 +18,7 @@ export interface PathsPanelProps {
   onMakeWorkPath?: () => void;
   onPathToSelection?: () => void;
   onSelectionToPath?: () => void;
+  onStrokePath?: () => void;
 }
 
 export function PathsPanel({
@@ -27,6 +28,7 @@ export function PathsPanel({
   onMakeWorkPath,
   onPathToSelection,
   onSelectionToPath,
+  onStrokePath,
 }: PathsPanelProps): ReactNode {
   return (
     <div className="psy-paths-panel" data-testid="paths-panel">
@@ -39,6 +41,9 @@ export function PathsPanel({
         </button>
         <button type="button" onClick={onSelectionToPath}>
           Sel → Path
+        </button>
+        <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
+          Stroke
         </button>
       </div>
       <ul className="psy-paths-list" role="listbox" aria-label="Paths">
@@ -61,8 +66,8 @@ export function PathsPanel({
       </ul>
       {paths.length === 0 ? (
         <p className="psy-panel-hint">
-          No paths yet — use the Pen tool (click-drag Bézier, Enter to close) or
-          Work Path / Sel → Path above.
+          No paths yet — Pen (Bézier) · Direct Select (A) to edit · Stroke paints
+          FG on the active layer.
         </p>
       ) : null}
     </div>

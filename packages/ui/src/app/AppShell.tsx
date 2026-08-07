@@ -69,6 +69,7 @@ import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
 import { useMarchingAnts } from '../viewport/useMarchingAnts.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
+import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
 import { useSmudgeTool } from '../viewport/useSmudgeTool.js';
@@ -540,6 +541,7 @@ export function AppShell() {
   useViewTools();
   useMarqueeTool();
   usePenTool();
+  usePathSelectTool();
   useTypeTool();
   useMarchingAnts();
 
@@ -750,6 +752,44 @@ export function AppShell() {
                   useSessionStore
                     .getState()
                     .setStatusMessage('Selection → Path failed (empty selection?)');
+                }
+              },
+            );
+          }}
+          onStrokePath={() => {
+            void import('../viewport/usePathSelectTool.js').then(
+              async ({ strokeCommittedPath }) => {
+                const {
+                  coreFlattenToCanvas,
+                  isCorePaintAvailable,
+                } = await import('../viewport/corePaint.js');
+                if (!isCorePaintAvailable()) {
+                  useSessionStore.getState().setStatusMessage('Stroke: core not ready');
+                  return;
+                }
+                const ok = await strokeCommittedPath(3);
+                const d = useSessionStore.getState().document;
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                  '[data-testid="document-canvas"]',
+                );
+                const v = useSessionStore.getState().view;
+                if (ok && canvas) {
+                  await coreFlattenToCanvas(
+                    canvas,
+                    d.width,
+                    d.height,
+                    v.zoom,
+                    v.panX,
+                    v.panY,
+                  );
+                  useSessionStore.getState().markDirty();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Path stroke (FG) on active layer');
+                } else {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Stroke failed — close a Pen path first');
                 }
               },
             );
@@ -1056,6 +1096,16 @@ export function AppShell() {
                   distance: params.distance,
                   size: params.size,
                   opacity: Math.round((params.opacityPct / 100) * 255),
+                  color: (() => {
+                    const h = params.colorHex.replace('#', '');
+                    if (h.length !== 6) return undefined;
+                    const n = parseInt(h, 16);
+                    return [
+                      (n >> 16) & 255,
+                      (n >> 8) & 255,
+                      n & 255,
+                    ] as [number, number, number];
+                  })(),
                 }
               : undefined;
           void coreSetPaintLayerStyle(layerId, effect, enabled, styleParams).then(

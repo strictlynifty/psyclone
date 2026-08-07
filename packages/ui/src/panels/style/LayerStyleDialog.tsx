@@ -25,6 +25,8 @@ export interface StyleApplyParams {
   size: number;
   /** 0–100 UI percent; core gets 0–255. */
   opacityPct: number;
+  /** Hex colour for shadow/glow/overlay/stroke. */
+  colorHex: string;
 }
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
@@ -69,10 +71,11 @@ export function LayerStyleDialog({
   const [distance, setDistance] = useState(5);
   const [size, setSize] = useState(5);
   const [opacityPct, setOpacityPct] = useState(75);
+  const [colorHex, setColorHex] = useState('#000000');
 
   if (!open) return null;
 
-  const params: StyleApplyParams = { distance, size, opacityPct };
+  const params: StyleApplyParams = { distance, size, opacityPct, colorHex };
 
   return (
     <div
@@ -209,6 +212,20 @@ export function LayerStyleDialog({
                 style={{ flex: 1 }}
               />
               <span className="psy-options-label">{opacityPct}%</span>
+            </label>
+            <label
+              className="psy-options-control"
+              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+            >
+              <span className="psy-options-label" style={{ minWidth: 72 }}>
+                Color
+              </span>
+              <input
+                type="color"
+                value={colorHex}
+                data-testid="style-color"
+                onChange={(e) => setColorHex(e.target.value)}
+              />
             </label>
             <p style={{ fontSize: 12, opacity: 0.65 }}>
               Uncheck Enabled and OK to clear the style on the active layer.

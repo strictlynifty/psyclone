@@ -6,9 +6,8 @@
 ## Resume
 
 ```
-AGENT-MEMORY + PHASE3 + CLAUDE + _SPINE + README + mockup/.
-Dirty-ROI present, style distance/size/opacity, Type options bar live.
-NEXT: Type IME/box, path UI depth, multi-effect styles, chrome split.
+Type IME+selection, Direct Select (A), path stroke source-over, style color.
+NEXT: Move tool, multi-effect styles, paragraph type, path booleans.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -16,20 +15,13 @@ Deploy: ps.strictlynifty.xyz
 
 | Area | Status |
 |------|--------|
-| P3-15..18 Type/fonts | LIVE modal + panel + options bar |
-| P3-12 Pen | LIVE Bézier + Paths sync |
-| P3-07 styles | LIVE presets + **param sliders** |
-| Present | Hand cache + **dirty ROI patch** |
-| P3-19/20 filters | many wired via menu |
-| P3-01..08 | paint-host depth continuing |
-
-## Decisions
-
-1. Type stamp → new layer.  
-2. Style apply forces full flatten.  
-3. Stroke present prefers last_dirty when &lt;45% area.  
-4. Hand never FlattenRgba.
+| P3-17 Type | modal + select + IME host + options |
+| P3-12 Pen + Direct Select | LIVE pathSession |
+| P3-14 Paths | + Stroke button |
+| P3-07 styles | params + color |
+| LoadLayerPixels | source_over flag |
+| Present | dirty ROI |
 
 ## Tests
 
-ui 128 · core style_preset + last_dirty
+ui 129 · core source_over + style params

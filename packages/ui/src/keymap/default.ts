@@ -35,6 +35,9 @@ export const DEFAULT_KEYMAP: readonly KeyBinding[] = [
   { commandId: 'tool.zoom', accelerator: 'Z', label: 'Zoom Tool', menuPath: ['Tools'] },
   { commandId: 'tool.brush', accelerator: 'B', label: 'Brush Tool', menuPath: ['Tools'] },
   { commandId: 'tool.marquee', accelerator: 'M', label: 'Marquee Tool', menuPath: ['Tools'] },
+  { commandId: 'tool.pen', accelerator: 'P', label: 'Pen Tool', menuPath: ['Tools'] },
+  { commandId: 'tool.pathSelect', accelerator: 'A', label: 'Direct Selection', menuPath: ['Tools'] },
+  { commandId: 'tool.type', accelerator: 'T', label: 'Type Tool', menuPath: ['Tools'] },
   { commandId: 'window.perfHud', accelerator: 'CmdOrCtrl+Alt+P', label: 'Toggle Perf HUD', menuPath: ['Window'] },
 ];
 

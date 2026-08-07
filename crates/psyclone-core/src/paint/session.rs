@@ -296,17 +296,17 @@ impl PaintWorkspace {
 
     /// Attach or clear a layer style preset for flatten (**P3-07**).
     ///
-    /// Optional `distance` / `size` / `opacity` override defaults on the chosen effect.
+    /// Optional `distance` / `size` / `opacity` / colour override defaults.
     pub fn set_layer_style_preset(
         &mut self,
         id: LayerId,
         effect: &str,
         enabled: bool,
     ) -> PsyResult<()> {
-        self.set_layer_style_preset_params(id, effect, enabled, None, None, None)
+        self.set_layer_style_preset_params(id, effect, enabled, None, None, None, None)
     }
 
-    /// Style preset with optional param overrides (distance/size/opacity).
+    /// Style preset with optional param overrides (distance/size/opacity/colour).
     pub fn set_layer_style_preset_params(
         &mut self,
         id: LayerId,
@@ -315,6 +315,7 @@ impl PaintWorkspace {
         distance: Option<f32>,
         size: Option<f32>,
         opacity: Option<u8>,
+        color: Option<[u8; 3]>,
     ) -> PsyResult<()> {
         let effect = effect.trim().to_ascii_lowercase();
         if !enabled || effect == "none" || effect.is_empty() {
@@ -336,6 +337,9 @@ impl PaintWorkspace {
                 if let Some(o) = opacity {
                     p.common.opacity = o;
                 }
+                if let Some(c) = color {
+                    p.color = c;
+                }
                 style.drop_shadow = vec![p];
             }
             "innershadow" | "inner_shadow" | "inner-shadow" => {
@@ -349,6 +353,9 @@ impl PaintWorkspace {
                 if let Some(o) = opacity {
                     p.common.opacity = o;
                 }
+                if let Some(c) = color {
+                    p.color = c;
+                }
                 style.inner_shadow = vec![p];
             }
             "outerglow" | "outer_glow" | "outer-glow" => {
@@ -358,6 +365,9 @@ impl PaintWorkspace {
                 }
                 if let Some(o) = opacity {
                     g.base.common.opacity = o;
+                }
+                if let Some(c) = color {
+                    g.base.color = c;
                 }
                 style.outer_glow = Some(g);
             }
@@ -369,6 +379,9 @@ impl PaintWorkspace {
                 if let Some(o) = opacity {
                     g.base.common.opacity = o;
                 }
+                if let Some(c) = color {
+                    g.base.color = c;
+                }
                 style.inner_glow = Some(g);
             }
             "stroke" => {
@@ -379,11 +392,14 @@ impl PaintWorkspace {
                 if let Some(o) = opacity {
                     p.common.opacity = o;
                 }
+                if let Some(c) = color {
+                    p.fill = crate::style::stroke::StrokeFill::Color { color: c };
+                }
                 style.stroke = vec![p];
             }
             "coloroverlay" | "color_overlay" | "color-overlay" => {
                 let mut co = ColorOverlayParams::default();
-                co.color = [80, 140, 255];
+                co.color = color.unwrap_or([80, 140, 255]);
                 co.common.opacity = opacity.unwrap_or(128);
                 style.color_overlay = vec![co];
             }
@@ -404,6 +420,9 @@ impl PaintWorkspace {
                 }
                 if let Some(o) = opacity {
                     s.common.opacity = o;
+                }
+                if let Some(c) = color {
+                    s.color = c;
                 }
                 style.satin = Some(s);
             }
@@ -448,6 +467,10 @@ impl PaintWorkspace {
     ///
     /// `rgba` must be `width * height * 4` bytes. Only tiles that intersect the
     /// source rect are materialised (sparsity preserved outside).
+    ///
+    /// When `source_over` is true, transparent source pixels are skipped and
+    /// partial alpha is blended (type stamps, path strokes). When false, every
+    /// source pixel replaces destination (open/decode).
     pub fn load_layer_rgba(
         &mut self,
         id: LayerId,
@@ -456,6 +479,20 @@ impl PaintWorkspace {
         width: i32,
         height: i32,
         rgba: &[u8],
+    ) -> PsyResult<DocRect> {
+        self.load_layer_rgba_ex(id, ox, oy, width, height, rgba, false)
+    }
+
+    /// Load with optional source-over composite (**P3-17 / P3-12** stamps).
+    pub fn load_layer_rgba_ex(
+        &mut self,
+        id: LayerId,
+        ox: i32,
+        oy: i32,
+        width: i32,
+        height: i32,
+        rgba: &[u8],
+        source_over: bool,
     ) -> PsyResult<DocRect> {
         if width < 1 || height < 1 {
             return Err(PsyError::new(
@@ -525,7 +562,36 @@ impl PaintWorkspace {
                         let sy = (dy - y0) as usize;
                         let si = (sy * width as usize + sx) * 4;
                         let di = ((ly * ts + lx) * 4) as usize;
-                        if si + 3 < rgba.len() && di + 3 < buf.len() {
+                        if si + 3 >= rgba.len() || di + 3 >= buf.len() {
+                            continue;
+                        }
+                        if source_over {
+                            let sa = rgba[si + 3];
+                            if sa == 0 {
+                                continue;
+                            }
+                            if sa == 255 {
+                                buf[di..di + 4].copy_from_slice(&rgba[si..si + 4]);
+                                continue;
+                            }
+                            // Straight-alpha source-over.
+                            let sa_f = f32::from(sa) / 255.0;
+                            let da = buf[di + 3];
+                            let da_f = f32::from(da) / 255.0;
+                            let out_a = sa_f + da_f * (1.0 - sa_f);
+                            if out_a < 1e-6 {
+                                buf[di..di + 4].fill(0);
+                                continue;
+                            }
+                            for c in 0..3 {
+                                let sc = f32::from(rgba[si + c]);
+                                let dc = f32::from(buf[di + c]);
+                                let out_c =
+                                    (sc * sa_f + dc * da_f * (1.0 - sa_f)) / out_a;
+                                buf[di + c] = out_c.round().clamp(0.0, 255.0) as u8;
+                            }
+                            buf[di + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                        } else {
                             buf[di..di + 4].copy_from_slice(&rgba[si..si + 4]);
                         }
                     }
@@ -2664,6 +2730,43 @@ mod tests {
     }
 
     #[test]
+    fn load_layer_source_over_skips_transparent() {
+        let mut w = PaintWorkspace::new(8, 8, 8).unwrap();
+        let layer = lid(90);
+        w.ensure_layer(layer, false).unwrap();
+        // Opaque red 2×2
+        let mut red = vec![0u8; 2 * 2 * 4];
+        for px in red.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 2, 2, &red).unwrap();
+        // Stamp with transparent + green opaque: transparent must not wipe red
+        let mut stamp = vec![0u8; 2 * 2 * 4];
+        // pixel 0 transparent, pixel 1 green opaque
+        stamp[4] = 0;
+        stamp[5] = 255;
+        stamp[6] = 0;
+        stamp[7] = 255;
+        w.load_layer_rgba_ex(layer, 0, 0, 2, 2, &stamp, true)
+            .unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+            })
+            .unwrap();
+        // First pixel still red (underlay survived)
+        assert_eq!(flat[0], 255);
+        assert_eq!(flat[3], 255);
+        // Second pixel green
+        assert_eq!(flat[5], 255);
+        assert_eq!(flat[4], 0);
+    }
+
+    #[test]
     fn load_layer_rgba_places_pixels() {
         let mut w = PaintWorkspace::new(64, 64, 64).unwrap();
         let layer = lid(5);
@@ -2842,13 +2945,22 @@ mod tests {
         let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
         let id = lid(31);
         w.ensure_layer(id, false).unwrap();
-        w.set_layer_style_preset_params(id, "dropShadow", true, Some(12.0), Some(8.0), Some(100))
-            .unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "dropShadow",
+            true,
+            Some(12.0),
+            Some(8.0),
+            Some(100),
+            Some([10, 20, 30]),
+        )
+        .unwrap();
         let st = w.styles.get(&id).expect("style set");
         let ds = st.drop_shadow.first().expect("drop shadow");
         assert!((ds.distance - 12.0).abs() < 1e-3);
         assert!((ds.size - 8.0).abs() < 1e-3);
         assert_eq!(ds.common.opacity, 100);
+        assert_eq!(ds.color, [10, 20, 30]);
     }
 
     #[test]
