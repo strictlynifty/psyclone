@@ -633,6 +633,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                 c,
                 Command::CloneStampDab { .. }
                     | Command::SpotHealDab { .. }
+                    | Command::HealDab { .. }
+                    | Command::RedEyeDab { .. }
                     | Command::SmudgeSegment { .. }
             )
         });
@@ -1346,6 +1348,41 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             ws.spot_heal_dab(*layer, *x, *y, *radius)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::HealDab {
+                    layer,
+                    dx,
+                    dy,
+                    sx,
+                    sy,
+                    radius,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.heal_dab(*layer, *dx, *dy, *sx, *sy, *radius)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::RedEyeDab {
+                    layer,
+                    x,
+                    y,
+                    radius,
+                    strength,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.red_eye_dab(*layer, *x, *y, *radius, *strength)
                                 .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }

@@ -565,6 +565,56 @@ export type Command =
       radius: number;
     }
   | {
+      op: 'HealDab';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Destination centre x.
+       */
+      dx: number;
+      /**
+       * Destination centre y.
+       */
+      dy: number;
+      /**
+       * Source centre x.
+       */
+      sx: number;
+      /**
+       * Source centre y.
+       */
+      sy: number;
+      /**
+       * Brush radius document px.
+       */
+      radius: number;
+    }
+  | {
+      op: 'RedEyeDab';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Centre x.
+       */
+      x: number;
+      /**
+       * Centre y.
+       */
+      y: number;
+      /**
+       * Radius.
+       */
+      radius: number;
+      /**
+       * Strength 0..=1.
+       */
+      strength: number;
+    }
+  | {
       op: 'SmudgeSegment';
       /**
        * Target layer.

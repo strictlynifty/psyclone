@@ -435,6 +435,34 @@ pub enum Command {
         /// Brush radius document px.
         radius: f32,
     },
+    /// Healing brush dab — seamless clone from source with mean-color match (**P3-22**).
+    HealDab {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Destination centre x.
+        dx: f32,
+        /// Destination centre y.
+        dy: f32,
+        /// Source centre x.
+        sx: f32,
+        /// Source centre y.
+        sy: f32,
+        /// Brush radius document px.
+        radius: f32,
+    },
+    /// Red-eye correction dab (**P3-22**).
+    RedEyeDab {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Centre x.
+        x: f32,
+        /// Centre y.
+        y: f32,
+        /// Radius.
+        radius: f32,
+        /// Strength 0..=1.
+        strength: f32,
+    },
     /// Smudge segment between two points (**P2-24**).
     SmudgeSegment {
         /// Target layer.

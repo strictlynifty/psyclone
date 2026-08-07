@@ -50,6 +50,8 @@ export function OptionsBar(): ReactNode {
       toolId === 'pencil' ||
       toolId === 'clone' ||
       toolId === 'spotHeal' ||
+      toolId === 'heal' ||
+      toolId === 'redEye' ||
       toolId === 'smudge' ? (
         <>
           <label className="psy-options-control" data-control="size">
@@ -215,6 +217,14 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'spotHeal' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag to heal · proximity match · size from brush
+        </span>
+      ) : toolId === 'heal' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Alt-click source · drag seamless heal
+        </span>
+      ) : toolId === 'redEye' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Click pupil · desaturate red · size from brush
         </span>
       ) : toolId === 'smudge' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

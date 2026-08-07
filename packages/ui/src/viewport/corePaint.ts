@@ -788,6 +788,49 @@ export async function coreSpotHealDabs(
   return submitPaint(`spot-heal-${dabs.length}`, commands);
 }
 
+/** Healing brush dabs — seamless clone from source (**P3-22**). */
+export async function coreHealDabs(
+  mirrorLayerId: string,
+  dabs: ReadonlyArray<{
+    dx: number;
+    dy: number;
+    sx: number;
+    sy: number;
+    radius: number;
+  }>,
+): Promise<boolean> {
+  if (dabs.length === 0) return true;
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = dabs.map((d) => ({
+    op: 'HealDab' as const,
+    layer,
+    dx: d.dx,
+    dy: d.dy,
+    sx: d.sx,
+    sy: d.sy,
+    radius: d.radius,
+  }));
+  return submitPaint(`heal-${dabs.length}`, commands);
+}
+
+/** Red-eye correction dabs (**P3-22**). */
+export async function coreRedEyeDabs(
+  mirrorLayerId: string,
+  dabs: ReadonlyArray<{ x: number; y: number; radius: number; strength: number }>,
+): Promise<boolean> {
+  if (dabs.length === 0) return true;
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = dabs.map((d) => ({
+    op: 'RedEyeDab' as const,
+    layer,
+    x: d.x,
+    y: d.y,
+    radius: d.radius,
+    strength: d.strength,
+  }));
+  return submitPaint(`redeye-${dabs.length}`, commands);
+}
+
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,

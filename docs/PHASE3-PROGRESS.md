@@ -22,7 +22,7 @@ Deploy: ps.strictlynifty.xyz
 | Align / Distribute | multi-select · H/V |
 | **P3-09 SO** | Convert · via Copy · Rasterize · ids — **no source blob** |
 | **P3-10 Smart Filters** | mirror stack + record on Filter — shared mask TBD |
-| **P3-22 Spot Heal** | LIVE tool · `SpotHealDab` · core tests |
+| **P3-22 Heal family** | Spot · Healing Brush · Red Eye LIVE · core tests |
 | **P3-27 Descriptor** | writer + expanded KEY_OSTYPE_TABLE + round-trip tests |
 | Type / Paths / Move / Styles | LIVE (prior) |
 

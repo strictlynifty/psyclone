@@ -40,6 +40,8 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 | Smart Object | Convert · via Copy · Rasterize · Convert for Smart Filters · `smartObjectId` + `smartFilters[]` |
 | Filters on SO | Bake + record stack (P3-10 partial) |
 | **Spot Healing** | Toolbar + `SpotHealDab` · proximity match · brush size · residual spacing |
+| **Healing Brush** | Alt-source + `HealDab` (mean-color / Poisson-lite) |
+| **Red Eye** | Click + `RedEyeDab` |
 | Layer Style | multi-effect merge |
 
 ---
@@ -48,7 +50,7 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 - `TransformPaintLayer` + bilinear sample  
 - `LayerContentBounds`  
-- `SpotHealDab { layer, x, y, radius }`  
+- `SpotHealDab` · `HealDab` · `RedEyeDab`  
 - Clone / Smudge / Translate as before  
 
 ## Key files

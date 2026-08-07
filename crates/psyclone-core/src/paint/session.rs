@@ -2168,8 +2168,75 @@ impl PaintWorkspace {
         y: f32,
         radius: f32,
     ) -> PsyResult<()> {
+        self.heal_family_dab(id, |buf, w, h| {
+            let r = radius.max(0.5).ceil() as i32;
+            crate::paint::heal::spot_heal_rgba8(
+                buf,
+                w,
+                h,
+                x.round() as i32,
+                y.round() as i32,
+                r,
+            );
+            (x, y, r)
+        })
+    }
+
+    /// Healing brush dab with source offset (**P3-22**).
+    pub fn heal_dab(
+        &mut self,
+        id: LayerId,
+        dx: f32,
+        dy: f32,
+        sx: f32,
+        sy: f32,
+        radius: f32,
+    ) -> PsyResult<()> {
+        self.heal_family_dab(id, |buf, w, h| {
+            let r = radius.max(0.5).ceil() as i32;
+            crate::paint::heal::heal_dab_rgba8(
+                buf,
+                w,
+                h,
+                dx.round() as i32,
+                dy.round() as i32,
+                sx.round() as i32,
+                sy.round() as i32,
+                r,
+            );
+            (dx, dy, r)
+        })
+    }
+
+    /// Red-eye correction at a point (**P3-22**).
+    pub fn red_eye_dab(
+        &mut self,
+        id: LayerId,
+        x: f32,
+        y: f32,
+        radius: f32,
+        strength: f32,
+    ) -> PsyResult<()> {
+        self.heal_family_dab(id, |buf, w, h| {
+            let r = radius.max(0.5).ceil() as i32;
+            crate::paint::heal::red_eye_rgba8(
+                buf,
+                w,
+                h,
+                x.round() as i32,
+                y.round() as i32,
+                r,
+                strength.clamp(0.0, 1.0),
+            );
+            (x, y, r)
+        })
+    }
+
+    fn heal_family_dab<F>(&mut self, id: LayerId, apply: F) -> PsyResult<()>
+    where
+        F: FnOnce(&mut [u8], u32, u32) -> (f32, f32, i32),
+    {
         self.ensure_layer(id, false)?;
-        let r = radius.max(0.5).ceil() as i32;
         let roi = DocRect {
             x: 0,
             y: 0,
@@ -2177,22 +2244,15 @@ impl PaintWorkspace {
             height: self.height,
         };
         let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "spot-heal store")
+            PsyError::new(PsyErrorCode::Internal, "heal store")
         })?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
-            PsyError::new(PsyErrorCode::Internal, "spot-heal flatten")
+            PsyError::new(PsyErrorCode::Internal, "heal flatten")
                 .with_context("detail", e.to_string())
         })?;
         let w = u32::try_from(self.width).unwrap_or(0);
         let h = u32::try_from(self.height).unwrap_or(0);
-        crate::paint::heal::spot_heal_rgba8(
-            &mut buf,
-            w,
-            h,
-            x.round() as i32,
-            y.round() as i32,
-            r,
-        );
+        let (cx, cy, r) = apply(&mut buf, w, h);
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
         let vis = self.layer_visible(id);
@@ -2202,13 +2262,12 @@ impl PaintWorkspace {
         self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
-        let dirty = DocRect {
-            x: (x as i32 - r - 2).max(0),
-            y: (y as i32 - r - 2).max(0),
+        self.last_dirty = Some(DocRect {
+            x: (cx as i32 - r - 2).max(0),
+            y: (cy as i32 - r - 2).max(0),
             width: (r * 2 + 4).min(self.width),
             height: (r * 2 + 4).min(self.height),
-        };
-        self.last_dirty = Some(dirty);
+        });
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -3501,6 +3560,69 @@ mod tests {
         // Speck should move toward green (G higher, R lower than pure red).
         assert!(flat[o + 1] > 50, "G after heal {:?}", &flat[o..o + 4]);
         assert!(flat[o] < 200, "R after heal {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn heal_dab_runs_and_dirties() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(40);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 90;
+            px[1] = 90;
+            px[2] = 90;
+            px[3] = 255;
+        }
+        // Distinct source and dest patches so Poisson-lite has something to blend.
+        for y in 4..12 {
+            for x in 4..12 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 10;
+                rgba[o + 1] = 200;
+                rgba[o + 2] = 10;
+            }
+        }
+        for y in 18..26 {
+            for x in 18..26 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 200;
+                rgba[o + 1] = 10;
+                rgba[o + 2] = 10;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        let rev0 = w.revision();
+        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0).unwrap();
+        assert!(w.revision() > rev0);
+        assert!(w.last_dirty.is_some());
+        // Kernel coverage asserted in paint::heal unit tests; session path must not error.
+    }
+
+    #[test]
+    fn red_eye_dab_reduces_red_dominance() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let id = lid(41);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 240;
+            px[1] = 20;
+            px[2] = 20;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 16, 16, &rgba).unwrap();
+        w.red_eye_dab(id, 8.0, 8.0, 4.0, 1.0).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        let o = (8 * 16 + 8) * 4;
+        assert!(flat[o] < 240, "R should drop {:?}", &flat[o..o + 4]);
     }
 
     #[test]

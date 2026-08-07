@@ -198,6 +198,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::DodgeBurnPaint { .. }
         | Command::CloneStampDab { .. }
         | Command::SpotHealDab { .. }
+        | Command::HealDab { .. }
+        | Command::RedEyeDab { .. }
         | Command::SmudgeSegment { .. }
         | Command::ImportPsy { .. }
         | Command::SelectionToWorkPath
