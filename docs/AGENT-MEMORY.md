@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Type Character/Paragraph · Shape tool · Type→Work Path)  
+**Last updated:** 2026-08-07 (Undo/Redo fix — no mirror clobber)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -11,6 +11,19 @@
 ## Session rule
 
 Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
+
+---
+
+## Undo / Redo (**critical**)
+
+| Rule | Detail |
+|------|--------|
+| What undoes | Paint-host tiles only (`UndoPaint` / `.psy` snapshot stack) |
+| **Never** on undo | `openDocument` / `mirrorFromCoreLayers` — wiped blends, names, size UX |
+| **Never** on undo | `replace_document_with_layers` in wasm (generic Layer N + norm) |
+| Empty stack | Status only: “Nothing to undo/redo” — no structural change |
+| Size patch | Only if workspace W/H actually changed (crop/resize) |
+| Package | Must store real opacity/blend/visible per layer |
 
 ---
 

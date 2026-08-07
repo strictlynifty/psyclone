@@ -15,6 +15,7 @@ use super::format::{
     parse_manifest, PsyArchive, PsyLayerEntry, PsyManifest, PsyStoreEntry, PSY_MANIFEST_VERSION,
 };
 use super::zip::{package_psy, put_tile_blob, read_zip_entry};
+use crate::document::BlendMode;
 use crate::paint::PaintWorkspace;
 
 /// Per-layer tile index stored at `layers/<layerId>.json`.
@@ -76,14 +77,17 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
         let idx_path = format!("layers/{}.json", layer_id.0);
         arch.blobs.insert(idx_path, idx_json);
 
+        // Preserve flatten params so undo/redo does not reset blend/opacity/vis.
+        let blend = ws.layer_blend(*layer_id);
+        let blend_s = String::from_utf8_lossy(&blend.0).into_owned();
         layers.push(PsyLayerEntry {
             id: layer_id.0.to_string(),
             name: format!("Layer{i}"),
             parent: None,
             frac: format!("{i:04}"),
-            visible: true,
-            opacity: 255,
-            blend_mode: "norm".into(),
+            visible: ws.layer_visible(*layer_id),
+            opacity: ws.layer_opacity(*layer_id),
+            blend_mode: blend_s,
             kind: "pixel".into(),
             tiles: Some(store_id),
         });
@@ -142,6 +146,15 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
             .map_err(|e| PsyError::new(PsyErrorCode::CodecError, e.to_string()))?;
 
         ws.ensure_layer(lid, false)?;
+        // Restore blend / opacity / visibility recorded at package time.
+        let mut bkey = *b"norm";
+        let bb = layer.blend_mode.as_bytes();
+        for (i, c) in bb.iter().take(4).enumerate() {
+            bkey[i] = *c;
+        }
+        ws.set_layer_blend_params(lid, Some(layer.opacity), Some(BlendMode::from_bytes(bkey)));
+        ws.set_layer_visible(lid, layer.visible);
+
         let store = ws
             .store_mut(lid)
             .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "store after ensure"))?;
@@ -189,6 +202,20 @@ mod tests {
 
     fn lid(n: u128) -> LayerId {
         LayerId::from(Ulid::from_parts(1, n).unwrap())
+    }
+
+    #[test]
+    fn paint_workspace_preserves_blend_and_opacity() {
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(99);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.set_layer_blend_params(layer, Some(128), Some(BlendMode::MULTIPLY));
+        ws.set_layer_visible(layer, false);
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+        assert_eq!(restored.layer_opacity(layer), 128);
+        assert_eq!(restored.layer_blend(layer), BlendMode::MULTIPLY);
+        assert!(!restored.layer_visible(layer));
     }
 
     #[test]

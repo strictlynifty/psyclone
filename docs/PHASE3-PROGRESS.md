@@ -6,9 +6,9 @@
 ## Resume
 
 ```
-Type Character+Paragraph + Shape tool (rect/ellipse/polygon/line).
-Type → Work Path. Window ▸ Workspace capture/reset (DockModel).
-NEXT: live type/vector layers, float panels UI, harvest corpus.
+FIXED: Undo/Redo no longer rewrite mirror (blend→norm / fake resize).
+Paint undo = pixels only; empty stack is no-op status.
+NEXT: live type/vector layers, float panels, harvest corpus.
 Deploy: ps.strictlynifty.xyz
 ```
 

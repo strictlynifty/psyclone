@@ -1113,7 +1113,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                             "UndoPaint: empty stack",
                         )));
                     };
-                    // Current state → redo.
+                    // Paint-host pixels only — do **not** rebuild DocTree via
+                    // replace_document_with_layers (that forced all blends to
+                    // Normal and generic names). UI mirror is not rewritten either.
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
@@ -1122,15 +1124,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                             }
                         }
                         let ws = import_paint_workspace(&bytes).map_err(cmd_err)?;
-                        let order = ws.layer_order().to_vec();
-                        let w = ws.width();
-                        let h = ws.height();
                         revision = ws.revision().max(batch.seq);
                         *slot = Some(ws);
-                        Ok::<(i32, i32, Vec<LayerId>), PsyError>((w, h, order))
-                    })
-                    .and_then(|(w, h, order)| {
-                        replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)
+                        Ok::<(), PsyError>(())
                     })?;
                 }
                 Command::RedoPaint => {
@@ -1149,15 +1145,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                             }
                         }
                         let ws = import_paint_workspace(&bytes).map_err(cmd_err)?;
-                        let order = ws.layer_order().to_vec();
-                        let w = ws.width();
-                        let h = ws.height();
                         revision = ws.revision().max(batch.seq);
                         *slot = Some(ws);
-                        Ok::<(i32, i32, Vec<LayerId>), PsyError>((w, h, order))
-                    })
-                    .and_then(|(w, h, order)| {
-                        replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)
+                        Ok::<(), PsyError>(())
                     })?;
                 }
                 Command::SetSelectionEllipse {

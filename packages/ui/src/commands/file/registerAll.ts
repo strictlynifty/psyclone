@@ -472,6 +472,39 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  /**
+   * After paint undo/redo: restore **pixels only**. Never rebuild the document
+   * mirror from WorkspaceInfo — that was resetting every layer to blend "norm",
+   * generic names, and often wrong size perception (openDocument replace).
+   * Only patch width/height if crop/resize actually changed the canvas.
+   */
+  async function afterPaintHistory(label: 'Undo' | 'Redo', ok: boolean): Promise<void> {
+    if (!ok) {
+      run().setStatusMessage(
+        label === 'Undo' ? 'Nothing to undo' : 'Nothing to redo',
+      );
+      return;
+    }
+    const d = run().document;
+    const info = await coreWorkspaceInfo();
+    const { paintHistorySizePatch } = await import('../../history/paintHistory.js');
+    const size = paintHistorySizePatch(d, info);
+    if (size) {
+      run().setDocument({
+        ...d,
+        width: size.width,
+        height: size.height,
+        revision: d.revision + 1,
+        dirty: true,
+      });
+      presentCore(size.width, size.height);
+    } else {
+      presentCore(d.width, d.height);
+    }
+    run().markDirty();
+    run().setStatusMessage(label);
+  }
+
   try {
     registerCommand({
       id: asCommandId('edit.undo'),
@@ -481,25 +514,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         const ok = await coreUndoPaint();
-        const d = run().document;
-        if (ok) {
-          const info = await coreWorkspaceInfo();
-          if (info) {
-            const doc = mirrorFromCoreLayers({
-              title: d.title,
-              width: info.width,
-              height: info.height,
-              layerIds: info.layerIds,
-            });
-            run().openDocument({ ...doc, dirty: true });
-            presentCore(info.width, info.height);
-          } else {
-            presentCore(d.width, d.height);
-          }
-          run().setStatusMessage('Undo');
-        } else {
-          run().setStatusMessage('Nothing to undo');
-        }
+        await afterPaintHistory('Undo', ok);
       },
     });
   } catch {
@@ -515,25 +530,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         const ok = await coreRedoPaint();
-        const d = run().document;
-        if (ok) {
-          const info = await coreWorkspaceInfo();
-          if (info) {
-            const doc = mirrorFromCoreLayers({
-              title: d.title,
-              width: info.width,
-              height: info.height,
-              layerIds: info.layerIds,
-            });
-            run().openDocument({ ...doc, dirty: true });
-            presentCore(info.width, info.height);
-          } else {
-            presentCore(d.width, d.height);
-          }
-          run().setStatusMessage('Redo');
-        } else {
-          run().setStatusMessage('Nothing to redo');
-        }
+        await afterPaintHistory('Redo', ok);
       },
     });
   } catch {
