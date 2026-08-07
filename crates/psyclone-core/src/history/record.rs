@@ -61,60 +61,112 @@ pub fn params_roundtrip_identity(params: &JsonValue) -> bool {
     }
 }
 
+fn rec(id: &str, verb: &str, keys: &[&str]) -> CommandDescriptor {
+    CommandDescriptor {
+        id: id.into(),
+        verb_noun: verb.into(),
+        recordability: Recordability::Recordable,
+        non_recordable_reason: None,
+        param_keys: keys.iter().map(|s| (*s).to_string()).collect(),
+    }
+}
+
+fn non_rec(id: &str, verb: &str, reason: &str) -> CommandDescriptor {
+    CommandDescriptor {
+        id: id.into(),
+        verb_noun: verb.into(),
+        recordability: Recordability::NonRecordable,
+        non_recordable_reason: Some(reason.into()),
+        param_keys: vec![],
+    }
+}
+
 /// Seed registry of known commands (grows as commands land). CI audits completeness.
 #[must_use]
 pub fn seed_command_registry() -> Vec<CommandDescriptor> {
     vec![
-        CommandDescriptor {
-            id: "setLayerOpacity".into(),
-            verb_noun: "SetLayerOpacity".into(),
-            recordability: Recordability::Recordable,
-            non_recordable_reason: None,
-            param_keys: vec!["layerId".into(), "opacity".into()],
-        },
-        CommandDescriptor {
-            id: "setLayerVisible".into(),
-            verb_noun: "SetLayerVisible".into(),
-            recordability: Recordability::Recordable,
-            non_recordable_reason: None,
-            param_keys: vec!["layerId".into(), "visible".into()],
-        },
-        CommandDescriptor {
-            id: "setLayerName".into(),
-            verb_noun: "SetLayerName".into(),
-            recordability: Recordability::Recordable,
-            non_recordable_reason: None,
-            param_keys: vec!["layerId".into(), "name".into()],
-        },
-        CommandDescriptor {
-            id: "deleteLayer".into(),
-            verb_noun: "DeleteLayer".into(),
-            recordability: Recordability::Recordable,
-            non_recordable_reason: None,
-            param_keys: vec!["layerId".into()],
-        },
-        CommandDescriptor {
-            id: "paintStroke".into(),
-            verb_noun: "PaintStroke".into(),
-            recordability: Recordability::Recordable,
-            non_recordable_reason: None,
-            param_keys: vec!["layerId".into(), "dabs".into()],
-        },
-        CommandDescriptor {
-            id: "viewPan".into(),
-            verb_noun: "ViewPan".into(),
-            recordability: Recordability::NonRecordable,
-            non_recordable_reason: Some("viewport navigation is session UI, not document state".into()),
-            param_keys: vec![],
-        },
-        CommandDescriptor {
-            id: "toolSwitch".into(),
-            verb_noun: "ToolSwitch".into(),
-            recordability: Recordability::NonRecordable,
-            non_recordable_reason: Some("tool selection is UI chrome, not a document command".into()),
-            param_keys: vec![],
-        },
+        rec("setLayerOpacity", "SetLayerOpacity", &["layerId", "opacity"]),
+        rec("setLayerVisible", "SetLayerVisible", &["layerId", "visible"]),
+        rec("setLayerName", "SetLayerName", &["layerId", "name"]),
+        rec("deleteLayer", "DeleteLayer", &["layerId"]),
+        rec("mergeDown", "MergeDown", &["layerId"]),
+        rec("flattenVisible", "FlattenVisible", &[]),
+        rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
+        rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
+        rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),
+        rec("resizeDocument", "ResizeDocument", &["width", "height", "mode"]),
+        rec("convertProfile", "ConvertProfile", &["profileId", "intent"]),
+        rec("applyLayerComp", "ApplyLayerComp", &["compId"]),
+        rec("newLayerComp", "NewLayerComp", &["name", "flags"]),
+        rec("liquifyCommit", "LiquifyCommit", &["layerId", "mesh"]),
+        rec("galleryFilter", "GalleryFilter", &["layerId", "filter", "amount"]),
+        rec("exportPng", "ExportPng", &["path"]),
+        rec("openDocument", "OpenDocument", &["path"]),
+        rec("closeDocument", "CloseDocument", &["documentId"]),
+        non_rec(
+            "viewPan",
+            "ViewPan",
+            "viewport navigation is session UI, not document state",
+        ),
+        non_rec(
+            "viewZoom",
+            "ViewZoom",
+            "viewport zoom is session UI, not document state",
+        ),
+        non_rec(
+            "toolSwitch",
+            "ToolSwitch",
+            "tool selection is UI chrome, not a document command",
+        ),
+        non_rec(
+            "openPreferences",
+            "OpenPreferences",
+            "preferences dialog is app chrome",
+        ),
+        non_rec(
+            "toggleHud",
+            "ToggleHud",
+            "performance HUD is developer chrome",
+        ),
     ]
+}
+
+/// An Action: ordered steps with enable/modal flags.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Action {
+    pub name: String,
+    pub steps: Vec<RecordedStep>,
+}
+
+impl Action {
+    /// Enabled steps only, for play.
+    #[must_use]
+    pub fn playable_steps(&self) -> Vec<&RecordedStep> {
+        self.steps.iter().filter(|s| s.enabled).collect()
+    }
+
+    /// Validate every enabled step against the registry.
+    pub fn validate_against(&self, reg: &[CommandDescriptor]) -> Vec<String> {
+        let mut errs = Vec::new();
+        for s in self.playable_steps() {
+            let Some(desc) = reg.iter().find(|d| d.id == s.command_id) else {
+                errs.push(format!("unknown command {}", s.command_id));
+                continue;
+            };
+            if matches!(desc.recordability, Recordability::NonRecordable) {
+                errs.push(format!("{} is non-recordable", s.command_id));
+                continue;
+            }
+            if !params_complete(desc, &s.params) {
+                errs.push(format!("{} missing params", s.command_id));
+            }
+            if !params_roundtrip_identity(&s.params) {
+                errs.push(format!("{} params not JSON-stable", s.command_id));
+            }
+        }
+        errs
+    }
 }
 
 /// Audit: every NonRecordable has a reason; every Recordable has stable id.
@@ -212,5 +264,44 @@ mod tests {
             param_keys: vec![],
         }];
         assert!(!audit_registry(&bad).is_empty());
+    }
+
+    #[test]
+    fn action_validates_playable() {
+        let reg = seed_command_registry();
+        let action = Action {
+            name: "demo".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "setLayerOpacity".into(),
+                    params: json!({"layerId": "L1", "opacity": 200}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "viewPan".into(),
+                    params: json!({}),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        let errs = action.validate_against(&reg);
+        assert!(errs.iter().any(|e| e.contains("non-recordable")));
+    }
+
+    #[test]
+    fn action_skips_disabled() {
+        let reg = seed_command_registry();
+        let action = Action {
+            name: "demo".into(),
+            steps: vec![RecordedStep {
+                command_id: "viewPan".into(),
+                params: json!({}),
+                enabled: false,
+                modal: false,
+            }],
+        };
+        assert!(action.validate_against(&reg).is_empty());
     }
 }

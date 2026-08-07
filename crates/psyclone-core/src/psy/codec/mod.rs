@@ -10,7 +10,11 @@ mod png;
 mod tiff;
 mod webp_gif;
 
-pub use extra::{decode_bmp_rgba8, encode_bmp_rgba8, encode_tga_rgba8, sniff_bmp, sniff_tga};
+pub use extra::{
+    decode_bmp_rgba8, encode_bmp_rgba8, encode_ico_rgba8, encode_tga_rgba8, format_matrix,
+    format_matrix_markdown, sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr, sniff_ico,
+    sniff_tga, FormatMatrixRow,
+};
 pub use jpeg::{JpegInfo, sniff_jpeg};
 pub use png::{decode_png_rgba8, encode_png_rgba8};
 pub use tiff::{decode_tiff_rgb8, encode_tiff_rgb8, sniff_tiff};
@@ -28,6 +32,9 @@ pub enum CodecFormat {
     Gif,
     Bmp,
     Tga,
+    Ico,
+    Hdr,
+    Avif,
     Unknown,
 }
 
@@ -54,6 +61,15 @@ pub fn sniff(bytes: &[u8]) -> CodecFormat {
     }
     if sniff_tga(bytes) {
         return CodecFormat::Tga;
+    }
+    if sniff_ico(bytes) {
+        return CodecFormat::Ico;
+    }
+    if sniff_hdr(bytes) {
+        return CodecFormat::Hdr;
+    }
+    if sniff_avif(bytes) {
+        return CodecFormat::Avif;
     }
     CodecFormat::Unknown
 }
@@ -110,6 +126,18 @@ pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
         CodecFormat::Tga => Err(PsyError::new(
             PsyErrorCode::UnsupportedFeature,
             "TGA decode scaffold: encode-only in P6-11 hand-rolled path",
+        )),
+        CodecFormat::Ico => Err(PsyError::new(
+            PsyErrorCode::UnsupportedFeature,
+            "ICO decode not implemented; encode_ico_rgba8 available",
+        )),
+        CodecFormat::Hdr => Err(PsyError::new(
+            PsyErrorCode::UnsupportedFeature,
+            "Radiance HDR sniff only until float pipeline deps (ADR-025)",
+        )),
+        CodecFormat::Avif => Err(PsyError::new(
+            PsyErrorCode::UnsupportedFeature,
+            "AVIF sniff only until ADR-025 codec admission",
         )),
         CodecFormat::Unknown => Err(PsyError::new(
             PsyErrorCode::CodecError,

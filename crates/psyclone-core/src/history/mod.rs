@@ -16,7 +16,7 @@ pub use coalesce::{default_window_ms, may_coalesce};
 pub use journal::{journal_for_document, CrashJournal, JournalRecord};
 pub use record::{
     audit_registry, params_complete, params_roundtrip_identity, registry_report_markdown,
-    seed_command_registry, CommandDescriptor, Recordability, RecordedStep,
+    seed_command_registry, Action, CommandDescriptor, Recordability, RecordedStep,
 };
 pub use snapshot::{HistorySnapshot, SnapshotStore};
 

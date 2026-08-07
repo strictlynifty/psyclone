@@ -4,10 +4,18 @@
 
 #![allow(missing_docs)]
 
+pub mod blur_gallery;
 pub mod framework;
+pub mod gallery;
 pub mod kernels;
+pub mod liquify;
 pub mod stack;
 
+pub use blur_gallery::{
+    box_blur_rgba8, field_blur_rgba8, iris_blur_rgba8, spin_blur_rgba8, tilt_shift_rgba8,
+};
 pub use framework::{FilterInstance, PreviewRequest, apply_filter_rgba8};
+pub use gallery::{GalleryFilter, GallerySet, apply_gallery_rgba8};
 pub use kernels::KernelId;
+pub use liquify::{LiquifyMode, WarpMesh, sample_warped_rgba8};
 pub use stack::{FilterId, SmartFilter, SmartFilterMask, SmartFilterStack};

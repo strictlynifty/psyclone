@@ -72,4 +72,21 @@ mod tests {
     fn linear_policy() {
         assert!(f32_documents_blend_linear());
     }
+
+    /// Spine A2: 32-bit multiply is in linear light, not gamma.
+    /// 0.5 sRGB × 0.5 sRGB linear-multiply ≠ 0.5 gamma-multiply.
+    #[test]
+    fn multiply_differs_from_gamma_space() {
+        assert!(f32_documents_blend_linear());
+        let a_srgb = 0.5f32;
+        let b_srgb = 0.5f32;
+        let a_lin = srgb_to_linear(a_srgb);
+        let b_lin = srgb_to_linear(b_srgb);
+        let mul_lin = a_lin * b_lin;
+        let mul_gamma = a_srgb * b_srgb;
+        // Linear multiply of mid-grey is darker than gamma multiply.
+        assert!(mul_lin < mul_gamma);
+        let back = linear_to_srgb(mul_lin);
+        assert!(back < mul_gamma);
+    }
 }

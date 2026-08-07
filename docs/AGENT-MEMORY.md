@@ -7,21 +7,22 @@
 ## Phase status
 | Phase | Status |
 |---|---|
-| 0–4 | Complete structural (+ P4 depth 200 corpus) |
-| 5 | Structural pass — hardware B.1 still GAP |
-| 6 | **Structural pass P6-01…** — PHASE6-PROGRESS.md |
+| 0–4 | Complete structural (+ P4 200 corpus) |
+| 5 | Structural — hardware B.1 GAP |
+| 6 | **Depth pass** on residual IDs — PHASE6-PROGRESS.md |
 
 ## Residual / human
-- Reference desktop B.5 fill-in; iPad soak; App Store; signing; Photoshop licence
-- ADR-025 deps (rustybuzz, lcms2, zune-jpeg)
-- Liquify/Blur Gallery depth; Variables dialog; a11y pass
+- Reference B.5; iPad soak; App Store; signing; Photoshop licence
+- ADR-025 codecs (jpeg/webp/avif/exr full decode)
+- Actions golden 30-step replay on real docs
+- P6-21 CAF stays OUT until §6.6 gate
 
 ## Commands
 ```
 cargo test -p psyclone-core --lib
 cargo clippy -p psyclone-core --all-targets -- -D warnings
-node tools/perf-report/phase5.mjs
-REQUIRE_CORPUS_200=1 node tests/fidelity/roundtrip.mjs
-node apps/cli/src/main.mjs --script x.ts --out target/cli-out
+node tools/recordability/report.mjs
+node tools/psd-corpus/format-matrix.mjs
+node apps/cli/src/main.mjs --script x.ts --input corpus/synthetic --out target/cli-out
 pnpm dev:desktop
 ```
