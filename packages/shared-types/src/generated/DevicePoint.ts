@@ -7,13 +7,12 @@
 /**
  * Device (backing-store) pixels. `ViewPoint * devicePixelRatio`. (`04` §2.3.)
  */
-export type DevicePoint = {
-  /**
-   * Device-pixel x.
-   */
-  x: number;
-  /**
-   * Device-pixel y.
-   */
-  y: number;
-};
+export type DevicePoint = { 
+/**
+ * Device-pixel x.
+ */
+x: number, 
+/**
+ * Device-pixel y.
+ */
+y: number, };

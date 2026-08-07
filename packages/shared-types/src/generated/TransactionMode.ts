@@ -7,4 +7,4 @@
 /**
  * Transaction semantics for a batch (`03` §6.3).
  */
-export type TransactionMode = 'atomic' | 'streaming';
+export type TransactionMode = "atomic" | "streaming";

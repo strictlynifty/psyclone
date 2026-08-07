@@ -48,7 +48,17 @@ npx pnpm@10 --filter @psyclone/desktop dev   # interactive
 ## Scope
 - **iPad deferred** until desktop is in good shape (user 2026-08-07)
 
+## Paint path (2026-08-07, P2-24 depth)
+- Protocol: `BeginStroke` / `StrokeSamples` / `EndStroke` + `BrushSpec` + `Query::FlattenRgba`
+- Core: `paint::session::PaintWorkspace` (tiled stamps, residual across sample batches)
+- WASM: workspace in thread_local; `psy_submit` applies stroke cmds; flatten returns base64 RGBA
+- UI: `usePaintTool` prefers core path when handle ready; falls back to local `paintSurface`
+- Rebuild wasm after paint changes: `npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev`
+
+## Scope
+- **iPad deferred** until desktop is solid
+
 ## Blocked / next
-- Wire document pixels through core tiles (not only UI paint surfaces)
-- Full PSD pixel ingest → viewport (structure open works; pixel path deepening)
+- Full PSD pixel ingest → TileStore → FlattenRgba present
+- Document tree + paint workspace unified session (AddLayer etc. still ack-only on wasm)
 - Sample real PSDs from user would help fidelity work

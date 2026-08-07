@@ -47,7 +47,7 @@ Continue Phase 2 remaining then Phase 3 per 09 §4 without asking which ID next.
 | P2-19/20/21 | **DONE** | spacing residual, tip, flow u16 |
 | P2-22 | **DONE** | Ink health + coalesced samples |
 | P2-23 | **DONE** | StrokeSmoother leash |
-| P2-24 | **DONE** | PAINT_TOOLS registry (UI) |
+| P2-24 | **DONE** (deepened) | PAINT_TOOLS + core BeginStroke/StrokeSamples/EndStroke → TileStore + FlattenRgba present |
 | P2-25 | **DONE** | gradient tool math + GradientEditor |
 | P2-26 | **DONE** | ColorPicker + eyedropper options |
 | P2-27 | **DONE** | ModalSession + Free Transform handles |

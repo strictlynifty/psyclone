@@ -119,6 +119,59 @@ pub enum Command {
         /// Visibility flag applied to every target.
         visible: bool,
     },
+
+    // ---- Phase 2 stroke path (`03` §6.3, P2-19 / P2-24) ----
+
+    /// Open a streaming stroke on one layer. Must be paired with [`Command::EndStroke`].
+    /// Intermediate batches use `TransactionMode::Streaming` + `HistoryIntent::None`;
+    /// `EndStroke` commits history.
+    BeginStroke {
+        /// Target pixel layer.
+        layer: crate::id::LayerId,
+        /// Brush parameters for this stroke (recorded for redo).
+        brush: BrushSpec,
+        /// Deterministic seed for dynamics/jitter (`06` §2.9). Never wall-clock.
+        #[ts(type = "number")]
+        seed: u64,
+    },
+    /// Pointer samples for the open stroke. Interleaved
+    /// `x, y, pressure, tiltX, tiltY, t` as f32s (6 floats per sample).
+    /// Coarse batch: never one command per pixel (Spine Rule 3).
+    StrokeSamples {
+        /// Flat sample stream; length must be a multiple of 6.
+        samples: Vec<f32>,
+    },
+    /// Close the open stroke; commits history when the batch so requests.
+    EndStroke,
+}
+
+/// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "generated/")]
+pub struct BrushSpec {
+    /// Diameter in document pixels.
+    pub diameter_px: f32,
+    /// Hardness 0..=1 (`06` §2.5).
+    pub hardness: f32,
+    /// Spacing as a fraction of diameter (e.g. 0.25).
+    pub spacing: f32,
+    /// Flow 0..=1 applied per dab.
+    pub flow: f32,
+    /// Straight sRGB colour + alpha (0..=255).
+    pub color: [u8; 4],
+}
+
+impl Default for BrushSpec {
+    fn default() -> Self {
+        Self {
+            diameter_px: 24.0,
+            hardness: 0.6,
+            spacing: 0.25,
+            flow: 0.85,
+            color: [0, 0, 0, 255],
+        }
+    }
 }
 
 /// One reparent/reorder step (`03` §6.3 `ReorderLayers`).
@@ -187,7 +240,7 @@ pub struct BatchAck {
 /// Queries never mutate and carry the revision they answered from (`03` §6.1).
 ///
 /// Phase 0 carries the one query `09` §5 day 3 names.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind")]
 #[non_exhaustive]
 #[ts(export_to = "generated/")]
@@ -195,10 +248,16 @@ pub enum Query {
     /// The core's own version strings. This is the query the Phase 0 vertical slice
     /// rides on (`09` §4 Phase 0 exit criterion 3).
     Version,
+    /// Flatten the active document's visible layers into a straight RGBA8 ROI
+    /// (CPU present path for the shell / P2-24 wiring).
+    FlattenRgba {
+        /// Document space region.
+        roi: DocRect,
+    },
 }
 
 /// The answer to a [`Query`].
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind")]
 #[non_exhaustive]
 #[ts(export_to = "generated/")]
@@ -215,6 +274,19 @@ pub enum QueryResult {
         target: String,
         /// The wire contract this build speaks (`03` §6.7).
         protocol: crate::version::ProtocolVersion,
+    },
+    /// Answer to [`Query::FlattenRgba`]. Pixels are base64-encoded straight RGBA8
+    /// (Rule 2: React never holds this; only the imperative viewport path does).
+    FlattenRgba {
+        /// ROI width in document pixels.
+        width: i32,
+        /// ROI height in document pixels.
+        height: i32,
+        /// Document revision answered from.
+        #[ts(type = "number")]
+        revision: u64,
+        /// Standard base64 of `width * height * 4` bytes.
+        rgba_b64: String,
     },
 }
 

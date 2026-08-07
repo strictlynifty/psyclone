@@ -56,9 +56,10 @@
 use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use psyclone_core::paint::PaintWorkspace;
 use psyclone_protocol::{
     BatchAck, BoundaryClass, Command, CommandBatch, PROTOCOL_VERSION, PsyError, PsyErrorCode,
-    Query, QueryResult,
+    PsyResult, Query, QueryResult,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -86,6 +87,47 @@ thread_local! {
     /// [`guarded`] wrappers; this one never resets, so the HUD can show a session total
     /// and `bench/boundary-crossing-census` has something to read at the end of a run.
     static CROSSINGS: RefCell<u32> = const { RefCell::new(0) };
+    /// Live paint workspace (P2-24). Tile stores + open stroke — never in React state.
+    static PAINT: RefCell<Option<PaintWorkspace>> = const { RefCell::new(None) };
+}
+
+/// Minimal base64 (RFC 4648) — no dep; ROI payloads stay coarse (Spine Rule 3).
+fn b64_encode(bytes: &[u8]) -> String {
+    const T: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = chunk.get(1).copied().map_or(0u32, u32::from);
+        let b2 = chunk.get(2).copied().map_or(0u32, u32::from);
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(T[((n >> 18) & 63) as usize] as char);
+        out.push(T[((n >> 12) & 63) as usize] as char);
+        if chunk.len() > 1 {
+            out.push(T[((n >> 6) & 63) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(T[(n & 63) as usize] as char);
+        } else {
+            out.push('=');
+        }
+    }
+    out
+}
+
+fn ensure_paint(w: i32, h: i32) -> PsyResult<()> {
+    PAINT.with(|p| {
+        let mut slot = p.borrow_mut();
+        match slot.as_ref() {
+            Some(ws) if ws.width() == w && ws.height() == h => Ok(()),
+            _ => {
+                *slot = Some(PaintWorkspace::new(w, h, 128)?);
+                Ok(())
+            }
+        }
+    })
 }
 
 /// The wire form of `Result` (ADR-021 rule 3).
@@ -284,6 +326,22 @@ pub fn psy_query(request_json: &str) -> String {
                 target: psyclone_core::target().to_owned(),
                 protocol: PROTOCOL_VERSION,
             }),
+            Query::FlattenRgba { roi } => PAINT.with(|p| {
+                let mut slot = p.borrow_mut();
+                let ws = slot.as_mut().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "FlattenRgba: no paint workspace — open/create a document first",
+                    )
+                })?;
+                let rgba = ws.flatten_rgba(roi)?;
+                Ok(QueryResult::FlattenRgba {
+                    width: roi.width,
+                    height: roi.height,
+                    revision: ws.revision(),
+                    rgba_b64: b64_encode(&rgba),
+                })
+            }),
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
@@ -313,9 +371,80 @@ pub fn psy_submit(batch_json: &str) -> String {
                 "a CommandBatch must be non-empty (03 §6.3)",
             ));
         }
+        // Default canvas when the first stroke arrives without an explicit open.
+        // Shell mirror often starts at 800×600; callers may re-ensure via size later.
+        let _ = ensure_paint(800, 600);
+
+        let mut revision = batch.seq;
         for (index, command) in batch.commands.iter().enumerate() {
+            let cmd_err = |e: PsyError| {
+                e.with_command_index(u32::try_from(index).unwrap_or(u32::MAX))
+            };
             match command {
                 Command::Ping { .. } => {}
+                Command::BeginStroke {
+                    layer,
+                    brush,
+                    seed,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if slot.is_none() {
+                            *slot = Some(
+                                PaintWorkspace::new(800, 600, 128).map_err(|e| {
+                                    cmd_err(e)
+                                })?,
+                            );
+                        }
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::Internal,
+                                "paint workspace missing after ensure",
+                            ))
+                        })?;
+                        // First layer gets a white background fill; subsequent are transparent.
+                        let is_first = ws.revision() == 0;
+                        ws.ensure_layer(*layer, is_first).map_err(cmd_err)?;
+                        ws.begin_stroke(*layer, brush.clone(), *seed)
+                            .map_err(cmd_err)
+                    })?;
+                }
+                Command::StrokeSamples { samples } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "StrokeSamples with no workspace",
+                            ))
+                        })?;
+                        ws.stroke_samples(samples).map_err(cmd_err)?;
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::EndStroke => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "EndStroke with no workspace",
+                            ))
+                        })?;
+                        ws.end_stroke().map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                // Layer-tree commands are lowered in-core; this wasm path still
+                // acknowledges them so the UI boundary stays live while the full
+                // Document session lands.
+                Command::AddLayer { .. }
+                | Command::RemoveLayers { .. }
+                | Command::ReorderLayers { .. }
+                | Command::SetLayerBlend { .. }
+                | Command::SetLayerName { .. }
+                | Command::SetLayerVisible { .. } => {}
                 // Same reasoning as above: an unknown command from a newer UI is a
                 // negotiated failure, not a crash.
                 #[allow(unreachable_patterns)]
@@ -331,14 +460,21 @@ pub fn psy_submit(batch_json: &str) -> String {
         Ok(BatchAck {
             batch_id: batch.batch_id,
             ok: true,
-            // Phase 0 has no document tree, so the revision is the sequence number.
-            // 03 §6.3's contract — "revision AFTER the batch" — is what matters to the
-            // client, and it is monotonic, which is what it actually depends on.
-            revision: batch.seq,
+            revision,
             entry_id: None,
             error: None,
             elapsed_ms: 0.0,
         })
+    })
+}
+
+/// Resize / (re)create the paint workspace to match the shell document.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_paint_ensure(width: u32, height: u32) -> String {
+    guarded("psy_paint_ensure", || {
+        ensure_paint(width as i32, height as i32)?;
+        Ok(true)
     })
 }
 

@@ -9,17 +9,16 @@
  *
  * `level` is `u8`, `0` = full resolution (Spine C2's lazy mip pyramid).
  */
-export type TileCoord = {
-  /**
-   * Tile column. May be negative — the canvas is not the origin of the tile grid.
-   */
-  col: number;
-  /**
-   * Tile row. May be negative.
-   */
-  row: number;
-  /**
-   * Mip level, 0 = full resolution.
-   */
-  level: number;
-};
+export type TileCoord = { 
+/**
+ * Tile column. May be negative — the canvas is not the origin of the tile grid.
+ */
+col: number, 
+/**
+ * Tile row. May be negative.
+ */
+row: number, 
+/**
+ * Mip level, 0 = full resolution.
+ */
+level: number, };

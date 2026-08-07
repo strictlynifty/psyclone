@@ -8,4 +8,4 @@
  * The identity of a document. Same rules as `LayerId`: a 26-character ULID,
  * client-generated, immutable, persisted verbatim. `04` §2.2; ADR-029.
  */
-export type DocumentId = string & { readonly __brand: 'DocumentId' };
+export type DocumentId = string & { readonly __brand: "DocumentId" };

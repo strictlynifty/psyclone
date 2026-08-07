@@ -7,13 +7,12 @@
 /**
  * The wire contract version (`03` §6.7).
  */
-export type ProtocolVersion = {
-  /**
-   * Incompatible change. `CoreClient` refuses to start on a mismatch.
-   */
-  major: number;
-  /**
-   * Additive change. Negotiated per `03` §6.7's three-row table.
-   */
-  minor: number;
-};
+export type ProtocolVersion = { 
+/**
+ * Incompatible change. `CoreClient` refuses to start on a mismatch.
+ */
+major: number, 
+/**
+ * Additive change. Negotiated per `03` §6.7's three-row table.
+ */
+minor: number, };

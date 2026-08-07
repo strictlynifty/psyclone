@@ -8,13 +8,12 @@
  * CSS pixels. Present in the core only so the core can answer hit-test queries.
  * (`04` §2.3.)
  */
-export type ViewPoint = {
-  /**
-   * CSS-pixel x.
-   */
-  x: number;
-  /**
-   * CSS-pixel y.
-   */
-  y: number;
-};
+export type ViewPoint = { 
+/**
+ * CSS-pixel x.
+ */
+x: number, 
+/**
+ * CSS-pixel y.
+ */
+y: number, };
