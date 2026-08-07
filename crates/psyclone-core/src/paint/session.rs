@@ -87,6 +87,9 @@ pub struct PaintWorkspace {
     /// layer — **P3-09**. Live tiles are the rendered result (transform/filters);
     /// this map holds the pre-effect body so filters can re-evaluate.
     so_sources: HashMap<LayerId, Vec<u8>>,
+    /// Shared smart-filter mask (A8, full canvas) — **one per SO stack** (**P3-10**).
+    /// Where mask is 0, the source body shows through; where 255, filtered result.
+    so_filter_masks: HashMap<LayerId, Vec<u8>>,
 }
 
 impl PaintWorkspace {
@@ -122,6 +125,7 @@ impl PaintWorkspace {
             selection: None,
             work_path: None,
             so_sources: HashMap::new(),
+            so_filter_masks: HashMap::new(),
         })
     }
 
@@ -890,6 +894,7 @@ impl PaintWorkspace {
         self.clipping.remove(&id);
         self.styles.remove(&id);
         self.so_sources.remove(&id);
+        self.so_filter_masks.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
 
@@ -928,7 +933,46 @@ impl PaintWorkspace {
     /// Drop smart-object source (Rasterize / discard non-destructive body).
     pub fn clear_smart_source(&mut self, id: LayerId) {
         self.so_sources.remove(&id);
+        self.so_filter_masks.remove(&id);
         self.revision = self.revision.saturating_add(1);
+    }
+
+    /// Capture the current selection as the **shared** smart-filter mask (**P3-10**).
+    pub fn set_smart_filter_mask_from_selection(&mut self, id: LayerId) -> PsyResult<()> {
+        if !self.so_sources.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetSmartFilterMask: layer has no SO source (convert first)",
+            ));
+        }
+        let Some(sel) = self.selection.as_ref() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetSmartFilterMask: empty selection",
+            ));
+        };
+        let expected = (self.width as usize).saturating_mul(self.height as usize);
+        if sel.len() < expected {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetSmartFilterMask: selection size mismatch",
+            ));
+        }
+        self.so_filter_masks
+            .insert(id, sel[..expected].to_vec());
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Clear the shared smart-filter mask for a layer.
+    pub fn clear_smart_filter_mask(&mut self, id: LayerId) {
+        self.so_filter_masks.remove(&id);
+        self.revision = self.revision.saturating_add(1);
+    }
+
+    #[must_use]
+    pub fn has_smart_filter_mask(&self, id: LayerId) -> bool {
+        self.so_filter_masks.contains_key(&id)
     }
 
     /// Reload live tiles from the retained smart-object source.
@@ -971,18 +1015,68 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Re-evaluate smart filters: restore source, then apply each (name, param).
+    /// Re-evaluate smart filters: restore source, apply each filter, then blend
+    /// with the shared mask (filtered where mask is high, source where low).
     pub fn reeval_smart_filters(
         &mut self,
         id: LayerId,
         filters: &[(String, f32)],
     ) -> PsyResult<()> {
+        let source = self
+            .so_sources
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| {
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "ReevalSmartFilters: no source body",
+                )
+            })?;
         self.restore_smart_source(id)?;
         for (name, param) in filters {
             if name.is_empty() {
                 continue;
             }
             self.apply_filter(id, name, *param)?;
+        }
+        // Apply shared smart-filter mask: lerp(filtered, source, mask).
+        if let Some(mask) = self.so_filter_masks.get(&id).cloned() {
+            let roi = DocRect {
+                x: 0,
+                y: 0,
+                width: self.width,
+                height: self.height,
+            };
+            let filtered = {
+                let store = self.stores.get_mut(&id).ok_or_else(|| {
+                    PsyError::new(PsyErrorCode::Internal, "reeval mask: store")
+                })?;
+                flatten_store_roi(store, roi).map_err(|e| {
+                    PsyError::new(PsyErrorCode::Internal, "reeval mask flatten")
+                        .with_context("detail", e.to_string())
+                })?
+            };
+            let n = source.len().min(filtered.len());
+            let mut out = filtered;
+            let px = n / 4;
+            for i in 0..px {
+                let t = f32::from(mask.get(i).copied().unwrap_or(255)) / 255.0;
+                let o = i * 4;
+                for c in 0..4 {
+                    let f = f32::from(out[o + c]);
+                    let s = f32::from(source[o + c]);
+                    out[o + c] = (f * t + s * (1.0 - t)).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+            let op = self.layer_opacity(id);
+            let bl = self.layer_blend(id);
+            let vis = self.layer_visible(id);
+            self.stores.remove(&id);
+            self.order.retain(|x| *x != id);
+            self.ensure_layer(id, false)?;
+            self.load_layer_rgba(id, 0, 0, self.width, self.height, &out)?;
+            self.set_layer_blend_params(id, Some(op), Some(bl));
+            self.set_layer_visible(id, vis);
         }
         Ok(())
     }
@@ -1479,6 +1573,9 @@ impl PaintWorkspace {
         // Independent clone of SO source body (instance or via-copy both need a copy).
         if let Some(body) = so_src {
             self.so_sources.insert(dest, body);
+        }
+        if let Some(mask) = self.so_filter_masks.get(&source).cloned() {
+            self.so_filter_masks.insert(dest, mask);
         }
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -3722,6 +3819,42 @@ mod tests {
         // Speck should move toward green (G higher, R lower than pure red).
         assert!(flat[o + 1] > 50, "G after heal {:?}", &flat[o..o + 4]);
         assert!(flat[o] < 200, "R after heal {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn smart_filter_mask_blends_source() {
+        let mut w = PaintWorkspace::new(8, 8, 8).unwrap();
+        let id = lid(46);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 8, 8, &rgba).unwrap();
+        w.snapshot_smart_source(id).unwrap();
+        // Left half selected as mask
+        w.set_selection_rect(0, 0, 4, 8).unwrap();
+        w.set_smart_filter_mask_from_selection(id).unwrap();
+        assert!(w.has_smart_filter_mask(id));
+        // Re-eval with invert-ish filter: photoFilter or equalize
+        w.reeval_smart_filters(id, &[("equalize".into(), 1.0)])
+            .unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // Right half (mask 0) should stay near source red
+        let right = (0 * 8 + 6) * 4;
+        assert!(
+            flat[right] > 150,
+            "unmasked side should keep source {:?}",
+            &flat[right..right + 4]
+        );
     }
 
     #[test]

@@ -130,6 +130,7 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   marquee: 'marquee',
   ellipse: 'ellipse',
   lasso: 'lasso',
+  magneticLasso: 'lasso',
   pen: 'pen',
   pathSelect: 'move',
   type: 'type',

@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-09 SO source isolation + re-eval filters)  
+**Last updated:** 2026-08-07 (P3-10 Smart Filters panel + mask · Magnetic Lasso)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -24,34 +24,40 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 | Path | When |
 |------|------|
-| Full FlattenRgba → doc cache | Seed, styles, Move/FT/align/heal/SO |
+| Full FlattenRgba → doc cache | Seed, styles, Move/FT/heal/SO re-eval |
 | Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm |
 | blitDocCacheToViewport | Hand/zoom |
 
 ---
 
-## Smart objects (**P3-09**)
+## Smart objects / filters
 
 | Op | Behaviour |
 |----|-----------|
-| Convert / Convert for Smart Filters | Mirror `smartObject` + **`SnapshotSmartSource`** (full-canvas RGBA body) |
-| Filter on SO | Push stack · **`ReevalSmartFilters`** (restore source → apply all enabled) |
-| Rasterize | **`ClearSmartSource`** + kind → pixel |
-| Duplicate / Via Copy | Core duplicates SO source body with tiles |
+| Convert SO | Snapshot source body |
+| Filter on SO | Stack + **ReevalSmartFilters** from source |
+| **Smart Filters panel** | Toggle · reorder ↑↓ · remove · **Mask from selection** · Clear mask |
+| Shared mask | A8 in paint host; re-eval lerps filtered↔source (**one mask for stack**) |
+| Rasterize | Clear source + mask |
+| Magnetic Lasso | Toolbar · edge snap · Enter close |
 
-**Not yet:** transform-only placement (FT still bakes tiles); shared filter mask; linked SO files.
+## Protocol (paint host)
 
-## Protocol (paint host, recent)
+`Snapshot/Restore/ClearSmartSource` · `ReevalSmartFilters`  
+`SetSmartFilterMaskFromSelection` · `ClearSmartFilterMask`  
+Heal family · Patch · bilinear FT · content bounds
 
-`SnapshotSmartSource` · `RestoreSmartSource` · `ClearSmartSource` · `ReevalSmartFilters`  
-`SpotHealDab` · `HealDab` · `RedEyeDab` · `PatchSelection` · bilinear FT · content bounds
+## Key UI files
+
+- `panels/filters/SmartFiltersPanel.tsx`  
+- `select/magnetic.ts` · `viewport/useMagneticLassoTool.ts`  
 
 ## Next
 
-1. P3-10 shared smart-filter mask UI (toggle without bake)  
-2. SO transform placement (quad) separate from source  
+1. SO transform placement (quad separate from source; FT must not bake source)  
+2. Quick Selection tool (core `quick_select_expand` ready)  
 3. P3-27 descriptor harvest CI  
-4. Magnetic lasso / quick select  
+4. Type / shape depth  
 
 ## Verify
 

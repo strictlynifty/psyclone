@@ -205,6 +205,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::RestoreSmartSource { .. }
         | Command::ClearSmartSource { .. }
         | Command::ReevalSmartFilters { .. }
+        | Command::SetSmartFilterMaskFromSelection { .. }
+        | Command::ClearSmartFilterMask { .. }
         | Command::SmudgeSegment { .. }
         | Command::ImportPsy { .. }
         | Command::SelectionToWorkPath

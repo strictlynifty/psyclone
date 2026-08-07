@@ -164,6 +164,84 @@ pub fn smooth_selection(mask: &mut CoverageBuffer, radius: i32) {
     }
 }
 
+/// Magnetic lasso step: from `from` toward `toward`, snap to strongest edge
+/// within `search` px. Edge strength = max channel gradient magnitude (**P3-21**).
+#[must_use]
+pub fn magnetic_lasso_snap(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    from: (i32, i32),
+    toward: (i32, i32),
+    search: i32,
+) -> (i32, i32) {
+    let w = width as i32;
+    let h = height as i32;
+    if w < 2 || h < 2 || search < 1 {
+        return toward;
+    }
+    let dx = toward.0 - from.0;
+    let dy = toward.1 - from.1;
+    let dist = ((dx * dx + dy * dy) as f32).sqrt().max(1.0);
+    // Candidate centre: step along the pointer ray (cap length).
+    let step = dist.min(12.0);
+    let cx = (from.0 as f32 + (dx as f32 / dist) * step).round() as i32;
+    let cy = (from.1 as f32 + (dy as f32 / dist) * step).round() as i32;
+    let r = search;
+    let mut best = (cx.clamp(0, w - 1), cy.clamp(0, h - 1));
+    let mut best_score = -1.0f32;
+    for oy in -r..=r {
+        for ox in -r..=r {
+            let x = cx + ox;
+            let y = cy + oy;
+            if x < 1 || y < 1 || x >= w - 1 || y >= h - 1 {
+                continue;
+            }
+            let e = edge_strength(rgba, w as usize, h as usize, x as usize, y as usize);
+            // Prefer edges near the pointer direction.
+            let along = (ox as f32 * dx as f32 + oy as f32 * dy as f32) / dist;
+            let score = e + along * 0.05;
+            if score > best_score {
+                best_score = score;
+                best = (x, y);
+            }
+        }
+    }
+    best
+}
+
+fn edge_strength(rgba: &[u8], w: usize, h: usize, x: usize, y: usize) -> f32 {
+    let lum = |xx: usize, yy: usize| -> f32 {
+        let o = (yy * w + xx) * 4;
+        if o + 2 >= rgba.len() {
+            return 0.0;
+        }
+        0.299 * f32::from(rgba[o]) + 0.587 * f32::from(rgba[o + 1]) + 0.114 * f32::from(rgba[o + 2])
+    };
+    if x == 0 || y == 0 || x + 1 >= w || y + 1 >= h {
+        return 0.0;
+    }
+    let gx = lum(x + 1, y) - lum(x - 1, y);
+    let gy = lum(x, y + 1) - lum(x, y - 1);
+    (gx * gx + gy * gy).sqrt()
+}
+
+/// Quick Selection dilate: grow seed mask by colour similarity to seed colours (**P3-21**).
+#[must_use]
+pub fn quick_select_expand(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    seed: &CoverageBuffer,
+    fuzziness: f32,
+    radius: i32,
+) -> CoverageBuffer {
+    // First dilate seeds, then colour-similar expand.
+    let mut grown = seed.clone();
+    grow_selection(&mut grown, radius.max(1));
+    similar_selection(width, height, rgba, &grown, fuzziness)
+}
+
 fn morph_a8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32, is_max: bool) {
     let wi = w as i32;
     let hi = h as i32;
@@ -217,5 +295,38 @@ mod tests {
         let m = similar_selection(2, 1, &rgba, &seed, 20.0);
         assert_eq!(m.data[0], 255);
         assert_eq!(m.data[1], 255);
+    }
+
+    #[test]
+    fn magnetic_snap_prefers_edge() {
+        // 8×8: vertical edge at x=4 (black | white)
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for y in 0..8 {
+            for x in 0..8 {
+                let o = (y * 8 + x) * 4;
+                let v = if x >= 4 { 255 } else { 0 };
+                rgba[o] = v;
+                rgba[o + 1] = v;
+                rgba[o + 2] = v;
+                rgba[o + 3] = 255;
+            }
+        }
+        let p = magnetic_lasso_snap(8, 8, &rgba, (1, 4), (6, 4), 3);
+        // Should land near the edge (x≈3..4)
+        assert!((3..=5).contains(&p.0), "snap x={}", p.0);
+    }
+
+    #[test]
+    fn quick_select_expands_similar() {
+        let mut rgba = vec![0u8; 4 * 4 * 4];
+        for i in 0..16 {
+            let o = i * 4;
+            rgba[o] = 180;
+            rgba[o + 3] = 255;
+        }
+        let mut seed = CoverageBuffer::new(4, 4);
+        seed.data[0] = 255;
+        let m = quick_select_expand(4, 4, &rgba, &seed, 40.0, 1);
+        assert!(m.data.iter().filter(|&&v| v > 128).count() > 1);
     }
 }

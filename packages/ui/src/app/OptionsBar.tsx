@@ -238,6 +238,10 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Click points · Enter/double-click close · Esc cancel
         </span>
+      ) : toolId === 'magneticLasso' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag along edges · Enter close · Esc cancel
+        </span>
       ) : toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag elliptical selection

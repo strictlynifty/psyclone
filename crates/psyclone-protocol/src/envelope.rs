@@ -498,6 +498,16 @@ pub enum Command {
         /// Parallel params (missing → 1.0).
         params: Vec<f32>,
     },
+    /// Capture selection as the shared smart-filter mask (**P3-10**).
+    SetSmartFilterMaskFromSelection {
+        /// Smart-object layer.
+        layer: crate::id::LayerId,
+    },
+    /// Clear the shared smart-filter mask.
+    ClearSmartFilterMask {
+        /// Layer.
+        layer: crate::id::LayerId,
+    },
     /// Smudge segment between two points (**P2-24**).
     SmudgeSegment {
         /// Target layer.

@@ -32,6 +32,8 @@ import {
   type ChannelRow,
 } from '../panels/channels/ChannelsPanel.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
+import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
+import { useMagneticLassoTool } from '../viewport/useMagneticLassoTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
@@ -545,6 +547,7 @@ export function AppShell() {
   useHealTool();
   useRedEyeTool();
   useSmudgeTool();
+  useMagneticLassoTool();
   useEyedropperTool();
   useViewTools();
   useMoveTool();
@@ -676,6 +679,11 @@ export function AppShell() {
 
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
+    {
+      id: 'smartFilters',
+      title: 'Smart Filters',
+      render: () => <SmartFiltersPanel />,
+    },
     {
       id: 'channels',
       title: 'Channels',

@@ -38,8 +38,13 @@ export interface MirrorLayer {
    * “New Smart Object via Copy”.
    */
   readonly smartObjectId?: string;
-  /** Re-openable smart-filter stack (one shared mask later) — **P3-10**. */
+  /** Re-openable smart-filter stack — **P3-10**. */
   readonly smartFilters?: readonly MirrorSmartFilter[];
+  /**
+   * True when a shared smart-filter mask is retained in the paint host
+   * (one mask for the whole stack — not per filter).
+   */
+  readonly smartFilterMask?: boolean;
 }
 
 export interface DocumentMirror {

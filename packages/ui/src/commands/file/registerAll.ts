@@ -1546,6 +1546,7 @@ export function registerShellFileCommands(): void {
               name,
               smartObjectId: undefined,
               smartFilters: undefined,
+              smartFilterMask: undefined,
             },
           },
           revision: d.revision + 1,

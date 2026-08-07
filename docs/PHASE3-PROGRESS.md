@@ -6,10 +6,9 @@
 ## Resume
 
 ```
-P3-09 source isolation LIVE: Snapshot/Restore/Clear/ReevalSmartFilters.
-Filters on SO re-evaluate from retained source (not cumulative bake).
-P3-22 heal family + Patch done earlier.
-NEXT: smart-filter mask UI, SO transform placement, descriptor harvest CI.
+P3-10: Smart Filters dock panel + shared mask from selection (paint host lerp).
+P3-21: Magnetic Lasso tool + magnetic_lasso_snap / quick_select_expand core.
+NEXT: SO transform placement, Quick Selection UI, descriptor harvest CI.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -17,13 +16,14 @@ Deploy: ps.strictlynifty.xyz
 
 | Area | Status |
 |------|--------|
-| Free Transform | bilinear (bakes tiles; SO placement TBD) |
+| Free Transform | bilinear (still bakes; SO placement TBD) |
 | Align / Distribute | multi-select |
-| **P3-09 SO** | source body in paint host · convert snap · re-eval filters · clear on rasterize · dup copies source |
-| **P3-10** | stack re-eval from source · shared mask UI TBD |
+| **P3-09 SO** | source body · re-eval · clear · dup |
+| **P3-10** | panel toggle/reorder/remove · **shared mask** · re-eval respects mask |
+| **P3-21** | Colour Range/Similar/… prior · **Magnetic Lasso LIVE** · quick_select core |
 | **P3-22** | Spot · Heal · RedEye · Patch LIVE |
 | P3-27 | writer + KEY table + tests |
 
 ## Tests
 
-ui 137 · wasm build green · core unit tests for SO source (may be blocked by Windows App Control)
+ui **138** (magnetic) · wasm green

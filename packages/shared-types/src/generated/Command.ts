@@ -670,6 +670,20 @@ export type Command =
       params: Array<number>;
     }
   | {
+      op: 'SetSmartFilterMaskFromSelection';
+      /**
+       * Smart-object layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'ClearSmartFilterMask';
+      /**
+       * Layer.
+       */
+      layer: LayerId;
+    }
+  | {
       op: 'SmudgeSegment';
       /**
        * Target layer.

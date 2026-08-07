@@ -891,6 +891,30 @@ export async function coreReevalSmartFilters(
   ]);
 }
 
+/** Capture selection as the shared smart-filter mask (**P3-10**). */
+export async function coreSetSmartFilterMaskFromSelection(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  return submitPaint(`so-mask-${mirrorLayerId}`, [
+    {
+      op: 'SetSmartFilterMaskFromSelection',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+    },
+  ]);
+}
+
+/** Clear shared smart-filter mask. */
+export async function coreClearSmartFilterMask(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  return submitPaint(`so-mask-clear-${mirrorLayerId}`, [
+    {
+      op: 'ClearSmartFilterMask',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+    },
+  ]);
+}
+
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,
@@ -1720,6 +1744,24 @@ export async function coreEndStroke(): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+/** Full-document FlattenRgba bytes for magnetic lasso / edge tools (**P3-21**). */
+export async function coreFlattenRgbaBytes(
+  width: number,
+  height: number,
+): Promise<Uint8Array | null> {
+  const handle = coreHandle();
+  if (!handle || width < 1 || height < 1) return null;
+  const r = await handle.query({
+    kind: 'FlattenRgba',
+    roi: { x: 0, y: 0, width, height },
+  });
+  if (!isOk(r) || r.value.kind !== 'FlattenRgba') return null;
+  const { rgba_b64 } = r.value as { kind: 'FlattenRgba'; rgba_b64: string };
+  const px = b64ToBytes(rgba_b64);
+  if (px.length < width * height * 4) return null;
+  return px;
 }
 
 /** Sample flattened composite at one document pixel (eyedropper). */
