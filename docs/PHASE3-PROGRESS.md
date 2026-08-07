@@ -6,12 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: psyS style re-import on open (ImportLayerStyle); interactive-budget
-harness; prior masks/multi-layer/export. Phase 3 product-complete: NO.
-NEXT: PS goldens; measured interactive; Electron kill e2e; Phase 4 after exit.
+SHIPPED: PackBits RLE PSD write; style goldens env path (no self-bless);
+boot journal recovery status; multi-layer fidelity harness (groups/mask/psyS).
+Phase 3 product-complete: NO.
+NEXT: external PS goldens; measured interactive; Electron kill e2e.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 201 · psd-ts: 41 · wasm · interactive-budget · corpus 200
+ui: 201 · psd-ts: 44 · wasm · web · tools style-fidelity

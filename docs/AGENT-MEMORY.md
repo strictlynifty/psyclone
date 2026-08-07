@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (psyS re-import · interactive budget harness)
+**Last updated:** 2026-08-07 (RLE write · style goldens path · recovery boot · fidelity harness)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -23,41 +23,48 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This session shipped
 
-### psyS style round-trip
+### PSD write RLE (PackBits)
 | Piece | Status |
 |-------|--------|
-| Ingest `psyS` → `styleJson` | extract + adversarial garbage reject |
-| `ImportLayerStyle` command | core import_layer_style_json |
-| Open PSD | load style after pixels |
-| MODELLED `psyS` | not in preserve bag |
+| `packbitsEncodeRow` / `encodeChannelRle8` | LIVE |
+| Writer prefers RLE when smaller | LIVE |
+| Round-trip tests | solid layer shrinks + decode |
 
-### Interactive #3 harness
+### Exit #1 external goldens path
 | Piece | Status |
 |-------|--------|
-| `tools/interactive-budget/run.mjs` | synthetic cost model (ROI under 100ms claimed only as model) |
+| `PSYCLONE_STYLE_GOLDENS` env | inventory + compare case-N.out.rgba ≤2 |
+| Self-bless | **forbidden** |
 
-### Prior
-Masks density/feather · paint-on-mask · multi-layer PSD · journal strokes
+### Exit #9 boot recovery surface
+| Piece | Status |
+|-------|--------|
+| AppShell after core ready | status if journal dirty / Electron dirty |
+
+### Fidelity harness
+| Piece | Status |
+|-------|--------|
+| `psd-ts/test/fidelityHarness.test.ts` | groups+mask+psyS |
+| `tools/psd-fidelity/run.mjs` | vitest driver |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 ±2/255 vs PS external only
-- #3 synthetic model ≠ measured wall-clock
-- #9 journal stronger; Electron kill e2e open
+- #1 needs external PS goldens + outs
+- #3 not measured wall-clock
+- #9 no Electron process-kill e2e
 
 ## Next
-1. External PS style goldens
-2. Ref-machine measured interactive gate
+1. Drop external PS goldens into PSYCLONE_STYLE_GOLDENS
+2. Ref-machine interactive measurement
 3. Electron kill e2e
 4. Phase 4 after exit honesty
 
 ## Verify
 
 ```powershell
-node tools/interactive-budget/run.mjs
-npx pnpm@10 --filter @psyclone/ui test
+node tools/style-fidelity/run.mjs
 npx pnpm@10 --filter @psyclone/psd-ts test
-npx pnpm@10 build:wasm:fast
+npx pnpm@10 --filter @psyclone/ui test
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
 ```
