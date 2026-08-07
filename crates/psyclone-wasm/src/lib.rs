@@ -829,7 +829,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     opacity,
                     fill_opacity: _,
                     blend_mode,
-                    clipping: _,
+                    clipping,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -845,6 +845,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 }
                             });
                             ws.set_layer_blend_params(*layer, *opacity, mode);
+                            if let Some(c) = clipping {
+                                ws.set_layer_clipping(*layer, *c);
+                            }
                             revision = ws.revision().max(batch.seq);
                         }
                     });

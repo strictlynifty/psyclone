@@ -9,8 +9,25 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import {
   selectDocument,
   useSessionStore,
+  type DocumentMirror,
   type MirrorLayer,
 } from '@psyclone/ui-state';
+
+/** Pixel layer ids under a group (inclusive walk). */
+function collectPixelDescendants(doc: DocumentMirror, groupId: string): string[] {
+  const out: string[] = [];
+  const walk = (id: string): void => {
+    const L = doc.layers[id];
+    if (!L) return;
+    if (L.kind === 'group' && L.children) {
+      for (const c of L.children) walk(c);
+    } else if (L.kind === 'pixel') {
+      out.push(id);
+    }
+  };
+  walk(groupId);
+  return out;
+}
 
 import {
   coreDocumentHasPixels,
@@ -65,10 +82,20 @@ function LayerRow({
           onClick={(e) => {
             e.stopPropagation();
             const next = !layer.visible;
+            // Group eye: cascade to pixel descendants so paint flatten matches panel.
+            const ids = isGroup
+              ? collectPixelDescendants(doc, layer.id)
+              : [layer.id];
+            for (const id of ids) {
+              setLayerVisible(id, next);
+            }
             setLayerVisible(layer.id, next);
-            if (isCorePaintAvailable() && !isGroup) {
-              void coreSetLayerVisible(layer.id, next).then((ok) => {
-                if (!ok || !coreDocumentHasPixels()) return;
+            if (isCorePaintAvailable()) {
+              void (async () => {
+                for (const id of ids) {
+                  await coreSetLayerVisible(id, next);
+                }
+                if (!coreDocumentHasPixels()) return;
                 const d = useSessionStore.getState().document;
                 const canvas = document.querySelector<HTMLCanvasElement>(
                   '[data-testid="document-canvas"]',
@@ -84,7 +111,7 @@ function LayerRow({
                     v.panY,
                   );
                 }
-              });
+              })();
             }
           }}
         >

@@ -359,10 +359,10 @@ export async function coreSetLayerVisible(
   return isOk(r) && r.value.ok;
 }
 
-/** Opacity + PSD 4CC blend mode for paint flatten. */
+/** Opacity + PSD 4CC blend + clipping for paint flatten. */
 export async function coreSetLayerBlend(
   mirrorLayerId: string,
-  opts: { opacity?: number; blendMode?: string },
+  opts: { opacity?: number; blendMode?: string; clipping?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -383,7 +383,7 @@ export async function coreSetLayerBlend(
         opacity: opts.opacity !== undefined ? opts.opacity : null,
         fill_opacity: null,
         blend_mode: blend ?? null,
-        clipping: null,
+        clipping: opts.clipping !== undefined ? opts.clipping : null,
       },
     ],
     deadlineMs: null,
@@ -510,6 +510,7 @@ export async function coreLoadIngestedDocument(
       await coreSetLayerBlend(id, {
         opacity: L.opacity,
         blendMode: L.blendMode,
+        clipping: L.clipping,
       });
       if (L.visible === false) {
         await coreSetLayerVisible(id, false);

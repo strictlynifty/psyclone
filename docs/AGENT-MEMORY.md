@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (no-decorative UI; Hand/Zoom; ApplyPaintFilter blur)  
+**Last updated:** 2026-08-07 (clip-to-base on paint flatten; PSD groups panel)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -145,10 +145,10 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 |-------------|--------|--------|
 | Layers not **grouped** | Open path flattened groups into a pixel-only list | **Fixed:** mirror tree + indented Layers panel |
 | **“White squares”** on vectors | Empty/shape layers got invented opaque RGBA (`alpha ?? 255`) | **Fixed:** no R/G/B/A channel data → `rgba: null`, skip load |
-| Layers **“connected”** | Likely **clipping groups** — flag shown as `⤵` but paint flatten does **not** clip yet | **Known gap** (not decorative; do not fake) |
+| Layers **“connected”** | **Clipping** (clip-to-base) | **Fixed (approx):** paint flatten masks clipped layers to base alpha; open sets `clipping` via SetLayerBlend |
 | Blend modes / thumbs / zoom | Partial | Blend on paint host yes; thumbs still 2D stand-in; Hand/Zoom tools live |
 
-**Still not PSD-Photoshop parity:** vector live shapes, smart objects, adjustment layers as nodes, clip-to-base, pass-through groups on paint stack.
+**Still not PSD-Photoshop parity:** vector live shapes, smart objects, adjustment layers as nodes, pass-through group blend, full clip-group edge cases.
 
 ### Protocol (added this pass)
 

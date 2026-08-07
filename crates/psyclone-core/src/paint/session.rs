@@ -58,6 +58,8 @@ pub struct PaintWorkspace {
     opacity: HashMap<LayerId, u8>,
     /// Per-layer blend mode (PSD 4-char wire key).
     blend: HashMap<LayerId, BlendMode>,
+    /// Clip-to-base (PSD clipping bit) — clipped layers mask to the base below.
+    clipping: HashMap<LayerId, bool>,
     /// Per-layer style stack applied on flatten (**P3-01…P3-07** CPU path).
     styles: HashMap<LayerId, LayerStyle>,
     open: Option<OpenStroke>,
@@ -92,6 +94,7 @@ impl PaintWorkspace {
             visible: HashMap::new(),
             opacity: HashMap::new(),
             blend: HashMap::new(),
+            clipping: HashMap::new(),
             styles: HashMap::new(),
             open: None,
             revision: 0,
@@ -234,6 +237,7 @@ impl PaintWorkspace {
         self.visible.clear();
         self.opacity.clear();
         self.blend.clear();
+        self.clipping.clear();
         self.styles.clear();
         self.open = None;
         self.last_dirty = None;
@@ -353,6 +357,7 @@ impl PaintWorkspace {
         self.visible.remove(&id);
         self.opacity.remove(&id);
         self.blend.remove(&id);
+        self.clipping.remove(&id);
         self.styles.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
@@ -369,7 +374,7 @@ impl PaintWorkspace {
         self.visible.get(&id).copied().unwrap_or(true)
     }
 
-    /// Set opacity + blend for flatten (PSD open / SetLayerBlend).
+    /// Set opacity + blend + clipping for flatten (PSD open / SetLayerBlend).
     pub fn set_layer_blend_params(
         &mut self,
         id: LayerId,
@@ -387,6 +392,11 @@ impl PaintWorkspace {
         }
     }
 
+    pub fn set_layer_clipping(&mut self, id: LayerId, clipping: bool) {
+        self.clipping.insert(id, clipping);
+        self.revision = self.revision.saturating_add(1);
+    }
+
     #[must_use]
     pub fn layer_opacity(&self, id: LayerId) -> u8 {
         self.opacity.get(&id).copied().unwrap_or(255)
@@ -395,6 +405,11 @@ impl PaintWorkspace {
     #[must_use]
     pub fn layer_blend(&self, id: LayerId) -> BlendMode {
         self.blend.get(&id).copied().unwrap_or(BlendMode::NORMAL)
+    }
+
+    #[must_use]
+    pub fn layer_clipping(&self, id: LayerId) -> bool {
+        self.clipping.get(&id).copied().unwrap_or(false)
     }
 
     /// Ensure a pixel layer store exists (filled white if background-like first layer).
@@ -633,8 +648,9 @@ impl PaintWorkspace {
 
     /// Flatten all layers bottom-first into ROI RGBA8.
     ///
-    /// Uses opacity + PSD blend modes via [`composite_layer_over_rgba8`] (not
-    /// naive source-over-only stacking).
+    /// Uses opacity + PSD blend modes via [`composite_layer_over_rgba8`].
+    /// **Clip-to-base:** consecutive `clipping` layers mask alpha to the last
+    /// non-clipping layer's shape (Photoshop clipping group approximation).
     pub fn flatten_rgba(&mut self, roi: DocRect) -> PsyResult<Vec<u8>> {
         let ids: Vec<LayerId> = self.order.clone();
         let n = if roi.width > 0 && roi.height > 0 {
@@ -642,15 +658,19 @@ impl PaintWorkspace {
         } else {
             0
         };
+        let pixels = n / 4;
         let mut dst = vec![0u8; n];
         let w = u32::try_from(roi.width.max(0)).unwrap_or(0);
         let h = u32::try_from(roi.height.max(0)).unwrap_or(0);
+        // Alpha of the current clip base (last non-clipping layer, opacity applied).
+        let mut clip_base_a: Option<Vec<u8>> = None;
         for id in ids {
             if !self.layer_visible(id) {
                 continue;
             }
             let opacity = self.layer_opacity(id);
             let blend = self.layer_blend(id);
+            let is_clip = self.layer_clipping(id);
             let style = self.styles.get(&id).cloned();
             let Some(store) = self.stores.get_mut(&id) else {
                 continue;
@@ -666,7 +686,36 @@ impl PaintWorkspace {
             if let Some(ref st) = style {
                 apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
             }
-            composite_layer_over_rgba8(&flat, &mut dst, opacity, blend);
+            // Pre-multiply layer opacity into alpha so clip mask matches PS shape.
+            if opacity < 255 {
+                let op = f32::from(opacity) / 255.0;
+                for i in 0..pixels {
+                    let o = i * 4 + 3;
+                    flat[o] = (f32::from(flat[o]) * op).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+            if is_clip {
+                if let Some(ref base) = clip_base_a {
+                    for i in 0..pixels {
+                        let o = i * 4 + 3;
+                        let ba = base.get(i).copied().unwrap_or(0);
+                        flat[o] = ((u16::from(flat[o]) * u16::from(ba)) / 255) as u8;
+                    }
+                }
+                // No base yet → nothing to clip to; layer contributes nothing.
+                else {
+                    continue;
+                }
+            }
+            // Opacity already folded into alpha — pass 255 so blend path does not double-apply.
+            composite_layer_over_rgba8(&flat, &mut dst, 255, blend);
+            if !is_clip {
+                let mut a = vec![0u8; pixels];
+                for i in 0..pixels {
+                    a[i] = flat[i * 4 + 3];
+                }
+                clip_base_a = Some(a);
+            }
         }
         if let Some(lut) = &self.display_lut {
             lut.apply_rgba8(&mut dst);
@@ -904,6 +953,46 @@ mod tests {
             flat[o + 1],
             flat[o + 2]
         );
+    }
+
+    #[test]
+    fn clipping_masks_to_base_alpha() {
+        // Base: opaque square left half. Clip layer: solid red full frame.
+        // After clip, red only where base has alpha.
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let base = lid(50);
+        let clip = lid(51);
+        let mut base_px = vec![0u8; 8 * 8 * 4];
+        for y in 0..8 {
+            for x in 0..4 {
+                let o = (y * 8 + x) * 4;
+                base_px[o] = 255;
+                base_px[o + 1] = 255;
+                base_px[o + 2] = 255;
+                base_px[o + 3] = 255;
+            }
+        }
+        w.load_layer_rgba(base, 0, 0, 8, 8, &base_px).unwrap();
+        let mut red = vec![0u8; 8 * 8 * 4];
+        for px in red.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(clip, 0, 0, 8, 8, &red).unwrap();
+        w.set_layer_clipping(clip, true);
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // Left: red (clip on base). Right: transparent (no base).
+        assert_eq!(flat[3], 255);
+        assert!(flat[0] > 200);
+        let right = (0 * 8 + 6) * 4;
+        assert_eq!(flat[right + 3], 0);
     }
 
     #[test]
