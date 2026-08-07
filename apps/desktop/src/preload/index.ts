@@ -47,6 +47,24 @@ export interface PsycloneBridge {
   reportThreadingMode(isolated: boolean): void;
   /** Menu ▸ command dispatch (`03` §4 C03/C24, `09` §5 day 6). */
   onMenuCommand(handler: (commandId: string) => void): () => void;
+  /**
+   * Persist crash journal JSON under userData/journals (**P3-26 / P5-12**).
+   * Returns absolute path written.
+   */
+  writeJournal(documentId: string, json: string): Promise<string>;
+  /** Scan dirty journals on disk. */
+  recoveryScan(): Promise<{
+    needsRecovery: number;
+    candidates: Array<{
+      documentId: string;
+      journalPath: string;
+      revision: number;
+      dirty: boolean;
+    }>;
+    skipped: string[];
+  }>;
+  /** Delete a recovered/dismissed journal file. */
+  recoveryDelete(path: string): Promise<boolean>;
 }
 
 const bridge: PsycloneBridge = {
@@ -68,6 +86,21 @@ const bridge: PsycloneBridge = {
       ipcRenderer.off('psyclone:menu-command', listener);
     };
   },
+  writeJournal: (documentId: string, json: string) =>
+    ipcRenderer.invoke('psyclone:journal-write', documentId, json) as Promise<string>,
+  recoveryScan: () =>
+    ipcRenderer.invoke('psyclone:recovery-scan') as Promise<{
+      needsRecovery: number;
+      candidates: Array<{
+        documentId: string;
+        journalPath: string;
+        revision: number;
+        dirty: boolean;
+      }>;
+      skipped: string[];
+    }>,
+  recoveryDelete: (path: string) =>
+    ipcRenderer.invoke('psyclone:recovery-delete', path) as Promise<boolean>,
 };
 
 // `exposeInMainWorld` rather than assigning to `window`: with contextIsolation on, the

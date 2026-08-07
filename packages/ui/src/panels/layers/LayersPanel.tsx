@@ -154,12 +154,10 @@ function LayerRow({
             void import('../../viewport/useTypeTool.js').then(({ beginTypeReedit }) => {
               void beginTypeReedit(layer.id);
             });
-          } else if (layer.kind === 'shape') {
-            useSessionStore
-              .getState()
-              .setStatusMessage(
-                'Shape re-edit: geometry is baked; Rasterize or redraw with Shape tool',
-              );
+          } else if (layer.kind === 'shape' && layer.shapeMeta) {
+            void import('../../viewport/useShapeTool.js').then(({ beginShapeReedit }) => {
+              void beginShapeReedit(layer.id);
+            });
           }
         }}
         role="option"

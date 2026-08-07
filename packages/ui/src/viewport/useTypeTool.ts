@@ -594,6 +594,22 @@ export function useTypeTool(): void {
           'Type: click point type · drag paragraph box · Ctrl+Enter commit · Esc · dbl-click type layer to re-edit',
         );
     }
+    // Best-effort host face registration for accurate canvas metrics (**P3-16**).
+    void import('@psyclone/platform').then(({ ensureHostFontRegistered, canLoadHostFontData }) => {
+      if (!canLoadHostFontData()) return;
+      void ensureHostFontRegistered(typeToolSettings.family).then((css) => {
+        if (css) {
+          // Soft status only when re-edit seed not active.
+          if (!seed) {
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                `Type: face “${typeToolSettings.family}” ready · click · Ctrl+Enter`,
+              );
+          }
+        }
+      });
+    });
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
       if (width <= 0 || height <= 0) return null;

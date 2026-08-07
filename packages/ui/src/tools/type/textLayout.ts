@@ -1,7 +1,8 @@
 /**
  * Client-side text layout helpers aligned with core `text::layout_lines` stubs.
  * Used for re-edit box sizing estimates when rustybuzz face data is unavailable.
- * Core owns real shaping when a font blob is supplied (P3-15).
+ * When Local Font Access loads a face, prefer `measureHostAdvances` (P3-16).
+ * Core owns rustybuzz shaping when a font blob is supplied (P3-15).
  */
 
 export interface StubGlyphRun {
@@ -16,6 +17,31 @@ export function stubAdvances(text: string, fontSize: number): StubGlyphRun {
     advances: Array.from({ length: n }, () => fontSize * 0.5),
     fontSize,
   };
+}
+
+/**
+ * Prefer host-measured advances; fall back to half-em stub.
+ * Pure regarding React — no state, may use canvas/document.fonts.
+ */
+export async function resolveAdvances(
+  text: string,
+  family: string,
+  fontSize: number,
+): Promise<{ advances: number[]; source: 'host' | 'stub' }> {
+  try {
+    const { measureHostAdvances } = await import('@psyclone/platform');
+    const host = await measureHostAdvances(text, family, fontSize);
+    if (host && host.length === [...text].length) {
+      return { advances: host, source: 'host' };
+    }
+  } catch {
+    /* platform unavailable in tests */
+  }
+  return { advances: stubAdvances(text, fontSize).advances, source: 'stub' };
+}
+
+export function totalAdvance(advances: readonly number[]): number {
+  return advances.reduce((a, b) => a + b, 0);
 }
 
 export function layoutStubPositions(

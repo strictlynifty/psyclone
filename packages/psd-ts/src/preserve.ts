@@ -33,11 +33,25 @@ export function forAttachment(bag: PreserveBag, site: OpaqueAttachment): OpaqueB
     .sort((a, b) => a.ordinal - b.ordinal);
 }
 
+/** Keys we model and must not put in the opaque bag (expand carefully). */
+export const MODELLED_TAGGED_KEYS: ReadonlySet<string> = new Set([
+  'lsct',
+  'lsdk',
+  'luni',
+  'lyid',
+  'lfx2',
+  'lmfx',
+  'SoLd',
+  'SoLE',
+  'vmsk',
+  'vsms',
+]);
+
 /** Collect unknown tagged keys from a layer's taggedBlocks map as OpaqueBlocks. */
 export function opaqueFromTagged(
   tagged: Readonly<Record<string, Uint8Array>>,
   ownerId: string,
-  knownKeys: ReadonlySet<string> = new Set(['lsct', 'lsdk', 'luni', 'lyid']),
+  knownKeys: ReadonlySet<string> = MODELLED_TAGGED_KEYS,
 ): OpaqueBlock[] {
   const out: OpaqueBlock[] = [];
   let ord = 0;
@@ -54,4 +68,28 @@ export function opaqueFromTagged(
     });
   }
   return out;
+}
+
+/**
+ * Merge tier3 `otherTagged` into a preserve bag for Phase 4 round-trip (**P4-01**).
+ * Does not put pixels in React — only raw tagged bytes for re-emit.
+ */
+export function bagFromTier3Other(
+  otherTagged: Readonly<Record<string, Uint8Array>>,
+  ownerId: string,
+  bag: PreserveBag = emptyPreserveBag(),
+): PreserveBag {
+  let next = bag;
+  for (const block of opaqueFromTagged(otherTagged, ownerId)) {
+    next = pushBlock(next, block);
+  }
+  return next;
+}
+
+export function countOpaque(bag: PreserveBag): number {
+  return bag.blocks.length;
+}
+
+export function opaqueKeys(bag: PreserveBag): string[] {
+  return bag.blocks.map((b) => b.key).sort();
 }

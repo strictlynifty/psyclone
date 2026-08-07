@@ -107,3 +107,49 @@ export async function loadHostFontData(
 export function canLoadHostFontData(): boolean {
   return getQueryLocalFonts() !== null;
 }
+
+const registeredFaces = new Map<string, string>();
+
+/**
+ * Register a Local Font Access blob with `document.fonts` so canvas
+ * `measureText` / fillText use the real face (**P3-16** metrics path).
+ * Returns the CSS family name to use (may be a unique synthetic name).
+ */
+export async function ensureHostFontRegistered(
+  family: string,
+): Promise<string | null> {
+  if (registeredFaces.has(family)) return registeredFaces.get(family)!;
+  const data = await loadHostFontData(family);
+  if (!data || typeof FontFace === 'undefined' || !document?.fonts) {
+    return null;
+  }
+  const cssName = `psy-host-${family.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  try {
+    const face = new FontFace(cssName, data);
+    await face.load();
+    document.fonts.add(face);
+    registeredFaces.set(family, cssName);
+    return cssName;
+  } catch {
+    return null;
+  }
+}
+
+/** Measure advance widths with a registered host face, or null if unavailable. */
+export async function measureHostAdvances(
+  text: string,
+  family: string,
+  sizePx: number,
+): Promise<number[] | null> {
+  const css = await ensureHostFontRegistered(family);
+  if (!css || typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.font = `${sizePx}px "${css}", "${family}", sans-serif`;
+  const advances: number[] = [];
+  for (const ch of text) {
+    advances.push(ctx.measureText(ch).width);
+  }
+  return advances;
+}

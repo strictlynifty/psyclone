@@ -56,6 +56,25 @@ export function loadJournal(): CrashJournalState {
   }
 }
 
+/** Optional Electron bridge (preload). */
+type PsyBridge = {
+  writeJournal?: (documentId: string, json: string) => Promise<string>;
+  recoveryScan?: () => Promise<{
+    needsRecovery: number;
+    candidates: Array<{ documentId: string; journalPath: string; dirty: boolean }>;
+  }>;
+  recoveryDelete?: (path: string) => Promise<boolean>;
+};
+
+function electronBridge(): PsyBridge | null {
+  try {
+    const w = globalThis as unknown as { psyclone?: PsyBridge };
+    return w.psyclone ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveJournal(j: CrashJournalState): void {
   try {
     // Cap size for localStorage.
@@ -67,10 +86,48 @@ export function saveJournal(j: CrashJournalState): void {
             lastCheckpoint: null,
           }
         : j;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+    const json = JSON.stringify(trimmed);
+    localStorage.setItem(STORAGE_KEY, json);
+    // Dual-write to Electron userData when preload exposes writeJournal (**P5-12**).
+    const bridge = electronBridge();
+    if (bridge?.writeJournal) {
+      void bridge.writeJournal(trimmed.documentId || 'session', json).catch(() => {
+        /* main unavailable */
+      });
+    }
   } catch {
     /* quota */
   }
+}
+
+/** Query Electron main for dirty journals (web: empty). */
+export async function scanElectronRecovery(): Promise<{
+  needsRecovery: number;
+  candidates: Array<{ documentId: string; journalPath: string; dirty: boolean }>;
+}> {
+  const bridge = electronBridge();
+  if (!bridge?.recoveryScan) {
+    return { needsRecovery: 0, candidates: [] };
+  }
+  try {
+    return await bridge.recoveryScan();
+  } catch {
+    return { needsRecovery: 0, candidates: [] };
+  }
+}
+
+export async function deleteElectronJournal(path: string): Promise<boolean> {
+  const bridge = electronBridge();
+  if (!bridge?.recoveryDelete) return false;
+  try {
+    return await bridge.recoveryDelete(path);
+  } catch {
+    return false;
+  }
+}
+
+export function hasElectronJournalBridge(): boolean {
+  return typeof electronBridge()?.writeJournal === 'function';
 }
 
 export function journalOpen(

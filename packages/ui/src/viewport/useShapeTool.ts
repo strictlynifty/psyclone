@@ -12,8 +12,10 @@ import {
   type ShapeKind,
 } from '../tools/shape/shapeRaster.js';
 import {
+  coreClearLayerRect,
   coreEnsureLayer,
   coreFlattenToCanvas,
+  coreLayerContentBounds,
   coreLoadLayerPixels,
   isCorePaintAvailable,
 } from './corePaint.js';
@@ -28,6 +30,111 @@ export const shapeToolSettings = {
   dash: false,
   cornerRadius: 0,
 };
+
+/** Re-edit: commit replaces this layer instead of addLayer. */
+let pendingShapeReeditId: string | null = null;
+
+export function shapeReeditSessionFromMeta(
+  layerId: string,
+  meta: {
+    shapeKind: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    fill: boolean;
+    stroke: boolean;
+  },
+): {
+  layerId: string;
+  kind: ShapeKind;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  fill: boolean;
+  stroke: boolean;
+} {
+  const kind = (
+    ['rect', 'ellipse', 'polygon', 'line'].includes(meta.shapeKind)
+      ? meta.shapeKind
+      : 'rect'
+  ) as ShapeKind;
+  return {
+    layerId,
+    kind,
+    x0: meta.x,
+    y0: meta.y,
+    x1: meta.x + meta.width,
+    y1: meta.y + meta.height,
+    fill: meta.fill,
+    stroke: meta.stroke,
+  };
+}
+
+/**
+ * Re-edit live shape layer from `shapeMeta` (**P3-13**).
+ * Clears baked tiles, restores tool settings, switches to Shape tool.
+ * Next drag commits onto the same layer id.
+ */
+export async function beginShapeReedit(layerId: string): Promise<boolean> {
+  const d = useSessionStore.getState().document;
+  const L = d.layers[layerId];
+  if (!L || L.kind !== 'shape' || !L.shapeMeta) {
+    useSessionStore
+      .getState()
+      .setStatusMessage('Shape re-edit: need a live shape layer (kind=shape + meta)');
+    return false;
+  }
+  const meta = L.shapeMeta;
+  const seed = shapeReeditSessionFromMeta(layerId, meta);
+  if (isCorePaintAvailable()) {
+    const bounds = await coreLayerContentBounds(layerId);
+    if (bounds && bounds.width > 0) {
+      await coreClearLayerRect(layerId, bounds.x, bounds.y, bounds.width, bounds.height);
+    } else {
+      await coreClearLayerRect(
+        layerId,
+        Math.floor(meta.x),
+        Math.floor(meta.y),
+        Math.max(1, Math.ceil(meta.width)),
+        Math.max(1, Math.ceil(meta.height)),
+      );
+    }
+  }
+  shapeToolSettings.kind = seed.kind;
+  shapeToolSettings.fill = seed.fill;
+  shapeToolSettings.stroke = seed.stroke;
+  pendingShapeReeditId = layerId;
+  useSessionStore.getState().setActiveLayer(layerId);
+  useSessionStore.getState().setActiveTool('shape');
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    '[data-testid="document-canvas"]',
+  );
+  if (canvas) {
+    const v = useSessionStore.getState().view;
+    await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+      preferDirty: false,
+    });
+  }
+  useSessionStore
+    .getState()
+    .setStatusMessage(
+      `Shape re-edit ${seed.kind} · drag new geometry · release recommits same layer`,
+    );
+  return true;
+}
+
+function takePendingShapeReedit(): string | null {
+  const id = pendingShapeReeditId;
+  // Keep id until commit so multiple previews still target the layer;
+  // cleared on successful commit or tool leave.
+  return id;
+}
+
+export function clearPendingShapeReedit(): void {
+  pendingShapeReeditId = null;
+}
 
 export function useShapeTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -46,6 +153,10 @@ export function useShapeTool(): void {
       dragging.current = false;
       start.current = null;
       basemap.current = null;
+      // Leaving shape without commit: drop re-edit target (like type tool).
+      if (pendingShapeReeditId) {
+        clearPendingShapeReedit();
+      }
       return;
     }
     const canvas = document.querySelector<HTMLCanvasElement>(
@@ -53,10 +164,13 @@ export function useShapeTool(): void {
     );
     if (!canvas) return;
 
+    const reedit = takePendingShapeReedit();
     useSessionStore
       .getState()
       .setStatusMessage(
-        `Shape (${shapeToolSettings.kind}): drag · Shift constrains · release commits layer`,
+        reedit
+          ? `Shape re-edit (${shapeToolSettings.kind}): drag · Shift constrains · release recommits`
+          : `Shape (${shapeToolSettings.kind}): drag · Shift constrains · release commits layer · dbl-click shape to re-edit`,
       );
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -243,10 +357,20 @@ export function useShapeTool(): void {
 
       void (async () => {
         const label = `${shapeToolSettings.kind} ${Math.round(Math.abs(x1 - x0))}×${Math.round(Math.abs(y1 - y0))}`;
-        useSessionStore.getState().addLayer(`Shape: ${label}`, fg);
-        const layerId = useSessionStore.getState().document.activeLayerId;
+        const reeditId = pendingShapeReeditId;
+        let layerId = reeditId;
+        if (!layerId) {
+          useSessionStore.getState().addLayer(`Shape: ${label}`, fg);
+          layerId = useSessionStore.getState().document.activeLayerId;
+        }
         if (!layerId || !isCorePaintAvailable()) return;
         await coreEnsureLayer(layerId, false);
+        if (reeditId) {
+          const b = await coreLayerContentBounds(layerId);
+          if (b && b.width > 0) {
+            await coreClearLayerRect(layerId, b.x, b.y, b.width, b.height);
+          }
+        }
         const ox = Math.max(0, baked.x);
         const oy = Math.max(0, baked.y);
         const cw = Math.min(baked.width, width - ox);
@@ -283,6 +407,7 @@ export function useShapeTool(): void {
         });
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);
         if (ok) {
+          clearPendingShapeReedit();
           const d = useSessionStore.getState().document;
           const L = d.layers[layerId];
           if (L) {
@@ -296,6 +421,7 @@ export function useShapeTool(): void {
                 ...d.layers,
                 [layerId]: {
                   ...L,
+                  name: reeditId ? `Shape: ${label}` : L.name,
                   kind: 'shape',
                   shapeMeta: {
                     shapeKind: shapeToolSettings.kind,
@@ -314,14 +440,18 @@ export function useShapeTool(): void {
           } else {
             useSessionStore.getState().markDirty();
           }
+          const mode = reeditId ? 're-edit' : 'live shape layer';
           useSessionStore
             .getState()
-            .setStatusMessage(`Shape: ${label} committed (live shape layer)`);
+            .setStatusMessage(`Shape: ${label} committed (${mode})`);
           try {
             const { journalCommit, loadJournal } = await import('../history/crashJournal.js');
-            journalCommit(loadJournal(), `Shape: ${label}`, d.revision + 1, {
-              op: 'shape',
-            });
+            journalCommit(
+              loadJournal(),
+              `Shape: ${label}`,
+              useSessionStore.getState().document.revision,
+              { op: reeditId ? 'shape-reedit' : 'shape' },
+            );
           } catch {
             /* optional */
           }

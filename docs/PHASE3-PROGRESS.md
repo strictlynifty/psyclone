@@ -1,15 +1,16 @@
 # Phase 3 progress — agent handoff
 
 **Last updated:** 2026-08-07  
-**Also read:** `docs/AGENT-MEMORY.md`
+**Also read:** `docs/AGENT-MEMORY.md` · **`docs/PHASE3-EXIT.md`**
 
 ## Resume
 
 ```
-SHIPPED: type layer re-edit (dbl-click / Type menu); multi-layer Convert
-via solo-flatten matrix; Electron journal FS recovery scan+IPC;
-cmm_transform_available=false (lcms2 not linked — documented).
-NEXT: font face→rustybuzz paint, shape re-edit, journal IPC from renderer.
+SHIPPED: shape re-edit; host font face metrics (LFA);
+journal dual-write via Electron preload IPC; PHASE3-EXIT tracker;
+OpaqueBlock bagFromTier3Other scaffold.
+Phase 3 NOT exit-complete (lcms2 + corpus + fidelity benches open).
+NEXT: OpaqueBag on PSD I/O; corpus; style benches; wasm shape export.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -17,15 +18,14 @@ Deploy: ps.strictlynifty.xyz
 
 | Area | Status |
 |------|--------|
-| **P3-09/10 SO** | LIVE |
-| **P3-13 Shapes** | LIVE + meta · re-edit msg only |
-| **P3-15…18 Type** | LIVE + Warp/Mask + **re-edit** |
-| **P3-19/20** | full-res filters |
-| **P3-21/22** | select + heal |
-| **P3-23 CMM** | Assign + **multi-layer Convert** · no lcms2 |
-| **P3-24…26** | channels · float · snapshots · journal · **Electron recovery scan** |
-| **P3-27…31** | harvest · tier3 · export · rasterize |
+| **P3-13 Shapes** | LIVE + meta + **re-edit** |
+| **P3-15…18 Type** | LIVE + re-edit + **host face metrics** |
+| **P3-16 Fonts** | LFA register + measure advances |
+| **P3-23 CMM** | multi-layer Convert · no lcms2 |
+| **P3-26/P5-12** | journal + **Electron IPC dual-write** |
+| **P3 exit** | See PHASE3-EXIT.md — **not green** |
+| **P4-01 Opaque** | bag helpers scaffold |
 
 ## Tests
 
-ui: 184 · ui-state: 17 · harvest · wasm
+ui: 188 · psd-ts: 35 · harvest · wasm

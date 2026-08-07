@@ -2462,4 +2462,94 @@ export function registerShellFileCommands(): void {
   } catch {
     /* already */
   }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.reeditShape'),
+      label: 'Edit Shape Layer…',
+      menuPath: ['Layer'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const L = run().document.layers[id];
+        return L?.kind === 'shape' && !!L.shapeMeta;
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { beginShapeReedit } = await import('../../viewport/useShapeTool.js');
+        await beginShapeReedit(id);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.recoveryScan'),
+      label: 'Scan Crash Journals…',
+      menuPath: ['File'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          hasElectronJournalBridge,
+          journalNeedsRecovery,
+          loadJournal,
+          scanElectronRecovery,
+        } = await import('../../history/crashJournal.js');
+        const local = loadJournal();
+        const localDirty = journalNeedsRecovery(local);
+        if (hasElectronJournalBridge()) {
+          const r = await scanElectronRecovery();
+          run().setStatusMessage(
+            `Recovery scan: Electron ${r.needsRecovery} dirty · localStorage ${localDirty ? 'dirty' : 'clean'}` +
+              (r.candidates[0] ? ` · e.g. ${r.candidates[0].documentId}` : ''),
+          );
+        } else {
+          run().setStatusMessage(
+            `Recovery scan: web shell · localStorage ${localDirty ? 'dirty' : 'clean'} (no Electron journal bridge)`,
+          );
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.ensureFontFace'),
+      label: 'Load Host Font Face (metrics)',
+      menuPath: ['Type'],
+      isEnabled: () => true,
+      run: async () => {
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const { ensureHostFontRegistered, canLoadHostFontData } = await import(
+          '@psyclone/platform'
+        );
+        if (!canLoadHostFontData()) {
+          run().setStatusMessage(
+            'Host font faces unavailable (no Local Font Access) — canvas system fonts only',
+          );
+          return;
+        }
+        const css = await ensureHostFontRegistered(typeToolSettings.family);
+        const { resolveAdvances } = await import('../../tools/type/textLayout.js');
+        const sample = typeToolSettings.sample || 'Psyclone';
+        const m = await resolveAdvances(
+          sample,
+          typeToolSettings.family,
+          typeToolSettings.sizePx,
+        );
+        run().setStatusMessage(
+          css
+            ? `Font face “${typeToolSettings.family}” registered · advances ${m.source} · sample w≈${m.advances.reduce((a, b) => a + b, 0).toFixed(1)}px`
+            : `Font face load failed for “${typeToolSettings.family}” · using stub advances`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
 }

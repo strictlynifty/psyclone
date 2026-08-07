@@ -76,7 +76,16 @@ export type {
   ModelledWriteDocument,
   ModelledWriteLayer,
 } from './write/index.js';
-export { emptyPreserveBag, forAttachment, opaqueFromTagged, pushBlock } from './preserve.js';
+export {
+  bagFromTier3Other,
+  countOpaque,
+  emptyPreserveBag,
+  forAttachment,
+  MODELLED_TAGGED_KEYS,
+  opaqueFromTagged,
+  opaqueKeys,
+  pushBlock,
+} from './preserve.js';
 export type { OpaqueAttachment, OpaqueBlock, PreserveBag } from './preserve.js';
 export { readImageResources, resourcesToOpaque, MODELLED_RESOURCE_IDS } from './read/resources.js';
 export type { ImageResource } from './read/resources.js';
