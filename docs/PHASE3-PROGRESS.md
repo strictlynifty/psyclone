@@ -6,10 +6,9 @@
 ## Resume
 
 ```
-Type Character+Paragraph wired into typeToolSettings + rasterize.
-Shape tool (rect/ellipse/line) LIVE with stroke/fill options.
-Type → Work Path command.
-NEXT: live type/vector layers, harvest corpus, docking.
+Type Character+Paragraph + Shape tool (rect/ellipse/polygon/line).
+Type → Work Path. Window ▸ Workspace capture/reset (DockModel).
+NEXT: live type/vector layers, float panels UI, harvest corpus.
 Deploy: ps.strictlynifty.xyz
 ```
 

@@ -138,6 +138,23 @@ export function useShapeTool(): void {
         ctx.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
         if (shapeToolSettings.fill) ctx.fill();
         if (shapeToolSettings.stroke) ctx.stroke();
+      } else if (shapeToolSettings.kind === 'polygon') {
+        const cx = (lx0 + lx1) / 2;
+        const cy = (ly0 + ly1) / 2;
+        const radius =
+          Math.max(0.5, Math.min(Math.abs(lx1 - lx0), Math.abs(ly1 - ly0)) / 2);
+        const sides = 6;
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
+          const px = cx + radius * Math.cos(a);
+          const py = cy + radius * Math.sin(a);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        if (shapeToolSettings.fill) ctx.fill();
+        if (shapeToolSettings.stroke) ctx.stroke();
       } else {
         const rl = Math.min(lx0, lx1);
         const rt = Math.min(ly0, ly1);

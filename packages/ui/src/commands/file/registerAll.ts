@@ -1584,6 +1584,57 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // Workspace capture / apply — **P3-25** (layout model; float UI later).
+  try {
+    registerCommand({
+      id: asCommandId('window.captureWorkspace'),
+      label: 'New Workspace from Current Dock…',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const { captureWorkspace, DEFAULT_DOCK, serializeDock } = await import(
+          '../../app/docking/DockModel.js'
+        );
+        const name = `Workspace ${new Date().toLocaleTimeString()}`;
+        const id = `ws-${Date.now().toString(36)}`;
+        const raw = sessionStorage.getItem('psy.dock');
+        let model = DEFAULT_DOCK;
+        if (raw) {
+          try {
+            model = JSON.parse(raw);
+          } catch {
+            model = DEFAULT_DOCK;
+          }
+        }
+        const next = captureWorkspace(model, id, name, Date.now());
+        sessionStorage.setItem('psy.dock', serializeDock(next));
+        run().setStatusMessage(
+          `Workspace “${name}” captured · ${next.workspaces.length} saved`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.resetWorkspace'),
+      label: 'Reset Dock to Default',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const { DEFAULT_DOCK, serializeDock } = await import(
+          '../../app/docking/DockModel.js'
+        );
+        sessionStorage.setItem('psy.dock', serializeDock(DEFAULT_DOCK));
+        run().setStatusMessage('Dock layout reset to default (reload tabs apply)');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('type.createWorkPath'),

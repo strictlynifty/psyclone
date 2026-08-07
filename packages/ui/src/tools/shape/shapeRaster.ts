@@ -3,7 +3,7 @@
  * Pure geometry → 2D canvas; no React.
  */
 
-export type ShapeKind = 'rect' | 'ellipse' | 'line';
+export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'polygon';
 
 export type ShapeStrokeOpts = {
   readonly enabled: boolean;
@@ -89,6 +89,19 @@ export function rasterizeShape(
     ctx.beginPath();
     if (kind === 'rect') {
       ctx.rect(rl, rt, Math.max(1, rw), Math.max(1, rh));
+    } else if (kind === 'polygon') {
+      const cx = rl + rw / 2;
+      const cy = rt + rh / 2;
+      const radius = Math.max(0.5, Math.min(rw, rh) / 2);
+      const sides = 6;
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
+        const px = cx + radius * Math.cos(a);
+        const py = cy + radius * Math.sin(a);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
     } else {
       const cx = rl + rw / 2;
       const cy = rt + rh / 2;

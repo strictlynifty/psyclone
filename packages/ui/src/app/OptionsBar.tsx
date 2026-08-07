@@ -275,6 +275,7 @@ export function OptionsBar(): ReactNode {
             >
               <option value="rect">Rectangle</option>
               <option value="ellipse">Ellipse</option>
+              <option value="polygon">Polygon (6)</option>
               <option value="line">Line</option>
             </select>
           </label>

@@ -34,10 +34,18 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 | Piece | Status |
 |-------|--------|
-| Shape tool | Toolbar · rect / ellipse / line |
+| Shape tool | Toolbar · rect / ellipse / **polygon** / line |
 | Options | Fill / Stroke / width / dash · Shift constrains |
 | Commit | New paint layer via canvas rasterize + LoadLayerPixels |
 | Core `LiveShape` | rect/ellipse/line/polygon path builders |
+
+## Docking (**P3-25**)
+
+| Piece | Status |
+|-------|--------|
+| DockModel | zones, capture/apply workspace, serialize |
+| Window ▸ Workspace | New Workspace from Current Dock · Reset Dock |
+| PanelHost | Still tab strip (float chrome later) |
 
 ## Prior live (still)
 
@@ -47,8 +55,8 @@ SO placement · smart filters+mask · heal family · magnetic/quick select · bg
 
 1. Live type layers (not raster bake) / rustybuzz face load in paint path  
 2. Vector shape layers in document model (not only raster bake)  
-3. Harvest corpus keys from real PSDs  
-4. Docking P3-25 · Channels depth  
+3. Float panel chrome from DockModel  
+4. Harvest corpus keys from real PSDs · Channels depth  
 
 ## Verify
 
