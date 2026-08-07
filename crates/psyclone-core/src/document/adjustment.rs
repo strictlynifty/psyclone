@@ -20,6 +20,13 @@ pub enum AdjustmentKind {
     ColorBalance,
     BlackAndWhite,
     Invert,
+    // P3-19
+    Posterize,
+    Threshold,
+    GradientMap,
+    PhotoFilter,
+    Equalize,
+    ChannelMixer,
 }
 
 /// Serializable adjustment parameters. Values are UI-normalized where noted.
@@ -64,6 +71,26 @@ pub enum AdjustmentParams {
         weights: [f32; 6],
     },
     Invert,
+    /// Levels of grey 2..=255.
+    Posterize { levels: u8 },
+    /// Threshold 0..=255.
+    Threshold { level: u8 },
+    /// Map luminance through a two-stop gradient (simplified).
+    GradientMap {
+        black: [u8; 3],
+        white: [u8; 3],
+    },
+    PhotoFilter {
+        color: [u8; 3],
+        density: f32,
+        preserve_luminosity: bool,
+    },
+    Equalize,
+    ChannelMixer {
+        /// 3x4 matrix rows for R,G,B: [rr,rg,rb,rconst, gr,...] percent /100.
+        matrix: [f32; 12],
+        monochrome: bool,
+    },
 }
 
 impl AdjustmentParams {
@@ -79,6 +106,12 @@ impl AdjustmentParams {
             Self::ColorBalance { .. } => AdjustmentKind::ColorBalance,
             Self::BlackAndWhite { .. } => AdjustmentKind::BlackAndWhite,
             Self::Invert => AdjustmentKind::Invert,
+            Self::Posterize { .. } => AdjustmentKind::Posterize,
+            Self::Threshold { .. } => AdjustmentKind::Threshold,
+            Self::GradientMap { .. } => AdjustmentKind::GradientMap,
+            Self::PhotoFilter { .. } => AdjustmentKind::PhotoFilter,
+            Self::Equalize => AdjustmentKind::Equalize,
+            Self::ChannelMixer { .. } => AdjustmentKind::ChannelMixer,
         }
     }
 
@@ -120,6 +153,24 @@ impl AdjustmentParams {
                 weights: [0.4, 0.4, 0.2, 0.0, 0.0, 0.0],
             },
             AdjustmentKind::Invert => Self::Invert,
+            AdjustmentKind::Posterize => Self::Posterize { levels: 4 },
+            AdjustmentKind::Threshold => Self::Threshold { level: 128 },
+            AdjustmentKind::GradientMap => Self::GradientMap {
+                black: [0, 0, 0],
+                white: [255, 255, 255],
+            },
+            AdjustmentKind::PhotoFilter => Self::PhotoFilter {
+                color: [236, 138, 0],
+                density: 25.0,
+                preserve_luminosity: true,
+            },
+            AdjustmentKind::Equalize => Self::Equalize,
+            AdjustmentKind::ChannelMixer => Self::ChannelMixer {
+                matrix: [
+                    100.0, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0,
+                ],
+                monochrome: false,
+            },
         }
     }
 }
@@ -197,6 +248,69 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
                 .clamp(0.0, 1.0);
             (y, y, y)
         }
+        AdjustmentParams::Posterize { levels } => {
+            let n = (*levels).max(2) as f32;
+            let f = |x: f32| ((x * (n - 1.0)).round() / (n - 1.0)).clamp(0.0, 1.0);
+            (f(r), f(g), f(b))
+        }
+        AdjustmentParams::Threshold { level } => {
+            let t = f32::from(*level) / 255.0;
+            let y = 0.299 * r + 0.587 * g + 0.114 * b;
+            let v = if y >= t { 1.0 } else { 0.0 };
+            (v, v, v)
+        }
+        AdjustmentParams::GradientMap { black, white } => {
+            let y = (0.299 * r + 0.587 * g + 0.114 * b).clamp(0.0, 1.0);
+            let lerp = |c0: u8, c1: u8| {
+                (f32::from(c0) / 255.0) * (1.0 - y) + (f32::from(c1) / 255.0) * y
+            };
+            (
+                lerp(black[0], white[0]),
+                lerp(black[1], white[1]),
+                lerp(black[2], white[2]),
+            )
+        }
+        AdjustmentParams::PhotoFilter {
+            color,
+            density,
+            preserve_luminosity,
+        } => {
+            let d = (*density / 100.0).clamp(0.0, 1.0);
+            let cr = f32::from(color[0]) / 255.0;
+            let cg = f32::from(color[1]) / 255.0;
+            let cb = f32::from(color[2]) / 255.0;
+            let mut nr = r * (1.0 - d) + r * cr * d;
+            let mut ng = g * (1.0 - d) + g * cg * d;
+            let mut nb = b * (1.0 - d) + b * cb * d;
+            if *preserve_luminosity {
+                let y0 = 0.299 * r + 0.587 * g + 0.114 * b;
+                let y1 = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+                if y1 > 1e-6 {
+                    let s = y0 / y1;
+                    nr = (nr * s).clamp(0.0, 1.0);
+                    ng = (ng * s).clamp(0.0, 1.0);
+                    nb = (nb * s).clamp(0.0, 1.0);
+                }
+            }
+            (nr.clamp(0.0, 1.0), ng.clamp(0.0, 1.0), nb.clamp(0.0, 1.0))
+        }
+        AdjustmentParams::Equalize => {
+            // Per-pixel equalize is a no-op without histogram; identity here.
+            // Full equalize is image-global (filters/adjust equalize_rgba8).
+            (r, g, b)
+        }
+        AdjustmentParams::ChannelMixer { matrix, monochrome } => {
+            let m = matrix;
+            let rr = (r * m[0] + g * m[1] + b * m[2]) / 100.0 + m[3] / 100.0;
+            let gg = (r * m[4] + g * m[5] + b * m[6]) / 100.0 + m[7] / 100.0;
+            let bb = (r * m[8] + g * m[9] + b * m[10]) / 100.0 + m[11] / 100.0;
+            if *monochrome {
+                let y = ((rr + gg + bb) / 3.0).clamp(0.0, 1.0);
+                (y, y, y)
+            } else {
+                (rr.clamp(0.0, 1.0), gg.clamp(0.0, 1.0), bb.clamp(0.0, 1.0))
+            }
+        }
     }
 }
 
@@ -223,6 +337,12 @@ mod tests {
             AdjustmentKind::ColorBalance,
             AdjustmentKind::BlackAndWhite,
             AdjustmentKind::Invert,
+            AdjustmentKind::Posterize,
+            AdjustmentKind::Threshold,
+            AdjustmentKind::GradientMap,
+            AdjustmentKind::PhotoFilter,
+            AdjustmentKind::Equalize,
+            AdjustmentKind::ChannelMixer,
         ] {
             assert_eq!(AdjustmentParams::defaults(k).kind(), k);
         }
