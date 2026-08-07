@@ -39,6 +39,11 @@ harness = false
 name = "tile_size_sweep"
 harness = false
 
+# P3 exit #11 — 10 effects / 20 layers style stack (gate when recorded on ref machine).
+[[bench]]
+name = "style_stack"
+harness = false
+
 [[bin]]
 name = "seed-regression"
 path = "src/bin/seed_regression.rs"

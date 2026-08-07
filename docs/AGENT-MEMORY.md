@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (OpaqueBag ingest · path 10k · smart mask · corpus 200 · CMM demotion)  
+**Last updated:** 2026-08-07 (style fidelity harness · style-stack bench · Export PSD + preserve)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -10,23 +10,19 @@
 
 ## Session rule
 
-Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
+Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.  
+**Never bless style goldens from self** (Spine trap).
 
 ---
 
-## Undo / Redo (**critical** — still fixed; do not regress)
+## Undo / Redo (**critical**)
 
 | Rule | Detail |
 |------|--------|
-| What undoes | Paint-host tiles only (`UndoPaint` / `.psy` snapshot stack) |
-| **Never** on undo | `openDocument` / `mirrorFromCoreLayers` |
-| **Never** on undo | `replace_document_with_layers` in wasm |
-| Empty stack | Status only — no structural change |
-| Size patch | Only if workspace W/H actually changed |
-| Package | Real opacity/blend/visible per layer |
-| **Clear stack** | On ResetPaintWorkspace / ImportPsy |
-| After undo | Re-apply mirror blend/opacity/vis onto paint host |
-| Register | `registerOrReplaceCommand` for edit.undo/redo |
+| What undoes | Paint-host tiles only |
+| **Never** on undo | `openDocument` / `mirrorFromCoreLayers` / wasm replace_document |
+| Clear stack | Reset / ImportPsy |
+| Register | `registerOrReplaceCommand` edit.undo/redo |
 
 ---
 
@@ -36,53 +32,53 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ---
 
-## This batch (2026-08-07)
+## This batch
 
-### OpaqueBag on ingest/write (**P4-01 foundation**)
+### Style fidelity harness (exit #1 partial)
 | Piece | Status |
 |-------|--------|
-| `ingestPsd` | Light preserve bag from unmodelled tagged keys (no heavy tier3 parse — OOM fix) |
-| `preserveCount` / notes | Diagnostics |
-| `writeModelledPsd` | `preserve` → `extraTagged` re-emit by layer index |
-| Helpers | `applyPreserveToWriteLayers`, `extraTaggedByOwner` |
+| `style/fidelity.rs` | **40 cases** × 10 effect kinds; determinism + expand≥0 |
+| `tools/style-fidelity/run.mjs` | Documents how to run; VS PS **not** claimed |
+| Command | `cargo test -p psyclone-core style::fidelity` |
 
-### Exit criteria movement
-| # | Status |
-|---|--------|
-| 2 Smart 12-stack + shared mask | Unit: 12 filters + singular mask cardinality |
-| 7 CMM / lcms2 | **MVP-0 demoted** — matrix Convert + Assign; `cmm_transform_available=false` |
-| 8 Path booleans 10k | Rust unit 10_000 pairs all ops |
-| 9 Kill recovery | Unit kill-sim (dirty journal + checkpoint psy) |
-| 10 Corpus ≥100 | **200 synthetic** (`tools/psd-corpus/count.mjs`) |
-
-### Style structural
+### style-stack bench (exit #11 scaffold)
 | Piece | Status |
 |-------|--------|
-| `ten_effect_kinds_in_render_order` | All 10 EffectKind unique in render_order |
+| `benches/style_stack.rs` | ten-effects/256, 20×ten/128, 40-case/64 |
+| `cargo bench -p psyclone-bench --bench style_stack` | Not CI-gated until ref machine |
 
-## Still open (do not claim Phase 3 product-complete)
-1. Style ±2/255 40-case measurement  
-2. Interactive <100 ms 60-layer bench  
-3. Full Electron kill e2e  
-4. Photoshop-provenance corpus (synthetic ≠ public PS)  
-5. Opaque re-emit fidelity against real PSDs  
+### Export PSD + session preserve (P4-01)
+| Piece | Status |
+|-------|--------|
+| `preserve/sessionPreserve.ts` | Hold bag from PSD open (not React) |
+| File ▸ Export as PSD | Flatten composite + remap preserve → layer 0 re-emit |
+| File ▸ Preserve Bag Status | Diagnostics |
+| New document | Clears bag |
 
-## Prior live
-Type/shape re-edit · multi-layer Convert · float · filters · export · journal IPC · fonts LFA
+### Interactive scaffold (exit #3)
+| Piece | Status |
+|-------|--------|
+| `interactiveBudget.test.ts` | 60×12 smart-filter ops under 5s JS budget |
+
+## Exit board (see PHASE3-EXIT.md)
+- #1 Partial (harness, not ±2/255 vs PS)  
+- #7 Demoted CMM  
+- #8 Path 10k Pass  
+- #10 Corpus 200 synthetic Pass  
+- Product-complete: **NO**
 
 ## Next
-1. Style fidelity harness vs synthetic/PS goldens  
-2. `bench/style-stack` + gate  
-3. OpaqueBag session store for Save PSD  
-4. Phase 4 EngineData / Blend If when ready  
+1. PS-sourced style goldens (external)  
+2. Record style-stack on ref runner → gate  
+3. Multi-layer PSD export with real per-layer pixels  
+4. Phase 4 EngineData / Blend If  
 
 ## Verify
 
 ```powershell
 node tools/psd-corpus/count.mjs
-node tools/psd-corpus/harvest.mjs --strict
+node tools/style-fidelity/run.mjs
 npx pnpm@10 --filter @psyclone/ui test
-npx pnpm@10 --filter @psyclone/psd-ts test
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs

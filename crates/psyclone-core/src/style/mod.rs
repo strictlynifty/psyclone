@@ -9,6 +9,7 @@ pub mod apply;
 pub mod bevel;
 pub mod engine;
 pub mod expand;
+pub mod fidelity;
 pub mod glow;
 pub mod ops;
 pub mod overlay;
@@ -20,6 +21,10 @@ pub use bevel::{BevelDirection, BevelEmbossParams, BevelStyle, BevelTechnique, a
 pub use engine::{
     EffectCommon, EffectKind, EffectStack, LayerStyle, effect_expand_px, fill_scales_effects,
     render_order,
+};
+pub use fidelity::{
+    disc_rgba, max_abs_delta, run_style_case, run_style_fidelity_suite, style_fidelity_cases,
+    StyleFidelityCase,
 };
 pub use expand::{EffectExpand, layer_style_expand, write_expand_px};
 pub use glow::{GlowParams, GlowSource, GlowTechnique, InnerGlowParams, OuterGlowParams};

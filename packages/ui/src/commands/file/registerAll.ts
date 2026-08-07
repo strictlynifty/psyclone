@@ -186,6 +186,12 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         run().newDocument(800, 600, 'Untitled');
+        try {
+          const { clearSessionPreserve } = await import('../../preserve/sessionPreserve.js');
+          clearSessionPreserve();
+        } catch {
+          /* optional */
+        }
         const d = run().document;
         if (isCorePaintAvailable() && d.activeLayerId) {
           const ok = await coreSyncNewDocument(
@@ -237,6 +243,16 @@ export function registerShellFileCommands(): void {
           });
           if (doc.documentId) setPaintDocumentId(doc.documentId);
           run().openDocument(doc);
+          // P4-01: hold opaque tagged blocks for Export PSD re-emit.
+          try {
+            const { setSessionPreserve, sessionPreserveStatusLine } = await import(
+              '../../preserve/sessionPreserve.js'
+            );
+            setSessionPreserve(result.psd.preserve, file.name);
+            void sessionPreserveStatusLine;
+          } catch {
+            /* optional */
+          }
           let pixelNote = 'structure only';
           if (isCorePaintAvailable()) {
             const pixelIds = collectMirrorPixelIds(doc);
@@ -253,8 +269,12 @@ export function registerShellFileCommands(): void {
                 : 'no raster pixels (vectors/empty channels skipped; try composite)';
             presentCore(doc.width, doc.height);
           }
+          const preserveNote =
+            result.psd.preserveCount > 0
+              ? `; preserve ${result.psd.preserveCount} opaque`
+              : '';
           run().setStatusMessage(
-            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}; groups in panel)`,
+            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}${preserveNote}; groups in panel)`,
           );
           try {
             const { journalOpen, loadJournal, clearJournalStorage } = await import(
@@ -2282,6 +2302,87 @@ export function registerShellFileCommands(): void {
     } catch {
       /* already */
     }
+  }
+
+  // **P4-01 / P2-35** Export PSD with preserve bag re-emit (composite single layer).
+  try {
+    registerCommand({
+      id: asCommandId('file.exportPsd'),
+      label: 'Export as PSD…',
+      menuPath: ['File', 'Export'],
+      isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
+      run: async () => {
+        const d = run().document;
+        if (d.width < 1 || d.height < 1) {
+          run().setStatusMessage('Export PSD: empty document');
+          return;
+        }
+        const rgba = await coreFlattenRgbaBytes(d.width, d.height);
+        if (!rgba) {
+          run().setStatusMessage('Export PSD: flatten failed');
+          return;
+        }
+        const {
+          getSessionPreserve,
+          getSessionPreserveCount,
+          remapPreserveToLayer0,
+        } = await import('../../preserve/sessionPreserve.js');
+        const { writeModelledPsd } = await import('@psyclone/psd-ts');
+        const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
+        const bag = remapPreserveToLayer0(getSessionPreserve(), 'Background');
+        const flat = new Uint8Array(rgba.length);
+        flat.set(rgba);
+        const { psd, taggedByLayerIndex } = writeModelledPsd({
+          width: d.width,
+          height: d.height,
+          layers: [
+            {
+              name: 'Background',
+              top: 0,
+              left: 0,
+              bottom: d.height,
+              right: d.width,
+              opacity: 255,
+              blendMode: 'norm',
+              visible: true,
+              clipping: false,
+              rgba: flat,
+              kind: 'pixel',
+            },
+          ],
+          compositeRgba: flat,
+          preserve: bag,
+        });
+        const name = baseName(d.title);
+        downloadBytes(psd, `${name}.psd`, 'image/vnd.adobe.photoshop');
+        const opaqueKeys = Object.keys(taggedByLayerIndex[0] ?? {}).length;
+        run().setStatusMessage(
+          `Exported PSD ${d.width}×${d.height} (${psd.byteLength} B)` +
+            (getSessionPreserveCount() > 0
+              ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
+              : ' · empty preserve bag'),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.preserveStatus'),
+      label: 'Preserve Bag Status',
+      menuPath: ['File'],
+      isEnabled: () => true,
+      run: async () => {
+        const { sessionPreserveStatusLine } = await import(
+          '../../preserve/sessionPreserve.js'
+        );
+        run().setStatusMessage(sessionPreserveStatusLine());
+      },
+    });
+  } catch {
+    /* already */
   }
 
   // **P3-23** Assign / Convert Profile
