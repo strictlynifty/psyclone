@@ -51,6 +51,7 @@ import {
 } from '../viewport/paintSurface.js';
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
+import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
 import { useViewTools } from '../viewport/useViewTools.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
@@ -215,6 +216,7 @@ export function AppShell() {
   useRegisterCommands();
   usePaintTool();
   useViewTools();
+  useMarqueeTool();
 
   const status = useSessionStore(selectCoreStatus);
   const banner = useSessionStore(selectCoreBanner);

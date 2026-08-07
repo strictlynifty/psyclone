@@ -189,6 +189,19 @@ export async function coreSetDisplayLut(
   return isOk(r) && r.value.ok;
 }
 
+/** Clear a rectangular region on a layer (transparent) — marquee Delete. */
+export async function coreClearLayerRect(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  if (width < 1 || height < 1) return false;
+  const rgba = new Uint8Array(width * height * 4); // transparent
+  return coreLoadLayerPixels(mirrorLayerId, x, y, width, height, rgba);
+}
+
 /** Destructive filter on one paint layer (**P2-13**). */
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

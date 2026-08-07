@@ -56,6 +56,13 @@ export interface SessionState {
   readonly activeToolId: string;
   /** Brush options bar (live; read by usePaintTool). */
   readonly brush: BrushToolOptions;
+  /** Rectangular marquee in document space (null = none). */
+  readonly selection: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  } | null;
   /** Open documents (P2-36). Active is `activeTabId`. */
   readonly tabs: readonly DocumentTab[];
   readonly activeTabId: string | null;
@@ -73,6 +80,14 @@ export interface SessionState {
   setCrossOriginIsolated: (value: boolean) => void;
   setActiveTool: (id: string) => void;
   setBrush: (partial: Partial<BrushToolOptions>) => void;
+  setSelection: (
+    sel: {
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+    } | null,
+  ) => void;
   setDocument: (doc: DocumentMirror) => void;
   setActiveLayer: (id: string | null) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
@@ -142,6 +157,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   crossOriginIsolated: false,
   activeToolId: 'move',
   brush: DEFAULT_BRUSH,
+  selection: null,
   tabs: [initialTab],
   activeTabId: initialTab.id,
   document: initialDoc,
@@ -184,6 +200,9 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
       return { brush: next };
     });
+  },
+  setSelection: (sel) => {
+    set({ selection: sel });
   },
   setDocument: (doc) => {
     set((s) => updateActiveDoc(s, () => doc));
@@ -299,6 +318,9 @@ export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
 export const selectBrush = (s: SessionState): BrushToolOptions => s.brush;
+export const selectSelection = (
+  s: SessionState,
+): SessionState['selection'] => s.selection;
 
 export function resetSessionStore(): void {
   const doc = demoMirror();
@@ -313,6 +335,7 @@ export function resetSessionStore(): void {
     crossOriginIsolated: false,
     activeToolId: 'move',
     brush: DEFAULT_BRUSH,
+    selection: null,
     tabs: [tab],
     activeTabId: tab.id,
     document: doc,

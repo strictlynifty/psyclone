@@ -1,0 +1,200 @@
+﻿/**
+ * Rectangular marquee — **P2-14 depth** (live drag selection, not decorative).
+ *
+ * Drag on canvas → document-space rect stored in session.selection.
+ * Overlay drawn on the same document canvas (dashed stroke).
+ * Delete/Backspace clears the rect on the active paint layer (erase fill).
+ */
+
+import { useEffect } from 'react';
+
+import { useSessionStore } from '@psyclone/ui-state';
+
+import {
+  coreClearLayerRect,
+  coreDocumentHasPixels,
+  coreFlattenToCanvas,
+  isCorePaintAvailable,
+} from './corePaint.js';
+import { fitDocumentScale } from './paintSurface.js';
+
+export function useMarqueeTool(): void {
+  const tool = useSessionStore((s) => s.activeToolId);
+  const selection = useSessionStore((s) => s.selection);
+  const width = useSessionStore((s) => s.document.width);
+  const height = useSessionStore((s) => s.document.height);
+  const zoom = useSessionStore((s) => s.view.zoom);
+  const panX = useSessionStore((s) => s.view.panX);
+  const panY = useSessionStore((s) => s.view.panY);
+
+  // Draw selection overlay after present (repaint path also redraws — soft).
+  useEffect(() => {
+    if (!selection || selection.width < 1 || selection.height < 1) return;
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-testid="document-canvas"]',
+    );
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pad = 24 * dpr;
+    const { scale, ox, oy } = fitDocumentScale(
+      canvas.width,
+      canvas.height,
+      width,
+      height,
+      zoom,
+      pad,
+      panX,
+      panY,
+    );
+    ctx.save();
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = Math.max(1, dpr);
+    ctx.setLineDash([6 * dpr, 4 * dpr]);
+    ctx.strokeRect(
+      ox + selection.x * scale + 0.5,
+      oy + selection.y * scale + 0.5,
+      selection.width * scale,
+      selection.height * scale,
+    );
+    ctx.restore();
+  }, [selection, width, height, zoom, panX, panY]);
+
+  useEffect(() => {
+    if (tool !== 'marquee') return;
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-testid="document-canvas"]',
+    );
+    if (!canvas) return;
+
+    let dragging = false;
+    let x0 = 0;
+    let y0 = 0;
+
+    const map = (e: PointerEvent): { x: number; y: number } | null => {
+      if (width <= 0 || height <= 0) return null;
+      const rect = canvas.getBoundingClientRect();
+      const cssX = e.clientX - rect.left;
+      const cssY = e.clientY - rect.top;
+      const { scale, ox, oy } = fitDocumentScale(
+        rect.width,
+        rect.height,
+        width,
+        height,
+        zoom,
+        24,
+        panX,
+        panY,
+      );
+      const x = (cssX - ox) / scale;
+      const y = (cssY - oy) / scale;
+      return { x, y };
+    };
+
+    const onDown = (e: PointerEvent): void => {
+      const p = map(e);
+      if (!p) return;
+      dragging = true;
+      x0 = p.x;
+      y0 = p.y;
+      canvas.setPointerCapture(e.pointerId);
+      useSessionStore.getState().setSelection({
+        x: Math.floor(p.x),
+        y: Math.floor(p.y),
+        width: 1,
+        height: 1,
+      });
+    };
+
+    const onMove = (e: PointerEvent): void => {
+      if (!dragging) return;
+      const p = map(e);
+      if (!p) return;
+      const x = Math.min(x0, p.x);
+      const y = Math.min(y0, p.y);
+      const w = Math.abs(p.x - x0);
+      const h = Math.abs(p.y - y0);
+      useSessionStore.getState().setSelection({
+        x: Math.floor(Math.max(0, x)),
+        y: Math.floor(Math.max(0, y)),
+        width: Math.max(1, Math.ceil(w)),
+        height: Math.max(1, Math.ceil(h)),
+      });
+    };
+
+    const onUp = (e: PointerEvent): void => {
+      if (!dragging) return;
+      dragging = false;
+      try {
+        canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      const sel = useSessionStore.getState().selection;
+      if (sel) {
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            `Marquee ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · Delete clears on active layer`,
+          );
+      }
+    };
+
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        useSessionStore.getState().setSelection(null);
+        useSessionStore.getState().setStatusMessage('Selection cleared');
+        return;
+      }
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      const sel = useSessionStore.getState().selection;
+      const doc = useSessionStore.getState().document;
+      if (!sel || !doc.activeLayerId || !isCorePaintAvailable()) return;
+      e.preventDefault();
+      // Clear selection region: load transparent rect (destructive cut).
+      void clearSelectionRegion(doc.activeLayerId, sel).then((ok) => {
+        if (ok && coreDocumentHasPixels()) {
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          const v = useSessionStore.getState().view;
+          if (canvas) {
+            void coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+          useSessionStore.getState().setStatusMessage('Cleared selection on active layer');
+        }
+      });
+    };
+
+    canvas.style.cursor = 'crosshair';
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    globalThis.addEventListener('keydown', onKey);
+
+    return () => {
+      canvas.style.cursor = '';
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
+      globalThis.removeEventListener('keydown', onKey);
+    };
+  }, [tool, width, height, zoom, panX, panY]);
+}
+
+async function clearSelectionRegion(
+  layerId: string,
+  sel: { x: number; y: number; width: number; height: number },
+): Promise<boolean> {
+  return coreClearLayerRect(layerId, sel.x, sel.y, sel.width, sel.height);
+}

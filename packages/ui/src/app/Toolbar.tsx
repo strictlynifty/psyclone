@@ -13,6 +13,7 @@ import { selectActiveToolId, useSessionStore } from '@psyclone/ui-state';
 const LIVE_TOOLS = [
   { id: 'brush', label: 'Brush', cursor: 'crosshair' },
   { id: 'eraser', label: 'Eraser', cursor: 'cell' },
+  { id: 'marquee', label: 'Marquee', cursor: 'crosshair' },
   { id: 'hand', label: 'Hand', cursor: 'grab' },
   { id: 'zoom', label: 'Zoom', cursor: 'zoom-in' },
 ] as const;
