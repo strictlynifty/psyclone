@@ -25,7 +25,18 @@ node tools/web-deploy.mjs
 - AMD RX 6400: WebGL2 hardware measured; WebGPU **works in Electron 44** (present session logs "WebGPU present")
 - Chrome/probe automation: `navigator.gpu` often undefined → WebGL2 D3D11 path
 - `pnpm test:shell` **PASS** including sparkline + backend name + crossings
-- Native `.node` on Windows still looking for linux-x64 artifact (non-fatal; wasm path used)
+
+## Toolchain (Windows)
+- **VS Build Tools 2022** installed 2026-08-06 at `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools` (MSVC 14.44, vcvars64.bat present)
+- **Rust** via rustup: stable-x86_64-pc-windows-msvc + wasm32-unknown-unknown (not always on shell PATH — prefix `$env:USERPROFILE\.cargo\bin`)
+- **napi:** `pnpm build:napi` after vcvars → `apps/desktop/native/index.win32-x64-msvc.node` (gitignored; rebuild after clean)
+```
+# one-shot MSVC env + napi (PowerShell)
+$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
+$vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+cmd /c "`"$vcvars`" && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
+npx pnpm@10 build:napi
+```
 
 ## Electron
 ```
@@ -34,8 +45,10 @@ npx pnpm@10 test:shell
 npx pnpm@10 --filter @psyclone/desktop dev   # interactive
 ```
 
+## Scope
+- **iPad deferred** until desktop is in good shape (user 2026-08-07)
+
 ## Blocked / next
 - Wire document pixels through core tiles (not only UI paint surfaces)
-- Windows napi native build (currently loads wrong platform artifact)
-- iPad / Mac toolchain not on this host
 - Full PSD pixel ingest → viewport (structure open works; pixel path deepening)
+- Sample real PSDs from user would help fidelity work

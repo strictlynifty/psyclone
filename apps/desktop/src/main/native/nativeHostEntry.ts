@@ -94,9 +94,13 @@ function addonCandidates(dir: string): string[] {
   ];
   let scanned: string[] = [];
   try {
-    scanned = readdirSync(dir)
-      .filter((f) => f.endsWith('.node'))
-      .map((f) => join(dir, f));
+    // Prefer same-platform binaries if the exact triple is missing. A leftover
+    // cross-built `.node` (e.g. linux artifact on a Windows checkout) must not
+    // win the scan — that was the load-failed path observed 2026-08-07.
+    const all = readdirSync(dir).filter((f) => f.endsWith('.node'));
+    const platformPrefixed = all.filter((f) => f.includes(`.${process.platform}-`));
+    const rest = all.filter((f) => !f.includes(`.${process.platform}-`));
+    scanned = [...platformPrefixed, ...rest].map((f) => join(dir, f));
   } catch {
     /* the directory may not exist — that is the `not-built` path */
   }
