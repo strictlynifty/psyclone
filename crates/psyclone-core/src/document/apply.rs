@@ -191,6 +191,7 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::ModifySelection { .. }
         | Command::SelectLayerTransparency { .. }
         | Command::ColourRangeSelect { .. }
+        | Command::QuickSelect { .. }
         | Command::ApplyGradientPaint { .. }
         | Command::FlipPaintWorkspace { .. }
         | Command::RotatePaintWorkspace { .. }

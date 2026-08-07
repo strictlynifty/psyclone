@@ -356,6 +356,19 @@ pub enum Command {
         /// Fuzziness (RGB distance).
         fuzziness: f32,
     },
+    /// Quick Selection brush dab on a layer (**P3-21**).
+    QuickSelect {
+        /// Sample layer.
+        layer: crate::id::LayerId,
+        /// Seed x.
+        x: i32,
+        /// Seed y.
+        y: i32,
+        /// Colour fuzziness.
+        fuzziness: f32,
+        /// Brush radius.
+        radius: i32,
+    },
     /// Two-stop gradient fill on a layer (**P2-25**).
     ApplyGradientPaint {
         /// Target layer.

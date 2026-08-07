@@ -25,8 +25,8 @@ use crate::filters::adjust::{build_lut, RgbLut};
 use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
-    border_selection, colour_range_mask, contract_selection, grow_selection, similar_selection,
-    smooth_selection,
+    border_selection, colour_range_mask, contract_selection, grow_selection, quick_select_expand,
+    similar_selection, smooth_selection,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
@@ -2109,6 +2109,67 @@ impl PaintWorkspace {
             fuzziness.max(0.0),
         );
         self.selection = Some(m.data);
+        Ok(())
+    }
+
+    /// Quick Selection brush dab: seed at (x,y) then expand by colour (**P3-21**).
+    pub fn quick_select(
+        &mut self,
+        id: LayerId,
+        x: i32,
+        y: i32,
+        fuzziness: f32,
+        radius: i32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let w = self.width as u32;
+        let h = self.height as u32;
+        let wu = self.width as usize;
+        let hu = self.height as usize;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let rgba = {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "quick select store")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "quick select flatten")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let mut seed = CoverageBuffer {
+            width: w,
+            height: h,
+            data: self
+                .selection
+                .clone()
+                .unwrap_or_else(|| vec![0u8; wu * hu]),
+        };
+        if seed.data.len() < wu * hu {
+            seed.data.resize(wu * hu, 0);
+        }
+        // Paint a small disk seed at click.
+        let r = radius.max(1);
+        let r2 = r * r;
+        for dy in -r..=r {
+            for dx in -r..=r {
+                if dx * dx + dy * dy > r2 {
+                    continue;
+                }
+                let px = x + dx;
+                let py = y + dy;
+                if px < 0 || py < 0 || px >= self.width || py >= self.height {
+                    continue;
+                }
+                seed.data[(py as usize) * wu + (px as usize)] = 255;
+            }
+        }
+        let out = quick_select_expand(w, h, &rgba, &seed, fuzziness.max(1.0), r);
+        self.selection = Some(out.data);
         Ok(())
     }
 

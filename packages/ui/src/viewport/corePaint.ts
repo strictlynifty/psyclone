@@ -512,6 +512,26 @@ export async function coreColourRange(
   ]);
 }
 
+/** Quick Selection brush dab (**P3-21**). */
+export async function coreQuickSelect(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  fuzziness: number,
+  radius: number,
+): Promise<boolean> {
+  return submitPaint(`qs-${mirrorLayerId}-${x},${y}`, [
+    {
+      op: 'QuickSelect',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      x: Math.floor(x),
+      y: Math.floor(y),
+      fuzziness,
+      radius: Math.max(1, Math.floor(radius)),
+    },
+  ]);
+}
+
 /** Selection → work path (**P3-14**). */
 export async function coreSelectionToWorkPath(): Promise<boolean> {
   return submitPaint('path-from-sel', [{ op: 'SelectionToWorkPath' }]);

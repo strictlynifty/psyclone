@@ -428,6 +428,29 @@ export type Command =
       fuzziness: number;
     }
   | {
+      op: 'QuickSelect';
+      /**
+       * Sample layer.
+       */
+      layer: LayerId;
+      /**
+       * Seed x.
+       */
+      x: number;
+      /**
+       * Seed y.
+       */
+      y: number;
+      /**
+       * Colour fuzziness.
+       */
+      fuzziness: number;
+      /**
+       * Brush radius.
+       */
+      radius: number;
+    }
+  | {
       op: 'ApplyGradientPaint';
       /**
        * Target layer.

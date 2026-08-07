@@ -1222,6 +1222,23 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::QuickSelect {
+                    layer,
+                    x,
+                    y,
+                    fuzziness,
+                    radius,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.quick_select(*layer, *x, *y, *fuzziness, *radius)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::ApplyGradientPaint {
                     layer,
                     x0,

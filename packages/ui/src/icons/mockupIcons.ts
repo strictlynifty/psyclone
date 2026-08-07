@@ -125,6 +125,7 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   move: 'move',
   bucket: 'bucket',
   wand: 'magic-wand',
+  quickSelect: 'magic-wand',
   gradient: 'gradient',
   eyedropper: 'eyedropper',
   marquee: 'marquee',

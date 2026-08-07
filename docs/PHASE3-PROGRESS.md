@@ -7,8 +7,8 @@
 
 ```
 P3-10: Smart Filters dock panel + shared mask from selection (paint host lerp).
-P3-21: Magnetic Lasso tool + magnetic_lasso_snap / quick_select_expand core.
-NEXT: SO transform placement, Quick Selection UI, descriptor harvest CI.
+P3-21: Magnetic Lasso + Quick Selection tools LIVE.
+NEXT: SO transform placement, descriptor harvest CI, Background Eraser.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -20,7 +20,7 @@ Deploy: ps.strictlynifty.xyz
 | Align / Distribute | multi-select |
 | **P3-09 SO** | source body · re-eval · clear · dup |
 | **P3-10** | panel toggle/reorder/remove · **shared mask** · re-eval respects mask |
-| **P3-21** | Colour Range/Similar/… prior · **Magnetic Lasso LIVE** · quick_select core |
+| **P3-21** | Colour Range/Similar · **Magnetic Lasso** · **Quick Select** LIVE |
 | **P3-22** | Spot · Heal · RedEye · Patch LIVE |
 | P3-27 | writer + KEY table + tests |
 

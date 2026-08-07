@@ -40,6 +40,7 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 | Shared mask | A8 in paint host; re-eval lerps filtered↔source (**one mask for stack**) |
 | Rasterize | Clear source + mask |
 | Magnetic Lasso | Toolbar · edge snap · Enter close |
+| Quick Selection | Toolbar · drag grow by colour · `QuickSelect` |
 
 ## Protocol (paint host)
 
@@ -55,9 +56,9 @@ Heal family · Patch · bilinear FT · content bounds
 ## Next
 
 1. SO transform placement (quad separate from source; FT must not bake source)  
-2. Quick Selection tool (core `quick_select_expand` ready)  
-3. P3-27 descriptor harvest CI  
-4. Type / shape depth  
+2. P3-27 descriptor harvest CI  
+3. Type / shape depth · Background Eraser  
+4. Panel docking P3-25 polish  
 
 ## Verify
 

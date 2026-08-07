@@ -24,6 +24,7 @@ const LIVE_TOOLS = [
   { id: 'smudge', label: 'Smudge', cursor: 'cell' },
   { id: 'bucket', label: 'Bucket', cursor: 'cell' },
   { id: 'wand', label: 'Wand', cursor: 'cell' },
+  { id: 'quickSelect', label: 'Quick Selection', cursor: 'crosshair' },
   { id: 'gradient', label: 'Gradient', cursor: 'crosshair' },
   { id: 'eyedropper', label: 'Eyedropper', cursor: 'crosshair' },
   { id: 'marquee', label: 'Marquee', cursor: 'crosshair' },

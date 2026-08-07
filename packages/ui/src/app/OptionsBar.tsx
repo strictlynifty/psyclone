@@ -52,6 +52,7 @@ export function OptionsBar(): ReactNode {
       toolId === 'spotHeal' ||
       toolId === 'heal' ||
       toolId === 'redEye' ||
+      toolId === 'quickSelect' ||
       toolId === 'smudge' ? (
         <>
           <label className="psy-options-control" data-control="size">
@@ -241,6 +242,10 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'magneticLasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag along edges · Enter close · Esc cancel
+        </span>
+      ) : toolId === 'quickSelect' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag to grow selection · size + bucket tolerance = fuzz
         </span>
       ) : toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
