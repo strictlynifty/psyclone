@@ -60,7 +60,10 @@ export function PathsPanel({
         ))}
       </ul>
       {paths.length === 0 ? (
-        <p className="psy-panel-hint">No paths yet — vector path engine is P3-11+.</p>
+        <p className="psy-panel-hint">
+          No paths yet — use the Pen tool (click-drag Bézier, Enter to close) or
+          Work Path / Sel → Path above.
+        </p>
       ) : null}
     </div>
   );

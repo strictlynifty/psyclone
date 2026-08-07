@@ -1,6 +1,6 @@
-# Agent memory — durable handoff (read first every session)
+﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Hand pan: cache blit, no FlattenRgba; session scope rule)  
+**Last updated:** 2026-08-07 (Type modal P3-17 + Pen Bézier P3-12; Hand cache present)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -32,12 +32,12 @@ Operator note: feedback often arrives mid-slice because the live site *looks* co
 
 | Path | When | Work |
 |------|------|------|
-| **FlattenRgba → doc cache** | Pixel change (stroke end, seed, filter, layer reorder) | Core query once |
+| **FlattenRgba → doc cache** | Pixel change (stroke end, seed, filter, layer reorder, type commit) | Core query once |
 | **blitDocCacheToViewport** | Pan / zoom / Hand drag | Sync GPU-less blit only |
 
 **Never** subscribe AppShell to `view` with FlattenRgba. That queued multi-minute Hand lag.
 
-Files: `viewPresent.ts`, `coreFlattenToCanvas` updates cache, AppShell splits effects.
+Files: `viewPresent.ts`, `coreFlattenToCanvas` updates cache, AppShell splits effects, `useViewTools` rAF pan.
 
 ---
 
@@ -47,24 +47,40 @@ Background · Sky (upper band) · **Layer 1** (active). Fwd/Back reorder.
 
 ---
 
-## 4. Tools
+## 4. Tools (testable slices)
 
-Brush (basemap mid-stroke) · Pen (basemap rubber-band) · Type tool (stamp on click) · Hand (cache pan) · Zoom
+| Tool | Behaviour |
+|------|-----------|
+| Brush | basemap mid-stroke; EndStroke + Flatten |
+| **Type (T)** | click → modal caret · type · Enter=newline · **Ctrl+Enter commit** → **new** raster layer · Esc cancel |
+| **Pen** | click corner / **drag smooth Bézier** · Enter/dbl-click close → flatten → work path → selection · Paths panel row |
+| Hand | doc-cache blit only |
+| Zoom | cache blit |
 
 ---
 
-## 5. Type / fonts
+## 5. Type / fonts / vector
 
-rustybuzz · host font list · Type panel settings · Type **tool** stamps pixels. Live type layer = later.
+| ID | State |
+|----|--------|
+| P3-15 rustybuzz | LIVE core shape API (face blob optional) |
+| P3-16 host fonts | LIVE enumerate (+ LFA when allowed) |
+| P3-17 Type tool | **LIVE** modal place+edit+commit (CSS raster, not live type layer) |
+| P3-18 Type panel | LIVE feeds settings + activate tool |
+| P3-12 Pen | **LIVE** Bézier click-drag + flatten polyline to core |
+| P3-14 Paths | panel + work path; Pen emits list row via `pathEvents` |
+
+**Decisions:** Type commits onto a **new empty layer** so `LoadLayerPixels` replace does not wipe strokes (source-over load is a later protocol option). Glyph raster is host canvas for now; core rustybuzz advances when font bytes available.
 
 ---
 
 ## 6. Next (wide phase chunks)
 
-1. **Type chunk:** caret edit, LFA → rustybuzz, better place UX  
-2. **Vector chunk:** Pen Bézier, Paths panel sync  
-3. **Composite chunk:** clip/stack tests, dirty-rect present  
-4. P2-36 chrome split  
+1. **Styles depth:** P3-01…P3-08 paint-host effects beyond dialog shell  
+2. **Type part 2:** IME, selection range, paragraph box drag, optional face-blob shape in stamp  
+3. **Vector:** Direct Selection, path booleans in UI, stroke on path  
+4. **Composite:** dirty-rect present ROI; clip/stack golden tests  
+5. P2-36 chrome split still optional  
 
 ## 7. Verify
 

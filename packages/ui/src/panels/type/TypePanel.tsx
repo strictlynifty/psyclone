@@ -1,6 +1,7 @@
 /**
- * Character / Type panel — **P3-18** shell half.
- * Settings feed the Type **tool** (toolbar “T”) which stamps text on click.
+ * Character / Type panel — **P3-18**.
+ * Settings feed the Type **tool** (toolbar “T”): click canvas → modal edit →
+ * Ctrl+Enter commits a new raster type layer (P3-17).
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -71,9 +72,10 @@ export function TypePanel(): ReactNode {
       </div>
       <div className="psy-type-body">
         <p className="psy-panel-hint">
-          Choose font/size below, then select the <strong>Type tool (T)</strong> in
-          the toolbar and <strong>click the canvas</strong> to stamp text onto the
-          active layer (rasterized — not a live type layer yet).
+          Set family/size (and optional seed text), activate the{' '}
+          <strong>Type tool (T)</strong>, <strong>click the canvas</strong> to place
+          a caret, type (Enter = new line), then <strong>Ctrl+Enter</strong> to
+          commit a new raster layer. Esc cancels. Not a live type layer yet.
         </p>
         <label className="psy-options-control">
           <span className="psy-options-label">Family</span>
@@ -139,7 +141,7 @@ export function TypePanel(): ReactNode {
             syncSettings({});
             setActiveTool('type');
             setStatusMessage(
-              `Type tool active — click canvas to place “${typeToolSettings.sample}”`,
+              `Type tool — click canvas · type · Ctrl+Enter commit (seed: “${typeToolSettings.sample}”)`,
             );
           }}
         >

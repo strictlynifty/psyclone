@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   beginTransform,
+  beginType,
   cancelModal,
   commitModal,
   idleModal,
@@ -21,5 +22,12 @@ describe('modal framework P2-27', () => {
     expect(cancelModal(beginTransform()).phase).toBe('cancelling');
     expect(onToolSwitch(beginTransform()).phase).toBe('committing');
     expect(idleModal().kind).toBe('none');
+  });
+
+  it('type modal is a distinct kind (P3-17)', () => {
+    const t = beginType();
+    expect(t.kind).toBe('type');
+    expect(isCommandBlocked(t, 'layer.mergeDown')).toBe(true);
+    expect(onToolSwitch(t).phase).toBe('committing');
   });
 });

@@ -578,6 +578,20 @@ export function AppShell() {
   const [paths, setPaths] = useState<PathListItem[]>([]);
   const [activePathId, setActivePathId] = useState<string | null>(null);
 
+  // Pen close / path tools → Paths list (structure only).
+  useEffect(() => {
+    let unsub = (): void => {};
+    void import('../viewport/pathEvents.js').then(({ onWorkPathChanged }) => {
+      unsub = onWorkPathChanged(({ id, name }) => {
+        setPaths([{ id, name, visible: true }]);
+        setActivePathId(id);
+      });
+    });
+    return () => {
+      unsub();
+    };
+  }, []);
+
   // Fill the canvas region — fixed 720×480 left most of the shell empty and
   // stacked content below the fold on short viewports.
   useEffect(() => {

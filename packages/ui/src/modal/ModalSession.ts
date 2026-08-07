@@ -1,11 +1,12 @@
 /**
  * Modal-state framework — **P2-27**, `02` §9.
  *
- * Transform / Crop / type / Liquify share: Enter commits, Esc cancels,
- * tool switch commits. Panels stay live (not app-modal).
+ * Transform / Crop / Type / Liquify share: commit / Esc cancels,
+ * tool switch commits (except Type, which commits on Ctrl+Enter).
+ * Panels stay live (not app-modal).
  */
 
-export type ModalKind = 'transform' | 'crop' | 'none';
+export type ModalKind = 'transform' | 'crop' | 'type' | 'none';
 
 export type ModalPhase = 'idle' | 'active' | 'committing' | 'cancelling';
 
@@ -43,7 +44,16 @@ export function beginCrop(): ModalSession {
   };
 }
 
-/** Enter → commit. */
+/** On-canvas Type edit session — **P3-17**. */
+export function beginType(): ModalSession {
+  return {
+    kind: 'type',
+    phase: 'active',
+    blockedCommands: [...TRANSFORM_BLOCKS, 'file.close'],
+  };
+}
+
+/** Enter / Ctrl+Enter → commit (tool decides which key). */
 export function commitModal(s: ModalSession): ModalSession {
   if (s.phase !== 'active') return s;
   return { ...s, phase: 'committing' };
