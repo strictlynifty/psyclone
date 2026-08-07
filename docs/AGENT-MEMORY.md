@@ -148,11 +148,11 @@ npx pnpm@10 test:shell
 
 ## 6. Next ordered work (do not invent IDs)
 
-1. **P2-09 GPU** — wire `lut.wgsl` into present path (present() still no-op for composite; CPU Invert works)  
+1. **P2-09 GPU fullscreen lut pass** — pack + bind path landed (`lutPack.ts`, present binds TEXTURE1); composite IR → lut.wgsl still open  
 2. **P2-36 shell-renderer split** — chrome WebContentsView + chromeHeight>0; IPC grants to renderers  
-3. **Phase 3** — start **P3-01** layer-style engine (`crates/psyclone-core/src/style/`)  
+3. **Phase 3 depth** — styles CPU engine DONE; deepen P3-19 UI cmds, descriptor harvest CI, type (rustybuzz blocked)  
 4. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
-5. Escalations: **P2-39** signing (secrets); zune-jpeg (ADR-025)
+5. Escalations: **P2-39** signing (secrets); zune-jpeg / lcms2 / rustybuzz (ADR-025/020)
 
 ### P2-36 desktop multi-doc (landed this pass)
 

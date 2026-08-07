@@ -10,11 +10,14 @@
 ## Resume prompt
 
 ```
-Read docs/AGENT-MEMORY.md, docs/PHASE3-PROGRESS.md, CLAUDE.md, docs/_SPINE.md.
+Read docs/AGENT-MEMORY.md, docs/PHASE2-PROGRESS.md, docs/PHASE3-PROGRESS.md,
+  CLAUDE.md, docs/_SPINE.md.
+Phase 2 deepened: Import .psy, DocTree wasm host, paint visibility, P2-36
+  DocumentViewManager, P2-09 CPU Invert + lutPack GPU bind.
 Phase 3 structural table largely covered (P3-01…P3-31 scaffolds/partials).
-NEXT depth: stitch modelled tags into PSD write layer extra; lcms2 (ADR-020/025);
-  rustybuzz type (ADR-025); GPU style leaf; Greiner-Hormann path difference;
-  Phase 2 .psy zip + multi-doc tabs.
+NEXT depth: GPU fullscreen lut.wgsl on composite target; shell-renderer chrome
+  split; P3-19 UI adjustment commands; descriptor harvest CI; lcms2/rustybuzz
+  (ADR escalations).
 ```
 
 ## Status (condensed)
@@ -63,8 +66,10 @@ node tools/psd-corpus/harvest.mjs
 
 ## Shell interactivity (2026-08-07)
 
-User-testable without full raster pipeline:
-- Document tabs (P2-36 depth)
-- New / Open PSD|PNG / + Layer
-- Canvas stand-in present (`paintDocumentPreview`)
-- Layers eye/select
+User-testable (web: https://ps.strictlynifty.xyz · desktop after napi):
+- File ▸ Open PSD/PNG/WEBP/GIF → core tiles + FlattenRgba
+- File ▸ Export / Open .psy (paint tile archive)
+- New / + Layer → EnsurePaintLayer
+- Brush strokes → tiles; Invert Preview (CPU LUT)
+- Layers eye → SetLayerVisible skips flatten
+- DocumentViewManager multi-view + MemoryBroker (desktop main)

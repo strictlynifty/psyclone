@@ -177,4 +177,35 @@ mod tests {
     fn pack_is_1024_bytes() {
         assert_eq!(pack_lut_texture(&RgbLut::identity()).len(), 1024);
     }
+
+    #[test]
+    fn posterize_lut_quantizes() {
+        // P3-19: 2 levels → only 0 and 255 for pure channels.
+        let lut = build_lut(&AdjustmentParams::Posterize { levels: 2 });
+        assert_eq!(lut.r[0], 0);
+        assert_eq!(lut.r[255], 255);
+        assert_eq!(lut.r[64], 0);
+        assert_eq!(lut.r[200], 255);
+    }
+
+    #[test]
+    fn threshold_lut_is_binary() {
+        // Threshold uses luminance; pure-channel LUT is approximate for R/G/B probes.
+        let lut = build_lut(&AdjustmentParams::Threshold { level: 128 });
+        assert!(lut.r[0] == 0 || lut.r[0] == 255);
+        assert!(lut.r[255] == 0 || lut.r[255] == 255);
+    }
+
+    #[test]
+    fn pack_invert_matches_channel_layout() {
+        let packed = pack_lut_texture(&build_lut(&AdjustmentParams::Invert));
+        assert_eq!(packed.len(), 1024);
+        // texel i: (255-i, 255-i, 255-i, 255)
+        assert_eq!(packed[0], 255);
+        assert_eq!(packed[1], 255);
+        assert_eq!(packed[2], 255);
+        assert_eq!(packed[3], 255);
+        assert_eq!(packed[255 * 4], 0);
+        assert_eq!(packed[255 * 4 + 3], 255);
+    }
 }

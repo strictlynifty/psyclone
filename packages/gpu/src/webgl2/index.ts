@@ -272,7 +272,7 @@ export class WebGl2Backend implements GpuBackend {
   present(
     _token: FrameToken,
     _viewport: DocRect,
-    _displayLut: TextureHandle | null,
+    displayLut: TextureHandle | null,
   ): void {
     const gl = this.#requireGl();
     // Default framebuffer clear — keeps the present path real for the frame
@@ -281,9 +281,21 @@ export class WebGl2Backend implements GpuBackend {
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0.12, 0.12, 0.14, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    // P2-09: when a display LUT texture is supplied, bind TEXTURE1 so the path
+    // is live (lut.wgsl / GLSL fullscreen pass attaches when composite IR lands).
+    let lutBinds = 0;
+    if (displayLut !== null) {
+      const entry = this.#textures.get(displayLut.id);
+      if (entry) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, entry.tex);
+        lutBinds = 1;
+      }
+    }
     this.#lastStats = {
       ...this.#lastStats,
       drawCalls: Math.max(1, this.#lastStats.drawCalls),
+      pipelineBinds: this.#lastStats.pipelineBinds + lutBinds,
     };
   }
 
