@@ -1,16 +1,16 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (paragraph type · path booleans · Free Transform)  
+**Last updated:** 2026-08-07 (FT rotation + content bounds + align)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
-**Operator note:** Prefer long autonomous runs; memory files + main history are the recovery path when context condenses. Do not re-prompt every few minutes unless blocked.
+**Operator:** Prefer long autonomous runs. Memory + main history recover condensed context. No need to re-prompt every few minutes.
 
 ---
 
 ## Session rule
 
-Phase-scale chunks (~⅓–majority critical path). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
+Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
 
 ---
 
@@ -24,41 +24,42 @@ Phase-scale chunks (~⅓–majority critical path). Mockup tools = tool + testab
 
 | Path | When |
 |------|------|
-| Full FlattenRgba → doc cache | Seed, styles, large dirty, Move/FT commit |
+| Full FlattenRgba → doc cache | Seed, styles, large dirty, Move/FT/align |
 | Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm |
 | blitDocCacheToViewport | Hand/zoom |
 
 ---
 
-## Tools (testable)
+## Tools
 
-| Tool | Keys / use |
-|------|------------|
-| Move (V) | Drag layer translate |
-| **Free Transform** | **Ctrl+T** · handles · Enter/Esc · `TransformPaintLayer` |
-| Type (T) | click = point · **drag = paragraph box wrap** · Ctrl+Enter |
-| Pen (P) / Direct Select (A) | Bézier + edit |
-| Paths | Stash A · Union/Subtract/Intersect · Stroke |
-| Layer Style | params + color + merge stack |
+| Tool | Use |
+|------|-----|
+| Move (V) | Layer translate |
+| **Free Transform (Ctrl+T)** | Tight **content bounds** · scale handles · **rotate (pink)** · Enter/Esc |
+| Type (T) | Point click · paragraph drag-box wrap |
+| Pen / Direct Select | Bézier + edit + stroke |
+| Paths | Stash A · Union/Sub/Intersect · Stroke |
+| **Layer ▸ Align** | Left/HCenter/Right/Top/VCenter/Bottom to canvas |
+| Layer Style | params + color + merge |
 | Hand/Zoom | cache blit |
 
 ---
 
 ## Protocol
 
-1. `TranslatePaintLayer` / `TransformPaintLayer` / `WorkPathBoolean`  
-2. `SetPaintLayerStyle.merge` multi-effect  
-3. `LoadLayerPixels.source_over`  
-4. Free Transform: hide layer basemap + thumb + handle drag; nearest-neighbour resample  
+1. `TransformPaintLayer.rotation_deg` + affine sample  
+2. `Query::LayerContentBounds` tight alpha AABB  
+3. Align uses bounds + `TranslatePaintLayer`  
+4. Free Transform preview rotates canvas transform  
 
 ---
 
 ## Next
 
-1. Free Transform rotation + tight alpha bounds  
-2. Align/distribute  
-3. Smart objects depth  
-4. PSD Tier 3 writer depth  
+1. Multi-layer align/distribute  
+2. Smart objects depth  
+3. PSD Tier 3 writer  
+4. Bilinear FT resample  
 
 ## Verify
 

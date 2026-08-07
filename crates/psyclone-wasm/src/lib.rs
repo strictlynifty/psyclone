@@ -552,6 +552,20 @@ pub fn psy_query(request_json: &str) -> String {
                     rgba_b64: b64_encode(&rgba),
                 })
             }),
+            Query::LayerContentBounds { layer } => PAINT.with(|p| {
+                let mut slot = p.borrow_mut();
+                let ws = slot.as_mut().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "LayerContentBounds: no paint workspace",
+                    )
+                })?;
+                let bounds = ws.layer_content_bounds(layer)?;
+                Ok(QueryResult::LayerContentBounds {
+                    has: bounds.is_some(),
+                    bounds,
+                })
+            }),
             Query::SelectionBounds => PAINT.with(|p| {
                 let slot = p.borrow();
                 let ws = slot.as_ref().ok_or_else(|| {
@@ -831,13 +845,21 @@ pub fn psy_submit(batch_json: &str) -> String {
                     y,
                     width,
                     height,
+                    rotation_deg,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.transform_layer_to_rect(*layer, *x, *y, *width, *height)
-                                .map_err(cmd_err)?;
+                            ws.transform_layer_affine(
+                                *layer,
+                                *x,
+                                *y,
+                                *width,
+                                *height,
+                                *rotation_deg,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

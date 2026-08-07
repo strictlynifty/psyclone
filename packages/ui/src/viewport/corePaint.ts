@@ -562,13 +562,14 @@ export async function coreWorkPathBoolean(
   ]);
 }
 
-/** Free Transform commit: scale/place layer into dest rect (**P2-27**). */
+/** Free Transform commit: scale/place/rotate layer (**P2-27**). */
 export async function coreTransformLayer(
   mirrorLayerId: string,
   x: number,
   y: number,
   width: number,
   height: number,
+  rotationDeg = 0,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -587,6 +588,7 @@ export async function coreTransformLayer(
         y: Math.floor(y),
         width: Math.floor(width),
         height: Math.floor(height),
+        rotation_deg: rotationDeg,
       },
     ],
     deadlineMs: null,
@@ -598,6 +600,26 @@ export async function coreTransformLayer(
     return true;
   }
   return false;
+}
+
+/** Tight alpha AABB of a paint layer (Free Transform initial bounds). */
+export async function coreLayerContentBounds(
+  mirrorLayerId: string,
+): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({
+    kind: 'LayerContentBounds',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+  });
+  if (!isOk(r) || r.value.kind !== 'LayerContentBounds') return null;
+  const v = r.value as {
+    kind: 'LayerContentBounds';
+    has: boolean;
+    bounds: { x: number; y: number; width: number; height: number } | null;
+  };
+  if (!v.has || !v.bounds) return null;
+  return v.bounds;
 }
 
 export async function coreApplyGradient(

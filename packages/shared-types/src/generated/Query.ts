@@ -34,4 +34,11 @@ export type Query =
       max_edge: number;
     }
   | { kind: 'SelectionBounds' }
-  | { kind: 'SelectionContour' };
+  | { kind: 'SelectionContour' }
+  | {
+      kind: 'LayerContentBounds';
+      /**
+       * Layer to measure.
+       */
+      layer: LayerId;
+    };

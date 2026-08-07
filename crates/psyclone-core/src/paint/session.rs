@@ -224,9 +224,66 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Resample layer pixels into destination rect (nearest-neighbour scale).
+    /// Tight AABB of non-zero alpha on a layer (document space).
+    pub fn layer_content_bounds(&mut self, id: LayerId) -> PsyResult<Option<DocRect>> {
+        if !self.stores.contains_key(&id) {
+            return Ok(None);
+        }
+        let w = self.width;
+        let h = self.height;
+        if w < 1 || h < 1 {
+            return Ok(None);
+        }
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        };
+        let src = {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "layer store missing")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "bounds flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let wu = w as usize;
+        let hu = h as usize;
+        let mut min_x = w;
+        let mut min_y = h;
+        let mut max_x = 0;
+        let mut max_y = 0;
+        let mut any = false;
+        for y in 0..hu {
+            for x in 0..wu {
+                let a = src[(y * wu + x) * 4 + 3];
+                if a == 0 {
+                    continue;
+                }
+                any = true;
+                min_x = min_x.min(x as i32);
+                min_y = min_y.min(y as i32);
+                max_x = max_x.max(x as i32 + 1);
+                max_y = max_y.max(y as i32 + 1);
+            }
+        }
+        if !any {
+            return Ok(None);
+        }
+        Ok(Some(DocRect {
+            x: min_x,
+            y: min_y,
+            width: (max_x - min_x).max(1),
+            height: (max_y - min_y).max(1),
+        }))
+    }
+
+    /// Resample layer pixels into dest box with optional rotation around centre.
     ///
-    /// Used by Free Transform commit. Content outside the dest is cleared.
+    /// `dx,dy,dw,dh` describe the unrotated axis-aligned content box.
+    /// `rotation_deg` is clockwise degrees around the box centre.
     pub fn transform_layer_to_rect(
         &mut self,
         id: LayerId,
@@ -234,6 +291,19 @@ impl PaintWorkspace {
         dy: i32,
         dw: i32,
         dh: i32,
+    ) -> PsyResult<DocRect> {
+        self.transform_layer_affine(id, dx, dy, dw, dh, 0.0)
+    }
+
+    /// Free Transform commit with rotation (**P2-27**).
+    pub fn transform_layer_affine(
+        &mut self,
+        id: LayerId,
+        dx: i32,
+        dy: i32,
+        dw: i32,
+        dh: i32,
+        rotation_deg: f32,
     ) -> PsyResult<DocRect> {
         if !self.stores.contains_key(&id) {
             return Err(PsyError::new(
@@ -296,22 +366,42 @@ impl PaintWorkspace {
         }
         let mut dst = vec![0u8; n];
         if any {
-            let sw = (max_x - min_x).max(1);
-            let sh = (max_y - min_y).max(1);
-            for y in 0..dh {
-                for x in 0..dw {
-                    let sx = min_x + (x * sw) / dw;
-                    let sy = min_y + (y * sh) / dh;
-                    if sx < 0 || sy < 0 || sx >= w || sy >= h {
+            let sw = (max_x - min_x).max(1) as f32;
+            let sh = (max_y - min_y).max(1) as f32;
+            let cx = dx as f32 + dw as f32 * 0.5;
+            let cy = dy as f32 + dh as f32 * 0.5;
+            // Inverse rotation (map canvas → unrotated local).
+            let rad = (-rotation_deg).to_radians();
+            let cos = rad.cos();
+            let sin = rad.sin();
+            let half_w = dw as f32 * 0.5;
+            let half_h = dh as f32 * 0.5;
+            // Scan expanded AABB of rotated rect to catch all dest pixels.
+            let ext = ((half_w * half_w + half_h * half_h).sqrt().ceil() as i32) + 2;
+            let x0 = (cx as i32 - ext).max(0);
+            let y0 = (cy as i32 - ext).max(0);
+            let x1 = (cx as i32 + ext).min(w);
+            let y1 = (cy as i32 + ext).min(h);
+            for py in y0..y1 {
+                for px in x0..x1 {
+                    let dxp = px as f32 + 0.5 - cx;
+                    let dyp = py as f32 + 0.5 - cy;
+                    let lx = dxp * cos - dyp * sin;
+                    let ly = dxp * sin + dyp * cos;
+                    if lx < -half_w || lx >= half_w || ly < -half_h || ly >= half_h {
                         continue;
                     }
-                    let si = (sy as usize * wu + sx as usize) * 4;
-                    let nx = dx + x;
-                    let ny = dy + y;
-                    if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                    let u = (lx + half_w) / dw as f32;
+                    let v = (ly + half_h) / dh as f32;
+                    let sx = min_x as f32 + u * sw;
+                    let sy = min_y as f32 + v * sh;
+                    let sxi = sx.floor() as i32;
+                    let syi = sy.floor() as i32;
+                    if sxi < 0 || syi < 0 || sxi >= w || syi >= h {
                         continue;
                     }
-                    let di = (ny as usize * wu + nx as usize) * 4;
+                    let si = (syi as usize * wu + sxi as usize) * 4;
+                    let di = (py as usize * wu + px as usize) * 4;
                     if si + 3 < src.len() && di + 3 < dst.len() {
                         dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
                     }
@@ -3262,6 +3352,48 @@ mod tests {
         let o = (8 * 32 + 8) * 4;
         assert_eq!(flat[o + 2], 255);
         assert_eq!(flat[o + 3], 255);
+    }
+
+    #[test]
+    fn layer_content_bounds_tight() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(36);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 3 * 2 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 5, 7, 3, 2, &rgba).unwrap();
+        let b = w.layer_content_bounds(id).unwrap().expect("bounds");
+        assert_eq!(b.x, 5);
+        assert_eq!(b.y, 7);
+        assert_eq!(b.width, 3);
+        assert_eq!(b.height, 2);
+    }
+
+    #[test]
+    fn transform_layer_affine_rotation_preserves_alpha() {
+        let mut w = PaintWorkspace::new(48, 48, 16).unwrap();
+        let id = lid(37);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 10, 10, 8, 8, &rgba).unwrap();
+        w.transform_layer_affine(id, 16, 16, 12, 12, 45.0).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 48,
+                height: 48,
+            })
+            .unwrap();
+        // Centre of dest should have some opacity after 45° rotate
+        let o = (22 * 48 + 22) * 4;
+        assert!(flat[o + 3] > 0, "expected content near centre after rotate");
     }
 
     #[test]

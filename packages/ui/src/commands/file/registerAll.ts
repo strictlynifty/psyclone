@@ -982,6 +982,103 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // Align active layer content to canvas (**P1-25 / 06** align cluster).
+  const alignOps: Array<{
+    id: string;
+    label: string;
+    dx: (b: { x: number; width: number }, cw: number) => number;
+    dy: (b: { y: number; height: number }, ch: number) => number;
+  }> = [
+    {
+      id: 'layer.alignLeft',
+      label: 'Align Left Edges',
+      dx: (b) => -b.x,
+      dy: () => 0,
+    },
+    {
+      id: 'layer.alignHCenter',
+      label: 'Align Horizontal Centers',
+      dx: (b, cw) => Math.round((cw - b.width) / 2 - b.x),
+      dy: () => 0,
+    },
+    {
+      id: 'layer.alignRight',
+      label: 'Align Right Edges',
+      dx: (b, cw) => cw - (b.x + b.width),
+      dy: () => 0,
+    },
+    {
+      id: 'layer.alignTop',
+      label: 'Align Top Edges',
+      dx: () => 0,
+      dy: (b) => -b.y,
+    },
+    {
+      id: 'layer.alignVCenter',
+      label: 'Align Vertical Centers',
+      dx: () => 0,
+      dy: (b, ch) => Math.round((ch - b.height) / 2 - b.y),
+    },
+    {
+      id: 'layer.alignBottom',
+      label: 'Align Bottom Edges',
+      dx: () => 0,
+      dy: (b, ch) => ch - (b.y + b.height),
+    },
+  ];
+  for (const op of alignOps) {
+    try {
+      registerCommand({
+        id: asCommandId(op.id),
+        label: op.label,
+        menuPath: ['Layer', 'Align'],
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          const d = run().document;
+          if (!d.activeLayerId) return;
+          const {
+            coreLayerContentBounds,
+            coreTranslateLayer,
+            coreFlattenToCanvas,
+          } = await import('../../viewport/corePaint.js');
+          const b = await coreLayerContentBounds(d.activeLayerId);
+          if (!b) {
+            run().setStatusMessage(`${op.label}: empty layer`);
+            return;
+          }
+          const dx = op.dx(b, d.width);
+          const dy = op.dy(b, d.height);
+          if (dx === 0 && dy === 0) {
+            run().setStatusMessage(`${op.label}: already aligned`);
+            return;
+          }
+          const ok = await coreTranslateLayer(d.activeLayerId, dx, dy);
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          const v = run().view;
+          if (canvas) {
+            await coreFlattenToCanvas(
+              canvas,
+              d.width,
+              d.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+              { preferDirty: false },
+            );
+          }
+          if (ok) run().markDirty();
+          run().setStatusMessage(
+            ok ? `${op.label} (${dx}, ${dy})` : `${op.label} failed`,
+          );
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   // Tool accelerators (V/B/H/…) — live toolbar tools only.
   for (const [id, toolId, label] of [
     ['tool.move', 'move', 'Move Tool'],

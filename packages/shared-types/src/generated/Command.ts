@@ -719,7 +719,7 @@ export type Command =
        */
       layer: LayerId;
       /**
-       * Destination origin x.
+       * Destination origin x (unrotated box top-left).
        */
       x: number;
       /**
@@ -734,4 +734,8 @@ export type Command =
        * Destination height (≥ 1).
        */
       height: number;
+      /**
+       * Rotation degrees clockwise around the box centre (default 0).
+       */
+      rotation_deg: number;
     };

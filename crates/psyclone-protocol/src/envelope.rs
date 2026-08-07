@@ -530,12 +530,14 @@ pub enum Command {
         /// Boolean operation: combine | subtract | intersect | exclude.
         boolean_op: String,
     },
-    /// Resample a paint layer into a destination rect (scale + position).
-    /// Free Transform commit (**P2-27**). Source is the layer's full-canvas flat.
+    /// Resample a paint layer into a destination rect (scale + position + rotation).
+    /// Free Transform commit (**P2-27**). Source is the layer's full-canvas flat;
+    /// content is taken from the tight alpha AABB and mapped into the dest box,
+    /// then rotated around the box centre by `rotation_deg`.
     TransformPaintLayer {
         /// Layer to transform.
         layer: crate::id::LayerId,
-        /// Destination origin x.
+        /// Destination origin x (unrotated box top-left).
         x: i32,
         /// Destination origin y.
         y: i32,
@@ -543,6 +545,9 @@ pub enum Command {
         width: i32,
         /// Destination height (≥ 1).
         height: i32,
+        /// Rotation degrees clockwise around the box centre (default 0).
+        #[serde(default)]
+        rotation_deg: f32,
     },
 }
 
@@ -674,6 +679,11 @@ pub enum Query {
     SelectionBounds,
     /// Marching-ants contour segments for the selection mask (**P2-16**).
     SelectionContour,
+    /// Tight AABB of non-zero alpha on a paint layer (**P2-27** Free Transform).
+    LayerContentBounds {
+        /// Layer to measure.
+        layer: crate::id::LayerId,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -741,6 +751,13 @@ pub enum QueryResult {
         height: u32,
         /// Base64 of `width * height * 4` straight RGBA8.
         rgba_b64: String,
+    },
+    /// Answer to [`Query::LayerContentBounds`].
+    LayerContentBounds {
+        /// Whether the layer has any opaque content.
+        has: bool,
+        /// Tight bounds when `has` is true.
+        bounds: Option<DocRect>,
     },
     /// Answer to [`Query::SelectionBounds`].
     SelectionBounds {

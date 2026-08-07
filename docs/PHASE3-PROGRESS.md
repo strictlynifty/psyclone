@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Paragraph box type, path booleans (Stash A + Union/Sub/Int), Free Transform Ctrl+T.
-NEXT: FT rotation/tight bounds, align, smart objects.
+FT rotation + LayerContentBounds + Layer Align to canvas.
+NEXT: multi-layer distribute, smart objects, PSD tier3, bilinear FT.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -15,12 +15,12 @@ Deploy: ps.strictlynifty.xyz
 
 | Area | Status |
 |------|--------|
-| P3-15/17 Type | point + **paragraph wrap box** + IME |
-| P3-11/14 Path | booleans via WorkPathBoolean + panel |
-| P2-27 Free Transform | **LIVE** scale/position (no rotation yet) |
-| P1-25 Move | LIVE |
-| P3-07 styles | merge multi-effect |
+| P2-27 Free Transform | **scale + rotation** + tight bounds |
+| Align | 6 canvas align commands |
+| Type | point + paragraph box |
+| Path booleans | LIVE |
+| Move | LIVE |
 
 ## Tests
 
-ui 132 · core transform_layer_to_rect
+ui 132 · core content_bounds + transform rotate

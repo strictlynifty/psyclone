@@ -100,6 +100,17 @@ export type QueryResult =
       rgba_b64: string;
     }
   | {
+      kind: 'LayerContentBounds';
+      /**
+       * Whether the layer has any opaque content.
+       */
+      has: boolean;
+      /**
+       * Tight bounds when `has` is true.
+       */
+      bounds: DocRect | null;
+    }
+  | {
       kind: 'SelectionBounds';
       /**
        * Whether a non-empty selection exists.

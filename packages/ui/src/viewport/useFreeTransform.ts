@@ -1,8 +1,8 @@
 /**
- * Free Transform modal — **P2-27** scale + position of active paint layer.
+ * Free Transform modal — **P2-27** scale + position + rotation of active layer.
  *
- * Enter via Ctrl+T or edit.freeTransform. Drag corner/edge handles; Enter commits,
- * Esc cancels. Uses TransformPaintLayer (nearest-neighbour resample).
+ * Ctrl+T / edit.freeTransform. Tight content bounds. Rotate handle above box.
+ * Enter commits via TransformPaintLayer; Esc cancels.
  */
 
 import { useEffect, useRef } from 'react';
@@ -27,6 +27,7 @@ import {
 import {
   coreDocumentHasPixels,
   coreFlattenToCanvas,
+  coreLayerContentBounds,
   coreLayerThumb,
   coreSetLayerVisible,
   coreTransformLayer,
@@ -82,8 +83,14 @@ function paintXform(
     panX,
     panY,
   );
+  const cx = ox + (t.x + t.width / 2) * scale;
+  const cy = oy + (t.y + t.height / 2) * scale;
+  const rad = (t.rotationDeg * Math.PI) / 180;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rad);
   if (thumb) {
-    ctx.save();
     ctx.globalAlpha = 0.95;
     ctx.drawImage(
       thumb,
@@ -91,35 +98,58 @@ function paintXform(
       0,
       thumb.width,
       thumb.height,
-      ox + t.x * scale,
-      oy + t.y * scale,
+      (-t.width / 2) * scale,
+      (-t.height / 2) * scale,
       t.width * scale,
       t.height * scale,
     );
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
-  // Box + handles
-  const x = ox + t.x * scale;
-  const y = oy + t.y * scale;
-  const w = t.width * scale;
-  const h = t.height * scale;
-  ctx.save();
   ctx.strokeStyle = '#00e6ff';
   ctx.lineWidth = Math.max(1, dpr);
   ctx.setLineDash([5 * dpr, 4 * dpr]);
-  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.strokeRect(
+    (-t.width / 2) * scale + 0.5,
+    (-t.height / 2) * scale + 0.5,
+    t.width * scale - 1,
+    t.height * scale - 1,
+  );
   ctx.setLineDash([]);
-  const handles = handlePositions(t);
-  for (const key of Object.keys(handles) as TransformHandle[]) {
-    if (key === 'rotate' || key === 'center') continue;
-    const p = handles[key]!;
-    const hx = ox + p.x * scale;
-    const hy = oy + p.y * scale;
-    ctx.fillStyle = '#ffcc00';
-    ctx.fillRect(hx - 4 * dpr, hy - 4 * dpr, 8 * dpr, 8 * dpr);
-    ctx.strokeStyle = '#0a0a0c';
-    ctx.lineWidth = dpr;
-    ctx.strokeRect(hx - 4 * dpr, hy - 4 * dpr, 8 * dpr, 8 * dpr);
+  // Local-space handles (before rotate)
+  const local: Array<{ key: TransformHandle; lx: number; ly: number }> = [
+    { key: 'nw', lx: -t.width / 2, ly: -t.height / 2 },
+    { key: 'n', lx: 0, ly: -t.height / 2 },
+    { key: 'ne', lx: t.width / 2, ly: -t.height / 2 },
+    { key: 'e', lx: t.width / 2, ly: 0 },
+    { key: 'se', lx: t.width / 2, ly: t.height / 2 },
+    { key: 's', lx: 0, ly: t.height / 2 },
+    { key: 'sw', lx: -t.width / 2, ly: t.height / 2 },
+    { key: 'w', lx: -t.width / 2, ly: 0 },
+    { key: 'rotate', lx: 0, ly: -t.height / 2 - 24 },
+  ];
+  for (const h of local) {
+    const hx = h.lx * scale;
+    const hy = h.ly * scale;
+    if (h.key === 'rotate') {
+      ctx.beginPath();
+      ctx.moveTo(0, (-t.height / 2) * scale);
+      ctx.lineTo(hx, hy);
+      ctx.strokeStyle = '#00e6ff';
+      ctx.stroke();
+      ctx.fillStyle = '#ff88cc';
+      ctx.beginPath();
+      ctx.arc(hx, hy, 5 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0a0a0c';
+      ctx.lineWidth = dpr;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffcc00';
+      ctx.fillRect(hx - 4 * dpr, hy - 4 * dpr, 8 * dpr, 8 * dpr);
+      ctx.strokeStyle = '#0a0a0c';
+      ctx.lineWidth = dpr;
+      ctx.strokeRect(hx - 4 * dpr, hy - 4 * dpr, 8 * dpr, 8 * dpr);
+    }
   }
   ctx.restore();
 }
@@ -130,16 +160,34 @@ function hitHandle(
   docY: number,
   thr: number,
 ): TransformHandle | null {
-  const handles = handlePositions(t);
+  // Inverse-rotate point into local unrotated space.
+  const cx = t.x + t.width / 2;
+  const cy = t.y + t.height / 2;
+  const rad = (-t.rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = docX - cx;
+  const dy = docY - cy;
+  const lx = dx * cos - dy * sin;
+  const ly = dx * sin + dy * cos;
+  const localPts: Array<{ key: TransformHandle; x: number; y: number }> = [
+    { key: 'nw', x: -t.width / 2, y: -t.height / 2 },
+    { key: 'n', x: 0, y: -t.height / 2 },
+    { key: 'ne', x: t.width / 2, y: -t.height / 2 },
+    { key: 'e', x: t.width / 2, y: 0 },
+    { key: 'se', x: t.width / 2, y: t.height / 2 },
+    { key: 's', x: 0, y: t.height / 2 },
+    { key: 'sw', x: -t.width / 2, y: t.height / 2 },
+    { key: 'w', x: -t.width / 2, y: 0 },
+    { key: 'rotate', x: 0, y: -t.height / 2 - 24 },
+  ];
   let best: TransformHandle | null = null;
   let bestD = thr * thr;
-  for (const key of Object.keys(handles) as TransformHandle[]) {
-    if (key === 'rotate' || key === 'center') continue;
-    const p = handles[key]!;
-    const d = (p.x - docX) ** 2 + (p.y - docY) ** 2;
+  for (const p of localPts) {
+    const d = (p.x - lx) ** 2 + (p.y - ly) ** 2;
     if (d <= bestD) {
       bestD = d;
-      best = key;
+      best = p.key;
     }
   }
   return best;
@@ -160,6 +208,7 @@ export async function beginFreeTransformSession(): Promise<boolean> {
   });
   captureBasemap(canvas);
   await coreSetLayerVisible(layerId, true);
+  const bounds = await coreLayerContentBounds(layerId);
   const th = await coreLayerThumb(layerId, 256);
   if (th) {
     const c = document.createElement('canvas');
@@ -167,28 +216,35 @@ export async function beginFreeTransformSession(): Promise<boolean> {
     c.height = th.height;
     const ctx = c.getContext('2d');
     if (ctx) {
-      ctx.putImageData(
-        new ImageData(new Uint8ClampedArray(th.pixels), th.width, th.height),
-        0,
-        0,
-      );
-      thumb = c;
+      try {
+        ctx.putImageData(
+          new ImageData(new Uint8ClampedArray(th.pixels), th.width, th.height),
+          0,
+          0,
+        );
+        thumb = c;
+      } catch {
+        thumb = null;
+      }
     }
   }
-  // Default bounds: full document (simple; tight bounds would need alpha scan).
-  const t = defaultTransform({
-    x: Math.floor(d.width * 0.1),
-    y: Math.floor(d.height * 0.1),
-    width: Math.floor(d.width * 0.8),
-    height: Math.floor(d.height * 0.8),
-  });
+  const t = defaultTransform(
+    bounds ?? {
+      x: Math.floor(d.width * 0.1),
+      y: Math.floor(d.height * 0.1),
+      width: Math.floor(d.width * 0.8),
+      height: Math.floor(d.height * 0.8),
+    },
+  );
   modal = beginTransform();
   active = true;
   (globalThis as { __psyXform?: TransformState }).__psyXform = t;
   paintXform(canvas, d.width, d.height, v.zoom, v.panX, v.panY, t);
   useSessionStore
     .getState()
-    .setStatusMessage('Free Transform: drag handles · Enter commit · Esc cancel');
+    .setStatusMessage(
+      'Free Transform: scale · rotate (pink handle) · Enter commit · Esc cancel',
+    );
   return true;
 }
 
@@ -202,11 +258,10 @@ export function useFreeTransformTool(): void {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
         return;
       }
-      // Ctrl+T begin
       if ((e.ctrlKey || e.metaKey) && (e.key === 't' || e.key === 'T') && !active) {
         e.preventDefault();
         void beginFreeTransformSession();
@@ -257,7 +312,7 @@ export function useFreeTransformTool(): void {
       if (!t) return;
       const p = mapEvent(e, canvas);
       if (!p) return;
-      const h = hitHandle(t, p.x, p.y, 14);
+      const h = hitHandle(t, p.x, p.y, 16);
       if (!h) return;
       e.preventDefault();
       drag.current = { handle: h, start: { ...t }, px: p.x, py: p.y };
@@ -277,9 +332,24 @@ export function useFreeTransformTool(): void {
       const p = mapEvent(e, canvas);
       if (!p) return;
       const { handle, start } = drag.current;
-      const dx = p.x - drag.current.px;
-      const dy = p.y - drag.current.py;
-      const next = applyHandleDelta(start, handle, dx, dy, e.shiftKey || start.constrain);
+      let next: TransformState;
+      if (handle === 'rotate') {
+        const cx = start.x + start.width / 2;
+        const cy = start.y + start.height / 2;
+        const ang =
+          (Math.atan2(p.y - cy, p.x - cx) * 180) / Math.PI + 90;
+        next = { ...start, rotationDeg: ang };
+      } else {
+        // Deltas in unrotated local space for stable scale
+        const rad = (-start.rotationDeg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const gdx = p.x - drag.current.px;
+        const gdy = p.y - drag.current.py;
+        const ldx = gdx * cos - gdy * sin;
+        const ldy = gdx * sin + gdy * cos;
+        next = applyHandleDelta(start, handle, ldx, ldy, e.shiftKey || start.constrain);
+      }
       (globalThis as { __psyXform?: TransformState }).__psyXform = next;
       const d = useSessionStore.getState().document;
       const v = useSessionStore.getState().view;
@@ -315,6 +385,7 @@ export function useFreeTransformTool(): void {
           Math.round(t.y),
           Math.round(t.width),
           Math.round(t.height),
+          t.rotationDeg,
         );
         await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
           preferDirty: false,
@@ -322,7 +393,11 @@ export function useFreeTransformTool(): void {
         useSessionStore.getState().markDirty();
         useSessionStore
           .getState()
-          .setStatusMessage(ok ? 'Free Transform committed' : 'Free Transform failed');
+          .setStatusMessage(
+            ok
+              ? `Free Transform committed · ${Math.round(t.rotationDeg)}°`
+              : 'Free Transform failed',
+          );
       } else if (canvas) {
         modal = cancelModal(modal);
         await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
