@@ -30,7 +30,7 @@ Deploy: ps.strictlynifty.xyz · push main
 | P3-11 path core | flatten/hit/boolean in Rust |
 | P3-19 | Vibrance, Hue/Sat, Gradient Map, B&W, Photo Filter, … |
 | P3-21 Select | advanced menu |
-| P3-01…08 styles | engine scaffold + dialog; full effect paint still deepening |
+| P3-01…08 styles | **LIVE** presets: drop/inner shadow, outer/inner glow, stroke, color/gradient overlay, satin |
 
 ## Decisions
 
