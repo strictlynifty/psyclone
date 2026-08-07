@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (eraser tool + clip-to-base + groups)  
-**Tip:** `git log -1` · branch `main`  
+**Last updated:** 2026-08-07 (eraser + marquee + clip + groups)  
+**Tip:** `git log -1` → `f70657f` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -101,10 +101,10 @@ npx pnpm@10 --filter @psyclone/ui test
 3. **Open PSD:** Tier-2 ingest → `ResetPaintWorkspace` + per-layer `LoadLayerPixels` → `FlattenRgba` present  
 4. **Open PNG:** canvas decode → full-canvas Background load  
 5. **New / + Layer:** mirror update + `EnsurePaintLayer` (Background fill_white)  
-6. **Brush:** Options bar size/hardness/opacity/flow → `BrushSpec` on BeginStroke; residual across batches (`06` §2.2)  
-7. **Hand / Zoom tools:** live pan/zoom (toolbar only lists live tools)  
-8. **Present:** FlattenRgba throttled mid-stroke; panX/panY in letterbox present  
-9. **HUD:** present session owns frame ring
+6. **Brush / Eraser:** options → BrushSpec; `erase: true` destination-out dabs  
+7. **Marquee:** drag rect; Esc clear; Delete clears active layer in rect  
+8. **Hand / Zoom:** live pan/zoom  
+9. **Present:** FlattenRgba throttled mid-stroke; pan in letterbox
 
 ### Protocol commands (paint + DocTree host on wasm)
 
@@ -133,7 +133,7 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 | Blur (title bar) | `ApplyPaintFilter` gaussianBlur r=2 on active layer |
 | File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
 | Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden + re-present |
-| Toolbar | **Brush / Eraser / Hand / Zoom** (only live tools) |
+| Toolbar | **Brush / Eraser / Marquee / Hand / Zoom** (only live tools) |
 
 **ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
 

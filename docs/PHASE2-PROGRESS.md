@@ -41,7 +41,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-10 | **DONE** | CurveEditor + pointsToLut |
 | P2-11 | **DONE** | Solid/Gradient fill |
 | P2-12/13 | **DONE** | filter framework + 4 kernels |
-| P2-14/15 | **DONE** | marquee/lasso/combine |
+| P2-14/15 | **DONE** (shell deepened) | marquee drag + Delete clear; lasso/combine still core-only |
 | P2-16 | **DONE** | contour + ants overlay |
 | P2-17 | **DONE** | registerSelectCommands |
 | P2-18 | **DONE** | QuickMask model |
