@@ -6,13 +6,12 @@
 ## Resume
 
 ```
-SHIPPED: Mask density/feather + menu presets + layers ▦ chip; LayerStyleJson
-→ PSD psyS snapshot; paint/mask strokes journal-commit (exit #9 stronger).
-Phase 3 product-complete: NO.
-NEXT: PS goldens; psyS re-import; interactive wall-clock; Phase 4 after exit.
+SHIPPED: psyS style re-import on open (ImportLayerStyle); interactive-budget
+harness; prior masks/multi-layer/export. Phase 3 product-complete: NO.
+NEXT: PS goldens; measured interactive; Electron kill e2e; Phase 4 after exit.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 201 · wasm · web · corpus 200
+ui: 201 · psd-ts: 41 · wasm · interactive-budget · corpus 200

@@ -45,6 +45,8 @@ export const MODELLED_TAGGED_KEYS: ReadonlySet<string> = new Set([
   'SoLE',
   'vmsk',
   'vsms',
+  /** Psyclone layer-style JSON snapshot (not PS lfx2). */
+  'psyS',
 ]);
 
 /** Collect unknown tagged keys from a layer's taggedBlocks map as OpaqueBlocks. */

@@ -733,6 +733,13 @@ pub enum Command {
         /// Feather in document pixels; omit to leave unchanged.
         feather: Option<f32>,
     },
+    /// Restore paint-host layer style from `psyS` JSON snapshot.
+    ImportLayerStyle {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+        /// Serde JSON of `LayerStyle`.
+        json: String,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).

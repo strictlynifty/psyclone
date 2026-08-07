@@ -187,6 +187,83 @@ describe('PSD write Tier 2 P2-32', () => {
     }
   });
 
+  it('round-trips psyS style JSON via write → ingest', () => {
+    const style = JSON.stringify({
+      enabled: true,
+      scale: 100,
+      dropShadow: [{ common: { enabled: true }, distance: 5, size: 8 }],
+    });
+    const enc = new TextEncoder().encode(style);
+    const rgba = new Uint8Array(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) {
+      rgba[i * 4] = 100;
+      rgba[i * 4 + 3] = 255;
+    }
+    const buf = writePsdTier2({
+      width: 4,
+      height: 4,
+      layers: [
+        {
+          name: 'Styled',
+          top: 0,
+          left: 0,
+          bottom: 4,
+          right: 4,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba,
+          extraTagged: { psyS: enc },
+        },
+      ],
+      compositeRgba: rgba,
+    });
+    const ing = ingestPsd(buf);
+    expect(ing.notes.some((n) => n.includes('psyS'))).toBe(true);
+    const walk = (nodes: typeof ing.roots): string | null => {
+      for (const n of nodes) {
+        if (n.kind === 'pixel' && n.styleJson) return n.styleJson;
+        if (n.kind === 'group') {
+          const s = walk(n.children);
+          if (s) return s;
+        }
+      }
+      return null;
+    };
+    const sj = walk(ing.roots);
+    expect(sj).toBeTruthy();
+    expect(sj).toContain('dropShadow');
+    // Adversarial: garbage psyS must not crash ingest
+    const bad = writePsdTier2({
+      width: 2,
+      height: 2,
+      layers: [
+        {
+          name: 'Bad',
+          top: 0,
+          left: 0,
+          bottom: 2,
+          right: 2,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba: new Uint8Array(16).fill(255),
+          extraTagged: { psyS: new TextEncoder().encode('not-json') },
+        },
+      ],
+    });
+    const ing2 = ingestPsd(bad);
+    const walk2 = (nodes: typeof ing2.roots): string | null => {
+      for (const n of nodes) {
+        if (n.kind === 'pixel') return n.styleJson ?? null;
+      }
+      return null;
+    };
+    expect(walk2(ing2.roots)).toBeNull();
+  });
+
   it('writes group markers (lsct) and rebuilds a group tree', () => {
     const red = new Uint8Array(4 * 4 * 4);
     for (let i = 0; i < 16; i++) {

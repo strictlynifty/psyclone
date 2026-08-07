@@ -5038,6 +5038,11 @@ mod tests {
         w.set_layer_style_preset(layer, "dropShadow", true).unwrap();
         let json2 = w.export_layer_style_json(layer);
         assert!(json2.is_some());
+        // Round-trip import
+        let j = json2.unwrap();
+        w.import_layer_style_json(layer, &j).unwrap();
+        let j3 = w.export_layer_style_json(layer);
+        assert!(j3.is_some());
     }
 
     #[test]

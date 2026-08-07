@@ -1765,6 +1765,18 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::ImportLayerStyle { layer, json } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.import_layer_style_json(*layer, json)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::SelectionToWorkPath => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();

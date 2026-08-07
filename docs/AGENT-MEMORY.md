@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (mask density/feather · style psyS · journal strokes · mask chip)
+**Last updated:** 2026-08-07 (psyS re-import · interactive budget harness)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -23,45 +23,40 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This session shipped
 
-### Mask density / feather
+### psyS style round-trip
 | Piece | Status |
 |-------|--------|
-| `LayerMaskMeta` | density 0..=255, feather px |
-| SetLayerMaskParams | command + Layer Mask menu presets |
-| Flatten | density scales mask; feather box-avg ±r |
-| Layers chip | ▦ when `hasLayerMask` |
+| Ingest `psyS` → `styleJson` | extract + adversarial garbage reject |
+| `ImportLayerStyle` command | core import_layer_style_json |
+| Open PSD | load style after pixels |
+| MODELLED `psyS` | not in preserve bag |
 
-### Style export snapshot
+### Interactive #3 harness
 | Piece | Status |
 |-------|--------|
-| `Query::LayerStyleJson` | paint-host style → JSON |
-| PSD export `psyS` tag | Psyclone snapshot (not PS lfx2) |
-
-### Crash journal exit #9
-| Piece | Status |
-|-------|--------|
-| paint/mask stroke → journalCommit | dirty until close/checkpoint |
-| unit test paint-stroke chain | LIVE |
+| `tools/interactive-budget/run.mjs` | synthetic cost model (ROI under 100ms claimed only as model) |
 
 ### Prior
-Multi-layer PSD · groups · masks · paint-on-mask · empty flatten skip
+Masks density/feather · paint-on-mask · multi-layer PSD · journal strokes
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 ±2/255 vs PS external only
-- #3 60L wall-clock not product-gated
-- #9 journal stronger; Electron kill e2e still open
+- #3 synthetic model ≠ measured wall-clock
+- #9 journal stronger; Electron kill e2e open
 
 ## Next
 1. External PS style goldens
-2. Import `psyS` on open → reapply style
-3. Ref-machine interactive gate
+2. Ref-machine measured interactive gate
+3. Electron kill e2e
 4. Phase 4 after exit honesty
 
 ## Verify
 
 ```powershell
+node tools/interactive-budget/run.mjs
 npx pnpm@10 --filter @psyclone/ui test
+npx pnpm@10 --filter @psyclone/psd-ts test
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs

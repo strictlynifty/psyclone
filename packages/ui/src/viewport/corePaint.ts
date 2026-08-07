@@ -2063,6 +2063,10 @@ export async function coreLoadIngestedDocument(
       if (L.maskA8 && L.maskA8.length > 0) {
         await coreLoadLayerMaskA8(id, L.maskA8);
       }
+      // Psyclone style snapshot `psyS` → reapply on open.
+      if (L.styleJson) {
+        await coreImportLayerStyle(id, L.styleJson);
+      }
     } else failed += 1;
   }
   // Fallback: if no layer channels, use merged composite as Background.
@@ -2079,6 +2083,37 @@ export async function coreLoadIngestedDocument(
     else failed += 1;
   }
   return { loaded, failed };
+}
+
+/** Restore layer style from `psyS` JSON (ImportLayerStyle). */
+export async function coreImportLayerStyle(
+  mirrorLayerId: string,
+  json: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle || !json) return false;
+  const batch: CommandBatch = {
+    batchId: `import-style-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'ImportLayerStyle',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        json,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
 }
 
 /** Load a full-canvas RGBA buffer as a single Background layer. */

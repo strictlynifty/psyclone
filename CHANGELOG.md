@@ -6,11 +6,11 @@
 - **User layer masks** (PSD channel −2): paint-host A8, multiply alpha on flatten; SelectionToLayerMask / Clear / Load; Layer menu; ingest on open; write mask record + plane.
 - **Mask density / feather**: SetLayerMaskParams; density scales strength; feather softens edges; menu presets; Layers ▦ chip.
 - **Mask UX:** Reveal All / Hide All / Apply; **paint-on-mask** (brush reveal, eraser hide); Layers footer mask + Msk toggle (mockup).
-- **Style snapshot export:** `Query::LayerStyleJson` → PSD tagged **`psyS`** (Psyclone JSON; not PS lfx2).
+- **Style snapshot:** `psyS` JSON export + **re-import on open** (`ImportLayerStyle`); garbage `psyS` rejected.
 - **Crash journal:** paint/mask strokes `journalCommit` so kill-sim stays dirty (exit #9 stronger).
 - **File ▸ Export / Save As / Save a Copy PSD**: multi-layer + **lsct groups** + masks + preserve bag.
 - PSD writer: **negative layer count** (transparency convention).
-- Interactive #3: empty-layer skip + wall-clock scaffold tests (not product-gated).
+- Interactive #3: empty-layer skip + scaffold tests + `tools/interactive-budget/run.mjs` (model only, not product-gated).
 
 ### Paint visibility / lag / Type (2026-08-07)
 

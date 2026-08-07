@@ -1041,4 +1041,15 @@ export type Command =
        * Feather in document pixels; omit to leave unchanged.
        */
       feather: number | null;
+    }
+  | {
+      op: 'ImportLayerStyle';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Serde JSON of `LayerStyle`.
+       */
+      json: string;
     };

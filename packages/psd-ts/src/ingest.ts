@@ -33,6 +33,11 @@ export interface IngestedPixelLayer {
    * Exterior filled with mask defaultColor (usually 255 = reveal).
    */
   readonly maskA8?: Uint8Array | null;
+  /**
+   * Psyclone layer-style JSON from tagged block `psyS` (export snapshot).
+   * Not Photoshop lfx2 — reapplied via ImportLayerStyle on open.
+   */
+  readonly styleJson?: string | null;
   /** Stable owner id for PreserveBag layer attachment (layer index name). */
   readonly preserveOwnerId?: string;
 }
@@ -85,6 +90,7 @@ function collectPreserveBag(layers: readonly PsdLayerRecord[]): PreserveBag {
         key === 'lmfx' ||
         key === 'lfxs' ||
         key === 'lrFX' ||
+        key === 'psyS' ||
         key.startsWith('SoL') ||
         key === 'lnk2' ||
         key === 'lnkE' ||
@@ -116,11 +122,25 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   const dw = r.header.width;
   const dh = r.header.height;
   let maskLayers = 0;
-  const roots = tree.map((n) => nodeToIngested(n, dw, dh, () => {
-    maskLayers += 1;
-  }));
+  let styleLayers = 0;
+  const roots = tree.map((n) =>
+    nodeToIngested(
+      n,
+      dw,
+      dh,
+      () => {
+        maskLayers += 1;
+      },
+      () => {
+        styleLayers += 1;
+      },
+    ),
+  );
   if (maskLayers > 0) {
     notes.push(`layer masks: ${maskLayers}`);
+  }
+  if (styleLayers > 0) {
+    notes.push(`psyS styles: ${styleLayers}`);
   }
   return {
     width: dw,
@@ -141,6 +161,7 @@ function nodeToIngested(
   docW: number,
   docH: number,
   onMask: () => void,
+  onStyle: () => void,
 ): IngestedNode {
   if (n.kind === 'group') {
     return {
@@ -149,13 +170,36 @@ function nodeToIngested(
       blendMode: n.blendMode === 'pass' ? 'pass' : n.blendMode,
       opacity: n.opacity,
       open: n.open,
-      children: n.children.map((c) => nodeToIngested(c, docW, docH, onMask)),
+      children: n.children.map((c) =>
+        nodeToIngested(c, docW, docH, onMask, onStyle),
+      ),
     };
   }
   const px = layerToPixel(n.layer);
   const maskA8 = assembleUserMaskA8(n.layer, docW, docH);
   if (maskA8) onMask();
-  return maskA8 ? { ...px, maskA8 } : px;
+  const styleJson = extractPsyStyleJson(n.layer);
+  if (styleJson) onStyle();
+  return {
+    ...px,
+    maskA8: maskA8 ?? null,
+    styleJson: styleJson ?? null,
+  };
+}
+
+/** Decode `psyS` tagged block to UTF-8 JSON string. */
+export function extractPsyStyleJson(L: PsdLayerRecord): string | null {
+  const raw = L.taggedBlocks['psyS'];
+  if (!raw || raw.length < 2) return null;
+  try {
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(raw);
+    // Adversarial: must parse as object with optional style fields.
+    const v = JSON.parse(text) as unknown;
+    if (v === null || typeof v !== 'object' || Array.isArray(v)) return null;
+    return text;
+  } catch {
+    return null;
+  }
 }
 
 function layerToPixel(L: PsdLayerRecord): IngestedPixelLayer {
@@ -173,8 +217,9 @@ function layerToPixel(L: PsdLayerRecord): IngestedPixelLayer {
     visible: L.visible,
     bounds: { x: L.left, y: L.top, width, height },
     rgba,
-    // maskA8 is filled by ingestPsd once document size is known.
+    // maskA8 / styleJson filled by nodeToIngested.
     maskA8: null,
+    styleJson: null,
   };
 }
 
