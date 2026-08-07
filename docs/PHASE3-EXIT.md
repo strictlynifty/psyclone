@@ -9,7 +9,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 |---|----------------------|--------|-------|
 | 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | **40-case determinism harness** in `style/fidelity.rs`; **±2/255 vs PS still open** |
 | 2 | 12-filter smart stack, one shared mask | **Partial→stronger** | 12-stack reopen + shared mask cardinality |
-| 3 | 60-layer / 20-adj interactive <100 ms | **Partial** | JS 60×12 filter ops scaffold; paint flatten not gated |
+| 3 | 60-layer / 20-adj interactive <100 ms | **Partial→stronger** | JS scaffold + ROI present + **empty-layer skip** in `flatten_rgba`; full 60-layer paint wall-clock still not CI-gated |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |
 | 5 | Type round-trip corpus cat 7 | **Partial** | Authoring + re-edit; structural corpus only |
 | 6 | Font fallback zero tofu (emoji+CJK) | **Partial** | Policy + LFA metrics; 3-OS tofu not proven |

@@ -6,21 +6,11 @@
 ## Resume
 
 ```
-SHIPPED: Multi-layer Export/Save PSD (LayerRgba + tight bounds + preserve by
-index) + lsct group markers from mirror tree (psdWriteOrder). Prior: style
-40-case, style_stack bench. Phase 3 product-complete: NO.
-NEXT: PS style goldens; masks on write; interactive #3 paint gate.
+SHIPPED: Multi-layer PSD Export/Save (LayerRgba + groups + preserve);
+empty-layer skip in flatten_rgba (exit #3 partial). Phase 3 product-complete: NO.
+NEXT: PS style goldens; masks; interactive wall-clock; Phase 4 after exit honesty.
 Deploy: ps.strictlynifty.xyz
 ```
-
-## Status
-
-| Area | Status |
-|------|--------|
-| **P2-32 / P2-35** | Multi-layer PSD + groups from mirror |
-| **P4-01** | Preserve re-emit multi-layer |
-| **P3 styles** | 40-case determinism harness |
-| **P3 exit** | See PHASE3-EXIT |
 
 ## Tests
 

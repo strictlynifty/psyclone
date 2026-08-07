@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (multi-layer PSD + groups · LayerRgba · Save As)
+**Last updated:** 2026-08-07 (multi-layer PSD + groups · empty-layer flatten skip)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -32,32 +32,36 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ---
 
-## This batch
+## This session shipped
 
-### Multi-layer PSD export (**P2-32 / P2-35 / P4-01**)
+### Multi-layer PSD (**P2-32 / P2-35 / P4-01**)
 | Piece | Status |
 |-------|--------|
-| `Query::LayerRgba` | Protocol + wasm + shared-types |
-| `export_layer_rgba` | tight/full; style baked; opacity not |
-| File ▸ Export / Save As / Save a Copy PSD | Per-layer pixels + **lsct group markers** from mirror tree |
-| `flattenMirrorToPsdWriteOrder` | divider → children → open folder |
-| Preserve bag | index remap; multi-layer + groups |
-| Writer | Negative layer count (transparency) |
+| `Query::LayerRgba` | tight/full per-layer RGBA |
+| Export / Save As / Save a Copy PSD | multi-layer pixels + **lsct groups** |
+| `flattenMirrorToPsdWriteOrder` | divider → children → open |
+| Preserve bag | multi-layer index remap |
+| Writer | negative layer count |
 
-### Still open (exit honesty)
-| Gate | Status |
-|------|--------|
-| Style ±2/255 vs PS | **External goldens only** |
-| Interactive #3 paint | ROI present exists; not product-gated |
-| Masks on PSD write | Not yet |
-| Product-complete Phase 3 | **NO** |
+### Interactive exit #3 partial
+| Piece | Status |
+|-------|--------|
+| `flatten_rgba` empty skip | transparent ROI layers without styles skipped |
+| ROI present | already live (`preferDirty`) |
+| Product gate 60L &lt;100ms | **not** CI-proven |
+
+## Blocked / external
+1. **PS style goldens** (±2/255) — never self-bless
+2. **style_stack** ref-machine gate
+3. Layer **masks** on write (no paint mask store yet)
+4. Kill e2e Electron recovery
+5. Photoshop-provenance corpus (synthetic ≠ public PS)
 
 ## Next
-1. PS-sourced style goldens (external)
-2. Layer mask channel write on export
-3. style-stack ref-machine gate
-4. Interactive 60-layer paint &lt;100 ms proof
-5. Phase 4 EngineData / Blend If
+1. External PS goldens for styles
+2. Mask channel model + export
+3. Interactive wall-clock harness
+4. Phase 4 EngineData / Blend If (after exit honesty)
 
 ## Verify
 

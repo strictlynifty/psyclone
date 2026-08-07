@@ -3317,6 +3317,20 @@ impl PaintWorkspace {
             if flat.len() < n {
                 continue;
             }
+            // Exit #3: skip fully transparent ROIs when no style can expand coverage.
+            // (Drop shadow / glow may paint outside leaf alpha — never skip those.)
+            if style.is_none() {
+                let mut any_alpha = false;
+                for i in 0..pixels {
+                    if flat[i * 4 + 3] != 0 {
+                        any_alpha = true;
+                        break;
+                    }
+                }
+                if !any_alpha {
+                    continue;
+                }
+            }
             // P3-07: styles on the leaf before compositing into the stack.
             if let Some(ref st) = style {
                 apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
@@ -4587,6 +4601,46 @@ mod tests {
         // Pixel just outside the square should brighten from bleed.
         let o = (11 * 32 + 16) * 4;
         assert!(after[o] > before[o] || after[o + 3] > before[o + 3]);
+    }
+
+    #[test]
+    fn empty_layers_skipped_in_roi_flatten() {
+        // Exit #3: many empty layers must not poison composite vs a single painted layer.
+        let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
+        let painted = lid(70);
+        let mut patch = vec![0u8; 4 * 4 * 4];
+        for px in patch.chunks_exact_mut(4) {
+            px[0] = 40;
+            px[1] = 80;
+            px[2] = 120;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(painted, 8, 8, 4, 4, &patch).unwrap();
+        for n in 0..20u128 {
+            let empty = lid(100 + n);
+            w.ensure_layer(empty, false).unwrap();
+        }
+        let full = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let i = ((8 * 32 + 8) * 4) as usize;
+        assert_eq!(full[i], 40);
+        assert_eq!(full[i + 3], 255);
+        // Far ROI with no content → fully transparent
+        let empty_roi = w
+            .flatten_rgba(DocRect {
+                x: 24,
+                y: 24,
+                width: 4,
+                height: 4,
+            })
+            .unwrap();
+        assert!(empty_roi.iter().all(|&b| b == 0));
     }
 
     #[test]
