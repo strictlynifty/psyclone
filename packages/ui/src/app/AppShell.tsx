@@ -351,6 +351,30 @@ function useRegisterCommands(): void {
           },
         );
       },
+      border: (px) => {
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('border', px);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage(`Border ${px}px`);
+            }
+          },
+        );
+      },
+      smooth: (px) => {
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('smooth', px);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage(`Smooth selection ${px}px`);
+            }
+          },
+        );
+      },
       loadLayerTransparency: () => {
         const id = useSessionStore.getState().document.activeLayerId;
         if (!id) return;
@@ -361,6 +385,29 @@ function useRegisterCommands(): void {
             if (ok) {
               await syncBounds();
               useSessionStore.getState().setStatusMessage('Loaded layer transparency');
+            }
+          },
+        );
+      },
+      colourRangeFromFg: () => {
+        const id = useSessionStore.getState().document.activeLayerId;
+        if (!id) return;
+        const hex = (useSessionStore.getState().foregroundHex ?? '#000000').replace(
+          '#',
+          '',
+        );
+        const r = Number.parseInt(hex.slice(0, 2), 16) || 0;
+        const g = Number.parseInt(hex.slice(2, 4), 16) || 0;
+        const b = Number.parseInt(hex.slice(4, 6), 16) || 0;
+        void import('../viewport/corePaint.js').then(
+          async ({ coreColourRange, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreColourRange(id, r, g, b, 48);
+            if (ok) {
+              await syncBounds();
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Color Range FG rgb(${r},${g},${b}) fuzz 48`);
             }
           },
         );

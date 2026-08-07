@@ -12,7 +12,13 @@ export type SelectionCommandHandler = {
   expand: (px: number) => void;
   contract: (px: number) => void;
   feather: (px: number) => void;
+  /** P3-21 — morphological border ring. */
+  border: (px: number) => void;
+  /** P3-21 — smooth / box-blur coverage. */
+  smooth: (px: number) => void;
   loadLayerTransparency: () => void;
+  /** P3-21 — Colour Range from current FG colour. */
+  colourRangeFromFg: () => void;
 };
 
 export function registerSelectCommands(h: SelectionCommandHandler): void {
@@ -29,6 +35,14 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
     { id: 'select.expand', label: 'Expand…', accel: null, run: () => h.expand(1) },
     { id: 'select.contract', label: 'Contract…', accel: null, run: () => h.contract(1) },
     { id: 'select.feather', label: 'Feather…', accel: null, run: () => h.feather(2) },
+    { id: 'select.border', label: 'Border…', accel: null, run: () => h.border(2) },
+    { id: 'select.smooth', label: 'Smooth…', accel: null, run: () => h.smooth(2) },
+    {
+      id: 'select.colourRange',
+      label: 'Color Range (FG)…',
+      accel: null,
+      run: h.colourRangeFromFg,
+    },
     {
       id: 'select.loadTransparency',
       label: 'Load Layer Transparency',

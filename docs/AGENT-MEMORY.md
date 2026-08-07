@@ -39,7 +39,9 @@ Brush · Pencil · Eraser · Clone · Smudge · Bucket · Wand · Gradient · Ey
 
 (+ selection ops, filters, merge/flatten, undo, layers chrome, layer styles presets)
 
-**Filters (paint host):** gaussian/box/motion blur, median, emboss, find edges, solarize, mosaic, max/min, reduce noise, clouds, unsharp, high pass, **equalize** (P3-19; needs wasm rebuild after core change).
+**Filters (paint host):** gaussian/box/motion blur, median, emboss, find edges, solarize, mosaic, max/min, reduce noise, clouds, unsharp, high pass, **equalize** (P3-19).
+
+**Select (P3-21 shell):** expand/contract/feather + **border**, **smooth**, **Color Range (FG)**, load transparency.
 
 ---
 
@@ -56,11 +58,11 @@ Brush · Pencil · Eraser · Clone · Smudge · Bucket · Wand · Gradient · Ey
 
 ## 5. Next
 
-1. Rebuild wasm after Equalize (`build:wasm` / `:fast`) so web picks up `KernelId::Equalize`
+1. ~~Rebuild wasm after Equalize~~ (done this session; wasm gitignored, built at deploy)
 2. Upload FlattenRgba buffer into WebGL2 LUT pass source when invert preview is on (optional GPU display path)
 3. P2-36 chrome split (shell-renderer)
 4. Type blocked (rustybuzz ADR-025)
-5. Continue Phase 3 depth: styles on flatten, path engine, remaining adjustments
+5. Continue Phase 3: path↔selection shell wiring, styles on flatten polish, remaining adjustments
 
 ## 6. Verify
 
