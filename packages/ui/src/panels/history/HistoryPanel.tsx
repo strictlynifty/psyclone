@@ -16,7 +16,9 @@ export function HistoryPanel(): ReactNode {
         <span>History</span>
       </div>
       <p className="psy-panel-hint">
-        Paint undo uses core workspace snapshots (Ctrl+Z / Ctrl+Shift+Z). Last status:
+        Undo/Redo restores paint tiles only (Ctrl+Z / Ctrl+Shift+Z). Does not
+        rewrite layer names, blend modes, or structure. Empty stack: status only.
+        Last status:
       </p>
       <div data-testid="history-status" className="psy-history-status">
         {msg || '—'}
