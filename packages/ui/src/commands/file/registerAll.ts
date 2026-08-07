@@ -1432,6 +1432,89 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('filter.clearLastSmartFilter'),
+      label: 'Clear Last Smart Filter',
+      menuPath: ['Filter'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const L = run().document.layers[id];
+        return L?.kind === 'smartObject' && (L.smartFilters?.length ?? 0) > 0;
+      },
+      run: async () => {
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const layer = d.layers[id];
+        if (!layer || layer.kind !== 'smartObject') return;
+        const stack = [...(layer.smartFilters ?? [])];
+        const removed = stack.pop();
+        if (!removed) return;
+        const enabled = stack.filter((f) => f.enabled);
+        const ok = await coreReevalSmartFilters(
+          id,
+          enabled.map((f) => ({ filter: f.filterType, param: f.param })),
+        );
+        if (ok) {
+          const cur = run().document;
+          const L = cur.layers[id] ?? layer;
+          run().setDocument({
+            ...cur,
+            layers: {
+              ...cur.layers,
+              [id]: { ...L, smartFilters: stack },
+            },
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            `Removed smart filter “${removed.filterType}” · ${stack.length} remain`,
+          );
+        } else {
+          run().setStatusMessage('Clear last smart filter failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('filter.rebuildSmartFilters'),
+      label: 'Rebuild Smart Filters from Source',
+      menuPath: ['Filter'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'smartObject';
+      },
+      run: async () => {
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const layer = d.layers[id];
+        if (!layer || layer.kind !== 'smartObject') return;
+        const enabled = (layer.smartFilters ?? []).filter((f) => f.enabled);
+        const ok = await coreReevalSmartFilters(
+          id,
+          enabled.map((f) => ({ filter: f.filterType, param: f.param })),
+        );
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Rebuilt ${enabled.length} smart filter(s) from source`
+            : 'Rebuild failed — convert/snapshot SO first',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.rasterizeSmartObject'),
       label: 'Rasterize Smart Object',
       menuPath: ['Layer'],
