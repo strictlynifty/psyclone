@@ -35,6 +35,8 @@ Redeploy after significant UI/core shell changes or end of a deepening pass (use
 | P2-39 signing | blocked | Needs cert secrets not in repo |
 | Paint pixels | 2026-08-07 | Live in **core TileStores** via wasm; mirror is structure-only (Rule 2) |
 | **User fixtures** | 2026-08-07 | `tests/fixtures/user/` — local only; **gitignored** (all media). README tracked. Not PSYCLONE_CORPUS |
+| **App icons** | 2026-08-07 | From `design-mockup/logo on transparent background.png` → `apps/desktop/build/` (icon.png/ico/icns). Regenerate: `tools/release/generate-icons.ps1`. OQ-09-11 closed for assets. |
+| **P2-39 signing $** | 2026-08-07 | User cannot spend until near future. Free now: unsigned package + icons + Linux. Paid later: Azure Trusted Signing (~$120/yr), Apple Developer (~$99/yr). |
 
 ### User test media (local)
 
