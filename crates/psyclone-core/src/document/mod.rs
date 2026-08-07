@@ -25,6 +25,7 @@ mod resample;
 mod snap;
 mod tree;
 mod view;
+mod rasterize;
 mod smartobject;
 mod validate;
 
@@ -34,6 +35,7 @@ pub use fill::{FillContent, GradientFill, GradientStop, GradientStyle, SolidColo
 pub use meta::{MetaBag, Namespace};
 pub use arena::{Layer, LayerArena, LayerBody, first_frac};
 pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
+pub use rasterize::{RasterizePlan, RasterizeTarget, clear_style_after_bake, flatten_style_warning, plan_rasterize, plan_rasterize_shape, rasterize_smart_object_to_pixel, smart_object_rasterize_warning};
 pub use smartobject::{BlobRef, LinkedState, QuadTransform, SmartObject, SmartObjectSource, SmartObjectStore};
 pub use feed::FeedBuilder;
 pub use frac::{allocate_frac, check_unique_fracs, needs_rebalance, rebalance_parent};

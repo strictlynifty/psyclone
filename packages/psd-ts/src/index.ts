@@ -38,3 +38,4 @@ export type { DescItem, DescValue } from './descriptor/read.js';
 
 export { writePsdTier2 } from './write/index.js';
 export type { WriteDocument, WriteLayer } from './write/index.js';
+export { writeDescriptor, KEY_OSTYPE_TABLE, uncoveredKeys } from './descriptor/write.js';

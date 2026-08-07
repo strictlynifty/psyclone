@@ -93,6 +93,62 @@ pub fn pack_lut_texture(lut: &RgbLut) -> Vec<u8> {
     out
 }
 
+
+/// Histogram equalize on straight RGBA8 (luminance mapping).
+pub fn equalize_rgba8(width: u32, height: u32, src: &[u8], dst: &mut [u8]) {
+    let n = (width as usize) * (height as usize);
+    if src.len() < n * 4 || dst.len() < n * 4 {
+        return;
+    }
+    let mut hist = [0u32; 256];
+    for i in 0..n {
+        let o = i * 4;
+        let y = (0.299 * f32::from(src[o])
+            + 0.587 * f32::from(src[o + 1])
+            + 0.114 * f32::from(src[o + 2]))
+        .round()
+        .clamp(0.0, 255.0) as usize;
+        hist[y] += 1;
+    }
+    let mut cdf = [0u32; 256];
+    let mut sum = 0u32;
+    let mut cdf_min = 0u32;
+    for i in 0..256 {
+        sum += hist[i];
+        cdf[i] = sum;
+        if cdf_min == 0 && sum > 0 {
+            cdf_min = sum;
+        }
+    }
+    let total = sum.max(1);
+    let mut map = [0u8; 256];
+    for i in 0..256 {
+        if total == cdf_min {
+            map[i] = i as u8;
+        } else {
+            let v = ((cdf[i].saturating_sub(cdf_min)) as f32 / (total - cdf_min) as f32) * 255.0;
+            map[i] = v.round().clamp(0.0, 255.0) as u8;
+        }
+    }
+    for i in 0..n {
+        let o = i * 4;
+        let y = (0.299 * f32::from(src[o])
+            + 0.587 * f32::from(src[o + 1])
+            + 0.114 * f32::from(src[o + 2]))
+        .round()
+        .clamp(0.0, 255.0) as usize;
+        let ny = f32::from(map[y]);
+        let oy = (0.299 * f32::from(src[o])
+            + 0.587 * f32::from(src[o + 1])
+            + 0.114 * f32::from(src[o + 2]))
+        .max(1e-3);
+        let s = ny / oy;
+        for c in 0..3 {
+            dst[o + c] = (f32::from(src[o + c]) * s).round().clamp(0.0, 255.0) as u8;
+        }
+        dst[o + 3] = src[o + 3];
+    }
+}
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {

@@ -5,6 +5,10 @@
 
 #![allow(missing_docs)]
 
+pub mod fallback;
+
+pub use fallback::{default_policy_faces, FallbackChain, FontFaceInfo};
+
 use serde::{Deserialize, Serialize};
 
 /// One shaped glyph placeholder.

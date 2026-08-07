@@ -6,8 +6,12 @@
 #![allow(missing_docs)]
 
 pub mod coalesce;
+pub mod journal;
+pub mod snapshot;
 
 pub use coalesce::{default_window_ms, may_coalesce};
+pub use journal::{journal_for_document, CrashJournal, JournalRecord};
+pub use snapshot::{HistorySnapshot, SnapshotStore};
 
 use psyclone_protocol::{
     ContentHash, DocRect, HistoryEntryId, LayerId, Patch, Ulid,
@@ -198,6 +202,12 @@ impl HistoryLog {
     #[must_use]
     pub fn entries(&self) -> &[HistoryEntry] {
         &self.entries
+    }
+
+    /// True when `id` is present in the log (including redo branch).
+    #[must_use]
+    pub fn contains_entry(&self, id: HistoryEntryId) -> bool {
+        self.entries.iter().any(|e| e.id == id)
     }
 
     fn evict_over_budget(&mut self) {

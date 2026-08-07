@@ -3,12 +3,14 @@
 #![allow(missing_docs)]
 
 pub mod dynamics;
+pub mod heal;
 pub mod engine;
 pub mod gradient;
 pub mod smooth;
 pub mod tip;
 
 pub use dynamics::{FlowAccumulator, ShapeDynamicsSample, size_jitter};
+pub use heal::{heal_dab_rgba8, patch_normal_rgba8, red_eye_rgba8, spot_heal_rgba8};
 pub use engine::{PaintAt, SpacingInformation, StrokeEngine};
 pub use gradient::{bayer4, dither_u8, sample_gradient_tool};
 pub use smooth::StrokeSmoother;

@@ -18,6 +18,7 @@ pub mod clip;
 pub mod cpu;
 pub mod dirty;
 pub mod graph;
+pub mod leaf;
 
 pub use alpha::{AlphaChain, AlphaInputs, alpha_chain, apply_density, blend_if_factor};
 pub use cache::{CacheEntry, CacheKey, CacheKind, CompositeCache, is_backdrop_independent_mode};
@@ -30,6 +31,7 @@ pub use cpu::{
 pub use dirty::{DirtySet, expand_rect, intersect_rect, snap_to_tiles, union_rect};
 /// Effect expansion for dirty rects (P3-02) — lives in style::expand, re-exported here.
 pub use crate::style::expand::{EffectExpand, layer_style_expand, write_expand_px};
+pub use leaf::{LeafStyleContext, apply_style_to_leaf_rgba8, leaf_dirty_expand_px, rasterize_leaf_with_styles};
 pub use graph::{
     Element, ExtraMask, build_elements, effective_fill, effective_opacity, leaf_ids,
 };
