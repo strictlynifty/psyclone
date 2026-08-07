@@ -17,8 +17,8 @@ Phase 1: P1-01…P1-39 done (skeleton-or-better).
 Phase 2: most structural IDs implemented; deepen GPU adjust, full PSD write RLE,
   .psy zip packaging, multi-doc WebContentsView, paint tool wiring to core.
 NEXT incomplete: P2-36 full WebContentsView tabs, P2-39 signing (needs secrets),
-  P2-33 tile blob packaging into zip, P2-09 live GPU adjust pass wiring,
-  P2-24 tools fully connected to StrokeEngine.
+  P2-33 tile blob packaging into zip, P2-09 live GPU adjust pass wiring.
+  P2-24 + P1-29/32 pixel open path deepened (core tiles).
 Gates: cargo test -p psyclone-core --lib; cargo clippy -p psyclone-core --all-targets -- -D warnings;
   pnpm exec vitest run; node tests/fidelity/run.mjs
 Continue Phase 2 remaining then Phase 3 per 09 §4 without asking which ID next.

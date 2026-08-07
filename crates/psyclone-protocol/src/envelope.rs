@@ -143,6 +143,33 @@ pub enum Command {
     },
     /// Close the open stroke; commits history when the batch so requests.
     EndStroke,
+
+    // ---- Document open / pixel ingest (P1-29 / P1-32 depth) ----
+
+    /// Replace the paint workspace with a new blank canvas (drops open stroke).
+    ResetPaintWorkspace {
+        /// Canvas width (document pixels).
+        width: i32,
+        /// Canvas height (document pixels).
+        height: i32,
+    },
+    /// Write a straight RGBA8 rectangle into a layer's tile store (ADR-031).
+    /// `rgba_b64` is standard base64 of `width * height * 4` bytes.
+    /// Coarse: one layer region per command, never per-pixel (Spine Rule 3).
+    LoadLayerPixels {
+        /// Target layer identity.
+        layer: crate::id::LayerId,
+        /// Destination origin in document space.
+        x: i32,
+        /// Destination origin in document space.
+        y: i32,
+        /// Source width.
+        width: i32,
+        /// Source height.
+        height: i32,
+        /// Base64-encoded straight RGBA8.
+        rgba_b64: String,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).

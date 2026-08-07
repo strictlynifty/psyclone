@@ -97,4 +97,36 @@ seed: number, } | { "op": "StrokeSamples",
 /**
  * Flat sample stream; length must be a multiple of 6.
  */
-samples: Array<number>, } | { "op": "EndStroke" };
+samples: Array<number>, } | { "op": "EndStroke" } | { "op": "ResetPaintWorkspace", 
+/**
+ * Canvas width (document pixels).
+ */
+width: number, 
+/**
+ * Canvas height (document pixels).
+ */
+height: number, } | { "op": "LoadLayerPixels", 
+/**
+ * Target layer identity.
+ */
+layer: LayerId, 
+/**
+ * Destination origin in document space.
+ */
+x: number, 
+/**
+ * Destination origin in document space.
+ */
+y: number, 
+/**
+ * Source width.
+ */
+width: number, 
+/**
+ * Source height.
+ */
+height: number, 
+/**
+ * Base64-encoded straight RGBA8.
+ */
+rgba_b64: string, };

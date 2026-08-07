@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
+  asCommandId,
+  runCommand,
   selectActiveToolId,
   selectCoreBanner,
   selectCoreError,
@@ -28,6 +30,10 @@ import { registerShellFileCommands } from '../commands/file/registerAll.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
+import {
+  coreDocumentHasPixels,
+  coreFlattenToCanvas,
+} from '../viewport/corePaint.js';
 import {
   clearSurfaces,
   compositeToCanvas,
@@ -54,7 +60,7 @@ function hexToRgba(hex: string | undefined): [number, number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
 }
 
-/** Prefer paint surfaces when any layer has real pixels; else solid preview. */
+/** Prefer core FlattenRgba, then local paint surfaces, else solid preview. */
 function repaintDocumentCanvas(
   canvas: HTMLCanvasElement,
   doc: ReturnType<typeof useSessionStore.getState>['document'],
@@ -63,6 +69,21 @@ function repaintDocumentCanvas(
     paintDocumentPreview(canvas, doc);
     return;
   }
+  const zoom = useSessionStore.getState().view.zoom;
+  if (coreDocumentHasPixels()) {
+    void coreFlattenToCanvas(canvas, doc.width, doc.height, zoom).then((ok) => {
+      if (!ok) repaintLocalSurfaces(canvas, doc, zoom);
+    });
+    return;
+  }
+  repaintLocalSurfaces(canvas, doc, zoom);
+}
+
+function repaintLocalSurfaces(
+  canvas: HTMLCanvasElement,
+  doc: ReturnType<typeof useSessionStore.getState>['document'],
+  zoom: number,
+): void {
   let hasPaint = false;
   for (const id of doc.roots) {
     if (getLayerSurface(id)) {
@@ -71,7 +92,6 @@ function repaintDocumentCanvas(
     }
   }
   if (!hasPaint) {
-    // Seed layer surfaces so brush + preview share one composite path.
     for (const id of doc.roots) {
       const layer = doc.layers[id];
       if (!layer) continue;
@@ -86,7 +106,6 @@ function repaintDocumentCanvas(
     }
   }
   const visible = doc.roots.filter((id) => doc.layers[id]?.visible);
-  const zoom = useSessionStore.getState().view.zoom;
   compositeToCanvas(canvas, visible, doc.width, doc.height, zoom);
 }
 
@@ -307,54 +326,8 @@ export function AppShell() {
             type="button"
             data-testid="btn-open"
             onClick={() => {
-              void import('../commands/file/registerAll.js').then(() => {
-                // trigger same as menu open via file input
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.accept = '.psd,.psb,.png,.jpg,.jpeg';
-                input.onchange = async () => {
-                  const file = input.files?.[0];
-                  if (!file) return;
-                  const { openBySignature } = await import('../commands/file/open.js');
-                  const { mirrorFromPsdIngest } = await import('@psyclone/ui-state');
-                  const buf = new Uint8Array(await file.arrayBuffer());
-                  const result = openBySignature(buf);
-                  if (result.format === 'psd' && result.psd) {
-                    const names: string[] = [];
-                    const walk = (nodes: typeof result.psd.roots): void => {
-                      for (const n of nodes) {
-                        names.push(n.name);
-                        if (n.kind === 'group') walk(n.children);
-                      }
-                    };
-                    walk(result.psd.roots);
-                    useSessionStore.getState().openDocument(
-                      mirrorFromPsdIngest({
-                        title: file.name,
-                        width: result.psd.width,
-                        height: result.psd.height,
-                        layerNames: names.length ? names : ['Background'],
-                      }),
-                    );
-                  } else if (result.format === 'png') {
-                    const bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' }));
-                    useSessionStore.getState().openDocument(
-                      mirrorFromPsdIngest({
-                        title: file.name,
-                        width: bmp.width,
-                        height: bmp.height,
-                        layerNames: ['Background'],
-                      }),
-                    );
-                    bmp.close();
-                  } else {
-                    useSessionStore
-                      .getState()
-                      .setStatusMessage(result.error ?? 'Open failed');
-                  }
-                };
-                input.click();
-              });
+              // Same path as File ▸ Open (PSD/PNG → core tiles when available).
+              void runCommand(asCommandId('file.open'));
             }}
           >
             Open…

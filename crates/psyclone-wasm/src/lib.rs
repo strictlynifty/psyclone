@@ -117,6 +117,65 @@ fn b64_encode(bytes: &[u8]) -> String {
     out
 }
 
+fn b64_decode(s: &str) -> Result<Vec<u8>, PsyError> {
+    fn val(c: u8) -> Option<u8> {
+        match c {
+            b'A'..=b'Z' => Some(c - b'A'),
+            b'a'..=b'z' => Some(c - b'a' + 26),
+            b'0'..=b'9' => Some(c - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let clean: Vec<u8> = s
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace())
+        .collect();
+    if clean.len() % 4 != 0 {
+        return Err(PsyError::new(
+            PsyErrorCode::InvalidDocument,
+            "base64 length must be a multiple of 4",
+        ));
+    }
+    let mut out = Vec::with_capacity(clean.len() / 4 * 3);
+    for chunk in clean.chunks_exact(4) {
+        let (a, b, c, d) = (chunk[0], chunk[1], chunk[2], chunk[3]);
+        let av = val(a).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
+        })?;
+        let bv = val(b).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
+        })?;
+        let cv = if c == b'=' {
+            0
+        } else {
+            val(c).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
+            })?
+        };
+        let dv = if d == b'=' {
+            0
+        } else {
+            val(d).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
+            })?
+        };
+        let n = (u32::from(av) << 18)
+            | (u32::from(bv) << 12)
+            | (u32::from(cv) << 6)
+            | u32::from(dv);
+        out.push(((n >> 16) & 0xff) as u8);
+        if c != b'=' {
+            out.push(((n >> 8) & 0xff) as u8);
+        }
+        if d != b'=' {
+            out.push((n & 0xff) as u8);
+        }
+    }
+    Ok(out)
+}
+
 fn ensure_paint(w: i32, h: i32) -> PsyResult<()> {
     PAINT.with(|p| {
         let mut slot = p.borrow_mut();
@@ -432,6 +491,55 @@ pub fn psy_submit(batch_json: &str) -> String {
                             ))
                         })?;
                         ws.end_stroke().map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ResetPaintWorkspace { width, height } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        match slot.as_mut() {
+                            Some(ws) => ws.reset(*width, *height).map_err(cmd_err)?,
+                            None => {
+                                *slot = Some(
+                                    PaintWorkspace::new(*width, *height, 128)
+                                        .map_err(cmd_err)?,
+                                );
+                            }
+                        }
+                        if let Some(ws) = slot.as_ref() {
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::LoadLayerPixels {
+                    layer,
+                    x,
+                    y,
+                    width,
+                    height,
+                    rgba_b64,
+                } => {
+                    let rgba = b64_decode(rgba_b64).map_err(cmd_err)?;
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if slot.is_none() {
+                            // Infer canvas from load origin+size when no reset yet.
+                            let w = (*x).saturating_add(*width).max(1);
+                            let h = (*y).saturating_add(*height).max(1);
+                            *slot = Some(
+                                PaintWorkspace::new(w, h, 128).map_err(cmd_err)?,
+                            );
+                        }
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::Internal,
+                                "paint workspace missing for LoadLayerPixels",
+                            ))
+                        })?;
+                        ws.load_layer_rgba(*layer, *x, *y, *width, *height, &rgba)
+                            .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(), PsyError>(())
                     })?;

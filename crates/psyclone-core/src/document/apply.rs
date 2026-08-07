@@ -158,11 +158,13 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
             Ok(out)
         }
 
-        // Stroke path: pixel mutations live in `PaintWorkspace` (ADR-031 separation).
-        // Tree patches are empty for streaming samples; EndStroke bumps revision via apply().
-        Command::BeginStroke { .. } | Command::StrokeSamples { .. } | Command::EndStroke => {
-            Ok(Vec::new())
-        }
+        // Pixel / stroke path: mutations live in `PaintWorkspace` (ADR-031 separation).
+        // Tree patches are empty; the wasm/native host applies these to tile stores.
+        Command::BeginStroke { .. }
+        | Command::StrokeSamples { .. }
+        | Command::EndStroke
+        | Command::ResetPaintWorkspace { .. }
+        | Command::LoadLayerPixels { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.
         other => Err(PsyError::new(

@@ -28,10 +28,10 @@ Gates: pnpm typecheck && pnpm lint && pnpm test && pnpm test:rust && pnpm test:f
 | P1-22…26 | **DONE** (skeleton + tests) |
 | P1-27 | **DONE** |
 | P1-28 | **DONE** Tier 1 |
-| P1-29 | **DONE** Tier 2 layers + ingest (8-bit raw/RLE; ZIP deferred) |
+| P1-29 | **DONE** (deepened) — Tier 2 ingest + shell open loads layer RGBA into core TileStores |
 | P1-30 | **DONE** preflight |
-| P1-31 | **DONE** PNG + JPEG sniff |
-| P1-32 | **DONE** openBySignature + new_document |
+| P1-31 | **DONE** PNG + JPEG sniff; PNG open → core tiles via canvas decode |
+| P1-32 | **DONE** (deepened) — ResetPaintWorkspace/LoadLayerPixels + FlattenRgba present |
 | P1-33 | **DONE** `pnpm test:fidelity` harness (CPU blend; corpus optional) |
 | P1-34 | **DONE** installRecovery + recreateEverything |
 | P1-35 | **DONE** tile-size-sweep re-run; **ADR-013 → Accepted** (default 128) |

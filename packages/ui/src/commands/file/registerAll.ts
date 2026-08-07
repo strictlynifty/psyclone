@@ -8,8 +8,15 @@ import {
   registerCommand,
   useSessionStore,
 } from '@psyclone/ui-state';
-import type { IngestedNode } from '@psyclone/psd-ts';
 
+import {
+  collectPixelLayers,
+  coreFlattenToCanvas,
+  coreLoadFullCanvas,
+  coreLoadIngestedDocument,
+  isCorePaintAvailable,
+  setPaintDocumentId,
+} from '../../viewport/corePaint.js';
 import { openBySignature } from './open.js';
 import { registerFileCommands } from './save.js';
 
@@ -25,12 +32,13 @@ function pickFile(accept: string): Promise<File | null> {
   });
 }
 
-function collectNames(nodes: readonly IngestedNode[], out: string[] = []): string[] {
-  for (const n of nodes) {
-    out.push(n.name);
-    if (n.kind === 'group') collectNames(n.children, out);
-  }
-  return out;
+function presentCore(docW: number, docH: number): void {
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    '[data-testid="document-canvas"]',
+  );
+  if (!canvas) return;
+  const zoom = useSessionStore.getState().view.zoom;
+  void coreFlattenToCanvas(canvas, docW, docH, zoom);
 }
 
 export function registerShellFileCommands(): void {
@@ -64,16 +72,35 @@ export function registerShellFileCommands(): void {
         const buf = new Uint8Array(await file.arrayBuffer());
         const result = openBySignature(buf);
         if (result.format === 'psd' && result.psd) {
-          const layerNames = collectNames(result.psd.roots);
+          const pixels = collectPixelLayers(result.psd.roots);
+          const layerNames =
+            pixels.length > 0
+              ? pixels.map((p) => p.name)
+              : result.psd.compositeRgba
+                ? ['Background']
+                : ['Background'];
           const doc = mirrorFromPsdIngest({
             title: file.name,
             width: result.psd.width || 800,
             height: result.psd.height || 600,
-            layerNames: layerNames.length ? layerNames : ['Background'],
+            layerNames,
           });
+          if (doc.documentId) setPaintDocumentId(doc.documentId);
           run().openDocument(doc);
+          let pixelNote = 'structure only';
+          if (isCorePaintAvailable()) {
+            const { loaded, failed } = await coreLoadIngestedDocument(
+              result.psd,
+              doc.roots,
+            );
+            pixelNote =
+              loaded > 0
+                ? `${loaded} layer(s) → core tiles${failed ? `, ${failed} failed` : ''}`
+                : 'no pixels loaded (empty/unsupported channels)';
+            presentCore(doc.width, doc.height);
+          }
           run().setStatusMessage(
-            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}, ${layerNames.length} layers)`,
+            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}, ${layerNames.length} layers; ${pixelNote})`,
           );
           return;
         }
@@ -86,7 +113,32 @@ export function registerShellFileCommands(): void {
             height: bmp.height,
             layerNames: ['Background'],
           });
+          if (doc.documentId) setPaintDocumentId(doc.documentId);
           run().openDocument(doc);
+          if (isCorePaintAvailable() && doc.roots[0]) {
+            const c = document.createElement('canvas');
+            c.width = bmp.width;
+            c.height = bmp.height;
+            const ctx = c.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(bmp, 0, 0);
+              const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
+              const ok = await coreLoadFullCanvas(
+                doc.roots[0],
+                bmp.width,
+                bmp.height,
+                img.data,
+              );
+              presentCore(doc.width, doc.height);
+              run().setStatusMessage(
+                ok
+                  ? `Opened PNG → core tiles: ${file.name} (${bmp.width}×${bmp.height})`
+                  : `Opened PNG (structure; tile load failed): ${file.name}`,
+              );
+              bmp.close();
+              return;
+            }
+          }
           run().setStatusMessage(`Opened PNG: ${file.name} (${bmp.width}×${bmp.height})`);
           bmp.close();
           return;

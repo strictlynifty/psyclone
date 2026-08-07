@@ -48,17 +48,19 @@ npx pnpm@10 --filter @psyclone/desktop dev   # interactive
 ## Scope
 - **iPad deferred** until desktop is in good shape (user 2026-08-07)
 
-## Paint path (2026-08-07, P2-24 depth)
-- Protocol: `BeginStroke` / `StrokeSamples` / `EndStroke` + `BrushSpec` + `Query::FlattenRgba`
-- Core: `paint::session::PaintWorkspace` (tiled stamps, residual across sample batches)
-- WASM: workspace in thread_local; `psy_submit` applies stroke cmds; flatten returns base64 RGBA
-- UI: `usePaintTool` prefers core path when handle ready; falls back to local `paintSurface`
-- Rebuild wasm after paint changes: `npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev`
+## Paint + open path (2026-08-07)
+- Protocol: stroke cmds + `ResetPaintWorkspace` + `LoadLayerPixels` + `Query::FlattenRgba`
+- Core: `PaintWorkspace::{reset, load_layer_rgba, stroke*, flatten_rgba}` — tiled, sparse, 64 MiB/cmd cap
+- WASM: base64 encode/decode; submit applies load/reset/stroke
+- UI Open: PSD Tier2 ingest → per-layer tiles; PNG → full-canvas Background; status shows tile load counts
+- Present: AppShell prefers core FlattenRgba when `coreDocumentHasPixels()`
+- Rebuild wasm: `npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev`
 
 ## Scope
 - **iPad deferred** until desktop is solid
 
 ## Blocked / next
-- Full PSD pixel ingest → TileStore → FlattenRgba present
-- Document tree + paint workspace unified session (AddLayer etc. still ack-only on wasm)
-- Sample real PSDs from user would help fidelity work
+- Document tree + paint workspace fully unified (AddLayer still ack-only on wasm)
+- Large PSD chunked upload (currently single-command ≤64 MiB RGBA)
+- Sample real PSDs from user would help fidelity / multi-layer verify
+- P2-09 GPU adjust in present path; P2-33 .psy zip tile blobs

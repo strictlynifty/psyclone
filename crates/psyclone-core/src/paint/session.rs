@@ -93,6 +93,127 @@ impl PaintWorkspace {
         self.last_dirty
     }
 
+    /// Drop all layers and open stroke; keep or change canvas size.
+    pub fn reset(&mut self, width: i32, height: i32) -> PsyResult<()> {
+        if width < 1 || height < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "PaintWorkspace reset dimensions must be ≥ 1",
+            ));
+        }
+        self.width = width;
+        self.height = height;
+        self.stores.clear();
+        self.order.clear();
+        self.open = None;
+        self.last_dirty = None;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Write straight RGBA8 into a layer at document origin `(ox, oy)`.
+    ///
+    /// `rgba` must be `width * height * 4` bytes. Only tiles that intersect the
+    /// source rect are materialised (sparsity preserved outside).
+    pub fn load_layer_rgba(
+        &mut self,
+        id: LayerId,
+        ox: i32,
+        oy: i32,
+        width: i32,
+        height: i32,
+        rgba: &[u8],
+    ) -> PsyResult<DocRect> {
+        if width < 1 || height < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "LoadLayerPixels: width/height must be ≥ 1",
+            ));
+        }
+        let expected = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| {
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "LoadLayerPixels: dimensions overflow",
+                )
+            })?;
+        if rgba.len() != expected {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "LoadLayerPixels: rgba length must equal width*height*4",
+            )
+            .with_context("expected", expected.to_string())
+            .with_context("got", rgba.len().to_string()));
+        }
+        // Hard ceiling: 64 MiB per command (~16M px) — larger files must tile-chunk.
+        if expected > 64 * 1024 * 1024 {
+            return Err(PsyError::new(
+                PsyErrorCode::BudgetExceeded,
+                "LoadLayerPixels: region exceeds 64 MiB; chunk the upload",
+            ));
+        }
+        self.ensure_layer(id, false)?;
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "layer store missing after ensure")
+        })?;
+        let ts = i32::from(self.tile_size);
+        let x0 = ox;
+        let y0 = oy;
+        let x1 = ox + width;
+        let y1 = oy + height;
+        let col0 = x0.div_euclid(ts);
+        let row0 = y0.div_euclid(ts);
+        let col1 = (x1 - 1).div_euclid(ts);
+        let row1 = (y1 - 1).div_euclid(ts);
+
+        for row in row0..=row1 {
+            for col in col0..=col1 {
+                let coord = TileCoord {
+                    col,
+                    row,
+                    level: 0,
+                };
+                let buf = store.write(coord)?;
+                let origin_x = col * ts;
+                let origin_y = row * ts;
+                for ly in 0..ts {
+                    let dy = origin_y + ly;
+                    if dy < y0 || dy >= y1 {
+                        continue;
+                    }
+                    for lx in 0..ts {
+                        let dx = origin_x + lx;
+                        if dx < x0 || dx >= x1 {
+                            continue;
+                        }
+                        let sx = (dx - x0) as usize;
+                        let sy = (dy - y0) as usize;
+                        let si = (sy * width as usize + sx) * 4;
+                        let di = ((ly * ts + lx) * 4) as usize;
+                        if si + 3 < rgba.len() && di + 3 < buf.len() {
+                            buf[di..di + 4].copy_from_slice(&rgba[si..si + 4]);
+                        }
+                    }
+                }
+            }
+        }
+
+        let dirty = DocRect {
+            x: x0,
+            y: y0,
+            width,
+            height,
+        };
+        self.last_dirty = Some(match self.last_dirty {
+            None => dirty,
+            Some(u) => crate::composite::union_rect(u, dirty),
+        });
+        self.revision = self.revision.saturating_add(1);
+        Ok(dirty)
+    }
+
     /// Ensure a pixel layer store exists (filled white if background-like first layer).
     pub fn ensure_layer(&mut self, id: LayerId, fill_white: bool) -> PsyResult<()> {
         if self.stores.contains_key(&id) {
@@ -395,5 +516,51 @@ mod tests {
         w.ensure_layer(layer, false).unwrap();
         w.begin_stroke(layer, BrushSpec::default(), 0).unwrap();
         assert!(w.stroke_samples(&[1.0, 2.0, 3.0]).is_err());
+    }
+
+    #[test]
+    fn load_layer_rgba_places_pixels() {
+        let mut w = PaintWorkspace::new(64, 64, 64).unwrap();
+        let layer = lid(5);
+        // 2×2 red block at (10,10)
+        let mut rgba = vec![0u8; 2 * 2 * 4];
+        for i in 0..4 {
+            rgba[i * 4] = 255;
+            rgba[i * 4 + 3] = 255;
+        }
+        w.load_layer_rgba(layer, 10, 10, 2, 2, &rgba).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 64,
+                height: 64,
+            })
+            .unwrap();
+        let i = ((10 * 64 + 10) * 4) as usize;
+        assert_eq!(flat[i], 255);
+        assert_eq!(flat[i + 3], 255);
+        // outside stays transparent
+        assert_eq!(flat[0 + 3], 0);
+    }
+
+    #[test]
+    fn load_rejects_wrong_len() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(6);
+        assert!(w.load_layer_rgba(layer, 0, 0, 2, 2, &[0u8; 4]).is_err());
+    }
+
+    #[test]
+    fn reset_clears_layers() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(7);
+        w.ensure_layer(layer, true).unwrap();
+        w.reset(16, 16).unwrap();
+        assert_eq!(w.width(), 16);
+        assert_eq!(w.height(), 16);
+        // old layer gone — begin must recreate
+        w.begin_stroke(layer, BrushSpec::default(), 0).unwrap();
+        w.end_stroke().unwrap();
     }
 }

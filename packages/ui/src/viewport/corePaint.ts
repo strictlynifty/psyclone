@@ -1,10 +1,12 @@
 /**
- * Core stroke path — **P2-24 depth**, `03` §6.3 BeginStroke / StrokeSamples / EndStroke.
+ * Core paint + open path — **P2-24 / P1-29 / P1-32 depth**.
  *
- * Imperative module (Rule 2): no React, no Zustand pixel state. Submits coarse
- * sample batches to the document worker and flattens ROI for present.
+ * Stroke: BeginStroke / StrokeSamples / EndStroke.
+ * Open: ResetPaintWorkspace + LoadLayerPixels (PSD/PNG → TileStore).
+ * Present: FlattenRgba (imperative viewport only — Spine Rule 2).
  */
 
+import type { IngestedDocument, IngestedNode, IngestedPixelLayer } from '@psyclone/psd-ts';
 import type { BrushSpec, Command, CommandBatch, LayerId } from '@psyclone/shared-types';
 import { isOk } from '@psyclone/core-bindings';
 
@@ -36,9 +38,30 @@ function b64ToBytes(b64: string): Uint8ClampedArray {
   return out;
 }
 
+function bytesToB64(bytes: Uint8Array | Uint8ClampedArray): string {
+  // Chunked to avoid call-stack limits on large layers.
+  const chunk = 0x8000;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += chunk) {
+    const slice = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+    let s = '';
+    for (let j = 0; j < slice.length; j++) s += String.fromCharCode(slice[j]!);
+    parts.push(s);
+  }
+  return btoa(parts.join(''));
+}
+
 let sampleBuf: number[] = [];
 let strokeOpen = false;
 let docId = 'shell-doc';
+let seq = 1;
+/** True after a successful Reset/Load so present prefers core flatten. */
+let coreHasPixels = false;
+
+function nextSeq(): number {
+  seq = (seq + 1) % 1_000_000_000;
+  return seq;
+}
 
 export function setPaintDocumentId(id: string): void {
   docId = id;
@@ -46,6 +69,138 @@ export function setPaintDocumentId(id: string): void {
 
 export function isCorePaintAvailable(): boolean {
   return coreHandle() !== null;
+}
+
+export function coreDocumentHasPixels(): boolean {
+  return coreHasPixels && isCorePaintAvailable();
+}
+
+/** Collect pixel layers bottom-first (document stack order). */
+export function collectPixelLayers(
+  nodes: readonly IngestedNode[],
+  out: IngestedPixelLayer[] = [],
+): IngestedPixelLayer[] {
+  for (const n of nodes) {
+    if (n.kind === 'group') collectPixelLayers(n.children, out);
+    else out.push(n);
+  }
+  return out;
+}
+
+export async function coreResetWorkspace(width: number, height: number): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `reset-${width}x${height}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [{ op: 'ResetPaintWorkspace', width, height }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = false;
+    return true;
+  }
+  return false;
+}
+
+export async function coreLoadLayerPixels(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  rgba: Uint8ClampedArray | Uint8Array,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  if (width < 1 || height < 1 || rgba.length !== width * height * 4) return false;
+  const cmd: Command = {
+    op: 'LoadLayerPixels',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+    x,
+    y,
+    width,
+    height,
+    rgba_b64: bytesToB64(rgba),
+  };
+  const batch: CommandBatch = {
+    batchId: `load-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [cmd],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Reset workspace and load every pixel layer from an ingested PSD.
+ * `mirrorLayerIds` must align 1:1 with `collectPixelLayers(psd.roots)` order.
+ */
+export async function coreLoadIngestedDocument(
+  psd: IngestedDocument,
+  mirrorLayerIds: readonly string[],
+): Promise<{ loaded: number; failed: number }> {
+  const pixels = collectPixelLayers(psd.roots);
+  let loaded = 0;
+  let failed = 0;
+  if (!(await coreResetWorkspace(psd.width, psd.height))) {
+    return { loaded: 0, failed: pixels.length };
+  }
+  const n = Math.min(pixels.length, mirrorLayerIds.length);
+  for (let i = 0; i < n; i++) {
+    const L = pixels[i]!;
+    const id = mirrorLayerIds[i]!;
+    if (!L.rgba || L.bounds.width < 1 || L.bounds.height < 1) continue;
+    const ok = await coreLoadLayerPixels(
+      id,
+      L.bounds.x,
+      L.bounds.y,
+      L.bounds.width,
+      L.bounds.height,
+      L.rgba,
+    );
+    if (ok) loaded += 1;
+    else failed += 1;
+  }
+  // Fallback: if no layer channels, use merged composite as Background.
+  if (loaded === 0 && psd.compositeRgba && mirrorLayerIds[0]) {
+    const ok = await coreLoadLayerPixels(
+      mirrorLayerIds[0],
+      0,
+      0,
+      psd.width,
+      psd.height,
+      psd.compositeRgba,
+    );
+    if (ok) loaded = 1;
+    else failed += 1;
+  }
+  return { loaded, failed };
+}
+
+/** Load a full-canvas RGBA buffer as a single Background layer. */
+export async function coreLoadFullCanvas(
+  mirrorLayerId: string,
+  width: number,
+  height: number,
+  rgba: Uint8ClampedArray | Uint8Array,
+): Promise<boolean> {
+  if (!(await coreResetWorkspace(width, height))) return false;
+  return coreLoadLayerPixels(mirrorLayerId, 0, 0, width, height, rgba);
 }
 
 export async function coreBeginStroke(
@@ -73,7 +228,7 @@ export async function coreBeginStroke(
     history: { kind: 'none' },
     commands: [cmd],
     deadlineMs: null,
-    seq: Date.now() % 1_000_000_000,
+    seq: nextSeq(),
   };
   const r = await handle.submit(batch);
   return isOk(r) && r.value.ok;
@@ -99,7 +254,7 @@ export async function coreFlushSamples(): Promise<boolean> {
     history: { kind: 'none' },
     commands: [cmd],
     deadlineMs: null,
-    seq: Date.now() % 1_000_000_000,
+    seq: nextSeq(),
   };
   const r = await handle.submit(batch);
   return isOk(r) && r.value.ok;
@@ -118,10 +273,14 @@ export async function coreEndStroke(): Promise<boolean> {
     history: { kind: 'entry', label: 'Brush Stroke' },
     commands: [{ op: 'EndStroke' }],
     deadlineMs: null,
-    seq: Date.now() % 1_000_000_000,
+    seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
 }
 
 /** Present: pull flattened ROI from core into canvas (letterboxed by caller). */
