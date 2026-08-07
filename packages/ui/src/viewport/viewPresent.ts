@@ -7,6 +7,7 @@
  * (1s drag → multi-minute 1-frame/~5s playback).
  */
 
+import { filterPresentPixels } from './channelPresent.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 /** 1:1 document-space composite (last FlattenRgba). */
@@ -83,7 +84,9 @@ export function setDocCacheFromPixels(
   pixels: Uint8ClampedArray | Uint8Array,
 ): void {
   if (width < 1 || height < 1) return;
-  const copy = toImageDataPixels(width, height, pixels);
+  // Channel isolate / eye toggles — present path only (P3-24), never React state.
+  const filtered = filterPresentPixels(pixels);
+  const copy = toImageDataPixels(width, height, filtered);
   if (!copy) return;
   if (!docCache || cacheW !== width || cacheH !== height) {
     docCache = document.createElement('canvas');

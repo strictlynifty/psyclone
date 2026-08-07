@@ -13,6 +13,15 @@ import {
 } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
+import {
+  isWarpStyle,
+  typeBendInputTestId,
+  typeMaskToggleTestId,
+  typeWarpSelectTestId,
+  WARP_STYLES,
+  warpStyleLabel,
+  type WarpStyle,
+} from '../../tools/type/textWarp.js';
 import { typeToolSettings } from '../../viewport/useTypeTool.js';
 import {
   CharacterPanel,
@@ -56,6 +65,9 @@ export function TypePanel(): ReactNode {
   const [status, setStatus] = useState('Loading fonts…');
   const [char, setChar] = useState<CharacterStyleVM>(syncCharFromSettings);
   const [para, setPara] = useState<ParagraphStyleVM>(syncParaFromSettings);
+  const [warpStyle, setWarpStyle] = useState<WarpStyle>(typeToolSettings.warpStyle);
+  const [warpBend, setWarpBend] = useState(typeToolSettings.warpBend);
+  const [typeMask, setTypeMask] = useState(typeToolSettings.typeMask);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
   const setStatusMessage = useSessionStore((s) => s.setStatusMessage);
 
@@ -127,10 +139,61 @@ export function TypePanel(): ReactNode {
       </div>
       <div className="psy-type-body">
         <p className="psy-panel-hint">
-          Character + Paragraph feed the Type tool. Click canvas · type ·{' '}
-          <strong>Ctrl+Enter</strong> commits a raster layer. Type ▸ Create Work
-          Path outlines the last sample box.
+          Character + Paragraph + Warp feed the Type tool. Click canvas · type ·{' '}
+          <strong>Ctrl+Enter</strong> commits a raster layer (or Type Mask
+          selection). Type ▸ Create Work Path outlines the last sample box.
         </p>
+        <label className="psy-options-control">
+          <span className="psy-options-label">
+            <input
+              type="checkbox"
+              checked={typeMask}
+              data-testid={typeMaskToggleTestId()}
+              onChange={(e) => {
+                setTypeMask(e.target.checked);
+                typeToolSettings.typeMask = e.target.checked;
+              }}
+            />{' '}
+            Type Mask (selection, no layer)
+          </span>
+        </label>
+        <label className="psy-options-control">
+          <span className="psy-options-label">Warp</span>
+          <select
+            className="psy-layer-blend"
+            data-testid={typeWarpSelectTestId()}
+            value={warpStyle}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (!isWarpStyle(v)) return;
+              setWarpStyle(v);
+              typeToolSettings.warpStyle = v;
+            }}
+          >
+            {WARP_STYLES.map((s) => (
+              <option key={s} value={s}>
+                {warpStyleLabel(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="psy-options-control">
+          <span className="psy-options-label">Bend %</span>
+          <input
+            type="number"
+            className="psy-options-number"
+            min={-100}
+            max={100}
+            value={warpBend}
+            data-testid={typeBendInputTestId()}
+            disabled={warpStyle === 'none'}
+            onChange={(e) => {
+              const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
+              setWarpBend(n);
+              typeToolSettings.warpBend = n;
+            }}
+          />
+        </label>
         <label className="psy-options-control">
           <span className="psy-options-label">Family</span>
           <select

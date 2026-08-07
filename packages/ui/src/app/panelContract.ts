@@ -7,6 +7,7 @@
 
 import type { ReactNode } from 'react';
 
+/** Stable panel ids — must match DockModel panel entries when present. */
 export type PanelId =
   | 'layers'
   | 'channels'
@@ -14,7 +15,16 @@ export type PanelId =
   | 'history'
   | 'color'
   | 'adjustments'
-  | 'preferences';
+  | 'preferences'
+  | 'smartFilters'
+  | 'type'
+  | 'paths'
+  | 'character'
+  | 'paragraph'
+  | 'actions'
+  | 'comps'
+  | 'cloneSource'
+  | (string & {});
 
 export type PanelState = 'tab' | 'stacked' | 'rail' | 'floating' | 'closed';
 

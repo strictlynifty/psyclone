@@ -1690,6 +1690,137 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('type.warpText'),
+      label: 'Warp Text… (cycle style)',
+      menuPath: ['Type'],
+      isEnabled: () => true,
+      run: async () => {
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const { cycleWarpStyle, optionsWarpLabel, syncWarpGlobals } = await import(
+          '../../tools/type/textWarp.js'
+        );
+        typeToolSettings.warpStyle = cycleWarpStyle(typeToolSettings.warpStyle);
+        if (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend === 0) {
+          typeToolSettings.warpBend = 50;
+        }
+        syncWarpGlobals(typeToolSettings.warpStyle, typeToolSettings.warpBend);
+        run().setStatusMessage(
+          optionsWarpLabel(typeToolSettings.warpStyle, typeToolSettings.warpBend),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.typeMaskMode'),
+      label: 'Type Mask Mode',
+      menuPath: ['Type'],
+      isEnabled: () => true,
+      run: async () => {
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const { optionsTypeMaskLabel, syncTypeMaskGlobal } = await import(
+          '../../tools/type/textWarp.js'
+        );
+        typeToolSettings.typeMask = !typeToolSettings.typeMask;
+        syncTypeMaskGlobal(typeToolSettings.typeMask);
+        run().setActiveTool('type');
+        run().setStatusMessage(optionsTypeMaskLabel(typeToolSettings.typeMask));
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  // Image ▸ Adjustments — P3-19. Display LUT is the present path (core SetDisplayLut);
+  // full-res destructive layer bake lands with paint-filter posterize kernel later.
+  // Never rewrite a layer from LayerThumb (max_edge 256 would crush pixels).
+  try {
+    registerCommand({
+      id: asCommandId('image.applyPosterize'),
+      label: 'Posterize (display, 4 levels)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const d = run().document;
+        const g = globalThis as unknown as Record<string, string>;
+        const on = g['__psyDisplayLut'] === 'posterize';
+        const ok = await coreSetDisplayLut(on ? 'none' : 'posterize', 4);
+        g['__psyDisplayLut'] = on ? 'none' : 'posterize';
+        setPresentDisplayLut(on ? 'none' : 'posterize', 4);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? on
+              ? 'Posterize display off'
+              : 'Posterize display on (4 levels · GPU+CPU present)'
+            : 'Posterize failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.applyThreshold'),
+      label: 'Threshold (display, mid)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const d = run().document;
+        const g = globalThis as unknown as Record<string, string>;
+        const on = g['__psyDisplayLut'] === 'threshold';
+        const ok = await coreSetDisplayLut(on ? 'none' : 'threshold', 128);
+        g['__psyDisplayLut'] = on ? 'none' : 'threshold';
+        setPresentDisplayLut(on ? 'none' : 'threshold', 128);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? on
+              ? 'Threshold display off'
+              : 'Threshold display on (128 · GPU+CPU present)'
+            : 'Threshold failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.desaturate'),
+      label: 'Desaturate (active layer)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('blackAndWhite', 1, 'Desaturate');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.autoEqualize'),
+      label: 'Equalize (active layer)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('equalize', 1, 'Equalize');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // Tool accelerators (V/B/H/…) — live toolbar tools only.
   for (const [id, toolId, label] of [
     ['tool.move', 'move', 'Move Tool'],

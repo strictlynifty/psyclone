@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Undo/Redo fix — no mirror clobber)  
+**Last updated:** 2026-08-07 (P3 float chrome + warp + type mask + transform selection + channels)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -14,7 +14,7 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ---
 
-## Undo / Redo (**critical**)
+## Undo / Redo (**critical** — still fixed; do not regress)
 
 | Rule | Detail |
 |------|--------|
@@ -36,43 +36,67 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ---
 
-## Type (**P3-15…18**)
+## This batch (2026-08-07)
+
+### Docking (**P3-25**) — float chrome LIVE
+| Piece | Status |
+|-------|--------|
+| DockModel | floatPanel / redockPanel / setFloatPosition / ensureDockPanels |
+| PanelHost | Tab order from dock model · **⧉ float** · double-click float · drag float header · redock |
+| Persist | `sessionStorage` key `psy.dock` |
+| Workspace | Window ▸ Workspace capture / reset (existing) |
+
+### Type (**P3-18**)
+| Piece | Status |
+|-------|--------|
+| Warp Text | `tools/type/textWarp.ts` · styles arc/wave/bulge/flag/rise/fish + bend% · applied in `rasterizeTextRgba` |
+| Type Mask | `typeToolSettings.typeMask` · commit → selection AABB of glyph alpha (no layer, no openDocument) |
+| UI | Type panel: warp select, bend, type-mask checkbox · Type menu cycle/warp + type-mask mode |
+
+### Transform Selection (**P3-21**)
+| Piece | Status |
+|-------|--------|
+| Command | `select.transformSelection` (Select menu) |
+| Session | `useTransformSelection.ts` — drag handles, Enter/Esc, `SetSelectionRect` |
+
+### Channels (**P3-24**)
+| Piece | Status |
+|-------|--------|
+| Isolate | Click channel name → present-path R/G/B/A isolate (`channelPresent` + `viewPresent`) |
+| Eye | Visibility zeros hidden RGB components on present |
+| + Alpha / + Spot | Structure rows (no pixels in React) |
+| Load as selection | Alpha → transparency; R/G/B → colour-range approx |
+| Solo / Show RGB | Channel toolbar |
+
+### Adjustments (**P3-19**)
+| Piece | Status |
+|-------|--------|
+| Posterize / Threshold | Image ▸ Adjustments · display LUT present (not LayerThumb rewrite) |
+| Desaturate / Equalize | Active-layer paint filters |
+
+---
+
+## Type (**P3-15…18**) prior
 
 | Piece | Status |
 |-------|--------|
 | Point + paragraph box | LIVE (Type tool T) |
-| Character panel | Family/size/leading/tracking/bold/italic/all caps/AA → `typeToolSettings` |
-| Paragraph panel | Align + first-line indent |
-| Raster commit | Honours align, leading, tracking, faux styles |
-| Type ▸ Create Work Path | Sample box polyline → work path |
+| Character / Paragraph panels | LIVE |
+| Raster commit | Honours align, leading, tracking, faux styles + **warp** |
 
-## Shapes (**P3-13**)
-
-| Piece | Status |
-|-------|--------|
-| Shape tool | Toolbar · rect / ellipse / **polygon** / line |
-| Options | Fill / Stroke / width / dash · Shift constrains |
-| Commit | New paint layer via canvas rasterize + LoadLayerPixels |
-| Core `LiveShape` | rect/ellipse/line/polygon path builders |
-
-## Docking (**P3-25**)
-
-| Piece | Status |
-|-------|--------|
-| DockModel | zones, capture/apply workspace, serialize |
-| Window ▸ Workspace | New Workspace from Current Dock · Reset Dock |
-| PanelHost | Still tab strip (float chrome later) |
+## Shapes (**P3-13**) prior — LIVE
 
 ## Prior live (still)
 
-SO placement · smart filters+mask · heal family · magnetic/quick select · bg eraser · harvest
+SO placement · smart filters+mask · heal family · magnetic/quick select · bg eraser · harvest · undo harden
 
 ## Next
 
 1. Live type layers (not raster bake) / rustybuzz face load in paint path  
 2. Vector shape layers in document model (not only raster bake)  
-3. Float panel chrome from DockModel  
-4. Harvest corpus keys from real PSDs · Channels depth  
+3. Paint-filter **posterize/threshold** kernels (full-res destructive)  
+4. Harvest corpus keys from real PSDs · path booleans depth  
+5. P3-23 colour management (lcms2/wasm risk) when ready  
 
 ## Verify
 

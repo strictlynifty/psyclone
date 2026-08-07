@@ -57,6 +57,18 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       accel: null,
       run: h.loadLayerTransparency,
     },
+    {
+      id: 'select.transformSelection',
+      label: 'Transform Selection',
+      accel: null,
+      run: () => {
+        void import('../../viewport/useTransformSelection.js').then(
+          ({ beginTransformSelectionSession }) => {
+            void beginTransformSelectionSession();
+          },
+        );
+      },
+    },
   ];
   for (const d of defs) {
     try {

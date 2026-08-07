@@ -99,6 +99,85 @@ export function movePanel(model: DockModel, panelId: string, zone: DockZone, ord
   return { ...model, panels };
 }
 
+/** Tear a panel off the dock into a floating window at optional shell coords. */
+export function floatPanel(
+  model: DockModel,
+  panelId: string,
+  x = 96,
+  y = 96,
+): DockModel {
+  const maxOrder = model.panels
+    .filter((p) => p.zone === "float")
+    .reduce((m, p) => Math.max(m, p.order), -1);
+  const panels = model.panels.map((p) =>
+    p.id === panelId
+      ? {
+          ...p,
+          zone: "float" as const,
+          order: maxOrder + 1,
+          floatX: Math.max(0, Math.floor(x)),
+          floatY: Math.max(0, Math.floor(y)),
+          width: p.width ?? 280,
+          height: p.height ?? 360,
+          collapsed: false,
+        }
+      : p,
+  );
+  return { ...model, panels };
+}
+
+/** Re-dock a floating (or left/bottom) panel into the right dock. */
+export function redockPanel(
+  model: DockModel,
+  panelId: string,
+  zone: DockZone = "right",
+): DockModel {
+  const maxOrder = model.panels
+    .filter((p) => p.zone === zone)
+    .reduce((m, p) => Math.max(m, p.order), -1);
+  return movePanel(model, panelId, zone, maxOrder + 1);
+}
+
+/** Update floating window position after drag. */
+export function setFloatPosition(
+  model: DockModel,
+  panelId: string,
+  floatX: number,
+  floatY: number,
+): DockModel {
+  return {
+    ...model,
+    panels: model.panels.map((p) =>
+      p.id === panelId
+        ? {
+            ...p,
+            floatX: Math.max(0, Math.floor(floatX)),
+            floatY: Math.max(0, Math.floor(floatY)),
+          }
+        : p,
+    ),
+  };
+}
+
+/** Ensure every descriptor id exists in the dock model (merge defaults). */
+export function ensureDockPanels(
+  model: DockModel,
+  ids: readonly string[],
+): DockModel {
+  const have = new Set(model.panels.map((p) => p.id));
+  let maxRight = model.panels
+    .filter((p) => p.zone === "right")
+    .reduce((m, p) => Math.max(m, p.order), -1);
+  const extra: DockPanelState[] = [];
+  for (const id of ids) {
+    if (have.has(id)) continue;
+    maxRight += 1;
+    extra.push({ id, zone: "right", order: maxRight, width: 280 });
+  }
+  if (extra.length === 0) return model;
+  return { ...model, panels: [...model.panels, ...extra] };
+}
+
 export function captureWorkspace(model: DockModel, id: string, name: string, nowMs: number): DockModel {
   const layout: WorkspaceLayout = {
     id,

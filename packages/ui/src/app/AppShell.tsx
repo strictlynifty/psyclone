@@ -87,9 +87,35 @@ import { useViewTools } from '../viewport/useViewTools.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
 import { DocumentTabs } from './DocumentTabs.js';
 import { OptionsBar } from './OptionsBar.js';
+import {
+  DEFAULT_DOCK,
+  deserializeDock,
+  ensureDockPanels,
+  serializeDock,
+  type DockModel,
+} from './docking/DockModel.js';
 import { PanelHost } from './PanelHost.js';
 import type { PanelDescriptor } from './panelContract.js';
 import { Toolbar } from './Toolbar.js';
+import {
+  defaultChannelRows,
+  nextAlphaChannelName,
+  nextSpotChannelName,
+  channelIdForName,
+  restoreAllChannelVisibility,
+  soloChannelVisibility,
+  statusChannelComposite,
+  statusChannelIsolated,
+  statusLoadChannelSelection,
+  statusNewAlpha,
+  statusNewSpot,
+} from '../tools/type/textWarp.js';
+import {
+  setPresentChannelIsolateFromKind,
+  setPresentChannelVisibility,
+  writeChannelPresentGlobals,
+} from '../viewport/channelPresent.js';
+import { useTransformSelectionTool } from '../viewport/useTransformSelection.js';
 
 /** Public web / shell phase label — phases 0–6 structural work is landed. */
 const PHASE_LABEL = 'Phase 6 · preview';
@@ -558,6 +584,7 @@ export function AppShell() {
   useViewTools();
   useMoveTool();
   useFreeTransformTool();
+  useTransformSelectionTool();
   useMarqueeTool();
   usePenTool();
   usePathSelectTool();
@@ -587,17 +614,62 @@ export function AppShell() {
   /** P3-07 Layer Style dialog → paint host presets. */
   const [styleOpen, setStyleOpen] = useState(false);
   /** P3-24 Channels panel structure (no pixels in React). */
-  const [channels, setChannels] = useState<ChannelRow[]>(() => [
-    { id: 'rgb', name: 'RGB', kind: 'composite', visible: true },
-    { id: 'r', name: 'Red', kind: 'red', visible: true },
-    { id: 'g', name: 'Green', kind: 'green', visible: true },
-    { id: 'b', name: 'Blue', kind: 'blue', visible: true },
-    { id: 'a', name: 'Alpha', kind: 'alpha', visible: false },
-  ]);
+  const [channels, setChannels] = useState<ChannelRow[]>(() =>
+    defaultChannelRows().map((c) => ({ ...c })),
+  );
   const [activeChannelId, setActiveChannelId] = useState<string | null>('rgb');
   /** P3-14 Paths panel (structure until path engine is paint-host wired). */
   const [paths, setPaths] = useState<PathListItem[]>([]);
   const [activePathId, setActivePathId] = useState<string | null>(null);
+
+  /** P3-25 dock model + float chrome (sessionStorage). */
+  const [dock, setDock] = useState<DockModel>(() => {
+    try {
+      const raw = sessionStorage.getItem('psy.dock');
+      const parsed = raw ? deserializeDock(raw) : null;
+      return parsed ?? DEFAULT_DOCK;
+    } catch {
+      return DEFAULT_DOCK;
+    }
+  });
+  const onDockChange = useCallback((next: DockModel) => {
+    setDock(next);
+    try {
+      sessionStorage.setItem('psy.dock', serializeDock(next));
+    } catch {
+      /* private mode */
+    }
+  }, []);
+
+  const syncChannelPresent = useCallback(
+    (rows: ChannelRow[], activeId: string | null) => {
+      const active = rows.find((c) => c.id === activeId);
+      if (active) {
+        setPresentChannelIsolateFromKind(active.kind);
+      } else {
+        setPresentChannelIsolateFromKind('composite');
+      }
+      setPresentChannelVisibility(rows);
+      writeChannelPresentGlobals();
+      // Force re-present so channel isolate is visible.
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        '[data-testid="document-canvas"]',
+      );
+      const d = useSessionStore.getState().document;
+      if (canvas && d.width > 0) {
+        void coreFlattenToCanvas(
+          canvas,
+          d.width,
+          d.height,
+          useSessionStore.getState().view.zoom,
+          useSessionStore.getState().view.panX,
+          useSessionStore.getState().view.panY,
+          { preferDirty: false },
+        );
+      }
+    },
+    [],
+  );
 
   // Pen close / path tools → Paths list (structure only).
   useEffect(() => {
@@ -697,10 +769,111 @@ export function AppShell() {
         <ChannelsPanel
           channels={channels}
           activeId={activeChannelId}
-          onSelect={setActiveChannelId}
+          onSelect={(id) => {
+            setActiveChannelId(id);
+            const rows = channels;
+            syncChannelPresent(rows, id);
+            const ch = rows.find((c) => c.id === id);
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                ch && ch.kind !== 'composite'
+                  ? statusChannelIsolated(ch.name)
+                  : statusChannelComposite(),
+              );
+          }}
           onToggleVisible={(id) => {
-            setChannels((prev) =>
-              prev.map((c) => (c.id === id ? { ...c, visible: !c.visible } : c)),
+            setChannels((prev) => {
+              const next = prev.map((c) =>
+                c.id === id ? { ...c, visible: !c.visible } : c,
+              );
+              syncChannelPresent(next, activeChannelId);
+              return next;
+            });
+          }}
+          onSolo={(id) => {
+            setChannels((prev) => {
+              const next = soloChannelVisibility(prev, id).map((c) => ({
+                ...c,
+                kind: c.kind as ChannelRow['kind'],
+              }));
+              setActiveChannelId(id);
+              syncChannelPresent(next as ChannelRow[], id);
+              return next as ChannelRow[];
+            });
+          }}
+          onShowAll={() => {
+            setChannels((prev) => {
+              const next = restoreAllChannelVisibility(prev).map((c) => ({
+                ...c,
+                kind: c.kind as ChannelRow['kind'],
+              })) as ChannelRow[];
+              setActiveChannelId('rgb');
+              syncChannelPresent(next, 'rgb');
+              useSessionStore.getState().setStatusMessage(statusChannelComposite());
+              return next;
+            });
+          }}
+          onNewAlpha={() => {
+            setChannels((prev) => {
+              const name = nextAlphaChannelName(prev.map((c) => c.name));
+              const id = channelIdForName(name);
+              const next: ChannelRow[] = [
+                ...prev,
+                { id, name, kind: 'alpha', visible: false },
+              ];
+              useSessionStore.getState().setStatusMessage(statusNewAlpha(name));
+              return next;
+            });
+          }}
+          onNewSpot={() => {
+            setChannels((prev) => {
+              const name = nextSpotChannelName(prev.map((c) => c.name));
+              const id = channelIdForName(name);
+              const next: ChannelRow[] = [
+                ...prev,
+                { id, name, kind: 'spot', visible: false },
+              ];
+              useSessionStore.getState().setStatusMessage(statusNewSpot(name));
+              return next;
+            });
+          }}
+          onLoadAsSelection={(id) => {
+            const ch = channels.find((c) => c.id === id);
+            if (!ch) return;
+            void import('../viewport/corePaint.js').then(
+              async ({
+                coreColourRange,
+                coreSelectTransparency,
+                coreSelectionBounds,
+                isCorePaintAvailable,
+              }) => {
+                if (!isCorePaintAvailable()) return;
+                const d = useSessionStore.getState().document;
+                const layerId = d.activeLayerId;
+                if (!layerId) return;
+                let ok = false;
+                if (ch.kind === 'alpha') {
+                  ok = await coreSelectTransparency(layerId);
+                } else if (ch.kind === 'red') {
+                  ok = await coreColourRange(layerId, 255, 0, 0, 96);
+                } else if (ch.kind === 'green') {
+                  ok = await coreColourRange(layerId, 0, 255, 0, 96);
+                } else if (ch.kind === 'blue') {
+                  ok = await coreColourRange(layerId, 0, 0, 255, 96);
+                } else {
+                  ok = await coreSelectTransparency(layerId);
+                }
+                if (ok) {
+                  const b = await coreSelectionBounds();
+                  if (b?.has && b.bounds) {
+                    useSessionStore.getState().setSelection(b.bounds);
+                  }
+                }
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(statusLoadChannelSelection(ch.name));
+              },
             );
           }}
         />
@@ -1128,7 +1301,16 @@ export function AppShell() {
             </button>
           </div>
         </main>
-        <PanelHost panels={panels} initialActive="layers" widthPx={rightDockPx} />
+        <PanelHost
+          panels={panels}
+          initialActive="layers"
+          widthPx={rightDockPx}
+          dock={ensureDockPanels(
+            dock,
+            panels.map((p) => p.id),
+          )}
+          onDockChange={onDockChange}
+        />
       </div>
 
       <PerfHudHost />

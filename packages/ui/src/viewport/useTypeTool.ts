@@ -24,9 +24,19 @@ import {
   coreEnsureLayer,
   coreFlattenToCanvas,
   coreLoadLayerPixels,
+  coreSetSelectionRect,
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+
+import {
+  safeWarpRgba,
+  typeMaskSelectionFromRaster,
+  type WarpStyle,
+} from '../tools/type/textWarp.js';
+
+// Re-export warp types for panels.
+export type { WarpStyle };
 
 /** Shared with Type / Character / Paragraph panels — last type settings. */
 export const typeToolSettings = {
@@ -45,6 +55,11 @@ export const typeToolSettings = {
   /** Paragraph (**P3-18**). */
   align: 'left' as 'left' | 'center' | 'right' | 'justify',
   firstLineIndent: 0,
+  /** Warp Text (**P3-18**). */
+  warpStyle: 'none' as WarpStyle,
+  warpBend: 50,
+  /** Type Mask: commit glyph alpha → selection, no new layer (**P3-18**). */
+  typeMask: false,
 };
 
 export type RasterizedText = {
@@ -208,7 +223,23 @@ export function rasterizeTextRgba(
     }
   }
   const img = ctx.getImageData(0, 0, w, h);
-  return { width: w, height: h, pixels: img.data, baseline: baseline0 };
+  let width = w;
+  let height = h;
+  let pixels = img.data;
+  // Warp Text (**P3-18**) — mesh remap after glyph rasterization.
+  if (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend !== 0) {
+    const warped = safeWarpRgba(
+      pixels,
+      width,
+      height,
+      typeToolSettings.warpStyle,
+      typeToolSettings.warpBend,
+    );
+    width = warped.width;
+    height = warped.height;
+    pixels = warped.pixels;
+  }
+  return { width, height, pixels, baseline: baseline0 };
 }
 
 /** Source-over composite `src` onto transparent dest (straight alpha). */
@@ -524,9 +555,46 @@ export function useTypeTool(): void {
       }
       const cropped = cropRgba(baked.pixels, baked.width, baked.height, maxW, maxH);
 
-      // New empty layer so replace load does not wipe existing strokes.
       const label =
         text.length > 24 ? `${text.slice(0, 24).replace(/\n/g, ' ')}…` : text.replace(/\n/g, ' ');
+
+      // Type Mask (**P3-18**): glyph alpha AABB → selection. No layer, no openDocument.
+      if (typeToolSettings.typeMask) {
+        const maskRect = typeMaskSelectionFromRaster(
+          cropped.pixels,
+          cropped.width,
+          cropped.height,
+          x,
+          y,
+        );
+        sessionRef.current = null;
+        basemap = null;
+        modal = finishModal(modal);
+        if (maskRect) {
+          if (isCorePaintAvailable()) {
+            await coreSetSelectionRect(
+              maskRect.x,
+              maskRect.y,
+              maskRect.width,
+              maskRect.height,
+            );
+          }
+          useSessionStore.getState().setSelection(maskRect);
+          restoreBasemap(canvas);
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              `Type Mask → selection ${maskRect.width}×${maskRect.height} (AABB of “${label}”)`,
+            );
+        } else {
+          restoreBasemap(canvas);
+          useSessionStore.getState().setStatusMessage('Type Mask: no opaque pixels');
+        }
+        committing.current = false;
+        return;
+      }
+
+      // New empty layer so replace load does not wipe existing strokes.
       useSessionStore.getState().addLayer(`Type: ${label}`, '#00cae3');
       const layerId = useSessionStore.getState().document.activeLayerId;
       if (!layerId || !isCorePaintAvailable()) {
@@ -554,9 +622,13 @@ export function useTypeTool(): void {
         typeToolSettings.sample = text.includes('\n')
           ? text.split('\n')[0] || text
           : text;
+        const warpNote =
+          typeToolSettings.warpStyle !== 'none'
+            ? ` · warp ${typeToolSettings.warpStyle}`
+            : '';
         useSessionStore
           .getState()
-          .setStatusMessage(`Type: committed “${label}” at ${x},${y} (new layer)`);
+          .setStatusMessage(`Type: committed “${label}” at ${x},${y} (new layer)${warpNote}`);
       } else {
         useSessionStore.getState().setStatusMessage('Type: commit failed');
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);
