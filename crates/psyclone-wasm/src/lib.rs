@@ -791,27 +791,58 @@ pub fn psy_submit(batch_json: &str) -> String {
                     });
                 }
                 Command::SetLayerVisible { layers, visible } => {
-                    DOC.with(|d| {
-                        let mut slot = d.borrow_mut();
-                        if let Some(doc) = slot.as_mut() {
-                            apply_cmd(doc, command).map_err(cmd_err)?;
-                            revision = doc.revision.max(batch.seq);
-                        }
-                        Ok::<(), PsyError>(())
-                    })?;
+                    // Paint host first — present path; DocTree apply is best-effort
+                    // (may fail if structure not fully mirrored after PSD open).
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             for id in layers {
                                 ws.set_layer_visible(*id, *visible);
                             }
-                            revision = ws.revision().max(revision);
+                            revision = ws.revision().max(batch.seq);
+                        }
+                    });
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if let Some(doc) = slot.as_mut() {
+                            let _ = apply_cmd(doc, command);
+                            revision = doc.revision.max(revision);
                         }
                     });
                 }
-                Command::ReorderLayers { .. }
-                | Command::SetLayerBlend { .. }
-                | Command::SetLayerName { .. } => {
+                Command::SetLayerBlend {
+                    layer,
+                    opacity,
+                    fill_opacity: _,
+                    blend_mode,
+                    clipping: _,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            let mode = blend_mode.as_ref().and_then(|s| {
+                                let b = s.as_bytes();
+                                if b.len() == 4 {
+                                    let mut k = [0u8; 4];
+                                    k.copy_from_slice(b);
+                                    Some(psyclone_core::document::BlendMode::from_bytes(k))
+                                } else {
+                                    None
+                                }
+                            });
+                            ws.set_layer_blend_params(*layer, *opacity, mode);
+                            revision = ws.revision().max(batch.seq);
+                        }
+                    });
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if let Some(doc) = slot.as_mut() {
+                            let _ = apply_cmd(doc, command);
+                            revision = doc.revision.max(revision);
+                        }
+                    });
+                }
+                Command::ReorderLayers { .. } | Command::SetLayerName { .. } => {
                     DOC.with(|d| {
                         let mut slot = d.borrow_mut();
                         if let Some(doc) = slot.as_mut() {

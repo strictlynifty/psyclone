@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-07 styles, P3-19 display LUTs, P3-24 channels dock)  
-**Tip:** `git log -1` → `eda88e4` · branch `main`  
+**Last updated:** 2026-08-07 (paint flatten: opacity + blend modes + visibility fix)  
+**Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -132,6 +132,8 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 | Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden + re-present |
 
 **ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
+
+**Flatten stack (2026-08-07 fix):** paint host composites with **PSD opacity + 4CC blend** via `composite_layer_over_rgba8` (was naive source-over). PSD open copies blend/opacity/visible into mirror + `SetLayerBlend` / `SetLayerVisible` after load.
 
 ### Protocol (added this pass)
 

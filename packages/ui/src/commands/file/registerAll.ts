@@ -98,17 +98,23 @@ export function registerShellFileCommands(): void {
         const result = openBySignature(buf);
         if (result.format === 'psd' && result.psd) {
           const pixels = collectPixelLayers(result.psd.roots);
-          const layerNames =
+          const layerRows =
             pixels.length > 0
-              ? pixels.map((p) => p.name)
+              ? pixels.map((p) => ({
+                  name: p.name,
+                  blendMode: p.blendMode,
+                  opacity: p.opacity,
+                  visible: p.visible,
+                  clipping: p.clipping,
+                }))
               : result.psd.compositeRgba
-                ? ['Background']
-                : ['Background'];
+                ? [{ name: 'Background' }]
+                : [{ name: 'Background' }];
           const doc = mirrorFromPsdIngest({
             title: file.name,
             width: result.psd.width || 800,
             height: result.psd.height || 600,
-            layerNames,
+            layers: layerRows,
           });
           if (doc.documentId) setPaintDocumentId(doc.documentId);
           run().openDocument(doc);
@@ -125,7 +131,7 @@ export function registerShellFileCommands(): void {
             presentCore(doc.width, doc.height);
           }
           run().setStatusMessage(
-            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}, ${layerNames.length} layers; ${pixelNote})`,
+            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}, ${layerRows.length} layers; ${pixelNote})`,
           );
           return;
         }

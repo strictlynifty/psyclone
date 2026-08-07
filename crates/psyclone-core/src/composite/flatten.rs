@@ -42,6 +42,11 @@ pub fn flatten_layers_rgba8(
     Ok(dst)
 }
 
+/// Composite one straight RGBA8 layer over `dst` (same length) with opacity + blend.
+pub fn composite_layer_over_rgba8(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode) {
+    composite_layer_over(src, dst, opacity, mode);
+}
+
 fn composite_layer_over(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode) {
     let pixels = src.len() / 4;
     let op = f32::from(opacity) / 255.0;

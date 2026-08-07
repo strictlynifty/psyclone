@@ -326,6 +326,40 @@ export async function coreSetLayerVisible(
   return isOk(r) && r.value.ok;
 }
 
+/** Opacity + PSD 4CC blend mode for paint flatten. */
+export async function coreSetLayerBlend(
+  mirrorLayerId: string,
+  opts: { opacity?: number; blendMode?: string },
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const blend =
+    opts.blendMode !== undefined
+      ? opts.blendMode.padEnd(4, ' ').slice(0, 4)
+      : undefined;
+  const batch: CommandBatch = {
+    batchId: `blend-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'SetLayerBlend',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        opacity: opts.opacity !== undefined ? opts.opacity : null,
+        fill_opacity: null,
+        blend_mode: blend ?? null,
+        clipping: null,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
 /**
  * New blank document: reset workspace + white Background layer store.
  * Call after the session mirror is created so ids match.
@@ -437,8 +471,17 @@ export async function coreLoadIngestedDocument(
       L.bounds.height,
       L.rgba,
     );
-    if (ok) loaded += 1;
-    else failed += 1;
+    if (ok) {
+      loaded += 1;
+      // Preserve PSD opacity / blend / visibility on the paint host (flatten path).
+      await coreSetLayerBlend(id, {
+        opacity: L.opacity,
+        blendMode: L.blendMode,
+      });
+      if (L.visible === false) {
+        await coreSetLayerVisible(id, false);
+      }
+    } else failed += 1;
   }
   // Fallback: if no layer channels, use merged composite as Background.
   if (loaded === 0 && psd.compositeRgba && mirrorLayerIds[0]) {

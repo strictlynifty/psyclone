@@ -18,9 +18,10 @@ use psyclone_protocol::{
 use super::engine::{PaintAt, StrokeEngine};
 use super::stamp::{stamp_dabs, PaintColor};
 use super::tip::BrushTip;
-use crate::composite::flatten::{flatten_layers_rgba8, FlattenLayer};
+use crate::composite::flatten::composite_layer_over_rgba8;
 use crate::document::{AdjustmentParams, BlendMode};
 use crate::filters::adjust::{build_lut, RgbLut};
+use crate::paint::flatten_store_roi;
 use crate::style::apply::apply_layer_style_rgba8;
 use crate::style::engine::LayerStyle;
 use crate::style::glow::OuterGlowParams;
@@ -52,6 +53,10 @@ pub struct PaintWorkspace {
     order: Vec<LayerId>,
     /// Per-layer visibility for flatten (DocTree SetLayerVisible sync).
     visible: HashMap<LayerId, bool>,
+    /// Per-layer opacity 0..=255 (PSD / SetLayerBlend).
+    opacity: HashMap<LayerId, u8>,
+    /// Per-layer blend mode (PSD 4-char wire key).
+    blend: HashMap<LayerId, BlendMode>,
     /// Per-layer style stack applied on flatten (**P3-01…P3-07** CPU path).
     styles: HashMap<LayerId, LayerStyle>,
     open: Option<OpenStroke>,
@@ -84,6 +89,8 @@ impl PaintWorkspace {
             stores: HashMap::new(),
             order: Vec::new(),
             visible: HashMap::new(),
+            opacity: HashMap::new(),
+            blend: HashMap::new(),
             styles: HashMap::new(),
             open: None,
             revision: 0,
@@ -224,6 +231,8 @@ impl PaintWorkspace {
         self.stores.clear();
         self.order.clear();
         self.visible.clear();
+        self.opacity.clear();
+        self.blend.clear();
         self.styles.clear();
         self.open = None;
         self.last_dirty = None;
@@ -341,21 +350,50 @@ impl PaintWorkspace {
         self.stores.remove(&id);
         self.order.retain(|x| *x != id);
         self.visible.remove(&id);
+        self.opacity.remove(&id);
+        self.blend.remove(&id);
         self.styles.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
 
     /// Toggle flatten visibility for a layer (mirrors DocTree `SetLayerVisible`).
     pub fn set_layer_visible(&mut self, id: LayerId, visible: bool) {
-        if self.stores.contains_key(&id) || self.order.contains(&id) {
-            self.visible.insert(id, visible);
-            self.revision = self.revision.saturating_add(1);
-        }
+        // Always record — eye toggles must win even if the store was keyed earlier.
+        self.visible.insert(id, visible);
+        self.revision = self.revision.saturating_add(1);
     }
 
     #[must_use]
     pub fn layer_visible(&self, id: LayerId) -> bool {
         self.visible.get(&id).copied().unwrap_or(true)
+    }
+
+    /// Set opacity + blend for flatten (PSD open / SetLayerBlend).
+    pub fn set_layer_blend_params(
+        &mut self,
+        id: LayerId,
+        opacity: Option<u8>,
+        blend_mode: Option<BlendMode>,
+    ) {
+        if let Some(o) = opacity {
+            self.opacity.insert(id, o);
+        }
+        if let Some(m) = blend_mode {
+            self.blend.insert(id, m);
+        }
+        if opacity.is_some() || blend_mode.is_some() {
+            self.revision = self.revision.saturating_add(1);
+        }
+    }
+
+    #[must_use]
+    pub fn layer_opacity(&self, id: LayerId) -> u8 {
+        self.opacity.get(&id).copied().unwrap_or(255)
+    }
+
+    #[must_use]
+    pub fn layer_blend(&self, id: LayerId) -> BlendMode {
+        self.blend.get(&id).copied().unwrap_or(BlendMode::NORMAL)
     }
 
     /// Ensure a pixel layer store exists (filled white if background-like first layer).
@@ -415,6 +453,8 @@ impl PaintWorkspace {
             self.order.push(id);
         }
         self.visible.entry(id).or_insert(true);
+        self.opacity.entry(id).or_insert(255);
+        self.blend.entry(id).or_insert(BlendMode::NORMAL);
         Ok(())
     }
 
@@ -525,77 +565,46 @@ impl PaintWorkspace {
     }
 
     /// Flatten all layers bottom-first into ROI RGBA8.
+    ///
+    /// Uses opacity + PSD blend modes via [`composite_layer_over_rgba8`] (not
+    /// naive source-over-only stacking).
     pub fn flatten_rgba(&mut self, roi: DocRect) -> PsyResult<Vec<u8>> {
-        // One FlattenLayer at a time — split borrows prevent a simultaneous slice.
         let ids: Vec<LayerId> = self.order.clone();
-        let mut dst: Option<Vec<u8>> = None;
         let n = if roi.width > 0 && roi.height > 0 {
             (roi.width as usize) * (roi.height as usize) * 4
         } else {
             0
         };
+        let mut dst = vec![0u8; n];
+        let w = u32::try_from(roi.width.max(0)).unwrap_or(0);
+        let h = u32::try_from(roi.height.max(0)).unwrap_or(0);
         for id in ids {
-            let is_visible = self.visible.get(&id).copied().unwrap_or(true);
-            if !is_visible {
+            if !self.layer_visible(id) {
                 continue;
             }
+            let opacity = self.layer_opacity(id);
+            let blend = self.layer_blend(id);
             let style = self.styles.get(&id).cloned();
             let Some(store) = self.stores.get_mut(&id) else {
                 continue;
             };
-            let mut one = [FlattenLayer {
-                store,
-                opacity: 255,
-                blend: BlendMode::NORMAL,
-                visible: true,
-            }];
-            let mut flat = flatten_layers_rgba8(&mut one, roi).map_err(|e| {
-                PsyError::new(PsyErrorCode::Internal, "flatten_layers_rgba8 failed")
-                    .with_context("detail", e)
+            let mut flat = flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "flatten_store_roi failed")
+                    .with_context("detail", e.to_string())
             })?;
-            // P3-07: apply layer style on the leaf before compositing (CPU path).
+            if flat.len() < n {
+                continue;
+            }
+            // P3-07: styles on the leaf before compositing into the stack.
             if let Some(ref st) = style {
-                let w = u32::try_from(roi.width.max(0)).unwrap_or(0);
-                let h = u32::try_from(roi.height.max(0)).unwrap_or(0);
                 apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
             }
-            match &mut dst {
-                None => dst = Some(flat),
-                Some(acc) => {
-                    if flat.len() == acc.len() {
-                        // source-over combine
-                        for i in 0..(n / 4) {
-                            let o = i * 4;
-                            let sa = f32::from(flat[o + 3]) / 255.0;
-                            if sa <= 0.0 {
-                                continue;
-                            }
-                            let da = f32::from(acc[o + 3]) / 255.0;
-                            let out_a = sa + da * (1.0 - sa);
-                            if out_a <= 0.0 {
-                                continue;
-                            }
-                            for c in 0..3 {
-                                let sc = f32::from(flat[o + c]) / 255.0;
-                                let dc = if da > 0.0 {
-                                    f32::from(acc[o + c]) / 255.0
-                                } else {
-                                    0.0
-                                };
-                                let co = (sc * sa + dc * da * (1.0 - sa)) / out_a;
-                                acc[o + c] = (co * 255.0).round().clamp(0.0, 255.0) as u8;
-                            }
-                            acc[o + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
-                        }
-                    }
-                }
-            }
+            composite_layer_over_rgba8(&flat, &mut dst, opacity, blend);
         }
-        let mut out = dst.unwrap_or_else(|| vec![0u8; n]);
         if let Some(lut) = &self.display_lut {
-            lut.apply_rgba8(&mut out);
+            lut.apply_rgba8(&mut dst);
         }
-        Ok(out)
+        Ok(dst)
     }
 }
 
@@ -828,6 +837,57 @@ mod tests {
             flat[o + 1],
             flat[o + 2]
         );
+    }
+
+    #[test]
+    fn multiply_blend_darkens_stack() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let bg = lid(30);
+        let top = lid(31);
+        w.ensure_layer(bg, true).unwrap(); // white
+        let mut red = vec![0u8; 8 * 8 * 4];
+        for px in red.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(top, 0, 0, 8, 8, &red).unwrap();
+        w.set_layer_blend_params(top, Some(255), Some(BlendMode::MULTIPLY));
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // white × red under multiply → red-ish; not pure white
+        assert!(flat[0] > 200);
+        assert!(flat[1] < 30);
+        assert!(flat[2] < 30);
+    }
+
+    #[test]
+    fn half_opacity_softens_cover() {
+        let mut w = PaintWorkspace::new(4, 4, 64).unwrap();
+        let bg = lid(32);
+        let top = lid(33);
+        w.ensure_layer(bg, true).unwrap();
+        let mut black = vec![0u8; 4 * 4 * 4];
+        for px in black.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(top, 0, 0, 4, 4, &black).unwrap();
+        w.set_layer_blend_params(top, Some(128), None);
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 4,
+            })
+            .unwrap();
+        // mid gray between white and black
+        assert!(flat[0] > 100 && flat[0] < 160);
     }
 
     #[test]

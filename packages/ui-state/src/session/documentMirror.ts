@@ -160,28 +160,44 @@ export function addPixelLayer(
   };
 }
 
+/** One structure-only layer row when opening a PSD (preserves blend/opacity/visible). */
+export interface MirrorIngestLayer {
+  readonly name: string;
+  readonly blendMode?: string;
+  readonly opacity?: number;
+  readonly visible?: boolean;
+  readonly clipping?: boolean;
+}
+
 export function mirrorFromPsdIngest(info: {
   title: string;
   width: number;
   height: number;
-  layerNames: readonly string[];
+  /** Prefer full rows; `layerNames` kept for older call sites. */
+  layers?: readonly MirrorIngestLayer[];
+  layerNames?: readonly string[];
 }): DocumentMirror {
   const id = nextId('doc');
   const layers: Record<string, MirrorLayer> = {};
   const roots: string[] = [];
   const colors = ['#cccccc', '#6ba3d6', '#e8a87c', '#85c1a0', '#c39bd3', '#f5b7b1'];
-  info.layerNames.forEach((name, i) => {
+  const rows: MirrorIngestLayer[] =
+    info.layers && info.layers.length > 0
+      ? [...info.layers]
+      : (info.layerNames ?? []).map((name) => ({ name }));
+  rows.forEach((row, i) => {
     const lid = nextId('L');
     roots.push(lid);
+    const blend = (row.blendMode ?? 'norm').padEnd(4, ' ').slice(0, 4);
     layers[lid] = {
       id: lid,
-      name,
-      visible: true,
+      name: row.name,
+      visible: row.visible !== false,
       locked: i === 0,
       kind: 'pixel',
-      opacity: 255,
-      blendMode: 'norm',
-      clipping: false,
+      opacity: Math.max(0, Math.min(255, row.opacity ?? 255)),
+      blendMode: blend,
+      clipping: row.clipping ?? false,
       parent: null,
       colorLabel: 0,
       previewColor: colors[i % colors.length],
