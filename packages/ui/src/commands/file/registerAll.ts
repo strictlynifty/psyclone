@@ -12,9 +12,11 @@ import {
 import {
   collectPixelLayers,
   coreEnsureLayer,
+  coreExportPsy,
   coreFlattenToCanvas,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
+  coreSetDisplayInvert,
   coreSyncNewDocument,
   isCorePaintAvailable,
   setPaintDocumentId,
@@ -216,9 +218,66 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('image.invertPreview'),
+      label: 'Invert Preview (display LUT)',
+      menuPath: ['Image'],
+      accelerator: 'CmdOrCtrl+I',
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        // Toggle via status heuristic: re-apply invert each time; second press clears.
+        const key = '__psyInvertOn';
+        const g = globalThis as unknown as Record<string, boolean>;
+        const next = !g[key];
+        g[key] = next;
+        const ok = await coreSetDisplayInvert(next);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? next
+              ? 'Display Invert LUT on (P2-09 CPU path)'
+              : 'Display Invert LUT off'
+            : 'Invert preview failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.exportPsy'),
+      label: 'Export .psy…',
+      menuPath: ['File'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const bytes = await coreExportPsy();
+        if (!bytes || bytes.length === 0) {
+          run().setStatusMessage('Export .psy failed (no workspace?)');
+          return;
+        }
+        const blob = new Blob([new Uint8Array(bytes)], {
+          type: 'application/octet-stream',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${run().document.title || 'document'}.psy`;
+        a.click();
+        URL.revokeObjectURL(url);
+        run().setStatusMessage(`Exported .psy (${bytes.length} bytes, P2-33 tile archive)`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   registerFileCommands({
     save: () => {
-      run().setStatusMessage('Save: core package_psy ready; OS dialog bind next');
+      run().setStatusMessage('Save: use File ▸ Export .psy for paint tiles (P2-33)');
       run().markDirty();
     },
     saveAs: () => {

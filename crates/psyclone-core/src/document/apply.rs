@@ -166,7 +166,9 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::ResetPaintWorkspace { .. }
         | Command::LoadLayerPixels { .. }
         | Command::EnsurePaintLayer { .. }
-        | Command::RemovePaintLayer { .. } => Ok(Vec::new()),
+        | Command::RemovePaintLayer { .. }
+        | Command::SetDisplayInvert { .. }
+        | Command::ImportPsy { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.
         other => Err(PsyError::new(

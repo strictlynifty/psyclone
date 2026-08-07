@@ -185,6 +185,16 @@ pub enum Command {
         /// Layer to drop.
         layer: crate::id::LayerId,
     },
+    /// Toggle Invert display LUT on flatten (P2-09 CPU path; GPU WGSL exists separately).
+    SetDisplayInvert {
+        /// When true, flatten applies a full Invert LUT.
+        enabled: bool,
+    },
+    /// Replace the paint workspace from a `.psy` zip (base64) — **P2-33** import.
+    ImportPsy {
+        /// Base64 of STORE-only `.psy` bytes.
+        psy_b64: String,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).
@@ -296,6 +306,8 @@ pub enum Query {
         /// Document space region.
         roi: DocRect,
     },
+    /// Export the paint workspace as a `.psy` STORE zip (P2-33), base64-encoded.
+    ExportPsy,
 }
 
 /// The answer to a [`Query`].
@@ -329,6 +341,14 @@ pub enum QueryResult {
         revision: u64,
         /// Standard base64 of `width * height * 4` bytes.
         rgba_b64: String,
+    },
+    /// Answer to [`Query::ExportPsy`] (P2-33).
+    ExportPsy {
+        /// Base64 of the `.psy` ZIP bytes.
+        psy_b64: String,
+        /// Byte length of the decoded archive.
+        #[ts(type = "number")]
+        byte_len: u64,
     },
 }
 

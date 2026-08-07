@@ -162,6 +162,12 @@ impl TileStore {
         self.tiles.len()
     }
 
+    /// Coordinates of present (non-sparse) tiles — used by `.psy` export (P2-33).
+    #[must_use]
+    pub fn present_coords(&self) -> Vec<TileCoord> {
+        self.tiles.keys().copied().collect()
+    }
+
     /// Tile-aligned union of all present tiles at level 0. (`04` §5.2.)
     #[must_use]
     pub const fn extent(&self) -> DocRect {

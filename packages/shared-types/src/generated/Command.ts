@@ -141,4 +141,12 @@ fill_white: boolean, } | { "op": "RemovePaintLayer",
 /**
  * Layer to drop.
  */
-layer: LayerId, };
+layer: LayerId, } | { "op": "SetDisplayInvert", 
+/**
+ * When true, flatten applies a full Invert LUT.
+ */
+enabled: boolean, } | { "op": "ImportPsy", 
+/**
+ * Base64 of STORE-only `.psy` bytes.
+ */
+psy_b64: string, };

@@ -4,12 +4,15 @@
 
 #![allow(missing_docs)]
 
+pub mod adjust;
 pub mod blur_gallery;
 pub mod framework;
 pub mod gallery;
 pub mod kernels;
 pub mod liquify;
 pub mod stack;
+
+pub use adjust::{RgbLut, build_lut, pack_lut_texture};
 
 pub use blur_gallery::{
     box_blur_rgba8, field_blur_rgba8, iris_blur_rgba8, spin_blur_rgba8, tilt_shift_rgba8,

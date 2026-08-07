@@ -142,6 +142,34 @@ export async function coreEnsureLayer(
   return false;
 }
 
+/** Toggle Invert display LUT on core flatten (P2-09 CPU path). */
+export async function coreSetDisplayInvert(enabled: boolean): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `invert-${enabled}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [{ op: 'SetDisplayInvert', enabled }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
+/** Export paint workspace as `.psy` bytes (P2-33). */
+export async function coreExportPsy(): Promise<Uint8Array | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({ kind: 'ExportPsy' });
+  if (!isOk(r) || r.value.kind !== 'ExportPsy') return null;
+  const b64 = (r.value as { psy_b64: string }).psy_b64;
+  return b64ToBytes(b64);
+}
+
 export async function coreRemoveLayer(mirrorLayerId: string): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;

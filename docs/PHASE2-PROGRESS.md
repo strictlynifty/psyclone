@@ -14,11 +14,10 @@
 ```
 Read CLAUDE.md, docs/_SPINE.md, docs/AGENT-MEMORY.md, docs/PHASE1-PROGRESS.md, docs/PHASE2-PROGRESS.md.
 Phase 1: P1-01…P1-39 done (skeleton-or-better); P1-29/32 open→tiles deepened.
-Phase 2: structural IDs done; P2-07/24 paint host: New/+Layer EnsurePaintLayer,
-  stroke tiles, chunked LoadLayerPixels (4 MiB strips).
+Phase 2: structural IDs done; P2-07/24 paint host; P2-33 paint .psy export/import
+  (sparse tiles); P2-09 CPU Invert display LUT on flatten (GPU WGSL still unwired).
 NEXT incomplete: P2-36 WebContentsView tabs, P2-39 signing (secrets),
-  P2-33 .psy zip tile blobs, P2-09 GPU adjust in present path.
-  DocTree still ack-only on wasm (not full Document session).
+  P2-09 GPU lut.wgsl in present, Import .psy UI, DocTree host on wasm.
 Gates: cargo test -p psyclone-core --lib paint::; pnpm --filter @psyclone/ui test;
   pnpm test:shell; after UI: web build + node tools/web-deploy.mjs
 Continue deepening in 09 §4 order without inventing IDs.
@@ -36,7 +35,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-06 | **DONE** | ScrubbySlider, numeric expr |
 | P2-07 | **DONE** (deepened) | layer ops + EnsurePaintLayer/RemovePaintLayer on paint host |
 | P2-08 | **DONE** | AdjustmentParams + CPU apply |
-| P2-09 | **DONE** | RgbLut builders + lut.wgsl (not yet in present path) |
+| P2-09 | **DONE** (CPU deepened) | RgbLut + SetDisplayInvert on flatten; lut.wgsl still not in GPU present |
 | P2-10 | **DONE** | CurveEditor + pointsToLut |
 | P2-11 | **DONE** | Solid/Gradient fill |
 | P2-12/13 | **DONE** | filter framework + 4 kernels |
@@ -56,7 +55,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-30 | **DONE** | snap_point priority |
 | P2-31 | **DONE** | descriptor OSType reader |
 | P2-32 | **DONE** | writePsdTier2 raw channels + round-trip test |
-| P2-33 | **DONE** | PsyManifest + content_hash (zip packaging thin) |
+| P2-33 | **DONE** (deepened) | package/import paint workspace tiles as .psy STORE zip + Export UI |
 | P2-34 | **DONE** | IccProfile store (no lcms2 yet) |
 | P2-35 | **DONE** | registerFileCommands |
 | P2-36 | **partial** | MemoryBroker only; WebContentsView tabs TBD |

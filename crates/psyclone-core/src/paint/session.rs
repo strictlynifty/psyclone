@@ -20,6 +20,7 @@ use super::stamp::{stamp_dabs, PaintColor};
 use super::tip::BrushTip;
 use crate::composite::flatten::{flatten_layers_rgba8, FlattenLayer};
 use crate::document::BlendMode;
+use crate::filters::adjust::RgbLut;
 use crate::tiles::{BitDepth, TileStore, TileStoreId, TileStoreSpec};
 
 /// One open stroke.
@@ -45,6 +46,8 @@ pub struct PaintWorkspace {
     open: Option<OpenStroke>,
     revision: u64,
     last_dirty: Option<DocRect>,
+    /// Optional display LUT applied on flatten (P2-09 CPU path).
+    display_lut: Option<RgbLut>,
 }
 
 impl PaintWorkspace {
@@ -70,6 +73,7 @@ impl PaintWorkspace {
             open: None,
             revision: 0,
             last_dirty: None,
+            display_lut: None,
         })
     }
 
@@ -93,6 +97,23 @@ impl PaintWorkspace {
         self.last_dirty
     }
 
+    /// Bottom-first layer order for flatten / export.
+    #[must_use]
+    pub fn layer_order(&self) -> &[LayerId] {
+        &self.order
+    }
+
+    /// Mutable access to a layer store (export / dab paths).
+    pub fn store_mut(&mut self, id: LayerId) -> Option<&mut TileStore> {
+        self.stores.get_mut(&id)
+    }
+
+    /// Set or clear the display LUT applied at flatten time (P2-09).
+    pub fn set_display_lut(&mut self, lut: Option<RgbLut>) {
+        self.display_lut = lut;
+        self.revision = self.revision.saturating_add(1);
+    }
+
     /// Drop all layers and open stroke; keep or change canvas size.
     pub fn reset(&mut self, width: i32, height: i32) -> PsyResult<()> {
         if width < 1 || height < 1 {
@@ -107,6 +128,7 @@ impl PaintWorkspace {
         self.order.clear();
         self.open = None;
         self.last_dirty = None;
+        self.display_lut = None;
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -442,7 +464,11 @@ impl PaintWorkspace {
                 }
             }
         }
-        Ok(dst.unwrap_or_else(|| vec![0u8; n]))
+        let mut out = dst.unwrap_or_else(|| vec![0u8; n]);
+        if let Some(lut) = &self.display_lut {
+            lut.apply_rgba8(&mut out);
+        }
+        Ok(out)
     }
 }
 
@@ -582,6 +608,35 @@ mod tests {
         // b still paint-able
         w.begin_stroke(b, BrushSpec::default(), 0).unwrap();
         w.end_stroke().unwrap();
+    }
+
+    #[test]
+    fn display_invert_lut_flips_white() {
+        use crate::filters::build_lut;
+        use crate::document::AdjustmentParams;
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(11);
+        w.ensure_layer(layer, true).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        assert_eq!(flat[0], 255); // white bg
+        w.set_display_lut(Some(build_lut(&AdjustmentParams::Invert)));
+        let inv = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        assert_eq!(inv[0], 0);
+        assert_eq!(inv[3], 255);
     }
 
     #[test]

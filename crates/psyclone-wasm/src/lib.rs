@@ -56,7 +56,10 @@
 use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use psyclone_core::document::AdjustmentParams;
+use psyclone_core::filters::build_lut;
 use psyclone_core::paint::PaintWorkspace;
+use psyclone_core::psy::{import_paint_workspace, package_paint_workspace};
 use psyclone_protocol::{
     BatchAck, BoundaryClass, Command, CommandBatch, PROTOCOL_VERSION, PsyError, PsyErrorCode,
     PsyResult, Query, QueryResult,
@@ -401,6 +404,21 @@ pub fn psy_query(request_json: &str) -> String {
                     rgba_b64: b64_encode(&rgba),
                 })
             }),
+            Query::ExportPsy => PAINT.with(|p| {
+                let mut slot = p.borrow_mut();
+                let ws = slot.as_mut().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "ExportPsy: no paint workspace",
+                    )
+                })?;
+                let zip = package_paint_workspace(ws)?;
+                let byte_len = zip.len() as u64;
+                Ok(QueryResult::ExportPsy {
+                    psy_b64: b64_encode(&zip),
+                    byte_len,
+                })
+            }),
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
@@ -572,6 +590,28 @@ pub fn psy_submit(batch_json: &str) -> String {
                         }
                         Ok::<(), PsyError>(())
                     })?;
+                }
+                Command::SetDisplayInvert { enabled } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            if *enabled {
+                                ws.set_display_lut(Some(build_lut(&AdjustmentParams::Invert)));
+                            } else {
+                                ws.set_display_lut(None);
+                            }
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ImportPsy { psy_b64 } => {
+                    let zip = b64_decode(psy_b64).map_err(cmd_err)?;
+                    let ws = import_paint_workspace(&zip).map_err(cmd_err)?;
+                    revision = ws.revision().max(batch.seq);
+                    PAINT.with(|p| {
+                        *p.borrow_mut() = Some(ws);
+                    });
                 }
                 // DocTree commands still ack-only until a full Document session is hosted.
                 Command::AddLayer { .. }

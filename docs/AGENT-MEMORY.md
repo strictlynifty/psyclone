@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (user-fixtures test pass)  
+**Last updated:** 2026-08-07 (P2-33 paint .psy + P2-09 invert LUT)  
 **Tip:** `git log -1` · branch `main` (often ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -81,8 +81,18 @@ query `Version` | `FlattenRgba`.
 
 ### Core modules
 
-- `crates/psyclone-core/src/paint/session.rs` — `PaintWorkspace`  
+- `crates/psyclone-core/src/paint/session.rs` — `PaintWorkspace` (+ optional `display_lut` on flatten)  
+- `crates/psyclone-core/src/psy/paint_export.rs` — **P2-33** `package_paint_workspace` / `import_paint_workspace` (sparse tiles → STORE zip)  
+- `crates/psyclone-core/src/filters/adjust` — **P2-09** `RgbLut` / `build_lut` (now exported; Invert on flatten)  
 - Caps: **64 MiB** decoded per `LoadLayerPixels`; UI chunks at **4 MiB** strips (`LOAD_CHUNK_MAX_BYTES`)
+
+### UI commands (shell)
+
+| Command | Effect |
+|---------|--------|
+| File ▸ Export .psy | Query `ExportPsy` → download tile archive |
+| Image ▸ Invert Preview (Ctrl/Cmd+I) | `SetDisplayInvert` display LUT on flatten |
+| File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
 
 ---
 
@@ -116,7 +126,8 @@ npx pnpm@10 test:shell
 
 | Commit | What |
 |--------|------|
-| (user fixtures) | Vitest harnesses for `tests/fixtures/user`; webp/gif sniff + browserDecode open; 15/15 PSD ingest |
+| (P2-33/P2-09) | paint_export .psy tile zip round-trip; SetDisplayInvert + ExportPsy; filters::adjust exported |
+| `2dd2da7` | User fixtures vitest; webp/gif sniff; browserDecode open |
 | `afbc0d8` | EnsurePaintLayer / RemovePaintLayer; chunked loads; AGENT-MEMORY rewrite; web redeploy |
 | `f893222` | gitignore user fixtures media; README only in git |
 | `be5cfad` | P1-29/32: PSD/PNG → TileStores + FlattenRgba present |
@@ -129,12 +140,12 @@ npx pnpm@10 test:shell
 
 ## 6. Next ordered work (do not invent IDs)
 
-1. **DocTree + PaintWorkspace host** — wasm still ack-only for AddLayer/RemoveLayers tree cmds  
-2. **P2-09** — live GPU adjust pass in present path  
-3. **P2-33** — `.psy` zip tile blob packaging (thin → real)  
+1. **DocTree + PaintWorkspace host** — wasm still ack-only for AddLayer/RemoveLayers *tree* cmds  
+2. **P2-09 GPU** — wire `lut.wgsl` into present (CPU Invert display path done)  
+3. **P2-33** — Import .psy UI + DocTree-linked stores (paint host export/import core done)  
 4. **P2-36** — full multi-doc WebContentsView tabs (MemoryBroker only today)  
-5. **User fixtures:** ingest green — deepen **tile load perf** on large PSDs (1080², multi-layer) + GIF frame policy  
-6. Escalations: zune-jpeg (ADR-025) still for pure-core JPEG; browser path covers shell open
+5. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
+6. Escalations: zune-jpeg (ADR-025); browser path covers shell open
 
 ---
 

@@ -38,4 +38,12 @@ revision: number,
 /**
  * Standard base64 of `width * height * 4` bytes.
  */
-rgba_b64: string, };
+rgba_b64: string, } | { "kind": "ExportPsy", 
+/**
+ * Base64 of the `.psy` ZIP bytes.
+ */
+psy_b64: string, 
+/**
+ * Byte length of the decoded archive.
+ */
+byte_len: number, };
