@@ -545,6 +545,61 @@ export async function coreSetWorkPathPolyline(
   ]);
 }
 
+/** Boolean work path with another polyline (**P3-11**). */
+export async function coreWorkPathBoolean(
+  otherCoords: number[],
+  otherClosed: boolean,
+  booleanOp: 'combine' | 'subtract' | 'intersect' | 'exclude',
+): Promise<boolean> {
+  if (otherCoords.length < 6) return false;
+  return submitPaint(`path-bool-${booleanOp}`, [
+    {
+      op: 'WorkPathBoolean',
+      other_coords: otherCoords,
+      other_closed: otherClosed,
+      boolean_op: booleanOp,
+    },
+  ]);
+}
+
+/** Free Transform commit: scale/place layer into dest rect (**P2-27**). */
+export async function coreTransformLayer(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  if (width < 1 || height < 1) return false;
+  const batch: CommandBatch = {
+    batchId: `xform-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Free Transform' },
+    commands: [
+      {
+        op: 'TransformPaintLayer',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        x: Math.floor(x),
+        y: Math.floor(y),
+        width: Math.floor(width),
+        height: Math.floor(height),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
 export async function coreApplyGradient(
   mirrorLayerId: string,
   x0: number,

@@ -168,6 +168,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::EnsurePaintLayer { .. }
         | Command::RemovePaintLayer { .. }
         | Command::TranslatePaintLayer { .. }
+        | Command::TransformPaintLayer { .. }
+        | Command::WorkPathBoolean { .. }
         | Command::SetDisplayInvert { .. }
         | Command::SetDisplayLut { .. }
         | Command::SetPaintLayerStyle { .. }

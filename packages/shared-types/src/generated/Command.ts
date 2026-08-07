@@ -696,4 +696,42 @@ export type Command =
        * Close the subpath.
        */
       closed: boolean;
+    }
+  | {
+      op: 'WorkPathBoolean';
+      /**
+       * Other path flat coords `[x0,y0,…]`.
+       */
+      other_coords: Array<number>;
+      /**
+       * Whether `other` is closed.
+       */
+      other_closed: boolean;
+      /**
+       * Boolean operation: combine | subtract | intersect | exclude.
+       */
+      boolean_op: string;
+    }
+  | {
+      op: 'TransformPaintLayer';
+      /**
+       * Layer to transform.
+       */
+      layer: LayerId;
+      /**
+       * Destination origin x.
+       */
+      x: number;
+      /**
+       * Destination origin y.
+       */
+      y: number;
+      /**
+       * Destination width (≥ 1).
+       */
+      width: number;
+      /**
+       * Destination height (≥ 1).
+       */
+      height: number;
     };

@@ -63,3 +63,37 @@ export function handlePositions(t: TransformState): Record<TransformHandle, { x:
     center: { x: x + w / 2, y: y + h / 2 },
   };
 }
+
+/** Apply a corner/edge handle drag delta to a transform (doc space). */
+export function applyHandleDelta(
+  start: TransformState,
+  handle: TransformHandle,
+  dx: number,
+  dy: number,
+  constrain: boolean,
+): TransformState {
+  let { x, y, width: w, height: h } = start;
+  if (handle === 'e' || handle === 'ne' || handle === 'se') w = Math.max(8, start.width + dx);
+  if (handle === 's' || handle === 'se' || handle === 'sw') h = Math.max(8, start.height + dy);
+  if (handle === 'w' || handle === 'nw' || handle === 'sw') {
+    x = start.x + dx;
+    w = Math.max(8, start.width - dx);
+  }
+  if (handle === 'n' || handle === 'nw' || handle === 'ne') {
+    y = start.y + dy;
+    h = Math.max(8, start.height - dy);
+  }
+  if (constrain && start.width > 0 && start.height > 0) {
+    const ar = start.width / start.height;
+    if (Math.abs(dx) > Math.abs(dy)) h = Math.max(8, w / ar);
+    else w = Math.max(8, h * ar);
+  }
+  return {
+    ...start,
+    x,
+    y,
+    width: w,
+    height: h,
+    constrain,
+  };
+}

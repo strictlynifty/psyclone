@@ -1,14 +1,16 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Move tool + multi-effect style merge)  
+**Last updated:** 2026-08-07 (paragraph type · path booleans · Free Transform)  
 **Tip:** `git log -1` · branch `main`  
-**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
+**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
+
+**Operator note:** Prefer long autonomous runs; memory files + main history are the recovery path when context condenses. Do not re-prompt every few minutes unless blocked.
 
 ---
 
 ## Session rule
 
-Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
+Phase-scale chunks (~⅓–majority critical path). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
 
 ---
 
@@ -22,7 +24,7 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 | Path | When |
 |------|------|
-| Full FlattenRgba → doc cache | Seed, styles, large dirty, cold, Move commit |
+| Full FlattenRgba → doc cache | Seed, styles, large dirty, Move/FT commit |
 | Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm |
 | blitDocCacheToViewport | Hand/zoom |
 
@@ -32,31 +34,31 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 | Tool | Keys / use |
 |------|------------|
-| **Move (V)** | Drag active layer · basemap without layer + thumb preview · `TranslatePaintLayer` on release |
-| Brush | basemap + dirty present |
-| Type (T) | modal + IME + select · source-over stamp |
-| Pen (P) | Bézier · pathSession |
-| Direct Select (A) | anchors · stroke |
-| Layer Style | params + color + **merge/add to stack** |
+| Move (V) | Drag layer translate |
+| **Free Transform** | **Ctrl+T** · handles · Enter/Esc · `TransformPaintLayer` |
+| Type (T) | click = point · **drag = paragraph box wrap** · Ctrl+Enter |
+| Pen (P) / Direct Select (A) | Bézier + edit |
+| Paths | Stash A · Union/Subtract/Intersect · Stroke |
+| Layer Style | params + color + merge stack |
 | Hand/Zoom | cache blit |
 
 ---
 
-## Protocol decisions
+## Protocol
 
-1. `TranslatePaintLayer { layer, dx, dy }` — clips to canvas; undo-pushed once per drag.  
-2. `SetPaintLayerStyle.merge` — multi-effect stack (drop shadow + stroke, etc.).  
-3. `LoadLayerPixels.source_over` for type/path stroke.  
-4. Move preview: hide layer → flatten basemap → LayerThumb overlay during drag.
+1. `TranslatePaintLayer` / `TransformPaintLayer` / `WorkPathBoolean`  
+2. `SetPaintLayerStyle.merge` multi-effect  
+3. `LoadLayerPixels.source_over`  
+4. Free Transform: hide layer basemap + thumb + handle drag; nearest-neighbour resample  
 
 ---
 
 ## Next
 
-1. Paragraph box type  
-2. Path booleans UI  
-3. Free Transform handles on Move  
-4. Align/distribute  
+1. Free Transform rotation + tight alpha bounds  
+2. Align/distribute  
+3. Smart objects depth  
+4. PSD Tier 3 writer depth  
 
 ## Verify
 

@@ -9,6 +9,10 @@ import {
   isCommandBlocked,
   onToolSwitch,
 } from '../src/modal/ModalSession.js';
+import {
+  applyHandleDelta,
+  defaultTransform,
+} from '../src/tools/transform/index.js';
 
 describe('modal framework P2-27', () => {
   it('blocks merge while transforming', () => {
@@ -29,5 +33,13 @@ describe('modal framework P2-27', () => {
     expect(t.kind).toBe('type');
     expect(isCommandBlocked(t, 'layer.mergeDown')).toBe(true);
     expect(onToolSwitch(t).phase).toBe('committing');
+  });
+
+  it('applyHandleDelta scales from se corner', () => {
+    const t = defaultTransform({ x: 10, y: 10, width: 100, height: 50 });
+    const next = applyHandleDelta(t, 'se', 20, 10, false);
+    expect(next.width).toBe(120);
+    expect(next.height).toBe(60);
+    expect(next.x).toBe(10);
   });
 });

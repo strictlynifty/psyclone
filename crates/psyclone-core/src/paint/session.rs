@@ -183,6 +183,154 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Boolean current work path with another polyline (**P3-11**).
+    pub fn work_path_boolean(
+        &mut self,
+        other_coords: &[f32],
+        other_closed: bool,
+        op: &str,
+    ) -> PsyResult<()> {
+        let Some(a) = self.work_path.clone() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "WorkPathBoolean: no work path",
+            ));
+        };
+        if other_coords.len() < 6 || other_coords.len() % 2 != 0 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "WorkPathBoolean: other path needs ≥3 points",
+            ));
+        }
+        let mut pts = Vec::with_capacity(other_coords.len() / 2);
+        for chunk in other_coords.chunks_exact(2) {
+            pts.push([chunk[0], chunk[1]]);
+        }
+        let b = polyline_to_path(&pts, other_closed);
+        let op = match op.trim().to_ascii_lowercase().as_str() {
+            "combine" | "union" | "add" => crate::vector::PathBooleanOp::Combine,
+            "subtract" | "sub" | "difference" => crate::vector::PathBooleanOp::Subtract,
+            "intersect" | "and" => crate::vector::PathBooleanOp::Intersect,
+            "exclude" | "xor" => crate::vector::PathBooleanOp::Exclude,
+            other => {
+                return Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("WorkPathBoolean: unknown op {other}"),
+                ));
+            }
+        };
+        self.work_path = Some(crate::vector::path_boolean(&a, &b, op));
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Resample layer pixels into destination rect (nearest-neighbour scale).
+    ///
+    /// Used by Free Transform commit. Content outside the dest is cleared.
+    pub fn transform_layer_to_rect(
+        &mut self,
+        id: LayerId,
+        dx: i32,
+        dy: i32,
+        dw: i32,
+        dh: i32,
+    ) -> PsyResult<DocRect> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "TransformPaintLayer: missing layer",
+            ));
+        }
+        if dw < 1 || dh < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "TransformPaintLayer: width/height must be ≥ 1",
+            ));
+        }
+        let w = self.width;
+        let h = self.height;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        };
+        let n = (w as usize)
+            .checked_mul(h as usize)
+            .and_then(|p| p.checked_mul(4))
+            .ok_or_else(|| {
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "TransformPaintLayer: overflow",
+                )
+            })?;
+        let src = {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "layer store missing")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "transform flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        // Content bounds of source (tight AABB of non-zero alpha).
+        let mut min_x = w;
+        let mut min_y = h;
+        let mut max_x = 0;
+        let mut max_y = 0;
+        let wu = w as usize;
+        let hu = h as usize;
+        let mut any = false;
+        for y in 0..hu {
+            for x in 0..wu {
+                let a = src[(y * wu + x) * 4 + 3];
+                if a == 0 {
+                    continue;
+                }
+                any = true;
+                min_x = min_x.min(x as i32);
+                min_y = min_y.min(y as i32);
+                max_x = max_x.max(x as i32 + 1);
+                max_y = max_y.max(y as i32 + 1);
+            }
+        }
+        let mut dst = vec![0u8; n];
+        if any {
+            let sw = (max_x - min_x).max(1);
+            let sh = (max_y - min_y).max(1);
+            for y in 0..dh {
+                for x in 0..dw {
+                    let sx = min_x + (x * sw) / dw;
+                    let sy = min_y + (y * sh) / dh;
+                    if sx < 0 || sy < 0 || sx >= w || sy >= h {
+                        continue;
+                    }
+                    let si = (sy as usize * wu + sx as usize) * 4;
+                    let nx = dx + x;
+                    let ny = dy + y;
+                    if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                        continue;
+                    }
+                    let di = (ny as usize * wu + nx as usize) * 4;
+                    if si + 3 < src.len() && di + 3 < dst.len() {
+                        dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
+                    }
+                }
+            }
+        }
+        self.stores.remove(&id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, w, h, &dst)?;
+        let dirty = DocRect {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        };
+        self.last_dirty = Some(dirty);
+        Ok(dirty)
+    }
+
     /// Rasterize work path into the selection mask.
     pub fn work_path_to_selection(&mut self, soft: f32) -> PsyResult<()> {
         let Some(path) = self.work_path.as_ref() else {
@@ -3088,6 +3236,32 @@ mod tests {
         let st = w.styles.get(&id).expect("style");
         assert!(!st.drop_shadow.is_empty());
         assert!(!st.stroke.is_empty());
+    }
+
+    #[test]
+    fn transform_layer_to_rect_resamples() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(35);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 4 * 4 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[2] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 4, 4, 4, 4, &rgba).unwrap();
+        w.transform_layer_to_rect(id, 8, 8, 8, 8).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        // Dest corner should have blue
+        let o = (8 * 32 + 8) * 4;
+        assert_eq!(flat[o + 2], 255);
+        assert_eq!(flat[o + 3], 255);
     }
 
     #[test]

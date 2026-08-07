@@ -19,6 +19,10 @@ export interface PathsPanelProps {
   onPathToSelection?: () => void;
   onSelectionToPath?: () => void;
   onStrokePath?: () => void;
+  /** Stash current closed path as operand A for booleans. */
+  onStashPathA?: () => void;
+  /** Boolean op: combine | subtract | intersect | exclude with stashed A vs current. */
+  onPathBoolean?: (op: 'combine' | 'subtract' | 'intersect' | 'exclude') => void;
 }
 
 export function PathsPanel({
@@ -29,6 +33,8 @@ export function PathsPanel({
   onPathToSelection,
   onSelectionToPath,
   onStrokePath,
+  onStashPathA,
+  onPathBoolean,
 }: PathsPanelProps): ReactNode {
   return (
     <div className="psy-paths-panel" data-testid="paths-panel">
@@ -44,6 +50,30 @@ export function PathsPanel({
         </button>
         <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
           Stroke
+        </button>
+        <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
+          Stash A
+        </button>
+        <button
+          type="button"
+          data-testid="path-bool-combine"
+          onClick={() => onPathBoolean?.('combine')}
+        >
+          Union
+        </button>
+        <button
+          type="button"
+          data-testid="path-bool-sub"
+          onClick={() => onPathBoolean?.('subtract')}
+        >
+          Subtract
+        </button>
+        <button
+          type="button"
+          data-testid="path-bool-int"
+          onClick={() => onPathBoolean?.('intersect')}
+        >
+          Intersect
         </button>
       </div>
       <ul className="psy-paths-list" role="listbox" aria-label="Paths">
@@ -66,8 +96,8 @@ export function PathsPanel({
       </ul>
       {paths.length === 0 ? (
         <p className="psy-panel-hint">
-          No paths yet — Pen (Bézier) · Direct Select (A) to edit · Stroke paints
-          FG on the active layer.
+          Pen close path · Stash A · draw second path · Union/Subtract/Intersect ·
+          Stroke FG · Ctrl+T Free Transform.
         </p>
       ) : null}
     </div>

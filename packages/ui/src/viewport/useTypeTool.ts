@@ -57,14 +57,55 @@ function fontCss(family: string, sizePx: number): string {
 }
 
 /**
+ * Word-wrap a paragraph to `maxWidth` using canvas metrics (**P3-15** paragraph).
+ * Explicit `\n` still force breaks. Exported for unit tests.
+ */
+export function wrapTextLines(
+  text: string,
+  family: string,
+  sizePx: number,
+  maxWidth: number,
+): string[] {
+  if (!text) return [];
+  const measure = document.createElement('canvas');
+  const mctx = measure.getContext('2d');
+  if (!mctx || maxWidth < 8) {
+    return text.split('\n');
+  }
+  mctx.font = fontCss(family, sizePx);
+  const paragraphs = text.split('\n');
+  const out: string[] = [];
+  for (const para of paragraphs) {
+    if (!para) {
+      out.push('');
+      continue;
+    }
+    const words = para.split(/(\s+)/);
+    let line = '';
+    for (const word of words) {
+      const trial = line + word;
+      if (mctx.measureText(trial).width <= maxWidth || !line) {
+        line = trial;
+      } else {
+        out.push(line.replace(/\s+$/, ''));
+        line = word.replace(/^\s+/, '');
+      }
+    }
+    out.push(line.replace(/\s+$/, ''));
+  }
+  return out.length > 0 ? out : [''];
+}
+
+/**
  * Rasterize multi-line text (\n) to a tight RGBA buffer (straight alpha).
- * Pure helper — unit-tested; returns null when 2d/text metrics unavailable.
+ * When `maxWidth` is set, word-wraps paragraphs to that box width.
  */
 export function rasterizeTextRgba(
   text: string,
   family: string,
   sizePx: number,
   rgba: [number, number, number, number],
+  maxWidth?: number,
 ): RasterizedText | null {
   if (!text) return null;
   const measure = document.createElement('canvas');
@@ -72,12 +113,18 @@ export function rasterizeTextRgba(
   if (!mctx) return null;
   const font = fontCss(family, sizePx);
   mctx.font = font;
-  const lines = text.split('\n');
+  const lines =
+    maxWidth !== undefined && maxWidth > 0
+      ? wrapTextLines(text, family, sizePx, maxWidth)
+      : text.split('\n');
   const lineH = Math.ceil(sizePx * 1.25);
   let maxW = 0;
   for (const line of lines) {
     const w = mctx.measureText(line || ' ').width;
     if (w > maxW) maxW = w;
+  }
+  if (maxWidth !== undefined && maxWidth > 0) {
+    maxW = Math.max(maxW, maxWidth);
   }
   const pad = Math.ceil(sizePx * 0.25);
   const w = Math.max(1, Math.ceil(maxW) + pad * 2);
@@ -135,6 +182,10 @@ type Session = {
   anchor: number;
   /** IME composition buffer (empty when not composing). */
   composing: string;
+  /** Paragraph box width in doc px (undefined = point type). */
+  boxW?: number;
+  /** Paragraph box height (visual only for clip; wrap uses boxW). */
+  boxH?: number;
 };
 
 function selRange(s: Session): { start: number; end: number } {
@@ -205,17 +256,34 @@ function paintPreview(
         session.composing +
         session.text.slice(session.caret)
       : session.text;
-  const lines = displayText.split('\n');
+  const boxW = session.boxW;
+  const lines =
+    boxW !== undefined && boxW > 0
+      ? wrapTextLines(displayText, family, size, boxW)
+      : displayText.split('\n');
   const lineH = size * 1.25;
   ctx.save();
   ctx.textBaseline = 'alphabetic';
   // Scale font for device: measure in device px
   ctx.font = fontCss(family, Math.max(8, size * scale));
-  // Selection highlight
+  // Paragraph box outline
+  if (boxW !== undefined && boxW > 0) {
+    const bh = session.boxH ?? lineH * Math.max(1, lines.length);
+    ctx.strokeStyle = 'rgba(0,230,255,0.65)';
+    ctx.lineWidth = Math.max(1, dpr);
+    ctx.setLineDash([4 * dpr, 3 * dpr]);
+    ctx.strokeRect(
+      ox + session.originX * scale + 0.5,
+      oy + (session.originY - size) * scale + 0.5,
+      boxW * scale,
+      bh * scale,
+    );
+    ctx.setLineDash([]);
+  }
+  // Selection highlight (point type; approximate for wrap)
   const { start: sel0, end: sel1 } = selRange(session);
-  if (sel1 > sel0 && !session.composing) {
+  if (sel1 > sel0 && !session.composing && !(boxW !== undefined && boxW > 0)) {
     ctx.fillStyle = 'rgba(0, 120, 215, 0.35)';
-    // Approximate: highlight full lines spanning selection (good enough for MVP).
     const beforeSel = session.text.slice(0, sel0).split('\n');
     const midSel = session.text.slice(sel0, sel1).split('\n');
     let row = beforeSel.length - 1;
@@ -308,7 +376,7 @@ export function useTypeTool(): void {
     useSessionStore
       .getState()
       .setStatusMessage(
-        'Type: click to place caret · type · Enter = line · Ctrl+Enter commit · Esc cancel',
+        'Type: click point type · drag paragraph box · Ctrl+Enter commit · Esc',
       );
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
@@ -329,6 +397,9 @@ export function useTypeTool(): void {
       if (x < 0 || y < 0 || x >= width || y >= height) return null;
       return { x, y };
     };
+
+    let boxDragging = false;
+    let boxStart: { x: number; y: number } | null = null;
 
     const redraw = (): void => {
       const s = sessionRef.current;
@@ -362,6 +433,7 @@ export function useTypeTool(): void {
         typeToolSettings.family,
         typeToolSettings.sizePx,
         color,
+        s.boxW,
       );
       if (!baked) {
         committing.current = false;
@@ -421,11 +493,9 @@ export function useTypeTool(): void {
 
     const onDown = (e: PointerEvent): void => {
       if (committing.current) return;
-      // Second click while editing: commit then start new (or just ignore)
+      // Second click while editing: commit then start new
       if (sessionRef.current) {
-        void commitSession().then(() => {
-          // place new after commit if still type tool
-        });
+        void commitSession();
         return;
       }
       const p = mapEvent(e);
@@ -437,23 +507,83 @@ export function useTypeTool(): void {
       }
       e.preventDefault();
       captureBasemap(canvas);
+      boxDragging = true;
+      boxStart = p;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    };
+
+    const onMove = (e: PointerEvent): void => {
+      if (!boxDragging || !boxStart) return;
+      const p = mapEvent(e);
+      if (!p) return;
+      const x0 = Math.min(boxStart.x, p.x);
+      const y0 = Math.min(boxStart.y, p.y);
+      const bw = Math.abs(p.x - boxStart.x);
+      const bh = Math.abs(p.y - boxStart.y);
+      // Live rubber-band for paragraph box (no session yet)
+      restoreBasemap(canvas);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const dpr = window.devicePixelRatio || 1;
+      const pad = 24 * dpr;
+      const { scale, ox, oy } = fitDocumentScale(
+        canvas.width,
+        canvas.height,
+        width,
+        height,
+        zoom,
+        pad,
+        panX,
+        panY,
+      );
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,230,255,0.8)';
+      ctx.lineWidth = Math.max(1, dpr);
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.strokeRect(ox + x0 * scale, oy + y0 * scale, bw * scale, bh * scale);
+      ctx.restore();
+    };
+
+    const onUp = (e: PointerEvent): void => {
+      if (!boxDragging || !boxStart) return;
+      boxDragging = false;
+      try {
+        canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      const p = mapEvent(e) ?? boxStart;
+      const bw = Math.abs(p.x - boxStart.x);
+      const bh = Math.abs(p.y - boxStart.y);
+      const x0 = Math.min(boxStart.x, p.x);
+      const y0 = Math.min(boxStart.y, p.y);
+      boxStart = null;
       const seed =
         typeToolSettings.seedFromSample && typeToolSettings.sample
           ? typeToolSettings.sample
           : '';
+      const isBox = bw > 12 && bh > 12;
       sessionRef.current = {
-        originX: p.x,
-        originY: p.y,
+        originX: isBox ? x0 : p.x,
+        originY: isBox ? y0 + typeToolSettings.sizePx : p.y,
         text: seed,
         caret: seed.length,
         anchor: seed.length,
         composing: '',
+        boxW: isBox ? bw : undefined,
+        boxH: isBox ? bh : undefined,
       };
       modal = beginType();
       useSessionStore
         .getState()
         .setStatusMessage(
-          'Type: edit · Shift+arrows select · IME ok · Ctrl+Enter commit · Esc',
+          isBox
+            ? `Type: paragraph box ${Math.round(bw)}×${Math.round(bh)} · wrap · Ctrl+Enter`
+            : 'Type: point · edit · Ctrl+Enter commit · Esc',
         );
       redraw();
     };
@@ -624,6 +754,9 @@ export function useTypeTool(): void {
     ime.focus();
 
     canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
     window.addEventListener('keydown', onKey);
     ime.addEventListener('compositionstart', onCompStart);
     ime.addEventListener('compositionupdate', onCompUpdate);
@@ -631,6 +764,9 @@ export function useTypeTool(): void {
     canvas.style.cursor = 'text';
     return () => {
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey);
       ime.removeEventListener('compositionstart', onCompStart);
       ime.removeEventListener('compositionupdate', onCompUpdate);

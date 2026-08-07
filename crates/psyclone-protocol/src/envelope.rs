@@ -518,6 +518,32 @@ pub enum Command {
         /// Close the subpath.
         closed: bool,
     },
+    /// Boolean the current work path with another polyline (**P3-11**).
+    ///
+    /// `op`: `"combine"` | `"subtract"` | `"intersect"` | `"exclude"`.
+    /// Result replaces the work path.
+    WorkPathBoolean {
+        /// Other path flat coords `[x0,y0,…]`.
+        other_coords: Vec<f32>,
+        /// Whether `other` is closed.
+        other_closed: bool,
+        /// Boolean operation: combine | subtract | intersect | exclude.
+        boolean_op: String,
+    },
+    /// Resample a paint layer into a destination rect (scale + position).
+    /// Free Transform commit (**P2-27**). Source is the layer's full-canvas flat.
+    TransformPaintLayer {
+        /// Layer to transform.
+        layer: crate::id::LayerId,
+        /// Destination origin x.
+        x: i32,
+        /// Destination origin y.
+        y: i32,
+        /// Destination width (≥ 1).
+        width: i32,
+        /// Destination height (≥ 1).
+        height: i32,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).

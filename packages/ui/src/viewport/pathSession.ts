@@ -57,6 +57,30 @@ export function clearCommitted(): void {
   committedClosed = false;
 }
 
+/** Stashed path for boolean ops (operand A). */
+let stashed: PenAnchor[] | null = null;
+let stashedClosed = false;
+
+export function stashCommittedAsOperandA(): boolean {
+  if (!committed || committed.length < 2) return false;
+  stashed = committed.map((a) => ({ ...a }));
+  stashedClosed = committedClosed;
+  return true;
+}
+
+export function getStashedOperandA(): {
+  anchors: PenAnchor[];
+  closed: boolean;
+} | null {
+  if (!stashed || stashed.length === 0) return null;
+  return { anchors: stashed.map((a) => ({ ...a })), closed: stashedClosed };
+}
+
+export function clearStashedOperandA(): void {
+  stashed = null;
+  stashedClosed = false;
+}
+
 /** Flatten cubic Bézier (de Casteljau) — mirrors core path.rs. */
 export function flattenCubic(
   p0: [number, number],

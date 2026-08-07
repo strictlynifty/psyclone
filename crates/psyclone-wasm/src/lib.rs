@@ -825,6 +825,39 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::TransformPaintLayer {
+                    layer,
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.transform_layer_to_rect(*layer, *x, *y, *width, *height)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::WorkPathBoolean {
+                    other_coords,
+                    other_closed,
+                    boolean_op,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.work_path_boolean(other_coords, *other_closed, boolean_op)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::SetPaintLayerStyle {
                     layer,
                     effect,

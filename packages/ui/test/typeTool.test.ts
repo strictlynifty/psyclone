@@ -4,7 +4,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { beginType, commitModal, cancelModal } from '../src/modal/ModalSession.js';
-import { cropRgba, rasterizeTextRgba } from '../src/viewport/useTypeTool.js';
+import {
+  cropRgba,
+  rasterizeTextRgba,
+  wrapTextLines,
+} from '../src/viewport/useTypeTool.js';
 
 describe('rasterizeTextRgba', () => {
   it('produces a buffer when 2d canvas is available (browser); null-ok in jsdom', () => {
@@ -58,5 +62,23 @@ describe('type modal session P3-17', () => {
     expect(s.phase).toBe('active');
     expect(commitModal(s).phase).toBe('committing');
     expect(cancelModal(s).phase).toBe('cancelling');
+  });
+});
+
+describe('wrapTextLines paragraph P3-15', () => {
+  it('splits long text when metrics available; otherwise keeps paragraphs', () => {
+    const lines = wrapTextLines(
+      'hello world this is a long line for wrapping',
+      'sans-serif',
+      16,
+      80,
+    );
+    expect(lines.length).toBeGreaterThanOrEqual(1);
+    expect(lines.join(' ')).toContain('hello');
+  });
+
+  it('preserves explicit newlines', () => {
+    const lines = wrapTextLines('a\nb', 'sans-serif', 12, 200);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
   });
 });

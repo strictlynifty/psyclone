@@ -961,6 +961,27 @@ export function registerShellFileCommands(): void {
     }
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('edit.freeTransform'),
+      label: 'Free Transform',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+T',
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const { beginFreeTransformSession } = await import(
+          '../../viewport/useFreeTransform.js'
+        );
+        const ok = await beginFreeTransformSession();
+        run().setStatusMessage(
+          ok ? 'Free Transform active · Enter commit · Esc cancel' : 'Free Transform failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // Tool accelerators (V/B/H/…) — live toolbar tools only.
   for (const [id, toolId, label] of [
     ['tool.move', 'move', 'Move Tool'],

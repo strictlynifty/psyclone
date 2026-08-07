@@ -69,6 +69,7 @@ import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
 import { useMarchingAnts } from '../viewport/useMarchingAnts.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
+import { useFreeTransformTool } from '../viewport/useFreeTransform.js';
 import { useMoveTool } from '../viewport/useMoveTool.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
@@ -541,6 +542,7 @@ export function AppShell() {
   useEyedropperTool();
   useViewTools();
   useMoveTool();
+  useFreeTransformTool();
   useMarqueeTool();
   usePenTool();
   usePathSelectTool();
@@ -795,6 +797,83 @@ export function AppShell() {
                 }
               },
             );
+          }}
+          onStashPathA={() => {
+            void import('../viewport/pathSession.js').then(({ stashCommittedAsOperandA }) => {
+              const ok = stashCommittedAsOperandA();
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  ok
+                    ? 'Path A stashed — close a second path, then Union/Subtract/Intersect'
+                    : 'Stash A failed — close a Pen path first',
+                );
+            });
+          }}
+          onPathBoolean={(op) => {
+            void (async () => {
+              const {
+                getCommittedPath,
+                getStashedOperandA,
+                flattenPenAnchors,
+                commitPath,
+              } = await import('../viewport/pathSession.js');
+              const {
+                coreSetWorkPathPolyline,
+                coreWorkPathBoolean,
+                coreWorkPathToSelection,
+                coreSelectionBounds,
+                coreFlattenToCanvas,
+                isCorePaintAvailable,
+              } = await import('../viewport/corePaint.js');
+              if (!isCorePaintAvailable()) return;
+              const a = getStashedOperandA();
+              const b = getCommittedPath();
+              if (!a || !b) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Boolean: need Stash A + current closed path');
+                return;
+              }
+              // Work path = A, boolean with B
+              const aCoords = flattenPenAnchors(a.anchors, a.closed, 0.75);
+              const bCoords = flattenPenAnchors(b.anchors, b.closed, 0.75);
+              const okA = await coreSetWorkPathPolyline(aCoords, a.closed);
+              if (!okA) {
+                useSessionStore.getState().setStatusMessage('Boolean: set A failed');
+                return;
+              }
+              const ok = await coreWorkPathBoolean(bCoords, b.closed, op);
+              if (ok) {
+                await coreWorkPathToSelection(0);
+                const bounds = await coreSelectionBounds();
+                if (bounds?.has && bounds.bounds) {
+                  useSessionStore.getState().setSelection(bounds.bounds);
+                }
+                // Keep B as committed client path; result is in core work path
+                commitPath(b.anchors, b.closed);
+                const d = useSessionStore.getState().document;
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                  '[data-testid="document-canvas"]',
+                );
+                const v = useSessionStore.getState().view;
+                if (canvas) {
+                  await coreFlattenToCanvas(
+                    canvas,
+                    d.width,
+                    d.height,
+                    v.zoom,
+                    v.panX,
+                    v.panY,
+                  );
+                }
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(`Path boolean ${op} → selection`);
+              } else {
+                useSessionStore.getState().setStatusMessage(`Path boolean ${op} failed`);
+              }
+            })();
           }}
         />
       ),
