@@ -9,6 +9,8 @@
  */
 
 export { ATLAS_PAGE_SIZE } from './constants.js';
+export { COMPUTE_KERNELS, selectKernelPath } from './compute.js';
+export type { ComputeKernelDesc } from './compute.js';
 export { formatProbeReport, probeGpu, summarizeProbe } from './probe.js';
 export type {
   AdapterInfo,

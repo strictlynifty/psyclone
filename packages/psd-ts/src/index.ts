@@ -18,6 +18,16 @@ export type {
   PsdTier1Result,
 } from './read/tier1.js';
 export { layersToTree, readPsdTier2 } from './read/tier2.js';
+export {
+  DEEP_LAYER_KEYS,
+  depthFromHeaderBits,
+  unpredictZip16,
+  unshuffleF32Planes,
+  planes16ToRgba16,
+  rgba16ToRgba8Preview,
+  isDeepLayerKey,
+} from './read/deep.js';
+export type { DeepDepth } from './read/deep.js';
 export type {
   LayerTreeNode,
   PsdChannelInfo,

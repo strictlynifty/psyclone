@@ -17,8 +17,37 @@ pub enum ScratchError {
     Absent,
     /// Budget / disk full.
     Full,
+    /// Corruption detected (checksum mismatch after read).
+    Corrupt,
     /// Internal failure (lock poisoned, etc.).
     Internal(&'static str),
+}
+
+/// Fsync policy for durable scratch (P5-06). Host applies; core documents intent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FsyncPolicy {
+    /// Batch fsync every N puts or on checkpoint (default desktop).
+    #[default]
+    Batch,
+    /// Fsync after every put (slow, crash-safe for hostile media).
+    EveryPut,
+    /// Never fsync (tests / ramdisk).
+    Never,
+}
+
+/// Scratch health snapshot for Preferences ▸ Scratch Disk UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ScratchHealth {
+    /// Bytes currently held for live records.
+    pub used_bytes: u64,
+    /// Host free-space estimate, if known.
+    pub free_bytes_hint: Option<u64>,
+    /// Lifetime put count.
+    pub put_ops: u64,
+    /// Lifetime get count.
+    pub get_ops: u64,
+    /// Checksum failures observed on read.
+    pub corrupt_reads: u64,
 }
 
 /// Content-addressed, append-mostly blob store for evicted tiles (`04` §5.6).
@@ -33,6 +62,24 @@ pub trait ScratchStore: Send + Sync {
     fn used_bytes(&self) -> u64;
     /// Reclaim space from released records. Returns count of records dropped.
     fn compact(&self) -> Result<u64, ScratchError>;
+    /// Optional health snapshot (default empty).
+    fn health(&self) -> ScratchHealth {
+        ScratchHealth {
+            used_bytes: self.used_bytes(),
+            ..ScratchHealth::default()
+        }
+    }
+}
+
+/// Verify payload matches the content hash stored in `ScratchRef`.
+/// Adversarial: mismatched bytes return `Corrupt` rather than silent wrong pixels.
+pub fn verify_payload_checksum(r: &ScratchRef, payload: &[u8]) -> Result<(), ScratchError> {
+    let h = fingerprint16(payload);
+    if h == r.hash {
+        Ok(())
+    } else {
+        Err(ScratchError::Corrupt)
+    }
 }
 
 /// In-process scratch for tests and headless batch. Not durable across process death.
@@ -46,6 +93,12 @@ struct MemoryInner {
     /// content hash → (payload, live_refcount)
     records: HashMap<[u8; 16], (Vec<u8>, u32)>,
     used: u64,
+    put_ops: u64,
+    get_ops: u64,
+    corrupt_reads: u64,
+    /// Free-space hint for UI (None = unknown).
+    free_bytes_hint: Option<u64>,
+    fsync_policy: FsyncPolicy,
 }
 
 impl MemoryScratch {
@@ -53,6 +106,29 @@ impl MemoryScratch {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Set free-space hint for Preferences UI (bytes).
+    pub fn set_free_bytes_hint(&self, free: Option<u64>) {
+        if let Ok(mut g) = self.inner.lock() {
+            g.free_bytes_hint = free;
+        }
+    }
+
+    /// Configure fsync policy (host honours on durable backends).
+    pub fn set_fsync_policy(&self, policy: FsyncPolicy) {
+        if let Ok(mut g) = self.inner.lock() {
+            g.fsync_policy = policy;
+        }
+    }
+
+    /// Current fsync policy.
+    #[must_use]
+    pub fn fsync_policy(&self) -> FsyncPolicy {
+        self.inner
+            .lock()
+            .map(|g| g.fsync_policy)
+            .unwrap_or_default()
     }
 }
 
@@ -63,6 +139,11 @@ impl ScratchStore for MemoryScratch {
             .inner
             .lock()
             .map_err(|_| ScratchError::Internal("scratch mutex poisoned"))?;
+        g.put_ops = g.put_ops.saturating_add(1);
+        // Adversarial: refuse if free-space hint says full.
+        if g.free_bytes_hint.is_some_and(|free| free < payload.len() as u64) {
+            return Err(ScratchError::Full);
+        }
         let existing = g.records.get(&hash).map(|(bytes, refs)| {
             (bytes.as_slice() == payload, *refs, bytes.len() as u64)
         });
@@ -86,12 +167,19 @@ impl ScratchStore for MemoryScratch {
     }
 
     fn get(&self, r: &ScratchRef, out: &mut Vec<u8>) -> Result<(), ScratchError> {
-        let g = self
+        let mut g = self
             .inner
             .lock()
             .map_err(|_| ScratchError::Internal("scratch mutex poisoned"))?;
+        g.get_ops = g.get_ops.saturating_add(1);
         match g.records.get(&r.hash) {
             Some((bytes, refs)) if *refs > 0 => {
+                // Corruption detection: re-fingerprint on read.
+                let h = fingerprint16(bytes);
+                if h != r.hash {
+                    g.corrupt_reads = g.corrupt_reads.saturating_add(1);
+                    return Err(ScratchError::Corrupt);
+                }
                 out.clear();
                 out.extend_from_slice(bytes);
                 Ok(())
@@ -132,6 +220,19 @@ impl ScratchStore for MemoryScratch {
         let before = g.records.len();
         g.records.retain(|_, (_, refs)| *refs > 0);
         Ok((before - g.records.len()) as u64)
+    }
+
+    fn health(&self) -> ScratchHealth {
+        self.inner
+            .lock()
+            .map(|g| ScratchHealth {
+                used_bytes: g.used,
+                free_bytes_hint: g.free_bytes_hint,
+                put_ops: g.put_ops,
+                get_ops: g.get_ops,
+                corrupt_reads: g.corrupt_reads,
+            })
+            .unwrap_or_default()
     }
 }
 
@@ -194,5 +295,30 @@ mod tests {
         assert_eq!(s.used_bytes(), 4);
         s.release(&b);
         assert_eq!(s.used_bytes(), 0);
+    }
+
+    #[test]
+    fn free_hint_enforces_full() {
+        let s = MemoryScratch::new();
+        s.set_free_bytes_hint(Some(2));
+        assert!(matches!(s.put(b"abcdef"), Err(ScratchError::Full)));
+    }
+
+    #[test]
+    fn verify_checksum_ok() {
+        let s = MemoryScratch::new();
+        let r = s.put(b"xyz").unwrap();
+        assert!(verify_payload_checksum(&r, b"xyz").is_ok());
+        assert!(matches!(
+            verify_payload_checksum(&r, b"xyZ"),
+            Err(ScratchError::Corrupt)
+        ));
+    }
+
+    #[test]
+    fn health_counts_puts() {
+        let s = MemoryScratch::new();
+        let _ = s.put(b"a").unwrap();
+        assert_eq!(s.health().put_ops, 1);
     }
 }

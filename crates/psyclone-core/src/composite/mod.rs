@@ -23,6 +23,7 @@ pub mod knockout;
 pub mod blendif;
 pub mod graph;
 pub mod leaf;
+pub mod proxy;
 
 pub use alpha::{AlphaChain, AlphaInputs, alpha_chain, apply_density, blend_if_factor};
 pub use cache::{CacheEntry, CacheKey, CacheKind, CompositeCache, is_backdrop_independent_mode};
@@ -37,6 +38,10 @@ pub use knockout::{KnockoutBackdrop, apply_knockout_shape, knockout_backdrop};
 pub use blendif::{evaluate_blend_if, range_factor};
 pub use flags::{BlendingFlags, ShapeSource, isolate_interior_effects, resolve_mask_hides_effects, shape_source};
 pub use dirty::{DirtySet, expand_rect, intersect_rect, snap_to_tiles, union_rect};
+pub use proxy::{
+    DEFAULT_PROXY_VIEW_THRESHOLD, ProxyMode, ProxyViewState, evaluate_proxy_view,
+    full_resolution_action_label, proxy_view_badge_text, suggest_proxy_mode,
+};
 /// Effect expansion for dirty rects (P3-02) — lives in style::expand, re-exported here.
 pub use crate::style::expand::{EffectExpand, layer_style_expand, write_expand_px};
 pub use leaf::{LeafStyleContext, apply_style_to_leaf_rgba8, leaf_dirty_expand_px, rasterize_leaf_with_styles};

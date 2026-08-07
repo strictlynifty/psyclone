@@ -1,14 +1,20 @@
 /**
- * Preferences panel body — **P2-05**.
+ * Preferences panel body — **P2-05** + Phase 5 Performance sections.
  */
 
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { DEFAULT_PREFS, PrefsStore, type PrefsV1 } from '@psyclone/platform';
 
+import { MemoryPrefs } from './memory.js';
+import { ScratchPrefs } from './scratch.js';
+
 export function PreferencesPanel(): ReactNode {
   const store = useMemo(() => new PrefsStore('user', DEFAULT_PREFS), []);
   const [prefs, setPrefs] = useState<PrefsV1>(() => store.get());
+  const [budgetBytes, setBudgetBytes] = useState(1024 * 1024 * 1024);
+  const [fsyncPolicy, setFsyncPolicy] = useState<'batch' | 'everyPut' | 'never'>('batch');
+  const [dabPrecision, setDabPrecision] = useState(3);
 
   const update = (patch: Partial<PrefsV1>): void => {
     setPrefs(store.set(patch));
@@ -53,6 +59,38 @@ export function PreferencesPanel(): ReactNode {
           <option value="cpu">CPU</option>
         </select>
       </label>
+      <hr />
+      <MemoryPrefs
+        budgetBytes={budgetBytes}
+        residentBytes={0}
+        pinnedBytes={0}
+        isIpad={false}
+        onBudgetChange={setBudgetBytes}
+      />
+      <label className="psy-prefs-row">
+        Dab cache precision (1–5)
+        <input
+          type="range"
+          min={1}
+          max={5}
+          value={dabPrecision}
+          onChange={(e) => setDabPrecision(Number(e.target.value))}
+        />
+        <span>{dabPrecision}</span>
+      </label>
+      <ScratchPrefs
+        disks={[
+          {
+            path: 'C:\\Scratch',
+            freeBytes: 50 * 1024 * 1024 * 1024,
+            usedBytes: 0,
+            primary: true,
+          },
+        ]}
+        fsyncPolicy={fsyncPolicy}
+        onFsyncPolicy={setFsyncPolicy}
+        onSetPrimary={() => undefined}
+      />
     </div>
   );
 }

@@ -29,8 +29,10 @@
 
 mod cache;
 mod cow;
+mod depth;
 mod fixed;
 mod mip;
+mod pressure;
 mod scratch;
 mod store;
 
@@ -39,9 +41,19 @@ pub use cache::{
     INDEX_OVERHEAD_BYTES, SOLID_PAYLOAD_BYTES, TileCache,
 };
 pub use cow::TileSnapshot;
+pub use depth::{
+    blends_linear, bytes_per_pixel, expand_u8_channel, quantize_u16_channel, render_target_format,
+    rgba16_to_rgba8, rgba8_to_rgba16,
+};
 pub use fixed::{FIXED_BUFFER_MAX_BYTES, FixedBuffer};
 pub use mip::{MAX_MIP_LEVEL_CAP, MipPyramid};
-pub use scratch::{MemoryScratch, ScratchError, ScratchStore};
+pub use pressure::{
+    PressureLevel, PressureResponse, budget_user_raisable, classify_pressure, desktop_default_budget_bytes,
+    ipad_tile_budget_bytes, response_for,
+};
+pub use scratch::{
+    FsyncPolicy, MemoryScratch, ScratchError, ScratchHealth, ScratchStore, verify_payload_checksum,
+};
 pub use store::TileStore;
 
 use psyclone_protocol::{DocRect, PsyError, PsyErrorCode, PsyResult};

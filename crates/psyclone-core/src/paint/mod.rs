@@ -2,6 +2,7 @@
 
 #![allow(missing_docs)]
 
+pub mod dabcache;
 pub mod dynamics;
 pub mod heal;
 pub mod engine;
@@ -10,6 +11,7 @@ pub mod smooth;
 pub mod stamp;
 pub mod tip;
 
+pub use dabcache::{DabCache, DabMask, DabPrecision};
 pub use dynamics::{FlowAccumulator, ShapeDynamicsSample, size_jitter};
 pub use heal::{heal_dab_rgba8, patch_normal_rgba8, red_eye_rgba8, spot_heal_rgba8};
 pub use engine::{PaintAt, SpacingInformation, StrokeEngine};

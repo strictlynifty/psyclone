@@ -191,4 +191,22 @@ mod tests {
         let back = CrashJournal::from_json(&s).unwrap();
         assert_eq!(j, back);
     }
+
+    /// P5-12: force-kill leaves journal dirty → recovery required.
+    #[test]
+    fn force_kill_needs_recovery() {
+        let mut j = CrashJournal::new("doc");
+        j.open(0, 1);
+        j.commit(
+            HistoryEntryId(Ulid::from_parts(1, 9).unwrap()),
+            1,
+            "paint",
+            Json(serde_json::json!({"op": "stroke"})),
+            2,
+        );
+        // No close — content process killed.
+        assert!(j.needs_recovery());
+        let replay = j.replay_from_checkpoint();
+        assert!(!replay.is_empty());
+    }
 }

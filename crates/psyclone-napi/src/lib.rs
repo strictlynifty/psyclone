@@ -60,6 +60,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
+pub mod display_profile;
+
 /* -------------------------------------------------------------------------- */
 /* ADR-021 rule 1                                                             */
 /* -------------------------------------------------------------------------- */
@@ -121,8 +123,10 @@ pub struct NativeCaps {
     /// `true` on every native target; the field exists so the host never has to infer
     /// it from the platform string.
     pub panic_containment: bool,
-    /// ADR-012's capability list, as implemented. Empty in Phase 0, by design.
+    /// ADR-012's capability list, as implemented. Phase 5 adds `displayProfile`.
     pub features: Vec<String>,
+    /// Honest display-profile probe message (P5-11).
+    pub display_profile_note: String,
 }
 
 /// Report the addon's capabilities. The host calls this once, at startup.
@@ -137,7 +141,30 @@ pub fn caps() -> Result<NativeCaps> {
             // this is true here. If it ever reads false on a native target, ADR-021
             // rule 1 has been silently deleted and `guarded` above is decorative.
             panic_containment: cfg!(panic = "unwind"),
-            features: Vec::new(),
+            features: vec!["displayProfile".to_owned()],
+            display_profile_note: match display_profile::probe_display_profile() {
+                display_profile::DisplayProfileStatus::Available { source, .. } => {
+                    format!("display profile path: {source}")
+                }
+                display_profile::DisplayProfileStatus::Unavailable { reason } => {
+                    display_profile::unavailable_user_message(reason)
+                }
+            },
+        })
+    })
+}
+
+/// P5-11: user-facing display profile status string (honest on Wayland).
+#[napi]
+pub fn display_profile_status() -> Result<String> {
+    guarded("display_profile_status", || {
+        Ok(match display_profile::probe_display_profile() {
+            display_profile::DisplayProfileStatus::Available { source, .. } => {
+                format!("available:{source}")
+            }
+            display_profile::DisplayProfileStatus::Unavailable { reason } => {
+                format!("unavailable:{reason}")
+            }
         })
     })
 }
