@@ -12,7 +12,7 @@ export interface MirrorLayer {
   readonly name: string;
   readonly visible: boolean;
   readonly locked: boolean;
-  readonly kind: 'pixel' | 'group' | 'adjustment' | 'fill';
+  readonly kind: 'pixel' | 'group' | 'adjustment' | 'fill' | 'smartObject';
   readonly opacity: number;
   readonly blendMode: string;
   readonly clipping: boolean;

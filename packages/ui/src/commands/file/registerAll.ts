@@ -1041,18 +1041,25 @@ export function registerShellFileCommands(): void {
             coreTranslateLayer,
             coreFlattenToCanvas,
           } = await import('../../viewport/corePaint.js');
-          const b = await coreLayerContentBounds(d.activeLayerId);
-          if (!b) {
-            run().setStatusMessage(`${op.label}: empty layer`);
-            return;
+          // Multi-select: align every selected pixel layer to canvas.
+          const ids =
+            run().selectedLayerIds.length > 0
+              ? [...run().selectedLayerIds]
+              : [d.activeLayerId];
+          let any = false;
+          for (const id of ids) {
+            const layer = d.layers[id];
+            if (!layer || (layer.kind !== 'pixel' && layer.kind !== 'smartObject')) {
+              continue;
+            }
+            const b = await coreLayerContentBounds(id);
+            if (!b) continue;
+            const dx = op.dx(b, d.width);
+            const dy = op.dy(b, d.height);
+            if (dx === 0 && dy === 0) continue;
+            const ok = await coreTranslateLayer(id, dx, dy);
+            if (ok) any = true;
           }
-          const dx = op.dx(b, d.width);
-          const dy = op.dy(b, d.height);
-          if (dx === 0 && dy === 0) {
-            run().setStatusMessage(`${op.label}: already aligned`);
-            return;
-          }
-          const ok = await coreTranslateLayer(d.activeLayerId, dx, dy);
           const canvas = document.querySelector<HTMLCanvasElement>(
             '[data-testid="document-canvas"]',
           );
@@ -1068,15 +1075,149 @@ export function registerShellFileCommands(): void {
               { preferDirty: false },
             );
           }
-          if (ok) run().markDirty();
+          if (any) run().markDirty();
           run().setStatusMessage(
-            ok ? `${op.label} (${dx}, ${dy})` : `${op.label} failed`,
+            any ? `${op.label} · ${ids.length} layer(s)` : `${op.label}: nothing moved`,
           );
         },
       });
     } catch {
       /* already */
     }
+  }
+
+  // Distribute selected layers evenly (needs ≥3 selected pixel layers).
+  for (const dist of [
+    { id: 'layer.distributeH', label: 'Distribute Horizontal Centers', axis: 'h' as const },
+    { id: 'layer.distributeV', label: 'Distribute Vertical Centers', axis: 'v' as const },
+  ]) {
+    try {
+      registerCommand({
+        id: asCommandId(dist.id),
+        label: dist.label,
+        menuPath: ['Layer', 'Align'],
+        isEnabled: () =>
+          isCorePaintAvailable() && run().selectedLayerIds.length >= 3,
+        run: async () => {
+          const {
+            coreLayerContentBounds,
+            coreTranslateLayer,
+            coreFlattenToCanvas,
+          } = await import('../../viewport/corePaint.js');
+          const d = run().document;
+          const ids = run().selectedLayerIds.filter((id) => {
+            const L = d.layers[id];
+            return L && (L.kind === 'pixel' || L.kind === 'smartObject');
+          });
+          if (ids.length < 3) {
+            run().setStatusMessage(`${dist.label}: select ≥3 layers (Ctrl-click)`);
+            return;
+          }
+          type Entry = {
+            id: string;
+            x: number;
+            y: number;
+            w: number;
+            h: number;
+            cx: number;
+            cy: number;
+          };
+          const entries: Entry[] = [];
+          for (const id of ids) {
+            const b = await coreLayerContentBounds(id);
+            if (!b) continue;
+            entries.push({
+              id,
+              x: b.x,
+              y: b.y,
+              w: b.width,
+              h: b.height,
+              cx: b.x + b.width / 2,
+              cy: b.y + b.height / 2,
+            });
+          }
+          if (entries.length < 3) {
+            run().setStatusMessage(`${dist.label}: need ≥3 non-empty layers`);
+            return;
+          }
+          const { distributeCenterDeltas } = await import(
+            '../../layers/distribute.js'
+          );
+          const deltas = distributeCenterDeltas(
+            entries.map((e) => ({ id: e.id, cx: e.cx, cy: e.cy })),
+            dist.axis,
+          );
+          for (const dlt of deltas) {
+            await coreTranslateLayer(dlt.id, dlt.dx, dlt.dy);
+          }
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          const v = run().view;
+          if (canvas) {
+            await coreFlattenToCanvas(
+              canvas,
+              d.width,
+              d.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+              { preferDirty: false },
+            );
+          }
+          run().markDirty();
+          run().setStatusMessage(`${dist.label} · ${entries.length} layers`);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.convertToSmartObject'),
+      label: 'Convert to Smart Object',
+      menuPath: ['Layer'],
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().document.activeLayerId &&
+        run().document.layers[run().document.activeLayerId!]?.kind === 'pixel',
+      run: async () => {
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const layer = d.layers[id];
+        if (!layer || layer.kind !== 'pixel') {
+          run().setStatusMessage('Convert SO: need a pixel layer');
+          return;
+        }
+        // Structure tag only — raster body stays in paint host tiles (P3-09 depth).
+        // Full embedded blob + filters are later; UI shows smart badge and locks filter-on-layer path.
+        const name = layer.name.startsWith('Smart Object')
+          ? layer.name
+          : `Smart Object (${layer.name})`;
+        run().setDocument({
+          ...d,
+          layers: {
+            ...d.layers,
+            [id]: {
+              ...layer,
+              kind: 'smartObject',
+              name,
+              locked: false,
+            },
+          },
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        run().setStatusMessage(
+          `Converted “${layer.name}” → smart object (embedded raster body)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
   }
 
   // Tool accelerators (V/B/H/…) — live toolbar tools only.

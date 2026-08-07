@@ -393,18 +393,14 @@ impl PaintWorkspace {
                     }
                     let u = (lx + half_w) / dw as f32;
                     let v = (ly + half_h) / dh as f32;
-                    let sx = min_x as f32 + u * sw;
-                    let sy = min_y as f32 + v * sh;
-                    let sxi = sx.floor() as i32;
-                    let syi = sy.floor() as i32;
-                    if sxi < 0 || syi < 0 || sxi >= w || syi >= h {
+                    let sx = min_x as f32 + u * (sw - 1.0).max(0.0);
+                    let sy = min_y as f32 + v * (sh - 1.0).max(0.0);
+                    let di = (py as usize * wu + px as usize) * 4;
+                    if di + 3 >= dst.len() {
                         continue;
                     }
-                    let si = (syi as usize * wu + sxi as usize) * 4;
-                    let di = (py as usize * wu + px as usize) * 4;
-                    if si + 3 < src.len() && di + 3 < dst.len() {
-                        dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
-                    }
+                    let sample = sample_rgba_bilinear(&src, wu, hu, sx, sy);
+                    dst[di..di + 4].copy_from_slice(&sample);
                 }
             }
         }
@@ -2724,6 +2720,33 @@ fn rotate90_cw_a8(w: i32, h: i32, src: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Bilinear sample of straight RGBA8 (Free Transform quality).
+fn sample_rgba_bilinear(src: &[u8], w: usize, h: usize, x: f32, y: f32) -> [u8; 4] {
+    if w == 0 || h == 0 || src.len() < w * h * 4 {
+        return [0, 0, 0, 0];
+    }
+    let x = x.clamp(0.0, (w - 1) as f32);
+    let y = y.clamp(0.0, (h - 1) as f32);
+    let x0 = x.floor() as usize;
+    let y0 = y.floor() as usize;
+    let x1 = (x0 + 1).min(w - 1);
+    let y1 = (y0 + 1).min(h - 1);
+    let fx = x - x0 as f32;
+    let fy = y - y0 as f32;
+    let idx = |xx: usize, yy: usize| (yy * w + xx) * 4;
+    let mut out = [0u8; 4];
+    for c in 0..4 {
+        let v00 = f32::from(src[idx(x0, y0) + c]);
+        let v10 = f32::from(src[idx(x1, y0) + c]);
+        let v01 = f32::from(src[idx(x0, y1) + c]);
+        let v11 = f32::from(src[idx(x1, y1) + c]);
+        let v0 = v00 * (1.0 - fx) + v10 * fx;
+        let v1 = v01 * (1.0 - fx) + v11 * fx;
+        out[c] = (v0 * (1.0 - fy) + v1 * fy).round().clamp(0.0, 255.0) as u8;
+    }
+    out
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
@@ -3394,6 +3417,49 @@ mod tests {
         // Centre of dest should have some opacity after 45° rotate
         let o = (22 * 48 + 22) * 4;
         assert!(flat[o + 3] > 0, "expected content near centre after rotate");
+    }
+
+    #[test]
+    fn sample_rgba_bilinear_midpoint_averages() {
+        // 2×2: red | green / blue | white — center should blend.
+        let src = [
+            255, 0, 0, 255, // (0,0)
+            0, 255, 0, 255, // (1,0)
+            0, 0, 255, 255, // (0,1)
+            255, 255, 255, 255, // (1,1)
+        ];
+        let m = sample_rgba_bilinear(&src, 2, 2, 0.5, 0.5);
+        // Each channel average of four corners: R=(255+0+0+255)/4=127.5→128
+        assert!((m[0] as i32 - 128).abs() <= 1, "R={:?}", m);
+        assert!((m[1] as i32 - 128).abs() <= 1, "G={:?}", m);
+        assert!((m[2] as i32 - 128).abs() <= 1, "B={:?}", m);
+        assert_eq!(m[3], 255);
+        // Exact texel
+        let c = sample_rgba_bilinear(&src, 2, 2, 0.0, 0.0);
+        assert_eq!(c, [255, 0, 0, 255]);
+    }
+
+    #[test]
+    fn transform_layer_bilinear_upscale_softens_edge() {
+        // 2×2 solid → 8×8: bilinear should produce intermediate alpha at boundary.
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let id = lid(38);
+        w.ensure_layer(id, false).unwrap();
+        let rgba = vec![0u8, 0, 180, 255, 0, 0, 180, 255, 0, 0, 180, 255, 0, 0, 180, 255];
+        w.load_layer_rgba(id, 2, 2, 2, 2, &rgba).unwrap();
+        w.transform_layer_to_rect(id, 0, 0, 8, 8).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        // Interior sample should keep blue
+        let o = (4 * 16 + 4) * 4;
+        assert!(flat[o + 2] > 100, "expected blue in upscaled interior");
+        assert!(flat[o + 3] > 200, "expected opaque interior");
     }
 
     #[test]

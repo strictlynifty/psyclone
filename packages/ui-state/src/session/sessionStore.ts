@@ -64,6 +64,11 @@ export interface SessionState {
   readonly crossOriginIsolated: boolean;
 
   readonly activeToolId: string;
+  /**
+   * Multi-selected layer ids for Align/Distribute (Ctrl/Shift-click in Layers).
+   * Always includes active when non-empty.
+   */
+  readonly selectedLayerIds: readonly string[];
   /** Brush options bar (live; read by usePaintTool). */
   readonly brush: BrushToolOptions;
   /** Paint bucket options (live; read by useBucketTool). */
@@ -100,6 +105,12 @@ export interface SessionState {
   setCoreFailed: (message: string) => void;
   setCrossOriginIsolated: (value: boolean) => void;
   setActiveTool: (id: string) => void;
+  /** Select one layer (replaces multi-select). */
+  setActiveLayer: (id: string | null) => void;
+  /** Toggle layer in multi-select (Ctrl/Cmd-click). */
+  toggleLayerSelected: (id: string) => void;
+  /** Set multi-select explicitly. */
+  setSelectedLayerIds: (ids: readonly string[]) => void;
   setBrush: (partial: Partial<BrushToolOptions>) => void;
   setBucket: (partial: Partial<BucketToolOptions>) => void;
   setForegroundHex: (hex: string) => void;
@@ -112,7 +123,6 @@ export interface SessionState {
     } | null,
   ) => void;
   setDocument: (doc: DocumentMirror) => void;
-  setActiveLayer: (id: string | null) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
   setLayerOpacity: (id: string, opacity: number) => void;
   setLayerBlendMode: (id: string, blendMode: string) => void;
@@ -186,6 +196,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   coreError: null,
   crossOriginIsolated: false,
   activeToolId: 'move',
+  selectedLayerIds: initialDoc.activeLayerId ? [initialDoc.activeLayerId] : [],
   brush: DEFAULT_BRUSH,
   bucket: DEFAULT_BUCKET,
   /** Mockup cyan — visible on demo paper/sky (not black-on-black). */
@@ -260,12 +271,45 @@ export const useSessionStore = create<SessionState>((set) => ({
     set((s) => updateActiveDoc(s, () => doc));
   },
   setActiveLayer: (id) => {
-    set((s) =>
-      updateActiveDoc(s, (d) => ({
+    set((s) => {
+      const next = updateActiveDoc(s, (d) => ({
         ...d,
         activeLayerId: id,
-      })),
-    );
+      }));
+      return {
+        ...next,
+        selectedLayerIds: id ? [id] : [],
+      };
+    });
+  },
+  toggleLayerSelected: (id) => {
+    set((s) => {
+      const has = s.selectedLayerIds.includes(id);
+      let selected: string[];
+      if (has) {
+        selected = s.selectedLayerIds.filter((x) => x !== id);
+        if (selected.length === 0) selected = [id];
+      } else {
+        selected = [...s.selectedLayerIds, id];
+      }
+      const active = selected[selected.length - 1] ?? id;
+      const next = updateActiveDoc(s, (d) => ({
+        ...d,
+        activeLayerId: active,
+      }));
+      return { ...next, selectedLayerIds: selected };
+    });
+  },
+  setSelectedLayerIds: (ids) => {
+    set((s) => {
+      const selected = [...ids];
+      const active = selected[selected.length - 1] ?? s.document.activeLayerId;
+      const next = updateActiveDoc(s, (d) => ({
+        ...d,
+        activeLayerId: active,
+      }));
+      return { ...next, selectedLayerIds: selected };
+    });
   },
   setLayerVisible: (id, visible) => {
     set((s) =>
@@ -510,6 +554,8 @@ export const selectCoreTopology = (s: SessionState): CoreTopology => s.coreTopol
 export const selectCoreError = (s: SessionState): string | null => s.coreError;
 export const selectCrossOriginIsolated = (s: SessionState): boolean => s.crossOriginIsolated;
 export const selectActiveToolId = (s: SessionState): string => s.activeToolId;
+export const selectSelectedLayerIds = (s: SessionState): readonly string[] =>
+  s.selectedLayerIds;
 export const selectDocument = (s: SessionState): DocumentMirror => s.document;
 export const selectView = (s: SessionState): ViewState => s.view;
 export const selectRightDockPx = (s: SessionState): number => s.rightDockPx;
@@ -536,6 +582,7 @@ export function resetSessionStore(): void {
     coreError: null,
     crossOriginIsolated: false,
     activeToolId: 'move',
+    selectedLayerIds: doc.activeLayerId ? [doc.activeLayerId] : [],
     brush: DEFAULT_BRUSH,
     bucket: DEFAULT_BUCKET,
     foregroundHex: '#00cae3',

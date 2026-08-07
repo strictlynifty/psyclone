@@ -16,6 +16,7 @@ export {
   selectCoreTopology,
   selectCrossOriginIsolated,
   selectDocument,
+  selectSelectedLayerIds,
   selectOptionsBarVisible,
   selectPerfHudOpen,
   selectRightDockPx,

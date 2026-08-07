@@ -94,13 +94,17 @@ function LayerRow({
 }): ReactNode {
   const doc = useSessionStore(selectDocument);
   const activeId = useSessionStore((s) => s.document.activeLayerId);
+  const selectedIds = useSessionStore((s) => s.selectedLayerIds);
   const setActiveLayer = useSessionStore((s) => s.setActiveLayer);
+  const toggleLayerSelected = useSessionStore((s) => s.toggleLayerSelected);
   const setLayerVisible = useSessionStore((s) => s.setLayerVisible);
   const setLayerOpacity = useSessionStore((s) => s.setLayerOpacity);
   const setLayerBlendMode = useSessionStore((s) => s.setLayerBlendMode);
   const setLayerClipping = useSessionStore((s) => s.setLayerClipping);
   const active = layer.id === activeId;
+  const multiSelected = selectedIds.includes(layer.id);
   const isGroup = layer.kind === 'group';
+  const isSmart = layer.kind === 'smartObject';
   const pad = 8 + depth * 12;
   const opacityPct = Math.round((layer.opacity / 255) * 100);
   const blendKey = layer.blendMode.padEnd(4, ' ').slice(0, 4);
@@ -108,16 +112,29 @@ function LayerRow({
   return (
     <>
       <div
-        className={active ? 'psy-layer-row psy-layer-row-active' : 'psy-layer-row'}
+        className={
+          active || multiSelected
+            ? 'psy-layer-row psy-layer-row-active'
+            : 'psy-layer-row'
+        }
         data-testid={`layer-row-${layer.id}`}
         data-active={active ? '1' : '0'}
+        data-selected={multiSelected ? '1' : '0'}
         data-kind={layer.kind}
-        style={{ paddingLeft: pad }}
-        onClick={() => {
-          if (!isGroup) setActiveLayer(layer.id);
+        style={{
+          paddingLeft: pad,
+          outline: multiSelected && !active ? '1px solid var(--psy-accent, #00cae3)' : undefined,
+        }}
+        onClick={(e) => {
+          if (isGroup) return;
+          if (e.ctrlKey || e.metaKey) {
+            toggleLayerSelected(layer.id);
+          } else {
+            setActiveLayer(layer.id);
+          }
         }}
         role="option"
-        aria-selected={active}
+        aria-selected={active || multiSelected}
       >
         <button
           type="button"
@@ -173,7 +190,7 @@ function LayerRow({
           <LayerThumb layerId={layer.id} revision={doc.revision} />
         )}
         <span className="psy-layer-name">
-          {isGroup ? `📁 ${layer.name}` : layer.name}
+          {isGroup ? `📁 ${layer.name}` : isSmart ? `▣ ${layer.name}` : layer.name}
           {layer.clipping ? ' ⤵' : ''}
         </span>
         {!isGroup ? (
