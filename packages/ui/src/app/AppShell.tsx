@@ -27,6 +27,10 @@ import {
 } from '@psyclone/ui-state';
 
 import { registerShellFileCommands } from '../commands/file/registerAll.js';
+import {
+  ChannelsPanel,
+  type ChannelRow,
+} from '../panels/channels/ChannelsPanel.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
@@ -229,8 +233,17 @@ export function AppShell() {
 
   const viewportWrapRef = useRef<HTMLDivElement | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 640, height: 400 });
-  /** P3-07 Layer Style dialog (params still structure-only until style commands wire). */
+  /** P3-07 Layer Style dialog → paint host presets. */
   const [styleOpen, setStyleOpen] = useState(false);
+  /** P3-24 Channels panel structure (no pixels in React). */
+  const [channels, setChannels] = useState<ChannelRow[]>(() => [
+    { id: 'rgb', name: 'RGB', kind: 'composite', visible: true },
+    { id: 'r', name: 'Red', kind: 'red', visible: true },
+    { id: 'g', name: 'Green', kind: 'green', visible: true },
+    { id: 'b', name: 'Blue', kind: 'blue', visible: true },
+    { id: 'a', name: 'Alpha', kind: 'alpha', visible: false },
+  ]);
+  const [activeChannelId, setActiveChannelId] = useState<string | null>('rgb');
 
   // Fill the canvas region — fixed 720×480 left most of the shell empty and
   // stacked content below the fold on short viewports.
@@ -296,6 +309,32 @@ export function AppShell() {
 
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
+    {
+      id: 'channels',
+      title: 'Channels',
+      render: () => (
+        <ChannelsPanel
+          channels={channels}
+          activeId={activeChannelId}
+          onSelect={setActiveChannelId}
+          onToggleVisible={(id) => {
+            setChannels((prev) =>
+              prev.map((c) => (c.id === id ? { ...c, visible: !c.visible } : c)),
+            );
+          }}
+          onSplit={() => {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Channels ▸ Split: structure-only (P3-24)');
+          }}
+          onMerge={() => {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Channels ▸ Merge: structure-only (P3-24)');
+          }}
+        />
+      ),
+    },
     { id: 'properties', title: 'Properties', render: () => <PlaceholderPanel title="Properties" /> },
     { id: 'history', title: 'History', render: () => <PlaceholderPanel title="History" /> },
     { id: 'color', title: 'Color', render: () => <PlaceholderPanel title="Color" /> },
