@@ -809,6 +809,13 @@ export function registerShellFileCommands(): void {
       { id: 'filter.minimum', label: 'Minimum', filter: 'minimum', param: 1 },
       { id: 'filter.reduceNoise', label: 'Reduce Noise', filter: 'reduceNoise', param: 1 },
       { id: 'filter.clouds', label: 'Clouds', filter: 'clouds', param: 1 },
+      { id: 'filter.surfaceBlur', label: 'Surface Blur', filter: 'surfaceBlur', param: 2 },
+      { id: 'filter.radialBlur', label: 'Radial Blur', filter: 'radialBlur', param: 12 },
+      { id: 'filter.dustAndScratches', label: 'Dust & Scratches', filter: 'dustAndScratches', param: 1 },
+      { id: 'filter.posterize', label: 'Posterize', filter: 'posterize', param: 4 },
+      { id: 'filter.threshold', label: 'Threshold', filter: 'threshold', param: 128 },
+      { id: 'filter.invert', label: 'Invert', filter: 'invert', param: 1 },
+      { id: 'filter.channelMixer', label: 'Channel Mixer', filter: 'channelMixer', param: 1 },
     ];
   for (const f of moreFilters) {
     try {
@@ -1550,7 +1557,7 @@ export function registerShellFileCommands(): void {
     registerCommand({
       id: asCommandId('layer.rasterizeSmartObject'),
       label: 'Rasterize Smart Object',
-      menuPath: ['Layer'],
+      menuPath: ['Layer', 'Rasterize'],
       isEnabled: () => {
         const id = run().document.activeLayerId;
         if (!id) return false;
@@ -1587,6 +1594,228 @@ export function registerShellFileCommands(): void {
         });
         run().setStatusMessage(
           `Rasterized “${layer.name}” → pixel (filters baked into tiles if any)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  // **P3-31** Rasterize family — mirror-kind → pixel; paint host already holds tiles.
+  function rasterizeActiveToPixel(reason: string): void {
+    const d = run().document;
+    const id = d.activeLayerId;
+    if (!id) {
+      run().setStatusMessage('Rasterize: no active layer');
+      return;
+    }
+    const layer = d.layers[id];
+    if (!layer) return;
+    if (layer.kind === 'pixel') {
+      run().setStatusMessage(`Rasterize: “${layer.name}” already pixel`);
+      return;
+    }
+    if (layer.kind === 'smartObject' && isCorePaintAvailable()) {
+      void coreClearSmartSource(id);
+    }
+    const cleanName = layer.name
+      .replace(/^Type:\s*/i, '')
+      .replace(/^Shape:\s*/i, '')
+      .replace(/^Smart Object \((.+)\)$/, '$1');
+    run().setDocument({
+      ...d,
+      layers: {
+        ...d.layers,
+        [id]: {
+          ...layer,
+          kind: 'pixel',
+          name: cleanName || layer.name,
+          smartObjectId: undefined,
+          smartFilters: undefined,
+          smartFilterMask: undefined,
+        },
+      },
+      revision: d.revision + 1,
+      dirty: true,
+    });
+    run().setStatusMessage(`Rasterized “${layer.name}” → pixel (${reason})`);
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterize'),
+      label: 'Rasterize Layer',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        rasterizeActiveToPixel('layer');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeType'),
+      label: 'Rasterize Type',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const n = run().document.layers[id]?.name ?? '';
+        return /^Type:/i.test(n);
+      },
+      run: () => {
+        rasterizeActiveToPixel('type — already raster bake; mark pixel');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeShape'),
+      label: 'Rasterize Shape',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const n = run().document.layers[id]?.name ?? '';
+        return /^Shape:/i.test(n);
+      },
+      run: () => {
+        rasterizeActiveToPixel('shape — already raster bake; mark pixel');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeAll'),
+      label: 'Rasterize All Layers',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () => Object.keys(run().document.layers).length > 0,
+      run: async () => {
+        const d = run().document;
+        const layers = { ...d.layers };
+        let n = 0;
+        for (const [id, layer] of Object.entries(layers)) {
+          if (layer.kind === 'pixel') continue;
+          if (layer.kind === 'smartObject' && isCorePaintAvailable()) {
+            await coreClearSmartSource(id);
+          }
+          layers[id] = {
+            ...layer,
+            kind: 'pixel',
+            smartObjectId: undefined,
+            smartFilters: undefined,
+            smartFilterMask: undefined,
+          };
+          n += 1;
+        }
+        run().setDocument({
+          ...d,
+          layers,
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        run().setStatusMessage(
+          n === 0
+            ? 'Rasterize All: every layer already pixel'
+            : `Rasterized ${n} non-pixel layer(s)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  // **P3-26** journal checkpoint / recover
+  try {
+    registerCommand({
+      id: asCommandId('file.journalCheckpoint'),
+      label: 'Journal Checkpoint…',
+      menuPath: ['File'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { journalCheckpoint, loadJournal } = await import(
+          '../../history/crashJournal.js'
+        );
+        const bytes = await coreExportPsy();
+        const d = run().document;
+        const j = journalCheckpoint(
+          loadJournal(),
+          d.revision,
+          bytes,
+        );
+        run().setStatusMessage(
+          `Journal checkpoint @ rev ${d.revision} · ${j.records.length} records` +
+            (bytes ? ` · psy ${bytes.byteLength} B` : ''),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.journalRecover'),
+      label: 'Recover from Journal Checkpoint',
+      menuPath: ['File'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          journalNeedsRecovery,
+          loadCheckpointPsy,
+          loadJournal,
+          journalClose,
+          journalSummary,
+        } = await import('../../history/crashJournal.js');
+        const j = loadJournal();
+        const sum = journalSummary(j);
+        if (!journalNeedsRecovery(j) && !loadCheckpointPsy()) {
+          run().setStatusMessage(
+            sum.commits === 0
+              ? 'Journal: nothing to recover'
+              : 'Journal clean (closed) — no recovery needed',
+          );
+          return;
+        }
+        const bytes = loadCheckpointPsy();
+        if (!bytes || !isCorePaintAvailable()) {
+          run().setStatusMessage(
+            `Journal needs recovery (${sum.commits} commits` +
+              (sum.lastLabel ? ` · last “${sum.lastLabel}”` : '') +
+              ') but no psy checkpoint stored',
+          );
+          return;
+        }
+        const info = await coreImportPsy(bytes);
+        const d = run().document;
+        if (info && (info.width !== d.width || info.height !== d.height)) {
+          run().openDocument({
+            ...d,
+            width: info.width,
+            height: info.height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+        } else {
+          run().markDirty();
+        }
+        presentCore(
+          useSessionStore.getState().document.width,
+          useSessionStore.getState().document.height,
+        );
+        journalClose(j, useSessionStore.getState().document.revision);
+        run().setStatusMessage(
+          `Recovered journal checkpoint · ${bytes.byteLength} B psy` +
+            (sum.lastLabel ? ` · after “${sum.lastLabel}”` : ''),
         );
       },
     });
@@ -1736,30 +1965,15 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  // Image ▸ Adjustments — P3-19. Display LUT is the present path (core SetDisplayLut);
-  // full-res destructive layer bake lands with paint-filter posterize kernel later.
-  // Never rewrite a layer from LayerThumb (max_edge 256 would crush pixels).
+  // Image ▸ Adjustments — P3-19 full-res destructive via ApplyPaintFilter kernels.
   try {
     registerCommand({
       id: asCommandId('image.applyPosterize'),
-      label: 'Posterize (display, 4 levels)',
+      label: 'Posterize… (active layer, 4 levels)',
       menuPath: ['Image', 'Adjustments'],
-      isEnabled: () => isCorePaintAvailable(),
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        const g = globalThis as unknown as Record<string, string>;
-        const on = g['__psyDisplayLut'] === 'posterize';
-        const ok = await coreSetDisplayLut(on ? 'none' : 'posterize', 4);
-        g['__psyDisplayLut'] = on ? 'none' : 'posterize';
-        setPresentDisplayLut(on ? 'none' : 'posterize', 4);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok
-            ? on
-              ? 'Posterize display off'
-              : 'Posterize display on (4 levels · GPU+CPU present)'
-            : 'Posterize failed',
-        );
+        await applyFilterOnActive('posterize', 4, 'Posterize');
       },
     });
   } catch {
@@ -1769,24 +1983,25 @@ export function registerShellFileCommands(): void {
   try {
     registerCommand({
       id: asCommandId('image.applyThreshold'),
-      label: 'Threshold (display, mid)',
+      label: 'Threshold… (active layer, mid)',
       menuPath: ['Image', 'Adjustments'],
-      isEnabled: () => isCorePaintAvailable(),
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        const g = globalThis as unknown as Record<string, string>;
-        const on = g['__psyDisplayLut'] === 'threshold';
-        const ok = await coreSetDisplayLut(on ? 'none' : 'threshold', 128);
-        g['__psyDisplayLut'] = on ? 'none' : 'threshold';
-        setPresentDisplayLut(on ? 'none' : 'threshold', 128);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok
-            ? on
-              ? 'Threshold display off'
-              : 'Threshold display on (128 · GPU+CPU present)'
-            : 'Threshold failed',
-        );
+        await applyFilterOnActive('threshold', 128, 'Threshold');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.invert'),
+      label: 'Invert (active layer)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('invert', 1, 'Invert');
       },
     });
   } catch {
@@ -1819,6 +2034,48 @@ export function registerShellFileCommands(): void {
     });
   } catch {
     /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.channelMixer'),
+      label: 'Channel Mixer (mono)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('channelMixer', 1, 'Channel Mixer');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  // Keep display LUT previews under Image ▸ Adjustments ▸ Preview…
+  try {
+    registerCommand({
+      id: asCommandId('image.posterizePreview'),
+      label: 'Posterize Preview (display LUT)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const d = run().document;
+        const g = globalThis as unknown as Record<string, string>;
+        const on = g['__psyDisplayLut'] === 'posterize';
+        const ok = await coreSetDisplayLut(on ? 'none' : 'posterize', 4);
+        g['__psyDisplayLut'] = on ? 'none' : 'posterize';
+        setPresentDisplayLut(on ? 'none' : 'posterize', 4);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? on
+              ? 'Posterize preview off'
+              : 'Posterize preview on (display LUT)'
+            : 'Posterize preview failed',
+        );
+      },
+    });
+  } catch {
+    /* already — may collide with earlier image.posterizePreview */
   }
 
   // Tool accelerators (V/B/H/…) — live toolbar tools only.

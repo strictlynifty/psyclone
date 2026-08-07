@@ -17,6 +17,10 @@ import {
   getPaintSnapshotBytes,
 } from '../../history/paintSnapshots.js';
 import {
+  journalSummary,
+  loadJournal,
+} from '../../history/crashJournal.js';
+import {
   coreExportPsy,
   coreFlattenToCanvas,
   coreImportPsy,
@@ -28,6 +32,7 @@ export function HistoryPanel(): ReactNode {
   const [pins, setPins] = useState<readonly PaintSnapshotMeta[]>(() =>
     listPaintSnapshots(),
   );
+  const journalInfo = journalSummary(loadJournal());
   const refresh = useCallback(() => {
     setPins(listPaintSnapshots());
   }, []);
@@ -140,7 +145,30 @@ export function HistoryPanel(): ReactNode {
         >
           Make Snapshot
         </button>
+        <button
+          type="button"
+          data-testid="history-journal-checkpoint"
+          onClick={() => {
+            void runCommand(asCommandId('file.journalCheckpoint'));
+          }}
+        >
+          Journal CP
+        </button>
+        <button
+          type="button"
+          data-testid="history-journal-recover"
+          onClick={() => {
+            void runCommand(asCommandId('file.journalRecover'));
+          }}
+        >
+          Recover
+        </button>
       </div>
+      <p className="psy-panel-hint" data-testid="history-journal-status">
+        Journal: {journalInfo.commits} commit(s)
+        {journalInfo.needsRecovery ? ' · needs recovery' : ' · clean/empty'}
+        {journalInfo.lastLabel ? ` · last “${journalInfo.lastLabel}”` : ''}
+      </p>
       <ul className="psy-history-pins" data-testid="history-pins" aria-label="Pinned snapshots">
         {pins.length === 0 ? (
           <li className="psy-panel-hint">No pinned snapshots yet.</li>

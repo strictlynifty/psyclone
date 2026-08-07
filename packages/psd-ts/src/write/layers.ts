@@ -18,6 +18,8 @@ export interface ModelledWriteLayer extends WriteLayer {
   readonly adjustmentKind?: string;
   readonly adjustmentParams?: Readonly<Record<string, number | boolean | string>>;
   readonly fillRgb?: readonly [number, number, number];
+  readonly strokeRgb?: readonly [number, number, number];
+  readonly strokeWidth?: number;
 }
 
 export interface ModelledWriteDocument {
@@ -47,10 +49,47 @@ export function buildAdjustmentDescriptor(
   if (kind === 'brightnessContrast') {
     items.push(item('Brgh', { t: 'long', v: Number(params.brightness ?? 0) | 0 }));
     items.push(item('Cntr', { t: 'long', v: Number(params.contrast ?? 0) | 0 }));
+  } else if (kind === 'posterize') {
+    items.push(item('Lvls', { t: 'long', v: Number(params.levels ?? 4) | 0 }));
+  } else if (kind === 'threshold') {
+    items.push(item('Lvl ', { t: 'long', v: Number(params.level ?? 128) | 0 }));
+  } else if (kind === 'hueSaturation') {
+    items.push(item('H   ', { t: 'long', v: Number(params.hue ?? 0) | 0 }));
+    items.push(item('Strt', { t: 'long', v: Number(params.saturation ?? 0) | 0 }));
+    items.push(item('Lght', { t: 'long', v: Number(params.lightness ?? 0) | 0 }));
   } else if (kind !== 'invert') {
     items.push(item('Nm  ', { t: 'str', v: kind }));
   }
   return withVersion16(writeDescriptor('null', items));
+}
+
+/** Shape layer vector stroke/fill minimal descriptors (**P3-29**). */
+export function buildShapeFillStrokeTagged(opts: {
+  fillRgb?: readonly [number, number, number];
+  strokeRgb?: readonly [number, number, number];
+  strokeWidth?: number;
+}): Record<string, Uint8Array> {
+  const tags: Record<string, Uint8Array> = {};
+  if (opts.fillRgb) {
+    tags.SoCo = buildSolidFillTagged(opts.fillRgb);
+  }
+  if (opts.strokeRgb) {
+    const items: DescItem[] = [
+      item('enab', { t: 'bool', v: true }),
+      item('Wdth', { t: 'UntF', unit: '#Pxl', v: opts.strokeWidth ?? 1 }),
+      item('Clr ', {
+        t: 'Objc',
+        classId: 'RGBC',
+        items: [
+          item('Rd  ', { t: 'doub', v: opts.strokeRgb[0] }),
+          item('Grn ', { t: 'doub', v: opts.strokeRgb[1] }),
+          item('Bl  ', { t: 'doub', v: opts.strokeRgb[2] }),
+        ],
+      }),
+    ];
+    tags.vstk = withVersion16(writeDescriptor('null', items));
+  }
+  return tags;
 }
 
 export function buildSolidFillTagged(rgb: readonly [number, number, number]): Uint8Array {
@@ -80,10 +119,22 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
   const layers: WriteLayer[] = doc.layers.map((L, i) => {
     const tags: Record<string, Uint8Array> = { ...(L.extraTagged ?? {}) };
     if (L.kind === 'adjustment' && L.adjustmentKind) {
+      // SoCo is solid color; use adj layer keys for modelled adjustments.
       tags.SoCo = buildAdjustmentDescriptor(L.adjustmentKind, L.adjustmentParams ?? {});
+      tags.CgEd = buildAdjustmentDescriptor(L.adjustmentKind, L.adjustmentParams ?? {});
     }
     if (L.kind === 'fill' && L.fillRgb) {
       tags.SoCo = buildSolidFillTagged(L.fillRgb);
+    }
+    if (L.kind === 'shape') {
+      Object.assign(
+        tags,
+        buildShapeFillStrokeTagged({
+          fillRgb: L.fillRgb,
+          strokeRgb: L.strokeRgb,
+          strokeWidth: L.strokeWidth,
+        }),
+      );
     }
     if (Object.keys(tags).length) taggedByLayerIndex[i] = tags;
     return {

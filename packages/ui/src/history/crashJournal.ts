@@ -1,0 +1,236 @@
+/**
+ * Crash journal host — **P3-26** TS half.
+ * Mirrors core `CrashJournal` shape; persists to localStorage.
+ * Recovery restores last `.psy` checkpoint if present (paint host), never
+ * openDocument-mirrors mid-session undo stacks.
+ */
+
+export type JournalRecord =
+  | { kind: 'open'; documentId: string; revision: number; wallMs: number }
+  | {
+      kind: 'commit';
+      entryId: string;
+      revisionAfter: number;
+      label: string;
+      command: unknown;
+      wallMs: number;
+    }
+  | {
+      kind: 'checkpoint';
+      revision: number;
+      entryId: string | null;
+      wallMs: number;
+      /** Base64 psy bytes optional (large — only store small docs). */
+      psyB64?: string;
+    }
+  | { kind: 'close'; revision: number; wallMs: number };
+
+export interface CrashJournalState {
+  documentId: string;
+  records: JournalRecord[];
+  lastCheckpoint: number | null;
+}
+
+const STORAGE_KEY = 'psy.crashJournal';
+const CHECKPOINT_KEY = 'psy.crashCheckpointPsy';
+const MAX_RECORDS = 200;
+
+export function emptyJournal(documentId = 'session'): CrashJournalState {
+  return { documentId, records: [], lastCheckpoint: null };
+}
+
+export function loadJournal(): CrashJournalState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return emptyJournal();
+    const v = JSON.parse(raw) as CrashJournalState;
+    if (!v || !Array.isArray(v.records)) return emptyJournal();
+    return {
+      documentId: v.documentId ?? 'session',
+      records: v.records,
+      lastCheckpoint:
+        typeof v.lastCheckpoint === 'number' ? v.lastCheckpoint : null,
+    };
+  } catch {
+    return emptyJournal();
+  }
+}
+
+export function saveJournal(j: CrashJournalState): void {
+  try {
+    // Cap size for localStorage.
+    const trimmed =
+      j.records.length > MAX_RECORDS
+        ? {
+            ...j,
+            records: j.records.slice(j.records.length - MAX_RECORDS),
+            lastCheckpoint: null,
+          }
+        : j;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+  } catch {
+    /* quota */
+  }
+}
+
+export function journalOpen(
+  j: CrashJournalState,
+  documentId: string,
+  revision: number,
+  wallMs = Date.now(),
+): CrashJournalState {
+  const next: CrashJournalState = {
+    documentId,
+    records: [
+      ...j.records,
+      { kind: 'open', documentId, revision, wallMs },
+    ],
+    lastCheckpoint: j.lastCheckpoint,
+  };
+  saveJournal(next);
+  return next;
+}
+
+export function journalCommit(
+  j: CrashJournalState,
+  label: string,
+  revisionAfter: number,
+  command: unknown = {},
+  wallMs = Date.now(),
+): CrashJournalState {
+  const entryId = `e-${wallMs.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const next: CrashJournalState = {
+    ...j,
+    records: [
+      ...j.records,
+      {
+        kind: 'commit',
+        entryId,
+        revisionAfter,
+        label,
+        command,
+        wallMs,
+      },
+    ],
+  };
+  saveJournal(next);
+  return next;
+}
+
+export function journalCheckpoint(
+  j: CrashJournalState,
+  revision: number,
+  psyBytes: Uint8Array | null,
+  wallMs = Date.now(),
+): CrashJournalState {
+  let psyB64: string | undefined;
+  if (psyBytes && psyBytes.byteLength > 0 && psyBytes.byteLength < 1_500_000) {
+    // Store separately to avoid huge journal JSON.
+    try {
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < psyBytes.length; i += chunk) {
+        bin += String.fromCharCode(
+          ...psyBytes.subarray(i, Math.min(i + chunk, psyBytes.length)),
+        );
+      }
+      const b64 = btoa(bin);
+      localStorage.setItem(CHECKPOINT_KEY, b64);
+      psyB64 = 'external';
+    } catch {
+      psyB64 = undefined;
+    }
+  }
+  const rec: JournalRecord = {
+    kind: 'checkpoint',
+    revision,
+    entryId: null,
+    wallMs,
+    psyB64,
+  };
+  const records = [...j.records, rec];
+  const next: CrashJournalState = {
+    ...j,
+    records,
+    lastCheckpoint: records.length - 1,
+  };
+  saveJournal(next);
+  return next;
+}
+
+export function journalClose(
+  j: CrashJournalState,
+  revision: number,
+  wallMs = Date.now(),
+): CrashJournalState {
+  const next: CrashJournalState = {
+    ...j,
+    records: [...j.records, { kind: 'close', revision, wallMs }],
+  };
+  saveJournal(next);
+  return next;
+}
+
+export function journalIsClean(j: CrashJournalState): boolean {
+  const last = j.records[j.records.length - 1];
+  return last?.kind === 'close';
+}
+
+export function journalNeedsRecovery(j: CrashJournalState): boolean {
+  return j.records.length > 0 && !journalIsClean(j);
+}
+
+export function loadCheckpointPsy(): Uint8Array | null {
+  try {
+    const b64 = localStorage.getItem(CHECKPOINT_KEY);
+    if (!b64) return null;
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function clearJournalStorage(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CHECKPOINT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function journalSummary(j: CrashJournalState): {
+  commits: number;
+  needsRecovery: boolean;
+  lastLabel: string | null;
+} {
+  let commits = 0;
+  let lastLabel: string | null = null;
+  for (const r of j.records) {
+    if (r.kind === 'commit') {
+      commits += 1;
+      lastLabel = r.label;
+    }
+  }
+  return {
+    commits,
+    needsRecovery: journalNeedsRecovery(j),
+    lastLabel,
+  };
+}
+
+export function replayLabelsFromCheckpoint(j: CrashJournalState): string[] {
+  const start =
+    j.lastCheckpoint !== null && j.lastCheckpoint + 1 < j.records.length
+      ? j.lastCheckpoint + 1
+      : 0;
+  const labels: string[] = [];
+  for (let i = start; i < j.records.length; i++) {
+    const r = j.records[i];
+    if (r?.kind === 'commit') labels.push(r.label);
+  }
+  return labels;
+}

@@ -49,8 +49,8 @@ export interface PsdTier3Result extends PsdTier2Result {
 }
 
 const STYLE_KEYS = new Set(['lfx2', 'lmfx', 'lfxs', 'lrFX']);
-const SO_KEYS = new Set(['SoLd', 'SoLE', 'SoLd']);
-const VECTOR_KEYS = new Set(['vmsk', 'vsms', 'vstk', 'vscg', 'vogk', 'vogk', 'vmsk']);
+const SO_KEYS = new Set(['SoLd', 'SoLE', 'lnk2', 'lnkE', 'lnkD']);
+const VECTOR_KEYS = new Set(['vmsk', 'vsms', 'vstk', 'vscg', 'vogk', 'vmsk', 'vsms']);
 
 function tryReadDescriptor(raw: Uint8Array): { value: DescValue | null; error?: string } {
   try {
@@ -119,9 +119,17 @@ export function parseLayerTier3(layer: PsdLayerRecord, notes: string[] = []): Ps
         raw,
         parseError: error,
       });
-    } else if (key === 'SoLd' || key === 'SoLE' || key.startsWith('SoL')) {
+    } else if (
+      key === 'SoLd' ||
+      key === 'SoLE' ||
+      key.startsWith('SoL') ||
+      key === 'lnk2' ||
+      key === 'lnkE' ||
+      key === 'lnkD' ||
+      SO_KEYS.has(key)
+    ) {
       const { value, error } = tryReadDescriptor(raw);
-      if (error) notes.push(`layer "${layer.name}" ${key}: ${error}`);
+      if (error && key.startsWith('So')) notes.push(`layer "${layer.name}" ${key}: ${error}`);
       smartObjects.push({
         key,
         descriptor: value,
@@ -158,14 +166,40 @@ export function tier3Summary(r: PsdTier3Result): {
   layersWithStyles: number;
   layersWithSmartObjects: number;
   layersWithVectors: number;
+  styleKeys: string[];
+  soKeys: string[];
+  vectorKeys: string[];
+  notes: number;
 } {
   let layersWithStyles = 0;
   let layersWithSmartObjects = 0;
   let layersWithVectors = 0;
+  const styleKeys = new Set<string>();
+  const soKeys = new Set<string>();
+  const vectorKeys = new Set<string>();
   for (const t of r.tier3) {
     if (t.styles.length) layersWithStyles++;
     if (t.smartObjects.length) layersWithSmartObjects++;
     if (t.vectors.length) layersWithVectors++;
+    for (const s of t.styles) styleKeys.add(s.key);
+    for (const s of t.smartObjects) soKeys.add(s.key);
+    for (const v of t.vectors) vectorKeys.add(v.key);
   }
-  return { layersWithStyles, layersWithSmartObjects, layersWithVectors };
+  return {
+    layersWithStyles,
+    layersWithSmartObjects,
+    layersWithVectors,
+    styleKeys: [...styleKeys].sort(),
+    soKeys: [...soKeys].sort(),
+    vectorKeys: [...vectorKeys].sort(),
+    notes: r.tier3Notes.length,
+  };
+}
+
+/** True when any layer carries Tier-3 style/SO/vector extras. */
+export function hasTier3Content(r: PsdTier3Result): boolean {
+  const s = tier3Summary(r);
+  return (
+    s.layersWithStyles + s.layersWithSmartObjects + s.layersWithVectors > 0
+  );
 }

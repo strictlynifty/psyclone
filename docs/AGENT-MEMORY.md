@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3 float chrome + warp + type mask + transform selection + channels)  
+**Last updated:** 2026-08-07 (P3 filters + journal + rasterize + PSD tier3/29)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -19,14 +19,14 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 | Rule | Detail |
 |------|--------|
 | What undoes | Paint-host tiles only (`UndoPaint` / `.psy` snapshot stack) |
-| **Never** on undo | `openDocument` / `mirrorFromCoreLayers` — wiped blends, names, size UX |
-| **Never** on undo | `replace_document_with_layers` in wasm (generic Layer N + norm) |
-| Empty stack | Status only: “Nothing to undo/redo” — no structural change |
-| Size patch | Only if workspace W/H actually changed (crop/resize) |
-| Package | Must store real opacity/blend/visible per layer |
-| **Clear stack** | On `ResetPaintWorkspace` (PSD open / New) and `ImportPsy` — never undo across files |
-| After undo | Re-apply mirror blend/opacity/vis onto paint host (structure fidelity) |
-| Register | `registerOrReplaceCommand` for edit.undo/redo so stubs cannot win |
+| **Never** on undo | `openDocument` / `mirrorFromCoreLayers` |
+| **Never** on undo | `replace_document_with_layers` in wasm |
+| Empty stack | Status only — no structural change |
+| Size patch | Only if workspace W/H actually changed |
+| Package | Real opacity/blend/visible per layer |
+| **Clear stack** | On ResetPaintWorkspace / ImportPsy |
+| After undo | Re-apply mirror blend/opacity/vis onto paint host |
+| Register | `registerOrReplaceCommand` for edit.undo/redo |
 
 ---
 
@@ -36,85 +36,55 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ---
 
-## This batch (2026-08-07)
+## This batch (2026-08-07 evening)
 
-### Docking (**P3-25**) — float chrome LIVE
+### Filters / Adjustments (**P3-19 / P3-20**)
 | Piece | Status |
 |-------|--------|
-| DockModel | floatPanel / redockPanel / setFloatPosition / ensureDockPanels |
-| PanelHost | Tab order from dock model · **⧉ float** · double-click float · drag float header · redock |
-| Persist | `sessionStorage` key `psy.dock` |
-| Workspace | Window ▸ Workspace capture / reset (existing) |
+| Full-res **Posterize / Threshold / Invert / ChannelMixer** | Rust `KernelId` + `apply_filter` + TS `PaintFilterName` |
+| Surface Blur / Radial Blur / Dust & Scratches | Kernel approx LIVE |
+| Image ▸ Adjustments | Destructive apply on active layer (not LayerThumb) |
+| Display LUT preview | Still available as posterizePreview |
 
-### Type (**P3-18**)
+### Journal (**P3-26**)
 | Piece | Status |
 |-------|--------|
-| Warp Text | `tools/type/textWarp.ts` · styles arc/wave/bulge/flag/rise/fish + bend% · applied in `rasterizeTextRgba` |
-| Type Mask | `typeToolSettings.typeMask` · commit → selection AABB of glyph alpha (no layer, no openDocument) |
-| UI | Type panel: warp select, bend, type-mask checkbox · Type menu cycle/warp + type-mask mode |
+| Core | `CrashJournal` already in Rust |
+| TS host | `history/crashJournal.ts` · localStorage · checkpoint psy |
+| Commands | File ▸ Journal Checkpoint / Recover from Journal Checkpoint |
+| History panel | Journal CP + Recover buttons + status line |
 
-### Transform Selection (**P3-21**)
+### Rasterize (**P3-31**)
 | Piece | Status |
 |-------|--------|
-| Command | `select.transformSelection` (Select menu) |
-| Session | `useTransformSelection.ts` — drag handles, Enter/Esc, `SetSelectionRect` |
+| Layer / Type / Shape / Smart Object / All | Layer ▸ Rasterize menu family |
 
-### Channels (**P3-24**)
+### PSD (**P3-28 / P3-29**)
 | Piece | Status |
 |-------|--------|
-| Isolate | Click channel name → present-path R/G/B/A isolate (`channelPresent` + `viewPresent`) |
-| Eye | Visibility zeros hidden RGB components on present |
-| + Alpha / + Spot | Structure rows (no pixels in React) |
-| Load as selection | Alpha → transparency; R/G/B → colour-range approx |
-| Solo / Show RGB | Channel toolbar |
+| Tier3 read | lnk2/lnkE/lnkD + richer `tier3Summary` / `hasTier3Content` |
+| Modelled write | posterize/threshold/hue descriptors · shape fill/stroke tags |
 
-### Adjustments (**P3-19**)
-| Piece | Status |
-|-------|--------|
-| Posterize / Threshold | Image ▸ Adjustments · display LUT present (not LayerThumb rewrite) |
-| Desaturate / Equalize | Active-layer paint filters |
-
-### History snapshots (**P3-26** UI)
-| Piece | Status |
-|-------|--------|
-| Make Snapshot | History panel · `coreExportPsy` → in-memory pin (max 12) |
-| Restore | `coreImportPsy` + size patch only if W/H changed · **no** structure wipe |
-| Module | `history/paintSnapshots.ts` (bytes not in React/Zustand) |
-
-### Options bar Type
-| Piece | Status |
-|-------|--------|
-| Type Mask checkbox | options-type-mask |
-| Warp select | options-type-warp |
-
----
-
-## Type (**P3-15…18**) prior
-
-| Piece | Status |
-|-------|--------|
-| Point + paragraph box | LIVE (Type tool T) |
-| Character / Paragraph panels | LIVE |
-| Raster commit | Honours align, leading, tracking, faux styles + **warp** |
-
-## Shapes (**P3-13**) prior — LIVE
-
-## Prior live (still)
-
-SO placement · smart filters+mask · heal family · magnetic/quick select · bg eraser · harvest · undo harden
+### Prior (still live)
+Float panels · Warp/Type Mask · Transform Selection · Channels · History snapshots · SO · heal · magnetic/QS · shapes · type
 
 ## Next
 
-1. Live type layers (not raster bake) / rustybuzz face load in paint path  
-2. Vector shape layers in document model (not only raster bake)  
-3. Paint-filter **posterize/threshold** kernels (full-res destructive)  
-4. Harvest corpus keys from real PSDs · path booleans depth  
-5. P3-23 colour management (lcms2/wasm risk) when ready  
+1. Live type/vector layers (not raster bake) / rustybuzz faces  
+2. P3-23 colour management — **verify lcms2 wasm first hour**  
+3. Journal auto-checkpoint on paint strokes (host integration)  
+4. P3-30 TIFF/WebP/GIF  
+5. Wire journal into Electron main recovery (P5-12 path)  
+
+## Windows note
+
+`cargo test` binaries may be blocked by App Control (os error 4551). `cargo build` / wasm-pack still work.
 
 ## Verify
 
 ```powershell
 npx pnpm@10 --filter @psyclone/ui test
+npx pnpm@10 --filter @psyclone/psd-ts test
 node tools/psd-corpus/harvest.mjs --strict
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build

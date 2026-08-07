@@ -3151,6 +3151,13 @@ impl PaintWorkspace {
             "blackandwhite" | "black_and_white" | "b&w" | "bw" => KernelId::BlackAndWhite,
             "vibrance" => KernelId::Vibrance,
             "huesaturation" | "hue_saturation" | "hue" => KernelId::HueSaturation,
+            "posterize" => KernelId::Posterize,
+            "threshold" => KernelId::Threshold,
+            "invert" => KernelId::Invert,
+            "channelmixer" | "channel_mixer" | "mixer" => KernelId::ChannelMixer,
+            "surfaceblur" | "surface_blur" | "surface" => KernelId::SurfaceBlur,
+            "radialblur" | "radial_blur" | "radial" => KernelId::RadialBlur,
+            "dustandscratches" | "dust_and_scratches" | "dust" => KernelId::DustAndScratches,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -3180,6 +3187,18 @@ impl PaintWorkspace {
             }
             KernelId::HueSaturation => {
                 serde_json::json!({ "saturation": param.clamp(-100.0, 100.0) })
+            }
+            KernelId::Posterize => {
+                serde_json::json!({ "levels": param.round().clamp(2.0, 256.0) })
+            }
+            KernelId::Threshold => {
+                serde_json::json!({ "level": param.round().clamp(0.0, 255.0) })
+            }
+            KernelId::SurfaceBlur => {
+                serde_json::json!({ "radius": param.max(0.0), "threshold": 15.0 })
+            }
+            KernelId::RadialBlur => {
+                serde_json::json!({ "amount": param.max(1.0) })
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };

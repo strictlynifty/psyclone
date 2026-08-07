@@ -1202,7 +1202,14 @@ export type PaintFilterName =
   | 'gradientMap'
   | 'blackAndWhite'
   | 'vibrance'
-  | 'hueSaturation';
+  | 'hueSaturation'
+  | 'posterize'
+  | 'threshold'
+  | 'invert'
+  | 'channelMixer'
+  | 'surfaceBlur'
+  | 'radialBlur'
+  | 'dustAndScratches';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

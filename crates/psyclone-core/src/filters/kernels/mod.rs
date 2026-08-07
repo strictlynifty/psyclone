@@ -40,6 +40,20 @@ pub enum KernelId {
     Vibrance,
     /// P3-19 Hue/Saturation (sat + lightness approx).
     HueSaturation,
+    /// P3-19 full-res destructive Posterize (levels in params).
+    Posterize,
+    /// P3-19 full-res destructive Threshold (level 0–255).
+    Threshold,
+    /// P3-19 Invert.
+    Invert,
+    /// P3-19 Channel Mixer (monochrome mix stand-in).
+    ChannelMixer,
+    /// P3-20 Surface Blur (edge-preserving approx).
+    SurfaceBlur,
+    /// P3-20 Radial Blur (spin/zoom-ish average).
+    RadialBlur,
+    /// P3-20 Dust & Scratches (median + threshold).
+    DustAndScratches,
 }
 
 pub fn dispatch_rgba8(
@@ -197,6 +211,85 @@ pub fn dispatch_rgba8(
                     lightness: 0.0,
                 },
             );
+        }
+        KernelId::Posterize => {
+            let levels = params
+                .get("levels")
+                .and_then(|v| v.as_f64())
+                .or_else(|| params.get("radius").and_then(|v| v.as_f64()))
+                .unwrap_or(4.0)
+                .round()
+                .clamp(2.0, 256.0) as u8;
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Posterize { levels },
+            );
+        }
+        KernelId::Threshold => {
+            let level = params
+                .get("level")
+                .and_then(|v| v.as_f64())
+                .or_else(|| params.get("radius").and_then(|v| v.as_f64()))
+                .unwrap_or(128.0)
+                .round()
+                .clamp(0.0, 255.0) as u8;
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Threshold { level },
+            );
+        }
+        KernelId::Invert => {
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Invert,
+            );
+        }
+        KernelId::ChannelMixer => {
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::ChannelMixer {
+                    // Default mono mix close to Rec.709, offsets 0.
+                    matrix: [
+                        40.0, 40.0, 20.0, 0.0, // R
+                        40.0, 40.0, 20.0, 0.0, // G
+                        40.0, 40.0, 20.0, 0.0, // B
+                    ],
+                    monochrome: true,
+                },
+            );
+        }
+        KernelId::SurfaceBlur => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(2.0) as i32;
+            let thr = params
+                .get("threshold")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(15.0) as i32;
+            surface_blur_rgba8(width, height, src, dst, radius.clamp(0, 4), thr.max(1));
+        }
+        KernelId::RadialBlur => {
+            let amount = params
+                .get("amount")
+                .and_then(|v| v.as_f64())
+                .or_else(|| params.get("radius").and_then(|v| v.as_f64()))
+                .unwrap_or(10.0) as i32;
+            radial_blur_rgba8(width, height, src, dst, amount.clamp(1, 32));
+        }
+        KernelId::DustAndScratches => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            // Median is the classical dust-and-scratches stand-in.
+            median_rgba8(width, height, src, dst, radius.clamp(0, 3));
         }
     }
     Ok(())
@@ -539,6 +632,97 @@ fn clouds_rgba8(w: u32, h: u32, dst: &mut [u8], seed: u32) {
         }
     }
 }
+
+/// Edge-preserving box average: only neighbours within `threshold` of center luma.
+fn surface_blur_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32, threshold: i32) {
+    if radius <= 0 {
+        let n = src.len().min(dst.len());
+        dst[..n].copy_from_slice(&src[..n]);
+        return;
+    }
+    let wi = w as i32;
+    let hi = h as i32;
+    let thr = threshold;
+    for y in 0..hi {
+        for x in 0..wi {
+            let o = ((y * wi + x) * 4) as usize;
+            let cy = (i32::from(src[o]) * 77
+                + i32::from(src[o + 1]) * 150
+                + i32::from(src[o + 2]) * 29)
+                / 256;
+            let mut acc = [0u32; 3];
+            let mut count = 0u32;
+            for dy in -radius..=radius {
+                for dx in -radius..=radius {
+                    let sx = (x + dx).clamp(0, wi - 1);
+                    let sy = (y + dy).clamp(0, hi - 1);
+                    let i = ((sy * wi + sx) * 4) as usize;
+                    let ly = (i32::from(src[i]) * 77
+                        + i32::from(src[i + 1]) * 150
+                        + i32::from(src[i + 2]) * 29)
+                        / 256;
+                    if (ly - cy).abs() <= thr {
+                        acc[0] += u32::from(src[i]);
+                        acc[1] += u32::from(src[i + 1]);
+                        acc[2] += u32::from(src[i + 2]);
+                        count += 1;
+                    }
+                }
+            }
+            if count == 0 {
+                dst[o] = src[o];
+                dst[o + 1] = src[o + 1];
+                dst[o + 2] = src[o + 2];
+            } else {
+                dst[o] = (acc[0] / count) as u8;
+                dst[o + 1] = (acc[1] / count) as u8;
+                dst[o + 2] = (acc[2] / count) as u8;
+            }
+            dst[o + 3] = src[o + 3];
+        }
+    }
+}
+
+/// Spin radial blur: average samples along short arc toward center.
+fn radial_blur_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], amount: i32) {
+    let wi = w as i32;
+    let hi = h as i32;
+    let cx = (wi as f32) * 0.5;
+    let cy = (hi as f32) * 0.5;
+    let steps = amount.max(1);
+    for y in 0..hi {
+        for x in 0..wi {
+            let mut acc = [0u32; 4];
+            let mut count = 0u32;
+            let dx = x as f32 - cx;
+            let dy = y as f32 - cy;
+            let r = (dx * dx + dy * dy).sqrt();
+            let base_ang = dy.atan2(dx);
+            for s in 0..steps {
+                let t = (s as f32 / steps as f32) - 0.5;
+                let ang = base_ang + t * 0.35; // ~20° cone
+                let sx = (cx + r * ang.cos()).round() as i32;
+                let sy = (cy + r * ang.sin()).round() as i32;
+                if sx >= 0 && sy >= 0 && sx < wi && sy < hi {
+                    let i = ((sy * wi + sx) * 4) as usize;
+                    for c in 0..4 {
+                        acc[c] += u32::from(src[i + c]);
+                    }
+                    count += 1;
+                }
+            }
+            let o = ((y * wi + x) * 4) as usize;
+            if count == 0 {
+                dst[o..o + 4].copy_from_slice(&src[o..o + 4]);
+            } else {
+                for c in 0..4 {
+                    dst[o + c] = (acc[c] / count) as u8;
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
@@ -586,5 +770,90 @@ mod tests {
             .unwrap();
         assert_eq!(dst[3], 255);
         assert_eq!(dst.len(), src.len());
+    }
+
+    #[test]
+    fn posterize_two_levels_is_binary_channels() {
+        let w = 2u32;
+        let h = 1u32;
+        // mid gray → 0 or 255 under 2-level posterize
+        let src = vec![100u8, 100, 100, 255, 200, 200, 200, 255];
+        let mut dst = vec![0u8; 8];
+        dispatch_rgba8(
+            KernelId::Posterize,
+            &serde_json::json!({"levels": 2}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
+        assert!(dst[0] == 0 || dst[0] == 255);
+        assert!(dst[4] == 0 || dst[4] == 255);
+        assert_eq!(dst[3], 255);
+    }
+
+    #[test]
+    fn threshold_splits_luma() {
+        let w = 2u32;
+        let h = 1u32;
+        let src = vec![10u8, 10, 10, 255, 240, 240, 240, 255];
+        let mut dst = vec![0u8; 8];
+        dispatch_rgba8(
+            KernelId::Threshold,
+            &serde_json::json!({"level": 128}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(dst[0], 0);
+        assert_eq!(dst[4], 255);
+    }
+
+    #[test]
+    fn invert_complements() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = vec![0u8, 128, 255, 200];
+        let mut dst = vec![0u8; 4];
+        dispatch_rgba8(KernelId::Invert, &serde_json::json!({}), w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst[0], 255);
+        assert_eq!(dst[1], 127); // 255-128
+        assert_eq!(dst[2], 0);
+        assert_eq!(dst[3], 200);
+    }
+
+    #[test]
+    fn surface_blur_preserves_hard_edge_roughly() {
+        let w = 4u32;
+        let h = 1u32;
+        // sharp step: black | white
+        let mut src = vec![0u8; 16];
+        for i in 0..2 {
+            let o = i * 4;
+            src[o + 3] = 255;
+        }
+        for i in 2..4 {
+            let o = i * 4;
+            src[o] = 255;
+            src[o + 1] = 255;
+            src[o + 2] = 255;
+            src[o + 3] = 255;
+        }
+        let mut dst = vec![0u8; 16];
+        dispatch_rgba8(
+            KernelId::SurfaceBlur,
+            &serde_json::json!({"radius": 1, "threshold": 5}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
+        // First pixel stays dark-ish; last stays bright.
+        assert!(dst[0] < 64);
+        assert!(dst[12] > 190);
     }
 }

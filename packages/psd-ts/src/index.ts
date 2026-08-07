@@ -35,7 +35,13 @@ export type {
   PsdLayerRecord,
   PsdTier2Result,
 } from './read/tier2.js';
-export { enrichTier3, parseLayerTier3, readPsdTier3, tier3Summary } from './read/tier3.js';
+export {
+  enrichTier3,
+  hasTier3Content,
+  parseLayerTier3,
+  readPsdTier3,
+  tier3Summary,
+} from './read/tier3.js';
 export type {
   PsdTier3LayerExtras,
   PsdTier3Result,
@@ -61,6 +67,7 @@ export {
   writePsdWithModelledLayers,
   buildAdjustmentDescriptor,
   buildSolidFillTagged,
+  buildShapeFillStrokeTagged,
 } from './write/index.js';
 export type {
   WriteDocument,
