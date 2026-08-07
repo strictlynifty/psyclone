@@ -831,6 +831,24 @@ export async function coreRedEyeDabs(
   return submitPaint(`redeye-${dabs.length}`, commands);
 }
 
+/** Patch selection from offset source (**P3-22**). */
+export async function corePatchSelection(
+  mirrorLayerId: string,
+  offX: number,
+  offY: number,
+  feather = 2,
+): Promise<boolean> {
+  return submitPaint(`patch-${mirrorLayerId}`, [
+    {
+      op: 'PatchSelection',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      off_x: Math.round(offX),
+      off_y: Math.round(offY),
+      feather: Math.round(feather),
+    },
+  ]);
+}
+
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,

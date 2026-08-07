@@ -200,6 +200,7 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::SpotHealDab { .. }
         | Command::HealDab { .. }
         | Command::RedEyeDab { .. }
+        | Command::PatchSelection { .. }
         | Command::SmudgeSegment { .. }
         | Command::ImportPsy { .. }
         | Command::SelectionToWorkPath

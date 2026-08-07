@@ -615,6 +615,25 @@ export type Command =
       strength: number;
     }
   | {
+      op: 'PatchSelection';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Source offset X relative to selection origin.
+       */
+      off_x: number;
+      /**
+       * Source offset Y relative to selection origin.
+       */
+      off_y: number;
+      /**
+       * Edge feather in px.
+       */
+      feather: number;
+    }
+  | {
       op: 'SmudgeSegment';
       /**
        * Target layer.

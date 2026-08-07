@@ -1389,6 +1389,23 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::PatchSelection {
+                    layer,
+                    off_x,
+                    off_y,
+                    feather,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.patch_selection(*layer, *off_x, *off_y, *feather)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::SmudgeSegment {
                     layer,
                     x0,

@@ -463,6 +463,17 @@ pub enum Command {
         /// Strength 0..=1.
         strength: f32,
     },
+    /// Patch Normal: fill selection from offset source region (**P3-22**).
+    PatchSelection {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Source offset X relative to selection origin.
+        off_x: i32,
+        /// Source offset Y relative to selection origin.
+        off_y: i32,
+        /// Edge feather in px.
+        feather: i32,
+    },
     /// Smudge segment between two points (**P2-24**).
     SmudgeSegment {
         /// Target layer.

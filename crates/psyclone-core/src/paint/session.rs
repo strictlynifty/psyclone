@@ -2232,6 +2232,63 @@ impl PaintWorkspace {
         })
     }
 
+    /// Patch Normal: copy pixels from selection bounds offset by `(off_x, off_y)`
+    /// into the selection rectangle (**P3-22**).
+    pub fn patch_selection(
+        &mut self,
+        id: LayerId,
+        off_x: i32,
+        off_y: i32,
+        feather: i32,
+    ) -> PsyResult<()> {
+        let b = self.selection_bounds().ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "PatchSelection: empty selection",
+            )
+        })?;
+        self.ensure_layer(id, false)?;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "patch store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "patch flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let w = u32::try_from(self.width).unwrap_or(0);
+        let h = u32::try_from(self.height).unwrap_or(0);
+        crate::paint::heal::patch_normal_rgba8(
+            &mut buf,
+            w,
+            h,
+            b.x + off_x,
+            b.y + off_y,
+            b.x,
+            b.y,
+            b.width,
+            b.height,
+            feather.max(0),
+        );
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        self.stores.remove(&id);
+        self.order.retain(|lid| *lid != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        self.last_dirty = Some(b);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     fn heal_family_dab<F>(&mut self, id: LayerId, apply: F) -> PsyResult<()>
     where
         F: FnOnce(&mut [u8], u32, u32) -> (f32, f32, i32),
@@ -3560,6 +3617,44 @@ mod tests {
         // Speck should move toward green (G higher, R lower than pure red).
         assert!(flat[o + 1] > 50, "G after heal {:?}", &flat[o..o + 4]);
         assert!(flat[o] < 200, "R after heal {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn patch_selection_copies_offset_block() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(42);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        // Source green square at (2,2) 6×6; dest area starts empty-ish gray.
+        for y in 0..32 {
+            for x in 0..32 {
+                let o = (y * 32 + x) * 4;
+                rgba[o + 3] = 255;
+                rgba[o] = 30;
+                rgba[o + 1] = 30;
+                rgba[o + 2] = 30;
+            }
+        }
+        for y in 2..8 {
+            for x in 2..8 {
+                let o = (y * 32 + x) * 4;
+                rgba[o + 1] = 220;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        w.set_selection_rect(12, 12, 6, 6).unwrap();
+        // Source is selection origin + (-10,-10) → (2,2)
+        w.patch_selection(id, -10, -10, 0).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let o = (12 * 32 + 12) * 4;
+        assert!(flat[o + 1] > 150, "patched green into dest {:?}", &flat[o..o + 4]);
     }
 
     #[test]

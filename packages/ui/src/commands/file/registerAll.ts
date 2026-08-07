@@ -29,6 +29,7 @@ import {
   coreLoadIngestedDocument,
   coreApplyPaintFilter,
   coreMergeDown,
+  corePatchSelection,
   coreRedoPaint,
   coreRemoveLayer,
   coreResize,
@@ -970,6 +971,59 @@ export function registerShellFileCommands(): void {
           const ok = await coreDodgeBurn(d.activeLayerId, burn, 0.35);
           presentCore(d.width, d.height);
           run().setStatusMessage(ok ? label : `${label} failed`);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  // Patch Normal: fill selection from nearby source (P3-22).
+  for (const patch of [
+    {
+      id: 'edit.patchLeft',
+      label: 'Patch Selection ←',
+      offX: -24,
+      offY: 0,
+    },
+    {
+      id: 'edit.patchUp',
+      label: 'Patch Selection ↑',
+      offX: 0,
+      offY: -24,
+    },
+    {
+      id: 'edit.patchRight',
+      label: 'Patch Selection →',
+      offX: 24,
+      offY: 0,
+    },
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(patch.id),
+        label: patch.label,
+        menuPath: ['Edit'],
+        isEnabled: () =>
+          isCorePaintAvailable() &&
+          !!run().document.activeLayerId &&
+          !!run().selection,
+        run: async () => {
+          const d = run().document;
+          if (!d.activeLayerId) return;
+          const ok = await corePatchSelection(
+            d.activeLayerId,
+            patch.offX,
+            patch.offY,
+            2,
+          );
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok
+              ? `${patch.label} (source offset ${patch.offX},${patch.offY})`
+              : `${patch.label} failed — need active selection in core`,
+          );
+          if (ok) run().markDirty();
         },
       });
     } catch {
