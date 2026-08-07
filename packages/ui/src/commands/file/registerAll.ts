@@ -1499,12 +1499,12 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  // User layer mask (PSD channel −2) from selection.
+  // User layer mask (PSD channel −2) — mockup Layer ▸ Layer Mask submenu.
   try {
     registerCommand({
       id: asCommandId('layer.addLayerMask'),
       label: 'Add Layer Mask from Selection',
-      menuPath: ['Layer'],
+      menuPath: ['Layer', 'Layer Mask'],
       isEnabled: () =>
         isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
@@ -1528,9 +1528,81 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.revealAllMask'),
+      label: 'Reveal All',
+      menuPath: ['Layer', 'Layer Mask'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { coreRevealAllLayerMask } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreRevealAllLayerMask(id);
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok ? 'Layer mask: Reveal All' : 'Reveal All Layer Mask failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.hideAllMask'),
+      label: 'Hide All',
+      menuPath: ['Layer', 'Layer Mask'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { coreHideAllLayerMask } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreHideAllLayerMask(id);
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok ? 'Layer mask: Hide All' : 'Hide All Layer Mask failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.applyLayerMask'),
+      label: 'Apply',
+      menuPath: ['Layer', 'Layer Mask'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { coreApplyLayerMask } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreApplyLayerMask(id);
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok ? 'Layer mask applied into pixels' : 'Apply Layer Mask failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.deleteLayerMask'),
-      label: 'Delete Layer Mask',
-      menuPath: ['Layer'],
+      label: 'Delete',
+      menuPath: ['Layer', 'Layer Mask'],
       isEnabled: () =>
         isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
@@ -1544,6 +1616,27 @@ export function registerShellFileCommands(): void {
         } else {
           run().setStatusMessage('Delete Layer Mask failed');
         }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.toggleMaskPaint'),
+      label: 'Paint on Layer Mask',
+      menuPath: ['Layer', 'Layer Mask'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { togglePaintTarget } = await import(
+          '../../layers/maskPaintTarget.js'
+        );
+        const { paintTargetStatusLine } = await import(
+          '../../layers/maskPaintTarget.js'
+        );
+        togglePaintTarget();
+        run().setStatusMessage(paintTargetStatusLine());
       },
     });
   } catch {

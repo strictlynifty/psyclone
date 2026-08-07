@@ -7,6 +7,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import {
+  asCommandId,
+  runCommand,
   selectDocument,
   useSessionStore,
   type DocumentMirror,
@@ -347,6 +349,28 @@ export function LayersPanel(): ReactNode {
         })}
       </div>
       <div className="psy-layers-footer" data-testid="layers-footer">
+        <button
+          type="button"
+          title="Reveal All layer mask (Alt: Hide All)"
+          data-testid="layer-add-mask"
+          onClick={(e) => {
+            void runCommand(
+              asCommandId(e.altKey ? 'layer.hideAllMask' : 'layer.revealAllMask'),
+            );
+          }}
+        >
+          <MockupIcon id="layers" size={14} label="Add layer mask" />
+        </button>
+        <button
+          type="button"
+          title="Paint on layer mask (toggle)"
+          data-testid="layer-mask-paint"
+          onClick={() => {
+            void runCommand(asCommandId('layer.toggleMaskPaint'));
+          }}
+        >
+          <span className="psy-layer-foot-label">Msk</span>
+        </button>
         <button
           type="button"
           title="Bring forward (toward top of stack)"

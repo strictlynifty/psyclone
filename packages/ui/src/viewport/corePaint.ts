@@ -1349,6 +1349,139 @@ export async function coreLoadLayerMaskA8(
   return isOk(r) && r.value.ok;
 }
 
+export async function coreRevealAllLayerMask(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `reveal-mask-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Reveal All Layer Mask' },
+    commands: [
+      { op: 'RevealAllLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreHideAllLayerMask(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `hide-mask-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Hide All Layer Mask' },
+    commands: [
+      { op: 'HideAllLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreApplyLayerMask(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `apply-mask-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Apply Layer Mask' },
+    commands: [
+      { op: 'ApplyLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/** Soft dab on user mask. `value` 0=hide 255=reveal. */
+export async function corePaintLayerMaskDab(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  radius: number,
+  value: number,
+  hardness: number,
+  flow: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `mask-dab-${mirrorLayerId}-${Math.round(x)},${Math.round(y)}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'PaintLayerMaskDab',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        x,
+        y,
+        radius,
+        value: Math.max(0, Math.min(255, Math.round(value))),
+        hardness: Math.max(0, Math.min(1, hardness)),
+        flow: Math.max(0, Math.min(1, flow)),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/** Imperative paint target — Rule 2: not React state. */
+export type PaintTarget = 'pixels' | 'mask';
+let paintTarget: PaintTarget = 'pixels';
+
+export function getPaintTarget(): PaintTarget {
+  return paintTarget;
+}
+
+export function setPaintTarget(t: PaintTarget): void {
+  paintTarget = t;
+}
+
+export function togglePaintTarget(): PaintTarget {
+  paintTarget = paintTarget === 'pixels' ? 'mask' : 'pixels';
+  return paintTarget;
+}
+
 /** Destructive filter on one paint layer (**P2-13**). */
 export type PaintFilterName =
   | 'gaussianBlur'

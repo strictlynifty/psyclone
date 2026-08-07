@@ -199,6 +199,130 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Reveal All: create/replace user mask filled with 255.
+    pub fn reveal_all_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "RevealAllLayerMask: missing layer",
+            ));
+        }
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        self.layer_masks.insert(id, vec![255u8; need]);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Hide All: create/replace user mask filled with 0.
+    pub fn hide_all_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "HideAllLayerMask: missing layer",
+            ));
+        }
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        self.layer_masks.insert(id, vec![0u8; need]);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Apply mask into layer pixels (multiply alpha), then remove the mask.
+    pub fn apply_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
+        let Some(mask) = self.layer_masks.get(&id).cloned() else {
+            return Ok(()); // no mask — no-op
+        };
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        if mask.len() < need {
+            return Err(PsyError::new(
+                PsyErrorCode::Internal,
+                "ApplyLayerMask: mask size mismatch",
+            ));
+        }
+        let mut rgba = self.flatten_one(id)?;
+        for i in 0..need {
+            let o = i * 4 + 3;
+            rgba[o] = ((u16::from(rgba[o]) * u16::from(mask[i])) / 255) as u8;
+        }
+        self.reload_layer_rgba(id, &rgba)?;
+        self.layer_masks.remove(&id);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Soft circular dab on the user mask (creates reveal-all mask if missing).
+    ///
+    /// `value` is the target A8 (0 = hide, 255 = reveal). `hardness` 0..=1.
+    /// `flow` 0..=1 scales the dab strength. Erase-style: use value 0 with brush.
+    pub fn paint_layer_mask_dab(
+        &mut self,
+        id: LayerId,
+        cx: f32,
+        cy: f32,
+        radius: f32,
+        value: u8,
+        hardness: f32,
+        flow: f32,
+    ) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "PaintLayerMaskDab: missing layer",
+            ));
+        }
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        let mask = self
+            .layer_masks
+            .entry(id)
+            .or_insert_with(|| vec![255u8; need]);
+        if mask.len() < need {
+            mask.resize(need, 255);
+        }
+        let r = radius.max(0.5);
+        let hard = hardness.clamp(0.0, 1.0);
+        let fl = flow.clamp(0.0, 1.0);
+        let wu = self.width as usize;
+        let hu = self.height as usize;
+        let x0 = ((cx - r).floor() as i32).max(0) as usize;
+        let y0 = ((cy - r).floor() as i32).max(0) as usize;
+        let x1 = ((cx + r).ceil() as i32).min(self.width) as usize;
+        let y1 = ((cy + r).ceil() as i32).min(self.height) as usize;
+        let fall_start = r * hard;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let dx = x as f32 + 0.5 - cx;
+                let dy = y as f32 + 0.5 - cy;
+                let d = (dx * dx + dy * dy).sqrt();
+                if d > r {
+                    continue;
+                }
+                let cover = if d <= fall_start || r <= fall_start {
+                    1.0
+                } else {
+                    1.0 - (d - fall_start) / (r - fall_start)
+                };
+                let a = (cover * fl).clamp(0.0, 1.0);
+                if a <= 0.0 {
+                    continue;
+                }
+                let i = y * wu + x;
+                let cur = mask[i];
+                // Blend toward target value by coverage.
+                let nv = f32::from(cur) * (1.0 - a) + f32::from(value) * a;
+                mask[i] = nv.round().clamp(0.0, 255.0) as u8;
+            }
+        }
+        let _ = hu;
+        self.last_dirty = Some(DocRect {
+            x: x0 as i32,
+            y: y0 as i32,
+            width: (x1 - x0) as i32,
+            height: (y1 - y0) as i32,
+        });
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Export user mask for PSD channel −2. Returns `(left, top, width, height, a8)`.
     /// When `tight`, crops to non-255 default exterior... actually tight to non-default
     /// content: any value ≠ 255 when default is reveal. Simple: tight to any value ≠ 0
@@ -4739,6 +4863,44 @@ mod tests {
         // Pixel just outside the square should brighten from bleed.
         let o = (11 * 32 + 16) * 4;
         assert!(after[o] > before[o] || after[o + 3] > before[o + 3]);
+    }
+
+    #[test]
+    fn reveal_hide_apply_and_paint_mask_dab() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(89);
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 16, 16, &rgba).unwrap();
+        w.hide_all_layer_mask(layer).unwrap();
+        w.paint_layer_mask_dab(layer, 8.0, 8.0, 4.0, 255, 1.0, 1.0)
+            .unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        let centre = (8 * 16 + 8) * 4 + 3;
+        assert!(flat[centre] > 200, "dab should reveal centre");
+        assert_eq!(flat[3], 0, "corner still hidden");
+        w.apply_layer_mask(layer).unwrap();
+        assert!(!w.has_layer_mask(layer));
+        let flat2 = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        // After apply, corner stays transparent (baked).
+        assert_eq!(flat2[3], 0);
     }
 
     #[test]

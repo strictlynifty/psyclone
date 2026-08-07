@@ -1,25 +1,17 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (layer masks · multi-layer PSD · empty flatten skip)
+**Last updated:** 2026-08-07 (mask paint · Reveal/Hide/Apply · Layers footer)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
-**Operator:** Prefer long autonomous runs / large phase chunks. Memory + main recover context.
+**Operator:** Prefer long autonomous runs / large phase chunks.
 
 ---
 
 ## Session rule
 
-Phase-scale chunks. Never FlattenRgba on pan. **Never bless style goldens from self.**
-
----
-
-## Undo / Redo (**critical**)
-
-| Rule | Detail |
-|------|--------|
-| What undoes | Paint-host tiles only |
-| **Never** on undo | `openDocument` / `mirrorFromCoreLayers` / wasm replace_document |
+Never FlattenRgba on pan. **Never bless style goldens from self.**
+Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
@@ -31,39 +23,34 @@ Phase-scale chunks. Never FlattenRgba on pan. **Never bless style goldens from s
 
 ## This session shipped
 
-### Layer masks (PSD channel −2)
+### Layer mask UX (mockup Layer Mask menu)
 | Piece | Status |
 |-------|--------|
-| Paint host `layer_masks` A8 | multiply alpha on flatten |
-| Commands | SelectionToLayerMask / ClearLayerMask / LoadLayerMask |
-| Query | LayerMask (tight/full) |
-| PSD write | mask record 20B + channel −2 |
-| PSD open | ingest `maskA8` → LoadLayerMask |
-| UI | Layer ▸ Add Layer Mask from Selection / Delete |
+| Reveal All / Hide All / Apply / Delete / from Selection | Layer ▸ Layer Mask |
+| Paint on Layer Mask toggle | pixels ↔ mask target |
+| PaintLayerMaskDab | soft circular dab on A8 mask |
+| Brush/eraser when target=mask | reveals (255) / hides (0) |
+| Layers panel footer | mask + Msk paint toggle |
 
-### Multi-layer PSD (prior)
-LayerRgba · groups lsct · preserve by index · Save As
-
-### Interactive #3 partial
-empty-layer skip · ROI present · wall-clock scaffold tests (not product gate)
+### Prior (still live)
+Multi-layer PSD + groups + masks −2 · empty flatten skip · 40-case style harness
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 ±2/255 vs PS: external goldens only
-- #3 wall-clock 60L: not CI-proven
-- #7 CMM demoted MVP-0
+- #1 ±2/255 vs PS: external only
+- #3 60L wall-clock: not product-gated
+- #7 CMM demoted
 
 ## Next
-1. PS style goldens (external)
-2. Interactive wasm wall-clock harness on ref machine
-3. Paint mask (brush on mask) / density-feather
+1. External PS style goldens
+2. Mask density/feather + thumbnail chip
+3. Ref-machine interactive gate
 4. Phase 4 after exit honesty
 
 ## Verify
 
 ```powershell
 npx pnpm@10 --filter @psyclone/ui test
-npx pnpm@10 --filter @psyclone/psd-ts test
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs

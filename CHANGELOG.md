@@ -4,6 +4,7 @@
 ### Layer masks + multi-layer PSD (2026-08-07)
 
 - **User layer masks** (PSD channel −2): paint-host A8, multiply alpha on flatten; SelectionToLayerMask / Clear / Load; Layer menu; ingest on open; write mask record + plane.
+- **Mask UX:** Reveal All / Hide All / Apply; **paint-on-mask** (brush reveal, eraser hide); Layers footer mask + Msk toggle (mockup).
 - **`Query::LayerRgba` / `LayerMask`**: per-layer pixels + mask export for Save/Export PSD.
 - **File ▸ Export / Save As / Save a Copy PSD**: multi-layer + **lsct groups** + masks + preserve bag.
 - PSD writer: **negative layer count** (transparency convention).

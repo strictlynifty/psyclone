@@ -692,6 +692,38 @@ pub enum Command {
         /// Standard base64 of A8 bytes.
         a8_b64: String,
     },
+    /// Create/replace user mask filled with 255 (Reveal All).
+    RevealAllLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+    },
+    /// Create/replace user mask filled with 0 (Hide All).
+    HideAllLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+    },
+    /// Bake user mask into layer alpha and remove the mask.
+    ApplyLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+    },
+    /// Soft circular dab on the user mask (creates reveal-all if missing).
+    PaintLayerMaskDab {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+        /// Centre x (document pixels).
+        x: f32,
+        /// Centre y.
+        y: f32,
+        /// Radius in document pixels.
+        radius: f32,
+        /// Target A8 value (0 hide, 255 reveal).
+        value: u8,
+        /// Hardness 0..=1.
+        hardness: f32,
+        /// Flow 0..=1.
+        flow: f32,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).

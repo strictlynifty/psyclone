@@ -6,13 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: User layer masks (paint host + flatten + PSD −2 write/read ingest +
-Layer menu); multi-layer export/groups; empty-layer flatten skip; interactive
-scaffold tests. Phase 3 product-complete: NO.
-NEXT: PS style goldens; ref-machine interactive; Phase 4 after exit honesty.
+SHIPPED: Mask paint target + PaintLayerMaskDab; Reveal/Hide/Apply/Delete
+Layer Mask menu; Layers footer mask controls; multi-layer PSD+masks prior.
+Phase 3 product-complete: NO.
+NEXT: PS style goldens; mask density/thumb; interactive wall-clock gate.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 199 · psd-ts: 40+ · wasm · corpus 200
+ui: 200 · psd-ts: 40 · wasm · corpus 200

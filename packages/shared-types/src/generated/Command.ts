@@ -974,4 +974,56 @@ export type Command =
        * Standard base64 of A8 bytes.
        */
       a8_b64: string;
+    }
+  | {
+      op: 'RevealAllLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'HideAllLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'ApplyLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'PaintLayerMaskDab';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Centre x (document pixels).
+       */
+      x: number;
+      /**
+       * Centre y.
+       */
+      y: number;
+      /**
+       * Radius in document pixels.
+       */
+      radius: number;
+      /**
+       * Target A8 value (0 hide, 255 reveal).
+       */
+      value: number;
+      /**
+       * Hardness 0..=1.
+       */
+      hardness: number;
+      /**
+       * Flow 0..=1.
+       */
+      flow: number;
     };

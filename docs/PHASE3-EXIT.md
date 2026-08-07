@@ -19,7 +19,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Partial** | `style_stack` criterion bench **exists**; not ref-machine gated |
 
-**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + preserve re-emit by index. `lfx2` as tags still incomplete; PS open-without-repair not yet proven in CI.
+**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + preserve re-emit by index. Mask UX: Reveal/Hide/Apply + **paint-on-mask** brush path. `lfx2` as tags still incomplete; PS open-without-repair not yet proven in CI.
 
 ## Phase 4 entry blockers (honest)
 

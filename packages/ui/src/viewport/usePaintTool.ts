@@ -18,7 +18,9 @@ import {
   coreEndStroke,
   coreFlattenToCanvas,
   coreFlushSamples,
+  corePaintLayerMaskDab,
   coreQueueSample,
+  getPaintTarget,
   invalidatePresent,
   isCorePaintAvailable,
 } from './corePaint.js';
@@ -72,6 +74,10 @@ let previewFlow = 1;
 let previewSize = 20;
 /** Serialize stroke commits so the next basemap is never half-committed. */
 let commitChain: Promise<void> = Promise.resolve();
+/** True when this stroke paints the user layer mask (not pixels). */
+let maskStroke = false;
+let maskErase = false;
+let maskResidual = 0;
 
 function scheduleFlush(): void {
   if (flushTimer !== null) return;
@@ -281,6 +287,7 @@ export function usePaintTool(): void {
       canvas.setPointerCapture(e.pointerId);
       painting = true;
       residual = 0;
+      maskResidual = 0;
       last = p;
       strokeReady = false;
       pendingSamples = [];
@@ -296,6 +303,39 @@ export function usePaintTool(): void {
       previewHardness = liveOpts.hardness / 100;
       previewFlow = liveOpts.flow / 100;
       previewSize = liveOpts.sizePx;
+      maskStroke = useCore && getPaintTarget() === 'mask';
+      maskErase = erase;
+
+      if (maskStroke) {
+        // Mask paint: dabs only — no pixel BeginStroke.
+        strokeReady = true;
+        const pressure0 = e.pressure || 1;
+        const r = (liveOpts.sizePx * Math.max(0.15, pressure0)) / 2;
+        const value = maskErase ? 0 : 255;
+        void corePaintLayerMaskDab(
+          activeLayerId,
+          p.x,
+          p.y,
+          r,
+          value,
+          liveOpts.hardness / 100,
+          liveOpts.flow / 100,
+        ).then(() => {
+          if (!painting) return;
+          void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+            uploadGpu: false,
+          });
+        });
+        const layerName =
+          useSessionStore.getState().document.layers[activeLayerId]?.name ??
+          activeLayerId;
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            `${maskErase ? 'Mask hide' : 'Mask reveal'} on ${layerName} · ${liveOpts.sizePx}px`,
+          );
+        return;
+      }
 
       if (!captureBasemap(canvas)) {
         painting = false;
@@ -378,6 +418,39 @@ export function usePaintTool(): void {
       const p = mapEvent(e);
       if (!p) return;
       const pressure = e.pressure || 1;
+      if (maskStroke && useCore) {
+        const opts = useSessionStore.getState().brush;
+        const liveOpts =
+          tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
+        const size = liveOpts.sizePx * Math.max(0.15, pressure);
+        const step = Math.max(0.5, size * 0.25);
+        const dx = p.x - last.x;
+        const dy = p.y - last.y;
+        const dist = Math.hypot(dx, dy);
+        let d = maskResidual;
+        const value = maskErase ? 0 : 255;
+        while (d + step <= dist) {
+          d += step;
+          const t = d / dist;
+          const x = last.x + dx * t;
+          const y = last.y + dy * t;
+          void corePaintLayerMaskDab(
+            activeLayerId,
+            x,
+            y,
+            size / 2,
+            value,
+            liveOpts.hardness / 100,
+            liveOpts.flow / 100,
+          );
+        }
+        maskResidual = dist - d;
+        last = p;
+        void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+          uploadGpu: false,
+        });
+        return;
+      }
       if (useCore) {
         if (!strokeReady) {
           pendingSamples.push({ x: p.x, y: p.y, pressure });
@@ -432,9 +505,12 @@ export function usePaintTool(): void {
       if (!painting) return;
       painting = false;
       residual = 0;
+      maskResidual = 0;
       last = null;
       strokeReady = false;
       pendingSamples = [];
+      const wasMask = maskStroke;
+      maskStroke = false;
       try {
         canvas.releasePointerCapture(e.pointerId);
       } catch {
@@ -449,7 +525,13 @@ export function usePaintTool(): void {
       basemap = null;
       previewSurf = null;
 
-      if (wasCore) {
+      if (wasMask && wasCore) {
+        commitChain = commitChain.then(async () => {
+          await commitPresent();
+          useSessionStore.getState().setStatusMessage('Mask stroke committed');
+          useSessionStore.getState().markDirty();
+        });
+      } else if (wasCore) {
         // Chain commits so the next basemap is never taken mid-flatten.
         commitChain = commitChain.then(async () => {
           await coreEndStroke();
