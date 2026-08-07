@@ -53,6 +53,16 @@ export function registerCommand(descriptor: CommandDescriptor): void {
   registry.set(descriptor.id, descriptor);
 }
 
+/**
+ * Register or replace a command by id.
+ *
+ * Used for undo/redo so a later registration always wins over a no-op stub
+ * from keymap scaffolding (duplicate `registerCommand` is a hard error).
+ */
+export function registerOrReplaceCommand(descriptor: CommandDescriptor): void {
+  registry.set(descriptor.id, descriptor);
+}
+
 export function getCommand(id: CommandId): CommandDescriptor | undefined {
   return registry.get(id);
 }

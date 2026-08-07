@@ -126,6 +126,14 @@ fn push_paint_undo(ws: &mut PaintWorkspace) {
     PAINT_REDO.with(|r| r.borrow_mut().clear());
 }
 
+/// Drop paint history when the document identity changes (open PSD / new / import).
+/// Undoing across documents was restoring an old workspace and looked like
+/// "re-open + all blends Normal".
+fn clear_paint_history() {
+    PAINT_UNDO.with(|u| u.borrow_mut().clear());
+    PAINT_REDO.with(|r| r.borrow_mut().clear());
+}
+
 /// Replace the DocTree and insert the given layers bottom-first (paint order).
 /// Avoids `RefCell` re-borrow: always builds the doc inside one `DOC.with`.
 fn replace_document_with_layers(
@@ -709,6 +717,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                     })?;
                 }
                 Command::ResetPaintWorkspace { width, height } => {
+                    // New document / PSD open — never undo into the previous file.
+                    clear_paint_history();
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         match slot.as_mut() {
@@ -1563,6 +1573,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     })?;
                 }
                 Command::ImportPsy { psy_b64 } => {
+                    clear_paint_history();
                     let zip = b64_decode(psy_b64).map_err(cmd_err)?;
                     let ws = import_paint_workspace(&zip).map_err(cmd_err)?;
                     let order = ws.layer_order().to_vec();

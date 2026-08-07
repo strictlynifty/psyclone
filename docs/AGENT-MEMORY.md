@@ -24,6 +24,9 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 | Empty stack | Status only: “Nothing to undo/redo” — no structural change |
 | Size patch | Only if workspace W/H actually changed (crop/resize) |
 | Package | Must store real opacity/blend/visible per layer |
+| **Clear stack** | On `ResetPaintWorkspace` (PSD open / New) and `ImportPsy` — never undo across files |
+| After undo | Re-apply mirror blend/opacity/vis onto paint host (structure fidelity) |
+| Register | `registerOrReplaceCommand` for edit.undo/redo so stubs cannot win |
 
 ---
 

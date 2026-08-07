@@ -8,6 +8,7 @@ import {
   mirrorFromCoreLayers,
   mirrorFromPsdIngest,
   registerCommand,
+  registerOrReplaceCommand,
   useSessionStore,
   type MirrorIngestNode,
 } from '@psyclone/ui-state';
@@ -485,10 +486,28 @@ export function registerShellFileCommands(): void {
       );
       return;
     }
+    // CRITICAL: never openDocument / mirrorFromCoreLayers here.
+    // Structure (names, blend modes, groups) stays in the UI mirror.
+    // Only paint tiles change in the core.
     const d = run().document;
     const info = await coreWorkspaceInfo();
     const { paintHistorySizePatch } = await import('../../history/paintHistory.js');
     const size = paintHistorySizePatch(d, info);
+    // Re-apply mirror blend/opacity/vis onto paint host so a bad snapshot
+    // cannot leave the composite stuck on all-Normal while the panel still
+    // shows PSD modes. Intentional blend undos are rare; structure fidelity wins.
+    const { coreSetLayerBlend: setBlend, coreSetLayerVisible: setVis } =
+      await import('../../viewport/corePaint.js');
+    for (const id of collectMirrorPixelIds(d)) {
+      const L = d.layers[id];
+      if (!L || (L.kind !== 'pixel' && L.kind !== 'smartObject')) continue;
+      await setBlend(id, {
+        opacity: L.opacity,
+        blendMode: L.blendMode,
+        clipping: L.clipping,
+      });
+      await setVis(id, L.visible);
+    }
     if (size) {
       run().setDocument({
         ...d,
@@ -501,41 +520,35 @@ export function registerShellFileCommands(): void {
     } else {
       presentCore(d.width, d.height);
     }
-    run().markDirty();
-    run().setStatusMessage(label);
+    run().setStatusMessage(
+      `${label} · paint only (layer structure / blend modes kept)`,
+    );
   }
 
-  try {
-    registerCommand({
-      id: asCommandId('edit.undo'),
-      label: 'Undo',
-      menuPath: ['Edit'],
-      accelerator: 'CmdOrCtrl+Z',
-      isEnabled: () => isCorePaintAvailable(),
-      run: async () => {
-        const ok = await coreUndoPaint();
-        await afterPaintHistory('Undo', ok);
-      },
-    });
-  } catch {
-    /* already */
-  }
+  // Always replace — never leave a no-op stub from keymap registration.
+  registerOrReplaceCommand({
+    id: asCommandId('edit.undo'),
+    label: 'Undo',
+    menuPath: ['Edit'],
+    accelerator: 'CmdOrCtrl+Z',
+    isEnabled: () => isCorePaintAvailable(),
+    run: async () => {
+      const ok = await coreUndoPaint();
+      await afterPaintHistory('Undo', ok);
+    },
+  });
 
-  try {
-    registerCommand({
-      id: asCommandId('edit.redo'),
-      label: 'Redo',
-      menuPath: ['Edit'],
-      accelerator: 'CmdOrCtrl+Shift+Z',
-      isEnabled: () => isCorePaintAvailable(),
-      run: async () => {
-        const ok = await coreRedoPaint();
-        await afterPaintHistory('Redo', ok);
-      },
-    });
-  } catch {
-    /* already */
-  }
+  registerOrReplaceCommand({
+    id: asCommandId('edit.redo'),
+    label: 'Redo',
+    menuPath: ['Edit'],
+    accelerator: 'CmdOrCtrl+Shift+Z',
+    isEnabled: () => isCorePaintAvailable(),
+    run: async () => {
+      const ok = await coreRedoPaint();
+      await afterPaintHistory('Redo', ok);
+    },
+  });
 
   try {
     registerCommand({

@@ -6,8 +6,9 @@
 ## Resume
 
 ```
-FIXED: Undo/Redo no longer rewrite mirror (blend→norm / fake resize).
-Paint undo = pixels only; empty stack is no-op status.
+FIXED (again, harder): Undo cleared across PSD open; never openDocument;
+re-apply mirror blends after paint restore; registerOrReplace undo handlers.
+Hard-refresh deploy if still seeing old behaviour.
 NEXT: live type/vector layers, float panels, harvest corpus.
 Deploy: ps.strictlynifty.xyz
 ```

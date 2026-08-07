@@ -358,7 +358,7 @@ export function collectMirrorPixelIds(doc: DocumentMirror): string[] {
       const L = doc.layers[id];
       if (!L) continue;
       if (L.kind === 'group' && L.children) walk(L.children);
-      else if (L.kind === 'pixel') out.push(id);
+      else if (L.kind === 'pixel' || L.kind === 'smartObject') out.push(id);
     }
   };
   walk(doc.roots);

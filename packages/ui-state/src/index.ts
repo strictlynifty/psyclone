@@ -58,6 +58,7 @@ export {
   asCommandId,
   getCommand,
   registerCommand,
+  registerOrReplaceCommand,
   resetCommandRegistry,
   runCommand,
 } from './commands/commandRegistry.js';
