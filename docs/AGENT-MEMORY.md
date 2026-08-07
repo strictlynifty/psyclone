@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Import .psy, DocTree, P2-36 views, P2-09 lut pack/bind)  
-**Tip:** `git log -1` → expect `7deb715`+ · branch `main` (often ahead of origin)  
+**Last updated:** 2026-08-07 (Import .psy, DocTree, P2-36, P2-09 lut, P3-07 style dialog)  
+**Tip:** `git log -1` → `3be91c0` · branch `main` (often ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -133,7 +133,8 @@ npx pnpm@10 test:shell
 
 | Commit | What |
 |--------|------|
-| `7deb715`+ | P2-09 lutPack + present displayLut bind; presentSession invert texture |
+| `3be91c0` | P3-07 Layer Style dialog mounted in AppShell title bar |
+| `1546bc8` / `7deb715` | P2-09 lutPack + present displayLut bind + Invert → GPU texture |
 | `f9fde31` | P2-36 DocumentViewManager + N WebContentsViews + MemoryBroker tests |
 | `e0226a6` | Import .psy UI; WorkspaceInfo; wasm DOC host; paint visibility |
 | `3211088` | paint_export .psy tile zip; SetDisplayInvert + ExportPsy; filters::adjust exported |

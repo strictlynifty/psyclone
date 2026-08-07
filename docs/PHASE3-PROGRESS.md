@@ -24,7 +24,7 @@ NEXT depth: GPU fullscreen lut.wgsl on composite target; shell-renderer chrome
 
 | Band | Status |
 |---|---|
-| P3-01…08 styles | DONE (CPU + leaf wire) |
+| P3-01…08 styles | DONE (CPU + leaf wire); **P3-07 dialog** mounted in AppShell |
 | P3-09…14 SO/path/UI | DONE / scaffolds |
 | P3-15…18 type | STUB + fallback + tool/panels UI |
 | P3-19…21 adj/filter/select | PARTIAL (growing) |
