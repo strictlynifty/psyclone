@@ -3,23 +3,23 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (layer masks · multi-layer PSD · interactive scaffold)
+**Last updated:** 2026-08-07 (lfx2 shallow · Electron kill e2e FS · mask dens/feath UI)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
-| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism harness; **`PSYCLONE_STYLE_GOLDENS` external compare path** (no self-bless); ±2/255 still open without PS files |
+| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism; **lfx2 shallow map → ImportLayerStyle** + raw lfx2 re-emit; **`PSYCLONE_STYLE_GOLDENS`** path; ±2/255 still open without PS files |
 | 2 | 12-filter smart stack, one shared mask | **Partial→stronger** | 12-stack reopen + shared mask cardinality |
-| 3 | 60-layer / 20-adj interactive <100 ms | **Partial→stronger** | ROI present + empty-layer skip + scaffold tests + **`tools/interactive-budget/run.mjs` cost model**; product wall-clock not measured |
+| 3 | 60-layer / 20-adj interactive <100 ms | **Partial→stronger** | ROI + empty skip + multi-scenario cost model + measured doc-cache ROI p50; **product wasm wall-clock not measured** |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |
 | 5 | Type round-trip corpus cat 7 | **Partial→stronger** | Authoring + re-edit + **`typeCorpusCat7` 8 structural kinds** (INV-30); EngineData composites still open |
 | 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Policy + **`FallbackMetrics`** unit tests (emoji+CJK under default ranges); **3-OS real faces not proven** |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
 | 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
-| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | Kill-sim + journalCommit + boot status + **auto-checkpoint every 8 paint commits** (when .psy available); process-kill e2e still open |
+| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | Kill-sim + auto-checkpoint + **Electron FS recovery e2e** (`recoveryKillE2e`); packaged process-kill still open |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Partial→stronger** | bench exists + **`baselines/style_stack.json` scaffold** (null until ref machine records) |
 
-**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit. Channel planes use **PackBits RLE** when smaller. Mask UX + paint-on-mask. Styles: **`psyS` JSON export + re-import**. Multi-layer fidelity harness in `psd-ts/test/fidelityHarness.test.ts`. PS open-without-repair not yet proven in CI.
+**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit (incl. **raw lfx2**). Channel planes use **PackBits RLE** when smaller. Mask UX dens/feath sliders + paint-on-mask. Styles: **`psyS` + shallow lfx2 import**. Multi-layer fidelity harness in `psd-ts/test/fidelityHarness.test.ts`. PS open-without-repair not yet proven in CI.
 
 ## Phase 4 entry blockers (honest)
 

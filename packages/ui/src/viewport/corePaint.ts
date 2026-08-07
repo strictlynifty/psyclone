@@ -2068,8 +2068,20 @@ export async function coreLoadIngestedDocument(
       // User mask (channel −2) when ingest assembled full-canvas A8.
       if (L.maskA8 && L.maskA8.length > 0) {
         await coreLoadLayerMaskA8(id, L.maskA8);
+        // Density / feather from PSD mask record (flags bit4 + pflags).
+        const dens =
+          typeof (L as { maskDensity?: number | null }).maskDensity === 'number'
+            ? (L as { maskDensity: number }).maskDensity
+            : undefined;
+        const feath =
+          typeof (L as { maskFeather?: number | null }).maskFeather === 'number'
+            ? (L as { maskFeather: number }).maskFeather
+            : undefined;
+        if (dens !== undefined || feath !== undefined) {
+          await coreSetLayerMaskParams(id, { density: dens, feather: feath });
+        }
       }
-      // Psyclone style snapshot `psyS` → reapply on open.
+      // Style: psyS or shallow lfx2 map → ImportLayerStyle on open.
       if (L.styleJson) {
         await coreImportLayerStyle(id, L.styleJson);
       }

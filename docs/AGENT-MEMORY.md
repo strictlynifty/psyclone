@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (type cat7 · font LFA metrics · mask dens/feath write · auto-checkpoint · style_stack baseline)
+**Last updated:** 2026-08-07 (lfx2 shallow import · preserve re-emit · mask dens/feath UI · Electron kill e2e · interactive matrix · fixture OOM guard)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -23,53 +23,55 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This session shipped
 
-### Exit #5 type cat 7 structural
+### Exit #1 / P3-28 lfx2 shallow
 | Piece | Status |
 |-------|--------|
-| `typeCorpusCat7` | 8 kinds: point/para/multi/rtl/cjk/warp/on_path |
-| INV-30 run coverage | tests |
+| `packages/psd-ts/src/read/lfx2Style.ts` | DrSh/IrSh/OrGl/IrGl/SoFi/FrFX/ChFX → LayerStyle JSON |
+| Prefer `psyS`; fallback lfx2 on ingest | LIVE |
+| Raw lfx2/lmfx/lfxs/lrFX in PreserveBag | re-emit on write (SHALLOW_REEMIT_TAGGED_KEYS) |
+| ±2/255 vs PS | still open (needs PSYCLONE_STYLE_GOLDENS) |
 
-### Exit #6 font fallback metrics
+### Exit #9 Electron kill e2e
 | Piece | Status |
 |-------|--------|
-| `FallbackMetrics` / `metrics()` | tofu rate, per-face hits |
-| emoji+CJK zero-tofu under default **policy** | unit tests; 3-OS host faces still open |
+| `apps/desktop/test/recoveryKillE2e.test.ts` | FS store kill mid-stroke + checkpoint + delete |
+| Process GUI kill | still open (no Electron GUI e2e runner here) |
 
-### Mask params write
+### Exit #3 interactive matrix
 | Piece | Status |
 |-------|--------|
-| density/feather in PSD mask record | flags bit4 + pflags |
-| export passes density/feather | LIVE |
+| Multi-scenario cost model + measured doc-cache ROI p50 | scaffold stronger |
+| Product wasm wall-clock | not measured |
 
-### Exit #9 auto-checkpoint
+### Mask dens/feath UX + ingest
 | Piece | Status |
 |-------|--------|
-| `maybeAutoCheckpoint` every 8 paint commits | with .psy blob |
+| Layers panel density/feather sliders (active+mask) | LIVE |
+| PSD mask density/feather → coreSetLayerMaskParams on open | LIVE |
 
-### Exit #11 baseline scaffold
+### Fixture OOM guard
 | Piece | Status |
 |-------|--------|
-| `crates/psyclone-bench/baselines/style_stack.json` | null p50/p95 until ref machine |
+| userFixtures / userFixturesOpen | sniff head-only; full decode ≤8 MiB |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 external PS goldens
-- #3 measured wall-clock
+- #1 external PS goldens ±2/255
+- #3 measured product wall-clock (wasm flatten)
 - #6 3-OS tofu proof
-- #9 Electron kill e2e
-- #11 ref-machine gate
+- #9 full content-process kill e2e (Electron packaged)
+- #11 ref-machine style_stack numbers
 
 ## Next
-1. External PS style goldens
-2. Ref-machine interactive + style_stack numbers
-3. Electron kill e2e
-4. Phase 4 after exit honesty
+1. External PS style goldens (PSYCLONE_STYLE_GOLDENS)
+2. Ref-machine interactive + style_stack baselines
+3. Packaged Electron force-kill e2e
+4. Phase 4 after exit honesty (EngineData write is P4)
 
 ## Verify
 
 ```powershell
-npx pnpm@10 --filter @psyclone/ui test
-npx pnpm@10 --filter @psyclone/psd-ts test
+npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs

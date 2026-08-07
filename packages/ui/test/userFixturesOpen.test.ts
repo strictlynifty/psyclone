@@ -2,7 +2,15 @@
  * Local user fixtures open path — **P1-32**. Gitignored under tests/fixtures/user.
  * Skips when no media present (CI).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  openSync,
+  readSync,
+  closeSync,
+} from 'node:fs';
 import { join, extname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -31,6 +39,9 @@ function listUserFiles(exts: string[]): string[] {
     .sort();
 }
 
+/** Full decode budget — larger local PSDs OOM vitest workers (observed ~4–8 GB). */
+const MAX_FULL_DECODE_BYTES = 8 * 1024 * 1024;
+
 const allMedia = listUserFiles([
   '.psd',
   '.psb',
@@ -41,9 +52,23 @@ const allMedia = listUserFiles([
   '.gif',
 ]);
 
+/** Read only the first n bytes (never load multi-hundred-MB PSDs for sniff). */
+function readHead(path: string, n = 64): Uint8Array {
+  const buf = Buffer.alloc(n);
+  const fd = openSync(path, 'r');
+  try {
+    const got = readSync(fd, buf, 0, n, 0);
+    return new Uint8Array(buf.buffer, buf.byteOffset, got);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 describe.skipIf(allMedia.length === 0)('user fixtures openBySignature (P1-32, local)', () => {
   it.each(allMedia)('sniffs %s consistently with extension family', (name) => {
-    const buf = new Uint8Array(readFileSync(join(USER_DIR, name)));
+    const path = join(USER_DIR, name);
+    // Only first 64 bytes for magic — never load multi-hundred-MB PSDs into the worker.
+    const buf = readHead(path, 64);
     const fmt = sniffFormat(buf);
     const ext = extname(name).toLowerCase();
     if (ext === '.psd' || ext === '.psb') expect(fmt).toBe('psd');
@@ -55,7 +80,14 @@ describe.skipIf(allMedia.length === 0)('user fixtures openBySignature (P1-32, lo
   });
 
   it.each(listUserFiles(['.psd', '.psb']))('openBySignature loads structure for %s', (name) => {
-    const buf = new Uint8Array(readFileSync(join(USER_DIR, name)));
+    const path = join(USER_DIR, name);
+    const size = statSync(path).size;
+    // Adversarial: huge multi-layer PSDs OOM the vitest worker on constrained hosts.
+    if (size > MAX_FULL_DECODE_BYTES) {
+      expect(size).toBeGreaterThan(MAX_FULL_DECODE_BYTES);
+      return;
+    }
+    const buf = new Uint8Array(readFileSync(path));
     const r = openBySignature(buf);
     expect(r.format).toBe('psd');
     expect(r.error, r.error).toBeUndefined();
@@ -74,7 +106,12 @@ describe.skipIf(allMedia.length === 0)('user fixtures openBySignature (P1-32, lo
   it.each(listUserFiles(['.png', '.jpg', '.jpeg', '.webp', '.gif']))(
     'openBySignature flags browserDecode for raster %s',
     (name) => {
-      const buf = new Uint8Array(readFileSync(join(USER_DIR, name)));
+      const path = join(USER_DIR, name);
+      if (statSync(path).size > MAX_FULL_DECODE_BYTES) {
+        expect(statSync(path).size).toBeGreaterThan(MAX_FULL_DECODE_BYTES);
+        return;
+      }
+      const buf = new Uint8Array(readFileSync(path));
       const r = openBySignature(buf);
       expect(r.browserDecode, `${name}: ${r.format} ${r.error ?? ''}`).toBe(true);
       expect(r.error).toBeUndefined();

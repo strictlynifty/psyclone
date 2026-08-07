@@ -33,20 +33,33 @@ export function forAttachment(bag: PreserveBag, site: OpaqueAttachment): OpaqueB
     .sort((a, b) => a.ordinal - b.ordinal);
 }
 
-/** Keys we model and must not put in the opaque bag (expand carefully). */
+/**
+ * Keys fully modelled by our writer (do not put in the opaque bag).
+ * Style *raw* PS keys (lfx2/…) are **not** here — we shallow-map them for
+ * ImportLayerStyle but still re-emit the original bytes (P3-28 / P4-01).
+ */
 export const MODELLED_TAGGED_KEYS: ReadonlySet<string> = new Set([
   'lsct',
   'lsdk',
   'luni',
   'lyid',
-  'lfx2',
-  'lmfx',
   'SoLd',
   'SoLE',
   'vmsk',
   'vsms',
   /** Psyclone layer-style JSON snapshot (not PS lfx2). */
   'psyS',
+]);
+
+/**
+ * Keys we shallow-interpret for authoring/import but still re-emit verbatim.
+ * Used by ingest preserve collect so PS open → save does not drop styles.
+ */
+export const SHALLOW_REEMIT_TAGGED_KEYS: ReadonlySet<string> = new Set([
+  'lfx2',
+  'lmfx',
+  'lfxs',
+  'lrFX',
 ]);
 
 /** Collect unknown tagged keys from a layer's taggedBlocks map as OpaqueBlocks. */

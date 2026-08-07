@@ -250,6 +250,72 @@ function LayerRow({
             </span>
           ) : null}
         </span>
+        {layer.hasLayerMask && active && !isGroup ? (
+          <span
+            className="psy-layer-mask-params"
+            data-testid={`layer-mask-params-${layer.id}`}
+            title="Mask density / feather"
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 4 }}
+          >
+            <label style={{ fontSize: 10, opacity: 0.8 }} title="Mask density %">
+              D
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(((layer.maskDensity ?? 255) / 255) * 100)}
+                aria-label={`Mask density ${layer.name}`}
+                data-testid={`layer-mask-density-${layer.id}`}
+                style={{ width: 40, verticalAlign: 'middle' }}
+                onChange={(e) => {
+                  const pct = Number(e.target.value);
+                  const density = Math.round((pct / 100) * 255);
+                  useSessionStore.getState().setLayerMaskMeta(layer.id, {
+                    hasLayerMask: true,
+                    maskDensity: density,
+                    maskFeather: layer.maskFeather ?? 0,
+                  });
+                  if (isCorePaintAvailable()) {
+                    void import('../../viewport/corePaint.js').then(({ coreSetLayerMaskParams }) =>
+                      coreSetLayerMaskParams(layer.id, { density }).then((ok) => {
+                        if (ok) presentActive();
+                      }),
+                    );
+                  }
+                }}
+              />
+            </label>
+            <label style={{ fontSize: 10, opacity: 0.8 }} title="Mask feather px">
+              F
+              <input
+                type="range"
+                min={0}
+                max={16}
+                step={0.5}
+                value={layer.maskFeather ?? 0}
+                aria-label={`Mask feather ${layer.name}`}
+                data-testid={`layer-mask-feather-${layer.id}`}
+                style={{ width: 36, verticalAlign: 'middle' }}
+                onChange={(e) => {
+                  const feather = Number(e.target.value);
+                  useSessionStore.getState().setLayerMaskMeta(layer.id, {
+                    hasLayerMask: true,
+                    maskDensity: layer.maskDensity ?? 255,
+                    maskFeather: feather,
+                  });
+                  if (isCorePaintAvailable()) {
+                    void import('../../viewport/corePaint.js').then(({ coreSetLayerMaskParams }) =>
+                      coreSetLayerMaskParams(layer.id, { feather }).then((ok) => {
+                        if (ok) presentActive();
+                      }),
+                    );
+                  }
+                }}
+              />
+            </label>
+          </span>
+        ) : null}
         {!isGroup ? (
           <>
             <select

@@ -6,13 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: type cat-7 structural corpus; font FallbackMetrics; mask density/feather
-PSD write; journal auto-checkpoint every 8 strokes; style_stack baseline scaffold.
+SHIPPED: lfx2 shallow→LayerStyle + raw re-emit; mask dens/feath UI+open path;
+Electron FS kill e2e (5); interactive multi-scenario; fixture OOM guard 8MiB.
 Phase 3 product-complete: NO.
-NEXT: PS goldens; ref-machine benches; Electron kill e2e; Phase 4 after exit.
+NEXT: PS goldens; ref-machine benches; packaged Electron kill; Phase 4 after exit.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 205 · psd-ts: 45 · wasm · web
+ui+psd-ts+desktop-services: 277 · wasm · web

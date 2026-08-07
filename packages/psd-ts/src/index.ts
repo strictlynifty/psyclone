@@ -54,7 +54,7 @@ export type {
   Tier3StyleBlock,
   Tier3VectorData,
 } from './read/tier3.js';
-export { ingestPsd, ingestedSummary } from './ingest.js';
+export { ingestPsd, ingestedSummary, extractPsyStyleJson, assembleUserMaskA8 } from './ingest.js';
 export type {
   IngestedDocument,
   IngestedGroup,
@@ -90,11 +90,19 @@ export {
   extraTaggedForOwner,
   forAttachment,
   MODELLED_TAGGED_KEYS,
+  SHALLOW_REEMIT_TAGGED_KEYS,
   opaqueFromTagged,
   opaqueKeys,
   pushBlock,
 } from './preserve.js';
 export type { OpaqueAttachment, OpaqueBlock, PreserveBag } from './preserve.js';
+export {
+  extractLfx2StyleJson,
+  mapLfxDescriptorToStyle,
+  parseStyleDescriptorRoot,
+  STYLE_REEMIT_RAW_KEYS,
+} from './read/lfx2Style.js';
+export type { Lfx2MapResult } from './read/lfx2Style.js';
 export { readImageResources, resourcesToOpaque, MODELLED_RESOURCE_IDS } from './read/resources.js';
 export type { ImageResource } from './read/resources.js';
 export { writeOpaqueBlocks, parseOpaqueBlocksForTest } from './write/opaque.js';

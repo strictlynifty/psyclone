@@ -11,8 +11,10 @@ import {
   countOpaque,
   emptyPreserveBag,
   MODELLED_TAGGED_KEYS,
+  SHALLOW_REEMIT_TAGGED_KEYS,
   type PreserveBag,
 } from './preserve.js';
+import { extractLfx2StyleJson } from './read/lfx2Style.js';
 import type { LayerTreeNode, PsdLayerRecord } from './read/tier2.js';
 import { layersToTree, readPsdTier2 } from './read/tier2.js';
 
@@ -33,11 +35,18 @@ export interface IngestedPixelLayer {
    * Exterior filled with mask defaultColor (usually 255 = reveal).
    */
   readonly maskA8?: Uint8Array | null;
+  /** PSD mask density 0..=255 when present. */
+  readonly maskDensity?: number | null;
+  /** PSD mask feather in px when present. */
+  readonly maskFeather?: number | null;
   /**
-   * Psyclone layer-style JSON from tagged block `psyS` (export snapshot).
-   * Not Photoshop lfx2 — reapplied via ImportLayerStyle on open.
+   * Layer-style JSON for ImportLayerStyle on open.
+   * Prefer `psyS` (Psyclone snapshot); fall back to shallow lfx2/lmfx map.
+   * Raw lfx2 also lands in PreserveBag for re-emit.
    */
   readonly styleJson?: string | null;
+  /** Provenance note when style came from lfx2 shallow map (not psyS). */
+  readonly styleSource?: 'psyS' | 'lfx2' | null;
   /** Stable owner id for PreserveBag layer attachment (layer index name). */
   readonly preserveOwnerId?: string;
 }
@@ -83,13 +92,15 @@ function collectPreserveBag(layers: readonly PsdLayerRecord[]): PreserveBag {
     if (!layer) continue;
     const other: Record<string, Uint8Array> = {};
     for (const [key, raw] of Object.entries(layer.taggedBlocks)) {
+      // Fully modelled writer keys — never opaque.
       if (MODELLED_TAGGED_KEYS.has(key)) continue;
-      // Style / SO / vector prefixes handled as modelled in tier3 — skip heavy keys.
+      // Shallow-mapped styles: keep raw for PS re-emit (do not drop).
+      if (SHALLOW_REEMIT_TAGGED_KEYS.has(key)) {
+        other[key] = raw;
+        continue;
+      }
+      // SO / vector / psyS handled elsewhere — skip heavy unmodelled prefixes.
       if (
-        key === 'lfx2' ||
-        key === 'lmfx' ||
-        key === 'lfxs' ||
-        key === 'lrFX' ||
         key === 'psyS' ||
         key.startsWith('SoL') ||
         key === 'lnk2' ||
@@ -123,6 +134,7 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   const dh = r.header.height;
   let maskLayers = 0;
   let styleLayers = 0;
+  let lfx2Layers = 0;
   const roots = tree.map((n) =>
     nodeToIngested(
       n,
@@ -131,8 +143,9 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
       () => {
         maskLayers += 1;
       },
-      () => {
+      (src) => {
         styleLayers += 1;
+        if (src === 'lfx2') lfx2Layers += 1;
       },
     ),
   );
@@ -140,7 +153,17 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
     notes.push(`layer masks: ${maskLayers}`);
   }
   if (styleLayers > 0) {
-    notes.push(`psyS styles: ${styleLayers}`);
+    notes.push(
+      lfx2Layers > 0
+        ? `styles: ${styleLayers} (${lfx2Layers} from lfx2 shallow map)`
+        : `psyS styles: ${styleLayers}`,
+    );
+  }
+  const lfxPreserve = bag.blocks.filter((b) =>
+    SHALLOW_REEMIT_TAGGED_KEYS.has(b.key),
+  ).length;
+  if (lfxPreserve > 0) {
+    notes.push(`preserve lfx raw: ${lfxPreserve}`);
   }
   return {
     width: dw,
@@ -161,7 +184,7 @@ function nodeToIngested(
   docW: number,
   docH: number,
   onMask: () => void,
-  onStyle: () => void,
+  onStyle: (src: 'psyS' | 'lfx2') => void,
 ): IngestedNode {
   if (n.kind === 'group') {
     return {
@@ -177,14 +200,26 @@ function nodeToIngested(
   }
   const px = layerToPixel(n.layer);
   const maskA8 = assembleUserMaskA8(n.layer, docW, docH);
+  const maskDensity = n.layer.mask?.density ?? null;
+  const maskFeather = n.layer.mask?.feather ?? null;
   if (maskA8) onMask();
-  const styleJson = extractPsyStyleJson(n.layer);
-  if (styleJson) onStyle();
-  return {
+  const base = {
     ...px,
     maskA8: maskA8 ?? null,
-    styleJson: styleJson ?? null,
+    maskDensity,
+    maskFeather,
   };
+  const psy = extractPsyStyleJson(n.layer);
+  if (psy) {
+    onStyle('psyS');
+    return { ...base, styleJson: psy, styleSource: 'psyS' as const };
+  }
+  const lfx = extractLfx2StyleJson(n.layer);
+  if (lfx) {
+    onStyle('lfx2');
+    return { ...base, styleJson: lfx.json, styleSource: 'lfx2' as const };
+  }
+  return { ...base, styleJson: null, styleSource: null };
 }
 
 /** Decode `psyS` tagged block to UTF-8 JSON string. */
