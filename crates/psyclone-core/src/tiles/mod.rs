@@ -67,7 +67,8 @@ pub const ATLAS_PAGE_SIZE: u16 = 512;
 
 /// Sample format of a store's pixels. `04` §5.2 (`BitDepth`); Spine §3 ships U8 in v1,
 /// U16 in v2, F32 in v3.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum BitDepth {
     /// 8 bits per channel. v1.
     #[default]
@@ -259,7 +260,8 @@ impl Default for TileStoreSpec {
 }
 
 /// Identity of a store within a document. (`04` §2.3 `TileStoreId`.)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
 pub struct TileStoreId(pub u32);
 
 /// Validate a [`TileStoreSpec`] without building a store. Shared by the constructor.

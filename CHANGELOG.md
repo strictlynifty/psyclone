@@ -11,6 +11,14 @@ CLAUDE.md §7 point 7: **a changelog line always.**
 
 ### Added
 
+**P1-07 / P1-08 · Document tree + blend params** — `04` §3–§4, §10; ADR-029/030/031
+
+- `document/arena.rs`: `LayerArena` with ULID identity, generational handles.
+- `document/tree.rs`: `Document`, revision, derived `LayerTree` from `(parent, frac)`.
+- `document/blend.rs`: PSD 4CC `BlendMode` (28 keys incl. pass), `BlendParams`,
+  `BlendIf`, `Knockout` (shape separate from alpha).
+- `document/validate.rs`: INV-01…07, 12–13, 17, 38–39, 41 subset.
+
 **P1-06 · `FixedBuffer`** — Spine A3, ADR-015, `04` §5.9
 
 - `tiles/fixed.rs`: dab-sized flat buffer with `FIXED_BUFFER_MAX_BYTES` cap;

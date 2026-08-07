@@ -1,30 +1,25 @@
-//! Document tree, layer arena, ids, invariants, revision counter — component **C31**
-//! (`03` §4).
+//! Document tree, layer arena, blend params, invariants — **P1-07 / P1-08**.
 //!
-//! Spec: [`04-Document-Model.md` §2–§4, §10]. `Document::revision` is the
-//! optimistic-concurrency token (`03` §6.3), and `assert_valid()` runs `04` §10's
-//! `INV-01..41` in debug builds.
+//! Spec: [`04-Document-Model.md` §3–§4, §10], ADR-029/030/031.
 //!
-//! **Identity is a ULID, not an arena index (ADR-029).** An earlier version of this
-//! comment said `LayerId` was "an arena index + generation"; Spine **A7** item 1 settled
-//! that the other way and `04` §2.3/§3.5 now carry the split, so the sentence was a
-//! Spine contradiction and is removed rather than kept as history:
+//! * **Identity** is [`LayerId`] (ULID). [`LayerHandle`] is a runtime accelerator only.
+//! * **Order** is [`LayerPosition`] `(parent, frac)` — one atomic property.
+//! * **Pixels** are referenced only via [`crate::tiles::TileStoreId`] (ADR-031).
+//! * **Validation** reports [`validate::Violation`]s; it never panics on bad input.
 //!
-//! * [`psyclone_protocol::LayerId`] is a **ULID** — 128 bits, client-generated, immutable
-//!   for the node's life, persisted verbatim.
-//! * [`psyclone_protocol::LayerHandle`] `{ index, generation }` is a **runtime
-//!   accelerator**. `LayerArena` will keep a `HashMap<LayerId, LayerHandle>` and resolve
-//!   once at the command-batch boundary; a handle may never appear in `.psy`, the plugin
-//!   API, the undo log, the change feed or any reference that outlives the process
-//!   (INV-41). It has no `Serialize` impl, so that is a compile error rather than a
-//!   convention.
-//! * Sibling order is [`psyclone_protocol::LayerPosition`] — `(parent, frac)` as one
-//!   atomic property (ADR-030). `roots`/`children`/`parent` are **derived** indices,
-//!   rebuilt from it and never serialized.
-//!
-//! **Phase 0: nothing else.** `09` §4 Phase 0 scope-out is explicit — no document
-//! features. P0-04 asks only that the module directory exist so Phase 1 has somewhere to
-//! land, and P0-30 put the *types* above in the protocol crate rather than guessing at the
-//! structures that will hold them. CLAUDE.md §8: the data structures in `04` are
-//! escalate-not-decide territory, so nothing is guessed here. The arena, the tree and
-//! `apply(doc, cmd) -> Vec<Patch>` are P1-07 and P1-37.
+//! Field-level docs will densify as the schema stabilises; the module docs are the
+//! contract for Phase 1.
+#![allow(missing_docs)]
+
+mod arena;
+mod blend;
+mod tree;
+mod validate;
+
+pub use arena::{Layer, LayerArena, LayerBody, first_frac};
+pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
+pub use tree::{ColorMode, ColorSpace, Document, DocumentMeta, LayerTree};
+pub use validate::{Severity, Violation, validate_document};
+
+// Re-export protocol ids used at the document surface.
+pub use psyclone_protocol::{DocumentId, LayerHandle, LayerId, LayerPosition};
