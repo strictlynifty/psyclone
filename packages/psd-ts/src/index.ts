@@ -65,10 +65,26 @@ export { readImageResources, resourcesToOpaque, MODELLED_RESOURCE_IDS } from './
 export type { ImageResource } from './read/resources.js';
 export { writeOpaqueBlocks, parseOpaqueBlocksForTest } from './write/opaque.js';
 export type { WriteOpaqueBlock } from './write/opaque.js';
-export { isPsbHeader, lengthBytes, validateDimensions, vectorMaskKey, rleCountSize, PSD_MAX_DIM, PSB_MAX_DIM } from './psb.js';
+export {
+  isPsbHeader,
+  lengthBytes,
+  validateDimensions,
+  vectorMaskKey,
+  rleCountSize,
+  forceLargeLengthKey,
+  PSB_LARGE_LENGTH_KEYS,
+  PSD_MAX_DIM,
+  PSB_MAX_DIM,
+} from './psb.js';
 export type { LargeDocumentOptions } from './psb.js';
 export { cmykPlanesToRgba, CMYK_PROVENANCE_NOTE } from './cmyk.js';
 export type { CmykToRgbResult } from './cmyk.js';
-export { isAbr, readAbrTips, isAse, readAseSwatches } from './abr.js';
+export {
+  isAbr,
+  readAbrTips,
+  isAse,
+  readAseSwatches,
+  writeAseSwatchesForTest,
+} from './abr.js';
 export type { AbrBrushTip, AseSwatch } from './abr.js';
 export { skipUnknownOsType, rawDesc } from './descriptor/unknown.js';

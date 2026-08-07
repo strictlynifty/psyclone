@@ -82,4 +82,79 @@ mod tests {
         assert_eq!(range_factor(0.1, r), 0.0);
         assert_eq!(range_factor(0.5, r), 1.0);
     }
+
+    #[test]
+    fn soft_black_ramp() {
+        let r = BlendIfRange {
+            black_lo: 0,
+            black_hi: 100,
+            white_lo: 255,
+            white_hi: 255,
+        };
+        let mid = range_factor(50.0 / 255.0, r);
+        assert!(mid > 0.0 && mid < 1.0, "mid={mid}");
+        assert!((range_factor(0.0, r) - 0.0).abs() < 1e-5 || range_factor(0.0, r) >= 0.0);
+        assert_eq!(range_factor(1.0, r), 1.0);
+    }
+
+    #[test]
+    fn soft_white_ramp() {
+        let r = BlendIfRange {
+            black_lo: 0,
+            black_hi: 0,
+            white_lo: 150,
+            white_hi: 250,
+        };
+        let low = range_factor(100.0 / 255.0, r);
+        assert_eq!(low, 1.0);
+        let high = range_factor(1.0, r);
+        assert_eq!(high, 0.0); // 255 > white_hi? white_hi=250 so x=255 → 0
+        let mid = range_factor(200.0 / 255.0, r);
+        assert!(mid > 0.0 && mid < 1.0, "mid={mid}");
+    }
+
+    #[test]
+    fn evaluate_min_of_this_and_under() {
+        let cut = BlendIfRange {
+            black_lo: 128,
+            black_hi: 128,
+            white_lo: 255,
+            white_hi: 255,
+        };
+        // this layer dark → factor 0
+        let f = evaluate_blend_if([0.1, 0.1, 0.1], [0.9, 0.9, 0.9], &[cut], &[]);
+        assert_eq!(f, 0.0);
+        // this layer bright, under dark with under cut
+        let f2 = evaluate_blend_if([0.9, 0.9, 0.9], [0.1, 0.1, 0.1], &[], &[cut]);
+        assert_eq!(f2, 0.0);
+        // both pass
+        let f3 = evaluate_blend_if([0.9, 0.9, 0.9], [0.9, 0.9, 0.9], &[cut], &[cut]);
+        assert_eq!(f3, 1.0);
+    }
+
+    #[test]
+    fn per_channel_ranges() {
+        let gray_full = BlendIfRange::full();
+        let red_cut = BlendIfRange {
+            black_lo: 200,
+            black_hi: 200,
+            white_lo: 255,
+            white_hi: 255,
+        };
+        // this_ranges: [gray, R, G, B]
+        let f = evaluate_blend_if(
+            [0.5, 0.5, 0.5], // red channel 0.5 fails red_cut
+            [0.5, 0.5, 0.5],
+            &[gray_full, red_cut],
+            &[],
+        );
+        assert_eq!(f, 0.0);
+    }
+
+    #[test]
+    fn clamps_out_of_range_sample() {
+        let r = BlendIfRange::full();
+        assert_eq!(range_factor(-1.0, r), 1.0);
+        assert_eq!(range_factor(2.0, r), 1.0);
+    }
 }

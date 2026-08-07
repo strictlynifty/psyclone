@@ -47,4 +47,25 @@ mod tests {
         assert_eq!(dst[3], 128);
         assert_eq!(dst[0], dst[1]);
     }
+
+    #[test]
+    fn luminance_weights() {
+        // pure red → ~0.299*255 ≈ 76
+        let src = [255u8, 0, 0, 255];
+        let mut dst = [0u8; 4];
+        rgba_to_gray_rgba(&src, &mut dst);
+        assert!((dst[0] as i16 - 76).abs() <= 1);
+    }
+
+    #[test]
+    fn ga_expand() {
+        let g = [10u8, 20];
+        let a = [255u8, 128];
+        let mut dst = [0u8; 8];
+        ga_to_rgba(&g, &a, 2, &mut dst);
+        assert_eq!(dst[0], 10);
+        assert_eq!(dst[3], 255);
+        assert_eq!(dst[4], 20);
+        assert_eq!(dst[7], 128);
+    }
 }

@@ -35,7 +35,10 @@ mod validate;
 pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
 pub use gray::{ga_to_rgba, rgba_to_gray_rgba};
-pub use linked::{LinkedBadge, LinkedSmartObjectStatus, badge_for_state, place_linked, status_from_source};
+pub use linked::{
+    LinkedBadge, LinkedSmartObjectStatus, badge_for_state, mark_linked_missing, mark_linked_modified,
+    place_linked, relink, resolve_linked, status_from_source,
+};
 pub use fill::{FillContent, GradientFill, GradientStop, GradientStyle, SolidColor, sample_fill};
 pub use meta::{MetaBag, Namespace};
 pub use pattern::{PatternDef, PatternId, PatternStore, sample_pattern_rgba};

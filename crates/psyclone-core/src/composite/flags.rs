@@ -76,6 +76,7 @@ pub fn isolate_interior_effects(infx: bool) -> bool {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
 
@@ -97,5 +98,40 @@ mod tests {
     fn tsly_routing() {
         assert_eq!(shape_source(true), ShapeSource::PixelAlpha);
         assert_eq!(shape_source(false), ShapeSource::OpacityOnly);
+    }
+
+    #[test]
+    fn all_flag_combinations_serde() {
+        for clbl in [false, true] {
+            for infx in [false, true] {
+                for tsly in [false, true] {
+                    for lmgm in [false, true] {
+                        for vmgm in [false, true] {
+                            let f = BlendingFlags {
+                                blend_clipped: clbl,
+                                blend_interior: infx,
+                                transparency_shapes_layer: tsly,
+                                layer_mask_hides_effects: lmgm,
+                                vector_mask_hides_effects: vmgm,
+                            };
+                            let j = serde_json::to_string(&f).unwrap();
+                            let back: BlendingFlags = serde_json::from_str(&j).unwrap();
+                            assert_eq!(back, f);
+                            assert_eq!(isolate_interior_effects(f.blend_interior), infx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn mask_link_backcompat_matrix() {
+        // key present wins
+        assert!(!resolve_mask_hides_effects(true, false, false));
+        assert!(resolve_mask_hides_effects(true, true, true));
+        // key absent: unlinked ⇒ hides; linked ⇒ not
+        assert!(resolve_mask_hides_effects(false, true, false));
+        assert!(!resolve_mask_hides_effects(false, true, true));
     }
 }

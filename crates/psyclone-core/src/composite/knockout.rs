@@ -64,4 +64,31 @@ mod tests {
     fn shape_scales_alpha() {
         assert!((apply_knockout_shape(1.0, 0.5) - 0.5).abs() < 1e-6);
     }
+
+    #[test]
+    fn shallow_always_group() {
+        assert_eq!(
+            knockout_backdrop(Knockout::Shallow, false),
+            KnockoutBackdrop::GroupInitial
+        );
+        assert_eq!(
+            knockout_backdrop(Knockout::Shallow, true),
+            KnockoutBackdrop::GroupInitial
+        );
+    }
+
+    #[test]
+    fn deep_non_isolated_walks_up() {
+        assert_eq!(
+            knockout_backdrop(Knockout::Deep, false),
+            KnockoutBackdrop::DeepInitial
+        );
+    }
+
+    #[test]
+    fn shape_clamps() {
+        assert_eq!(apply_knockout_shape(0.8, -1.0), 0.0);
+        assert_eq!(apply_knockout_shape(0.8, 2.0), 0.8);
+        assert_eq!(apply_knockout_shape(0.0, 1.0), 0.0);
+    }
 }

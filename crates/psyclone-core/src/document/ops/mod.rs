@@ -206,4 +206,7 @@ mod tests {
 }
 
 pub mod matting_cmds;
-pub use matting_cmds::{apply_image_normal, defringe_rgba, remove_matte_rgba, scale_effect_distance};
+pub use matting_cmds::{
+    ApplyImageMode, apply_image, apply_image_normal, create_layers_from_style_names, defringe_rgba,
+    remove_matte_rgba, scale_effect_distance, scale_effect_params,
+};

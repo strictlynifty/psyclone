@@ -54,3 +54,26 @@ export function validateDimensions(
 export function rleCountSize(opts: LargeDocumentOptions): 2 | 4 {
   return opts.large ? 4 : 2;
 }
+
+/** Keys that always use 8-byte lengths in PSB (07 §2.7 large-length set). */
+export const PSB_LARGE_LENGTH_KEYS: ReadonlySet<string> = new Set([
+  'LMsk',
+  'Lr16',
+  'Lr32',
+  'Layr',
+  'Mt16',
+  'Mt32',
+  'Mtrn',
+  'Alph',
+  'FMsk',
+  'lnk2',
+  'FEid',
+  'FXid',
+  'PxSD',
+  'cinf', // [UNVERIFIED] same guess as ag-psd
+]);
+
+export function forceLargeLengthKey(key: string, opts: LargeDocumentOptions): boolean {
+  if (!opts.large) return false;
+  return PSB_LARGE_LENGTH_KEYS.has(key);
+}

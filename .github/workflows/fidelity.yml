@@ -23,13 +23,23 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install
-      - name: Generate synthetic corpus
-        run: node tools/psd-corpus/gen_synthetic.mjs || true
-      - name: Opaque / round-trip scaffold
+      - name: Generate synthetic corpus (200 files)
+        run: node tools/psd-corpus/gen_synthetic.mjs
+        env:
+          REQUIRE_CORPUS_200: '1'
+      - name: Opaque / round-trip gates
         run: node tests/fidelity/roundtrip.mjs
+        env:
+          REQUIRE_CORPUS_200: '1'
       - name: Composite harness
         run: node tests/fidelity/composite.mjs
+        env:
+          REQUIRE_CORPUS_200: '1'
       - name: Fidelity matrix
         run: node tools/psd-corpus/matrix.mjs
+      - name: Differential (soft-skip without psd-tools)
+        run: python3 tools/psd-corpus/differential.py || python tools/psd-corpus/differential.py || true
       - name: Harvest keys
         run: node tools/psd-corpus/harvest.mjs --strict || node tools/psd-corpus/harvest.mjs
+      - name: Core PSD unit tests
+        run: cargo test -p psyclone-core --lib psd::

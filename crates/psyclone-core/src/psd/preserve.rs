@@ -153,4 +153,48 @@ mod tests {
         assert_eq!(bag.for_layer("L1").len(), 1);
         assert!(bag.for_layer("L2").is_empty());
     }
+
+    #[test]
+    fn byte_exact_payload_survives_clone() {
+        let payload = vec![0u8, 1, 2, 255, 0x8B, 0x64];
+        let b = OpaqueBlock::new("8B64", "CAI ", 7, payload.clone(), OpaqueAttachment::Document);
+        assert_eq!(b.signature, "8B64");
+        assert_eq!(b.data, payload);
+        assert_eq!(b.ordinal, 7);
+        assert_eq!(b.byte_len(), payload.len());
+    }
+
+    #[test]
+    fn write_order_stable_across_attachments() {
+        let mut bag = PreserveBag::new();
+        bag.push(OpaqueBlock::new("8BIM", "zzzz", 1, vec![1], OpaqueAttachment::Layer));
+        bag.push(OpaqueBlock::new("8BIM", "aaaa", 0, vec![2], OpaqueAttachment::Document));
+        bag.push(OpaqueBlock::new("8BIM", "mmmm", 0, vec![3], OpaqueAttachment::Layer));
+        let ordered = bag.opaque_in_write_order();
+        // Document before Layer by attachment Ord
+        assert_eq!(ordered[0].attachment, OpaqueAttachment::Document);
+        assert_eq!(ordered[1].key, "mmmm");
+        assert_eq!(ordered[2].key, "zzzz");
+    }
+
+    #[test]
+    fn empty_payload_allowed() {
+        let b = OpaqueBlock::new("8BIM", "empty", 0, vec![], OpaqueAttachment::Text);
+        assert_eq!(b.byte_len(), 0);
+        assert!(!b.large_length);
+    }
+
+    #[test]
+    fn serde_roundtrip_identity() {
+        let mut bag = PreserveBag::new();
+        bag.push(
+            OpaqueBlock::new("8B64", "big ", 3, vec![9, 8, 7], OpaqueAttachment::Descriptor)
+                .with_owner("path/0"),
+        );
+        let json = serde_json::to_string(&bag).unwrap();
+        let back: PreserveBag = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, bag);
+        assert_eq!(back.blocks[0].data, vec![9, 8, 7]);
+        assert_eq!(back.blocks[0].signature, "8B64");
+    }
 }
