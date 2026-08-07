@@ -66,10 +66,13 @@ body {
 }
 
 .psy-wordmark-logo {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
   flex-shrink: 0;
+  /* Cropped mark still has a little pad; scale up for presence */
+  transform: scale(1.12);
+  transform-origin: center;
 }
 
 .psy-phase {
@@ -337,21 +340,16 @@ body {
 .psy-tool-btn-active,
 .psy-tool-btn:hover {
   background: var(--psy-bg-app);
-  color: #5ce1ff;
+  color: var(--psy-text-primary, #f0f0f0);
+}
+
+.psy-tool-btn-active {
+  color: var(--psy-accent, #5b9cff);
 }
 
 .psy-tool-icon-svg {
   display: block;
   color: inherit;
-}
-
-.psy-tool-icon-img {
-  display: block;
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  /* Sheet icons are cyan-on-black; keep glow on dark chrome */
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
 }
 
 .psy-canvas-region {

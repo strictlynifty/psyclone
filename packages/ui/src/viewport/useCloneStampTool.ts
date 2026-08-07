@@ -84,6 +84,7 @@ export function useCloneStampTool(): void {
       pending.current = [];
       if (!activeLayerId || batch.length === 0) return;
       void coreCloneStampDabs(activeLayerId, batch).then((ok) => {
+        // Present only after batch flush — not per dab (web lag).
         if (ok) present();
       });
     };
@@ -93,7 +94,7 @@ export function useCloneStampTool(): void {
       flushTimer.current = setTimeout(() => {
         flushTimer.current = null;
         flush();
-      }, 24);
+      }, 48);
     };
 
     const queueAt = (p: { x: number; y: number }): void => {

@@ -24,7 +24,8 @@ export function useSmudgeTool(): void {
   const panY = useSessionStore((s) => s.view.panY);
   const painting = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
-  const firstStroke = useRef(true);
+  const lastPresent = useRef(0);
+  const pending = useRef(false);
 
   useEffect(() => {
     if (tool !== 'smudge') return;
@@ -52,8 +53,15 @@ export function useSmudgeTool(): void {
       };
     };
 
-    const present = (): void => {
+    const present = (force: boolean): void => {
       if (!coreDocumentHasPixels()) return;
+      const now = performance.now();
+      if (!force && now - lastPresent.current < 140) {
+        pending.current = true;
+        return;
+      }
+      lastPresent.current = now;
+      pending.current = false;
       const d = useSessionStore.getState().document;
       const v = useSessionStore.getState().view;
       void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
@@ -64,7 +72,6 @@ export function useSmudgeTool(): void {
       if (!p || !activeLayerId || !isCorePaintAvailable()) return;
       painting.current = true;
       last.current = p;
-      firstStroke.current = true;
       canvas.setPointerCapture(e.pointerId);
     };
 
@@ -73,7 +80,7 @@ export function useSmudgeTool(): void {
       const p = map(e);
       if (!p) return;
       const dist = Math.hypot(p.x - last.current.x, p.y - last.current.y);
-      if (dist < 1.5) return;
+      if (dist < 2.5) return;
       const brush = useSessionStore.getState().brush;
       const a = last.current;
       last.current = p;
@@ -86,7 +93,7 @@ export function useSmudgeTool(): void {
         Math.max(0.5, brush.sizePx / 2),
         Math.min(1, brush.flow / 100),
       ).then((ok) => {
-        if (ok) present();
+        if (ok) present(false);
       });
     };
 
@@ -99,6 +106,7 @@ export function useSmudgeTool(): void {
         /* */
       }
       last.current = null;
+      present(true);
     };
 
     canvas.style.cursor = 'cell';

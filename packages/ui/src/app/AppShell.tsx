@@ -507,8 +507,8 @@ export function AppShell() {
           <img
             className="psy-wordmark-logo"
             src={logoMark}
-            width={22}
-            height={22}
+            width={28}
+            height={28}
             alt=""
             draggable={false}
           />

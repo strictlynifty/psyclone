@@ -67,8 +67,14 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let presentTimer: ReturnType<typeof setTimeout> | null = null;
 let lastPresentMs = 0;
 
-/** Min gap between mid-stroke full flattens (ms). Pointerup always presents. */
-const PRESENT_MIN_MS = 90;
+/**
+ * Min gap between mid-stroke full flattens (ms). Pointerup always presents.
+ * Web lag regression: base64 FlattenRgba is expensive — keep this high on web.
+ */
+const PRESENT_MIN_MS =
+  typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
+    ? 90
+    : 160;
 
 function scheduleFlush(): void {
   if (flushTimer !== null) return;

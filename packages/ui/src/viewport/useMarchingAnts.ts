@@ -1,7 +1,9 @@
 ﻿/**
  * Marching ants host — **P2-16**.
- * Polls SelectionContour when session.selection changes; animates on rAF.
- * Imperative overlay on document canvas (Rule 2).
+ *
+ * Draws on a **separate overlay canvas** so we never re-stroke the document
+ * canvas every frame (that was a major web lag source). Contour is fetched
+ * only when selection changes — not every frame.
  */
 
 import { useEffect, useRef } from 'react';
@@ -11,6 +13,31 @@ import { useSessionStore } from '@psyclone/ui-state';
 import { coreSelectionContour, isCorePaintAvailable } from './corePaint.js';
 import { drawAnts, type AntSegment } from './overlay/ants.js';
 import { fitDocumentScale } from './paintSurface.js';
+
+const OVERLAY_ID = 'psy-ants-overlay';
+
+function ensureOverlay(docCanvas: HTMLCanvasElement): HTMLCanvasElement {
+  const parent = docCanvas.parentElement;
+  let ov = document.getElementById(OVERLAY_ID) as HTMLCanvasElement | null;
+  if (!ov) {
+    ov = document.createElement('canvas');
+    ov.id = OVERLAY_ID;
+    ov.setAttribute('aria-hidden', 'true');
+    ov.style.cssText =
+      'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;';
+    if (parent) {
+      const cs = getComputedStyle(parent);
+      if (cs.position === 'static') parent.style.position = 'relative';
+      parent.appendChild(ov);
+    }
+  }
+  // Match device pixel size of document canvas
+  if (ov.width !== docCanvas.width || ov.height !== docCanvas.height) {
+    ov.width = docCanvas.width;
+    ov.height = docCanvas.height;
+  }
+  return ov;
+}
 
 export function useMarchingAnts(): void {
   const selection = useSessionStore((s) => s.selection);
@@ -23,10 +50,14 @@ export function useMarchingAnts(): void {
   const phaseRef = useRef(0);
   const revRef = useRef(0);
 
-  // Refresh contour when selection / doc geometry changes.
   useEffect(() => {
     if (!selection || !isCorePaintAvailable()) {
       segsRef.current = [];
+      const ov = document.getElementById(OVERLAY_ID) as HTMLCanvasElement | null;
+      if (ov) {
+        const ctx = ov.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, ov.width, ov.height);
+      }
       return;
     }
     let cancelled = false;
@@ -35,11 +66,6 @@ export function useMarchingAnts(): void {
       if (cancelled || gen !== revRef.current) return;
       if (!r || r.emptyWarning || r.segments.length < 4) {
         segsRef.current = [];
-        if (r?.emptyWarning) {
-          useSessionStore
-            .getState()
-            .setStatusMessage('Selection: no pixels ≥50% (ants skipped)');
-        }
         return;
       }
       const flat = r.segments;
@@ -59,25 +85,37 @@ export function useMarchingAnts(): void {
     };
   }, [selection, width, height]);
 
-  // Animate.
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
+    // Cap animation to ~20fps — ants do not need 60fps redraws.
+    const FRAME_MS = 50;
+    let acc = 0;
+
     const tick = (now: number): void => {
       raf = requestAnimationFrame(tick);
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
-      if (!canvas || segsRef.current.length === 0) return;
       const dt = now - last;
       last = now;
-      phaseRef.current = (phaseRef.current + dt * 0.04) % 16;
-      const ctx = canvas.getContext('2d');
+      acc += dt;
+      if (acc < FRAME_MS) return;
+      acc = 0;
+
+      const docCanvas = document.querySelector<HTMLCanvasElement>(
+        '[data-testid="document-canvas"]',
+      );
+      if (!docCanvas) return;
+      const ov = ensureOverlay(docCanvas);
+      const ctx = ov.getContext('2d');
       if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      if (segsRef.current.length === 0) return;
+
+      phaseRef.current = (phaseRef.current + 1.2) % 16;
       const dpr = window.devicePixelRatio || 1;
       const { scale, ox, oy } = fitDocumentScale(
-        canvas.width / dpr,
-        canvas.height / dpr,
+        ov.width / dpr,
+        ov.height / dpr,
         width,
         height,
         zoom,
@@ -85,14 +123,12 @@ export function useMarchingAnts(): void {
         panX,
         panY,
       );
-      // Map document segs → CSS px on canvas (then drawAnts applies dpr).
       const viewSegs = segsRef.current.map((s) => ({
         x0: ox + s.x0 * scale,
         y0: oy + s.y0 * scale,
         x1: ox + s.x1 * scale,
         y1: oy + s.y1 * scale,
       }));
-      // Soft re-present not required — ants drawn on top of existing frame.
       drawAnts(ctx, viewSegs, phaseRef.current, dpr);
     };
     raf = requestAnimationFrame(tick);
