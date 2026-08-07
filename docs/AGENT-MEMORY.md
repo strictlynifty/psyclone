@@ -29,6 +29,7 @@ Redeploy after significant UI/core shell changes or end of a deepening pass (use
 | Decision | Date | Notes |
 |----------|------|--------|
 | **Budget does not rewrite the plan** | 2026-08-07 | Keep `09` phases, ADRs, and P2-39 signing *targets* unchanged. Free path is *how* we work until public release, not a product demotion. |
+| **No decorative UI** | 2026-08-07 | Interactive controls must drive real core/shell behaviour. Dead options mislead users **and agents**. Prefer omit or one-line status over fake knobs. |
 | **Desktop first, full depth** | 2026-08-07 | Develop the desktop app to full potential **unsigned**. No paid code-signing until we are ready for **public** distribution. |
 | **iPad: free validation anytime; paid only for Store** | 2026-08-07 | Phase 5 still owns the production iPad shell (`09`). Free: Simulator, free Apple ID → personal device, Safari/`ps.strictlynifty.xyz`, Capacitor without App Store. **Paid Apple Developer (~$99/yr) is only for App Store / long-lived distribution — not required to build or test.** |
 | **iPad phase order** | 2026-08-07 | Deepen desktop (current phases) first; iPad shell work stays Phase 5. Early free iPad *smoke* is allowed and useful; do not invent pre-Phase-5 feature IDs. |
@@ -101,8 +102,9 @@ npx pnpm@10 --filter @psyclone/ui test
 4. **Open PNG:** canvas decode → full-canvas Background load  
 5. **New / + Layer:** mirror update + `EnsurePaintLayer` (Background fill_white)  
 6. **Brush:** Options bar size/hardness/opacity/flow → `BrushSpec` on BeginStroke; residual across batches (`06` §2.2)  
-7. **Present:** FlattenRgba **not** on every pointermove (throttled ≥90 ms mid-stroke; always on pointerup) — was the web lag regression  
-8. **HUD:** present session owns frame ring; WebGPU on Electron 44 (RX 6400)
+7. **Hand / Zoom tools:** live pan/zoom (toolbar only lists live tools)  
+8. **Present:** FlattenRgba throttled mid-stroke; panX/panY in letterbox present  
+9. **HUD:** present session owns frame ring
 
 ### Protocol commands (paint + DocTree host on wasm)
 

@@ -63,11 +63,14 @@ function LayerRow({ layer }: { readonly layer: MirrorLayer }): ReactNode {
                 '[data-testid="document-canvas"]',
               );
               if (canvas) {
+                const v = useSessionStore.getState().view;
                 void coreFlattenToCanvas(
                   canvas,
                   doc.width,
                   doc.height,
-                  useSessionStore.getState().view.zoom,
+                  v.zoom,
+                  v.panX,
+                  v.panY,
                 );
               }
             });

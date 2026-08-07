@@ -45,8 +45,8 @@ function presentCore(docW: number, docH: number): void {
     '[data-testid="document-canvas"]',
   );
   if (!canvas) return;
-  const zoom = useSessionStore.getState().view.zoom;
-  void coreFlattenToCanvas(canvas, docW, docH, zoom);
+  const v = useSessionStore.getState().view;
+  void coreFlattenToCanvas(canvas, docW, docH, v.zoom, v.panX, v.panY);
 }
 
 export function registerShellFileCommands(): void {

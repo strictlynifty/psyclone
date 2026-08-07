@@ -1,29 +1,28 @@
 /**
  * Left toolbar — **P2-01**, `02` §2.
+ *
+ * **No decorative tools.** Only list tools with a live pointer path.
+ * Marquee/type/etc. return when their machines are wired (not as dead buttons).
  */
 
 import type { ReactNode } from 'react';
 
 import { selectActiveToolId, useSessionStore } from '@psyclone/ui-state';
 
-import { BUILTIN_TOOLS } from '../tools/framework.js';
-
-const EXTRA = [
+/** Tools that currently have behaviour in the shell (viewport or paint). */
+const LIVE_TOOLS = [
   { id: 'brush', label: 'Brush', cursor: 'crosshair' },
-  { id: 'marquee', label: 'Marquee', cursor: 'crosshair' },
+  { id: 'hand', label: 'Hand', cursor: 'grab' },
+  { id: 'zoom', label: 'Zoom', cursor: 'zoom-in' },
 ] as const;
 
 export function Toolbar(): ReactNode {
   const active = useSessionStore(selectActiveToolId);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
-  const tools = [
-    ...BUILTIN_TOOLS.map((t) => ({ id: t.id, label: t.label })),
-    ...EXTRA,
-  ];
 
   return (
     <nav className="psy-toolbar" data-testid="toolbar" aria-label="Tools">
-      {tools.map((t) => (
+      {LIVE_TOOLS.map((t) => (
         <button
           key={t.id}
           type="button"

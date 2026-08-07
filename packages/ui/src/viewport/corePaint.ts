@@ -596,6 +596,8 @@ export async function coreFlattenToCanvas(
   docW: number,
   docH: number,
   viewZoom = 1,
+  panX = 0,
+  panY = 0,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -642,8 +644,8 @@ export async function coreFlattenToCanvas(
   const scale = fit * Math.max(0.05, Math.min(32, viewZoom));
   const dw = docW * scale;
   const dh = docH * scale;
-  const ox = (canvas.width - dw) / 2;
-  const oy = (canvas.height - dh) / 2;
+  const ox = (canvas.width - dw) / 2 - panX * scale;
+  const oy = (canvas.height - dh) / 2 - panY * scale;
   ctx.drawImage(tmp, 0, 0, width, height, ox, oy, dw, dh);
   ctx.strokeStyle = '#888';
   ctx.lineWidth = dpr;

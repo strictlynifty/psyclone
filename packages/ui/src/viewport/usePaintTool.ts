@@ -84,6 +84,8 @@ export function usePaintTool(): void {
   const roots = useSessionStore((s) => s.document.roots);
   const layers = useSessionStore((s) => s.document.layers);
   const zoom = useSessionStore((s) => s.view.zoom);
+  const panX = useSessionStore((s) => s.view.panX);
+  const panY = useSessionStore((s) => s.view.panY);
   // Brush options: read live on down (do not rebind listeners when they change).
   const brush = useSessionStore((s) => s.brush);
 
@@ -105,6 +107,8 @@ export function usePaintTool(): void {
         height,
         zoom,
         24,
+        panX,
+        panY,
       );
       const x = (cssX - ox) / scale;
       const y = (cssY - oy) / scale;
@@ -126,7 +130,7 @@ export function usePaintTool(): void {
           isBg ? [rgba[0], rgba[1], rgba[2], 255] : undefined,
         );
       }
-      compositeToCanvas(canvas, visible, width, height, zoom);
+      compositeToCanvas(canvas, visible, width, height, zoom, panX, panY);
     };
 
     const presentCore = (force: boolean): void => {
@@ -145,7 +149,7 @@ export function usePaintTool(): void {
         return;
       }
       lastPresentMs = now;
-      void coreFlattenToCanvas(canvas, width, height, zoom).then((ok) => {
+      void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY).then((ok) => {
         if (!ok) repaintLocal();
       });
     };
@@ -324,7 +328,7 @@ export function usePaintTool(): void {
     };
     // Intentionally omit brush + doc.revision — rebinding mid-stroke was a lag/bug source.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- brush read live via getState
-  }, [tool, activeLayerId, width, height, zoom, roots, layers]);
+  }, [tool, activeLayerId, width, height, zoom, panX, panY, roots, layers]);
 
   // Keep brush in closure for status only; options read via getState on events.
   void brush;

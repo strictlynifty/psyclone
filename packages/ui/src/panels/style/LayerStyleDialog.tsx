@@ -1,23 +1,10 @@
 /**
- * Layer Style dialog — **P3-07** UI half.
+ * Layer Style dialog — **P3-07**.
  *
- * Wired presets (`dropShadow`, `outerGlow`, `stroke`, `colorOverlay`) hit the
- * paint host via `SetPaintLayerStyle` and affect FlattenRgba. Other tabs remain
- * UI-only until their presets land.
+ * **Only effects with a paint-host path.** Decorative tabs that do nothing are
+ * not listed (misleading UI → agent/user false confidence).
  */
 import { useState } from "react";
-
-export type StyleEffectTab =
-  | "dropShadow"
-  | "innerShadow"
-  | "outerGlow"
-  | "innerGlow"
-  | "bevel"
-  | "satin"
-  | "colorOverlay"
-  | "gradientOverlay"
-  | "patternOverlay"
-  | "stroke";
 
 /** Effects the paint host understands today. */
 export type PaintStyleEffect =
@@ -27,32 +14,17 @@ export type PaintStyleEffect =
   | "stroke"
   | "colorOverlay";
 
-const TABS: { id: StyleEffectTab; label: string; wired: boolean }[] = [
-  { id: "dropShadow", label: "Drop Shadow", wired: true },
-  { id: "innerShadow", label: "Inner Shadow", wired: false },
-  { id: "outerGlow", label: "Outer Glow", wired: true },
-  { id: "innerGlow", label: "Inner Glow", wired: false },
-  { id: "bevel", label: "Bevel & Emboss", wired: false },
-  { id: "satin", label: "Satin", wired: false },
-  { id: "colorOverlay", label: "Color Overlay", wired: true },
-  { id: "gradientOverlay", label: "Gradient Overlay", wired: false },
-  { id: "patternOverlay", label: "Pattern Overlay", wired: false },
-  { id: "stroke", label: "Stroke", wired: true },
+export type StyleEffectTab = Exclude<PaintStyleEffect, "none">;
+
+const TABS: { id: StyleEffectTab; label: string }[] = [
+  { id: "dropShadow", label: "Drop Shadow" },
+  { id: "outerGlow", label: "Outer Glow" },
+  { id: "stroke", label: "Stroke" },
+  { id: "colorOverlay", label: "Color Overlay" },
 ];
 
-export function tabToPaintEffect(tab: StyleEffectTab): PaintStyleEffect | null {
-  switch (tab) {
-    case "dropShadow":
-      return "dropShadow";
-    case "outerGlow":
-      return "outerGlow";
-    case "stroke":
-      return "stroke";
-    case "colorOverlay":
-      return "colorOverlay";
-    default:
-      return null;
-  }
+export function tabToPaintEffect(tab: StyleEffectTab): PaintStyleEffect {
+  return tab;
 }
 
 export interface LayerStyleDialogProps {
@@ -75,7 +47,6 @@ export function LayerStyleDialog({
 }: LayerStyleDialogProps) {
   const [tab, setTab] = useState<StyleEffectTab>("dropShadow");
   const [enabled, setEnabled] = useState(true);
-  const wired = TABS.find((t) => t.id === tab)?.wired ?? false;
 
   if (!open) return null;
 
@@ -149,17 +120,11 @@ export function LayerStyleDialog({
           </nav>
           <div style={{ flex: 1, padding: 12 }}>
             <p style={{ opacity: 0.7, fontSize: 12, marginTop: 0 }}>
-              Effect: <code>{tab}</code>
-              {wired
-                ? " — applies on FlattenRgba via paint host (default params)."
-                : " — UI only until this effect preset is wired."}
+              Effect: <code>{tab}</code> — applies on FlattenRgba (default params).
             </p>
-            {!wired ? (
-              <p style={{ fontSize: 12, color: "#c90" }}>
-                Unwired tabs do not change pixels yet. Use Drop Shadow, Outer Glow,
-                Stroke, or Color Overlay.
-              </p>
-            ) : null}
+            <p style={{ fontSize: 12, opacity: 0.65 }}>
+              Uncheck Enabled and OK to clear the style on the active layer.
+            </p>
           </div>
         </div>
         <footer
@@ -178,8 +143,8 @@ export function LayerStyleDialog({
             type="button"
             data-testid="layer-style-ok"
             onClick={() => {
-              const effect = tabToPaintEffect(tab);
-              if (effect && enabled) {
+              if (enabled) {
+                const effect = tabToPaintEffect(tab);
                 onApply?.(effect, true);
                 onCommand?.({
                   type: "SetPaintLayerStyle",

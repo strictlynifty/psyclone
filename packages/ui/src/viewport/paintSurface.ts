@@ -102,13 +102,16 @@ export function fitDocumentScale(
   docH: number,
   viewZoom = 1,
   pad = 24,
+  /** Document-space pan (from ViewState). */
+  panX = 0,
+  panY = 0,
 ): { scale: number; ox: number; oy: number; dw: number; dh: number } {
   const fit = Math.min((surfaceW - pad * 2) / docW, (surfaceH - pad * 2) / docH, 1);
   const scale = Math.max(1e-6, fit * Math.max(0.05, Math.min(32, viewZoom)));
   const dw = docW * scale;
   const dh = docH * scale;
-  const ox = (surfaceW - dw) / 2;
-  const oy = (surfaceH - dh) / 2;
+  const ox = (surfaceW - dw) / 2 - panX * scale;
+  const oy = (surfaceH - dh) / 2 - panY * scale;
   return { scale, ox, oy, dw, dh };
 }
 
@@ -119,6 +122,8 @@ export function compositeToCanvas(
   docW: number,
   docH: number,
   viewZoom = 1,
+  panX = 0,
+  panY = 0,
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -142,6 +147,8 @@ export function compositeToCanvas(
     docH,
     viewZoom,
     pad,
+    panX,
+    panY,
   );
 
   const tmp = document.createElement('canvas');

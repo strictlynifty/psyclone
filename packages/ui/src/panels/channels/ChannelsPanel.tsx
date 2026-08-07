@@ -1,6 +1,8 @@
 /**
  * Channels panel — **P3-24**, `01` section 6.
- * Composite / per-component / alpha / spot; split/merge commands only (no pixels in React).
+ *
+ * Structure-only selection / visibility for channel rows (no pixels in React).
+ * Split/Merge are **not** shown until they mutate core channel data for real.
  */
 
 export type ChannelKind = "composite" | "red" | "green" | "blue" | "alpha" | "spot";
@@ -17,8 +19,6 @@ export interface ChannelsPanelProps {
   activeId: string | null;
   onSelect: (id: string) => void;
   onToggleVisible: (id: string) => void;
-  onSplit?: () => void;
-  onMerge?: () => void;
 }
 
 export function ChannelsPanel({
@@ -26,19 +26,12 @@ export function ChannelsPanel({
   activeId,
   onSelect,
   onToggleVisible,
-  onSplit,
-  onMerge,
 }: ChannelsPanelProps) {
   return (
     <div className="psy-channels-panel" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ display: "flex", gap: 4 }}>
-        <button type="button" onClick={onSplit}>
-          Split
-        </button>
-        <button type="button" onClick={onMerge}>
-          Merge
-        </button>
-      </div>
+      <p style={{ margin: 0, fontSize: 11, opacity: 0.65 }}>
+        Select / eye only — no pixel view yet.
+      </p>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {channels.map((ch) => (
           <li key={ch.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>

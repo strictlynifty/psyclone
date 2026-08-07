@@ -52,6 +52,7 @@ import {
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
+import { useViewTools } from '../viewport/useViewTools.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
 import { DocumentTabs } from './DocumentTabs.js';
 import { OptionsBar } from './OptionsBar.js';
@@ -78,20 +79,29 @@ function repaintDocumentCanvas(
     paintDocumentPreview(canvas, doc);
     return;
   }
-  const zoom = useSessionStore.getState().view.zoom;
+  const view = useSessionStore.getState().view;
   if (coreDocumentHasPixels()) {
-    void coreFlattenToCanvas(canvas, doc.width, doc.height, zoom).then((ok) => {
-      if (!ok) repaintLocalSurfaces(canvas, doc, zoom);
+    void coreFlattenToCanvas(
+      canvas,
+      doc.width,
+      doc.height,
+      view.zoom,
+      view.panX,
+      view.panY,
+    ).then((ok) => {
+      if (!ok) repaintLocalSurfaces(canvas, doc, view.zoom, view.panX, view.panY);
     });
     return;
   }
-  repaintLocalSurfaces(canvas, doc, zoom);
+  repaintLocalSurfaces(canvas, doc, view.zoom, view.panX, view.panY);
 }
 
 function repaintLocalSurfaces(
   canvas: HTMLCanvasElement,
   doc: ReturnType<typeof useSessionStore.getState>['document'],
   zoom: number,
+  panX = 0,
+  panY = 0,
 ): void {
   let hasPaint = false;
   for (const id of doc.roots) {
@@ -115,7 +125,7 @@ function repaintLocalSurfaces(
     }
   }
   const visible = doc.roots.filter((id) => doc.layers[id]?.visible);
-  compositeToCanvas(canvas, visible, doc.width, doc.height, zoom);
+  compositeToCanvas(canvas, visible, doc.width, doc.height, zoom, panX, panY);
 }
 
 function useCoreBoot(): void {
@@ -199,19 +209,12 @@ function useRegisterCommands(): void {
   }, []);
 }
 
-function PlaceholderPanel({ title }: { readonly title: string }): ReactNode {
-  return (
-    <div className="psy-panel-placeholder" data-testid={`panel-placeholder-${title}`}>
-      {title}
-    </div>
-  );
-}
-
 export function AppShell() {
   useCoreBoot();
   usePerfHudShortcut();
   useRegisterCommands();
   usePaintTool();
+  useViewTools();
 
   const status = useSessionStore(selectCoreStatus);
   const banner = useSessionStore(selectCoreBanner);
@@ -322,22 +325,10 @@ export function AppShell() {
               prev.map((c) => (c.id === id ? { ...c, visible: !c.visible } : c)),
             );
           }}
-          onSplit={() => {
-            useSessionStore
-              .getState()
-              .setStatusMessage('Channels ▸ Split: structure-only (P3-24)');
-          }}
-          onMerge={() => {
-            useSessionStore
-              .getState()
-              .setStatusMessage('Channels ▸ Merge: structure-only (P3-24)');
-          }}
         />
       ),
     },
-    { id: 'properties', title: 'Properties', render: () => <PlaceholderPanel title="Properties" /> },
-    { id: 'history', title: 'History', render: () => <PlaceholderPanel title="History" /> },
-    { id: 'color', title: 'Color', render: () => <PlaceholderPanel title="Color" /> },
+    // Properties / History / Color docks only when they have live controls.
   ];
 
   return (
@@ -540,11 +531,14 @@ export function AppShell() {
               '[data-testid="document-canvas"]',
             );
             if (ok && canvas && coreDocumentHasPixels()) {
+              const v = useSessionStore.getState().view;
               void coreFlattenToCanvas(
                 canvas,
                 d.width,
                 d.height,
-                useSessionStore.getState().view.zoom,
+                v.zoom,
+                v.panX,
+                v.panY,
               );
             }
             useSessionStore.getState().setStatusMessage(
