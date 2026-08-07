@@ -1057,6 +1057,43 @@ impl PaintWorkspace {
                 }
                 style.satin = Some(s);
             }
+            // P3-08 approximate: Smooth technique only; params preserved for round-trip.
+            "bevel" | "bevelemboss" | "bevel_emboss" | "bevel-emboss" | "emboss" => {
+                let mut b = crate::style::bevel::BevelEmbossParams::default();
+                // Always Smooth (MVP-0); Chisel not implemented.
+                b.technique = crate::style::bevel::BevelTechnique::Smooth;
+                b.style = crate::style::bevel::BevelStyle::InnerBevel;
+                if let Some(s) = size {
+                    b.size = s.max(0.0);
+                }
+                if let Some(d) = distance {
+                    // Re-use distance as depth percent when provided.
+                    b.depth = d.clamp(1.0, 1000.0);
+                }
+                if let Some(o) = opacity {
+                    b.common.opacity = o;
+                    b.highlight_opacity = o;
+                    b.shadow_opacity = o;
+                }
+                if let Some(c) = color {
+                    b.shadow_color = c;
+                }
+                style.bevel_emboss = Some(b);
+            }
+            "patternoverlay" | "pattern_overlay" | "pattern-overlay" | "pattern" => {
+                let mut p = crate::style::overlay::PatternOverlayParams::default();
+                if let Some(o) = opacity {
+                    p.common.opacity = o;
+                }
+                if let Some(s) = size {
+                    // size → scale percent
+                    p.scale = s.clamp(1.0, 1000.0);
+                }
+                // Pattern bitmap not resolved in Phases 1–3 (name/id placeholder).
+                p.pattern_name = "Defined Pattern".into();
+                p.pattern_id = "psy.pattern.default".into();
+                style.pattern_overlay = Some(p);
+            }
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,

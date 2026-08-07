@@ -3,13 +3,14 @@
 
 ### lfx2 shallow + recovery e2e + mask dens/feath UI (2026-08-07)
 
-- **P3-28:** shallow `lfx2`/`lmfx`/`lrFX` → LayerStyle JSON on open (DrSh, IrSh, OrGl, IrGl, SoFi, FrFX, ChFX); prefer `psyS`.
+- **P3-28:** shallow `lfx2`/`lmfx`/`lrFX` → LayerStyle JSON on open (DrSh, IrSh, OrGl, IrGl, SoFi, FrFX, ChFX, ebbl, pattern); prefer `psyS`.
 - **Preserve:** raw style tagged blocks re-emitted via `SHALLOW_REEMIT_TAGGED_KEYS` (PS open→save keeps lfx2).
 - **Mask dens/feath:** Layers panel sliders; PSD mask params applied on open via `SetLayerMaskParams`.
 - **Exit #9:** Electron FS recovery kill e2e (`apps/desktop/test/recoveryKillE2e.test.ts`).
 - **Exit #3:** multi-scenario interactive cost model + measured doc-cache ROI p50.
 - **Fixtures:** head-only sniff + 8 MiB full-decode cap (vitest OOM guard).
 - **P3-07:** Copy / Paste / Clear Layer Style (JSON clipboard, no pixels).
+- **P3-08:** Bevel & Emboss (Smooth only) + Pattern Overlay presets in paint host + Layer Style dialog.
 
 ### Layer masks + multi-layer PSD (2026-08-07)
 

@@ -7,7 +7,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
-| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism; **lfx2 shallow map → ImportLayerStyle** + raw lfx2 re-emit; **`PSYCLONE_STYLE_GOLDENS`** path; ±2/255 still open without PS files |
+| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism; **lfx2 shallow map** (incl. ebbl/pattern) → ImportLayerStyle + raw re-emit; **P3-08 bevel Smooth** + pattern overlay presets; **`PSYCLONE_STYLE_GOLDENS`**; ±2/255 open |
 | 2 | 12-filter smart stack, one shared mask | **Partial→stronger** | 12-stack reopen + shared mask cardinality |
 | 3 | 60-layer / 20-adj interactive <100 ms | **Partial→stronger** | ROI + empty skip + multi-scenario cost model + measured doc-cache ROI p50; **product wasm wall-clock not measured** |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |

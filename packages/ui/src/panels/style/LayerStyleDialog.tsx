@@ -16,7 +16,9 @@ export type PaintStyleEffect =
   | "stroke"
   | "colorOverlay"
   | "gradientOverlay"
-  | "satin";
+  | "satin"
+  | "bevelEmboss"
+  | "patternOverlay";
 
 export type StyleEffectTab = Exclude<PaintStyleEffect, "none">;
 
@@ -40,6 +42,8 @@ const TABS: { id: StyleEffectTab; label: string }[] = [
   { id: "colorOverlay", label: "Color Overlay" },
   { id: "gradientOverlay", label: "Gradient Overlay" },
   { id: "satin", label: "Satin" },
+  { id: "bevelEmboss", label: "Bevel & Emboss" },
+  { id: "patternOverlay", label: "Pattern Overlay" },
 ];
 
 export function tabToPaintEffect(tab: StyleEffectTab): PaintStyleEffect {
@@ -161,6 +165,11 @@ export function LayerStyleDialog({
           <div style={{ flex: 1, padding: 12 }}>
             <p style={{ opacity: 0.7, fontSize: 12, marginTop: 0 }}>
               Effect: <code>{tab}</code> — applied on FlattenRgba.
+              {tab === "bevelEmboss"
+                ? " (P3-08 Smooth only; Chisel not implemented.)"
+                : tab === "patternOverlay"
+                  ? " (pattern id placeholder until pattern bitmaps resolve.)"
+                  : null}
             </p>
             <label
               className="psy-options-control"

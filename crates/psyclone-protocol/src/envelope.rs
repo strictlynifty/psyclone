@@ -217,7 +217,8 @@ pub enum Command {
     /// Attach a paint-host layer style preset (**P3-07** depth) applied on flatten.
     ///
     /// `effect`: `"none"` | `"dropShadow"` | `"innerShadow"` | `"outerGlow"` |
-    /// `"innerGlow"` | `"stroke"` | `"colorOverlay"` | `"gradientOverlay"` | `"satin"`.
+    /// `"innerGlow"` | `"stroke"` | `"colorOverlay"` | `"gradientOverlay"` | `"satin"` |
+    /// `"bevelEmboss"` (P3-08 Smooth only) | `"patternOverlay"`.
     /// Optional `distance` / `size` / `opacity` override default preset params.
     /// When `merge` is true, the effect is **added** to the existing stack (multi-effect).
     SetPaintLayerStyle {

@@ -1606,7 +1606,9 @@ export type PaintLayerStyleEffect =
   | 'stroke'
   | 'colorOverlay'
   | 'gradientOverlay'
-  | 'satin';
+  | 'satin'
+  | 'bevelEmboss'
+  | 'patternOverlay';
 
 export interface PaintLayerStyleParams {
   readonly distance?: number;

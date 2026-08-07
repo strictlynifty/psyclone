@@ -63,6 +63,40 @@ describe('lfx2Style shallow map P3-28', () => {
     expect(json).toContain('"distance":12');
   });
 
+  it('maps bevel emboss as Smooth with size/depth', () => {
+    const root = rootFromEntries([
+      ['masterFXSwitch', { t: 'bool', v: true }],
+      [
+        'ebbl',
+        {
+          t: 'Objc',
+          classId: 'ebbl',
+          items: [
+            { key: 'enab', value: { t: 'bool', v: true } },
+            { key: 'blur', value: { t: 'UntF', unit: '#Pxl', v: 7 } },
+            { key: 'srgR', value: { t: 'UntF', unit: '#Prc', v: 120 } },
+            {
+              key: 'bvlS',
+              value: { t: 'enum', type: 'BESl', value: 'OtrB' },
+            },
+          ],
+        },
+      ],
+    ]);
+    const { style, effects } = mapLfxDescriptorToStyle(root);
+    expect(effects).toContain('bevelEmboss');
+    const b = style.bevelEmboss as {
+      size: number;
+      depth: number;
+      technique: string;
+      style: string;
+    };
+    expect(b.size).toBe(7);
+    expect(b.depth).toBe(120);
+    expect(b.technique).toBe('smooth');
+    expect(b.style).toBe('outerBevel');
+  });
+
   it('maps color overlay + stroke + outer glow', () => {
     const root = rootFromEntries([
       ['masterFXSwitch', { t: 'bool', v: true }],

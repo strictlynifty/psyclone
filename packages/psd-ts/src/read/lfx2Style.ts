@@ -279,6 +279,69 @@ export function mapLfxDescriptorToStyle(root: Map<string, DescValue>): {
   }));
   if (sat) style.satin = sat;
 
+  // P3-08: bevel params preserved; render is Smooth only.
+  const bev = take(['ebbl', 'bevelEmboss', 'Bevl'], 'bevelEmboss', (o) => {
+    const styleEnum = o.get('bvlS') ?? o.get('bevelStyle');
+    let bstyle = 'innerBevel';
+    if (styleEnum && styleEnum.t === 'enum') {
+      const v = styleEnum.value.toLowerCase();
+      // PS keys: OtrB / outerBevel, InrB / innerBevel, Embs, PlEb, strokeEmboss…
+      if (v.includes('outer') || v.includes('otrb') || v === 'otrb') bstyle = 'outerBevel';
+      else if (v.includes('pillow') || v.includes('pleb')) bstyle = 'pillowEmboss';
+      else if (v.includes('stroke')) bstyle = 'strokeEmboss';
+      else if (
+        (v.includes('emboss') || v.includes('embs')) &&
+        !v.includes('inner') &&
+        !v.includes('inrb')
+      ) {
+        bstyle = 'emboss';
+      } else if (v.includes('inner') || v.includes('inrb')) bstyle = 'innerBevel';
+    }
+    return {
+      common: common(o, 255),
+      style: bstyle,
+      technique: 'smooth', // MVP-0: Chisel not implemented
+      depth: num(o.get('srgR') ?? o.get('strengthRatio') ?? o.get('depth'), 100),
+      direction: 'up',
+      size: num(o.get('blur') ?? o.get('size'), 5),
+      soften: num(o.get('Sftn') ?? o.get('softness'), 0),
+      angleDeg: num(o.get('lagl') ?? o.get('localLightingAngle'), 120),
+      useGlobalLight: bool(o.get('uglg') ?? o.get('useGlobalAngle'), true),
+      altitudeDeg: num(o.get('Lald') ?? o.get('localLightingAltitude'), 30),
+      highlightColor: colorRgb(
+        o.get('hglC') ?? o.get('highlightColor'),
+        [255, 255, 255],
+      ),
+      highlightOpacity: opacityU8(o.get('hglO') ?? o.get('highlightOpacity'), 191),
+      shadowColor: colorRgb(o.get('sdwC') ?? o.get('shadowColor'), [0, 0, 0]),
+      shadowOpacity: opacityU8(o.get('sdwO') ?? o.get('shadowOpacity'), 191),
+    };
+  });
+  if (bev) style.bevelEmboss = bev;
+
+  // Pattern overlay: name/id only (bitmap not resolved Phases 1–3).
+  const po = take(['patternFill', 'patternOverlay', 'PtFl'], 'patternOverlay', (o) => {
+    const pat = asObj(o.get('Ptrn') ?? o.get('pattern'));
+    let patternName = 'Pattern';
+    let patternId = '';
+    if (pat) {
+      const nm = pat.get('Nm  ') ?? pat.get('Nm') ?? pat.get('name');
+      if (nm && nm.t === 'str') patternName = nm.v;
+      const id = pat.get('Idnt') ?? pat.get('Id') ?? pat.get('id');
+      if (id && id.t === 'str') patternId = id.v;
+    }
+    return {
+      common: common(o, 255),
+      patternId,
+      patternName,
+      angleDeg: num(o.get('Angl') ?? o.get('angle'), 0),
+      scale: num(o.get('Scl ') ?? o.get('Scl') ?? o.get('scale'), 100),
+      linkWithLayer: bool(o.get('Algn') ?? o.get('align'), true),
+      offset: [0, 0],
+    };
+  });
+  if (po) style.patternOverlay = po;
+
   return { style, effects, masterEnabled };
 }
 
