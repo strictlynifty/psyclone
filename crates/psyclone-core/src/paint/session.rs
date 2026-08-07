@@ -83,6 +83,10 @@ pub struct PaintWorkspace {
     selection: Option<Vec<u8>>,
     /// Work path for Path ↔ Selection (**P3-14**). Transient; not `.psy` yet.
     work_path: Option<PathData>,
+    /// Smart-object embedded source pixels (full-canvas straight RGBA8) keyed by
+    /// layer — **P3-09**. Live tiles are the rendered result (transform/filters);
+    /// this map holds the pre-effect body so filters can re-evaluate.
+    so_sources: HashMap<LayerId, Vec<u8>>,
 }
 
 impl PaintWorkspace {
@@ -117,6 +121,7 @@ impl PaintWorkspace {
             invert_active: false,
             selection: None,
             work_path: None,
+            so_sources: HashMap::new(),
         })
     }
 
@@ -884,7 +889,102 @@ impl PaintWorkspace {
         self.blend.remove(&id);
         self.clipping.remove(&id);
         self.styles.remove(&id);
+        self.so_sources.remove(&id);
         self.revision = self.revision.saturating_add(1);
+    }
+
+    /// Snapshot live layer tiles as smart-object source (**P3-09**).
+    pub fn snapshot_smart_source(&mut self, id: LayerId) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SnapshotSmartSource: layer store missing",
+            ));
+        }
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "snapshot store missing")
+        })?;
+        let buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "snapshot flatten failed")
+                .with_context("detail", e.to_string())
+        })?;
+        self.so_sources.insert(id, buf);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Whether a smart-object source body is retained for this layer.
+    #[must_use]
+    pub fn has_smart_source(&self, id: LayerId) -> bool {
+        self.so_sources.contains_key(&id)
+    }
+
+    /// Drop smart-object source (Rasterize / discard non-destructive body).
+    pub fn clear_smart_source(&mut self, id: LayerId) {
+        self.so_sources.remove(&id);
+        self.revision = self.revision.saturating_add(1);
+    }
+
+    /// Reload live tiles from the retained smart-object source.
+    pub fn restore_smart_source(&mut self, id: LayerId) -> PsyResult<()> {
+        let buf = self
+            .so_sources
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| {
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "RestoreSmartSource: no source body",
+                )
+            })?;
+        let expected = (self.width as usize)
+            .saturating_mul(self.height as usize)
+            .saturating_mul(4);
+        if buf.len() != expected {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "RestoreSmartSource: source size mismatch (resize workspace first)",
+            ));
+        }
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        self.stores.remove(&id);
+        self.order.retain(|x| *x != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        self.last_dirty = Some(DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        });
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Re-evaluate smart filters: restore source, then apply each (name, param).
+    pub fn reeval_smart_filters(
+        &mut self,
+        id: LayerId,
+        filters: &[(String, f32)],
+    ) -> PsyResult<()> {
+        self.restore_smart_source(id)?;
+        for (name, param) in filters {
+            if name.is_empty() {
+                continue;
+            }
+            self.apply_filter(id, name, *param)?;
+        }
+        Ok(())
     }
 
     /// Translate layer pixels by `(dx, dy)` (document space). Clips to canvas.
@@ -1367,6 +1467,7 @@ impl PaintWorkspace {
         let vis = self.layer_visible(source);
         let clip = self.layer_clipping(source);
         let style = self.styles.get(&source).cloned();
+        let so_src = self.so_sources.get(&source).cloned();
         self.ensure_layer(dest, false)?;
         self.load_layer_rgba(dest, 0, 0, self.width, self.height, &rgba)?;
         self.set_layer_blend_params(dest, Some(op), Some(bl));
@@ -1374,6 +1475,10 @@ impl PaintWorkspace {
         self.set_layer_clipping(dest, clip);
         if let Some(st) = style {
             self.styles.insert(dest, st);
+        }
+        // Independent clone of SO source body (instance or via-copy both need a copy).
+        if let Some(body) = so_src {
+            self.so_sources.insert(dest, body);
         }
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -3617,6 +3722,60 @@ mod tests {
         // Speck should move toward green (G higher, R lower than pure red).
         assert!(flat[o + 1] > 50, "G after heal {:?}", &flat[o..o + 4]);
         assert!(flat[o] < 200, "R after heal {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn smart_source_snapshot_restore_roundtrip() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let id = lid(43);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 16, 16, &rgba).unwrap();
+        w.snapshot_smart_source(id).unwrap();
+        assert!(w.has_smart_source(id));
+        // Mutate live tiles
+        w.apply_filter(id, "gaussianBlur", 2.0).unwrap();
+        // Restore original
+        w.restore_smart_source(id).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert_eq!(flat[0], 200);
+        assert_eq!(flat[3], 255);
+        // Re-eval one filter from source
+        w.reeval_smart_filters(id, &[("gaussianBlur".into(), 1.0)])
+            .unwrap();
+        w.clear_smart_source(id);
+        assert!(!w.has_smart_source(id));
+    }
+
+    #[test]
+    fn duplicate_copies_smart_source() {
+        let mut w = PaintWorkspace::new(8, 8, 8).unwrap();
+        let a = lid(44);
+        let b = lid(45);
+        w.ensure_layer(a, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[1] = 180;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(a, 0, 0, 8, 8, &rgba).unwrap();
+        w.snapshot_smart_source(a).unwrap();
+        w.duplicate_layer(a, b).unwrap();
+        assert!(w.has_smart_source(b));
+        w.clear_smart_source(a);
+        assert!(!w.has_smart_source(a));
+        assert!(w.has_smart_source(b));
     }
 
     #[test]

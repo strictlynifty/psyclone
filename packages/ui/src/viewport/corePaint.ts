@@ -849,6 +849,48 @@ export async function corePatchSelection(
   ]);
 }
 
+/** Snapshot live tiles as SO source body (**P3-09**). */
+export async function coreSnapshotSmartSource(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  return submitPaint(`so-snap-${mirrorLayerId}`, [
+    {
+      op: 'SnapshotSmartSource',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+    },
+  ]);
+}
+
+/** Clear SO source body (**P3-09** Rasterize). */
+export async function coreClearSmartSource(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  return submitPaint(`so-clear-${mirrorLayerId}`, [
+    {
+      op: 'ClearSmartSource',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+    },
+  ]);
+}
+
+/**
+ * Restore source + re-apply smart filter stack (**P3-09 / P3-10**).
+ * `entries` use the same filter name tokens as ApplyPaintFilter.
+ */
+export async function coreReevalSmartFilters(
+  mirrorLayerId: string,
+  entries: ReadonlyArray<{ filter: string; param: number }>,
+): Promise<boolean> {
+  return submitPaint(`so-reeval-${mirrorLayerId}`, [
+    {
+      op: 'ReevalSmartFilters',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      filters: entries.map((e) => e.filter),
+      params: entries.map((e) => e.param),
+    },
+  ]);
+}
+
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,

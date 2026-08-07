@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-22 heal family + Patch + SO/distribute/bilinear)  
-**Tip:** `git log -1` · branch `main` · tip should mention heal/patch  
+**Last updated:** 2026-08-07 (P3-09 SO source isolation + re-eval filters)  
+**Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
 **Operator:** Prefer long autonomous runs. Memory + main history recover condensed context.
@@ -24,37 +24,34 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 | Path | When |
 |------|------|
-| Full FlattenRgba → doc cache | Seed, styles, Move/FT/align/distribute/heal |
+| Full FlattenRgba → doc cache | Seed, styles, Move/FT/align/heal/SO |
 | Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm |
 | blitDocCacheToViewport | Hand/zoom |
 
 ---
 
-## Tools / ops (this arc)
+## Smart objects (**P3-09**)
 
-| Item | Notes |
-|------|--------|
-| Move / Free Transform | scale · rotate · **bilinear** |
-| Type · Pen · Paths | point/paragraph · booleans · ↔selection |
-| Align / Distribute | multi-select Ctrl-click |
-| Smart Object | Convert · via Copy · Rasterize · smartFilters record |
-| **Spot Healing** | drag · proximity |
-| **Healing Brush** | Alt-source · mean-color match |
-| **Red Eye** | click |
-| **Patch Selection** | Edit menu ←/↑/→ offsets · needs selection |
-| Layer Style | multi-effect |
+| Op | Behaviour |
+|----|-----------|
+| Convert / Convert for Smart Filters | Mirror `smartObject` + **`SnapshotSmartSource`** (full-canvas RGBA body) |
+| Filter on SO | Push stack · **`ReevalSmartFilters`** (restore source → apply all enabled) |
+| Rasterize | **`ClearSmartSource`** + kind → pixel |
+| Duplicate / Via Copy | Core duplicates SO source body with tiles |
 
-## Protocol paint-host
+**Not yet:** transform-only placement (FT still bakes tiles); shared filter mask; linked SO files.
 
-`SpotHealDab` · `HealDab` · `RedEyeDab` · `PatchSelection` · `TransformPaintLayer` · `LayerContentBounds`
+## Protocol (paint host, recent)
+
+`SnapshotSmartSource` · `RestoreSmartSource` · `ClearSmartSource` · `ReevalSmartFilters`  
+`SpotHealDab` · `HealDab` · `RedEyeDab` · `PatchSelection` · bilinear FT · content bounds
 
 ## Next
 
-1. P3-09 SO source isolation  
-2. P3-10 smart-filter mask UI (non-destructive re-eval)  
+1. P3-10 shared smart-filter mask UI (toggle without bake)  
+2. SO transform placement (quad) separate from source  
 3. P3-27 descriptor harvest CI  
-4. Magnetic lasso / quick select polish  
-5. Note: local `cargo test` may hit Windows Application Control (os error 4551) on some test bins — wasm-pack still builds
+4. Magnetic lasso / quick select  
 
 ## Verify
 

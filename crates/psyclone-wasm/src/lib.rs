@@ -1406,6 +1406,60 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::SnapshotSmartSource { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.snapshot_smart_source(*layer).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::RestoreSmartSource { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.restore_smart_source(*layer).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ClearSmartSource { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.clear_smart_source(*layer);
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ReevalSmartFilters {
+                    layer,
+                    filters,
+                    params,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            let pairs: Vec<(String, f32)> = filters
+                                .iter()
+                                .enumerate()
+                                .map(|(i, name)| {
+                                    let p = params.get(i).copied().unwrap_or(1.0);
+                                    (name.clone(), p)
+                                })
+                                .collect();
+                            ws.reeval_smart_filters(*layer, &pairs).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::SmudgeSegment {
                     layer,
                     x0,

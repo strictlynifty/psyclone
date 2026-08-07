@@ -634,6 +634,42 @@ export type Command =
       feather: number;
     }
   | {
+      op: 'SnapshotSmartSource';
+      /**
+       * Layer to snapshot.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'RestoreSmartSource';
+      /**
+       * Layer to restore.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'ClearSmartSource';
+      /**
+       * Layer.
+       */
+      layer: LayerId;
+    }
+  | {
+      op: 'ReevalSmartFilters';
+      /**
+       * Layer with a retained source.
+       */
+      layer: LayerId;
+      /**
+       * Filter names (same tokens as ApplyPaintFilter).
+       */
+      filters: Array<string>;
+      /**
+       * Parallel params (missing → 1.0).
+       */
+      params: Array<number>;
+    }
+  | {
       op: 'SmudgeSegment';
       /**
        * Target layer.

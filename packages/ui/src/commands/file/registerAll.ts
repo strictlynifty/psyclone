@@ -30,6 +30,9 @@ import {
   coreApplyPaintFilter,
   coreMergeDown,
   corePatchSelection,
+  coreClearSmartSource,
+  coreReevalSmartFilters,
+  coreSnapshotSmartSource,
   coreRedoPaint,
   coreRemoveLayer,
   coreResize,
@@ -99,9 +102,9 @@ export function registerShellFileCommands(): void {
   const run = () => useSessionStore.getState();
 
   /**
-   * Apply a destructive paint filter, recording on the smart-filter stack when
-   * the active layer is a smart object (**P3-10**). Source isolation for true
-   * non-destructive re-edit is still pending (P3-09 blob).
+   * Apply a paint filter. On smart objects with a retained source (**P3-09**),
+   * push onto the smart-filter stack and re-evaluate from source (**P3-10**).
+   * Pixel layers stay destructive single-shot.
    */
   async function applyFilterOnActive(
     filter: PaintFilterName,
@@ -113,29 +116,47 @@ export function registerShellFileCommands(): void {
     if (!id) return;
     const layer = d.layers[id];
     if (!layer) return;
-    const ok = await coreApplyPaintFilter(id, filter, param);
-    if (ok && layer.kind === 'smartObject') {
+
+    if (layer.kind === 'smartObject') {
       const { pushSmartFilter } = await import('../../layers/smartFilters.js');
       const stack = pushSmartFilter(layer.smartFilters ?? [], filter, param);
-      const cur = run().document;
-      const L = cur.layers[id];
-      if (L) {
-        run().setDocument({
-          ...cur,
-          layers: {
-            ...cur.layers,
-            [id]: { ...L, smartFilters: stack },
-          },
-          revision: cur.revision + 1,
-          dirty: true,
-        });
+      const enabled = stack.filter((f) => f.enabled);
+      const entries = enabled.map((f) => ({
+        filter: f.filterType,
+        param: f.param,
+      }));
+      // Re-eval from retained source — never re-snapshot (that would bake filters in).
+      let ok = await coreReevalSmartFilters(id, entries);
+      if (!ok) {
+        // Rescue: SO converted without a source snap (legacy sessions).
+        await coreSnapshotSmartSource(id);
+        ok = await coreReevalSmartFilters(id, entries);
+      }
+      if (ok) {
+        const cur = run().document;
+        const L = cur.layers[id];
+        if (L) {
+          run().setDocument({
+            ...cur,
+            layers: {
+              ...cur.layers,
+              [id]: { ...L, smartFilters: stack },
+            },
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+        }
       }
       presentCore(d.width, d.height);
       run().setStatusMessage(
-        `${label} · smart filter #${stack.length} on “${layer.name}”`,
+        ok
+          ? `${label} · smart filter #${stack.length} re-eval from source`
+          : `${label} failed (SO re-eval)`,
       );
       return;
     }
+
+    const ok = await coreApplyPaintFilter(id, filter, param);
     presentCore(d.width, d.height);
     run().setStatusMessage(
       ok ? `${label} on ${layer.name}` : `${label} failed`,
@@ -1262,12 +1283,16 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Convert SO: need a pixel layer');
           return;
         }
-        // Raster body stays in paint host tiles; smartObjectId tags content for
-        // instancing / New via Copy (**P3-09** mirror path; blob store later).
+        // Snapshot live tiles as embedded source; live tiles remain the
+        // rendered view. Filters re-evaluate from this body (**P3-09**).
         const name = layer.name.startsWith('Smart Object')
           ? layer.name
           : `Smart Object (${layer.name})`;
         const soId = mintSmartObjectId();
+        let snapped = false;
+        if (isCorePaintAvailable()) {
+          snapped = await coreSnapshotSmartSource(id);
+        }
         run().setDocument({
           ...d,
           layers: {
@@ -1285,7 +1310,9 @@ export function registerShellFileCommands(): void {
           dirty: true,
         });
         run().setStatusMessage(
-          `Converted “${layer.name}” → smart object · id ${soId.slice(0, 12)}…`,
+          snapped
+            ? `Converted “${layer.name}” → smart object · source retained`
+            : `Converted “${layer.name}” → smart object (mirror only; snapshot failed)`,
         );
       },
     });
@@ -1320,6 +1347,9 @@ export function registerShellFileCommands(): void {
             : layer.name.startsWith('Smart Object')
               ? layer.name
               : `Smart Object (${layer.name})`;
+        if (isCorePaintAvailable() && layer.kind === 'pixel') {
+          await coreSnapshotSmartSource(id);
+        }
         run().setDocument({
           ...d,
           layers: {
@@ -1336,7 +1366,7 @@ export function registerShellFileCommands(): void {
           dirty: true,
         });
         run().setStatusMessage(
-          `Convert for Smart Filters · stack ready (${(layer.smartFilters ?? []).length} filters)`,
+          `Convert for Smart Filters · source ready · stack ${(layer.smartFilters ?? []).length}`,
         );
       },
     });
@@ -1420,6 +1450,9 @@ export function registerShellFileCommands(): void {
           return;
         }
         const name = layer.name.replace(/^Smart Object \((.+)\)$/, '$1');
+        if (isCorePaintAvailable()) {
+          await coreClearSmartSource(id);
+        }
         run().setDocument({
           ...d,
           layers: {

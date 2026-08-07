@@ -474,6 +474,30 @@ pub enum Command {
         /// Edge feather in px.
         feather: i32,
     },
+    /// Snapshot live tiles as smart-object source body (**P3-09**).
+    SnapshotSmartSource {
+        /// Layer to snapshot.
+        layer: crate::id::LayerId,
+    },
+    /// Restore live tiles from smart-object source (**P3-09**).
+    RestoreSmartSource {
+        /// Layer to restore.
+        layer: crate::id::LayerId,
+    },
+    /// Drop smart-object source body (Rasterize) (**P3-09**).
+    ClearSmartSource {
+        /// Layer.
+        layer: crate::id::LayerId,
+    },
+    /// Restore source then re-apply smart filter list in order (**P3-10**).
+    ReevalSmartFilters {
+        /// Layer with a retained source.
+        layer: crate::id::LayerId,
+        /// Filter names (same tokens as ApplyPaintFilter).
+        filters: Vec<String>,
+        /// Parallel params (missing → 1.0).
+        params: Vec<f32>,
+    },
     /// Smudge segment between two points (**P2-24**).
     SmudgeSegment {
         /// Target layer.

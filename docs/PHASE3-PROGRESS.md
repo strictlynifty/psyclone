@@ -6,29 +6,24 @@
 ## Resume
 
 ```
-Shipped this session arc:
-- multi-select + distribute H/V
-- bilinear Free Transform
-- SO convert / via-copy / rasterize / smartFilters recording
-- Spot Healing + Healing Brush + Red Eye + Patch Selection (P3-22)
-- descriptor writer KEY table + round-trip tests (P3-27)
-NEXT: SO source isolation, smart-filter mask, harvest CI, magnetic lasso
-Deploy: ps.strictlynifty.xyz · main
+P3-09 source isolation LIVE: Snapshot/Restore/Clear/ReevalSmartFilters.
+Filters on SO re-evaluate from retained source (not cumulative bake).
+P3-22 heal family + Patch done earlier.
+NEXT: smart-filter mask UI, SO transform placement, descriptor harvest CI.
+Deploy: ps.strictlynifty.xyz
 ```
 
 ## Status
 
 | Area | Status |
 |------|--------|
-| Free Transform | scale + rotation + bilinear |
+| Free Transform | bilinear (bakes tiles; SO placement TBD) |
 | Align / Distribute | multi-select |
-| P3-09 SO | mirror ids + commands — no source blob |
-| P3-10 Smart Filters | stack record only |
-| **P3-22** | Spot · Heal · RedEye · **Patch** LIVE |
-| P3-27 | writer + tests + expanded KEY table |
-| Type / Paths / Move / Styles | LIVE |
+| **P3-09 SO** | source body in paint host · convert snap · re-eval filters · clear on rasterize · dup copies source |
+| **P3-10** | stack re-eval from source · shared mask UI TBD |
+| **P3-22** | Spot · Heal · RedEye · Patch LIVE |
+| P3-27 | writer + KEY table + tests |
 
 ## Tests
 
-ui **137** · psd-ts descriptor · wasm build green  
-(Note: Windows App Control may block some `cargo test` binaries locally.)
+ui 137 · wasm build green · core unit tests for SO source (may be blocked by Windows App Control)

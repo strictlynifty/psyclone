@@ -201,6 +201,10 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::HealDab { .. }
         | Command::RedEyeDab { .. }
         | Command::PatchSelection { .. }
+        | Command::SnapshotSmartSource { .. }
+        | Command::RestoreSmartSource { .. }
+        | Command::ClearSmartSource { .. }
+        | Command::ReevalSmartFilters { .. }
         | Command::SmudgeSegment { .. }
         | Command::ImportPsy { .. }
         | Command::SelectionToWorkPath
