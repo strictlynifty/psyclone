@@ -23,6 +23,7 @@ import {
   isCorePaintAvailable,
   setPaintDocumentId,
 } from '../../viewport/corePaint.js';
+import { setPresentDisplayInvert } from '../../viewport/presentSession.js';
 import { openBySignature } from './open.js';
 import { registerFileCommands } from './save.js';
 
@@ -234,12 +235,13 @@ export function registerShellFileCommands(): void {
         const next = !g[key];
         g[key] = next;
         const ok = await coreSetDisplayInvert(next);
+        setPresentDisplayInvert(next);
         const d = run().document;
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok
             ? next
-              ? 'Display Invert LUT on (P2-09 CPU path)'
+              ? 'Display Invert LUT on (CPU flatten + GPU LUT bind)'
               : 'Display Invert LUT off'
             : 'Invert preview failed',
         );

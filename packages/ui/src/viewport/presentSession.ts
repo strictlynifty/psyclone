@@ -15,11 +15,14 @@
 import { beginFrame, frameRecorder } from '@psyclone/core-bindings';
 import {
   PresentPipeline,
+  TextureUsage,
   WebGl2Backend,
   WebGpuBackend,
+  packInvertLutRgba8,
   type GpuBackend,
   type PresentStats,
   type RenderGraph,
+  type TextureHandle,
 } from '@psyclone/gpu';
 
 export type PresentBackendKind = 'webgpu' | 'webgl2' | 'cpu';
@@ -45,9 +48,50 @@ let lastStats: PresentStats = {
   submitMs: 0,
 };
 let lastLabel = 'cpu composite';
+/** P2-09: shell Invert Preview → GPU display LUT (CPU flatten is separate). */
+let invertWanted = false;
+let displayLut: TextureHandle | null = null;
 
 function msToUs(ms: number): number {
   return Math.round(ms * 1000);
+}
+
+/** Sync present-session display LUT with Image ▸ Invert Preview. */
+export function setPresentDisplayInvert(enabled: boolean): void {
+  invertWanted = enabled;
+  if (!enabled && displayLut && pipeline) {
+    try {
+      pipeline.backend.destroyTexture(displayLut);
+    } catch {
+      /* lost */
+    }
+    displayLut = null;
+  }
+}
+
+function ensureDisplayLut(): TextureHandle | null {
+  if (!invertWanted || !pipeline || pipeline.isLost) return null;
+  if (displayLut) return displayLut;
+  try {
+    const tex = pipeline.backend.createTexture({
+      width: 256,
+      height: 1,
+      format: 'rgba8unorm',
+      usage: TextureUsage.CopyDst | TextureUsage.TextureBinding,
+      label: 'display-invert-lut',
+    });
+    const packed = packInvertLutRgba8();
+    pipeline.backend.writeTexture(
+      tex,
+      { x: 0, y: 0, width: 256, height: 1 },
+      packed,
+      256 * 4,
+    );
+    displayLut = tex;
+    return tex;
+  } catch {
+    return null;
+  }
 }
 
 function clearGraph(): RenderGraph {
@@ -137,10 +181,11 @@ function tick(nowMs: number): void {
 
   if (pipeline && !pipeline.isLost) {
     try {
+      const lut = ensureDisplayLut();
       lastStats = pipeline.frame(
         clearGraph(),
         { x: 0, y: 0, width: 256, height: 256 },
-        null,
+        lut,
       );
     } catch {
       // Backend lost mid-frame — degrade silently; CPU canvas still works.
@@ -210,6 +255,7 @@ export function stopPresentSession(): void {
     clearTimeout(idleTimer);
     idleTimer = 0;
   }
+  displayLut = null;
   pipeline?.dispose();
   pipeline = null;
   if (surface && 'remove' in surface && typeof (surface as HTMLCanvasElement).remove === 'function') {
