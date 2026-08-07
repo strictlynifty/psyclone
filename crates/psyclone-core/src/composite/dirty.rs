@@ -60,6 +60,17 @@ impl DirtySet {
         });
     }
 
+    /// Expand one layer's dirty rect using style write-expand (05 section 8.4 / P3-02).
+    pub fn expand_layer_style(&mut self, layer: LayerId, style: &crate::style::LayerStyle) {
+        let radius = crate::style::write_expand_px(style);
+        if radius <= 0 {
+            return;
+        }
+        if let Some(r) = self.rects.get_mut(&layer) {
+            *r = expand_rect(*r, radius);
+        }
+    }
+
     /// Expand every rect by `radius` (feather / effect spread).
     pub fn expand_all(&mut self, radius: i32) {
         if radius <= 0 {

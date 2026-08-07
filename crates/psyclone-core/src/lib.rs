@@ -42,7 +42,9 @@ pub mod perf;
 pub mod psy;
 pub mod sched;
 pub mod select;
+pub mod style;
 pub mod tiles;
+pub mod vector;
 
 pub use psyclone_protocol::{PsyError, PsyErrorCode, PsyResult};
 

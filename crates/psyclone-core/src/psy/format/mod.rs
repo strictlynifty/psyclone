@@ -88,6 +88,7 @@ pub fn manifest_from_document(doc: &Document) -> PsyManifest {
             let (kind, tiles) = match &l.body {
                 crate::document::LayerBody::Pixel { tiles, .. } => ("pixel".into(), Some(tiles.0)),
                 crate::document::LayerBody::Group { .. } => ("group".into(), None),
+                crate::document::LayerBody::SmartObject { .. } => ("smartObject".into(), None),
             };
             PsyLayerEntry {
                 id: l.id.0.to_string(),

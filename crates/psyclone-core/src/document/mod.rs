@@ -25,6 +25,7 @@ mod resample;
 mod snap;
 mod tree;
 mod view;
+mod smartobject;
 mod validate;
 
 pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
@@ -33,6 +34,7 @@ pub use fill::{FillContent, GradientFill, GradientStop, GradientStyle, SolidColo
 pub use meta::{MetaBag, Namespace};
 pub use arena::{Layer, LayerArena, LayerBody, first_frac};
 pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
+pub use smartobject::{BlobRef, LinkedState, QuadTransform, SmartObject, SmartObjectSource, SmartObjectStore};
 pub use feed::FeedBuilder;
 pub use frac::{allocate_frac, check_unique_fracs, needs_rebalance, rebalance_parent};
 pub use new::{NewDocumentSpec, new_document, new_document_minted};

@@ -9,6 +9,8 @@ use psyclone_protocol::{
 };
 
 use super::blend::{BlendMode, BlendParams};
+use super::smartobject::SmartObject;
+use crate::style::LayerStyle;
 use crate::tiles::TileStoreId;
 use psyclone_protocol::DocRect;
 
@@ -24,6 +26,8 @@ pub struct Layer {
     pub bounds: DocRect,
     pub tight_bounds: Option<DocRect>,
     pub blend: BlendParams,
+    /// Layer styles / effects (04 section 3.8, P3-01).
+    pub effects: Option<Box<LayerStyle>>,
     pub body: LayerBody,
 }
 
@@ -37,10 +41,14 @@ pub enum LayerBody {
     },
     /// Group. `children` is DERIVED and never serialized (ADR-030).
     Group {
-                children: Vec<LayerHandle>,
+        children: Vec<LayerHandle>,
         open: bool,
         /// Derived: true iff blend mode is not pass-through (INV-13).
         isolated: bool,
+    },
+    /// Embedded/linked smart object (P3-09).
+    SmartObject {
+        smart: Box<SmartObject>,
     },
 }
 
@@ -61,6 +69,7 @@ impl Layer {
             bounds: DocRect::default(),
             tight_bounds: None,
             blend: BlendParams::default(),
+            effects: None,
             body: LayerBody::Pixel {
                 tiles,
                 is_background: false,
@@ -82,6 +91,7 @@ impl Layer {
                 blend_mode: BlendMode::PASS,
                 ..BlendParams::default()
             },
+            effects: None,
             body: LayerBody::Group {
                 children: Vec::new(),
                 open: true,

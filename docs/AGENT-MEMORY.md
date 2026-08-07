@@ -15,7 +15,7 @@
 | 0 | Done (foundations) |
 | 1 | Done skeleton-or-better (P1-01…39); see `PHASE1-PROGRESS.md` |
 | 2 | Structural pass largely complete; see `PHASE2-PROGRESS.md` |
-| 3+ | Not started |
+| 3 | P3-01…P3-11 core wave done; see `PHASE3-PROGRESS.md` |
 
 ## Critical path already built
 
@@ -40,12 +40,14 @@ node tests/fidelity/run.mjs
 
 ## Next work (ordered)
 
-1. Finish Phase 2 depth: wire StrokeEngine to paint tools, GPU adjust present path, .psy zip archive, multi-doc tabs
-2. Phase 3: P3-01 layer styles (`09` §4)
-3. Human-only: signing certs, pinned GPU benches
+1. Phase 3 continue: P3-12 pen UI, P3-13 shapes, P3-14 path↔selection, P3-15 type (rustybuzz — ADR-025), wire styles into compositor leaf
+2. P3-07 UI Layer Style dialog; P3-19/20 remaining filters/adjustments
+3. Phase 2 depth: StrokeEngine→tools, GPU adjust present, .psy zip, multi-doc tabs
+4. Human-only: signing certs (P2-39), pinned GPU benches, zune-jpeg/lcms2 deps
 
 ## Session log (recent)
 
 | Date | Commits (topic) |
 |---|---|
 | 2026-08-07 | Phase 1 complete wave; Phase 2 shell/filters/brush/select/file format waves |
+| 2026-08-07 | 5202207 Phase 2 depth wave; Phase 3 P3-01 start |
