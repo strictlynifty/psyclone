@@ -943,10 +943,22 @@ export async function coreApplyPaintFilter(
   return false;
 }
 
+/** Paint-host layer style presets applied on FlattenRgba (**P3-07**). */
+export type PaintLayerStyleEffect =
+  | 'none'
+  | 'dropShadow'
+  | 'innerShadow'
+  | 'outerGlow'
+  | 'innerGlow'
+  | 'stroke'
+  | 'colorOverlay'
+  | 'gradientOverlay'
+  | 'satin';
+
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,
-  effect: 'none' | 'dropShadow' | 'outerGlow' | 'stroke' | 'colorOverlay',
+  effect: PaintLayerStyleEffect,
   enabled: boolean,
 ): Promise<boolean> {
   const handle = coreHandle();

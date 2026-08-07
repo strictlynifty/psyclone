@@ -202,7 +202,8 @@ pub enum Command {
     },
     /// Attach a paint-host layer style preset (**P3-07** depth) applied on flatten.
     ///
-    /// `effect`: `"none"` | `"dropShadow"` | `"outerGlow"` | `"stroke"` | `"colorOverlay"`.
+    /// `effect`: `"none"` | `"dropShadow"` | `"innerShadow"` | `"outerGlow"` |
+    /// `"innerGlow"` | `"stroke"` | `"colorOverlay"` | `"gradientOverlay"` | `"satin"`.
     SetPaintLayerStyle {
         /// Target layer.
         layer: crate::id::LayerId,

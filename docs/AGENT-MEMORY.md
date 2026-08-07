@@ -74,19 +74,25 @@ Background · Sky (upper band) · **Layer 1** (active). Fwd/Back reorder.
 
 ---
 
-## 6. Next (wide phase chunks)
+## 6. Layer styles (paint host)
 
-1. **Styles depth:** P3-01…P3-08 paint-host effects beyond dialog shell  
-2. **Type part 2:** IME, selection range, paragraph box drag, optional face-blob shape in stamp  
-3. **Vector:** Direct Selection, path booleans in UI, stroke on path  
-4. **Composite:** dirty-rect present ROI; clip/stack golden tests  
+Presets on FlattenRgba via `SetPaintLayerStyle`: dropShadow, **innerShadow**, outerGlow, **innerGlow**, stroke, colorOverlay, **gradientOverlay**, **satin**. Dialog lists only live effects.
+
+## 7. Next (wide phase chunks)
+
+1. **Type part 2:** IME, selection range, paragraph box drag, face-blob shape in stamp  
+2. **Vector:** Direct Selection, path booleans in UI, stroke on path  
+3. **Composite:** dirty-rect present ROI; clip/stack golden tests  
+4. Style param sliders (distance/size/opacity) not only presets  
 5. P2-36 chrome split still optional  
 
-## 7. Verify
+## 8. Verify
 
 ```powershell
 npx pnpm@10 --filter @psyclone/ui test
 npx pnpm@10 --filter @psyclone/web build
+# after Rust paint/style changes:
+npx pnpm@10 build:wasm:fast
 node tools/web-deploy.mjs
 git push origin main
 ```

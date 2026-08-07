@@ -313,8 +313,14 @@ impl PaintWorkspace {
             "dropshadow" | "drop_shadow" | "drop-shadow" => {
                 style.drop_shadow = vec![DropShadowParams::default()];
             }
+            "innershadow" | "inner_shadow" | "inner-shadow" => {
+                style.inner_shadow = vec![crate::style::shadow::InnerShadowParams::default()];
+            }
             "outerglow" | "outer_glow" | "outer-glow" => {
                 style.outer_glow = Some(OuterGlowParams::default());
+            }
+            "innerglow" | "inner_glow" | "inner-glow" => {
+                style.inner_glow = Some(crate::style::glow::InnerGlowParams::default());
             }
             "stroke" => {
                 style.stroke = vec![StrokeParams::default()];
@@ -324,6 +330,13 @@ impl PaintWorkspace {
                 co.color = [80, 140, 255];
                 co.common.opacity = 128;
                 style.color_overlay = vec![co];
+            }
+            "gradientoverlay" | "gradient_overlay" | "gradient-overlay" => {
+                style.gradient_overlay =
+                    vec![crate::style::overlay::GradientOverlayParams::default()];
+            }
+            "satin" => {
+                style.satin = Some(crate::style::overlay::SatinParams::default());
             }
             other => {
                 return Err(PsyError::new(
@@ -2731,6 +2744,28 @@ mod tests {
             flat[o + 1],
             flat[o + 2]
         );
+    }
+
+    #[test]
+    fn style_presets_accept_extended_effect_names() {
+        let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
+        let id = lid(30);
+        w.ensure_layer(id, false).unwrap();
+        for name in [
+            "innerShadow",
+            "innerGlow",
+            "gradientOverlay",
+            "satin",
+            "colorOverlay",
+            "stroke",
+            "outerGlow",
+        ] {
+            w.set_layer_style_preset(id, name, true)
+                .unwrap_or_else(|e| panic!("preset {name}: {e}"));
+        }
+        w.set_layer_style_preset(id, "none", false).unwrap();
+        w.set_layer_style_preset(id, "notARealEffect", true)
+            .expect_err("unknown effect must fail");
     }
 
     #[test]

@@ -6,21 +6,29 @@
  */
 import { useState } from "react";
 
-/** Effects the paint host understands today. */
+/** Effects the paint host understands today (**P3-03…P3-07**). */
 export type PaintStyleEffect =
   | "none"
   | "dropShadow"
+  | "innerShadow"
   | "outerGlow"
+  | "innerGlow"
   | "stroke"
-  | "colorOverlay";
+  | "colorOverlay"
+  | "gradientOverlay"
+  | "satin";
 
 export type StyleEffectTab = Exclude<PaintStyleEffect, "none">;
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
   { id: "dropShadow", label: "Drop Shadow" },
+  { id: "innerShadow", label: "Inner Shadow" },
   { id: "outerGlow", label: "Outer Glow" },
+  { id: "innerGlow", label: "Inner Glow" },
   { id: "stroke", label: "Stroke" },
   { id: "colorOverlay", label: "Color Overlay" },
+  { id: "gradientOverlay", label: "Gradient Overlay" },
+  { id: "satin", label: "Satin" },
 ];
 
 export function tabToPaintEffect(tab: StyleEffectTab): PaintStyleEffect {
