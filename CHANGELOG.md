@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Boot UX / brush (2026-08-07 late)
+
+- Seed demo **Background** (paper) + **Sky** (gradient) into paint tiles on core boot — canvas no longer black.
+- Brush uses **latched FG** for the whole stroke; fixed local path using layer previewColour mid-stroke (black→blue).
+- BeginStroke race: samples buffer until core ack; web mid-stroke present **240ms**; GPU LUT upload not on mid-stroke.
+
 ### Skin / mockup (2026-08-07)
 
 - Mockup-aligned design tokens (`packages/tokens`) and shell chrome (44px toolbar, titlebar/options/status dims).

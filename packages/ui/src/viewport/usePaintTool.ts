@@ -63,9 +63,14 @@ let residual = 0;
 let last: { x: number; y: number } | null = null;
 let painting = false;
 let useCore = false;
+/** True only after BeginStroke ack — buffers samples until then. */
+let strokeReady = false;
+let pendingSamples: Array<{ x: number; y: number; pressure: number }> = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let presentTimer: ReturnType<typeof setTimeout> | null = null;
 let lastPresentMs = 0;
+/** FG colour latched at pointerdown for the whole stroke (local + core). */
+let strokeColor: [number, number, number, number] = [0, 202, 227, 255];
 
 /**
  * Min gap between mid-stroke full flattens (ms). Pointerup always presents.
@@ -73,8 +78,8 @@ let lastPresentMs = 0;
  */
 const PRESENT_MIN_MS =
   typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
-    ? 90
-    : 160;
+    ? 100
+    : 240; // web: FlattenRgba+base64 is expensive — keep mid-stroke sparse
 
 function scheduleFlush(): void {
   if (flushTimer !== null) return;
@@ -157,7 +162,10 @@ export function usePaintTool(): void {
         return;
       }
       lastPresentMs = now;
-      void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY).then((ok) => {
+      // Mid-stroke: skip GPU LUT upload (extra texImage2D was a lag source).
+      void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+        uploadGpu: force,
+      }).then((ok) => {
         if (!ok) repaintLocal();
       });
     };
@@ -179,15 +187,17 @@ export function usePaintTool(): void {
       painting = true;
       residual = 0;
       last = p;
+      strokeReady = false;
+      pendingSamples = [];
       useCore = isCorePaintAvailable();
       const erase = tool === 'eraser';
       const opts = useSessionStore.getState().brush;
       const liveOpts =
         tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
-      // Brush colour is session foreground (not layer preview swatch).
-      const fg = useSessionStore.getState().foregroundHex ?? '#000000';
+      // Brush colour is session foreground for the whole stroke (never layer swatch).
+      const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
       const rgb = hexToRgba(fg);
-      const color = hexToRgba(fg, Math.round((liveOpts.opacity / 100) * 255));
+      strokeColor = hexToRgba(fg, Math.round((liveOpts.opacity / 100) * 255));
       if (useCore) {
         const brushSpec = brushSpecFromOptions(
           liveOpts,
@@ -195,28 +205,50 @@ export function usePaintTool(): void {
           erase,
         );
         const seed = (performance.now() * 1000) % 1_000_000_000;
+        const pressure0 = e.pressure || 1;
         void coreBeginStroke(activeLayerId, brushSpec, seed).then((ok) => {
+          if (!painting) return;
           if (!ok) {
             useCore = false;
+            strokeReady = true;
             const surf = ensureLayerSurface(activeLayerId, width, height);
             stampDab(
               surf,
               p.x,
               p.y,
-              liveOpts.sizePx * (e.pressure || 1),
+              liveOpts.sizePx * pressure0,
               liveOpts.hardness / 100,
-              color,
+              strokeColor,
               liveOpts.flow / 100,
               erase,
             );
+            for (const s of pendingSamples) {
+              stampDab(
+                surf,
+                s.x,
+                s.y,
+                liveOpts.sizePx * s.pressure,
+                liveOpts.hardness / 100,
+                strokeColor,
+                liveOpts.flow / 100,
+                erase,
+              );
+            }
+            pendingSamples = [];
             repaintLocal();
             return;
           }
-          coreQueueSample(p.x, p.y, e.pressure || 1);
+          strokeReady = true;
+          coreQueueSample(p.x, p.y, pressure0);
+          for (const s of pendingSamples) {
+            coreQueueSample(s.x, s.y, s.pressure);
+          }
+          pendingSamples = [];
           scheduleFlush();
           // No full flatten on down — wait for samples / end.
         });
       } else {
+        strokeReady = true;
         const surf = ensureLayerSurface(activeLayerId, width, height);
         stampDab(
           surf,
@@ -224,7 +256,7 @@ export function usePaintTool(): void {
           p.y,
           liveOpts.sizePx * (e.pressure || 1),
           liveOpts.hardness / 100,
-          color,
+          strokeColor,
           liveOpts.flow / 100,
           erase,
         );
@@ -252,8 +284,14 @@ export function usePaintTool(): void {
         return;
       const p = mapEvent(e);
       if (!p) return;
+      const pressure = e.pressure || 1;
       if (useCore) {
-        coreQueueSample(p.x, p.y, e.pressure || 1);
+        if (!strokeReady) {
+          pendingSamples.push({ x: p.x, y: p.y, pressure });
+          last = p;
+          return;
+        }
+        coreQueueSample(p.x, p.y, pressure);
         last = p;
         scheduleFlush();
         // Throttled present only — never full flatten every event.
@@ -261,7 +299,7 @@ export function usePaintTool(): void {
         return;
       }
       const opts = useSessionStore.getState().brush;
-      const size = opts.sizePx * Math.max(0.15, e.pressure || 1);
+      const size = opts.sizePx * Math.max(0.15, pressure);
       const step = size * 0.25;
       const dx = p.x - last.x;
       const dy = p.y - last.y;
@@ -272,11 +310,7 @@ export function usePaintTool(): void {
       let progress = 0;
       let carry = residual;
       const surf = ensureLayerSurface(activeLayerId, width, height);
-      const layer = layers[activeLayerId];
-      const color = hexToRgba(
-        layer?.previewColor ?? '#e74c3c',
-        Math.round((opts.opacity / 100) * 255),
-      );
+      // Same FG latched at pointerdown — never layer previewColor mid-stroke.
       while (progress < dist) {
         const need = step - carry;
         if (progress + need > dist + 1e-6) {
@@ -291,7 +325,7 @@ export function usePaintTool(): void {
           last.y + uy * progress,
           size,
           opts.hardness / 100,
-          color,
+          strokeColor,
           opts.flow / 100,
           tool === 'eraser',
         );
@@ -306,6 +340,8 @@ export function usePaintTool(): void {
       painting = false;
       residual = 0;
       last = null;
+      strokeReady = false;
+      pendingSamples = [];
       try {
         canvas.releasePointerCapture(e.pointerId);
       } catch {

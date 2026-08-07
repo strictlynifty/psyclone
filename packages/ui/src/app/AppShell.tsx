@@ -39,6 +39,7 @@ import {
   coreDocumentHasPixels,
   coreEnsureLayer,
   coreFlattenToCanvas,
+  coreSeedDemoDocument,
   coreSetPaintLayerStyle,
   coreSyncNewDocument,
   isCorePaintAvailable,
@@ -127,17 +128,15 @@ function repaintLocalSurfaces(
     }
   }
   if (!hasPaint) {
-    for (const id of doc.roots) {
+    // Seed local surfaces from preview colours so boot (pre-core) shows paper/sky.
+    for (let i = 0; i < doc.roots.length; i++) {
+      const id = doc.roots[i]!;
       const layer = doc.layers[id];
       if (!layer) continue;
-      const isBg = id === doc.roots[0];
       const rgba = hexToRgba(layer.previewColor);
-      ensureLayerSurface(
-        id,
-        doc.width,
-        doc.height,
-        isBg ? [rgba[0], rgba[1], rgba[2], 255] : undefined,
-      );
+      // Background fully opaque; upper layers get ~80% so stacked colour is visible.
+      const a = i === 0 ? 255 : 200;
+      ensureLayerSurface(id, doc.width, doc.height, [rgba[0], rgba[1], rgba[2], a]);
     }
   }
   const visible = doc.roots.filter((id) => doc.layers[id]?.visible);
@@ -162,13 +161,42 @@ function useCoreBoot(): void {
     let unsubscribeReload: (() => void) | null = null;
 
     connectCore()
-      .then((info) => {
+      .then(async (info) => {
         if (cancelled) return;
         setCoreReady({
           banner: info.banner,
           protocol: info.protocol,
           topology: info.topology,
         });
+        // Seed demo Background + Sky into paint tiles so the canvas is never black.
+        const d = useSessionStore.getState().document;
+        if (d.documentId === 'demo' && d.roots.length >= 1) {
+          const bg = d.roots[0]!;
+          const sky = d.roots[1] ?? null;
+          const ok = await coreSeedDemoDocument(
+            d.documentId,
+            d.width,
+            d.height,
+            bg,
+            sky,
+          );
+          if (!cancelled && ok) {
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvas) {
+              void coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                useSessionStore.getState().view.zoom,
+              );
+            }
+            useSessionStore
+              .getState()
+              .setStatusMessage('Demo: paper Background + Sky gradient · ready to paint');
+          }
+        }
         unsubscribeReload = onCoreReloaded((report) => {
           if (report.banner === null) {
             setCoreFailed('the core was reloaded but did not answer with a banner');

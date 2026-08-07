@@ -56,7 +56,7 @@ function nextId(prefix: string): string {
   return `${prefix}-${_seq++}-${Date.now().toString(36)}`;
 }
 
-/** Demo document for shell development before core wire-up. */
+/** Demo document for shell development — seeded into paint host on boot. */
 export function demoMirror(): DocumentMirror {
   const bg: MirrorLayer = {
     id: 'L-bg',
@@ -69,7 +69,8 @@ export function demoMirror(): DocumentMirror {
     clipping: false,
     parent: null,
     colorLabel: 0,
-    previewColor: '#e8e8e8',
+    // Warm paper — visible under sky band and brush.
+    previewColor: '#f0eee8',
   };
   const sky: MirrorLayer = {
     id: 'L-sky',
@@ -77,7 +78,8 @@ export function demoMirror(): DocumentMirror {
     visible: true,
     locked: false,
     kind: 'pixel',
-    opacity: 200,
+    // Full opacity; fill itself is a translucent gradient (seeded in core).
+    opacity: 255,
     blendMode: 'norm',
     clipping: false,
     parent: null,

@@ -1105,6 +1105,84 @@ export async function coreSyncNewDocument(
   return coreEnsureLayer(backgroundMirrorId, true);
 }
 
+/** Packed solid RGBA8 for seeding layer tiles (testing / demo). */
+export function solidRgba(
+  width: number,
+  height: number,
+  r: number,
+  g: number,
+  b: number,
+  a = 255,
+): Uint8ClampedArray {
+  const n = Math.max(0, width | 0) * Math.max(0, height | 0);
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    out[o] = r;
+    out[o + 1] = g;
+    out[o + 2] = b;
+    out[o + 3] = a;
+  }
+  return out;
+}
+
+/**
+ * Vertical sky gradient (top deep blue → bottom soft cyan, partial alpha).
+ * Gives the demo Sky layer real content instead of an empty transparent store.
+ */
+export function skyGradientRgba(width: number, height: number): Uint8ClampedArray {
+  const w = Math.max(1, width | 0);
+  const h = Math.max(1, height | 0);
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const t = y / Math.max(1, h - 1);
+    // Deep sky → horizon haze
+    const r = Math.round(70 + t * 90);
+    const g = Math.round(130 + t * 70);
+    const b = Math.round(190 + t * 40);
+    // Opaque upper half, soft fade near bottom so Background shows through a band.
+    const a = Math.round(255 * (1 - t * 0.55));
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+      out[o + 3] = a;
+    }
+  }
+  return out;
+}
+
+/**
+ * Seed the default demo document into paint tiles so the canvas is never black
+ * on boot (paper Background + Sky gradient). Safe to re-run.
+ */
+export async function coreSeedDemoDocument(
+  documentId: string | null,
+  width: number,
+  height: number,
+  backgroundMirrorId: string,
+  skyMirrorId: string | null,
+): Promise<boolean> {
+  if (documentId) setPaintDocumentId(documentId);
+  if (!(await coreResetWorkspace(width, height))) return false;
+  if (!(await coreEnsureLayer(backgroundMirrorId, false))) return false;
+  // Warm paper fill (#f0eee8)
+  const paper = solidRgba(width, height, 0xf0, 0xee, 0xe8, 255);
+  if (!(await coreLoadLayerPixels(backgroundMirrorId, 0, 0, width, height, paper))) {
+    return false;
+  }
+  if (skyMirrorId) {
+    if (!(await coreEnsureLayer(skyMirrorId, false))) return false;
+    const sky = skyGradientRgba(width, height);
+    if (!(await coreLoadLayerPixels(skyMirrorId, 0, 0, width, height, sky))) {
+      return false;
+    }
+  }
+  coreHasPixels = true;
+  return true;
+}
+
 /** Single-region load (no chunking). Prefer {@link coreLoadLayerPixels}. */
 async function coreLoadLayerPixelsOnce(
   mirrorLayerId: string,
@@ -1256,7 +1334,9 @@ export async function coreBeginStroke(
     seed,
   };
   sampleBuf = [];
-  strokeOpen = true;
+  // Only mark open after a successful BeginStroke so StrokeSamples cannot race
+  // ahead of the host (that caused lost first dabs / black→colour glitches).
+  strokeOpen = false;
   // Streaming batch: history none until EndStroke.
   const batch: CommandBatch = {
     batchId: `stroke-begin-${seed}`,
@@ -1269,7 +1349,9 @@ export async function coreBeginStroke(
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  strokeOpen = ok;
+  return ok;
 }
 
 /** Queue one sample (x,y,pressure). Flushed in batches. */
@@ -1341,6 +1423,14 @@ export async function coreSamplePixel(
   return [px[0]!, px[1]!, px[2]!, px[3]!];
 }
 
+export interface FlattenPresentOptions {
+  /**
+   * Upload flattened pixels into the WebGL2 LUT source (P2-09).
+   * Default true — set false mid-stroke to avoid texImage2D lag.
+   */
+  readonly uploadGpu?: boolean;
+}
+
 /** Present: pull flattened ROI from core into canvas (letterboxed by caller). */
 export async function coreFlattenToCanvas(
   canvas: HTMLCanvasElement,
@@ -1349,6 +1439,7 @@ export async function coreFlattenToCanvas(
   viewZoom = 1,
   panX = 0,
   panY = 0,
+  opts?: FlattenPresentOptions,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -1366,11 +1457,14 @@ export async function coreFlattenToCanvas(
   const pixels = b64ToClamped(rgba_b64);
   if (pixels.length < width * height * 4) return false;
 
-  // Feed GPU present LUT path when WebGL2 session is live (P2-09).
-  // Fire-and-forget; CPU canvas remains authoritative for the document view.
-  void import('./presentSession.js').then((m) => {
-    m.uploadPresentDocumentSource(pixels, width, height);
-  });
+  // GPU LUT source only when requested and a display LUT is bound (skip mid-stroke lag).
+  if (opts?.uploadGpu !== false) {
+    void import('./presentSession.js').then((m) => {
+      if (m.presentDisplayLutKind() !== 'none') {
+        m.uploadPresentDocumentSource(pixels, width, height);
+      }
+    });
+  }
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;

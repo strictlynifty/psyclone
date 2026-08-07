@@ -188,7 +188,8 @@ export const useSessionStore = create<SessionState>((set) => ({
   activeToolId: 'move',
   brush: DEFAULT_BRUSH,
   bucket: DEFAULT_BUCKET,
-  foregroundHex: '#000000',
+  /** Mockup cyan — visible on demo paper/sky (not black-on-black). */
+  foregroundHex: '#00cae3',
   selection: null,
   lastSelection: null,
   tabs: [initialTab],
@@ -537,7 +538,7 @@ export function resetSessionStore(): void {
     activeToolId: 'move',
     brush: DEFAULT_BRUSH,
     bucket: DEFAULT_BUCKET,
-    foregroundHex: '#000000',
+    foregroundHex: '#00cae3',
     selection: null,
     lastSelection: null,
     tabs: [tab],

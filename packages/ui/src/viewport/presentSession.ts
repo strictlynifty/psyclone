@@ -84,6 +84,11 @@ export function setPresentDisplayLut(kindIn: DisplayLutKind, param = 0): void {
   if (key !== lutKey) destroyDisplayLut();
 }
 
+/** Current display LUT kind (for skipping GPU source upload when idle). */
+export function presentDisplayLutKind(): DisplayLutKind {
+  return lutKind;
+}
+
 function ensureDisplayLut(): TextureHandle | null {
   if (lutKind === 'none' || !pipeline || pipeline.isLost) return null;
   const key = `${lutKind}:${lutParam}`;
