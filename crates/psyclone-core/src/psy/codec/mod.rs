@@ -23,15 +23,10 @@ pub enum CodecFormat {
 /// Sniff format from magic bytes.
 #[must_use]
 pub fn sniff(bytes: &[u8]) -> CodecFormat {
-    if bytes.len() >= 8
-        && bytes[0] == 0x89
-        && bytes[1] == b'P'
-        && bytes[2] == b'N'
-        && bytes[3] == b'G'
-    {
+    if bytes.get(0..4) == Some(&[0x89, b'P', b'N', b'G']) {
         return CodecFormat::Png;
     }
-    if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+    if bytes.first() == Some(&0xFF) && bytes.get(1) == Some(&0xD8) && bytes.get(2) == Some(&0xFF) {
         return CodecFormat::Jpeg;
     }
     CodecFormat::Unknown

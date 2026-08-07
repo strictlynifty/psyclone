@@ -10,5 +10,5 @@ pub struct JpegInfo {
 /// True when buffer starts with JPEG SOI.
 #[must_use]
 pub fn sniff_jpeg(bytes: &[u8]) -> bool {
-    bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF
+    bytes.first() == Some(&0xFF) && bytes.get(1) == Some(&0xD8) && bytes.get(2) == Some(&0xFF)
 }
