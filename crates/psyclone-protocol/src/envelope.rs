@@ -56,7 +56,7 @@ pub enum HistoryIntent {
 /// (`AddLayer`, `SetLayerBlend`, `BeginStroke`, …); they are **deliberately absent**
 /// rather than stubbed, because a union whose variants all `todo!()` gives the UI a
 /// compiling API that lies about what the core can do.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "op")]
 #[non_exhaustive]
 #[ts(export_to = "generated/")]
@@ -68,6 +68,68 @@ pub enum Command {
         /// Echoed back in the ack's `elapsed_ms` sibling; lets the client correlate.
         nonce: u32,
     },
+
+    // ---- Phase 1 document commands (`03` §6.3) — lower via P1-37 `apply` ----
+
+    /// Insert a layer node. `spec` is still the LayerSpec JSON placeholder (OQ-03-16).
+    AddLayer {
+        /// New identity — minted by the client, never by arena position (ADR-029).
+        id: crate::id::LayerId,
+        /// Parent ULID, or root when `None`.
+        parent: Option<crate::id::LayerId>,
+        /// Fractional index among siblings (already jittered; recorded for redo).
+        frac: crate::order::FracIndex,
+        /// Opaque node body until OQ-03-16 lands a typed LayerSpec.
+        spec: crate::patch::LayerSpec,
+    },
+    /// Remove one or more layers by ULID.
+    RemoveLayers {
+        /// Layers to remove.
+        layers: Vec<crate::id::LayerId>,
+    },
+    /// Atomic reparent/reorder — one `LayerPosition` per move (ADR-030).
+    ReorderLayers {
+        /// Ordered reparent/reorder steps.
+        moves: Vec<LayerMove>,
+    },
+    /// Set a subset of blend params. Unset fields leave the layer unchanged.
+    SetLayerBlend {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Opacity 0..=255 when present.
+        opacity: Option<u8>,
+        /// Fill opacity 0..=255 when present.
+        fill_opacity: Option<u8>,
+        /// PSD 4CC blend mode key when present (4 ASCII bytes as a string).
+        blend_mode: Option<String>,
+        /// Clipping flag when present.
+        clipping: Option<bool>,
+    },
+    /// Rename one layer.
+    SetLayerName {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// New display name.
+        name: String,
+    },
+    /// Show or hide one or more layers.
+    SetLayerVisible {
+        /// Targets.
+        layers: Vec<crate::id::LayerId>,
+        /// Visibility flag applied to every target.
+        visible: bool,
+    },
+}
+
+/// One reparent/reorder step (`03` §6.3 `ReorderLayers`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "generated/")]
+pub struct LayerMove {
+    /// Layer to move.
+    pub layer: crate::id::LayerId,
+    /// New `(parent, frac)` written as one value.
+    pub position: crate::order::LayerPosition,
 }
 
 /// One transactional unit of work (`03` §6.3).

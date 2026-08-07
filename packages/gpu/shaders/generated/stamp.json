@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-08-07T01:06:19.175Z",
+  "wgslBytes": 6700,
+  "glslBytes": 6432,
+  "modes": 27,
+  "precompile": [
+    "Normal",
+    "Multiply",
+    "Screen",
+    "Overlay",
+    "SoftLight",
+    "HardLight",
+    "ColorDodge",
+    "ColorBurn",
+    "Darken",
+    "Lighten"
+  ]
+}

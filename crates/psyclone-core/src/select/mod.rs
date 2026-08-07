@@ -1,7 +1,10 @@
-//! Selection as a mask — component **C35** (`03` §4).
+//! Selection as an 8-bit mask paint device — **P1-27**, `06` §3.1, `04` §7.
 //!
-//! Spec: [`06-Tools-Specification.md` §3] for behaviour and
-//! [`04-Document-Model.md` §7] for `SelectionState`. Boolean ops, feather, and the
-//! marching-ants geometry extraction the imperative overlay consumes (`02` §7).
-//!
-//! **Phase 0: nothing.**
+//! Model only (no tools). In-progress marquees live in session state (ADR-034);
+//! this module is the **committed** `Document.selection`.
+
+#![allow(missing_docs)]
+
+pub mod mask;
+
+pub use mask::{SelectionState, Selection};

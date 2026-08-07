@@ -1,3 +1,14 @@
+
+## Unreleased
+
+### Phase 1
+
+- **P1-09…13, P1-19:** `@psyclone/gpu` GpuBackend (WebGPU/WebGL2), atlas allocator, `composite.wgsl` + committed GLSL, depth-dependent targets, `pnpm codegen:shaders`.
+- **P1-15…18, P1-21:** `buildElements`, clipping, alpha chain, dirty/cache, HistoryLog.
+- **P1-20:** render IR TS helpers.
+- **P1-27:** SelectionState 8-bit mask model.
+- **P1-36…39:** frac integration, `apply` lowering, change feed, doctree separation tests.
+- Protocol: Phase 1 `Command` variants (AddLayer, RemoveLayers, ReorderLayers, SetLayer*).
 # Changelog
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning follows the

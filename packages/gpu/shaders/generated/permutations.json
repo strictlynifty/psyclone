@@ -1,0 +1,19 @@
+{
+  "source": "packages/gpu/shaders/composite.wgsl",
+  "generated": "packages/gpu/shaders/generated/composite.frag.glsl",
+  "key": ["blendMode", "blendSpace", "hasBlendIf", "isClipped", "hasKnockout", "fillDiffersFromOpacity"],
+  "blendModes": 27,
+  "precompileSet": [
+    {"blendMode": 0, "name": "Normal"},
+    {"blendMode": 3, "name": "Multiply"},
+    {"blendMode": 8, "name": "Screen"},
+    {"blendMode": 12, "name": "Overlay"},
+    {"blendMode": 13, "name": "SoftLight"},
+    {"blendMode": 14, "name": "HardLight"},
+    {"blendMode": 9, "name": "ColorDodge"},
+    {"blendMode": 4, "name": "ColorBurn"},
+    {"blendMode": 2, "name": "Darken"},
+    {"blendMode": 7, "name": "Lighten"}
+  ],
+  "notes": "05 §10.1 common set; hasBlendIf/hasKnockout false in Phase 1 precompile (scope-out)."
+}

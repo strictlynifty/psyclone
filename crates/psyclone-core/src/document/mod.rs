@@ -11,13 +11,19 @@
 //! contract for Phase 1.
 #![allow(missing_docs)]
 
+mod apply;
 mod arena;
 mod blend;
+mod feed;
+mod frac;
 mod tree;
 mod validate;
 
+pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
 pub use arena::{Layer, LayerArena, LayerBody, first_frac};
 pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
+pub use feed::FeedBuilder;
+pub use frac::{allocate_frac, check_unique_fracs, needs_rebalance, rebalance_parent};
 pub use tree::{ColorMode, ColorSpace, Document, DocumentMeta, LayerTree};
 pub use validate::{Severity, Violation, validate_document};
 

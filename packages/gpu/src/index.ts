@@ -1,13 +1,11 @@
 /**
  * `@psyclone/gpu` — layer 1 of `03` §2's cake, and a leaf.
  *
- * Phase 0 ships **P0-25** only: the capability probe. The ~20-method `GpuBackend`
- * (`05` §9.1), its WebGPU and WebGL2 implementations, the 512×512 atlas allocator and
- * the shader library are Phase 1 — `09` §4's Phase 0 scope-out is explicit: "Any GPU
- * work beyond a capability probe."
+ * Phase 1: capability probe (P0-25) + `GpuBackend` (P1-09/10), atlas (P1-11),
+ * depth-dependent targets (P1-19). Shaders live under `shaders/` (P1-12/13).
  *
- * ADR-004 settled WebGPU-primary with an in-house abstraction rather than `wgpu`. Do
- * not relitigate (CLAUDE.md §9).
+ * ADR-004 settled WebGPU-primary with an in-house abstraction rather than `wgpu`.
+ * Do not relitigate (CLAUDE.md §9).
  */
 
 export { ATLAS_PAGE_SIZE } from './constants.js';
@@ -15,7 +13,7 @@ export { formatProbeReport, probeGpu, summarizeProbe } from './probe.js';
 export type {
   AdapterInfo,
   FormatCapability,
-  GpuBackendKind,
+  GpuBackendKind as ProbeBackendKind,
   GpuLadderStep,
   GpuProbeResult,
   LadderRungResult,
@@ -25,3 +23,48 @@ export type {
   WebGl2Probe,
   WebGpuProbe,
 } from './probe.js';
+
+export {
+  TextureUsage,
+  assertNotSrgbDocumentFormat,
+  shaderKeyId,
+} from './backend.js';
+export type {
+  BufferDesc,
+  BufferHandle,
+  FrameToken,
+  GpuBackend,
+  GpuBackendKind,
+  GpuCaps,
+  LostReason,
+  PipelineHandle,
+  PresentStats,
+  RenderGraph,
+  RenderOp,
+  ShaderKey,
+  TextureDesc,
+  TextureHandle,
+} from './backend.js';
+
+export { webgpuFormats, webgl2Formats } from './targets.js';
+export type { DocBitDepth, TargetFormats } from './targets.js';
+
+export { WebGpuBackend } from './webgpu/index.js';
+export { WebGl2Backend, WEBGL2_DEGRADATION } from './webgl2/index.js';
+
+export {
+  AtlasAllocator,
+  tilesPerPageEdge,
+  tilesPerPage,
+  pageOrigin,
+  tileToPageKey,
+} from './atlas/index.js';
+export type {
+  AtlasPage,
+  AtlasPageKey,
+  AtlasResident,
+  AtlasSlot,
+  AtlasStats,
+} from './atlas/index.js';
+
+export { countDrawOps, emptyGraph, estimateIrBytes } from './ir.js';

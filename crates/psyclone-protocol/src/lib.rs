@@ -46,7 +46,7 @@ mod ts_brand;
 
 pub use boundary::BoundaryFn;
 pub use envelope::{
-    BatchAck, ChangeNotification, Command, CommandBatch, HistoryIntent, Query, QueryResult,
+    BatchAck, ChangeNotification, Command, CommandBatch, HistoryIntent, LayerMove, Query, QueryResult,
     TransactionMode,
 };
 pub use error::{PsyError, PsyErrorCode, PsyResult};
