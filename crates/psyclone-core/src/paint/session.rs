@@ -303,10 +303,13 @@ impl PaintWorkspace {
         effect: &str,
         enabled: bool,
     ) -> PsyResult<()> {
-        self.set_layer_style_preset_params(id, effect, enabled, None, None, None, None)
+        self.set_layer_style_preset_params(id, effect, enabled, None, None, None, None, false)
     }
 
     /// Style preset with optional param overrides (distance/size/opacity/colour).
+    ///
+    /// When `merge` is true, new effect fields are **added** to any existing style
+    /// (multi-effect stack). When false, the style is replaced (default).
     pub fn set_layer_style_preset_params(
         &mut self,
         id: LayerId,
@@ -316,6 +319,7 @@ impl PaintWorkspace {
         size: Option<f32>,
         opacity: Option<u8>,
         color: Option<[u8; 3]>,
+        merge: bool,
     ) -> PsyResult<()> {
         let effect = effect.trim().to_ascii_lowercase();
         if !enabled || effect == "none" || effect.is_empty() {
@@ -323,7 +327,11 @@ impl PaintWorkspace {
             self.revision = self.revision.saturating_add(1);
             return Ok(());
         }
-        let mut style = LayerStyle::default();
+        let mut style = if merge {
+            self.styles.get(&id).cloned().unwrap_or_default()
+        } else {
+            LayerStyle::default()
+        };
         style.enabled = true;
         match effect.as_str() {
             "dropshadow" | "drop_shadow" | "drop-shadow" => {
@@ -340,7 +348,11 @@ impl PaintWorkspace {
                 if let Some(c) = color {
                     p.color = c;
                 }
-                style.drop_shadow = vec![p];
+                if merge {
+                    style.drop_shadow.push(p);
+                } else {
+                    style.drop_shadow = vec![p];
+                }
             }
             "innershadow" | "inner_shadow" | "inner-shadow" => {
                 let mut p = crate::style::shadow::InnerShadowParams::default();
@@ -356,7 +368,11 @@ impl PaintWorkspace {
                 if let Some(c) = color {
                     p.color = c;
                 }
-                style.inner_shadow = vec![p];
+                if merge {
+                    style.inner_shadow.push(p);
+                } else {
+                    style.inner_shadow = vec![p];
+                }
             }
             "outerglow" | "outer_glow" | "outer-glow" => {
                 let mut g = OuterGlowParams::default();
@@ -395,20 +411,32 @@ impl PaintWorkspace {
                 if let Some(c) = color {
                     p.fill = crate::style::stroke::StrokeFill::Color { color: c };
                 }
-                style.stroke = vec![p];
+                if merge {
+                    style.stroke.push(p);
+                } else {
+                    style.stroke = vec![p];
+                }
             }
             "coloroverlay" | "color_overlay" | "color-overlay" => {
                 let mut co = ColorOverlayParams::default();
                 co.color = color.unwrap_or([80, 140, 255]);
                 co.common.opacity = opacity.unwrap_or(128);
-                style.color_overlay = vec![co];
+                if merge {
+                    style.color_overlay.push(co);
+                } else {
+                    style.color_overlay = vec![co];
+                }
             }
             "gradientoverlay" | "gradient_overlay" | "gradient-overlay" => {
                 let mut g = crate::style::overlay::GradientOverlayParams::default();
                 if let Some(o) = opacity {
                     g.common.opacity = o;
                 }
-                style.gradient_overlay = vec![g];
+                if merge {
+                    style.gradient_overlay.push(g);
+                } else {
+                    style.gradient_overlay = vec![g];
+                }
             }
             "satin" => {
                 let mut s = crate::style::overlay::SatinParams::default();
@@ -623,6 +651,90 @@ impl PaintWorkspace {
         self.clipping.remove(&id);
         self.styles.remove(&id);
         self.revision = self.revision.saturating_add(1);
+    }
+
+    /// Translate layer pixels by `(dx, dy)` (document space). Clips to canvas.
+    ///
+    /// Used by the Move tool (**P1-25**). Empty destination remains transparent.
+    pub fn translate_layer(&mut self, id: LayerId, dx: i32, dy: i32) -> PsyResult<DocRect> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "TranslatePaintLayer: missing layer",
+            ));
+        }
+        let w = self.width;
+        let h = self.height;
+        if w < 1 || h < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "TranslatePaintLayer: empty canvas",
+            ));
+        }
+        if dx == 0 && dy == 0 {
+            return Ok(DocRect {
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+            });
+        }
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        };
+        let n = (w as usize)
+            .checked_mul(h as usize)
+            .and_then(|p| p.checked_mul(4))
+            .ok_or_else(|| {
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "TranslatePaintLayer: dimensions overflow",
+                )
+            })?;
+        let src = {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "layer store missing")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "translate flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let mut dst = vec![0u8; n];
+        let wu = w as usize;
+        let hu = h as usize;
+        for y in 0..hu {
+            for x in 0..wu {
+                let si = (y * wu + x) * 4;
+                if si + 3 >= src.len() || src[si + 3] == 0 {
+                    continue;
+                }
+                let nx = x as i32 + dx;
+                let ny = y as i32 + dy;
+                if nx < 0 || ny < 0 || nx >= w || ny >= h {
+                    continue;
+                }
+                let di = (ny as usize * wu + nx as usize) * 4;
+                if di + 3 < dst.len() {
+                    dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
+                }
+            }
+        }
+        // Replace store; keep order / visibility / styles.
+        self.stores.remove(&id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, w, h, &dst)?;
+        let dirty = DocRect {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        };
+        self.last_dirty = Some(dirty);
+        Ok(dirty)
     }
 
     /// Toggle flatten visibility for a layer (mirrors DocTree `SetLayerVisible`).
@@ -2953,6 +3065,7 @@ mod tests {
             Some(8.0),
             Some(100),
             Some([10, 20, 30]),
+            false,
         )
         .unwrap();
         let st = w.styles.get(&id).expect("style set");
@@ -2961,6 +3074,49 @@ mod tests {
         assert!((ds.size - 8.0).abs() < 1e-3);
         assert_eq!(ds.common.opacity, 100);
         assert_eq!(ds.color, [10, 20, 30]);
+    }
+
+    #[test]
+    fn style_merge_stacks_effects() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let id = lid(33);
+        w.ensure_layer(id, false).unwrap();
+        w.set_layer_style_preset_params(id, "dropShadow", true, None, None, None, None, false)
+            .unwrap();
+        w.set_layer_style_preset_params(id, "stroke", true, None, Some(2.0), None, None, true)
+            .unwrap();
+        let st = w.styles.get(&id).expect("style");
+        assert!(!st.drop_shadow.is_empty());
+        assert!(!st.stroke.is_empty());
+    }
+
+    #[test]
+    fn translate_layer_shifts_opaque_blob() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let id = lid(34);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 2 * 2 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 2, 2, 2, 2, &rgba).unwrap();
+        w.translate_layer(id, 4, 3).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        // Old origin should be empty
+        let o_old = (2 * 16 + 2) * 4;
+        assert_eq!(flat[o_old + 3], 0);
+        // New origin has red
+        let o_new = ((2 + 3) * 16 + (2 + 4)) * 4;
+        assert_eq!(flat[o_new], 200);
+        assert_eq!(flat[o_new + 3], 255);
     }
 
     #[test]

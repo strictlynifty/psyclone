@@ -189,6 +189,16 @@ pub enum Command {
         /// Layer to drop.
         layer: crate::id::LayerId,
     },
+    /// Translate a paint layer's pixels by `(dx, dy)` document pixels (**P1-25 / Move**).
+    /// Content that leaves the canvas is clipped; empty space is transparent.
+    TranslatePaintLayer {
+        /// Layer to move.
+        layer: crate::id::LayerId,
+        /// Horizontal shift in document pixels (positive = right).
+        dx: i32,
+        /// Vertical shift in document pixels (positive = down).
+        dy: i32,
+    },
     /// Toggle Invert display LUT on flatten (P2-09 CPU path; GPU WGSL exists separately).
     SetDisplayInvert {
         /// When true, flatten applies a full Invert LUT.
@@ -209,6 +219,7 @@ pub enum Command {
     /// `effect`: `"none"` | `"dropShadow"` | `"innerShadow"` | `"outerGlow"` |
     /// `"innerGlow"` | `"stroke"` | `"colorOverlay"` | `"gradientOverlay"` | `"satin"`.
     /// Optional `distance` / `size` / `opacity` override default preset params.
+    /// When `merge` is true, the effect is **added** to the existing stack (multi-effect).
     SetPaintLayerStyle {
         /// Target layer.
         layer: crate::id::LayerId,
@@ -216,6 +227,9 @@ pub enum Command {
         effect: String,
         /// Master enable for the preset.
         enabled: bool,
+        /// When true, keep existing effects and add this one (**P3-07** multi-effect).
+        #[serde(default)]
+        merge: bool,
         /// Shadow/glow distance in document px (optional).
         #[serde(default)]
         distance: Option<f32>,

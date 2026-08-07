@@ -961,6 +961,8 @@ export interface PaintLayerStyleParams {
   readonly opacity?: number;
   /** RGB 0–255 tint for shadow/glow/overlay/stroke. */
   readonly color?: readonly [number, number, number];
+  /** When true, add this effect to the existing stack (multi-effect). */
+  readonly merge?: boolean;
 }
 
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
@@ -984,6 +986,7 @@ export async function coreSetPaintLayerStyle(
         layer: layerIdFromMirrorKey(mirrorLayerId),
         effect,
         enabled,
+        merge: params?.merge === true,
         distance: params?.distance ?? null,
         size: params?.size ?? null,
         opacity:
@@ -1000,6 +1003,40 @@ export async function coreSetPaintLayerStyle(
   };
   const r = await handle.submit(batch);
   return isOk(r) && r.value.ok;
+}
+
+/** Translate active paint layer pixels (Move tool). */
+export async function coreTranslateLayer(
+  mirrorLayerId: string,
+  dx: number,
+  dy: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  if (dx === 0 && dy === 0) return true;
+  const batch: CommandBatch = {
+    batchId: `translate-${mirrorLayerId}-${dx},${dy}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Move Layer' },
+    commands: [
+      {
+        op: 'TranslatePaintLayer',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        dx: Math.round(dx),
+        dy: Math.round(dy),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
 }
 
 /** Export paint workspace as `.psy` bytes (P2-33). */

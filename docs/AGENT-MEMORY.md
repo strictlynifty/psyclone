@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Type IME/select · Direct Select · path stroke · source-over load)  
+**Last updated:** 2026-08-07 (Move tool + multi-effect style merge)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -22,9 +22,9 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 | Path | When |
 |------|------|
-| Full FlattenRgba → doc cache | Seed, styles, large dirty, cold |
-| Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm cache |
-| blitDocCacheToViewport | Hand/zoom pan |
+| Full FlattenRgba → doc cache | Seed, styles, large dirty, cold, Move commit |
+| Dirty ROI → patchDocCacheRoi | Stroke when dirty &lt;~45% + warm |
+| blitDocCacheToViewport | Hand/zoom |
 
 ---
 
@@ -32,31 +32,31 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 | Tool | Keys / use |
 |------|------------|
+| **Move (V)** | Drag active layer · basemap without layer + thumb preview · `TranslatePaintLayer` on release |
 | Brush | basemap + dirty present |
-| **Type (T)** | click caret · type · **Shift+arrows select** · **IME** · Ctrl+Enter commit new layer · source-over load |
-| **Pen (P)** | Bézier · close keeps path in `pathSession` |
-| **Direct Select (A)** | drag anchors · Enter update work path · **Ctrl+Enter stroke** FG |
-| Paths panel | Work Path / Path↔Sel / **Stroke** |
-| Layer Style | distance/size/opacity/**color** |
+| Type (T) | modal + IME + select · source-over stamp |
+| Pen (P) | Bézier · pathSession |
+| Direct Select (A) | anchors · stroke |
+| Layer Style | params + color + **merge/add to stack** |
 | Hand/Zoom | cache blit |
 
 ---
 
-## Protocol / core decisions
+## Protocol decisions
 
-1. `LoadLayerPixels.source_over` — type/path stroke; open/decode uses replace.  
-2. Type still commits a **new** layer; stamp uses source-over (safe if reused).  
-3. Style color via `color_r/g/b` optional on `SetPaintLayerStyle`.  
-4. Closed Pen path kept client-side for Direct Select (core has work path polyline only).
+1. `TranslatePaintLayer { layer, dx, dy }` — clips to canvas; undo-pushed once per drag.  
+2. `SetPaintLayerStyle.merge` — multi-effect stack (drop shadow + stroke, etc.).  
+3. `LoadLayerPixels.source_over` for type/path stroke.  
+4. Move preview: hide layer → flatten basemap → LayerThumb overlay during drag.
 
 ---
 
 ## Next
 
-1. Move tool (layer translate)  
-2. Multi-effect style stack  
-3. Paragraph box type  
-4. Path booleans UI  
+1. Paragraph box type  
+2. Path booleans UI  
+3. Free Transform handles on Move  
+4. Align/distribute  
 
 ## Verify
 

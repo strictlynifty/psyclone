@@ -167,6 +167,7 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::LoadLayerPixels { .. }
         | Command::EnsurePaintLayer { .. }
         | Command::RemovePaintLayer { .. }
+        | Command::TranslatePaintLayer { .. }
         | Command::SetDisplayInvert { .. }
         | Command::SetDisplayLut { .. }
         | Command::SetPaintLayerStyle { .. }

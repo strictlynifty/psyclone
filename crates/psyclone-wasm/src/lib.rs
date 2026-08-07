@@ -814,10 +814,22 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::TranslatePaintLayer { layer, dx, dy } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.translate_layer(*layer, *dx, *dy).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::SetPaintLayerStyle {
                     layer,
                     effect,
                     enabled,
+                    merge,
                     distance,
                     size,
                     opacity,
@@ -840,6 +852,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *size,
                                 *opacity,
                                 color,
+                                *merge,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

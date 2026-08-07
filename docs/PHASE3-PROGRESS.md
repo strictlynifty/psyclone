@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Type IME+selection, Direct Select (A), path stroke source-over, style color.
-NEXT: Move tool, multi-effect styles, paragraph type, path booleans.
+Move tool (V) + TranslatePaintLayer; style multi-effect merge.
+NEXT: paragraph type, path booleans, Free Transform.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -15,13 +15,12 @@ Deploy: ps.strictlynifty.xyz
 
 | Area | Status |
 |------|--------|
-| P3-17 Type | modal + select + IME host + options |
-| P3-12 Pen + Direct Select | LIVE pathSession |
-| P3-14 Paths | + Stroke button |
-| P3-07 styles | params + color |
-| LoadLayerPixels | source_over flag |
-| Present | dirty ROI |
+| P1-25 Move | **LIVE** drag translate + history |
+| P3-07 styles | params + color + **merge stack** |
+| P3-17 Type | modal + IME + select |
+| P3-12/14 path | Pen + Direct Select + stroke |
+| Present | dirty ROI + full on move |
 
 ## Tests
 
-ui 129 · core source_over + style params
+ui 129 · core translate + style_merge

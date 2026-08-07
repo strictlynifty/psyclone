@@ -188,6 +188,21 @@ export type Command =
       layer: LayerId;
     }
   | {
+      op: 'TranslatePaintLayer';
+      /**
+       * Layer to move.
+       */
+      layer: LayerId;
+      /**
+       * Horizontal shift in document pixels (positive = right).
+       */
+      dx: number;
+      /**
+       * Vertical shift in document pixels (positive = down).
+       */
+      dy: number;
+    }
+  | {
       op: 'SetDisplayInvert';
       /**
        * When true, flatten applies a full Invert LUT.
@@ -220,6 +235,10 @@ export type Command =
        */
       enabled: boolean;
       /**
+       * When true, keep existing effects and add this one (**P3-07** multi-effect).
+       */
+      merge: boolean;
+      /**
        * Shadow/glow distance in document px (optional).
        */
       distance: number | null;
@@ -232,10 +251,16 @@ export type Command =
        */
       opacity: number | null;
       /**
-       * Optional RGB tint for shadow/glow/overlay/stroke (0..=255 each).
+       * Optional red channel tint 0..=255.
        */
       color_r: number | null;
+      /**
+       * Optional green channel tint 0..=255.
+       */
       color_g: number | null;
+      /**
+       * Optional blue channel tint 0..=255.
+       */
       color_b: number | null;
     }
   | {

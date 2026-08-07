@@ -13,6 +13,7 @@ import { ToolIcon } from '../icons/toolIcons.js';
 
 /** Tools that currently have behaviour in the shell (viewport or paint). */
 const LIVE_TOOLS = [
+  { id: 'move', label: 'Move', cursor: 'move' },
   { id: 'brush', label: 'Brush', cursor: 'crosshair' },
   { id: 'pencil', label: 'Pencil', cursor: 'crosshair' },
   { id: 'eraser', label: 'Eraser', cursor: 'cell' },

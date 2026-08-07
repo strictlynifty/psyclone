@@ -27,6 +27,8 @@ export interface StyleApplyParams {
   opacityPct: number;
   /** Hex colour for shadow/glow/overlay/stroke. */
   colorHex: string;
+  /** Add to existing effects instead of replacing the stack. */
+  merge?: boolean;
 }
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
@@ -72,6 +74,7 @@ export function LayerStyleDialog({
   const [size, setSize] = useState(5);
   const [opacityPct, setOpacityPct] = useState(75);
   const [colorHex, setColorHex] = useState('#000000');
+  const [merge, setMerge] = useState(false);
 
   if (!open) return null;
 
@@ -227,6 +230,17 @@ export function LayerStyleDialog({
                 onChange={(e) => setColorHex(e.target.value)}
               />
             </label>
+            <label
+              style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}
+            >
+              <input
+                type="checkbox"
+                checked={merge}
+                data-testid="style-merge"
+                onChange={(e) => setMerge(e.target.checked)}
+              />
+              Add to existing effects (multi-effect stack)
+            </label>
             <p style={{ fontSize: 12, opacity: 0.65 }}>
               Uncheck Enabled and OK to clear the style on the active layer.
             </p>
@@ -250,10 +264,11 @@ export function LayerStyleDialog({
             onClick={() => {
               if (enabled) {
                 const effect = tabToPaintEffect(tab);
-                onApply?.(effect, true, params);
+                const applyParams = { ...params, merge };
+                onApply?.(effect, true, applyParams);
                 onCommand?.({
                   type: "SetPaintLayerStyle",
-                  payload: { effect, enabled: true, ...params },
+                  payload: { effect, enabled: true, ...applyParams },
                 });
               } else {
                 onApply?.("none", false);

@@ -1,0 +1,288 @@
+/**
+ * Move tool (V) — **P1-25** translate active paint layer.
+ *
+ * Drag: basemap without layer + LayerThumb overlay at offset.
+ * Release: TranslatePaintLayer once (history entry).
+ */
+
+import { useEffect, useRef } from 'react';
+
+import { useSessionStore } from '@psyclone/ui-state';
+
+import {
+  coreDocumentHasPixels,
+  coreFlattenToCanvas,
+  coreLayerThumb,
+  coreSetLayerVisible,
+  coreTranslateLayer,
+  isCorePaintAvailable,
+} from './corePaint.js';
+import { fitDocumentScale } from './paintSurface.js';
+
+let basemap: HTMLCanvasElement | null = null;
+let thumb: HTMLCanvasElement | null = null;
+let thumbDocW = 0;
+let thumbDocH = 0;
+
+function captureBasemap(canvas: HTMLCanvasElement): void {
+  const snap = document.createElement('canvas');
+  snap.width = canvas.width;
+  snap.height = canvas.height;
+  const ctx = snap.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(canvas, 0, 0);
+  basemap = snap;
+}
+
+function restoreBasemap(canvas: HTMLCanvasElement): void {
+  if (!basemap) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(basemap, 0, 0);
+}
+
+function paintPreview(
+  canvas: HTMLCanvasElement,
+  docW: number,
+  docH: number,
+  zoom: number,
+  panX: number,
+  panY: number,
+  dx: number,
+  dy: number,
+): void {
+  restoreBasemap(canvas);
+  if (!thumb || thumbDocW < 1) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const pad = 24 * dpr;
+  const { scale, ox, oy } = fitDocumentScale(
+    canvas.width,
+    canvas.height,
+    docW,
+    docH,
+    zoom,
+    pad,
+    panX,
+    panY,
+  );
+  // Thumb maps full document; draw shifted by dx,dy in doc space.
+  const dw = docW * scale;
+  const dh = docH * scale;
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(
+    thumb,
+    0,
+    0,
+    thumb.width,
+    thumb.height,
+    ox + dx * scale,
+    oy + dy * scale,
+    dw,
+    dh,
+  );
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(0,230,255,0.8)';
+  ctx.lineWidth = Math.max(1, dpr);
+  ctx.setLineDash([4 * dpr, 3 * dpr]);
+  ctx.strokeRect(
+    ox + dx * scale + 0.5,
+    oy + dy * scale + 0.5,
+    dw - 1,
+    dh - 1,
+  );
+  ctx.restore();
+}
+
+async function loadLayerThumb(mirrorId: string, docW: number, docH: number): Promise<boolean> {
+  // Prefer large edge so preview looks decent when dragged.
+  const maxEdge = Math.min(512, Math.max(docW, docH));
+  const t = await coreLayerThumb(mirrorId, maxEdge);
+  if (!t || t.width < 1) return false;
+  const c = document.createElement('canvas');
+  c.width = t.width;
+  c.height = t.height;
+  const ctx = c.getContext('2d');
+  if (!ctx) return false;
+  // t.pixels is RGBA
+  const img = new ImageData(
+    new Uint8ClampedArray(t.pixels),
+    t.width,
+    t.height,
+  );
+  ctx.putImageData(img, 0, 0);
+  thumb = c;
+  thumbDocW = docW;
+  thumbDocH = docH;
+  return true;
+}
+
+export function useMoveTool(): void {
+  const tool = useSessionStore((s) => s.activeToolId);
+  const activeLayerId = useSessionStore((s) => s.document.activeLayerId);
+  const width = useSessionStore((s) => s.document.width);
+  const height = useSessionStore((s) => s.document.height);
+  const zoom = useSessionStore((s) => s.view.zoom);
+  const panX = useSessionStore((s) => s.view.panX);
+  const panY = useSessionStore((s) => s.view.panY);
+  const dragging = useRef(false);
+  const startDoc = useRef({ x: 0, y: 0 });
+  const lastDx = useRef(0);
+  const lastDy = useRef(0);
+  const raf = useRef(0);
+
+  useEffect(() => {
+    if (tool !== 'move') {
+      basemap = null;
+      thumb = null;
+      return;
+    }
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-testid="document-canvas"]',
+    );
+    if (!canvas) return;
+
+    useSessionStore
+      .getState()
+      .setStatusMessage('Move: drag active layer · release to commit');
+
+    const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
+      if (width <= 0 || height <= 0) return null;
+      const rect = canvas.getBoundingClientRect();
+      const { scale, ox, oy } = fitDocumentScale(
+        rect.width,
+        rect.height,
+        width,
+        height,
+        zoom,
+        24,
+        panX,
+        panY,
+      );
+      const x = (e.clientX - rect.left - ox) / scale;
+      const y = (e.clientY - rect.top - oy) / scale;
+      return { x, y };
+    };
+
+    const onDown = (e: PointerEvent): void => {
+      if (!activeLayerId || !isCorePaintAvailable() || !coreDocumentHasPixels()) {
+        useSessionStore
+          .getState()
+          .setStatusMessage('Move: need active paint layer + core');
+        return;
+      }
+      const p = mapEvent(e);
+      if (!p) return;
+      e.preventDefault();
+      dragging.current = true;
+      startDoc.current = p;
+      lastDx.current = 0;
+      lastDy.current = 0;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      canvas.style.cursor = 'grabbing';
+      void (async () => {
+        // Hide layer, capture basemap of rest of stack, restore visibility.
+        await coreSetLayerVisible(activeLayerId, false);
+        await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+          preferDirty: false,
+        });
+        captureBasemap(canvas);
+        await coreSetLayerVisible(activeLayerId, true);
+        await loadLayerThumb(activeLayerId, width, height);
+        paintPreview(canvas, width, height, zoom, panX, panY, 0, 0);
+        useSessionStore.getState().setStatusMessage('Move: dragging…');
+      })();
+    };
+
+    const flushPreview = (): void => {
+      raf.current = 0;
+      if (!dragging.current) return;
+      paintPreview(
+        canvas,
+        width,
+        height,
+        zoom,
+        panX,
+        panY,
+        lastDx.current,
+        lastDy.current,
+      );
+    };
+
+    const onMove = (e: PointerEvent): void => {
+      if (!dragging.current) return;
+      const p = mapEvent(e);
+      if (!p) return;
+      lastDx.current = Math.round(p.x - startDoc.current.x);
+      lastDy.current = Math.round(p.y - startDoc.current.y);
+      if (raf.current === 0) raf.current = requestAnimationFrame(flushPreview);
+    };
+
+    const onUp = (e: PointerEvent): void => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      if (raf.current !== 0) {
+        cancelAnimationFrame(raf.current);
+        raf.current = 0;
+      }
+      try {
+        canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      canvas.style.cursor = 'move';
+      const dx = lastDx.current;
+      const dy = lastDy.current;
+      basemap = null;
+      thumb = null;
+      if (!activeLayerId || (dx === 0 && dy === 0)) {
+        void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+          preferDirty: false,
+        });
+        useSessionStore.getState().setStatusMessage('Move: cancelled (no delta)');
+        return;
+      }
+      void (async () => {
+        // Ensure layer is visible before translate.
+        await coreSetLayerVisible(activeLayerId, true);
+        const ok = await coreTranslateLayer(activeLayerId, dx, dy);
+        await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+          preferDirty: false,
+        });
+        if (ok) {
+          useSessionStore.getState().markDirty();
+          useSessionStore
+            .getState()
+            .setStatusMessage(`Move: layer by ${dx}, ${dy}`);
+        } else {
+          useSessionStore.getState().setStatusMessage('Move: translate failed');
+        }
+      })();
+    };
+
+    canvas.style.cursor = 'move';
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    return () => {
+      if (raf.current !== 0) cancelAnimationFrame(raf.current);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
+      canvas.style.cursor = '';
+      basemap = null;
+      thumb = null;
+    };
+  }, [tool, activeLayerId, width, height, zoom, panX, panY]);
+}

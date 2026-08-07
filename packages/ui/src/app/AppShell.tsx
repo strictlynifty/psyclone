@@ -69,6 +69,7 @@ import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
 import { useMarchingAnts } from '../viewport/useMarchingAnts.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
+import { useMoveTool } from '../viewport/useMoveTool.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
@@ -539,6 +540,7 @@ export function AppShell() {
   useSmudgeTool();
   useEyedropperTool();
   useViewTools();
+  useMoveTool();
   useMarqueeTool();
   usePenTool();
   usePathSelectTool();
@@ -1096,6 +1098,7 @@ export function AppShell() {
                   distance: params.distance,
                   size: params.size,
                   opacity: Math.round((params.opacityPct / 100) * 255),
+                  merge: params.merge === true,
                   color: (() => {
                     const h = params.colorHex.replace('#', '');
                     if (h.length !== 6) return undefined;
