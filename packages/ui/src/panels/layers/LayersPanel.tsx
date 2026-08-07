@@ -21,7 +21,12 @@ function collectPixelDescendants(doc: DocumentMirror, groupId: string): string[]
     if (!L) return;
     if (L.kind === 'group' && L.children) {
       for (const c of L.children) walk(c);
-    } else if (L.kind === 'pixel' || L.kind === 'smartObject') {
+    } else if (
+      L.kind === 'pixel' ||
+      L.kind === 'smartObject' ||
+      L.kind === 'type' ||
+      L.kind === 'shape'
+    ) {
       out.push(id);
     }
   };
@@ -105,6 +110,8 @@ function LayerRow({
   const multiSelected = selectedIds.includes(layer.id);
   const isGroup = layer.kind === 'group';
   const isSmart = layer.kind === 'smartObject';
+  const isType = layer.kind === 'type';
+  const isShape = layer.kind === 'shape';
   const pad = 8 + depth * 12;
   const opacityPct = Math.round((layer.opacity / 255) * 100);
   const blendKey = layer.blendMode.padEnd(4, ' ').slice(0, 4);
@@ -121,6 +128,13 @@ function LayerRow({
         data-active={active ? '1' : '0'}
         data-selected={multiSelected ? '1' : '0'}
         data-kind={layer.kind}
+        title={
+          isType
+            ? 'Double-click to re-edit type'
+            : isShape
+              ? 'Shape layer (raster bake + live meta)'
+              : undefined
+        }
         style={{
           paddingLeft: pad,
           outline: multiSelected && !active ? '1px solid var(--psy-accent, #00cae3)' : undefined,
@@ -131,6 +145,21 @@ function LayerRow({
             toggleLayerSelected(layer.id);
           } else {
             setActiveLayer(layer.id);
+          }
+        }}
+        onDoubleClick={(e) => {
+          if (isGroup) return;
+          e.stopPropagation();
+          if (layer.kind === 'type' && layer.typeMeta) {
+            void import('../../viewport/useTypeTool.js').then(({ beginTypeReedit }) => {
+              void beginTypeReedit(layer.id);
+            });
+          } else if (layer.kind === 'shape') {
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                'Shape re-edit: geometry is baked; Rasterize or redraw with Shape tool',
+              );
           }
         }}
         role="option"
@@ -190,11 +219,21 @@ function LayerRow({
           <LayerThumb layerId={layer.id} revision={doc.revision} />
         )}
         <span className="psy-layer-name">
-          {isGroup ? `📁 ${layer.name}` : isSmart ? `▣ ${layer.name}` : layer.name}
+          {isGroup
+            ? `📁 ${layer.name}`
+            : isSmart
+              ? `▣ ${layer.name}`
+              : isType
+                ? `T ${layer.name}`
+                : isShape
+                  ? `◇ ${layer.name}`
+                  : layer.name}
           {layer.clipping ? ' ⤵' : ''}
           {isSmart && (layer.smartFilters?.length ?? 0) > 0
             ? ` · fx${layer.smartFilters!.length}`
             : ''}
+          {isType && layer.typeMeta ? ' · live' : ''}
+          {isShape && layer.shapeMeta ? ' · live' : ''}
         </span>
         {!isGroup ? (
           <>

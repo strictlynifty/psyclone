@@ -21,6 +21,11 @@ import { applyMenuState, buildApplicationMenu, installApplicationMenu } from './
 import { NativeAddonHost } from './native/NativeAddonHost.js';
 import { registerPsySchemeHandler, registerPsySchemePrivileges } from './protocol/psyScheme.js';
 import {
+  createFsRecoveryStore,
+  scanRecoveryOnLaunch,
+  writeJournalFile,
+} from './services/recovery.js';
+import {
   createDocumentWindow,
   rendererRoot,
   type DocumentWindowHandle,
@@ -82,6 +87,36 @@ app
               `panic containment ${status.caps.panicContainment ? 'on' : 'OFF'})`
           : `[psyclone] native addon unavailable (${status.reason}): ${status.detail}`,
       );
+    });
+
+    // **P5-12 / P3-26** crash journal scan (OPFS-less: Node userData).
+    void scanRecoveryOnLaunch(app.getPath('userData')).then((r) => {
+      if (r.needsRecovery > 0) {
+        console.warn(
+          `[psyclone] recovery: ${r.needsRecovery} dirty journal(s) under userData/journals`,
+          r.candidates.map((c) => c.documentId),
+        );
+      } else {
+        console.info('[psyclone] recovery: no dirty journals');
+      }
+      if (r.skipped.length) {
+        console.warn('[psyclone] recovery skipped:', r.skipped);
+      }
+    });
+
+    ipcMain.handle('psyclone:recovery-scan', async () => {
+      return scanRecoveryOnLaunch(app.getPath('userData'));
+    });
+    ipcMain.handle(
+      'psyclone:journal-write',
+      async (_e, documentId: string, json: string) => {
+        return writeJournalFile(app.getPath('userData'), documentId, json);
+      },
+    );
+    ipcMain.handle('psyclone:recovery-delete', async (_e, path: string) => {
+      const store = createFsRecoveryStore(app.getPath('userData'));
+      await store.deleteJournal(path);
+      return true;
     });
 
     // `.cjs`, not `.mjs`: a sandboxed preload (`03` §4 C10) must be CommonJS. See the

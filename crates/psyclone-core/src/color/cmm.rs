@@ -47,6 +47,12 @@ pub struct ConvertResult {
 /// Without lcms2, copies the destination profile onto the document and leaves
 /// pixel buffers unchanged (identity), returning `transformed: false`.
 /// Hosts must not claim ΔE conformance until lcms2 path is green on wasm32.
+///
+/// **2026-08-07 verify note:** `lcms2` / `lcms2-sys` are **not** workspace
+/// dependencies (ADR-025 + wasm32 integration risk from R6 §6). The TS shell
+/// applies a **matrix approximation** on solo-layer flatten for Convert UI;
+/// this Rust path remains identity so headless / native stay deterministic.
+/// Revisit when a pure-Rust CMM (`qcms`) is admitted under ADR-025.
 pub fn convert_to_profile_identity(
     cm: &mut ColorManagement,
     dest: IccProfile,
@@ -58,6 +64,23 @@ pub fn convert_to_profile_identity(
         transformed: false,
         message: "lcms2 not linked; profile assigned without pixel transform (P3-23 provisional)"
             .into(),
+    }
+}
+
+/// Capability flag for hosts: is a real CMM transform available in this build?
+#[must_use]
+pub fn cmm_transform_available() -> bool {
+    // Flip when lcms2/qcms is linked and verified on wasm32.
+    false
+}
+
+/// Human-readable CMM backend id for diagnostics / About.
+#[must_use]
+pub fn cmm_backend_id() -> &'static str {
+    if cmm_transform_available() {
+        "lcms2-or-qcms"
+    } else {
+        "identity+matrix-host"
     }
 }
 
@@ -150,5 +173,11 @@ mod tests {
         let x = 0.5f32;
         let y = linear_to_srgb(srgb_to_linear(x));
         assert!((y - x).abs() < 1e-4);
+    }
+
+    #[test]
+    fn cmm_backend_is_provisional() {
+        assert!(!cmm_transform_available());
+        assert_eq!(cmm_backend_id(), "identity+matrix-host");
     }
 }

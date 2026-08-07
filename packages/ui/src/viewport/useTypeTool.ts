@@ -21,8 +21,10 @@ import {
   type ModalSession,
 } from '../modal/ModalSession.js';
 import {
+  coreClearLayerRect,
   coreEnsureLayer,
   coreFlattenToCanvas,
+  coreLayerContentBounds,
   coreLoadLayerPixels,
   coreSetSelectionRect,
   isCorePaintAvailable,
@@ -282,7 +284,103 @@ type Session = {
   boxW?: number;
   /** Paragraph box height (visual only for clip; wrap uses boxW). */
   boxH?: number;
+  /**
+   * When set, commit replaces this live type layer (clears old tiles first)
+   * instead of addLayer. **P3-17 re-edit**.
+   */
+  editLayerId?: string;
 };
+
+/** Pending re-edit seed consumed when Type tool mounts. */
+let pendingReedit: Session | null = null;
+
+/** Pure seed builder for re-edit (unit-tested). */
+export function typeReeditSessionFromMeta(
+  layerId: string,
+  meta: {
+    text: string;
+    family: string;
+    sizePx: number;
+    boxW?: number;
+    boxH?: number;
+    originX: number;
+    originY: number;
+  },
+): Session {
+  return {
+    originX: meta.originX,
+    originY: meta.originY,
+    text: meta.text,
+    caret: meta.text.length,
+    anchor: meta.text.length,
+    composing: '',
+    boxW: meta.boxW,
+    boxH: meta.boxH,
+    editLayerId: layerId,
+  };
+}
+
+/**
+ * Begin re-edit of a live type layer from `typeMeta` (**P3-15/17**).
+ * Switches to Type tool; next mount seeds the modal session.
+ */
+export async function beginTypeReedit(layerId: string): Promise<boolean> {
+  const d = useSessionStore.getState().document;
+  const L = d.layers[layerId];
+  if (!L || L.kind !== 'type' || !L.typeMeta) {
+    useSessionStore
+      .getState()
+      .setStatusMessage('Type re-edit: need a live type layer (kind=type + meta)');
+    return false;
+  }
+  const meta = L.typeMeta;
+  // Clear previous baked glyphs so replace does not double-draw.
+  if (isCorePaintAvailable()) {
+    const bounds = await coreLayerContentBounds(layerId);
+    if (bounds && bounds.width > 0 && bounds.height > 0) {
+      await coreClearLayerRect(layerId, bounds.x, bounds.y, bounds.width, bounds.height);
+    } else {
+      // Fallback: clear meta box region
+      const w = Math.max(8, meta.boxW ?? meta.text.length * meta.sizePx * 0.6);
+      const h = Math.max(8, meta.boxH ?? meta.sizePx * 1.5);
+      await coreClearLayerRect(
+        layerId,
+        Math.max(0, Math.floor(meta.originX - 4)),
+        Math.max(0, Math.floor(meta.originY - meta.sizePx)),
+        Math.ceil(w + 8),
+        Math.ceil(h + 8),
+      );
+    }
+  }
+  typeToolSettings.family = meta.family;
+  typeToolSettings.sizePx = meta.sizePx;
+  typeToolSettings.sample = meta.text.split('\n')[0] || meta.text;
+  pendingReedit = typeReeditSessionFromMeta(layerId, meta);
+  useSessionStore.getState().setActiveLayer(layerId);
+  useSessionStore.getState().setActiveTool('type');
+  useSessionStore
+    .getState()
+    .setStatusMessage(
+      `Type re-edit “${meta.text.slice(0, 24)}” · edit · Ctrl+Enter recommit`,
+    );
+  // Force present after clear
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    '[data-testid="document-canvas"]',
+  );
+  if (canvas) {
+    const v = useSessionStore.getState().view;
+    await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+      preferDirty: false,
+    });
+  }
+  return true;
+}
+
+export function takePendingTypeReedit(): Session | null {
+  const s = pendingReedit;
+  pendingReedit = null;
+  return s;
+}
 
 function selRange(s: Session): { start: number; end: number } {
   const start = Math.min(s.anchor, s.caret);
@@ -477,11 +575,25 @@ export function useTypeTool(): void {
     );
     if (!canvas) return;
 
-    useSessionStore
-      .getState()
-      .setStatusMessage(
-        'Type: click point type · drag paragraph box · Ctrl+Enter commit · Esc',
-      );
+    // Consume re-edit seed if present.
+    const seed = takePendingTypeReedit();
+    if (seed) {
+      captureBasemap(canvas);
+      sessionRef.current = seed;
+      modal = beginType();
+      paintPreview(canvas, width, height, zoom, panX, panY, seed);
+      useSessionStore
+        .getState()
+        .setStatusMessage(
+          `Type re-edit · “${seed.text.slice(0, 32)}” · Ctrl+Enter · Esc`,
+        );
+    } else {
+      useSessionStore
+        .getState()
+        .setStatusMessage(
+          'Type: click point type · drag paragraph box · Ctrl+Enter commit · Esc · dbl-click type layer to re-edit',
+        );
+    }
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
       if (width <= 0 || height <= 0) return null;
@@ -594,15 +706,26 @@ export function useTypeTool(): void {
         return;
       }
 
-      // New empty layer so replace load does not wipe existing strokes.
-      useSessionStore.getState().addLayer(`Type: ${label}`, '#00cae3');
-      const layerId = useSessionStore.getState().document.activeLayerId;
+      const reeditId = s.editLayerId;
+      let layerId = reeditId;
+      if (!layerId) {
+        // New empty layer so replace load does not wipe existing strokes.
+        useSessionStore.getState().addLayer(`Type: ${label}`, '#00cae3');
+        layerId = useSessionStore.getState().document.activeLayerId ?? undefined;
+      }
       if (!layerId || !isCorePaintAvailable()) {
         committing.current = false;
         useSessionStore.getState().setStatusMessage('Type: no layer / core');
         return;
       }
       await coreEnsureLayer(layerId, false);
+      // Re-edit: clear layer fully then paint new glyphs (source-over on empty).
+      if (reeditId) {
+        const b = await coreLayerContentBounds(layerId);
+        if (b && b.width > 0) {
+          await coreClearLayerRect(layerId, b.x, b.y, b.width, b.height);
+        }
+      }
       const ok = await coreLoadLayerPixels(
         layerId,
         x,
@@ -626,6 +749,7 @@ export function useTypeTool(): void {
               ...d.layers,
               [layerId]: {
                 ...L,
+                name: reeditId ? `Type: ${label}` : L.name,
                 kind: 'type',
                 typeMeta: {
                   text,
@@ -653,16 +777,20 @@ export function useTypeTool(): void {
           typeToolSettings.warpStyle !== 'none'
             ? ` · warp ${typeToolSettings.warpStyle}`
             : '';
+        const mode = reeditId ? 're-edit' : 'live type layer';
         useSessionStore
           .getState()
           .setStatusMessage(
-            `Type: committed “${label}” at ${x},${y} (live type layer)${warpNote}`,
+            `Type: committed “${label}” at ${x},${y} (${mode})${warpNote}`,
           );
         try {
           const { journalCommit, loadJournal } = await import('../history/crashJournal.js');
-          journalCommit(loadJournal(), `Type: ${label}`, d.revision + 1, {
-            op: 'type',
-          });
+          journalCommit(
+            loadJournal(),
+            `Type: ${label}`,
+            useSessionStore.getState().document.revision,
+            { op: reeditId ? 'type-reedit' : 'type' },
+          );
         } catch {
           /* optional */
         }

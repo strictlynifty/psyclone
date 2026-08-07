@@ -31,6 +31,8 @@ import {
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
   coreLoadLayerPixels,
+  coreLayerContentBounds,
+  coreClearLayerRect,
   coreApplyPaintFilter,
   coreMergeDown,
   corePatchSelection,
@@ -2366,53 +2368,98 @@ export function registerShellFileCommands(): void {
     to: 'srgb' | 'adobeRgb' | 'displayP3',
   ): Promise<void> {
     const d = run().document;
-    const id = d.activeLayerId;
-    if (!id) return;
     const fromRaw = (d.colorSpace as string | undefined) ?? getDocumentProfile().space;
     const from: WorkingSpace =
       fromRaw === 'adobeRgb' || fromRaw === 'displayP3' || fromRaw === 'untagged'
         ? fromRaw
         : 'srgb';
-    const pixelLayerCount = Object.values(d.layers).filter(
+    const targets = Object.values(d.layers).filter(
       (L) =>
-        L.kind === 'pixel' ||
-        L.kind === 'type' ||
-        L.kind === 'shape' ||
-        L.kind === 'smartObject',
-    ).length;
-    // Multi-layer: tag only (per-layer lcms2 transform is the real path).
-    if (pixelLayerCount > 1) {
-      noteConvert(
-        to,
-        false,
-        `Convert to ${to}: profile tagged (multi-layer; pixel transform deferred until lcms2)`,
-      );
-      run().setDocument({
-        ...d,
-        colorSpace: to,
-        revision: d.revision + 1,
-      });
-      run().setStatusMessage(profileStatusLine());
+        (L.kind === 'pixel' ||
+          L.kind === 'type' ||
+          L.kind === 'shape' ||
+          L.kind === 'smartObject') &&
+        L.visible,
+    );
+    if (targets.length === 0) {
+      run().setStatusMessage('Convert Profile: no visible pixel layers');
       return;
     }
-    const rgba = await coreFlattenRgbaBytes(d.width, d.height);
-    if (!rgba) {
-      run().setStatusMessage('Convert Profile: flatten failed');
-      return;
+    // Multi-layer: solo each layer, flatten, convert, reload (**P3-23** adversarial).
+    // Visibility restored after each pass. Not ΔE-certified (matrix approx).
+    const { coreSetLayerVisible } = await import('../../viewport/corePaint.js');
+    const visSnap = Object.fromEntries(
+      Object.values(d.layers).map((L) => [L.id, L.visible] as const),
+    );
+    let converted = 0;
+    let lastMsg = '';
+    for (const layer of targets) {
+      // Hide all paint layers, show only target.
+      for (const L of Object.values(d.layers)) {
+        if (
+          L.kind === 'pixel' ||
+          L.kind === 'type' ||
+          L.kind === 'shape' ||
+          L.kind === 'smartObject'
+        ) {
+          await coreSetLayerVisible(L.id, L.id === layer.id);
+        }
+      }
+      const rgba = await coreFlattenRgbaBytes(d.width, d.height);
+      if (!rgba) continue;
+      const copy = new Uint8ClampedArray(rgba);
+      const result = convertRgba8Profile(copy, from, to);
+      lastMsg = result.message;
+      if (result.transformed) {
+        // Clear then load converted composite as that layer (solo → equals layer pixels).
+        const b = await coreLayerContentBounds(layer.id);
+        if (b && b.width > 0) {
+          await coreClearLayerRect(layer.id, b.x, b.y, b.width, b.height);
+        }
+        await coreLoadLayerPixels(layer.id, 0, 0, d.width, d.height, copy);
+        converted += 1;
+      }
     }
-    const copy = new Uint8ClampedArray(rgba);
-    const result = convertRgba8Profile(copy, from, to);
-    noteConvert(to, result.transformed, result.message);
-    if (result.transformed) {
-      await coreLoadLayerPixels(id, 0, 0, d.width, d.height, copy);
-      presentCore(d.width, d.height);
-      run().markDirty();
+    // Restore visibility
+    for (const [id, vis] of Object.entries(visSnap)) {
+      await coreSetLayerVisible(id, vis);
     }
+    noteConvert(
+      to,
+      converted > 0,
+      converted > 0
+        ? `Convert ${from}→${to}: ${converted}/${targets.length} layer(s) matrix-converted · ${lastMsg}`
+        : lastMsg || `Convert to ${to}: tagged (no pixel change)`,
+    );
+    presentCore(d.width, d.height);
+    run().markDirty();
     run().setDocument({
       ...run().document,
       colorSpace: to,
       revision: run().document.revision + 1,
     });
     run().setStatusMessage(profileStatusLine());
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.reedit'),
+      label: 'Edit Type Layer…',
+      menuPath: ['Type'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const L = run().document.layers[id];
+        return L?.kind === 'type' && !!L.typeMeta;
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { beginTypeReedit } = await import('../../viewport/useTypeTool.js');
+        await beginTypeReedit(id);
+      },
+    });
+  } catch {
+    /* already */
   }
 }
