@@ -590,6 +590,312 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Fill entire layer with solid straight RGBA.
+    pub fn fill_layer_solid(
+        &mut self,
+        id: LayerId,
+        r: u8,
+        g: u8,
+        b: u8,
+        a: u8,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let w = self.width;
+        let h = self.height;
+        let n = (w as usize)
+            .checked_mul(h as usize)
+            .and_then(|p| p.checked_mul(4))
+            .ok_or_else(|| {
+                PsyError::new(PsyErrorCode::InvalidDocument, "fill dimensions overflow")
+            })?;
+        if n > 64 * 1024 * 1024 {
+            return Err(PsyError::new(
+                PsyErrorCode::BudgetExceeded,
+                "FillPaintLayer: canvas exceeds 64 MiB",
+            ));
+        }
+        let mut rgba = vec![0u8; n];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = r;
+            px[1] = g;
+            px[2] = b;
+            px[3] = a;
+        }
+        self.load_layer_rgba(id, 0, 0, w, h, &rgba)?;
+        Ok(())
+    }
+
+    /// Flood-fill at (sx,sy) on one layer (scanline seed fill).
+    pub fn flood_fill(
+        &mut self,
+        id: LayerId,
+        sx: i32,
+        sy: i32,
+        r: u8,
+        g: u8,
+        b: u8,
+        a: u8,
+        tolerance: u8,
+    ) -> PsyResult<()> {
+        if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "FloodFillPaint: seed outside canvas",
+            ));
+        }
+        self.ensure_layer(id, false)?;
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "flood: store missing")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "flood flatten failed")
+                .with_context("detail", e.to_string())
+        })?;
+        let seed_i = (sy as usize * w + sx as usize) * 4;
+        let sr = buf[seed_i];
+        let sg = buf[seed_i + 1];
+        let sb = buf[seed_i + 2];
+        let sa = buf[seed_i + 3];
+        let tol = i16::from(tolerance);
+        let pixel_matches = |buf: &[u8], i: usize| -> bool {
+            let dr = (i16::from(buf[i]) - i16::from(sr)).abs();
+            let dg = (i16::from(buf[i + 1]) - i16::from(sg)).abs();
+            let db = (i16::from(buf[i + 2]) - i16::from(sb)).abs();
+            let da = (i16::from(buf[i + 3]) - i16::from(sa)).abs();
+            dr <= tol && dg <= tol && db <= tol && da <= tol
+        };
+        if pixel_matches(&buf, seed_i)
+            && buf[seed_i] == r
+            && buf[seed_i + 1] == g
+            && buf[seed_i + 2] == b
+            && buf[seed_i + 3] == a
+        {
+            return Ok(()); // already fill colour
+        }
+        let mut stack = vec![(sx, sy)];
+        let mut visited = vec![false; w * h];
+        while let Some((x, y)) = stack.pop() {
+            if x < 0 || y < 0 || x >= self.width || y >= self.height {
+                continue;
+            }
+            let idx = y as usize * w + x as usize;
+            if visited[idx] {
+                continue;
+            }
+            let i = idx * 4;
+            if !pixel_matches(&buf, i) {
+                continue;
+            }
+            visited[idx] = true;
+            buf[i] = r;
+            buf[i + 1] = g;
+            buf[i + 2] = b;
+            buf[i + 3] = a;
+            stack.push((x + 1, y));
+            stack.push((x - 1, y));
+            stack.push((x, y + 1));
+            stack.push((x, y - 1));
+        }
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        let clip = self.layer_clipping(id);
+        self.stores.remove(&id);
+        self.order.retain(|x| *x != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        self.set_layer_clipping(id, clip);
+        Ok(())
+    }
+
+    /// Copy tiles + props from `source` into `dest` (must be a fresh LayerId).
+    pub fn duplicate_layer(&mut self, source: LayerId, dest: LayerId) -> PsyResult<()> {
+        if source == dest {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "DuplicatePaintLayer: source == dest",
+            ));
+        }
+        if self.stores.contains_key(&dest) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvariantViolation,
+                "DuplicatePaintLayer: dest already exists",
+            ));
+        }
+        if !self.stores.contains_key(&source) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "DuplicatePaintLayer: source missing",
+            ));
+        }
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let rgba = {
+            let store = self.stores.get_mut(&source).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "dup: source store")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "dup flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let op = self.layer_opacity(source);
+        let bl = self.layer_blend(source);
+        let vis = self.layer_visible(source);
+        let clip = self.layer_clipping(source);
+        let style = self.styles.get(&source).cloned();
+        self.ensure_layer(dest, false)?;
+        self.load_layer_rgba(dest, 0, 0, self.width, self.height, &rgba)?;
+        self.set_layer_blend_params(dest, Some(op), Some(bl));
+        self.set_layer_visible(dest, vis);
+        self.set_layer_clipping(dest, clip);
+        if let Some(st) = style {
+            self.styles.insert(dest, st);
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Crop the entire workspace to a document-space rect (**P2-29**).
+    ///
+    /// Re-samples every layer's tiles into the ROI and resizes the canvas.
+    pub fn crop_to_rect(&mut self, x: i32, y: i32, width: i32, height: i32) -> PsyResult<()> {
+        if width < 1 || height < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "CropPaintWorkspace: empty rect",
+            ));
+        }
+        let x0 = x.max(0);
+        let y0 = y.max(0);
+        let x1 = (x + width).min(self.width).max(x0 + 1);
+        let y1 = (y + height).min(self.height).max(y0 + 1);
+        let cw = x1 - x0;
+        let ch = y1 - y0;
+        if cw < 1 || ch < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "CropPaintWorkspace: rect outside canvas",
+            ));
+        }
+        let n = (cw as usize)
+            .checked_mul(ch as usize)
+            .and_then(|p| p.checked_mul(4))
+            .ok_or_else(|| {
+                PsyError::new(PsyErrorCode::InvalidDocument, "crop dimensions overflow")
+            })?;
+        if n > 64 * 1024 * 1024 {
+            return Err(PsyError::new(
+                PsyErrorCode::BudgetExceeded,
+                "CropPaintWorkspace: result exceeds 64 MiB",
+            ));
+        }
+        let order = self.order.clone();
+        let mut payloads: Vec<(
+            LayerId,
+            Vec<u8>,
+            u8,
+            BlendMode,
+            bool,
+            bool,
+            Option<LayerStyle>,
+        )> = Vec::with_capacity(order.len());
+        let roi = DocRect {
+            x: x0,
+            y: y0,
+            width: cw,
+            height: ch,
+        };
+        for id in &order {
+            let op = self.layer_opacity(*id);
+            let bl = self.layer_blend(*id);
+            let vis = self.layer_visible(*id);
+            let clip = self.layer_clipping(*id);
+            let style = self.styles.get(id).cloned();
+            let Some(store) = self.stores.get_mut(id) else {
+                continue;
+            };
+            let rgba = flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "crop flatten failed")
+                    .with_context("detail", e.to_string())
+            })?;
+            payloads.push((*id, rgba, op, bl, vis, clip, style));
+        }
+        let tile = self.tile_size;
+        *self = Self::new(cw, ch, tile)?;
+        for (id, rgba, op, bl, vis, clip, style) in payloads {
+            self.ensure_layer(id, false)?;
+            self.load_layer_rgba(id, 0, 0, cw, ch, &rgba)?;
+            self.set_layer_blend_params(id, Some(op), Some(bl));
+            self.set_layer_visible(id, vis);
+            self.set_layer_clipping(id, clip);
+            if let Some(st) = style {
+                self.styles.insert(id, st);
+            }
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Downscaled layer thumbnail (max edge). Straight RGBA8.
+    pub fn layer_thumb(&mut self, id: LayerId, max_edge: u32) -> PsyResult<(u32, u32, Vec<u8>)> {
+        let max_edge = max_edge.clamp(8, 256);
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "LayerThumb: missing layer",
+            ));
+        }
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "thumb store")
+        })?;
+        let full = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "thumb flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let sw = self.width.max(1) as u32;
+        let sh = self.height.max(1) as u32;
+        let scale = max_edge as f32 / sw.max(sh) as f32;
+        let tw = ((sw as f32) * scale).round().max(1.0) as u32;
+        let th = ((sh as f32) * scale).round().max(1.0) as u32;
+        let mut out = vec![0u8; (tw * th * 4) as usize];
+        for ty in 0..th {
+            for tx in 0..tw {
+                let sx = ((tx as f32 + 0.5) / tw as f32 * sw as f32).floor() as i32;
+                let sy = ((ty as f32 + 0.5) / th as f32 * sh as f32).floor() as i32;
+                let sx = sx.clamp(0, self.width - 1) as usize;
+                let sy = sy.clamp(0, self.height - 1) as usize;
+                let si = (sy * sw as usize + sx) * 4;
+                let di = ((ty * tw + tx) * 4) as usize;
+                out[di] = full[si];
+                out[di + 1] = full[si + 1];
+                out[di + 2] = full[si + 2];
+                out[di + 3] = full[si + 3];
+            }
+        }
+        Ok((tw, th, out))
+    }
+
     /// Destructive filter on one layer's full canvas bounds (**P2-13**).
     pub fn apply_filter(
         &mut self,
@@ -773,6 +1079,112 @@ mod tests {
         let i = ((32 * 64 + 32) * 4) as usize;
         assert_eq!(rgba[i], 255, "centre red channel");
         assert_eq!(rgba[i + 3], 255, "centre alpha");
+    }
+
+    #[test]
+    fn fill_layer_solid_covers_canvas() {
+        let mut w = PaintWorkspace::new(32, 16, 64).unwrap();
+        let layer = lid(50);
+        w.fill_layer_solid(layer, 10, 20, 30, 255).unwrap();
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 16,
+            })
+            .unwrap();
+        assert_eq!(rgba[0], 10);
+        assert_eq!(rgba[1], 20);
+        assert_eq!(rgba[2], 30);
+        assert_eq!(rgba[3], 255);
+        let last = ((32 * 16 - 1) * 4) as usize;
+        assert_eq!(rgba[last], 10);
+        assert_eq!(rgba[last + 3], 255);
+    }
+
+    #[test]
+    fn flood_fill_replaces_connected_region() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let layer = lid(51);
+        // White canvas with a black L-shape seed region.
+        w.ensure_layer(layer, true).unwrap();
+        let mut patch = vec![0u8; 2 * 2 * 4];
+        for px in patch.chunks_exact_mut(4) {
+            px[0] = 0;
+            px[1] = 0;
+            px[2] = 0;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
+        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0).unwrap();
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // Seed pixel turned red.
+        let i = ((2 * 8 + 2) * 4) as usize;
+        assert_eq!(rgba[i], 255);
+        assert_eq!(rgba[i + 1], 0);
+        // Unrelated white corner stays white.
+        assert_eq!(rgba[0], 255);
+        assert_eq!(rgba[1], 255);
+        assert_eq!(rgba[2], 255);
+    }
+
+    #[test]
+    fn duplicate_layer_copies_pixels() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let src = lid(52);
+        let dst = lid(53);
+        w.fill_layer_solid(src, 1, 2, 3, 255).unwrap();
+        w.duplicate_layer(src, dst).unwrap();
+        assert!(w.layer_order().contains(&dst));
+        let (tw, th, bytes) = w.layer_thumb(dst, 8).unwrap();
+        assert!(tw >= 1 && th >= 1);
+        assert_eq!(bytes[0], 1);
+        assert_eq!(bytes[1], 2);
+        assert_eq!(bytes[2], 3);
+        assert_eq!(bytes[3], 255);
+    }
+
+    #[test]
+    fn layer_thumb_downscales() {
+        let mut w = PaintWorkspace::new(64, 32, 64).unwrap();
+        let layer = lid(54);
+        w.fill_layer_solid(layer, 0, 128, 255, 255).unwrap();
+        let (tw, th, bytes) = w.layer_thumb(layer, 16).unwrap();
+        assert_eq!(tw, 16);
+        assert_eq!(th, 8);
+        assert_eq!(bytes.len(), (tw * th * 4) as usize);
+        assert_eq!(bytes[0], 0);
+        assert_eq!(bytes[1], 128);
+        assert_eq!(bytes[2], 255);
+    }
+
+    #[test]
+    fn crop_to_rect_resizes_canvas() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(55);
+        w.fill_layer_solid(layer, 200, 100, 50, 255).unwrap();
+        w.crop_to_rect(8, 8, 16, 12).unwrap();
+        assert_eq!(w.width(), 16);
+        assert_eq!(w.height(), 12);
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 12,
+            })
+            .unwrap();
+        assert_eq!(rgba[0], 200);
+        assert_eq!(rgba[1], 100);
+        assert_eq!(rgba[2], 50);
     }
 
     #[test]

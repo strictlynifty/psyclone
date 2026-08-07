@@ -7,4 +7,4 @@
 /**
  * Which pixel-content reference on a node a [`Patch::SetBlobRef`] names (`03` §6.4).
  */
-export type BlobSlot = "tiles" | "mask" | "realMask";
+export type BlobSlot = 'tiles' | 'mask' | 'realMask';

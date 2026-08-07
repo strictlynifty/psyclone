@@ -9,4 +9,4 @@
  * bytes, as 32 lowercase hex characters. Names pixel content in the PixelStore
  * (ADR-031).
  */
-export type ContentHash = string & { readonly __brand: "ContentHash" };
+export type ContentHash = string & { readonly __brand: 'ContentHash' };

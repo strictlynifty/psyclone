@@ -1,7 +1,7 @@
-# Agent memory — durable handoff (read first every session)
+﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (eraser + marquee + clip + groups)  
-**Tip:** `git log -1` → `f70657f` · branch `main`  
+**Last updated:** 2026-08-07 (fill/bucket/opacity/thumbs/crop/eyedropper batch)  
+**Tip:** `git log -1` after commit · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -51,22 +51,8 @@ Redeploy after significant UI/core shell changes or end of a deepening pass (use
 | **Desktop macOS** | Build/run locally; unsigned DMG for yourself | Notarized public Mac builds → Apple Developer (~$99/yr) |
 | **Desktop Linux** | AppImage/deb/rpm — **no cert required ever** for basic ship | Optional GPG/Flatpak repo signing later |
 | **Web** | `ps.strictlynifty.xyz` — full free path | — |
-| **iPad / iOS** | See table below | App Store / TestFlight distribution (paid program) |
+| **iPad / iOS** | Simulator / free Apple ID device / Safari web | App Store / TestFlight (paid program) |
 | **Auto-update feed** | Optional later; not needed pre-release | Signing keys for update channel at public release |
-
-#### iPad without a paid Apple Developer Program license
-
-| Method | Cost | What you get | Limits |
-|--------|------|--------------|--------|
-| **Xcode Simulator** | Free (needs a Mac + free Xcode) | Capacitor/WKWebView shell, layout, most UI | No real Pencil pressure/coalescing fidelity; no true memory-pressure soak |
-| **Free Apple ID → personal device** | Free | Install debug build on **your** iPad via Xcode (Personal Team) | Cert expires ~7 days; re-sign; 3 apps limit; no TestFlight/App Store; some capabilities restricted |
-| **Safari on iPad → web build** | Free | Same UI/wasm as production web; real touch/Pencil in browser | Not Capacitor shell; no native file picker/entitlements; still excellent for paint/open/perf smoke |
-| **`ps.strictlynifty.xyz` on iPad** | Free | Instant, no Xcode | Same as Safari web path |
-| **Apple Developer Program** | ~$99/yr | TestFlight, App Store, longer device profiles, Distribution certs | **Only when releasing or needing multi-tester TestFlight** |
-
-**Not required for development:** Mac App Store, paid code signing, notarization, Azure Trusted Signing.
-
-**Hardware note:** full Phase 5 exit criteria (400 MiB soak, Pencil latency) need a **real iPad** eventually; Simulator + free device deploy are enough to build almost everything before that gate.
 
 ### User test media (local)
 
@@ -75,17 +61,14 @@ tests/fixtures/user/     # PSD/PNG/JPG/WEBP/GIF/… — gitignored except README
 ```
 
 - Open via desktop/web **File ▸ Open** for paint + ingest testing.
-- Variety on disk includes converted PSDs (`.tga.psd` names), transparency PNGs, WEBP, GIF, large PSDs.
 - **Never commit** these assets (`.gitignore`: `tests/fixtures/user/**` + `!README.md`).
 
 #### Automated tests (skip if folder empty / CI without media)
 
 | Suite | Path | Coverage |
 |-------|------|----------|
-| PSD ingest | `packages/psd-ts/test/userFixtures.test.ts` | All `.psd` sniff+ingest; inventory of layerPx/composite |
-| Open path | `packages/ui/test/userFixturesOpen.test.ts` | Sniff all media; PSD openBySignature; raster browserDecode |
-
-**Last local run (2026-08-07):** **15/15 PSDs** ingest OK with composite + layer pixels (incl. `blade_blackdragon.tga.psd`, `gz_hum_pantsnoir.tga.psd`, large `borrowedtime.psd` / `raw.psd` / `bluesakura.psd`). Raster sniffs: png/jpg/webp/gif. UI tests **113** green when fixtures present.
+| PSD ingest | `packages/psd-ts/test/userFixtures.test.ts` | All `.psd` sniff+ingest |
+| Open path | `packages/ui/test/userFixturesOpen.test.ts` | Sniff all media; PSD openBySignature |
 
 ```powershell
 npx pnpm@10 --filter @psyclone/psd-ts test
@@ -100,61 +83,63 @@ npx pnpm@10 --filter @psyclone/ui test
 2. **Core boot:** renderer → worker → wasm; native `.node` on Windows after `pnpm build:napi`  
 3. **Open PSD:** Tier-2 ingest → `ResetPaintWorkspace` + per-layer `LoadLayerPixels` → `FlattenRgba` present  
 4. **Open PNG:** canvas decode → full-canvas Background load  
-5. **New / + Layer:** mirror update + `EnsurePaintLayer` (Background fill_white)  
-6. **Brush / Eraser:** options → BrushSpec; `erase: true` destination-out dabs  
-7. **Marquee:** drag rect; Esc clear; Delete clears active layer in rect  
-8. **Hand / Zoom:** live pan/zoom  
-9. **Present:** FlattenRgba throttled mid-stroke; pan in letterbox
+5. **New / + Layer / Dup:** mirror + Ensure / DuplicatePaintLayer  
+6. **Brush / Eraser:** FG colour + BrushSpec; erase destination-out  
+7. **Bucket:** FloodFillPaint scanline + tolerance option  
+8. **Eyedropper:** FlattenRgba 1×1 → foregroundHex  
+9. **Marquee:** drag rect; Esc clear; Delete clear rect; **Enter crops** canvas  
+10. **Hand / Zoom:** live pan/zoom  
+11. **Present:** FlattenRgba throttled mid-stroke; pan in letterbox  
+12. **Layer opacity slider** → SetLayerBlend; **LayerThumb** query for real thumbs  
 
 ### Protocol commands (paint + DocTree host on wasm)
 
 `Ping`, `BeginStroke` / `StrokeSamples` / `EndStroke`,  
 `ResetPaintWorkspace`, `LoadLayerPixels`, `EnsurePaintLayer`, `RemovePaintLayer`,  
-`ImportPsy`, `SetDisplayInvert`,  
-DocTree (real apply): `AddLayer`, `RemoveLayers`, `ReorderLayers`, `SetLayerName` / `Blend` / **`SetLayerVisible`** (also updates paint visibility for flatten),  
-query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
+`FillPaintLayer`, `FloodFillPaint`, `DuplicatePaintLayer`, `CropPaintWorkspace`,  
+`ImportPsy`, `SetDisplayInvert` / `SetDisplayLut`, `SetPaintLayerStyle`, `ApplyPaintFilter`,  
+DocTree: `AddLayer`, `RemoveLayers`, `ReorderLayers`, `SetLayerName` / `SetLayerBlend` / `SetLayerVisible`,  
+query `Version` | `FlattenRgba` | `ExportPsy` | `WorkspaceInfo` | **`LayerThumb`**.
 
 ### Core modules
 
-- `crates/psyclone-core/src/paint/session.rs` — `PaintWorkspace` (+ `display_lut`, **per-layer visibility**, invert flag)  
-- `crates/psyclone-core/src/psy/paint_export.rs` — **P2-33** `package_paint_workspace` / `import_paint_workspace` (sparse tiles → STORE zip)  
-- `crates/psyclone-core/src/filters/adjust` — **P2-09** `RgbLut` / `build_lut` (Invert on flatten)  
-- `crates/psyclone-wasm` — `PAINT` + **`DOC`** thread_locals; Import seeds DocTree from paint layer order  
-- Caps: **64 MiB** decoded per `LoadLayerPixels`; UI chunks at **4 MiB** strips (`LOAD_CHUNK_MAX_BYTES`)
+- `crates/psyclone-core/src/paint/session.rs` — fill / flood / dup / crop / thumb + filters + styles + clip flatten  
+- `crates/psyclone-core/src/psy/paint_export.rs` — P2-33 `.psy`  
+- `crates/psyclone-wasm` — PAINT + DOC hosts for all paint commands above  
+- Caps: **64 MiB** per Load/Fill/Crop; UI chunks at **4 MiB** strips  
 
 ### UI commands (shell)
 
 | Command | Effect |
 |---------|--------|
-| File ▸ Export .psy | Query `ExportPsy` → download tile archive |
-| File ▸ Open .psy… | `ImportPsy` + mirror keys = **core ULIDs** (`mirrorFromCoreLayers`) |
-| Image ▸ Invert / Posterize / Threshold Preview | `SetDisplayLut` on flatten (CPU) |
-| Layer Style… | wired presets only → paint host on flatten |
-| Blur (title bar) | `ApplyPaintFilter` gaussianBlur r=2 on active layer |
-| File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
-| Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden + re-present |
-| Toolbar | **Brush / Eraser / Marquee / Hand / Zoom** (only live tools) |
+| File ▸ Export / Open .psy | P2-33 tile archive |
+| Edit ▸ Fill FG / Clear layer | FillPaintLayer solid / transparent |
+| Image ▸ Crop to Selection | CropPaintWorkspace from marquee (+ Enter) |
+| Image ▸ Invert / Posterize / Threshold | display LUT |
+| Filter ▸ Gaussian / Box / Noise / Unsharp / High Pass | ApplyPaintFilter |
+| Layer ▸ Duplicate (Ctrl+J) | DuplicatePaintLayer + mirror |
+| Select ▸ All / Deselect / Reselect | session.selection rect model |
+| Layers panel eye + opacity | SetLayerVisible / SetLayerBlend |
+| Toolbar | **Brush / Eraser / Bucket / Eyedropper / Marquee / Hand / Zoom** |
 
-**ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
+**ID rule:** `layerIdFromMirrorKey` passes through 26-char Crockford ULIDs.
 
-**Flatten stack (2026-08-07 fix):** paint host composites with **PSD opacity + 4CC blend** via `composite_layer_over_rgba8` (was naive source-over). PSD open copies blend/opacity/visible into mirror + `SetLayerBlend` / `SetLayerVisible` after load.
+**Flatten:** opacity + 4CC blend + clip-to-base + layer styles + display LUT.
 
-### PSD open limitations (peer feedback 2026-08-07 — honest)
+### PSD open limitations (honest)
 
-| Peer report | Cause | Status |
-|-------------|--------|--------|
-| Layers not **grouped** | Open path flattened groups into a pixel-only list | **Fixed:** mirror tree + indented Layers panel |
-| **“White squares”** on vectors | Empty/shape layers got invented opaque RGBA (`alpha ?? 255`) | **Fixed:** no R/G/B/A channel data → `rgba: null`, skip load |
-| Layers **“connected”** | **Clipping** (clip-to-base) | **Fixed (approx):** paint flatten masks clipped layers to base alpha; open sets `clipping` via SetLayerBlend |
-| Blend modes / thumbs / zoom | Partial | Blend on paint host yes; thumbs still 2D stand-in; Hand/Zoom tools live |
+| Peer report | Status |
+|-------------|--------|
+| Groups | Fixed (mirror tree + indented panel) |
+| White squares on vectors | Fixed (skip empty channel layers) |
+| Clipping | Fixed (approx clip-to-base) |
+| Thumbs | **Fixed:** core `LayerThumb` query (not hash stand-in when tiles exist) |
+| Vectors / smart objects / adj layers as nodes | Still not parity |
 
-**Still not PSD-Photoshop parity:** vector live shapes, smart objects, adjustment layers as nodes, pass-through group blend, full clip-group edge cases.
+### Protocol (this pass)
 
-### Protocol (added this pass)
-
-- `SetDisplayLut { kind, param }` — none/invert/posterize/threshold  
-- `SetPaintLayerStyle { layer, effect, enabled }` — paint-host style presets  
-- `ApplyPaintFilter { layer, filter, param }` — gaussianBlur/boxBlur/addNoise/unsharp/highPass
+- `FillPaintLayer` / `FloodFillPaint` / `DuplicatePaintLayer` / `CropPaintWorkspace`  
+- query `LayerThumb { layer, max_edge }` → `{ width, height, rgba_b64 }`  
 
 ---
 
@@ -162,65 +147,39 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 
 | Tool | Location / note |
 |------|------------------|
-| VS Build Tools 2022 | `…\2022\BuildTools` + MSVC 14.44 · installed 2026-08-06 |
+| VS Build Tools 2022 | `…\2022\BuildTools` + MSVC 14.44 |
 | Rust | `~/.cargo\bin` · msvc + wasm32-unknown-unknown |
 | napi artifact | `apps/desktop/native/index.win32-x64-msvc.node` (**gitignored**) |
-| wasm-pack | via `npx wasm-pack` if not on PATH |
+| wasm-pack | `npx wasm-pack` if not on PATH |
 
 ```powershell
-# PATH + MSVC + napi
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
-$vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
-cmd /c "`"$vcvars`" && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
-npx pnpm@10 build:napi
-
-# wasm after paint/protocol changes
 npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev
-
-# desktop verify
-npx pnpm@10 --filter @psyclone/desktop build
-npx pnpm@10 test:shell
+npx pnpm@10 codegen:types
+npx pnpm@10 --filter @psyclone/web build
+node tools/web-deploy.mjs
 ```
 
 ---
 
 ## 5. Recent deepening commits (for condensation recovery)
 
-| Commit | What |
-|--------|------|
-| `eda88e4` | P3-24 Channels panel in dock |
-| `7493cf1` | P3-07 SetPaintLayerStyle on flatten; P3-19 SetDisplayLut; style dialog apply |
-| `0e90b16` | Free development path (unsigned desktop, free iPad smoke) |
-| `3f11142` | App icons from design-mockup logo |
-| `3be91c0` | P3-07 Layer Style dialog mounted in AppShell title bar |
-| `1546bc8` / `7deb715` | P2-09 lutPack + present displayLut bind + Invert → GPU texture |
-| `f9fde31` | P2-36 DocumentViewManager + N WebContentsViews + MemoryBroker tests |
-| `e0226a6` | Import .psy UI; WorkspaceInfo; wasm DOC host; paint visibility |
-| `3211088` | paint_export .psy tile zip; SetDisplayInvert + ExportPsy; filters::adjust exported |
-| `2dd2da7` | User fixtures vitest; webp/gif sniff; browserDecode open |
-| `afbc0d8` | EnsurePaintLayer / RemovePaintLayer; chunked loads; AGENT-MEMORY rewrite |
-| `f893222` | gitignore user fixtures media; README only in git |
-| `be5cfad` | P1-29/32: PSD/PNG → TileStores + FlattenRgba present |
-| `c29e980` | P2-24: stroke path into tiles |
-| `8caca37` | Windows napi + platform-matched `.node` load |
-| `be7a9a6` | Shell layout + present session + Phase 6 label |
-| `00031bf` | Web shell + VPS deploy tooling |
+| Area | What |
+|------|------|
+| **This session** | Fill, flood/bucket, layer opacity, real LayerThumb, select all/deselect, crop canvas, eyedropper, FG colour, box blur, Dup layer |
+| Prior | Eraser, marquee Delete, clip-to-base, groups, blend on paint host, unsharp/highpass, free-path docs |
+
+(See `git log --oneline -20` for SHAs after commit.)
 
 ---
 
 ## 6. Next ordered work (do not invent IDs)
 
-1. **P2-09 GPU fullscreen lut pass** — pack + bind path landed (`lutPack.ts`, present binds TEXTURE1); composite IR → lut.wgsl still open  
-2. **P2-36 shell-renderer split** — chrome WebContentsView + chromeHeight>0; IPC grants to renderers  
-3. **Phase 3 depth** — styles CPU engine DONE; deepen P3-19 UI cmds, descriptor harvest CI, type (rustybuzz blocked)  
-4. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
-5. Escalations: P2-39 signing only at **public** release; zune-jpeg / lcms2 / rustybuzz (ADR-025/020)
-
-### P2-36 desktop multi-doc (landed this pass)
-
-- `DocumentViewManager` — open/close/activate + MemoryBroker rebalance + bounds layout  
-- `createDocumentWindow` — N `WebContentsView`s, inactive at 0×0; primary id `primary`; chromeHeight=0 while AppShell owns chrome  
-- Tests: `apps/desktop/test/{MemoryBroker,DocumentViewManager}.test.ts` (vitest project `desktop-services`)
+1. **P2-09 GPU fullscreen lut pass** — pack + bind path landed; composite IR → lut.wgsl still open  
+2. **P2-36 shell-renderer split** — chrome WebContentsView + chromeHeight>0  
+3. **Phase 3 depth** — soft selection mask (feather), more blend modes UI, type (rustybuzz blocked ADR-025)  
+4. **Crop polish** — aspect lock options already in crop model; modal crop tool  
+5. Escalations: P2-39 signing only at **public** release; zune-jpeg / lcms2 / rustybuzz  
 
 ---
 
@@ -229,7 +188,6 @@ npx pnpm@10 test:shell
 ```powershell
 cargo test -p psyclone-core --lib paint::
 npx pnpm@10 --filter @psyclone/ui test
-npx pnpm@10 exec vitest run --project desktop-services
 npx pnpm@10 test:shell
 # after UI-significant: web build + tools/web-deploy.mjs
 ```
@@ -240,4 +198,5 @@ npx pnpm@10 test:shell
 - Never canvas-sized flat retained buffers (A3)  
 - `tileSize` from store, not literal 128 in loops (A1)  
 - No unwrap in non-test core (ADR-021)  
-- Residual spacing across pointer events (`06` §2.2)
+- Residual spacing across pointer events (`06` §2.2)  
+- Flood fill uses temporary full-canvas buffer (A3 ok: not retained) then reloads tiles  

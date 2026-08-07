@@ -10,4 +10,4 @@
  * and persisted verbatim. Never a counter, never an arena index, never positional.
  * `04` §2.2; Spine §6; ADR-029.
  */
-export type LayerId = string & { readonly __brand: "LayerId" };
+export type LayerId = string & { readonly __brand: 'LayerId' };

@@ -32,6 +32,19 @@ describe('corePaint open helpers', () => {
     expect(layerIdFromMirrorKey(core.toLowerCase())).toBe(core);
   });
 
+  it('exports fill/flood/dup/thumb helpers (shape)', async () => {
+    // Ensure module surface for shell wiring (no core handle in unit tests).
+    const m = await import('../src/viewport/corePaint.js');
+    expect(typeof m.coreFillLayer).toBe('function');
+    expect(typeof m.coreFloodFill).toBe('function');
+    expect(typeof m.coreDuplicateLayer).toBe('function');
+    expect(typeof m.coreLayerThumb).toBe('function');
+    expect(await m.coreFillLayer('L-x', 0, 0, 0, 255)).toBe(false);
+    expect(await m.coreFloodFill('L-x', 0, 0, 0, 0, 0, 255, 0)).toBe(false);
+    expect(await m.coreDuplicateLayer('a', 'b')).toBe(false);
+    expect(await m.coreLayerThumb('L-x', 32)).toBeNull();
+  });
+
   it('collectPixelLayers walks groups bottom-first', () => {
     const roots: IngestedNode[] = [
       {

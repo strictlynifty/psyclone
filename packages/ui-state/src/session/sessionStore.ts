@@ -38,6 +38,16 @@ export const DEFAULT_BRUSH: BrushToolOptions = {
   flow: 100,
 };
 
+/** Paint bucket options — tolerance drives FloodFillPaint. */
+export interface BucketToolOptions {
+  /** Channel delta 0..=255 for seed match. */
+  readonly tolerance: number;
+}
+
+export const DEFAULT_BUCKET: BucketToolOptions = {
+  tolerance: 32,
+};
+
 export interface DocumentTab {
   readonly id: string;
   readonly document: DocumentMirror;
@@ -56,8 +66,19 @@ export interface SessionState {
   readonly activeToolId: string;
   /** Brush options bar (live; read by usePaintTool). */
   readonly brush: BrushToolOptions;
+  /** Paint bucket options (live; read by useBucketTool). */
+  readonly bucket: BucketToolOptions;
+  /** Foreground hex (#rrggbb) for brush / fill / bucket. */
+  readonly foregroundHex: string;
   /** Rectangular marquee in document space (null = none). */
   readonly selection: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  } | null;
+  /** Last non-null selection (Select ▸ Reselect). */
+  readonly lastSelection: {
     readonly x: number;
     readonly y: number;
     readonly width: number;
@@ -80,6 +101,8 @@ export interface SessionState {
   setCrossOriginIsolated: (value: boolean) => void;
   setActiveTool: (id: string) => void;
   setBrush: (partial: Partial<BrushToolOptions>) => void;
+  setBucket: (partial: Partial<BucketToolOptions>) => void;
+  setForegroundHex: (hex: string) => void;
   setSelection: (
     sel: {
       readonly x: number;
@@ -91,6 +114,7 @@ export interface SessionState {
   setDocument: (doc: DocumentMirror) => void;
   setActiveLayer: (id: string | null) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
+  setLayerOpacity: (id: string, opacity: number) => void;
   setView: (view: ViewState) => void;
   setRightDockPx: (px: number) => void;
   setOptionsBarVisible: (v: boolean) => void;
@@ -101,6 +125,8 @@ export interface SessionState {
   closeActiveDocument: () => void;
   setActiveTab: (tabId: string) => void;
   addLayer: (name?: string, color?: string) => void;
+  /** Structure-only duplicate of active pixel layer (mirror); caller syncs core. */
+  duplicateActiveLayer: () => string | null;
   markDirty: () => void;
 }
 
@@ -157,7 +183,10 @@ export const useSessionStore = create<SessionState>((set) => ({
   crossOriginIsolated: false,
   activeToolId: 'move',
   brush: DEFAULT_BRUSH,
+  bucket: DEFAULT_BUCKET,
+  foregroundHex: '#000000',
   selection: null,
+  lastSelection: null,
   tabs: [initialTab],
   activeTabId: initialTab.id,
   document: initialDoc,
@@ -201,8 +230,26 @@ export const useSessionStore = create<SessionState>((set) => ({
       return { brush: next };
     });
   },
+  setBucket: (partial) => {
+    set((s) => ({
+      bucket: {
+        tolerance: Math.max(
+          0,
+          Math.min(255, partial.tolerance ?? s.bucket.tolerance),
+        ),
+      },
+    }));
+  },
+  setForegroundHex: (hex) => {
+    const h = hex.startsWith('#') ? hex : `#${hex}`;
+    if (!/^#[0-9A-Fa-f]{6}$/.test(h)) return;
+    set({ foregroundHex: h.toLowerCase() });
+  },
   setSelection: (sel) => {
-    set({ selection: sel });
+    set((s) => ({
+      selection: sel,
+      lastSelection: sel ?? s.lastSelection,
+    }));
   },
   setDocument: (doc) => {
     set((s) => updateActiveDoc(s, () => doc));
@@ -223,6 +270,21 @@ export const useSessionStore = create<SessionState>((set) => ({
         return {
           ...d,
           layers: { ...d.layers, [id]: { ...layer, visible } },
+          revision: d.revision + 1,
+          dirty: true,
+        };
+      }),
+    );
+  },
+  setLayerOpacity: (id, opacity) => {
+    const op = Math.max(0, Math.min(255, Math.round(opacity)));
+    set((s) =>
+      updateActiveDoc(s, (d) => {
+        const layer = d.layers[id];
+        if (!layer) return d;
+        return {
+          ...d,
+          layers: { ...d.layers, [id]: { ...layer, opacity: op } },
           revision: d.revision + 1,
           dirty: true,
         };
@@ -297,6 +359,45 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
     });
   },
+  duplicateActiveLayer: () => {
+    let newId: string | null = null;
+    set((s) => {
+      const srcId = s.document.activeLayerId;
+      if (!srcId) return s;
+      const src = s.document.layers[srcId];
+      if (!src || src.kind === 'group') return s;
+      const updated = updateActiveDoc(s, (d) => {
+        const next = addPixelLayer(
+          d,
+          `${src.name} copy`,
+          src.previewColor ?? '#888888',
+        );
+        const nid = next.activeLayerId;
+        if (!nid) return next;
+        newId = nid;
+        const copy = next.layers[nid];
+        if (!copy) return next;
+        return {
+          ...next,
+          layers: {
+            ...next.layers,
+            [nid]: {
+              ...copy,
+              opacity: src.opacity,
+              blendMode: src.blendMode,
+              clipping: src.clipping,
+              visible: src.visible,
+            },
+          },
+        };
+      });
+      return {
+        ...updated,
+        statusMessage: `Duplicated “${src.name}”`,
+      };
+    });
+    return newId;
+  },
   markDirty: () => {
     set((s) => updateActiveDoc(s, (d) => ({ ...d, dirty: true })));
   },
@@ -318,6 +419,8 @@ export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
 export const selectBrush = (s: SessionState): BrushToolOptions => s.brush;
+export const selectBucket = (s: SessionState): BucketToolOptions => s.bucket;
+export const selectForegroundHex = (s: SessionState): string => s.foregroundHex;
 export const selectSelection = (
   s: SessionState,
 ): SessionState['selection'] => s.selection;
@@ -335,7 +438,10 @@ export function resetSessionStore(): void {
     crossOriginIsolated: false,
     activeToolId: 'move',
     brush: DEFAULT_BRUSH,
+    bucket: DEFAULT_BUCKET,
+    foregroundHex: '#000000',
     selection: null,
+    lastSelection: null,
     tabs: [tab],
     activeTabId: tab.id,
     document: doc,

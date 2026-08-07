@@ -15,8 +15,11 @@ import type { IngestedNode } from '@psyclone/psd-ts';
 
 import {
   collectPixelLayers,
+  coreCropWorkspace,
+  coreDuplicateLayer,
   coreEnsureLayer,
   coreExportPsy,
+  coreFillLayer,
   coreFlattenToCanvas,
   coreImportPsy,
   coreLoadFullCanvas,
@@ -28,6 +31,7 @@ import {
   isCorePaintAvailable,
   setPaintDocumentId,
 } from '../../viewport/corePaint.js';
+import { clampCrop } from '../../tools/crop/index.js';
 import { setPresentDisplayInvert } from '../../viewport/presentSession.js';
 import { openBySignature } from './open.js';
 import { registerFileCommands } from './save.js';
@@ -255,6 +259,86 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.duplicate'),
+      label: 'Duplicate Layer',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+J',
+      isEnabled: () => !!run().document.activeLayerId,
+      run: async () => {
+        const srcId = run().document.activeLayerId;
+        if (!srcId) return;
+        const destId = run().duplicateActiveLayer();
+        if (!destId) {
+          run().setStatusMessage('Duplicate failed (group or no active layer)');
+          return;
+        }
+        const d = run().document;
+        if (isCorePaintAvailable()) {
+          const ok = await coreDuplicateLayer(srcId, destId);
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok
+              ? `Duplicated layer → tiles`
+              : `Duplicated structure only (core copy failed — empty dest)`,
+          );
+        } else {
+          run().setStatusMessage('Duplicated layer (mirror only)');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.fillForeground'),
+      label: 'Fill with Foreground…',
+      menuPath: ['Edit'],
+      accelerator: 'Alt+Backspace',
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const hex = (run().foregroundHex ?? '#000000').replace('#', '');
+        if (hex.length !== 6) return;
+        const n = parseInt(hex, 16);
+        const r = (n >> 16) & 255;
+        const g = (n >> 8) & 255;
+        const b = n & 255;
+        const ok = await coreFillLayer(d.activeLayerId, r, g, b, 255);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok ? `Filled layer with #${hex}` : 'Fill failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.fillTransparent'),
+      label: 'Clear Layer (transparent)',
+      menuPath: ['Edit'],
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const ok = await coreFillLayer(d.activeLayerId, 0, 0, 0, 0);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Layer cleared' : 'Clear failed');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('image.invertPreview'),
       label: 'Invert Preview (display LUT)',
       menuPath: ['Image'],
@@ -262,10 +346,9 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         // Toggle via status heuristic: re-apply invert each time; second press clears.
-        const key = '__psyInvertOn';
-        const g = globalThis as unknown as Record<string, boolean>;
-        const next = !g[key];
-        g[key] = next;
+        const g = globalThis as unknown as Record<string, boolean | string>;
+        const next = !g['__psyInvertOn'];
+        g['__psyInvertOn'] = next;
         g['__psyDisplayLut'] = next ? 'invert' : 'none';
         const ok = await coreSetDisplayInvert(next);
         setPresentDisplayInvert(next);
@@ -340,6 +423,45 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('image.cropToSelection'),
+      label: 'Crop to Selection',
+      menuPath: ['Image'],
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().selection && run().selection!.width > 0,
+      run: async () => {
+        const sel = run().selection;
+        const d = run().document;
+        if (!sel) {
+          run().setStatusMessage('Crop needs a marquee selection');
+          return;
+        }
+        const rect = clampCrop(sel, d.width, d.height);
+        const ok = await coreCropWorkspace(rect.x, rect.y, rect.width, rect.height);
+        if (ok) {
+          // Mirror canvas size must match core after crop.
+          run().setDocument({
+            ...d,
+            width: rect.width,
+            height: rect.height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+          run().setSelection(null);
+          presentCore(rect.width, rect.height);
+          run().setStatusMessage(
+            `Cropped to ${rect.width}×${rect.height} @ (${rect.x},${rect.y})`,
+          );
+        } else {
+          run().setStatusMessage('Crop failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('filter.gaussianBlur'),
       label: 'Gaussian Blur (active layer)…',
       menuPath: ['Filter'],
@@ -354,6 +476,24 @@ export function registerShellFileCommands(): void {
             ? `Gaussian Blur (r=2) on ${d.layers[d.activeLayerId]?.name ?? 'layer'}`
             : 'Gaussian Blur failed',
         );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('filter.boxBlur'),
+      label: 'Box Blur (active layer)',
+      menuPath: ['Filter'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const ok = await coreApplyPaintFilter(d.activeLayerId, 'boxBlur', 2);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Box Blur applied' : 'Box Blur failed');
       },
     });
   } catch {

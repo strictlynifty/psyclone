@@ -10,4 +10,4 @@
  * omitted, at arbitrary precision. Ordering is byte-wise lexicographic
  * comparison; insert-between averages the neighbours. `04` §2.2; ADR-030.
  */
-export type FracIndex = string & { readonly __brand: "FracIndex" };
+export type FracIndex = string & { readonly __brand: 'FracIndex' };

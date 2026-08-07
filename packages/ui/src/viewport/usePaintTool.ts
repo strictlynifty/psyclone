@@ -175,13 +175,11 @@ export function usePaintTool(): void {
       last = p;
       useCore = isCorePaintAvailable();
       const erase = tool === 'eraser';
-      const layer = layers[activeLayerId];
       const opts = useSessionStore.getState().brush;
-      const rgb = hexToRgba(layer?.previewColor ?? '#e74c3c');
-      const color = hexToRgba(
-        layer?.previewColor ?? '#e74c3c',
-        Math.round((opts.opacity / 100) * 255),
-      );
+      // Brush colour is session foreground (not layer preview swatch).
+      const fg = useSessionStore.getState().foregroundHex ?? '#000000';
+      const rgb = hexToRgba(fg);
+      const color = hexToRgba(fg, Math.round((opts.opacity / 100) * 255));
       if (useCore) {
         const brushSpec = brushSpecFromOptions(
           opts,

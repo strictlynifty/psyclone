@@ -202,6 +202,185 @@ export async function coreClearLayerRect(
   return coreLoadLayerPixels(mirrorLayerId, x, y, width, height, rgba);
 }
 
+/** Fill entire paint layer with solid straight RGBA. */
+export async function coreFillLayer(
+  mirrorLayerId: string,
+  r: number,
+  g: number,
+  b: number,
+  a = 255,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `fill-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Fill' },
+    commands: [
+      {
+        op: 'FillPaintLayer',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        r: r & 255,
+        g: g & 255,
+        b: b & 255,
+        a: a & 255,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/** Paint-bucket flood fill at document (x,y). */
+export async function coreFloodFill(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  r: number,
+  g: number,
+  b: number,
+  a: number,
+  tolerance: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `flood-${mirrorLayerId}-${x},${y}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Paint Bucket' },
+    commands: [
+      {
+        op: 'FloodFillPaint',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        x: Math.floor(x),
+        y: Math.floor(y),
+        r: r & 255,
+        g: g & 255,
+        b: b & 255,
+        a: a & 255,
+        tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/** Duplicate paint tiles into a new LayerId (client-minted dest). */
+export async function coreDuplicateLayer(
+  sourceMirrorId: string,
+  destMirrorId: string,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `dup-${sourceMirrorId}-${destMirrorId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Duplicate Layer' },
+    commands: [
+      {
+        op: 'DuplicatePaintLayer',
+        source: layerIdFromMirrorKey(sourceMirrorId),
+        dest: layerIdFromMirrorKey(destMirrorId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export interface LayerThumbPixels {
+  readonly width: number;
+  readonly height: number;
+  readonly pixels: Uint8ClampedArray;
+}
+
+/** Crop paint workspace to a document-space rect (**P2-29**). */
+export async function coreCropWorkspace(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  if (width < 1 || height < 1) return false;
+  const batch: CommandBatch = {
+    batchId: `crop-${x},${y},${width}x${height}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Crop' },
+    commands: [
+      {
+        op: 'CropPaintWorkspace',
+        x: Math.floor(x),
+        y: Math.floor(y),
+        width: Math.floor(width),
+        height: Math.floor(height),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/** Downscaled layer thumbnail from core (P2-02). Imperative only — Rule 2. */
+export async function coreLayerThumb(
+  mirrorLayerId: string,
+  maxEdge = 48,
+): Promise<LayerThumbPixels | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({
+    kind: 'LayerThumb',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+    max_edge: Math.max(8, Math.min(256, Math.floor(maxEdge))),
+  });
+  if (!isOk(r) || r.value.kind !== 'LayerThumb') return null;
+  const v = r.value as {
+    kind: 'LayerThumb';
+    width: number;
+    height: number;
+    rgba_b64: string;
+  };
+  return {
+    width: v.width,
+    height: v.height,
+    pixels: b64ToClamped(v.rgba_b64),
+  };
+}
+
 /** Destructive filter on one paint layer (**P2-13**). */
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,
@@ -635,6 +814,26 @@ export async function coreEndStroke(): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+/** Sample flattened composite at one document pixel (eyedropper). */
+export async function coreSamplePixel(
+  x: number,
+  y: number,
+): Promise<[number, number, number, number] | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const r = await handle.query({
+    kind: 'FlattenRgba',
+    roi: { x: xi, y: yi, width: 1, height: 1 },
+  });
+  if (!isOk(r) || r.value.kind !== 'FlattenRgba') return null;
+  const { rgba_b64 } = r.value as { kind: 'FlattenRgba'; rgba_b64: string };
+  const px = b64ToBytes(rgba_b64);
+  if (px.length < 4) return null;
+  return [px[0]!, px[1]!, px[2]!, px[3]!];
 }
 
 /** Present: pull flattened ROI from core into canvas (letterboxed by caller). */

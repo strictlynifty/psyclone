@@ -1,11 +1,17 @@
-/**
+﻿/**
  * ThumbnailService — **P2-02**, C22 (`03` §4).
  *
- * 2D canvas only — **never a second GPU context**. When a layer has a paint
- * surface, sample that; otherwise solid-colour placeholder from layer id hash.
+ * 2D canvas only — **never a second GPU context**. Prefers core LayerThumb
+ * query when paint host has pixels; else local paint surface; else hash colour.
+ * Imperative only (Rule 2 — never put pixels in React state).
  */
 
 import { getLayerSurface } from '../viewport/paintSurface.js';
+import {
+  coreDocumentHasPixels,
+  coreLayerThumb,
+  isCorePaintAvailable,
+} from '../viewport/corePaint.js';
 
 export interface ThumbnailRequest {
   readonly layerId: string;
@@ -39,23 +45,48 @@ export function paintLayerThumbnail(
     }
   }
 
+  const drawPixels = (
+    pixels: Uint8ClampedArray | Uint8Array,
+    sw: number,
+    sh: number,
+  ): void => {
+    if (sw < 1 || sh < 1 || pixels.length < sw * sh * 4) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = sw;
+    tmp.height = sh;
+    const tctx = tmp.getContext('2d');
+    if (!tctx) return;
+    const copy = new Uint8ClampedArray(pixels);
+    tctx.putImageData(new ImageData(copy, sw, sh), 0, 0);
+    const scale = Math.min(size / sw, size / sh);
+    const dw = Math.max(1, Math.floor(sw * scale));
+    const dh = Math.max(1, Math.floor(sh * scale));
+    const ox = Math.floor((size - dw) / 2);
+    const oy = Math.floor((size - dh) / 2);
+    ctx.drawImage(tmp, 0, 0, sw, sh, ox, oy, dw, dh);
+  };
+
+  // Prefer core LayerThumb (real tiles) when available.
+  if (isCorePaintAvailable() && coreDocumentHasPixels()) {
+    void coreLayerThumb(layerId, size * 2).then((thumb) => {
+      if (!thumb || !ctx) return;
+      // Re-paint checker then pixels (async).
+      for (let y = 0; y < size; y += cell) {
+        for (let x = 0; x < size; x += cell) {
+          const on = ((x / cell) + (y / cell)) % 2 === 0;
+          ctx.fillStyle = on ? '#ccc' : '#eee';
+          ctx.fillRect(x, y, cell, cell);
+        }
+      }
+      drawPixels(thumb.pixels, thumb.width, thumb.height);
+    });
+    return;
+  }
+
   const surf = getLayerSurface(layerId);
   if (surf && surf.width > 0 && surf.height > 0) {
-    const tmp = document.createElement('canvas');
-    tmp.width = surf.width;
-    tmp.height = surf.height;
-    const tctx = tmp.getContext('2d');
-    if (tctx) {
-      const pixels = new Uint8ClampedArray(surf.data);
-      tctx.putImageData(new ImageData(pixels, surf.width, surf.height), 0, 0);
-      const scale = Math.min(size / surf.width, size / surf.height);
-      const dw = Math.max(1, Math.floor(surf.width * scale));
-      const dh = Math.max(1, Math.floor(surf.height * scale));
-      const ox = Math.floor((size - dw) / 2);
-      const oy = Math.floor((size - dh) / 2);
-      ctx.drawImage(tmp, 0, 0, surf.width, surf.height, ox, oy, dw, dh);
-      return;
-    }
+    drawPixels(surf.data, surf.width, surf.height);
+    return;
   }
 
   // Stable colour from id

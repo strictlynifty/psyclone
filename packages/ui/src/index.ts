@@ -58,6 +58,7 @@ export { PanelHost } from './app/PanelHost.js';
 export { OptionsBar } from './app/OptionsBar.js';
 export { LayersPanel } from './panels/layers/LayersPanel.js';
 export { paintLayerThumbnail } from './services/thumbnail.js';
+export { useBucketTool } from './viewport/useBucketTool.js';
 export { registerDefaultKeymap, DEFAULT_KEYMAP } from './keymap/default.js';
 export { ScrubbySlider } from './widgets/ScrubbySlider.js';
 export { parseNumericExpression } from './widgets/numeric.js';

@@ -32,17 +32,24 @@ function collectPixelDescendants(doc: DocumentMirror, groupId: string): string[]
 import {
   coreDocumentHasPixels,
   coreFlattenToCanvas,
+  coreSetLayerBlend,
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
-function LayerThumb({ layerId }: { readonly layerId: string }): ReactNode {
+function LayerThumb({
+  layerId,
+  revision,
+}: {
+  readonly layerId: string;
+  readonly revision: number;
+}): ReactNode {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current;
     if (c) paintLayerThumbnail(c, layerId, 28);
-  }, [layerId]);
+  }, [layerId, revision]);
   return <canvas ref={ref} className="psy-layer-thumb" width={28} height={28} aria-hidden />;
 }
 
@@ -57,9 +64,11 @@ function LayerRow({
   const activeId = useSessionStore((s) => s.document.activeLayerId);
   const setActiveLayer = useSessionStore((s) => s.setActiveLayer);
   const setLayerVisible = useSessionStore((s) => s.setLayerVisible);
+  const setLayerOpacity = useSessionStore((s) => s.setLayerOpacity);
   const active = layer.id === activeId;
   const isGroup = layer.kind === 'group';
   const pad = 8 + depth * 12;
+  const opacityPct = Math.round((layer.opacity / 255) * 100);
 
   return (
     <>
@@ -122,13 +131,59 @@ function LayerRow({
             ▾
           </span>
         ) : (
-          <LayerThumb layerId={layer.id} />
+          <LayerThumb layerId={layer.id} revision={doc.revision} />
         )}
         <span className="psy-layer-name">
           {isGroup ? `📁 ${layer.name}` : layer.name}
           {layer.clipping ? ' ⤵' : ''}
         </span>
-        <span className="psy-layer-meta">{layer.blendMode.trim()}</span>
+        {!isGroup ? (
+          <label
+            className="psy-layer-opacity"
+            title="Layer opacity"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+          >
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={opacityPct}
+              aria-label={`Opacity ${layer.name}`}
+              data-testid={`layer-opacity-${layer.id}`}
+              style={{ width: 48 }}
+              onChange={(e) => {
+                const pct = Number(e.target.value);
+                const op = Math.round((pct / 100) * 255);
+                setLayerOpacity(layer.id, op);
+                if (isCorePaintAvailable()) {
+                  void coreSetLayerBlend(layer.id, { opacity: op }).then((ok) => {
+                    if (!ok || !coreDocumentHasPixels()) return;
+                    const d = useSessionStore.getState().document;
+                    const canvas = document.querySelector<HTMLCanvasElement>(
+                      '[data-testid="document-canvas"]',
+                    );
+                    if (canvas) {
+                      const v = useSessionStore.getState().view;
+                      void coreFlattenToCanvas(
+                        canvas,
+                        d.width,
+                        d.height,
+                        v.zoom,
+                        v.panX,
+                        v.panY,
+                      );
+                    }
+                  });
+                }
+              }}
+            />
+            <span className="psy-layer-meta">{opacityPct}%</span>
+          </label>
+        ) : (
+          <span className="psy-layer-meta">{layer.blendMode.trim()}</span>
+        )}
       </div>
       {isGroup && layer.children
         ? [...layer.children].reverse().map((cid) => {

@@ -222,6 +222,58 @@ pub enum Command {
         /// Kernel-specific parameter (radius / amount seed).
         param: f32,
     },
+    /// Fill entire paint layer with a solid straight RGBA colour.
+    FillPaintLayer {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// R 0..=255.
+        r: u8,
+        /// G 0..=255.
+        g: u8,
+        /// B 0..=255.
+        b: u8,
+        /// A 0..=255.
+        a: u8,
+    },
+    /// Flood-fill (paint bucket) on one layer at document (x,y).
+    FloodFillPaint {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Seed x.
+        x: i32,
+        /// Seed y.
+        y: i32,
+        /// Fill colour R.
+        r: u8,
+        /// Fill colour G.
+        g: u8,
+        /// Fill colour B.
+        b: u8,
+        /// Fill colour A.
+        a: u8,
+        /// Max channel delta 0..=255 for seed match.
+        tolerance: u8,
+    },
+    /// Duplicate a paint layer's tiles into a new LayerId (client-minted).
+    DuplicatePaintLayer {
+        /// Source layer.
+        source: crate::id::LayerId,
+        /// Destination layer id (new ULID from client).
+        dest: crate::id::LayerId,
+    },
+    /// Crop the paint workspace to a document-space rect (**P2-29** depth).
+    ///
+    /// All layers are re-sampled to the crop ROI; canvas size becomes `(width, height)`.
+    CropPaintWorkspace {
+        /// Left edge in document pixels.
+        x: i32,
+        /// Top edge in document pixels.
+        y: i32,
+        /// Crop width (must be ≥ 1).
+        width: i32,
+        /// Crop height (must be ≥ 1).
+        height: i32,
+    },
     /// Replace the paint workspace from a `.psy` zip (base64) — **P2-33** import.
     ImportPsy {
         /// Base64 of STORE-only `.psy` bytes.
@@ -346,6 +398,13 @@ pub enum Query {
     ExportPsy,
     /// Live paint workspace summary (layer order + canvas) for shell mirror sync.
     WorkspaceInfo,
+    /// Downscaled straight RGBA8 thumbnail of one paint layer (**P2-02**).
+    LayerThumb {
+        /// Layer to sample.
+        layer: crate::id::LayerId,
+        /// Max edge length in pixels (e.g. 48).
+        max_edge: u32,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -401,6 +460,15 @@ pub enum QueryResult {
         layer_ids: Vec<String>,
         /// Display invert LUT active (P2-09).
         invert: bool,
+    },
+    /// Answer to [`Query::LayerThumb`].
+    LayerThumb {
+        /// Thumbnail width.
+        width: u32,
+        /// Thumbnail height.
+        height: u32,
+        /// Base64 of `width * height * 4` straight RGBA8.
+        rgba_b64: String,
     },
 }
 

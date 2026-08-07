@@ -509,6 +509,21 @@ pub fn psy_query(request_json: &str) -> String {
                     invert: ws.invert_active(),
                 })
             }),
+            Query::LayerThumb { layer, max_edge } => PAINT.with(|p| {
+                let mut slot = p.borrow_mut();
+                let ws = slot.as_mut().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "LayerThumb: no paint workspace",
+                    )
+                })?;
+                let (width, height, rgba) = ws.layer_thumb(layer, max_edge)?;
+                Ok(QueryResult::LayerThumb {
+                    width,
+                    height,
+                    rgba_b64: b64_encode(&rgba),
+                })
+            }),
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
@@ -747,6 +762,89 @@ pub fn psy_submit(batch_json: &str) -> String {
                         }
                         Ok::<(), PsyError>(())
                     })?;
+                }
+                Command::FillPaintLayer { layer, r, g, b, a } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if slot.is_none() {
+                            *slot = Some(
+                                PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?,
+                            );
+                        }
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::Internal,
+                                "paint workspace missing for FillPaintLayer",
+                            ))
+                        })?;
+                        ws.fill_layer_solid(*layer, *r, *g, *b, *a)
+                            .map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::FloodFillPaint {
+                    layer,
+                    x,
+                    y,
+                    r,
+                    g,
+                    b,
+                    a,
+                    tolerance,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "FloodFillPaint: no paint workspace",
+                            ))
+                        })?;
+                        ws.flood_fill(*layer, *x, *y, *r, *g, *b, *a, *tolerance)
+                            .map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::DuplicatePaintLayer { source, dest } => {
+                    let (cw, ch) = PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "DuplicatePaintLayer: no paint workspace",
+                            ))
+                        })?;
+                        ws.duplicate_layer(*source, *dest).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
+                    })?;
+                    ensure_doc_has_layer(cw, ch, *dest, "Layer copy").map_err(cmd_err)?;
+                }
+                Command::CropPaintWorkspace {
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    let (cw, ch, order) = PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "CropPaintWorkspace: no paint workspace",
+                            ))
+                        })?;
+                        ws.crop_to_rect(*x, *y, *width, *height).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(i32, i32, Vec<_>), PsyError>((
+                            ws.width(),
+                            ws.height(),
+                            ws.layer_order().to_vec(),
+                        ))
+                    })?;
+                    replace_document_with_layers(cw, ch, batch.seq, &order).map_err(cmd_err)?;
                 }
                 Command::ImportPsy { psy_b64 } => {
                     let zip = b64_decode(psy_b64).map_err(cmd_err)?;

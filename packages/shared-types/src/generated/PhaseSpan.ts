@@ -16,16 +16,17 @@
  * Times are microseconds **relative to [`FrameRecord::begin_ts_us`]**, which is what
  * lets them be `u32`: 2³² µs is 71 minutes, and a frame that long has larger problems.
  */
-export type PhaseSpan = { 
-/**
- * Microseconds from the frame's begin to the *first* entry into this phase.
- */
-beginUs: number, 
-/**
- * Summed microseconds spent in this phase during the frame.
- */
-totalUs: number, 
-/**
- * How many times the phase was entered. Zero means "not entered this frame".
- */
-entries: number, };
+export type PhaseSpan = {
+  /**
+   * Microseconds from the frame's begin to the *first* entry into this phase.
+   */
+  beginUs: number;
+  /**
+   * Summed microseconds spent in this phase during the frame.
+   */
+  totalUs: number;
+  /**
+   * How many times the phase was entered. Zero means "not entered this frame".
+   */
+  entries: number;
+};

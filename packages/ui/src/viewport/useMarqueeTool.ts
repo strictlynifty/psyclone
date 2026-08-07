@@ -8,7 +8,7 @@
 
 import { useEffect } from 'react';
 
-import { useSessionStore } from '@psyclone/ui-state';
+import { asCommandId, runCommand, useSessionStore } from '@psyclone/ui-state';
 
 import {
   coreClearLayerRect,
@@ -145,6 +145,11 @@ export function useMarqueeTool(): void {
       if (e.key === 'Escape') {
         useSessionStore.getState().setSelection(null);
         useSessionStore.getState().setStatusMessage('Selection cleared');
+        return;
+      }
+      if (e.key === 'Enter' && useSessionStore.getState().selection) {
+        e.preventDefault();
+        void runCommand(asCommandId('image.cropToSelection'));
         return;
       }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;

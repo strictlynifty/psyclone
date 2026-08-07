@@ -51,6 +51,9 @@ import {
 } from '../viewport/paintSurface.js';
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
+import { registerSelectCommands } from '../commands/select/index.js';
+import { useBucketTool } from '../viewport/useBucketTool.js';
+import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
 import { useViewTools } from '../viewport/useViewTools.js';
@@ -196,6 +199,22 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('layer.new'));
       }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        void runCommand(asCommandId('select.all'));
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        void runCommand(asCommandId('select.deselect'));
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        void runCommand(asCommandId('layer.duplicate'));
+      }
+      if (e.altKey && e.key === 'Backspace') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.fillForeground'));
+      }
     };
     globalThis.addEventListener('keydown', onKey);
     return () => {
@@ -207,6 +226,94 @@ function usePerfHudShortcut(): void {
 function useRegisterCommands(): void {
   useEffect(() => {
     registerShellFileCommands();
+    registerSelectCommands({
+      selectAll: () => {
+        const d = useSessionStore.getState().document;
+        if (d.width < 1 || d.height < 1) return;
+        useSessionStore.getState().setSelection({
+          x: 0,
+          y: 0,
+          width: d.width,
+          height: d.height,
+        });
+        useSessionStore
+          .getState()
+          .setStatusMessage(`Select All ${d.width}×${d.height}`);
+      },
+      deselect: () => {
+        useSessionStore.getState().setSelection(null);
+        useSessionStore.getState().setStatusMessage('Deselect');
+      },
+      reselect: () => {
+        const last = useSessionStore.getState().lastSelection;
+        if (!last) {
+          useSessionStore.getState().setStatusMessage('Nothing to reselect');
+          return;
+        }
+        useSessionStore.getState().setSelection(last);
+        useSessionStore.getState().setStatusMessage('Reselect');
+      },
+      inverse: () => {
+        // Rect-only inverse: if full canvas → deselect; else select all.
+        const d = useSessionStore.getState().document;
+        const sel = useSessionStore.getState().selection;
+        if (
+          sel &&
+          sel.x === 0 &&
+          sel.y === 0 &&
+          sel.width === d.width &&
+          sel.height === d.height
+        ) {
+          useSessionStore.getState().setSelection(null);
+          useSessionStore.getState().setStatusMessage('Inverse → none');
+        } else {
+          useSessionStore.getState().setSelection({
+            x: 0,
+            y: 0,
+            width: d.width,
+            height: d.height,
+          });
+          useSessionStore.getState().setStatusMessage('Inverse → all (rect model)');
+        }
+      },
+      expand: (px) => {
+        const sel = useSessionStore.getState().selection;
+        const d = useSessionStore.getState().document;
+        if (!sel) return;
+        const x = Math.max(0, sel.x - px);
+        const y = Math.max(0, sel.y - px);
+        const r = Math.min(d.width, sel.x + sel.width + px);
+        const b = Math.min(d.height, sel.y + sel.height + px);
+        useSessionStore.getState().setSelection({
+          x,
+          y,
+          width: Math.max(1, r - x),
+          height: Math.max(1, b - y),
+        });
+      },
+      contract: (px) => {
+        const sel = useSessionStore.getState().selection;
+        if (!sel) return;
+        const w = Math.max(1, sel.width - px * 2);
+        const h = Math.max(1, sel.height - px * 2);
+        useSessionStore.getState().setSelection({
+          x: sel.x + px,
+          y: sel.y + px,
+          width: w,
+          height: h,
+        });
+      },
+      feather: (_px) => {
+        useSessionStore
+          .getState()
+          .setStatusMessage('Feather: soft mask not in rect selection model yet');
+      },
+      loadLayerTransparency: () => {
+        useSessionStore
+          .getState()
+          .setStatusMessage('Load transparency: needs alpha mask selection (later)');
+      },
+    });
   }, []);
 }
 
@@ -215,6 +322,8 @@ export function AppShell() {
   usePerfHudShortcut();
   useRegisterCommands();
   usePaintTool();
+  useBucketTool();
+  useEyedropperTool();
   useViewTools();
   useMarqueeTool();
 
@@ -437,6 +546,36 @@ export function AppShell() {
             }}
           >
             Sharpen
+          </button>
+          <button
+            type="button"
+            data-testid="btn-fill-fg"
+            title="Fill active layer with foreground"
+            onClick={() => {
+              void runCommand(asCommandId('edit.fillForeground'));
+            }}
+          >
+            Fill
+          </button>
+          <button
+            type="button"
+            data-testid="btn-dup-layer"
+            title="Duplicate active layer"
+            onClick={() => {
+              void runCommand(asCommandId('layer.duplicate'));
+            }}
+          >
+            Dup
+          </button>
+          <button
+            type="button"
+            data-testid="btn-crop"
+            title="Crop canvas to marquee selection"
+            onClick={() => {
+              void runCommand(asCommandId('image.cropToSelection'));
+            }}
+          >
+            Crop
           </button>
         </div>
       </header>

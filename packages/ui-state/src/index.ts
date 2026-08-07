@@ -7,6 +7,8 @@ export {
   selectActiveToolId,
   selectActiveTabId,
   selectBrush,
+  selectBucket,
+  selectForegroundHex,
   selectCoreBanner,
   selectCoreError,
   selectCoreProtocol,
@@ -22,6 +24,7 @@ export {
   selectView,
   useSessionStore,
   DEFAULT_BRUSH,
+  DEFAULT_BUCKET,
   EMPTY_MIRROR,
   demoMirror,
   newDocumentMirror,
@@ -29,6 +32,7 @@ export {
 } from './session/sessionStore.js';
 export type {
   BrushToolOptions,
+  BucketToolOptions,
   CoreStatus,
   CoreTopology,
   SessionState,

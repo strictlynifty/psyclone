@@ -12,4 +12,17 @@
  * *minor* bump to add codes: a TypeScript client that does not know a code must be
  * able to fall through to a generic branch rather than fail to compile.
  */
-export type PsyErrorCode = "InvalidDocument" | "UnknownLayer" | "InvariantViolation" | "RevisionConflict" | "ProtocolMismatch" | "MemoryEpochStale" | "BudgetExceeded" | "ScratchFailure" | "Cancelled" | "UnsupportedFeature" | "CodecError" | "Poisoned" | "Internal";
+export type PsyErrorCode =
+  | 'InvalidDocument'
+  | 'UnknownLayer'
+  | 'InvariantViolation'
+  | 'RevisionConflict'
+  | 'ProtocolMismatch'
+  | 'MemoryEpochStale'
+  | 'BudgetExceeded'
+  | 'ScratchFailure'
+  | 'Cancelled'
+  | 'UnsupportedFeature'
+  | 'CodecError'
+  | 'Poisoned'
+  | 'Internal';
