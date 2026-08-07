@@ -9,6 +9,7 @@
 - **Exit #9:** Electron FS recovery kill e2e (`apps/desktop/test/recoveryKillE2e.test.ts`).
 - **Exit #3:** multi-scenario interactive cost model + measured doc-cache ROI p50.
 - **Fixtures:** head-only sniff + 8 MiB full-decode cap (vitest OOM guard).
+- **P3-07:** Copy / Paste / Clear Layer Style (JSON clipboard, no pixels).
 
 ### Layer masks + multi-layer PSD (2026-08-07)
 

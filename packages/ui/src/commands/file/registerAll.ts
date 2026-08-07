@@ -1699,6 +1699,105 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P3-07** copy / paste / clear layer style (JSON clipboard, no pixels).
+  try {
+    registerCommand({
+      id: asCommandId('layer.copyStyle'),
+      label: 'Copy Layer Style',
+      menuPath: ['Layer', 'Layer Style'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { coreLayerStyleJson } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const { copyStyleJson, styleClipboardSummary } = await import(
+          '../../layers/styleClipboard.js'
+        );
+        const json = await coreLayerStyleJson(id);
+        const ok = copyStyleJson(json);
+        run().setStatusMessage(
+          ok
+            ? `Copied layer style (${styleClipboardSummary()})`
+            : 'Copy Layer Style: no style on active layer',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.pasteStyle'),
+      label: 'Paste Layer Style',
+      menuPath: ['Layer', 'Layer Style'],
+      isEnabled: () => {
+        // hasStyleClipboard is sync module state
+        return (
+          isCorePaintAvailable() &&
+          Boolean(run().document.activeLayerId)
+        );
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { pasteStyleJson, hasStyleClipboard, styleClipboardSummary } =
+          await import('../../layers/styleClipboard.js');
+        if (!hasStyleClipboard()) {
+          run().setStatusMessage('Paste Layer Style: clipboard empty');
+          return;
+        }
+        const json = pasteStyleJson();
+        if (!json) {
+          run().setStatusMessage('Paste Layer Style: clipboard empty');
+          return;
+        }
+        const { coreImportLayerStyle } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreImportLayerStyle(id, json);
+        if (ok) presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok
+            ? `Pasted layer style (${styleClipboardSummary()})`
+            : 'Paste Layer Style failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.clearStyle'),
+      label: 'Clear Layer Style',
+      menuPath: ['Layer', 'Layer Style'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { EMPTY_LAYER_STYLE_JSON } = await import(
+          '../../layers/styleClipboard.js'
+        );
+        const { coreImportLayerStyle } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreImportLayerStyle(id, EMPTY_LAYER_STYLE_JSON);
+        if (ok) presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok ? 'Cleared layer style' : 'Clear Layer Style failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.newSmartObjectViaCopy'),

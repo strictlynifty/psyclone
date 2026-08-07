@@ -243,6 +243,7 @@ export function LayerStyleDialog({
             </label>
             <p style={{ fontSize: 12, opacity: 0.65 }}>
               Uncheck Enabled and OK to clear the style on the active layer.
+              Menu: Layer ▸ Layer Style ▸ Copy / Paste / Clear.
             </p>
           </div>
         </div>

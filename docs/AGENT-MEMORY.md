@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (lfx2 shallow import · preserve re-emit · mask dens/feath UI · Electron kill e2e · interactive matrix · fixture OOM guard)
+**Last updated:** 2026-08-07 (lfx2 + copy/paste/clear style · mask dens/feath UI · Electron kill e2e · interactive matrix)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -53,6 +53,11 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 | Piece | Status |
 |-------|--------|
 | userFixtures / userFixturesOpen | sniff head-only; full decode ≤8 MiB |
+
+### P3-07 copy/paste/clear style
+| Piece | Status |
+|-------|--------|
+| `styleClipboard` + Layer ▸ Layer Style menu | Copy / Paste / Clear via ImportLayerStyle |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
