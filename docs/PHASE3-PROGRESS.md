@@ -6,23 +6,25 @@
 
 ```
 AGENT-MEMORY + PHASE3 + CLAUDE + _SPINE.
-Live: mockup skin, WebGL2 lutPass + FlattenRgba source upload, Equalize + Photo Filter,
-  Select border/smooth/Similar/ColorRange, Paths work-path round-trip in paint host.
-NEXT: chrome split, multi-path list, pen tool, type blocked (rustybuzz).
-Deployed: ps.strictlynifty.xyz · push main to GitHub after batches.
+Live: paint stack Layer1/Sky/BG, present epoch, paths, select advanced,
+  Type dock (P3-18 shell) + host font list (P3-16), rustybuzz core,
+  Vibrance + Hue/Sat filters.
+NEXT: on-canvas Type (P3-17), pen live path, chrome split.
+Deployed: ps.strictlynifty.xyz
 ```
 
 ## Status
 
 | Area | Status |
 |------|--------|
-| Mockup skin | LIVE |
-| P2-09 GPU LUT | WebGL2 fullscreen + **doc pixel upload** |
-| P3-19 | Equalize + Photo Filter + Gradient Map + B&W kernels |
-| P3-21 Select | Border / Smooth / Similar / Color Range |
-| P3-14 Paths | **Paint-host work path** + dock UI live |
-| P2-19 pencil | hard brush mode |
+| P3-15 rustybuzz | **LIVE** core shape API |
+| P3-16 fonts host | **LIVE** platform enumerate (+ LFA optional) |
+| P3-18 Type panel | **LIVE** dock (CSS sample; no glyph pixels) |
+| P3-17 Type tool | scaffold only |
+| P3-19 | + Vibrance, Hue/Saturation |
+| P3-14 Paths | work path paint host |
+| P3-21 Select | advanced menu |
 
 ## Tests
 
-paint work_path · kernels · gpu · ui 115  
+kernels · platform 5 · ui 117  

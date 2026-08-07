@@ -1999,6 +1999,8 @@ impl PaintWorkspace {
             "photofilter" | "photo_filter" | "photo" => KernelId::PhotoFilter,
             "gradientmap" | "gradient_map" => KernelId::GradientMap,
             "blackandwhite" | "black_and_white" | "b&w" | "bw" => KernelId::BlackAndWhite,
+            "vibrance" => KernelId::Vibrance,
+            "huesaturation" | "hue_saturation" | "hue" => KernelId::HueSaturation,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -2022,6 +2024,12 @@ impl PaintWorkspace {
             KernelId::Clouds => serde_json::json!({ "seed": 1 }),
             KernelId::PhotoFilter => {
                 serde_json::json!({ "density": param.clamp(1.0, 100.0) })
+            }
+            KernelId::Vibrance => {
+                serde_json::json!({ "amount": param.clamp(-100.0, 100.0) })
+            }
+            KernelId::HueSaturation => {
+                serde_json::json!({ "saturation": param.clamp(-100.0, 100.0) })
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };

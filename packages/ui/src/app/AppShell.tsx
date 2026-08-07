@@ -59,6 +59,7 @@ import {
   PathsPanel,
   type PathListItem,
 } from '../panels/paths/PathsPanel.js';
+import { TypePanel } from '../panels/type/TypePanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
@@ -614,6 +615,7 @@ export function AppShell() {
       ),
     },
     { id: 'history', title: 'History', render: () => <HistoryPanel /> },
+    { id: 'type', title: 'Type', render: () => <TypePanel /> },
     {
       id: 'paths',
       title: 'Paths',
@@ -955,11 +957,17 @@ export function AppShell() {
             100%
           </button>
         </span>
-        <span>
+        <span data-testid="status-doc-size">
           {doc.width}×{doc.height}
         </span>
+        <span data-testid="status-active-layer">
+          {doc.layers[doc.activeLayerId ?? '']?.name ?? '—'}
+        </span>
+        <span data-testid="status-tool">{tool}</span>
         <span data-testid="status-message">{statusMessage}</span>
-        <span>Perf HUD: {perfHudOpen ? 'open' : 'closed'} (Ctrl/⌘+Alt+P)</span>
+        <span className="psy-status-hud">
+          HUD {perfHudOpen ? 'on' : 'off'} · Ctrl/⌘+Alt+P
+        </span>
       </footer>
 
       <LayerStyleDialog

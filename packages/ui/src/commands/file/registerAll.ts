@@ -751,6 +751,8 @@ export function registerShellFileCommands(): void {
       { id: 'filter.photoFilter', label: 'Photo Filter', filter: 'photoFilter', param: 25 },
       { id: 'filter.gradientMap', label: 'Gradient Map', filter: 'gradientMap', param: 1 },
       { id: 'filter.blackAndWhite', label: 'Black & White', filter: 'blackAndWhite', param: 1 },
+      { id: 'filter.vibrance', label: 'Vibrance', filter: 'vibrance', param: 35 },
+      { id: 'filter.hueSaturation', label: 'Hue/Saturation', filter: 'hueSaturation', param: 25 },
       { id: 'filter.maximum', label: 'Maximum', filter: 'maximum', param: 1 },
       { id: 'filter.minimum', label: 'Minimum', filter: 'minimum', param: 1 },
       { id: 'filter.reduceNoise', label: 'Reduce Noise', filter: 'reduceNoise', param: 1 },

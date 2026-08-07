@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Layer 1 on top + present epoch + no solid-sky fallback)  
+**Last updated:** 2026-08-07 (P3-16 fonts host + Type panel + Vibrance/HueSat)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -9,10 +9,11 @@
 ## 1. Deploy
 
 | Public | **https://ps.strictlynifty.xyz** |
-| Deploy | web build + `node tools/web-deploy.mjs` |
+| Deploy | `npx pnpm@10 --filter @psyclone/web build` ; `node tools/web-deploy.mjs` |
+| WASM | `$env:Path` + cargo bin; `pnpm build:wasm:fast` or wasm-pack --dev |
 | Remote | `https://github.com/strictlynifty/psyclone.git` |
 
-**Boot:** status shows “Seeding demo…” then “Ready · paint on Layer 1…”. **No long wait** after that — if you still see black/blue only, hard-refresh once after deploy.
+Boot: **Seeding…** → **Ready · paint on Layer 1**. No long wait after Ready.
 
 ---
 
@@ -20,43 +21,50 @@
 
 | Layer | Role |
 |-------|------|
-| **Background** | Paper fill — underpaint (under Sky) |
-| **Sky** | Soft blue **upper ~30%**, alpha ≤100, transparent below |
-| **Layer 1** | Empty, **active by default** — paint here to always see strokes |
-
-Painting on Background only shows under Sky where Sky is transparent (lower canvas) or if you **hide Sky** (eye icon).
+| Background | Paper |
+| Sky | Soft upper ~30%, low alpha |
+| **Layer 1** | Empty, **active** — default paint target |
 
 ---
 
-## 3. Paint present rules
+## 3. Paint present
 
-| Rule | Behaviour |
-|------|-----------|
-| Mid-stroke | Basemap + local dab preview; **no FlattenRgba** |
-| `invalidatePresent()` | On pointerdown — drops in-flight FlattenRgba (stops solid-blue flash) |
-| Commit | EndStroke → FlattenRgba; **chained** so next basemap is not half-done |
-| Local fallback | **Never** solid-fills non-BG layers (solid Sky was the blue ghost) |
-| Ghost strokes | Were local surfaces / stale basemaps / late FlattenRgba — cleared on seed |
+Mid-stroke basemap+preview · `invalidatePresent` · chained commit · no solid-fill Sky local.
 
 ---
 
-## 4. Type / rustybuzz
+## 4. Type / fonts
 
-Admitted (`rustybuzz` 0.20). `text::shape`. Next: P3-16 font faces.
+| Piece | Status |
+|-------|--------|
+| rustybuzz 0.20 | Admitted core shaping |
+| **P3-16 host enum** | `@psyclone/platform` `listHostFontFamilies` / `loadHostFontData` (LFA optional) |
+| **Type panel** | Dock tab: family/size/sample CSS preview |
+| P3-17 on-canvas | Not yet |
 
 ---
 
-## 5. Next
+## 5. Filters (paint host)
 
-1. P3-16 font enumeration  
-2. Dirty-rect core preview (optional)  
+…equalize, photo filter, gradient map, B&W, **vibrance**, **hue/saturation**, blur family, etc.
+
+---
+
+## 6. Next
+
+1. P3-17 Type tool on-canvas + feed LFA blobs into rustybuzz  
+2. Pen tool live path (P3-12)  
 3. P2-36 chrome split  
-4. Layer thumbs refresh after every stroke (revision bump already)
+4. Channel Mixer / remaining adjustments  
 
-## 6. Verify
+## 7. Verify
 
 ```powershell
+$env:Path = "C:\Users\CW\.cargo\bin;$env:Path"
+cargo test -p psyclone-core --lib filters::kernels
+npx pnpm@10 --filter @psyclone/platform test
 npx pnpm@10 --filter @psyclone/ui test
+pnpm build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
 git push origin main

@@ -896,7 +896,9 @@ export type PaintFilterName =
   | 'equalize'
   | 'photoFilter'
   | 'gradientMap'
-  | 'blackAndWhite';
+  | 'blackAndWhite'
+  | 'vibrance'
+  | 'hueSaturation';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

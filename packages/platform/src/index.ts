@@ -5,3 +5,11 @@ export {
   validatePrefs,
 } from './prefs/schema.js';
 export type { PrefScope, PrefsV1 } from './prefs/schema.js';
+
+export {
+  STANDARD_FONT_FAMILIES,
+  canLoadHostFontData,
+  listHostFontFamilies,
+  loadHostFontData,
+} from './fonts/enumerate.js';
+export type { HostFontFamily } from './fonts/enumerate.js';

@@ -36,6 +36,10 @@ pub enum KernelId {
     GradientMap,
     /// P3-19 Black & White mix (luminance weights).
     BlackAndWhite,
+    /// P3-19 Vibrance / saturation lift.
+    Vibrance,
+    /// P3-19 Hue/Saturation (sat + lightness approx).
+    HueSaturation,
 }
 
 pub fn dispatch_rgba8(
@@ -158,6 +162,39 @@ pub fn dispatch_rgba8(
                 &crate::document::AdjustmentParams::BlackAndWhite {
                     // Rec.709-ish weights in 0..=1 (not percent).
                     weights: [0.299, 0.587, 0.114, 0.0, 0.0, 0.0],
+                },
+            );
+        }
+        KernelId::Vibrance => {
+            let amount = params
+                .get("amount")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(30.0) as f32;
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Vibrance {
+                    vibrance: amount,
+                    saturation: amount * 0.5,
+                },
+            );
+        }
+        KernelId::HueSaturation => {
+            let sat = params
+                .get("saturation")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(20.0) as f32;
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::HueSaturation {
+                    hue: 0.0,
+                    saturation: sat,
+                    lightness: 0.0,
                 },
             );
         }

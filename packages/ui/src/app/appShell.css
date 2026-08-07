@@ -750,6 +750,37 @@ body {
   background: var(--psy-bg-control-hover, var(--psy-bg-raised));
 }
 
+/* Type panel (P3-18) */
+.psy-type-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: var(--psy-font-size-sm);
+}
+.psy-type-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psy-space-2);
+  padding: var(--psy-space-2);
+}
+.psy-type-apply {
+  height: 28px;
+  background: var(--psy-bg-control);
+  border: 1px solid var(--psy-border-subtle);
+  color: var(--psy-text-primary);
+  border-radius: var(--psy-radius-sm);
+  cursor: pointer;
+  font: inherit;
+}
+.psy-type-apply:hover {
+  background: var(--psy-bg-control-hover);
+  color: var(--psy-accent);
+}
+.psy-status-hud {
+  margin-left: auto;
+  color: var(--psy-text-tertiary, var(--psy-text-secondary));
+}
+
 /* Paths panel (P3-14) */
 .psy-paths-panel {
   display: flex;
