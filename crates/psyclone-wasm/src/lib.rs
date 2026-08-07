@@ -574,6 +574,33 @@ pub fn psy_query(request_json: &str) -> String {
                     bounds,
                 })
             }),
+            Query::LayerRgba { layer, tight } => PAINT.with(|p| {
+                let mut slot = p.borrow_mut();
+                let ws = slot.as_mut().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "LayerRgba: no paint workspace — open/create a document first",
+                    )
+                })?;
+                let (left, top, width, height, rgba) = ws.export_layer_rgba(layer, tight)?;
+                let opacity = ws.layer_opacity(layer);
+                let blend = ws.layer_blend(layer);
+                let visible = ws.layer_visible(layer);
+                let clipping = ws.layer_clipping(layer);
+                let blend_mode = String::from_utf8_lossy(&blend.0).into_owned();
+                Ok(QueryResult::LayerRgba {
+                    left,
+                    top,
+                    width,
+                    height,
+                    revision: ws.revision(),
+                    opacity,
+                    blend_mode,
+                    visible,
+                    clipping,
+                    rgba_b64: b64_encode(&rgba),
+                })
+            }),
             Query::SelectionBounds => PAINT.with(|p| {
                 let slot = p.borrow();
                 let ws = slot.as_ref().ok_or_else(|| {

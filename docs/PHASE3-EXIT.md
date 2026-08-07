@@ -3,7 +3,7 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (style fidelity 40-case · style_stack bench · Export PSD)
+**Last updated:** 2026-08-07 (multi-layer PSD export · LayerRgba · style harness)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
@@ -19,12 +19,14 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Partial** | `style_stack` criterion bench **exists**; not ref-machine gated |
 
+**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba` + preserve re-emit by index. Masks/groups/`lfx2` as tags still incomplete; PS open-without-repair not yet proven in CI.
+
 ## Phase 4 entry blockers (honest)
 
 1. **Style ±2/255 matrix** (exit #1 measurement).  
 2. **Interactive perf** (exit #3).  
 3. **Kill e2e recovery** (exit #9).  
-4. **OpaqueBlock end-to-end** — ingest bag LIVE; full re-emit fidelity TBD.  
+4. **OpaqueBlock end-to-end** — multi-layer re-emit LIVE; full ordinal/key fidelity vs PS still TBD.  
 5. **lcms2** demoted per MVP-0 — Convert uses host matrix; Assign Profile ships.
 
 ## MVP-0 demotion sign-off (exit #7)

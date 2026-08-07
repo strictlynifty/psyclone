@@ -63,6 +63,48 @@ export function remapPreserveToLayer0(
   return out;
 }
 
+/**
+ * Re-home preserve bag owners onto multi-layer export indices.
+ *
+ * `layerNames[i]` is the write-order name for export layer `i` (bottom-first).
+ * Blocks whose `ownerId` is `layer:N:…` land on `layer:N:name` when N is in
+ * range; out-of-range or document-level blocks keep their owner when possible,
+ * else attach to layer 0. First ordinal wins per (ownerIndex, key).
+ */
+export function remapPreserveToExportLayers(
+  source: PreserveBag,
+  layerNames: readonly string[],
+): PreserveBag {
+  if (layerNames.length === 0) {
+    return remapPreserveToLayer0(source, 'Background');
+  }
+  let out = emptyPreserveBag();
+  const sorted = source.blocks.slice().sort((a, b) => a.ordinal - b.ordinal);
+  const seen = new Set<string>();
+  let ord = 0;
+  for (const b of sorted) {
+    let idx = 0;
+    const m = b.ownerId?.match(/^layer:(\d+):/);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n >= 0 && n < layerNames.length) {
+        idx = n;
+      }
+    }
+    const owner = `layer:${idx}:${layerNames[idx] ?? 'Layer'}`;
+    const dedupe = `${idx}:${b.key}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    out = pushBlock(out, {
+      ...b,
+      ordinal: ord++,
+      ownerId: owner,
+      attachment: 'layer',
+    });
+  }
+  return out;
+}
+
 export function sessionPreserveStatusLine(): string {
   const n = countOpaque(bag);
   if (n === 0) return 'Preserve bag empty';

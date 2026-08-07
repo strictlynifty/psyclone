@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Multi-layer PSD export (2026-08-07)
+
+- **`Query::LayerRgba`**: full-resolution per-layer straight RGBA8 (tight or full canvas); styles baked, opacity not.
+- **File ▸ Export / Save As / Save a Copy PSD**: multi-layer write from paint host + preserve-bag re-emit by index.
+- PSD writer uses **negative layer count** (transparency convention).
+
 ### Paint visibility / lag / Type (2026-08-07)
 
 - Demo **Sky** is upper-band only (transparent below) so **Background** paint is visible.

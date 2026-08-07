@@ -100,6 +100,49 @@ export type QueryResult =
       rgba_b64: string;
     }
   | {
+      kind: 'LayerRgba';
+      /**
+       * Layer origin x in document pixels.
+       */
+      left: number;
+      /**
+       * Layer origin y in document pixels.
+       */
+      top: number;
+      /**
+       * Pixel buffer width.
+       */
+      width: number;
+      /**
+       * Pixel buffer height.
+       */
+      height: number;
+      /**
+       * Document revision answered from.
+       */
+      revision: number;
+      /**
+       * Layer opacity 0–255 (not baked into pixels).
+       */
+      opacity: number;
+      /**
+       * PSD 4-char blend key (e.g. `"norm"`, `"mul "`).
+       */
+      blend_mode: string;
+      /**
+       * Whether the layer is visible.
+       */
+      visible: boolean;
+      /**
+       * Whether the layer clips to the base below.
+       */
+      clipping: boolean;
+      /**
+       * Standard base64 of `width * height * 4` straight RGBA8 (empty when width/height 0).
+       */
+      rgba_b64: string;
+    }
+  | {
       kind: 'LayerContentBounds';
       /**
        * Whether the layer has any opaque content.

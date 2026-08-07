@@ -809,6 +809,17 @@ pub enum Query {
         /// Layer to measure.
         layer: crate::id::LayerId,
     },
+    /// Full-resolution straight RGBA8 of one paint layer (**P2-32 / multi-layer PSD export**).
+    ///
+    /// When `tight` is true, pixels cover only the non-zero alpha AABB (or empty).
+    /// When false, pixels cover the full document canvas. Layer styles are baked;
+    /// opacity is **not** (callers write opacity on the layer record).
+    LayerRgba {
+        /// Layer to export.
+        layer: crate::id::LayerId,
+        /// Crop to content bounds when true.
+        tight: bool,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -875,6 +886,30 @@ pub enum QueryResult {
         /// Thumbnail height.
         height: u32,
         /// Base64 of `width * height * 4` straight RGBA8.
+        rgba_b64: String,
+    },
+    /// Answer to [`Query::LayerRgba`].
+    LayerRgba {
+        /// Layer origin x in document pixels.
+        left: i32,
+        /// Layer origin y in document pixels.
+        top: i32,
+        /// Pixel buffer width.
+        width: i32,
+        /// Pixel buffer height.
+        height: i32,
+        /// Document revision answered from.
+        #[ts(type = "number")]
+        revision: u64,
+        /// Layer opacity 0–255 (not baked into pixels).
+        opacity: u8,
+        /// PSD 4-char blend key (e.g. `"norm"`, `"mul "`).
+        blend_mode: String,
+        /// Whether the layer is visible.
+        visible: bool,
+        /// Whether the layer clips to the base below.
+        clipping: bool,
+        /// Standard base64 of `width * height * 4` straight RGBA8 (empty when width/height 0).
         rgba_b64: String,
     },
     /// Answer to [`Query::LayerContentBounds`].

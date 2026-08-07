@@ -8,6 +8,7 @@ import {
 import {
   clearSessionPreserve,
   getSessionPreserveCount,
+  remapPreserveToExportLayers,
   remapPreserveToLayer0,
   setSessionPreserve,
   sessionPreserveStatusLine,
@@ -60,6 +61,49 @@ describe('sessionPreserve P4-01', () => {
     expect(countOpaque(remapped)).toBe(2);
     expect(remapped.blocks.every((b) => b.ownerId === 'layer:0:Background')).toBe(
       true,
+    );
+  });
+
+  it('remaps multi-layer export owners by index', () => {
+    let bag = emptyPreserveBag();
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'aaaa',
+      ordinal: 0,
+      largeLength: false,
+      data: new Uint8Array([2]),
+      attachment: 'layer',
+      ownerId: 'layer:0:Bottom',
+    });
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'bbbb',
+      ordinal: 1,
+      largeLength: false,
+      data: new Uint8Array([3]),
+      attachment: 'layer',
+      ownerId: 'layer:1:Top',
+    });
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'cccc',
+      ordinal: 2,
+      largeLength: false,
+      data: new Uint8Array([4]),
+      attachment: 'layer',
+      ownerId: 'layer:9:Gone',
+    });
+    const remapped = remapPreserveToExportLayers(bag, ['Bg', 'Fg']);
+    expect(countOpaque(remapped)).toBe(3);
+    expect(remapped.blocks.find((b) => b.key === 'aaaa')?.ownerId).toBe(
+      'layer:0:Bg',
+    );
+    expect(remapped.blocks.find((b) => b.key === 'bbbb')?.ownerId).toBe(
+      'layer:1:Fg',
+    );
+    // Out-of-range index clamps to layer 0
+    expect(remapped.blocks.find((b) => b.key === 'cccc')?.ownerId).toBe(
+      'layer:0:Bg',
     );
   });
 });

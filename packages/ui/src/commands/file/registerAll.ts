@@ -2304,65 +2304,173 @@ export function registerShellFileCommands(): void {
     }
   }
 
-  // **P4-01 / P2-35** Export PSD with preserve bag re-emit (composite single layer).
+  // **P4-01 / P2-32 / P2-35** Multi-layer Export PSD + preserve bag re-emit.
+  const runExportPsd = async (): Promise<void> => {
+        const d = run().document;
+        if (d.width < 1 || d.height < 1) {
+          run().setStatusMessage('Export PSD: empty document');
+          return;
+        }
+        const {
+          coreLayerRgba,
+          coreWorkspaceInfo,
+          coreFlattenRgbaBytes,
+          layerIdFromMirrorKey,
+        } = await import('../../viewport/corePaint.js');
+        const {
+          getSessionPreserve,
+          getSessionPreserveCount,
+          remapPreserveToExportLayers,
+          remapPreserveToLayer0,
+        } = await import('../../preserve/sessionPreserve.js');
+        const { writeModelledPsd } = await import('@psyclone/psd-ts');
+        const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
+
+        const info = await coreWorkspaceInfo();
+        const paintIds = info?.layerIds ?? [];
+        /** Resolve paint ULID → mirror display name (keys may be synthetic, not ULIDs). */
+        const nameForPaintId = (paintId: string): string => {
+          const direct = d.layers[paintId];
+          if (direct?.name) return direct.name;
+          for (const [key, L] of Object.entries(d.layers)) {
+            if (key === paintId) return L.name;
+            try {
+              if (String(layerIdFromMirrorKey(key)) === paintId) return L.name;
+            } catch {
+              /* ignore */
+            }
+          }
+          return `Layer ${paintId.slice(0, 8)}`;
+        };
+        type WriteLayer = {
+          name: string;
+          top: number;
+          left: number;
+          bottom: number;
+          right: number;
+          opacity: number;
+          blendMode: string;
+          visible: boolean;
+          clipping: boolean;
+          rgba: Uint8Array | null;
+          kind: 'pixel';
+        };
+        const layers: WriteLayer[] = [];
+        // Walk paint order (bottom-first). Prefer mirror name when key matches.
+        for (const pid of paintIds) {
+          const exp = await coreLayerRgba(pid, true);
+          if (!exp) continue;
+          const name = nameForPaintId(pid).slice(0, 255) || 'Layer';
+          const empty = exp.width < 1 || exp.height < 1 || exp.rgba.length === 0;
+          layers.push({
+            name,
+            top: empty ? 0 : exp.top,
+            left: empty ? 0 : exp.left,
+            bottom: empty ? 0 : exp.top + exp.height,
+            right: empty ? 0 : exp.left + exp.width,
+            opacity: exp.opacity,
+            blendMode: (exp.blendMode + '    ').slice(0, 4),
+            visible: exp.visible,
+            clipping: exp.clipping,
+            rgba: empty ? null : exp.rgba,
+            kind: 'pixel',
+          });
+        }
+
+        // Fallback: composite single layer when paint host has no layer list.
+        if (layers.length === 0) {
+          const rgba = await coreFlattenRgbaBytes(d.width, d.height);
+          if (!rgba) {
+            run().setStatusMessage('Export PSD: flatten failed');
+            return;
+          }
+          const flat = new Uint8Array(rgba.length);
+          flat.set(rgba);
+          layers.push({
+            name: 'Background',
+            top: 0,
+            left: 0,
+            bottom: d.height,
+            right: d.width,
+            opacity: 255,
+            blendMode: 'norm',
+            visible: true,
+            clipping: false,
+            rgba: flat,
+            kind: 'pixel',
+          });
+        }
+
+        const compositeBytes = await coreFlattenRgbaBytes(d.width, d.height);
+        const composite =
+          compositeBytes != null
+            ? (() => {
+                const c = new Uint8Array(compositeBytes.length);
+                c.set(compositeBytes);
+                return c;
+              })()
+            : layers[layers.length - 1]?.rgba ?? null;
+
+        const names = layers.map((L) => L.name);
+        const bag =
+          layers.length === 1
+            ? remapPreserveToLayer0(getSessionPreserve(), names[0] ?? 'Background')
+            : remapPreserveToExportLayers(getSessionPreserve(), names);
+
+        const { psd, taggedByLayerIndex } = writeModelledPsd({
+          width: d.width,
+          height: d.height,
+          layers,
+          compositeRgba: composite,
+          preserve: bag,
+        });
+        const name = baseName(d.title);
+        downloadBytes(psd, `${name}.psd`, 'image/vnd.adobe.photoshop');
+        let opaqueKeys = 0;
+        for (const t of Object.values(taggedByLayerIndex)) {
+          opaqueKeys += Object.keys(t).length;
+        }
+        run().setStatusMessage(
+          `Exported PSD ${d.width}×${d.height} · ${layers.length} layer(s) (${psd.byteLength} B)` +
+            (getSessionPreserveCount() > 0
+              ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
+              : ' · empty preserve bag'),
+        );
+  };
+
   try {
     registerCommand({
       id: asCommandId('file.exportPsd'),
       label: 'Export as PSD…',
       menuPath: ['File', 'Export'],
       isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
-      run: async () => {
-        const d = run().document;
-        if (d.width < 1 || d.height < 1) {
-          run().setStatusMessage('Export PSD: empty document');
-          return;
-        }
-        const rgba = await coreFlattenRgbaBytes(d.width, d.height);
-        if (!rgba) {
-          run().setStatusMessage('Export PSD: flatten failed');
-          return;
-        }
-        const {
-          getSessionPreserve,
-          getSessionPreserveCount,
-          remapPreserveToLayer0,
-        } = await import('../../preserve/sessionPreserve.js');
-        const { writeModelledPsd } = await import('@psyclone/psd-ts');
-        const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
-        const bag = remapPreserveToLayer0(getSessionPreserve(), 'Background');
-        const flat = new Uint8Array(rgba.length);
-        flat.set(rgba);
-        const { psd, taggedByLayerIndex } = writeModelledPsd({
-          width: d.width,
-          height: d.height,
-          layers: [
-            {
-              name: 'Background',
-              top: 0,
-              left: 0,
-              bottom: d.height,
-              right: d.width,
-              opacity: 255,
-              blendMode: 'norm',
-              visible: true,
-              clipping: false,
-              rgba: flat,
-              kind: 'pixel',
-            },
-          ],
-          compositeRgba: flat,
-          preserve: bag,
-        });
-        const name = baseName(d.title);
-        downloadBytes(psd, `${name}.psd`, 'image/vnd.adobe.photoshop');
-        const opaqueKeys = Object.keys(taggedByLayerIndex[0] ?? {}).length;
-        run().setStatusMessage(
-          `Exported PSD ${d.width}×${d.height} (${psd.byteLength} B)` +
-            (getSessionPreserveCount() > 0
-              ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
-              : ' · empty preserve bag'),
-        );
-      },
+      run: () => runExportPsd(),
+    });
+  } catch {
+    /* already */
+  }
+
+  // P2-35 Save As / Save a Copy share multi-layer PSD writer
+  try {
+    registerCommand({
+      id: asCommandId('file.saveAsPsd'),
+      label: 'Save As PSD…',
+      menuPath: ['File'],
+      accelerator: 'CmdOrCtrl+Shift+S',
+      isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
+      run: () => runExportPsd(),
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.saveACopyPsd'),
+      label: 'Save a Copy as PSD…',
+      menuPath: ['File'],
+      isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
+      run: () => runExportPsd(),
     });
   } catch {
     /* already */

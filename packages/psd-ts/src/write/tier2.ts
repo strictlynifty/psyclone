@@ -157,7 +157,12 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
     channelBlocks.push(channelBytes);
   }
 
-  const layerInfoBody = cat([i16(doc.layers.length), ...records, ...channelBlocks]);
+  // Negative layer count signals "document has transparency" (Photoshop convention).
+  // We always write negative for multi-layer / alpha-capable exports so PS does not
+  // treat the canvas as fully opaque background.
+  const layerCountSigned =
+    doc.layers.length === 0 ? 0 : -Math.abs(doc.layers.length);
+  const layerInfoBody = cat([i16(layerCountSigned), ...records, ...channelBlocks]);
   let liLen = layerInfoBody.length;
   if (liLen % 2 === 1) liLen += 1;
   const layerInfo = cat([u32(liLen), layerInfoBody, new Uint8Array(liLen - layerInfoBody.length)]);

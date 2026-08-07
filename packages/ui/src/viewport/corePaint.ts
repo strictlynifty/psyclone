@@ -1179,6 +1179,60 @@ export async function coreLayerThumb(
   };
 }
 
+/** Full-resolution paint-layer RGBA for multi-layer PSD export (**P2-32**). Rule 2. */
+export interface LayerRgbaExport {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly revision: number;
+  readonly opacity: number;
+  readonly blendMode: string;
+  readonly visible: boolean;
+  readonly clipping: boolean;
+  /** Straight RGBA8 covering [left,right)×[top,bottom); empty when width/height 0. */
+  readonly rgba: Uint8Array;
+}
+
+export async function coreLayerRgba(
+  mirrorLayerId: string,
+  tight = true,
+): Promise<LayerRgbaExport | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({
+    kind: 'LayerRgba',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+    tight,
+  });
+  if (!isOk(r) || r.value.kind !== 'LayerRgba') return null;
+  const v = r.value as {
+    kind: 'LayerRgba';
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    revision: number;
+    opacity: number;
+    blend_mode: string;
+    visible: boolean;
+    clipping: boolean;
+    rgba_b64: string;
+  };
+  return {
+    left: v.left,
+    top: v.top,
+    width: v.width,
+    height: v.height,
+    revision: v.revision,
+    opacity: v.opacity,
+    blendMode: v.blend_mode,
+    visible: v.visible,
+    clipping: v.clipping,
+    rgba: b64ToBytes(v.rgba_b64),
+  };
+}
+
 /** Destructive filter on one paint layer (**P2-13**). */
 export type PaintFilterName =
   | 'gaussianBlur'

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { readPsdTier2, writePsdTier2 } from '../src/index.js';
+import {
+  emptyPreserveBag,
+  pushBlock,
+  readPsdTier2,
+  writeModelledPsd,
+  writePsdTier2,
+} from '../src/index.js';
 
 describe('PSD write Tier 2 P2-32', () => {
   it('round-trips a single solid layer via our reader', () => {
@@ -32,5 +38,81 @@ describe('PSD write Tier 2 P2-32', () => {
     expect(r.layers.length).toBe(1);
     expect(r.layers[0]!.name).toBe('Red');
     expect(r.layers[0]!.opacity).toBe(255);
+  });
+
+  it('writes multi-layer with per-layer pixels and preserve tags', () => {
+    const w = 4;
+    const h = 4;
+    const red = new Uint8Array(w * h * 4);
+    const blue = new Uint8Array(2 * 2 * 4);
+    for (let i = 0; i < w * h; i++) {
+      red[i * 4] = 255;
+      red[i * 4 + 3] = 255;
+    }
+    for (let i = 0; i < 4; i++) {
+      blue[i * 4 + 2] = 255;
+      blue[i * 4 + 3] = 255;
+    }
+    let bag = emptyPreserveBag();
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'TySh',
+      ordinal: 0,
+      largeLength: false,
+      data: new Uint8Array([9, 9, 9]),
+      attachment: 'layer',
+      ownerId: 'layer:1:Blue',
+    });
+    const { psd, taggedByLayerIndex } = writeModelledPsd({
+      width: w,
+      height: h,
+      layers: [
+        {
+          name: 'Red',
+          top: 0,
+          left: 0,
+          bottom: h,
+          right: w,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba: red,
+          kind: 'pixel',
+        },
+        {
+          name: 'Blue',
+          top: 1,
+          left: 1,
+          bottom: 3,
+          right: 3,
+          opacity: 200,
+          blendMode: 'mul ',
+          visible: true,
+          clipping: false,
+          rgba: blue,
+          kind: 'pixel',
+        },
+      ],
+      compositeRgba: red,
+      preserve: bag,
+    });
+    expect(psd[0]).toBe(0x38);
+    expect(Object.keys(taggedByLayerIndex[1] ?? {})).toContain('TySh');
+    const r = readPsdTier2(psd);
+    expect(r.header.width).toBe(4);
+    expect(r.layers.length).toBe(2);
+    const names = r.layers.map((L) => L.name);
+    expect(names).toContain('Red');
+    expect(names).toContain('Blue');
+    const blueLayer = r.layers.find((L) => L.name === 'Blue');
+    expect(blueLayer?.opacity).toBe(200);
+    // Per-layer channel planes present (R/G/B/A ids 0,1,2,-1)
+    const planes = blueLayer?.channelData ?? {};
+    const planeBytes = Object.values(planes).reduce((n, p) => n + p.length, 0);
+    expect(planeBytes).toBeGreaterThan(0);
+    // Blue plane should be non-zero for solid blue patch
+    const bPlane = planes['2'] ?? planes['0'];
+    expect(bPlane && bPlane.some((v) => v > 0)).toBe(true);
   });
 });

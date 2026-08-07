@@ -41,4 +41,15 @@ export type Query =
        * Layer to measure.
        */
       layer: LayerId;
+    }
+  | {
+      kind: 'LayerRgba';
+      /**
+       * Layer to export.
+       */
+      layer: LayerId;
+      /**
+       * Crop to content bounds when true.
+       */
+      tight: boolean;
     };

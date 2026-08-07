@@ -3016,6 +3016,52 @@ impl PaintWorkspace {
         })
     }
 
+    /// Full-resolution layer export for multi-layer PSD write (**P2-32 / P4-01**).
+    ///
+    /// Returns `(left, top, width, height, rgba)` where `rgba` is straight RGBA8
+    /// of size `width*height*4`. When `tight` is true and the layer has content,
+    /// the buffer is cropped to the non-zero alpha AABB. Layer styles are baked;
+    /// opacity is not (read via [`Self::layer_opacity`]).
+    pub fn export_layer_rgba(
+        &mut self,
+        id: LayerId,
+        tight: bool,
+    ) -> PsyResult<(i32, i32, i32, i32, Vec<u8>)> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "LayerRgba: missing layer",
+            ));
+        }
+        let style = self.styles.get(&id).cloned();
+        let (left, top, width, height, mut rgba) = if tight {
+            match self.layer_content_bounds(id)? {
+                None => (0, 0, 0, 0, Vec::new()),
+                Some(bounds) => {
+                    let store = self.stores.get_mut(&id).ok_or_else(|| {
+                        PsyError::new(PsyErrorCode::Internal, "LayerRgba store")
+                    })?;
+                    let bytes = flatten_store_roi(store, bounds).map_err(|e| {
+                        PsyError::new(PsyErrorCode::Internal, "LayerRgba tight flatten")
+                            .with_context("detail", e.to_string())
+                    })?;
+                    (bounds.x, bounds.y, bounds.width, bounds.height, bytes)
+                }
+            }
+        } else {
+            let full = self.flatten_one(id)?;
+            (0, 0, self.width, self.height, full)
+        };
+        if width > 0 && height > 0 {
+            if let Some(ref st) = style {
+                let w = u32::try_from(width).unwrap_or(0);
+                let h = u32::try_from(height).unwrap_or(0);
+                apply_layer_style_rgba8(&mut rgba, w, h, st, GlobalLight::default());
+            }
+        }
+        Ok((left, top, width, height, rgba))
+    }
+
     fn reload_layer_rgba(&mut self, id: LayerId, rgba: &[u8]) -> PsyResult<()> {
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
@@ -3821,6 +3867,37 @@ mod tests {
         assert_eq!(flat[i + 3], 255);
         // outside stays transparent
         assert_eq!(flat[0 + 3], 0);
+    }
+
+    #[test]
+    fn export_layer_rgba_tight_and_full() {
+        let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
+        let layer = lid(55);
+        let mut rgba = vec![0u8; 4 * 4 * 4];
+        for i in 0..16 {
+            rgba[i * 4] = 200;
+            rgba[i * 4 + 1] = 10;
+            rgba[i * 4 + 2] = 20;
+            rgba[i * 4 + 3] = 255;
+        }
+        w.load_layer_rgba(layer, 4, 6, 4, 4, &rgba).unwrap();
+        w.set_layer_blend_params(layer, Some(180), Some(BlendMode::MULTIPLY));
+        w.set_layer_visible(layer, true);
+        w.set_layer_clipping(layer, false);
+
+        let (l, t, bw, bh, tight) = w.export_layer_rgba(layer, true).unwrap();
+        assert_eq!((l, t, bw, bh), (4, 6, 4, 4));
+        assert_eq!(tight.len(), 4 * 4 * 4);
+        assert_eq!(tight[0], 200);
+        assert_eq!(w.layer_opacity(layer), 180);
+        assert_eq!(w.layer_blend(layer), BlendMode::MULTIPLY);
+
+        let (l2, t2, fw, fh, full) = w.export_layer_rgba(layer, false).unwrap();
+        assert_eq!((l2, t2, fw, fh), (0, 0, 32, 32));
+        assert_eq!(full.len(), 32 * 32 * 4);
+        let i = ((6 * 32 + 4) * 4) as usize;
+        assert_eq!(full[i], 200);
+        assert_eq!(full[3], 0); // outside transparent
     }
 
     #[test]
