@@ -8,7 +8,7 @@
 ```
 SHIPPED: P3-08 bevel+pattern presets; lfx2 ebbl/pattern map; lfx2 re-emit;
 mask dens/feath UI; Electron FS kill e2e; copy/paste/clear style; interactive matrix.
-Phase 3 product-complete: NO.
+Tip: ff98308. Phase 3 product-complete: NO.
 NEXT: PS goldens; ref-machine benches; packaged Electron kill; Phase 4 after exit.
 Deploy: ps.strictlynifty.xyz
 ```
