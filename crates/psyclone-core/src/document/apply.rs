@@ -164,7 +164,9 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::StrokeSamples { .. }
         | Command::EndStroke
         | Command::ResetPaintWorkspace { .. }
-        | Command::LoadLayerPixels { .. } => Ok(Vec::new()),
+        | Command::LoadLayerPixels { .. }
+        | Command::EnsurePaintLayer { .. }
+        | Command::RemovePaintLayer { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.
         other => Err(PsyError::new(

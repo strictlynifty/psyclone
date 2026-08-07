@@ -544,9 +544,36 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
-                // Layer-tree commands are lowered in-core; this wasm path still
-                // acknowledges them so the UI boundary stays live while the full
-                // Document session lands.
+                Command::EnsurePaintLayer { layer, fill_white } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if slot.is_none() {
+                            *slot = Some(
+                                PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?,
+                            );
+                        }
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::Internal,
+                                "paint workspace missing for EnsurePaintLayer",
+                            ))
+                        })?;
+                        ws.ensure_layer(*layer, *fill_white).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::RemovePaintLayer { layer } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.remove_layer(*layer);
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                // DocTree commands still ack-only until a full Document session is hosted.
                 Command::AddLayer { .. }
                 | Command::RemoveLayers { .. }
                 | Command::ReorderLayers { .. }

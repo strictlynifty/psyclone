@@ -214,6 +214,13 @@ impl PaintWorkspace {
         Ok(dirty)
     }
 
+    /// Drop one layer store. No-op if missing.
+    pub fn remove_layer(&mut self, id: LayerId) {
+        self.stores.remove(&id);
+        self.order.retain(|x| *x != id);
+        self.revision = self.revision.saturating_add(1);
+    }
+
     /// Ensure a pixel layer store exists (filled white if background-like first layer).
     pub fn ensure_layer(&mut self, id: LayerId, fill_white: bool) -> PsyResult<()> {
         if self.stores.contains_key(&id) {
@@ -562,5 +569,51 @@ mod tests {
         // old layer gone — begin must recreate
         w.begin_stroke(layer, BrushSpec::default(), 0).unwrap();
         w.end_stroke().unwrap();
+    }
+
+    #[test]
+    fn remove_layer_drops_store() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let a = lid(8);
+        let b = lid(9);
+        w.ensure_layer(a, true).unwrap();
+        w.ensure_layer(b, false).unwrap();
+        w.remove_layer(a);
+        // b still paint-able
+        w.begin_stroke(b, BrushSpec::default(), 0).unwrap();
+        w.end_stroke().unwrap();
+    }
+
+    #[test]
+    fn load_striped_chunks_match_full_load() {
+        // Adversarial: two horizontal strips should equal one full load.
+        let mut full = PaintWorkspace::new(8, 4, 64).unwrap();
+        let mut chunked = PaintWorkspace::new(8, 4, 64).unwrap();
+        let layer = lid(10);
+        let mut rgba = vec![0u8; 8 * 4 * 4];
+        for i in 0..(8 * 4) {
+            rgba[i * 4] = (i as u8).wrapping_mul(3);
+            rgba[i * 4 + 1] = 10;
+            rgba[i * 4 + 2] = 20;
+            rgba[i * 4 + 3] = 255;
+        }
+        full.load_layer_rgba(layer, 0, 0, 8, 4, &rgba).unwrap();
+        // strip 0: y=0..2, strip 1: y=2..4
+        let stride = 8 * 4;
+        chunked
+            .load_layer_rgba(layer, 0, 0, 8, 2, &rgba[0..stride * 2])
+            .unwrap();
+        chunked
+            .load_layer_rgba(layer, 0, 2, 8, 2, &rgba[stride * 2..])
+            .unwrap();
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: 8,
+            height: 4,
+        };
+        let a = full.flatten_rgba(roi).unwrap();
+        let b = chunked.flatten_rgba(roi).unwrap();
+        assert_eq!(a, b);
     }
 }

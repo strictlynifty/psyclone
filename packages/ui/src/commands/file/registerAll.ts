@@ -11,9 +11,11 @@ import {
 
 import {
   collectPixelLayers,
+  coreEnsureLayer,
   coreFlattenToCanvas,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
+  coreSyncNewDocument,
   isCorePaintAvailable,
   setPaintDocumentId,
 } from '../../viewport/corePaint.js';
@@ -51,8 +53,23 @@ export function registerShellFileCommands(): void {
       menuPath: ['File'],
       accelerator: 'CmdOrCtrl+N',
       isEnabled: () => true,
-      run: () => {
+      run: async () => {
         run().newDocument(800, 600, 'Untitled');
+        const d = run().document;
+        if (isCorePaintAvailable() && d.activeLayerId) {
+          const ok = await coreSyncNewDocument(
+            d.documentId,
+            d.width,
+            d.height,
+            d.activeLayerId,
+          );
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok
+              ? `Created ${d.title} (${d.width}×${d.height}) · core tiles ready`
+              : `Created ${d.title} (mirror only; core sync failed)`,
+          );
+        }
       },
     });
   } catch {
@@ -157,10 +174,21 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer'],
       accelerator: 'CmdOrCtrl+Shift+N',
       isEnabled: () => true,
-      run: () => {
+      run: async () => {
         const colors = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'];
         const n = run().document.roots.length;
         run().addLayer(`Layer ${n}`, colors[n % colors.length]!);
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (isCorePaintAvailable() && id) {
+          const ok = await coreEnsureLayer(id, false);
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok
+              ? `Added layer · core tile store ready`
+              : `Added layer (mirror only; core ensure failed)`,
+          );
+        }
       },
     });
   } catch {

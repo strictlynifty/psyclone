@@ -156,6 +156,8 @@ pub enum Command {
     /// Write a straight RGBA8 rectangle into a layer's tile store (ADR-031).
     /// `rgba_b64` is standard base64 of `width * height * 4` bytes.
     /// Coarse: one layer region per command, never per-pixel (Spine Rule 3).
+    /// Callers must keep each command under the host budget (64 MiB decoded);
+    /// large layers are chunked by the shell into multiple loads.
     LoadLayerPixels {
         /// Target layer identity.
         layer: crate::id::LayerId,
@@ -169,6 +171,19 @@ pub enum Command {
         height: i32,
         /// Base64-encoded straight RGBA8.
         rgba_b64: String,
+    },
+    /// Ensure a pixel store exists for `layer` in the paint workspace (P2-07 depth).
+    /// Used by New / + Layer so brush targets a real tile store, not only a mirror row.
+    EnsurePaintLayer {
+        /// Layer identity (same ULID mapping as strokes).
+        layer: crate::id::LayerId,
+        /// When true, fill canvas-sized white (typical Background).
+        fill_white: bool,
+    },
+    /// Drop a layer's tile store from the paint workspace (does not touch DocTree).
+    RemovePaintLayer {
+        /// Layer to drop.
+        layer: crate::id::LayerId,
     },
 }
 

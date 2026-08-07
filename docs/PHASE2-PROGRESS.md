@@ -5,23 +5,23 @@
 
 **Last updated:** 2026-08-07  
 **Remote:** https://github.com/strictlynifty/psyclone.git · `main`  
-**Tip (at write time):** see `git log -1`
+**Tip (at write time):** see `git log -1` · **also read `docs/AGENT-MEMORY.md`**
 
 ---
 
 ## 1. Copy-paste resume prompt
 
 ```
-Read CLAUDE.md, docs/_SPINE.md, docs/PHASE1-PROGRESS.md, docs/PHASE2-PROGRESS.md.
-Phase 1: P1-01…P1-39 done (skeleton-or-better).
-Phase 2: most structural IDs implemented; deepen GPU adjust, full PSD write RLE,
-  .psy zip packaging, multi-doc WebContentsView, paint tool wiring to core.
-NEXT incomplete: P2-36 full WebContentsView tabs, P2-39 signing (needs secrets),
-  P2-33 tile blob packaging into zip, P2-09 live GPU adjust pass wiring.
-  P2-24 + P1-29/32 pixel open path deepened (core tiles).
-Gates: cargo test -p psyclone-core --lib; cargo clippy -p psyclone-core --all-targets -- -D warnings;
-  pnpm exec vitest run; node tests/fidelity/run.mjs
-Continue Phase 2 remaining then Phase 3 per 09 §4 without asking which ID next.
+Read CLAUDE.md, docs/_SPINE.md, docs/AGENT-MEMORY.md, docs/PHASE1-PROGRESS.md, docs/PHASE2-PROGRESS.md.
+Phase 1: P1-01…P1-39 done (skeleton-or-better); P1-29/32 open→tiles deepened.
+Phase 2: structural IDs done; P2-07/24 paint host: New/+Layer EnsurePaintLayer,
+  stroke tiles, chunked LoadLayerPixels (4 MiB strips).
+NEXT incomplete: P2-36 WebContentsView tabs, P2-39 signing (secrets),
+  P2-33 .psy zip tile blobs, P2-09 GPU adjust in present path.
+  DocTree still ack-only on wasm (not full Document session).
+Gates: cargo test -p psyclone-core --lib paint::; pnpm --filter @psyclone/ui test;
+  pnpm test:shell; after UI: web build + node tools/web-deploy.mjs
+Continue deepening in 09 §4 order without inventing IDs.
 ```
 
 ## 2. Status matrix (P2)
@@ -34,7 +34,7 @@ Continue Phase 2 remaining then Phase 3 per 09 §4 without asking which ID next.
 | P2-04 | **DONE** | default keymap, no conflicts |
 | P2-05 | **DONE** | @psyclone/platform PrefsStore |
 | P2-06 | **DONE** | ScrubbySlider, numeric expr |
-| P2-07 | **DONE** | layer ops (merge stub is structural) |
+| P2-07 | **DONE** (deepened) | layer ops + EnsurePaintLayer/RemovePaintLayer on paint host |
 | P2-08 | **DONE** | AdjustmentParams + CPU apply |
 | P2-09 | **DONE** | RgbLut builders + lut.wgsl (not yet in present path) |
 | P2-10 | **DONE** | CurveEditor + pointsToLut |
@@ -47,7 +47,7 @@ Continue Phase 2 remaining then Phase 3 per 09 §4 without asking which ID next.
 | P2-19/20/21 | **DONE** | spacing residual, tip, flow u16 |
 | P2-22 | **DONE** | Ink health + coalesced samples |
 | P2-23 | **DONE** | StrokeSmoother leash |
-| P2-24 | **DONE** (deepened) | PAINT_TOOLS + core BeginStroke/StrokeSamples/EndStroke → TileStore + FlattenRgba present |
+| P2-24 | **DONE** (deepened) | stroke + New/Open/+Layer → core tiles; chunked loads; FlattenRgba present |
 | P2-25 | **DONE** | gradient tool math + GradientEditor |
 | P2-26 | **DONE** | ColorPicker + eyedropper options |
 | P2-27 | **DONE** | ModalSession + Free Transform handles |

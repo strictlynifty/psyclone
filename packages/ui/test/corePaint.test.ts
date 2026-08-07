@@ -3,10 +3,19 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { collectPixelLayers, layerIdFromMirrorKey } from '../src/viewport/corePaint.js';
+import {
+  collectPixelLayers,
+  layerIdFromMirrorKey,
+  LOAD_CHUNK_MAX_BYTES,
+} from '../src/viewport/corePaint.js';
 import type { IngestedNode } from '@psyclone/psd-ts';
 
 describe('corePaint open helpers', () => {
+  it('chunk budget is under the core 64 MiB cap', () => {
+    expect(LOAD_CHUNK_MAX_BYTES).toBeLessThanOrEqual(64 * 1024 * 1024);
+    expect(LOAD_CHUNK_MAX_BYTES).toBeGreaterThan(1024 * 1024);
+  });
+
   it('layerIdFromMirrorKey is stable and crockford-length', () => {
     const a = layerIdFromMirrorKey('L-bg');
     const b = layerIdFromMirrorKey('L-bg');

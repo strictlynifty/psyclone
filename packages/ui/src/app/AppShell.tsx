@@ -32,7 +32,10 @@ import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
   coreDocumentHasPixels,
+  coreEnsureLayer,
   coreFlattenToCanvas,
+  coreSyncNewDocument,
+  isCorePaintAvailable,
 } from '../viewport/corePaint.js';
 import {
   clearSurfaces,
@@ -170,11 +173,11 @@ function usePerfHudShortcut(): void {
       // Shortcuts for shell testing
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'n') {
         e.preventDefault();
-        useSessionStore.getState().newDocument();
+        void runCommand(asCommandId('file.new'));
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
         e.preventDefault();
-        useSessionStore.getState().addLayer();
+        void runCommand(asCommandId('layer.new'));
       }
     };
     globalThis.addEventListener('keydown', onKey);
@@ -309,6 +312,34 @@ export function AppShell() {
             data-testid="btn-new"
             onClick={() => {
               newDocument();
+              const d = useSessionStore.getState().document;
+              if (isCorePaintAvailable() && d.activeLayerId) {
+                void coreSyncNewDocument(
+                  d.documentId,
+                  d.width,
+                  d.height,
+                  d.activeLayerId,
+                ).then((ok) => {
+                  if (ok) {
+                    const canvas = document.querySelector<HTMLCanvasElement>(
+                      '[data-testid="document-canvas"]',
+                    );
+                    if (canvas) {
+                      void coreFlattenToCanvas(
+                        canvas,
+                        d.width,
+                        d.height,
+                        useSessionStore.getState().view.zoom,
+                      );
+                    }
+                    useSessionStore
+                      .getState()
+                      .setStatusMessage(
+                        `Created ${d.title} (${d.width}×${d.height}) · core tiles ready`,
+                      );
+                  }
+                });
+              }
             }}
           >
             New
@@ -318,6 +349,16 @@ export function AppShell() {
             data-testid="btn-add-layer"
             onClick={() => {
               addLayer();
+              const d = useSessionStore.getState().document;
+              if (isCorePaintAvailable() && d.activeLayerId) {
+                void coreEnsureLayer(d.activeLayerId, false).then((ok) => {
+                  if (ok) {
+                    useSessionStore
+                      .getState()
+                      .setStatusMessage('Added layer · core tile store ready');
+                  }
+                });
+              }
             }}
           >
             + Layer

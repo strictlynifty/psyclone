@@ -87,6 +87,9 @@ export function collectPixelLayers(
   return out;
 }
 
+/** Max decoded RGBA bytes per LoadLayerPixels command (matches core budget). */
+export const LOAD_CHUNK_MAX_BYTES = 4 * 1024 * 1024; // 4 MiB strips (safe under 64 MiB cap)
+
 export async function coreResetWorkspace(width: number, height: number): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -108,7 +111,76 @@ export async function coreResetWorkspace(width: number, height: number): Promise
   return false;
 }
 
-export async function coreLoadLayerPixels(
+/** Ensure a paint tile store for a mirror layer (New / + Layer). */
+export async function coreEnsureLayer(
+  mirrorLayerId: string,
+  fillWhite: boolean,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `ensure-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'EnsurePaintLayer',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        fill_white: fillWhite,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreRemoveLayer(mirrorLayerId: string): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `rm-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'RemovePaintLayer',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
+/**
+ * New blank document: reset workspace + white Background layer store.
+ * Call after the session mirror is created so ids match.
+ */
+export async function coreSyncNewDocument(
+  documentId: string | null,
+  width: number,
+  height: number,
+  backgroundMirrorId: string,
+): Promise<boolean> {
+  if (documentId) setPaintDocumentId(documentId);
+  if (!(await coreResetWorkspace(width, height))) return false;
+  return coreEnsureLayer(backgroundMirrorId, true);
+}
+
+/** Single-region load (no chunking). Prefer {@link coreLoadLayerPixels}. */
+async function coreLoadLayerPixelsOnce(
   mirrorLayerId: string,
   x: number,
   y: number,
@@ -129,7 +201,7 @@ export async function coreLoadLayerPixels(
     rgba_b64: bytesToB64(rgba),
   };
   const batch: CommandBatch = {
-    batchId: `load-${mirrorLayerId}`,
+    batchId: `load-${mirrorLayerId}-${x},${y}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
@@ -144,6 +216,36 @@ export async function coreLoadLayerPixels(
     return true;
   }
   return false;
+}
+
+/**
+ * Load RGBA into a layer. Automatically strips large regions into horizontal
+ * chunks under {@link LOAD_CHUNK_MAX_BYTES} so JSON/wasm stays under budget.
+ */
+export async function coreLoadLayerPixels(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  rgba: Uint8ClampedArray | Uint8Array,
+): Promise<boolean> {
+  if (width < 1 || height < 1 || rgba.length !== width * height * 4) return false;
+  const rowBytes = width * 4;
+  const maxRows = Math.max(1, Math.floor(LOAD_CHUNK_MAX_BYTES / rowBytes));
+  if (height <= maxRows && rgba.length <= LOAD_CHUNK_MAX_BYTES) {
+    return coreLoadLayerPixelsOnce(mirrorLayerId, x, y, width, height, rgba);
+  }
+  let okAll = true;
+  for (let row = 0; row < height; row += maxRows) {
+    const h = Math.min(maxRows, height - row);
+    const start = row * rowBytes;
+    const end = start + h * rowBytes;
+    const strip = rgba.subarray(start, end);
+    const ok = await coreLoadLayerPixelsOnce(mirrorLayerId, x, y + row, width, h, strip);
+    if (!ok) okAll = false;
+  }
+  return okAll;
 }
 
 /**

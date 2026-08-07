@@ -129,4 +129,16 @@ height: number,
 /**
  * Base64-encoded straight RGBA8.
  */
-rgba_b64: string, };
+rgba_b64: string, } | { "op": "EnsurePaintLayer", 
+/**
+ * Layer identity (same ULID mapping as strokes).
+ */
+layer: LayerId, 
+/**
+ * When true, fill canvas-sized white (typical Background).
+ */
+fill_white: boolean, } | { "op": "RemovePaintLayer", 
+/**
+ * Layer to drop.
+ */
+layer: LayerId, };

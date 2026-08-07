@@ -1,66 +1,129 @@
-# Agent memory
+# Agent memory — durable handoff (read first every session)
 
-## Deploy
-- **SSH:** Host `vultr` → deploy@155.138.218.247, key `~/.ssh/strictlynifty` (works)
-- **Web app:** pm2 name **`ps`** on `127.0.0.1:3001`, code `/home/deploy/psyclone-web`
-- **nginx + Cloudflare:** user completed `install-ps-nginx` + DNS; live at **https://ps.strictlynifty.xyz**
-- **Do not touch:** nifty pm2, translate nginx, strictlynifty DB
+**Last updated:** 2026-08-07  
+**Tip:** `git log -1` · branch `main` (often ahead of origin)  
+**Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
-## Redeploy
-```
+---
+
+## 1. Deploy (ps.strictlynifty.xyz)
+
+| Item | Value |
+|------|--------|
+| SSH | Host `vultr` → deploy@155.138.218.247, key `~/.ssh/strictlynifty` |
+| App | pm2 name **`ps`** · `127.0.0.1:3001` · `/home/deploy/psyclone-web` |
+| Public | **https://ps.strictlynifty.xyz** (Cloudflare + nginx; user installed) |
+| **Do not touch** | nifty pm2, translate nginx, strictlynifty DB |
+
+```powershell
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
 ```
 
-## UI / usability (2026-08-07)
-- Phase banner: **Phase 6 · preview** (was stuck on "Phase 3 — building")
-- Shell layout fixed: flex column (titlebar → tabs → options → body → status); body fills viewport
-- Viewport fills region via ResizeObserver (no fixed 720×480)
-- CPU paint surfaces + composite path for brush; layer thumbs sample paint surfaces
-- Status bar zoom − / % / + / 100%
-- Present session (P1-22): WebGPU→WebGL2 ladder on dedicated surface; owns frame ring
-- Perf HUD: `driveFrameRing: false` (present session owns ring); immediate paint when not driving
+Redeploy after significant UI/core shell changes or end of a deepening pass (user policy 2026-08-07).
 
-## GPU (this Windows host)
-- AMD RX 6400: WebGL2 hardware measured; WebGPU **works in Electron 44** (present session logs "WebGPU present")
-- Chrome/probe automation: `navigator.gpu` often undefined → WebGL2 D3D11 path
-- `pnpm test:shell` **PASS** including sparkline + backend name + crossings
+---
 
-## Toolchain (Windows)
-- **VS Build Tools 2022** installed 2026-08-06 at `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools` (MSVC 14.44, vcvars64.bat present)
-- **Rust** via rustup: stable-x86_64-pc-windows-msvc + wasm32-unknown-unknown (not always on shell PATH — prefix `$env:USERPROFILE\.cargo\bin`)
-- **napi:** `pnpm build:napi` after vcvars → `apps/desktop/native/index.win32-x64-msvc.node` (gitignored; rebuild after clean)
-```
-# one-shot MSVC env + napi (PowerShell)
+## 2. Scope decisions (do not re-litigate)
+
+| Decision | Date | Notes |
+|----------|------|--------|
+| **iPad deferred** | 2026-08-07 | Until desktop is solid; Phase 5 iPad scaffolds only |
+| Phase banner | 2026-08-07 | UI shows **Phase 6 · preview** (structural 0–6 landed; deepen in order) |
+| ADR-013 | Phase 1 | Default tile size **128** Accepted |
+| zune-jpeg | open | ADR-025 — JPEG decode not admitted; sniff only |
+| P2-39 signing | blocked | Needs cert secrets not in repo |
+| Paint pixels | 2026-08-07 | Live in **core TileStores** via wasm; mirror is structure-only (Rule 2) |
+
+---
+
+## 3. Desktop usability path (what works)
+
+1. **Shell layout:** flex column; viewport fills via ResizeObserver; zoom −/%/+/100% in status bar  
+2. **Core boot:** renderer → worker → wasm; native `.node` on Windows after `pnpm build:napi`  
+3. **Open PSD:** Tier-2 ingest → `ResetPaintWorkspace` + per-layer `LoadLayerPixels` → `FlattenRgba` present  
+4. **Open PNG:** canvas decode → full-canvas Background load  
+5. **New / + Layer:** mirror update + `EnsurePaintLayer` (Background fill_white)  
+6. **Brush:** `BeginStroke` / `StrokeSamples` / `EndStroke` → tiles; residual across batches (`06` §2.2)  
+7. **Present:** AppShell prefers core FlattenRgba when `coreDocumentHasPixels()`  
+8. **HUD:** present session owns frame ring; WebGPU on Electron 44 (RX 6400)
+
+### Protocol commands (paint host)
+
+`Ping`, layer tree (ack-only on wasm), `BeginStroke`, `StrokeSamples`, `EndStroke`,  
+`ResetPaintWorkspace`, `LoadLayerPixels`, `EnsurePaintLayer`, `RemovePaintLayer`,  
+query `Version` | `FlattenRgba`.
+
+### Core modules
+
+- `crates/psyclone-core/src/paint/session.rs` — `PaintWorkspace`  
+- Caps: **64 MiB** decoded per `LoadLayerPixels`; UI chunks at **4 MiB** strips (`LOAD_CHUNK_MAX_BYTES`)
+
+---
+
+## 4. Toolchain (this Windows host)
+
+| Tool | Location / note |
+|------|------------------|
+| VS Build Tools 2022 | `…\2022\BuildTools` + MSVC 14.44 · installed 2026-08-06 |
+| Rust | `~/.cargo\bin` · msvc + wasm32-unknown-unknown |
+| napi artifact | `apps/desktop/native/index.win32-x64-msvc.node` (**gitignored**) |
+| wasm-pack | via `npx wasm-pack` if not on PATH |
+
+```powershell
+# PATH + MSVC + napi
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 $vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
 cmd /c "`"$vcvars`" && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
 npx pnpm@10 build:napi
-```
 
-## Electron
-```
+# wasm after paint/protocol changes
+npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev
+
+# desktop verify
 npx pnpm@10 --filter @psyclone/desktop build
 npx pnpm@10 test:shell
-npx pnpm@10 --filter @psyclone/desktop dev   # interactive
 ```
 
-## Scope
-- **iPad deferred** until desktop is in good shape (user 2026-08-07)
+---
 
-## Paint + open path (2026-08-07)
-- Protocol: stroke cmds + `ResetPaintWorkspace` + `LoadLayerPixels` + `Query::FlattenRgba`
-- Core: `PaintWorkspace::{reset, load_layer_rgba, stroke*, flatten_rgba}` — tiled, sparse, 64 MiB/cmd cap
-- WASM: base64 encode/decode; submit applies load/reset/stroke
-- UI Open: PSD Tier2 ingest → per-layer tiles; PNG → full-canvas Background; status shows tile load counts
-- Present: AppShell prefers core FlattenRgba when `coreDocumentHasPixels()`
-- Rebuild wasm: `npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev`
+## 5. Recent deepening commits (for condensation recovery)
 
-## Scope
-- **iPad deferred** until desktop is solid
+| Commit | What |
+|--------|------|
+| (this session) | EnsurePaintLayer / RemovePaintLayer; New/+Layer sync; 4 MiB chunked loads; memory rewrite; web redeploy |
+| `be5cfad` | P1-29/32: PSD/PNG → TileStores + FlattenRgba present |
+| `c29e980` | P2-24: stroke path into tiles |
+| `8caca37` | Windows napi + platform-matched `.node` load |
+| `be7a9a6` | Shell layout + present session + Phase 6 label |
+| `00031bf` | Web shell + VPS deploy tooling |
 
-## Blocked / next
-- Document tree + paint workspace fully unified (AddLayer still ack-only on wasm)
-- Large PSD chunked upload (currently single-command ≤64 MiB RGBA)
-- Sample real PSDs from user would help fidelity / multi-layer verify
-- P2-09 GPU adjust in present path; P2-33 .psy zip tile blobs
+---
+
+## 6. Next ordered work (do not invent IDs)
+
+1. **DocTree + PaintWorkspace host** — wasm still ack-only for AddLayer/RemoveLayers tree cmds  
+2. **P2-09** — live GPU adjust pass in present path  
+3. **P2-33** — `.psy` zip tile blob packaging (thin → real)  
+4. **P2-36** — full multi-doc WebContentsView tabs (MemoryBroker only today)  
+5. **User sample PSDs** — `tests/fixtures/user/` for multi-layer fidelity  
+6. Escalations: zune-jpeg (ADR-025), P2-39 certs, multi-OS GPU ΔE
+
+---
+
+## 7. Verification gates (local)
+
+```powershell
+cargo test -p psyclone-core --lib paint::
+npx pnpm@10 --filter @psyclone/ui test
+npx pnpm@10 test:shell
+# after UI-significant: web build + tools/web-deploy.mjs
+```
+
+## 8. Spine traps still relevant
+
+- Never put pixels in React/Zustand (Rule 2)  
+- Never canvas-sized flat retained buffers (A3)  
+- `tileSize` from store, not literal 128 in loops (A1)  
+- No unwrap in non-test core (ADR-021)  
+- Residual spacing across pointer events (`06` §2.2)
