@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P2-33 Import .psy UI + DocTree wasm host + P2-36 MemoryBroker tests)  
+**Last updated:** 2026-08-07 (P2-33 Import .psy + DocTree host + P2-36 DocumentViewManager)  
 **Tip:** `git log -1` · branch `main` (often ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -148,11 +148,17 @@ npx pnpm@10 test:shell
 
 ## 6. Next ordered work (do not invent IDs)
 
-1. **P2-09 GPU** — wire `lut.wgsl` into present path (`packages/gpu` present still ignores displayLut)  
-2. **P2-36** — multi-doc WebContentsView tabs (MemoryBroker + unit tests done; real N views TBD)  
-3. **Phase 3** — start **P3-01** layer styles when Phase 2 residual is acceptable  
+1. **P2-09 GPU** — wire `lut.wgsl` into present path (present() still no-op for composite; CPU Invert works)  
+2. **P2-36 shell-renderer split** — chrome WebContentsView + chromeHeight>0; IPC grants to renderers  
+3. **Phase 3** — start **P3-01** layer-style engine (`crates/psyclone-core/src/style/`)  
 4. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
 5. Escalations: **P2-39** signing (secrets); zune-jpeg (ADR-025)
+
+### P2-36 desktop multi-doc (landed this pass)
+
+- `DocumentViewManager` — open/close/activate + MemoryBroker rebalance + bounds layout  
+- `createDocumentWindow` — N `WebContentsView`s, inactive at 0×0; primary id `primary`; chromeHeight=0 while AppShell owns chrome  
+- Tests: `apps/desktop/test/{MemoryBroker,DocumentViewManager}.test.ts` (vitest project `desktop-services`)
 
 ---
 

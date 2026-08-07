@@ -17,8 +17,8 @@ Phase 1: P1-01…P1-39 done (skeleton-or-better); P1-29/32 open→tiles deepened
 Phase 2: structural IDs done; P2-07/24 paint host; P2-33 export+import .psy UI;
   DocTree apply on wasm (Add/Remove/SetVisible+paint visibility); WorkspaceInfo;
   P2-09 CPU Invert on flatten (GPU WGSL still unwired); P2-36 MemoryBroker tests.
-NEXT incomplete: P2-09 GPU lut.wgsl in present, P2-36 multi WebContentsView tabs,
-  P2-39 signing (secrets). Then Phase 3 P3-01.
+NEXT incomplete: P2-09 GPU lut.wgsl in present (composite still stub),
+  P2-39 signing (secrets). Phase 3 starts at P3-01 layer styles.
 Gates: cargo test -p psyclone-core --lib paint::; pnpm --filter @psyclone/ui test;
   vitest --project desktop-services; pnpm test:shell;
   after UI: web build + node tools/web-deploy.mjs
@@ -60,7 +60,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-33 | **DONE** (deepened) | package/import .psy + Export/Open .psy UI; mirror uses core ULIDs |
 | P2-34 | **DONE** | IccProfile store (no lcms2 yet) |
 | P2-35 | **DONE** | registerFileCommands |
-| P2-36 | **partial** | MemoryBroker + adversarial unit tests; multi WebContentsView tabs TBD |
+| P2-36 | **DONE** (deepened) | DocumentViewManager + N WebContentsViews + MemoryBroker grants; shell-renderer chrome split still future |
 | P2-37 | **DONE** | dpr.ts backing store |
 | P2-38 | **DONE** | CancelToken + Progress |
 | P2-39 | **scaffold** | tools/release README (needs certs) |

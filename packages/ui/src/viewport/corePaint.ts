@@ -44,11 +44,16 @@ export function layerIdFromMirrorKey(key: string): LayerId {
   return out as LayerId;
 }
 
-function b64ToBytes(b64: string): Uint8ClampedArray {
+function b64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
-  const out = new Uint8ClampedArray(bin.length);
+  const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+function b64ToClamped(b64: string): Uint8ClampedArray {
+  const bytes = b64ToBytes(b64);
+  return new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 function bytesToB64(bytes: Uint8Array | Uint8ClampedArray): string {
@@ -522,7 +527,7 @@ export async function coreFlattenToCanvas(
     height: number;
     rgba_b64: string;
   };
-  const pixels = b64ToBytes(rgba_b64);
+  const pixels = b64ToClamped(rgba_b64);
   if (pixels.length < width * height * 4) return false;
 
   const ctx = canvas.getContext('2d');
@@ -544,7 +549,7 @@ export async function coreFlattenToCanvas(
   tmp.height = height;
   const tctx = tmp.getContext('2d');
   if (!tctx) return false;
-  tctx.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
+  tctx.putImageData(new ImageData(pixels, width, height), 0, 0);
   const pad = 24 * dpr;
   const fit = Math.min(
     (canvas.width - pad * 2) / docW,
