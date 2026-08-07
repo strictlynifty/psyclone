@@ -11,6 +11,12 @@ CLAUDE.md §7 point 7: **a changelog line always.**
 
 ### Added
 
+**P1-14 · CPU composite path** — `05` §1–§2, §11
+
+- `composite/cpu.rs`: all 27 blend modes + non-separable helpers, straight-alpha
+  composite (INV-C1/C2), RGBA8 helper. Independent of `psyclone-testkit`.
+- Table agreement tests vs `tests/fixtures/blend-vectors.json` at `EPS_TABLE`.
+
 **P1-07 / P1-08 · Document tree + blend params** — `04` §3–§4, §10; ADR-029/030/031
 
 - `document/arena.rs`: `LayerArena` with ULID identity, generational handles.

@@ -4,8 +4,8 @@
 
 **Last updated:** 2026-08-07  
 **Remote:** https://github.com/strictlynifty/psyclone.git · `main`  
-**Critical path:** tile store ✓ → document tree ✓ → **compositor (P1-14/15…)** →
-conformance (P1-33)
+**Critical path:** tiles ✓ → document ✓ → **CPU composite ✓** → groups/clip (P1-15/16)
+→ GPU (P1-09+) → fidelity (P1-33)
 
 ---
 
@@ -13,46 +13,35 @@ conformance (P1-33)
 
 ```
 Read CLAUDE.md, docs/_SPINE.md, docs/PHASE1-PROGRESS.md.
-DONE: P1-01…P1-08 (tiles + document + blend types).
-NEXT critical path: P1-14 CPU composite (05 §11) then P1-15 buildElements.
-Also unblocked: P1-09 GpuBackend (TS), P1-27 selection model, P1-36 frac (protocol done).
-Oracle: crates/psyclone-testkit — never self-bless.
+DONE: P1-01…P1-08, P1-14 (CPU blend + composite vs table vectors).
+NEXT: P1-15 buildElements is blocked on P1-12 (GPU kernel); unblocked work:
+  P1-27 selection model, P1-21 history (needs more), P1-09 GpuBackend,
+  or P1-17 alpha chain pure math, P1-37 apply/lowering.
+Oracle independence holds: core never depends on testkit.
 Gates: pnpm typecheck && pnpm lint && pnpm test && pnpm test:rust
 ```
 
 ---
 
-## 2. Status board (P1-01…P1-39)
+## 2. Status (summary)
 
-| ID | Status | Notes |
-|---|---|---|
-| P1-01…06 | **DONE** | Full tile stack |
-| P1-07 | **DONE** | Document, LayerArena, tree, validate |
-| P1-08 | **DONE** | BlendMode 4CC, BlendParams, BlendIf, Knockout |
-| P1-09 | pending | GpuBackend WebGPU |
-| P1-10 | blocked P1-09 | WebGL2 |
-| P1-11 | blocked P1-09 | Atlas |
-| P1-12 | blocked P1-11 | WGSL composite kernel |
-| P1-13 | blocked P1-12 | shader-gen |
-| **P1-14** | **NEXT** (Rust) | CPU composite fallback |
-| P1-15 | blocked P1-08+12 | buildElements / groups |
-| P1-16…20 | later | clipping, alpha, dirty, depth, IR |
-| P1-21 | blocked P1-02+07 | HistoryLog |
-| P1-22…26 | later | viewport, tools, overlays |
-| P1-27 | unblocked | Selection mask model |
-| P1-28…32 | later | PSD/PNG/JPEG/open |
-| P1-33 | blocked compositor | Conformance |
-| P1-34…35 | later | context loss, benches |
-| P1-36 | partial | Frac in protocol (P0-30); doc integration done via position |
-| P1-37 | blocked P1-07 | Command lowering |
-| P1-38 | blocked P1-37+21 | Patch feed |
-| P1-39 | blocked P1-07+02 | DocTree/PixelStore test |
+| Block | Status |
+|---|---|
+| P1-01…06 tiles | **DONE** |
+| P1-07/08 document + blend types | **DONE** |
+| **P1-14 CPU composite** | **DONE** — table vectors green |
+| P1-09…13 GPU | pending |
+| P1-15…20 graph/clip/dirty | pending (need kernel for full GPU path; CPU can start graph later) |
+| P1-21 history | pending |
+| P1-22…33 UI/PSD/fidelity | pending |
+| P1-36…39 collab shape | partial / pending |
 
-### Honest scope note
+### P1-14 decisions
 
-Phase 1 is ~200 estimated days. GPU + full 27-mode compositor + PSD Tier 2 cannot
-finish in one session. Tile + document foundations are solid; next effort is the
-**Rust CPU compositor (P1-14)** against the existing oracle, then GPU (P1-09+).
+1. Production code is a **fresh transcription** of `05` §2 — no `psyclone-testkit` dep.
+2. Conformance uses the **Table** oracle (`blend-vectors.json`) at `EPS_TABLE = 5e-7`.
+3. `composite_rgba8` for 8-bit gamma-encoded path (Spine C8).
+4. Pass/Dissolve have no `B`; dissolve noise is separate (OQ-05-06).
 
 ---
 
@@ -60,18 +49,17 @@ finish in one session. Tile + document foundations are solid; next effort is the
 
 | Date | Work | Commit |
 |---|---|---|
-| 2026-08-06 | P1-01 | `8220ee7` |
-| 2026-08-06/07 | P1-02 | `b23619d` |
-| 2026-08-07 | P1-03 | `d9ce70c` |
-| 2026-08-07 | P1-04/05/06 | `5ad0fbc` |
-| 2026-08-07 | P1-07/08 | this commit |
+| 2026-08-06…07 | P1-01…08 | through `9cc0001` |
+| 2026-08-07 | **P1-14** | this commit |
 
 ---
 
-## 4. Next checklist — P1-14
+## 4. Suggested next tasks (pick one)
 
-**CPU fallback composite** — `crates/psyclone-core/src/composite/cpu.rs`  
-Spec: `05` §2, §11. Verify against `psyclone-testkit` oracle, never own output.
+1. **P1-09** — `GpuBackend` interface + WebGPU (`05` §9.1) — long but on critical path for GPU demo.
+2. **P1-27** — selection mask as TileStore (`06` §3.1) — unblocked, pure Rust.
+3. **P1-21** — HistoryLog with TileSnapshot (`03` §9) — unblocked by P1-02+07.
+4. **P1-37** — `apply(doc, cmd) -> Vec<Patch>` (`03` §6.3, ADR-032).
 
 ---
 
