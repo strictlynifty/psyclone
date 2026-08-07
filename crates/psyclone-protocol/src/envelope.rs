@@ -724,6 +724,15 @@ pub enum Command {
         /// Flow 0..=1.
         flow: f32,
     },
+    /// Set user-mask density (0..=255) and/or feather px.
+    SetLayerMaskParams {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+        /// Density 0..=255; omit to leave unchanged.
+        density: Option<u8>,
+        /// Feather in document pixels; omit to leave unchanged.
+        feather: Option<f32>,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).
@@ -877,6 +886,11 @@ pub enum Query {
         /// Crop to non-255 content when true.
         tight: bool,
     },
+    /// Paint-host layer style as JSON (for PSD `psyS` snapshot / re-open).
+    LayerStyleJson {
+        /// Layer to sample.
+        layer: crate::id::LayerId,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -983,6 +997,17 @@ pub enum QueryResult {
         height: i32,
         /// Standard base64 of `width * height` A8 (empty when `has` is false).
         a8_b64: String,
+        /// Density 0..=255 (255 = full strength).
+        density: u8,
+        /// Feather radius in document pixels.
+        feather: f32,
+    },
+    /// Answer to [`Query::LayerStyleJson`] — paint-host style for export.
+    LayerStyleJson {
+        /// Whether a non-default style is attached.
+        has: bool,
+        /// Serde JSON of `LayerStyle` (empty string when `has` is false).
+        json: String,
     },
     /// Answer to [`Query::LayerContentBounds`].
     LayerContentBounds {

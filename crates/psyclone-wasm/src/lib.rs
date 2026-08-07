@@ -609,6 +609,7 @@ pub fn psy_query(request_json: &str) -> String {
                         "LayerMask: no paint workspace",
                     )
                 })?;
+                let meta = ws.layer_mask_meta(layer);
                 match ws.export_layer_mask(layer, tight)? {
                     None => Ok(QueryResult::LayerMask {
                         has: false,
@@ -617,6 +618,8 @@ pub fn psy_query(request_json: &str) -> String {
                         width: 0,
                         height: 0,
                         a8_b64: String::new(),
+                        density: meta.density,
+                        feather: meta.feather,
                     }),
                     Some((left, top, width, height, a8)) => Ok(QueryResult::LayerMask {
                         has: true,
@@ -625,8 +628,25 @@ pub fn psy_query(request_json: &str) -> String {
                         width,
                         height,
                         a8_b64: b64_encode(&a8),
+                        density: meta.density,
+                        feather: meta.feather,
                     }),
                 }
+            }),
+            Query::LayerStyleJson { layer } => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "LayerStyleJson: no paint workspace",
+                    )
+                })?;
+                // styles map is private — export via workspace method
+                let json = ws.export_layer_style_json(layer);
+                Ok(QueryResult::LayerStyleJson {
+                    has: json.is_some(),
+                    json: json.unwrap_or_default(),
+                })
             }),
             Query::SelectionBounds => PAINT.with(|p| {
                 let slot = p.borrow();
@@ -1724,6 +1744,22 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *layer, *x, *y, *radius, *value, *hardness, *flow,
                             )
                             .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SetLayerMaskParams {
+                    layer,
+                    density,
+                    feather,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.set_layer_mask_params(*layer, *density, *feather)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

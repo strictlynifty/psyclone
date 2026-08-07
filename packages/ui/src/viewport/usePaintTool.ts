@@ -530,6 +530,19 @@ export function usePaintTool(): void {
           await commitPresent();
           useSessionStore.getState().setStatusMessage('Mask stroke committed');
           useSessionStore.getState().markDirty();
+          try {
+            const { journalCommit, loadJournal } = await import(
+              '../history/crashJournal.js'
+            );
+            journalCommit(
+              loadJournal(),
+              'mask-stroke',
+              useSessionStore.getState().document.revision,
+              { op: 'maskPaint' },
+            );
+          } catch {
+            /* journal optional */
+          }
         });
       } else if (wasCore) {
         // Chain commits so the next basemap is never taken mid-flatten.
@@ -539,6 +552,20 @@ export function usePaintTool(): void {
           await commitPresent();
           useSessionStore.getState().setStatusMessage('Stroke committed');
           useSessionStore.getState().markDirty();
+          // Exit #9: leave journal dirty after stroke if not checkpointed.
+          try {
+            const { journalCommit, loadJournal } = await import(
+              '../history/crashJournal.js'
+            );
+            journalCommit(
+              loadJournal(),
+              'paint-stroke',
+              useSessionStore.getState().document.revision,
+              { op: 'paint' },
+            );
+          } catch {
+            /* journal optional */
+          }
         });
       } else {
         useSessionStore.getState().setStatusMessage('Stroke committed (local)');

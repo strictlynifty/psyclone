@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (mask paint · Reveal/Hide/Apply · Layers footer)
+**Last updated:** 2026-08-07 (mask density/feather · style psyS · journal strokes · mask chip)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -23,27 +23,38 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This session shipped
 
-### Layer mask UX (mockup Layer Mask menu)
+### Mask density / feather
 | Piece | Status |
 |-------|--------|
-| Reveal All / Hide All / Apply / Delete / from Selection | Layer ▸ Layer Mask |
-| Paint on Layer Mask toggle | pixels ↔ mask target |
-| PaintLayerMaskDab | soft circular dab on A8 mask |
-| Brush/eraser when target=mask | reveals (255) / hides (0) |
-| Layers panel footer | mask + Msk paint toggle |
+| `LayerMaskMeta` | density 0..=255, feather px |
+| SetLayerMaskParams | command + Layer Mask menu presets |
+| Flatten | density scales mask; feather box-avg ±r |
+| Layers chip | ▦ when `hasLayerMask` |
 
-### Prior (still live)
-Multi-layer PSD + groups + masks −2 · empty flatten skip · 40-case style harness
+### Style export snapshot
+| Piece | Status |
+|-------|--------|
+| `Query::LayerStyleJson` | paint-host style → JSON |
+| PSD export `psyS` tag | Psyclone snapshot (not PS lfx2) |
+
+### Crash journal exit #9
+| Piece | Status |
+|-------|--------|
+| paint/mask stroke → journalCommit | dirty until close/checkpoint |
+| unit test paint-stroke chain | LIVE |
+
+### Prior
+Multi-layer PSD · groups · masks · paint-on-mask · empty flatten skip
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 ±2/255 vs PS: external only
-- #3 60L wall-clock: not product-gated
-- #7 CMM demoted
+- #1 ±2/255 vs PS external only
+- #3 60L wall-clock not product-gated
+- #9 journal stronger; Electron kill e2e still open
 
 ## Next
 1. External PS style goldens
-2. Mask density/feather + thumbnail chip
+2. Import `psyS` on open → reapply style
 3. Ref-machine interactive gate
 4. Phase 4 after exit honesty
 

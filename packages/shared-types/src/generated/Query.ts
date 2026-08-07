@@ -63,4 +63,11 @@ export type Query =
        * Crop to non-255 content when true.
        */
       tight: boolean;
+    }
+  | {
+      kind: 'LayerStyleJson';
+      /**
+       * Layer to sample.
+       */
+      layer: LayerId;
     };

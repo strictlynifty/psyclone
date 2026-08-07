@@ -6,13 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: Mask paint target + PaintLayerMaskDab; Reveal/Hide/Apply/Delete
-Layer Mask menu; Layers footer mask controls; multi-layer PSD+masks prior.
+SHIPPED: Mask density/feather + menu presets + layers ▦ chip; LayerStyleJson
+→ PSD psyS snapshot; paint/mask strokes journal-commit (exit #9 stronger).
 Phase 3 product-complete: NO.
-NEXT: PS style goldens; mask density/thumb; interactive wall-clock gate.
+NEXT: PS goldens; psyS re-import; interactive wall-clock; Phase 4 after exit.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 200 · psd-ts: 40 · wasm · corpus 200
+ui: 201 · wasm · web · corpus 200

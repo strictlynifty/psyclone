@@ -127,6 +127,15 @@ export interface SessionState {
   setLayerOpacity: (id: string, opacity: number) => void;
   setLayerBlendMode: (id: string, blendMode: string) => void;
   setLayerClipping: (id: string, clipping: boolean) => void;
+  /** User mask flag + density/feather (no A8 — Rule 2). */
+  setLayerMaskMeta: (
+    id: string,
+    meta: {
+      hasLayerMask: boolean;
+      maskDensity?: number;
+      maskFeather?: number;
+    },
+  ) => void;
   removeActiveLayer: () => string | null;
   moveActiveLayer: (dir: 'up' | 'down') => void;
   setView: (view: ViewState) => void;
@@ -365,6 +374,31 @@ export const useSessionStore = create<SessionState>((set) => ({
           layers: { ...d.layers, [id]: { ...layer, clipping } },
           revision: d.revision + 1,
           dirty: true,
+        };
+      }),
+    );
+  },
+  setLayerMaskMeta: (id, meta) => {
+    set((s) =>
+      updateActiveDoc(s, (d) => {
+        const layer = d.layers[id];
+        if (!layer) return d;
+        return {
+          ...d,
+          layers: {
+            ...d.layers,
+            [id]: {
+              ...layer,
+              hasLayerMask: meta.hasLayerMask,
+              maskDensity: meta.hasLayerMask
+                ? (meta.maskDensity ?? layer.maskDensity ?? 255)
+                : undefined,
+              maskFeather: meta.hasLayerMask
+                ? (meta.maskFeather ?? layer.maskFeather ?? 0)
+                : undefined,
+            },
+          },
+          revision: d.revision + 1,
         };
       }),
     );

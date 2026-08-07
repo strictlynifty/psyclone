@@ -93,6 +93,15 @@ export interface MirrorLayer {
   readonly typeMeta?: MirrorTypeMeta;
   /** Live shape params when kind === 'shape' (**P3-13** structure). */
   readonly shapeMeta?: MirrorShapeMeta;
+  /**
+   * User layer mask present in paint host (metadata only — no A8 in React).
+   * Updated by Layer Mask commands.
+   */
+  readonly hasLayerMask?: boolean;
+  /** Mask density 0..=255 when hasLayerMask. */
+  readonly maskDensity?: number;
+  /** Mask feather px when hasLayerMask. */
+  readonly maskFeather?: number;
 }
 
 export interface DocumentMirror {

@@ -15,11 +15,11 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 6 | Font fallback zero tofu (emoji+CJK) | **Partial** | Policy + LFA metrics; 3-OS tofu not proven |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
 | 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
-| 9 | Crash recovery kill mid-stroke | **Partial** | Kill-sim unit + Electron IPC |
+| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | Kill-sim unit + Electron IPC + **paint/mask stroke journalCommit** (dirty until close); content-process kill e2e still open |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Partial** | `style_stack` criterion bench **exists**; not ref-machine gated |
 
-**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + preserve re-emit by index. Mask UX: Reveal/Hide/Apply + **paint-on-mask** brush path. `lfx2` as tags still incomplete; PS open-without-repair not yet proven in CI.
+**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit. Mask UX: Reveal/Hide/Apply + paint-on-mask. Styles export as **`psyS` JSON snapshot** (not PS `lfx2`). PS open-without-repair not yet proven in CI.
 
 ## Phase 4 entry blockers (honest)
 

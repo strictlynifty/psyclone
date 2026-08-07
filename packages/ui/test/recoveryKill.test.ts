@@ -51,4 +51,18 @@ describe('crash recovery kill simulation P3-26 / exit #9', () => {
     const back = loadJournal();
     expect(journalNeedsRecovery(back)).toBe(true);
   });
+
+  it('paint-stroke commits accumulate until close (exit #9 adversarial)', () => {
+    let j = emptyJournal('doc-paint');
+    j = journalOpen(j, 'doc-paint', 0, 1);
+    j = journalCommit(j, 'paint-stroke', 1, { op: 'paint' }, 2);
+    j = journalCommit(j, 'paint-stroke', 2, { op: 'paint' }, 3);
+    j = journalCommit(j, 'mask-stroke', 3, { op: 'maskPaint' }, 4);
+    expect(journalNeedsRecovery(j)).toBe(true);
+    const labels = replayLabelsFromCheckpoint(j);
+    expect(labels.filter((l) => l === 'paint-stroke').length).toBe(2);
+    expect(labels).toContain('mask-stroke');
+    j = journalClose(j, 3, 5);
+    expect(journalNeedsRecovery(j)).toBe(false);
+  });
 });

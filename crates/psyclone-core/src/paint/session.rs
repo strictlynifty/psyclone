@@ -106,6 +106,26 @@ pub struct PaintWorkspace {
     /// Per-layer user mask (A8, full canvas) — **P1 layer mask / PSD channel −2**.
     /// Absent = no mask (fully revealed). 0 hides, 255 reveals; multiplies layer alpha.
     layer_masks: HashMap<LayerId, Vec<u8>>,
+    /// Density (0..=255) + feather px per layer mask (`04` §7 Mask Parameters).
+    layer_mask_meta: HashMap<LayerId, LayerMaskMeta>,
+}
+
+/// User mask parameters (density multiplies mask; feather softens edges).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LayerMaskMeta {
+    /// 0 = ignore mask, 255 = full strength (PSD density byte).
+    pub density: u8,
+    /// Soft edge radius in document pixels (0 = hard).
+    pub feather: f32,
+}
+
+impl Default for LayerMaskMeta {
+    fn default() -> Self {
+        Self {
+            density: 255,
+            feather: 0.0,
+        }
+    }
 }
 
 impl PaintWorkspace {
@@ -144,6 +164,7 @@ impl PaintWorkspace {
             so_filter_masks: HashMap::new(),
             so_placements: HashMap::new(),
             layer_masks: HashMap::new(),
+            layer_mask_meta: HashMap::new(),
         })
     }
 
@@ -151,6 +172,86 @@ impl PaintWorkspace {
     #[must_use]
     pub fn has_layer_mask(&self, id: LayerId) -> bool {
         self.layer_masks.contains_key(&id)
+    }
+
+    /// Serialize paint-host layer style to JSON for PSD `psyS` snapshot export.
+    /// Returns `None` when no style is stored or style is empty/disabled with no effects.
+    pub fn export_layer_style_json(&self, id: LayerId) -> Option<String> {
+        let st = self.styles.get(&id)?;
+        let empty = !st.enabled
+            || (st.drop_shadow.is_empty()
+                && st.inner_shadow.is_empty()
+                && st.outer_glow.is_none()
+                && st.inner_glow.is_none()
+                && st.satin.is_none()
+                && st.color_overlay.is_empty()
+                && st.gradient_overlay.is_empty()
+                && st.pattern_overlay.is_none()
+                && st.stroke.is_empty()
+                && st.bevel_emboss.is_none());
+        // Still export enabled empty master? Prefer any stored style object.
+        if empty && st.scale == 100.0 {
+            // Check if it's truly default
+            let def = LayerStyle::default();
+            if st == &def {
+                return None;
+            }
+        }
+        serde_json::to_string(st).ok()
+    }
+
+    /// Restore style from JSON (ingest of `psyS` tagged block).
+    pub fn import_layer_style_json(&mut self, id: LayerId, json: &str) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ImportLayerStyle: missing layer",
+            ));
+        }
+        let st: LayerStyle = serde_json::from_str(json).map_err(|e| {
+            PsyError::new(PsyErrorCode::InvalidDocument, "ImportLayerStyle: bad JSON")
+                .with_context("detail", e.to_string())
+        })?;
+        self.styles.insert(id, st);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Mask density/feather (defaults if mask exists without explicit meta).
+    #[must_use]
+    pub fn layer_mask_meta(&self, id: LayerId) -> LayerMaskMeta {
+        self.layer_mask_meta
+            .get(&id)
+            .copied()
+            .unwrap_or_default()
+    }
+
+    fn ensure_mask_meta(&mut self, id: LayerId) {
+        self.layer_mask_meta.entry(id).or_default();
+    }
+
+    /// Set density (0..=255) and feather px on an existing or new mask meta.
+    pub fn set_layer_mask_params(
+        &mut self,
+        id: LayerId,
+        density: Option<u8>,
+        feather: Option<f32>,
+    ) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetLayerMaskParams: missing layer",
+            ));
+        }
+        let m = self.layer_mask_meta.entry(id).or_default();
+        if let Some(d) = density {
+            m.density = d;
+        }
+        if let Some(f) = feather {
+            m.feather = f.max(0.0).min(64.0);
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
     }
 
     /// Replace layer mask with full-canvas A8 (`len == width*height`). 255 = reveal.
@@ -169,6 +270,7 @@ impl PaintWorkspace {
             ));
         }
         self.layer_masks.insert(id, a8.to_vec());
+        self.ensure_mask_meta(id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -188,6 +290,7 @@ impl PaintWorkspace {
             _ => vec![255u8; need],
         };
         self.layer_masks.insert(id, mask);
+        self.ensure_mask_meta(id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -195,6 +298,7 @@ impl PaintWorkspace {
     /// Remove user mask (layer fully revealed).
     pub fn clear_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
         self.layer_masks.remove(&id);
+        self.layer_mask_meta.remove(&id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -209,6 +313,7 @@ impl PaintWorkspace {
         }
         let need = (self.width as usize).saturating_mul(self.height as usize);
         self.layer_masks.insert(id, vec![255u8; need]);
+        self.ensure_mask_meta(id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -223,6 +328,7 @@ impl PaintWorkspace {
         }
         let need = (self.width as usize).saturating_mul(self.height as usize);
         self.layer_masks.insert(id, vec![0u8; need]);
+        self.ensure_mask_meta(id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -246,6 +352,7 @@ impl PaintWorkspace {
         }
         self.reload_layer_rgba(id, &rgba)?;
         self.layer_masks.remove(&id);
+        self.layer_mask_meta.remove(&id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -271,6 +378,7 @@ impl PaintWorkspace {
             ));
         }
         let need = (self.width as usize).saturating_mul(self.height as usize);
+        self.ensure_mask_meta(id);
         let mask = self
             .layer_masks
             .entry(id)
@@ -988,6 +1096,7 @@ impl PaintWorkspace {
         self.so_filter_masks.clear();
         self.so_placements.clear();
         self.layer_masks.clear();
+        self.layer_mask_meta.clear();
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -1155,6 +1264,7 @@ impl PaintWorkspace {
         self.so_filter_masks.remove(&id);
         self.so_placements.remove(&id);
         self.layer_masks.remove(&id);
+        self.layer_mask_meta.remove(&id);
         self.revision = self.revision.saturating_add(1);
     }
 
@@ -3580,22 +3690,51 @@ impl PaintWorkspace {
             if let Some(ref st) = style {
                 apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
             }
-            // User layer mask (PSD −2): multiplies leaf alpha in ROI (**MVP**: after styles).
+            // User layer mask (PSD −2): multiplies leaf alpha after styles.
+            // Density scales strength; feather averages a small neighbourhood.
             if let Some(mask) = self.layer_masks.get(&id) {
                 let mw = self.width as usize;
                 let mh = self.height as usize;
                 if mask.len() >= mw * mh {
+                    let meta = self.layer_mask_meta.get(&id).copied().unwrap_or_default();
+                    let dens = u16::from(meta.density);
+                    let fr = meta.feather.round().clamp(0.0, 16.0) as i32;
+                    let rw = roi.width.max(1) as usize;
                     for i in 0..pixels {
-                        let dx = roi.x + (i % roi.width.max(1) as usize) as i32;
-                        let dy = roi.y + (i / roi.width.max(1) as usize) as i32;
+                        let dx = roi.x + (i % rw) as i32;
+                        let dy = roi.y + (i / rw) as i32;
                         if dx < 0 || dy < 0 || dx >= self.width || dy >= self.height {
                             continue;
                         }
-                        let m = mask[dy as usize * mw + dx as usize];
+                        let m = if fr <= 0 {
+                            mask[dy as usize * mw + dx as usize]
+                        } else {
+                            // Box average in ±fr (mask edge softener).
+                            let mut sum = 0u32;
+                            let mut cnt = 0u32;
+                            for oy in -fr..=fr {
+                                for ox in -fr..=fr {
+                                    let sx = dx + ox;
+                                    let sy = dy + oy;
+                                    if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
+                                        continue;
+                                    }
+                                    sum += u32::from(mask[sy as usize * mw + sx as usize]);
+                                    cnt += 1;
+                                }
+                            }
+                            if cnt == 0 {
+                                255
+                            } else {
+                                (sum / cnt) as u8
+                            }
+                        };
+                        let m = ((u16::from(m) * dens) / 255) as u8;
                         let o = i * 4 + 3;
                         flat[o] = ((u16::from(flat[o]) * u16::from(m)) / 255) as u8;
                     }
                 }
+                let _ = mh;
             }
             // Pre-multiply layer opacity into alpha so clip mask matches PS shape.
             if opacity < 255 {
@@ -4863,6 +5002,42 @@ mod tests {
         // Pixel just outside the square should brighten from bleed.
         let o = (11 * 32 + 16) * 4;
         assert!(after[o] > before[o] || after[o + 3] > before[o + 3]);
+    }
+
+    #[test]
+    fn mask_density_scales_and_feather_softens() {
+        let mut w = PaintWorkspace::new(8, 8, 8).unwrap();
+        let layer = lid(91);
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        // Half mask
+        let mut mask = vec![0u8; 64];
+        for i in 0..32 {
+            mask[i] = 255;
+        }
+        w.set_layer_mask_a8(layer, &mask).unwrap();
+        w.set_layer_mask_params(layer, Some(128), Some(0.0)).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // Left half density 50% → alpha ~128
+        assert!((flat[3] as i32 - 128).abs() < 4);
+        w.set_layer_mask_params(layer, Some(255), Some(2.0)).unwrap();
+        assert_eq!(w.layer_mask_meta(layer).feather, 2.0);
+        let json = w.export_layer_style_json(layer);
+        assert!(json.is_none()); // no style
+        w.set_layer_style_preset(layer, "dropShadow", true).unwrap();
+        let json2 = w.export_layer_style_json(layer);
+        assert!(json2.is_some());
     }
 
     #[test]

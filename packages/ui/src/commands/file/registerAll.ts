@@ -1515,6 +1515,7 @@ export function registerShellFileCommands(): void {
         );
         const ok = await coreSelectionToLayerMask(id);
         if (ok) {
+          useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: true });
           presentCore(run().document.width, run().document.height);
           run().setStatusMessage('Layer mask added (selection → user mask)');
         } else {
@@ -1540,6 +1541,9 @@ export function registerShellFileCommands(): void {
           '../../viewport/corePaint.js'
         );
         const ok = await coreRevealAllLayerMask(id);
+        if (ok) {
+          useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: true });
+        }
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           ok ? 'Layer mask: Reveal All' : 'Reveal All Layer Mask failed',
@@ -1564,6 +1568,9 @@ export function registerShellFileCommands(): void {
           '../../viewport/corePaint.js'
         );
         const ok = await coreHideAllLayerMask(id);
+        if (ok) {
+          useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: true });
+        }
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           ok ? 'Layer mask: Hide All' : 'Hide All Layer Mask failed',
@@ -1588,6 +1595,11 @@ export function registerShellFileCommands(): void {
           '../../viewport/corePaint.js'
         );
         const ok = await coreApplyLayerMask(id);
+        if (ok) {
+          useSessionStore
+            .getState()
+            .setLayerMaskMeta(id, { hasLayerMask: false });
+        }
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           ok ? 'Layer mask applied into pixels' : 'Apply Layer Mask failed',
@@ -1611,6 +1623,9 @@ export function registerShellFileCommands(): void {
         const { coreClearLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreClearLayerMask(id);
         if (ok) {
+          useSessionStore
+            .getState()
+            .setLayerMaskMeta(id, { hasLayerMask: false });
           presentCore(run().document.width, run().document.height);
           run().setStatusMessage('Layer mask deleted');
         } else {
@@ -1620,6 +1635,47 @@ export function registerShellFileCommands(): void {
     });
   } catch {
     /* already */
+  }
+
+  for (const [id, label, density, feather] of [
+    ['layer.maskDensity100', 'Density 100%', 255, undefined],
+    ['layer.maskDensity50', 'Density 50%', 128, undefined],
+    ['layer.maskFeather0', 'Feather 0 px', undefined, 0],
+    ['layer.maskFeather2', 'Feather 2 px', undefined, 2],
+    ['layer.maskFeather8', 'Feather 8 px', undefined, 8],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Layer', 'Layer Mask'],
+        isEnabled: () =>
+          isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+        run: async () => {
+          const lid = run().document.activeLayerId;
+          if (!lid) return;
+          const { coreSetLayerMaskParams } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const ok = await coreSetLayerMaskParams(lid, {
+            density: density as number | undefined,
+            feather: feather as number | undefined,
+          });
+          if (ok) {
+            const L = run().document.layers[lid];
+            useSessionStore.getState().setLayerMaskMeta(lid, {
+              hasLayerMask: L?.hasLayerMask ?? true,
+              maskDensity: (density as number | undefined) ?? L?.maskDensity,
+              maskFeather: (feather as number | undefined) ?? L?.maskFeather,
+            });
+            presentCore(run().document.width, run().document.height);
+          }
+          run().setStatusMessage(ok ? `Mask: ${label}` : `Mask ${label} failed`);
+        },
+      });
+    } catch {
+      /* already */
+    }
   }
 
   try {
@@ -2458,6 +2514,7 @@ export function registerShellFileCommands(): void {
     const {
       coreLayerRgba,
       coreLayerMask,
+      coreLayerStyleJson,
       coreWorkspaceInfo,
       coreFlattenRgbaBytes,
     } = await import('../../viewport/corePaint.js');
@@ -2494,10 +2551,12 @@ export function registerShellFileCommands(): void {
         defaultColor: number;
         a8: Uint8Array;
       } | null;
+      extraTagged?: Readonly<Record<string, Uint8Array>>;
     };
     const layers: WriteLayer[] = [];
     let groupMarkers = 0;
     let maskCount = 0;
+    let styleCount = 0;
 
     async function maskFor(mirrorId: string): Promise<WriteLayer['mask']> {
       const m = await coreLayerMask(mirrorId, true);
@@ -2511,6 +2570,17 @@ export function registerShellFileCommands(): void {
         defaultColor: 255,
         a8: m.a8,
       };
+    }
+
+    /** Psyclone style snapshot (not PS lfx2) — re-importable later as `psyS`. */
+    async function styleTag(
+      mirrorId: string,
+    ): Promise<Record<string, Uint8Array> | undefined> {
+      const json = await coreLayerStyleJson(mirrorId);
+      if (!json) return undefined;
+      styleCount += 1;
+      const enc = new TextEncoder().encode(json);
+      return { psyS: enc };
     }
 
     // Prefer mirror tree (includes lsct groups) when present.
@@ -2553,6 +2623,7 @@ export function registerShellFileCommands(): void {
           rgba: empty || !exp ? null : exp.rgba,
           kind: 'pixel',
           mask: await maskFor(entry.mirrorId),
+          extraTagged: await styleTag(entry.mirrorId),
         });
       }
     } else {
@@ -2575,6 +2646,7 @@ export function registerShellFileCommands(): void {
           rgba: empty ? null : exp.rgba,
           kind: 'pixel',
           mask: await maskFor(pid),
+          extraTagged: await styleTag(pid),
         });
       }
     }
@@ -2634,7 +2706,7 @@ export function registerShellFileCommands(): void {
     }
     const pixelCount = layers.filter((L) => L.kind === 'pixel').length;
     run().setStatusMessage(
-      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask(s) (${psd.byteLength} B)` +
+      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${styleCount} style snap(s) (${psd.byteLength} B)` +
         (getSessionPreserveCount() > 0
           ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
           : ' · empty preserve bag'),

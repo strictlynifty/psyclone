@@ -168,6 +168,25 @@ export type QueryResult =
        * Standard base64 of `width * height` A8 (empty when `has` is false).
        */
       a8_b64: string;
+      /**
+       * Density 0..=255 (255 = full strength).
+       */
+      density: number;
+      /**
+       * Feather radius in document pixels.
+       */
+      feather: number;
+    }
+  | {
+      kind: 'LayerStyleJson';
+      /**
+       * Whether a non-default style is attached.
+       */
+      has: boolean;
+      /**
+       * Serde JSON of `LayerStyle` (empty string when `has` is false).
+       */
+      json: string;
     }
   | {
       kind: 'LayerContentBounds';

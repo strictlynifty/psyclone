@@ -234,6 +234,21 @@ function LayerRow({
             : ''}
           {isType && layer.typeMeta ? ' · live' : ''}
           {isShape && layer.shapeMeta ? ' · live' : ''}
+          {layer.hasLayerMask ? (
+            <span
+              className="psy-layer-mask-chip"
+              title={`User mask · density ${layer.maskDensity ?? 255} · feather ${layer.maskFeather ?? 0}px`}
+              data-testid={`layer-mask-chip-${layer.id}`}
+              style={{
+                marginLeft: 4,
+                fontSize: 10,
+                opacity: 0.85,
+                color: 'var(--psy-accent, #00cae3)',
+              }}
+            >
+              ▦
+            </span>
+          ) : null}
         </span>
         {!isGroup ? (
           <>

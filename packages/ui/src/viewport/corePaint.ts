@@ -1425,6 +1425,50 @@ export async function coreApplyLayerMask(
 }
 
 /** Soft dab on user mask. `value` 0=hide 255=reveal. */
+export async function coreSetLayerMaskParams(
+  mirrorLayerId: string,
+  opts: { density?: number; feather?: number },
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `mask-params-${mirrorLayerId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Layer Mask Options' },
+    commands: [
+      {
+        op: 'SetLayerMaskParams',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        density:
+          opts.density !== undefined
+            ? Math.max(0, Math.min(255, Math.round(opts.density)))
+            : null,
+        feather: opts.feather !== undefined ? opts.feather : null,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
+export async function coreLayerStyleJson(
+  mirrorLayerId: string,
+): Promise<string | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({
+    kind: 'LayerStyleJson',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+  });
+  if (!isOk(r) || r.value.kind !== 'LayerStyleJson') return null;
+  const v = r.value as { kind: 'LayerStyleJson'; has: boolean; json: string };
+  return v.has && v.json ? v.json : null;
+}
+
 export async function corePaintLayerMaskDab(
   mirrorLayerId: string,
   x: number,

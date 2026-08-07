@@ -1026,4 +1026,19 @@ export type Command =
        * Flow 0..=1.
        */
       flow: number;
+    }
+  | {
+      op: 'SetLayerMaskParams';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Density 0..=255; omit to leave unchanged.
+       */
+      density: number | null;
+      /**
+       * Feather in document pixels; omit to leave unchanged.
+       */
+      feather: number | null;
     };
