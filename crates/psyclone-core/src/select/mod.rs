@@ -1,10 +1,15 @@
-//! Selection as an 8-bit mask paint device — **P1-27**, `06` §3.1, `04` §7.
+//! Selection as a mask — component **C35** (`03` §4).
 //!
-//! Model only (no tools). In-progress marquees live in session state (ADR-034);
-//! this module is the **committed** `Document.selection`.
+//! Spec: [`06-Tools-Specification.md` §3], [`04-Document-Model.md` §7].
 
 #![allow(missing_docs)]
 
+pub mod contour;
 pub mod mask;
+pub mod tools;
 
-pub use mask::{SelectionState, Selection};
+pub use contour::{contour_segments_u8, no_pixels_above_half};
+pub use mask::{combine_coverage, CombineMode, Selection, SelectionState};
+pub use tools::{
+    apply_combine, feather_weight, marquee_coverage, point_in_poly, MarqueeKind, SelectToolOp,
+};

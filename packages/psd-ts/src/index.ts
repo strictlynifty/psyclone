@@ -32,3 +32,6 @@ export type {
   IngestedNode,
   IngestedPixelLayer,
 } from './ingest.js';
+
+export { normalizeEnumValue, readDescriptor } from './descriptor/read.js';
+export type { DescItem, DescValue } from './descriptor/read.js';

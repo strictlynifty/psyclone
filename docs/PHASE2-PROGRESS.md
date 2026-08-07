@@ -36,8 +36,13 @@ Gates: pnpm test + pnpm test:rust + cargo clippy -D warnings
 | P2-10 Curves UI | pending |
 | P2-11 fill layers | **DONE** — solid + gradient sample |
 | P2-12/13 filters | **DONE** — framework + 4 MVP kernels |
-| P2-14…18 selection tools | pending |
+| P2-14/15 selection tools | **DONE** — marquee/lasso/wand math + combine |
+| P2-16 marching ants | **DONE** — contour + overlay ants |
+| P2-17/18 select menu / quickmask | pending |
 | P2-19/20 brush core + tip | **DONE** — residual spacing + falloff |
+| P2-21 dynamics + flow | **DONE** — u16 flow accumulator |
+| P2-27 modal framework | **DONE** — Enter/Esc/tool-switch |
+| P2-31 descriptor reader | **DONE** — OSType skeleton + enum normalize |
 | P2-21…42 | pending |
 
 ## 3. Decisions

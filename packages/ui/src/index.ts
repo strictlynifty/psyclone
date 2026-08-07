@@ -63,3 +63,5 @@ export { registerDefaultKeymap, DEFAULT_KEYMAP } from './keymap/default.js';
 export { ScrubbySlider } from './widgets/ScrubbySlider.js';
 export { parseNumericExpression } from './widgets/numeric.js';
 export { PreferencesPanel } from './panels/preferences/PreferencesPanel.js';
+export * from './modal/ModalSession.js';
+export { antsMode, drawAnts, ANTS_SEGMENT_BUDGET } from './viewport/overlay/ants.js';
