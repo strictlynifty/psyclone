@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (multi-layer PSD export · LayerRgba query · Save As PSD)
+**Last updated:** 2026-08-07 (multi-layer PSD + groups · LayerRgba · Save As)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -38,37 +38,30 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 | Piece | Status |
 |-------|--------|
 | `Query::LayerRgba` | Protocol + wasm + shared-types |
-| `PaintWorkspace::export_layer_rgba` | tight/full; style baked; opacity not baked |
-| File ▸ Export as PSD | **Per-layer pixels** from paint host (tight bounds) |
-| File ▸ Save As PSD / Save a Copy | Same path |
-| Preserve bag | `remapPreserveToExportLayers` by index; single-layer still remaps to 0 |
-| Writer | Negative layer count (transparency convention) |
+| `export_layer_rgba` | tight/full; style baked; opacity not |
+| File ▸ Export / Save As / Save a Copy PSD | Per-layer pixels + **lsct group markers** from mirror tree |
+| `flattenMirrorToPsdWriteOrder` | divider → children → open folder |
+| Preserve bag | index remap; multi-layer + groups |
+| Writer | Negative layer count (transparency) |
 
-### Prior still live
-| Piece | Status |
-|-------|--------|
-| Style 40-case fidelity | Determinism only — **not** ±2/255 vs PS |
-| style_stack bench | Scaffold; not ref-machine gated |
-| OpaqueBag ingest | Light collect + session hold |
-
-## Exit board (see PHASE3-EXIT.md)
-- #1 Partial (harness, not ±2/255 vs PS)
-- #7 Demoted CMM
-- #8 Path 10k Pass
-- #10 Corpus 200 synthetic Pass
-- Product-complete: **NO**
+### Still open (exit honesty)
+| Gate | Status |
+|------|--------|
+| Style ±2/255 vs PS | **External goldens only** |
+| Interactive #3 paint | ROI present exists; not product-gated |
+| Masks on PSD write | Not yet |
+| Product-complete Phase 3 | **NO** |
 
 ## Next
-1. PS-sourced style goldens (external — never self-bless)
-2. Record style-stack on ref runner → gate
-3. Layer masks / groups on PSD write
-4. Interactive &lt;100 ms 60-layer paint path (exit #3)
+1. PS-sourced style goldens (external)
+2. Layer mask channel write on export
+3. style-stack ref-machine gate
+4. Interactive 60-layer paint &lt;100 ms proof
 5. Phase 4 EngineData / Blend If
 
 ## Verify
 
 ```powershell
-node tools/psd-corpus/count.mjs
 npx pnpm@10 --filter @psyclone/ui test
 npx pnpm@10 --filter @psyclone/psd-ts test
 npx pnpm@10 build:wasm:fast

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   emptyPreserveBag,
+  layersToTree,
   pushBlock,
   readPsdTier2,
   writeModelledPsd,
@@ -114,5 +115,67 @@ describe('PSD write Tier 2 P2-32', () => {
     // Blue plane should be non-zero for solid blue patch
     const bPlane = planes['2'] ?? planes['0'];
     expect(bPlane && bPlane.some((v) => v > 0)).toBe(true);
+  });
+
+  it('writes group markers (lsct) and rebuilds a group tree', () => {
+    const red = new Uint8Array(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) {
+      red[i * 4] = 255;
+      red[i * 4 + 3] = 255;
+    }
+    const buf = writePsdTier2({
+      width: 4,
+      height: 4,
+      layers: [
+        {
+          name: '</Layer group>',
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba: null,
+          sectionDivider: 3,
+        },
+        {
+          name: 'Child',
+          top: 0,
+          left: 0,
+          bottom: 4,
+          right: 4,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba: red,
+        },
+        {
+          name: 'Folder',
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          opacity: 255,
+          blendMode: 'pass',
+          visible: true,
+          clipping: false,
+          rgba: null,
+          sectionDivider: 1,
+        },
+      ],
+      compositeRgba: red,
+    });
+    const r = readPsdTier2(buf);
+    expect(r.layers.length).toBe(3);
+    const tree = layersToTree(r.layers);
+    expect(tree).toHaveLength(1);
+    expect(tree[0]?.kind).toBe('group');
+    if (tree[0]?.kind === 'group') {
+      expect(tree[0].name).toBe('Folder');
+      expect(tree[0].children).toHaveLength(1);
+    }
   });
 });

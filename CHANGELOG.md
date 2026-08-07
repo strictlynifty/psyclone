@@ -5,6 +5,7 @@
 
 - **`Query::LayerRgba`**: full-resolution per-layer straight RGBA8 (tight or full canvas); styles baked, opacity not.
 - **File ▸ Export / Save As / Save a Copy PSD**: multi-layer write from paint host + preserve-bag re-emit by index.
+- **Group markers (`lsct`)** from mirror tree via `flattenMirrorToPsdWriteOrder`.
 - PSD writer uses **negative layer count** (transparency convention).
 
 ### Paint visibility / lag / Type (2026-08-07)

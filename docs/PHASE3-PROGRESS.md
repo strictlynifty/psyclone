@@ -6,11 +6,10 @@
 ## Resume
 
 ```
-SHIPPED: Multi-layer Export/Save PSD via Query::LayerRgba (tight bounds,
-per-layer opacity/blend/visibility, preserve bag by index); negative layer
-count; Save As PSD aliases. Prior: 40-case style fidelity, style_stack bench.
-Phase 3 product-complete: NO.
-NEXT: PS style goldens; style-stack gate; masks/groups on write; interactive #3.
+SHIPPED: Multi-layer Export/Save PSD (LayerRgba + tight bounds + preserve by
+index) + lsct group markers from mirror tree (psdWriteOrder). Prior: style
+40-case, style_stack bench. Phase 3 product-complete: NO.
+NEXT: PS style goldens; masks on write; interactive #3 paint gate.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -18,12 +17,11 @@ Deploy: ps.strictlynifty.xyz
 
 | Area | Status |
 |------|--------|
-| **P3-01…08 Styles** | LIVE + **40-case fidelity harness** |
-| **P3 exit #11** | **style_stack** bench scaffold |
-| **P2-32 / P2-35** | **Multi-layer PSD write from paint host** |
-| **P4-01 Opaque** | ingest bag + multi-layer re-emit mapping |
+| **P2-32 / P2-35** | Multi-layer PSD + groups from mirror |
+| **P4-01** | Preserve re-emit multi-layer |
+| **P3 styles** | 40-case determinism harness |
 | **P3 exit** | See PHASE3-EXIT |
 
 ## Tests
 
-ui: 196 · psd-ts: 38 · wasm · harvest · corpus 200
+ui: 197 · psd-ts: 39 · wasm · harvest · corpus 200
