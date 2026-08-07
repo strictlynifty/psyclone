@@ -6,26 +6,26 @@
 ## Resume
 
 ```
-SHIPPED: shape re-edit; host font face metrics (LFA);
-journal dual-write via Electron preload IPC; PHASE3-EXIT tracker;
-OpaqueBlock bagFromTier3Other scaffold.
-Phase 3 NOT exit-complete (lcms2 + corpus + fidelity benches open).
-NEXT: OpaqueBag on PSD I/O; corpus; style benches; wasm shape export.
+SHIPPED: OpaqueBag light ingest + write re-emit; path boolean 10k test;
+smart-filter 12-stack shared-mask cardinality; kill-sim recovery unit;
+corpus count 200 pass; CMM exit #7 MVP-0 demotion documented.
+NEXT: style ±2/255 harness; style-stack bench; Save PSD with preserve bag.
 Deploy: ps.strictlynifty.xyz
+Phase 3 product-complete: NO (see PHASE3-EXIT)
 ```
 
 ## Status
 
 | Area | Status |
 |------|--------|
-| **P3-13 Shapes** | LIVE + meta + **re-edit** |
-| **P3-15…18 Type** | LIVE + re-edit + **host face metrics** |
-| **P3-16 Fonts** | LFA register + measure advances |
-| **P3-23 CMM** | multi-layer Convert · no lcms2 |
-| **P3-26/P5-12** | journal + **Electron IPC dual-write** |
-| **P3 exit** | See PHASE3-EXIT.md — **not green** |
-| **P4-01 Opaque** | bag helpers scaffold |
+| **P3-10 Smart filters** | 12-stack + **shared mask** unit |
+| **P3-11 Path booleans** | **10k** finite property test |
+| **P3-23 CMM** | demoted matrix path |
+| **P3-26 recovery** | kill-sim unit + Electron IPC |
+| **P4-01 Opaque** | **ingest bag + write merge** |
+| **Corpus** | **200** synthetic files |
+| **P3 exit** | See PHASE3-EXIT — partial |
 
 ## Tests
 
-ui: 188 · psd-ts: 35 · harvest · wasm
+ui: 192 · psd-ts: 37 · corpus count · harvest

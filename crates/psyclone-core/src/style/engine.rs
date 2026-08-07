@@ -210,6 +210,27 @@ mod tests {
     }
 
     #[test]
+    fn ten_effect_kinds_in_render_order() {
+        // Exit #1 structural: all ten styles appear exactly once in render order.
+        let o = render_order();
+        assert_eq!(o.len(), 10);
+        let mut seen = std::collections::HashSet::new();
+        for k in o {
+            assert!(seen.insert(k), "duplicate effect kind {k:?}");
+        }
+        assert!(seen.contains(&EffectKind::DropShadow));
+        assert!(seen.contains(&EffectKind::Stroke));
+        assert!(seen.contains(&EffectKind::ColorOverlay));
+        assert!(seen.contains(&EffectKind::GradientOverlay));
+        assert!(seen.contains(&EffectKind::OuterGlow));
+        assert!(seen.contains(&EffectKind::InnerGlow));
+        assert!(seen.contains(&EffectKind::InnerShadow));
+        assert!(seen.contains(&EffectKind::Satin));
+        assert!(seen.contains(&EffectKind::PatternOverlay));
+        assert!(seen.contains(&EffectKind::BevelEmboss));
+    }
+
+    #[test]
     fn serde_roundtrip() {
         let s = LayerStyle::with_drop_shadow(DropShadowParams::default());
         let j = serde_json::to_string(&s).unwrap();

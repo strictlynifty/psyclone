@@ -3,9 +3,17 @@
  *
  * Produces a plain JSON-serializable tree the core can apply as Insert patches.
  * Does **not** touch React or put pixels in UI state.
+ * **P4-01:** attaches a `PreserveBag` of unmodelled tagged blocks from Tier 3.
  */
 
-import type { LayerTreeNode, PsdLayerRecord, PsdTier2Result } from './read/tier2.js';
+import {
+  bagFromTier3Other,
+  countOpaque,
+  emptyPreserveBag,
+  MODELLED_TAGGED_KEYS,
+  type PreserveBag,
+} from './preserve.js';
+import type { LayerTreeNode, PsdLayerRecord } from './read/tier2.js';
 import { layersToTree, readPsdTier2 } from './read/tier2.js';
 
 /** One ingested pixel layer ready for core `LayerSpec` JSON. */
@@ -20,6 +28,8 @@ export interface IngestedPixelLayer {
   readonly bounds: { x: number; y: number; width: number; height: number };
   /** Straight RGBA8 for the layer bounds, or null if empty/section. */
   readonly rgba: Uint8ClampedArray | null;
+  /** Stable owner id for PreserveBag layer attachment (layer index name). */
+  readonly preserveOwnerId?: string;
 }
 
 export interface IngestedGroup {
@@ -42,12 +52,62 @@ export interface IngestedDocument {
   readonly roots: IngestedNode[];
   readonly compositeRgba: Uint8ClampedArray | null;
   readonly notes: readonly string[];
+  /**
+   * Unmodelled tagged-block bytes for Phase 4 re-emit (**P4-01**).
+   * Never put into React/Zustand — host holds bag for write path only.
+   */
+  readonly preserve: PreserveBag;
+  /** Count of opaque blocks (diagnostics). */
+  readonly preserveCount: number;
+}
+
+/**
+ * Light opaque collect — **no** descriptor parse (avoids OOM on large PSDs).
+ * Keeps references to existing tagged-block views; does not copy payloads.
+ * Keys already modelled (styles/SO/vector) stay out of the bag.
+ */
+function collectPreserveBag(layers: readonly PsdLayerRecord[]): PreserveBag {
+  let bag = emptyPreserveBag();
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    if (!layer) continue;
+    const other: Record<string, Uint8Array> = {};
+    for (const [key, raw] of Object.entries(layer.taggedBlocks)) {
+      if (MODELLED_TAGGED_KEYS.has(key)) continue;
+      // Style / SO / vector prefixes handled as modelled in tier3 — skip heavy keys.
+      if (
+        key === 'lfx2' ||
+        key === 'lmfx' ||
+        key === 'lfxs' ||
+        key === 'lrFX' ||
+        key.startsWith('SoL') ||
+        key === 'lnk2' ||
+        key === 'lnkE' ||
+        key === 'lnkD' ||
+        key.startsWith('v')
+      ) {
+        continue;
+      }
+      other[key] = raw;
+    }
+    if (Object.keys(other).length === 0) continue;
+    const owner = `layer:${i}:${layer.unicodeName ?? layer.name}`;
+    bag = bagFromTier3Other(other, owner, bag);
+  }
+  return bag;
 }
 
 /** Read + structure a PSD buffer into an ingested document. */
 export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument {
   const r = readPsdTier2(buf);
+  // P4-01: light preserve bag (references only — no enrichTier3 descriptor pass).
+  const bag = collectPreserveBag(r.layers);
   const tree = layersToTree(r.layers);
+  const notes = [...r.notes];
+  const pc = countOpaque(bag);
+  if (pc > 0) {
+    notes.push(`preserve: ${pc} opaque tagged block(s)`);
+  }
   return {
     width: r.header.width,
     height: r.header.height,
@@ -56,7 +116,9 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
     hasRealMergedData: r.hasRealMergedData,
     roots: tree.map(nodeToIngested),
     compositeRgba: r.compositeRgba,
-    notes: r.notes,
+    notes,
+    preserve: bag,
+    preserveCount: pc,
   };
 }
 

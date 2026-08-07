@@ -77,9 +77,12 @@ export type {
   ModelledWriteLayer,
 } from './write/index.js';
 export {
+  applyPreserveToWriteLayers,
   bagFromTier3Other,
   countOpaque,
   emptyPreserveBag,
+  extraTaggedByOwner,
+  extraTaggedForOwner,
   forAttachment,
   MODELLED_TAGGED_KEYS,
   opaqueFromTagged,

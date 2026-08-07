@@ -538,9 +538,15 @@ mod tests {
 
     #[test]
     fn random_boolean_property() {
-        // Lightweight property: 200 random rect pairs produce finite output.
+        // P3 exit #8: 10_000 overlapping path pairs, all four ops, no NaN.
         let mut seed = 0xDEAD_BEEFu32;
-        for _ in 0..200 {
+        let ops = [
+            PathBooleanOp::Combine,
+            PathBooleanOp::Subtract,
+            PathBooleanOp::Intersect,
+            PathBooleanOp::Exclude,
+        ];
+        for i in 0..10_000 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             let ax = (seed % 50) as f32;
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -559,9 +565,19 @@ mod tests {
             let bh = 1.0 + (seed % 30) as f32;
             let a = PathData::from_subpath(Subpath::rect(ax, ay, aw, ah));
             let b = PathData::from_subpath(Subpath::rect(bx, by, bw, bh));
-            let r = path_boolean(&a, &b, PathBooleanOp::Intersect);
+            let op = ops[i % 4];
+            let r = path_boolean(&a, &b, op);
             if let Some(bb) = r.bounds() {
-                assert!(bb.iter().all(|v| v.is_finite() && !v.is_nan()));
+                assert!(
+                    bb.iter().all(|v| v.is_finite() && !v.is_nan()),
+                    "NaN/inf at pair {i} op {op:?}"
+                );
+            }
+            // Self-intersecting output is approximated; require finite anchors.
+            for sp in &r.subpaths {
+                for an in &sp.anchors {
+                    assert!(an.point[0].is_finite() && an.point[1].is_finite());
+                }
             }
         }
     }

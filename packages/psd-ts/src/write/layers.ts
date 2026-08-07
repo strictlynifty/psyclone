@@ -8,6 +8,10 @@
 
 import type { DescItem, DescValue } from '../descriptor/read.js';
 import { writeDescriptor } from '../descriptor/write.js';
+import {
+  applyPreserveToWriteLayers,
+  type PreserveBag,
+} from '../preserve.js';
 import { writePsdTier2, type WriteDocument, type WriteLayer } from './tier2.js';
 
 export type ModelledLayerKind = 'pixel' | 'adjustment' | 'fill' | 'shape' | 'group';
@@ -27,6 +31,8 @@ export interface ModelledWriteDocument {
   readonly height: number;
   readonly layers: readonly ModelledWriteLayer[];
   readonly compositeRgba?: Uint8Array | null;
+  /** Unmodelled tagged blocks to re-emit on layers (**P4-01**). */
+  readonly preserve?: PreserveBag;
 }
 
 function item(key: string, value: DescValue): DescItem {
@@ -116,7 +122,7 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
   taggedByLayerIndex: Record<number, Record<string, Uint8Array>>;
 } {
   const taggedByLayerIndex: Record<number, Record<string, Uint8Array>> = {};
-  const layers: WriteLayer[] = doc.layers.map((L, i) => {
+  let modelled: ModelledWriteLayer[] = doc.layers.map((L, i) => {
     const tags: Record<string, Uint8Array> = { ...(L.extraTagged ?? {}) };
     if (L.kind === 'adjustment' && L.adjustmentKind) {
       // SoCo is solid color; use adj layer keys for modelled adjustments.
@@ -138,20 +144,35 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
     }
     if (Object.keys(tags).length) taggedByLayerIndex[i] = tags;
     return {
-      name: L.name,
-      top: L.top,
-      left: L.left,
-      bottom: L.bottom,
-      right: L.right,
-      opacity: L.opacity,
-      blendMode: L.blendMode,
-      visible: L.visible,
-      clipping: L.clipping,
-      rgba: L.rgba,
-      sectionDivider: L.sectionDivider,
+      ...L,
       extraTagged: Object.keys(tags).length ? tags : undefined,
     };
   });
+  // Re-attach opaque tagged blocks by layer index owner (**P4-01**).
+  if (doc.preserve && doc.preserve.blocks.length > 0) {
+    modelled = applyPreserveToWriteLayers(modelled, doc.preserve);
+    for (let i = 0; i < modelled.length; i++) {
+      const t = modelled[i]?.extraTagged;
+      if (t && Object.keys(t).length) {
+        taggedByLayerIndex[i] = { ...(taggedByLayerIndex[i] ?? {}), ...t };
+      }
+    }
+  }
+
+  const layers: WriteLayer[] = modelled.map((L) => ({
+    name: L.name,
+    top: L.top,
+    left: L.left,
+    bottom: L.bottom,
+    right: L.right,
+    opacity: L.opacity,
+    blendMode: L.blendMode,
+    visible: L.visible,
+    clipping: L.clipping,
+    rgba: L.rgba,
+    sectionDivider: L.sectionDivider,
+    extraTagged: L.extraTagged,
+  }));
 
   const psd = writePsdTier2({
     width: doc.width,

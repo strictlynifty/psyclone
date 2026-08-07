@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (shape re-edit · journal IPC · host font faces · PHASE3-EXIT)  
+**Last updated:** 2026-08-07 (OpaqueBag ingest · path 10k · smart mask · corpus 200 · CMM demotion)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -36,58 +36,54 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 
 ---
 
-## This batch (2026-08-07 late night)
+## This batch (2026-08-07)
 
-### Shape re-edit (**P3-13**)
+### OpaqueBag on ingest/write (**P4-01 foundation**)
 | Piece | Status |
 |-------|--------|
-| Double-click shape layer | `beginShapeReedit` |
-| Layer ▸ Edit Shape Layer | Command |
-| Flow | Clear tiles → restore kind/fill/stroke → drag recommits same layer |
+| `ingestPsd` | Light preserve bag from unmodelled tagged keys (no heavy tier3 parse — OOM fix) |
+| `preserveCount` / notes | Diagnostics |
+| `writeModelledPsd` | `preserve` → `extraTagged` re-emit by layer index |
+| Helpers | `applyPreserveToWriteLayers`, `extraTaggedByOwner` |
 
-### Host font metrics (**P3-16**)
+### Exit criteria movement
+| # | Status |
+|---|--------|
+| 2 Smart 12-stack + shared mask | Unit: 12 filters + singular mask cardinality |
+| 7 CMM / lcms2 | **MVP-0 demoted** — matrix Convert + Assign; `cmm_transform_available=false` |
+| 8 Path booleans 10k | Rust unit 10_000 pairs all ops |
+| 9 Kill recovery | Unit kill-sim (dirty journal + checkpoint psy) |
+| 10 Corpus ≥100 | **200 synthetic** (`tools/psd-corpus/count.mjs`) |
+
+### Style structural
 | Piece | Status |
 |-------|--------|
-| `ensureHostFontRegistered` | Local Font Access → `document.fonts` |
-| `measureHostAdvances` / `resolveAdvances` | Host or half-em stub |
-| Type tool | Best-effort face register on activate |
-| Type ▸ Load Host Font Face | Manual metrics probe |
+| `ten_effect_kinds_in_render_order` | All 10 EffectKind unique in render_order |
 
-### Journal IPC (**P5-12**)
-| Piece | Status |
-|-------|--------|
-| Preload | `writeJournal`, `recoveryScan`, `recoveryDelete` |
-| `saveJournal` | Dual-write localStorage + Electron when bridge present |
-| File ▸ Scan Crash Journals | Status for Electron + local dirty |
-
-### Phase 3 exit board
-| Piece | Status |
-|-------|--------|
-| `docs/PHASE3-EXIT.md` | Honest criteria table — **Phase 3 not complete** |
-| OpaqueBlock | `bagFromTier3Other` / expanded modelled keys (P4-01 scaffold) |
+## Still open (do not claim Phase 3 product-complete)
+1. Style ±2/255 40-case measurement  
+2. Interactive <100 ms 60-layer bench  
+3. Full Electron kill e2e  
+4. Photoshop-provenance corpus (synthetic ≠ public PS)  
+5. Opaque re-emit fidelity against real PSDs  
 
 ## Prior live
-Type re-edit · multi-layer Convert · float · filters · export/TIFF · channels · SO · heal · journal CP
-
-## Blockers (do not claim Phase 3 done)
-1. lcms2 wasm / ΔE (exit #7)  
-2. Corpus ≥100 (exit #10)  
-3. Style 40-case / smart 12-stack measurement  
-4. Automated kill/recovery e2e  
+Type/shape re-edit · multi-layer Convert · float · filters · export · journal IPC · fonts LFA
 
 ## Next
-1. Wire OpaqueBag into PSD open/write path end-to-end  
-2. rustybuzz face blob via wasm export (still core-only)  
-3. Corpus growth + style fidelity benches  
-4. Phase 4 OpaqueBlock productization  
+1. Style fidelity harness vs synthetic/PS goldens  
+2. `bench/style-stack` + gate  
+3. OpaqueBag session store for Save PSD  
+4. Phase 4 EngineData / Blend If when ready  
 
 ## Verify
 
 ```powershell
-npx pnpm@10 --filter @psyclone/ui test
+node tools/psd-corpus/count.mjs
 node tools/psd-corpus/harvest.mjs --strict
+npx pnpm@10 --filter @psyclone/ui test
+npx pnpm@10 --filter @psyclone/psd-ts test
 npx pnpm@10 build:wasm:fast
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
-git push origin main
 ```

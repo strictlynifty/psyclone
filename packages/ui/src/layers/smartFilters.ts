@@ -72,3 +72,56 @@ export function enabledSmartFilters(
 export function mintSmartObjectId(): string {
   return `so-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
 }
+
+/**
+ * Shared smart-filter mask — **one mask for the whole stack** (P3-10 / OQ-01-13).
+ * Not per-filter. Structure-only in the UI mirror; paint host holds the mask tiles.
+ */
+export type SharedSmartFilterMask = {
+  readonly present: boolean;
+  /** When true, mask inverts coverage (PS checkbox). */
+  readonly invert: boolean;
+  /** Density 0–100. */
+  readonly density: number;
+};
+
+export const DEFAULT_SHARED_MASK: SharedSmartFilterMask = {
+  present: false,
+  invert: false,
+  density: 100,
+};
+
+/** Cardinality invariant: stack length free; shared mask is singular or absent. */
+export function assertSharedMaskCardinality(
+  stack: readonly SmartFilterEntry[],
+  mask: SharedSmartFilterMask | null | undefined,
+): { ok: true } | { ok: false; reason: string } {
+  if (stack.length > 64) {
+    return { ok: false, reason: 'stack exceeds practical limit 64' };
+  }
+  if (mask === null || mask === undefined) {
+    return { ok: true };
+  }
+  // Single mask object — cannot be an array (adversarial shape check for hosts).
+  if (Array.isArray(mask)) {
+    return { ok: false, reason: 'shared mask must not be an array' };
+  }
+  if (typeof mask.present !== 'boolean') {
+    return { ok: false, reason: 'shared mask missing present flag' };
+  }
+  if (mask.density < 0 || mask.density > 100) {
+    return { ok: false, reason: 'shared mask density out of 0–100' };
+  }
+  return { ok: true };
+}
+
+/** Serialize stack+mask for reopen (params round-trip). */
+export function reopenSmartFilterStack(
+  stack: readonly SmartFilterEntry[],
+  mask: SharedSmartFilterMask = DEFAULT_SHARED_MASK,
+): { stack: SmartFilterEntry[]; mask: SharedSmartFilterMask } {
+  return {
+    stack: stack.map((f) => ({ ...f })),
+    mask: { ...mask },
+  };
+}

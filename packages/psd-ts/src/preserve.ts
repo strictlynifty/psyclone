@@ -93,3 +93,57 @@ export function countOpaque(bag: PreserveBag): number {
 export function opaqueKeys(bag: PreserveBag): string[] {
   return bag.blocks.map((b) => b.key).sort();
 }
+
+/**
+ * Convert preserve bag into per-owner extraTagged maps for write re-emit.
+ * Key collisions keep the lowest ordinal.
+ */
+export function extraTaggedByOwner(
+  bag: PreserveBag,
+): Record<string, Record<string, Uint8Array>> {
+  const byOwner: Record<string, Record<string, Uint8Array>> = {};
+  const sorted = bag.blocks.slice().sort((a, b) => a.ordinal - b.ordinal);
+  for (const b of sorted) {
+    const owner = b.ownerId ?? 'document';
+    if (!byOwner[owner]) byOwner[owner] = {};
+    const map = byOwner[owner]!;
+    if (!(b.key in map)) {
+      map[b.key] = b.data;
+    }
+  }
+  return byOwner;
+}
+
+/** Flat map of key→data for a single owner (or all if owner omitted). */
+export function extraTaggedForOwner(
+  bag: PreserveBag,
+  ownerId?: string,
+): Record<string, Uint8Array> {
+  if (ownerId === undefined) {
+    const all: Record<string, Uint8Array> = {};
+    for (const b of bag.blocks.slice().sort((a, c) => a.ordinal - c.ordinal)) {
+      if (!(b.key in all)) all[b.key] = b.data;
+    }
+    return all;
+  }
+  return extraTaggedByOwner(bag)[ownerId] ?? {};
+}
+
+/**
+ * Merge opaque bag into modelled write layers by index via `ownerId`
+ * matching `layer:${i}:…` from ingest.
+ */
+export function applyPreserveToWriteLayers<
+  T extends { extraTagged?: Readonly<Record<string, Uint8Array>> },
+>(layers: readonly T[], bag: PreserveBag): T[] {
+  return layers.map((L, i) => {
+    const prefix = `layer:${i}:`;
+    const matching = bag.blocks.filter((b) => b.ownerId?.startsWith(prefix));
+    if (matching.length === 0) return L;
+    const extra: Record<string, Uint8Array> = { ...(L.extraTagged ?? {}) };
+    for (const b of matching.sort((a, c) => a.ordinal - c.ordinal)) {
+      if (!(b.key in extra)) extra[b.key] = b.data;
+    }
+    return { ...L, extraTagged: extra };
+  });
+}
