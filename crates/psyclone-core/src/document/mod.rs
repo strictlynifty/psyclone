@@ -14,6 +14,7 @@
 mod adjustment;
 mod apply;
 mod fill;
+mod meta;
 mod arena;
 mod blend;
 mod feed;
@@ -29,6 +30,7 @@ mod validate;
 pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
 pub use fill::{FillContent, GradientFill, GradientStop, GradientStyle, SolidColor, sample_fill};
+pub use meta::{MetaBag, Namespace};
 pub use arena::{Layer, LayerArena, LayerBody, first_frac};
 pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
 pub use feed::FeedBuilder;

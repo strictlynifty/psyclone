@@ -6,10 +6,12 @@
 
 pub mod contour;
 pub mod mask;
+pub mod quickmask;
 pub mod tools;
 
 pub use contour::{contour_segments_u8, no_pixels_above_half};
 pub use mask::{combine_coverage, CombineMode, Selection, SelectionState};
+pub use quickmask::{AlphaChannel, ColorIndicates, QuickMask};
 pub use tools::{
     apply_combine, feather_weight, marquee_coverage, point_in_poly, MarqueeKind, SelectToolOp,
 };

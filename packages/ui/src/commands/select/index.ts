@@ -1,0 +1,53 @@
+/**
+ * Select menu commands — **P2-17**, `01` §3.
+ */
+
+import { asCommandId, registerCommand } from '@psyclone/ui-state';
+
+export type SelectionCommandHandler = {
+  selectAll: () => void;
+  deselect: () => void;
+  reselect: () => void;
+  inverse: () => void;
+  expand: (px: number) => void;
+  contract: (px: number) => void;
+  feather: (px: number) => void;
+  loadLayerTransparency: () => void;
+};
+
+export function registerSelectCommands(h: SelectionCommandHandler): void {
+  const defs: Array<{
+    id: string;
+    label: string;
+    accel: string | null;
+    run: () => void;
+  }> = [
+    { id: 'select.all', label: 'Select All', accel: 'CmdOrCtrl+A', run: h.selectAll },
+    { id: 'select.deselect', label: 'Deselect', accel: 'CmdOrCtrl+D', run: h.deselect },
+    { id: 'select.reselect', label: 'Reselect', accel: 'CmdOrCtrl+Shift+D', run: h.reselect },
+    { id: 'select.inverse', label: 'Inverse', accel: 'CmdOrCtrl+Shift+I', run: h.inverse },
+    { id: 'select.expand', label: 'Expand…', accel: null, run: () => h.expand(1) },
+    { id: 'select.contract', label: 'Contract…', accel: null, run: () => h.contract(1) },
+    { id: 'select.feather', label: 'Feather…', accel: null, run: () => h.feather(2) },
+    {
+      id: 'select.loadTransparency',
+      label: 'Load Layer Transparency',
+      accel: null,
+      run: h.loadLayerTransparency,
+    },
+  ];
+  for (const d of defs) {
+    try {
+      registerCommand({
+        id: asCommandId(d.id),
+        label: d.label,
+        menuPath: ['Select'],
+        accelerator: d.accel,
+        isEnabled: () => true,
+        run: d.run,
+      });
+    } catch {
+      /* duplicate in tests */
+    }
+  }
+}

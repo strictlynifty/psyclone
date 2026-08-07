@@ -35,3 +35,6 @@ export type {
 
 export { normalizeEnumValue, readDescriptor } from './descriptor/read.js';
 export type { DescItem, DescValue } from './descriptor/read.js';
+
+export { writePsdTier2 } from './write/index.js';
+export type { WriteDocument, WriteLayer } from './write/index.js';

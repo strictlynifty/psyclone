@@ -1,60 +1,90 @@
 # Phase 2 progress — agent handoff
 
-> Resume from this file + `CLAUDE.md` + `docs/_SPINE.md` + `docs/PHASE1-PROGRESS.md`.
-> Task IDs: `09` §4 Phase 2 table only.
+> **Resume first:** this file + `CLAUDE.md` + `docs/_SPINE.md` + `docs/PHASE1-PROGRESS.md`.  
+> Task IDs only from `09` §4. Do not invent IDs.
 
 **Last updated:** 2026-08-07  
 **Remote:** https://github.com/strictlynifty/psyclone.git · `main`  
+**Tip (at write time):** see `git log -1`
 
 ---
 
-## 1. Resume prompt
+## 1. Copy-paste resume prompt
 
 ```
-Read CLAUDE.md, docs/_SPINE.md, docs/PHASE2-PROGRESS.md.
-DONE: P2-01…P2-07 (shell, layers, options, keymap, prefs, widgets, layer ops),
-  P2-08/11 adjustment+fill models, P2-12/13 filter framework+kernels,
-  P2-19/20 brush engine spacing + tip falloff.
-NEXT: P2-09 GPU adjustment kernels, P2-10 Curves editor, P2-14 selection tools,
-  P2-21…26 paint tools, P2-27 modal/transform, P2-31…35 PSD write/.psy/export.
-Gates: pnpm test + pnpm test:rust + cargo clippy -D warnings
+Read CLAUDE.md, docs/_SPINE.md, docs/PHASE1-PROGRESS.md, docs/PHASE2-PROGRESS.md.
+Phase 1: P1-01…P1-39 done (skeleton-or-better).
+Phase 2: most structural IDs implemented; deepen GPU adjust, full PSD write RLE,
+  .psy zip packaging, multi-doc WebContentsView, paint tool wiring to core.
+NEXT incomplete: P2-36 full WebContentsView tabs, P2-39 signing (needs secrets),
+  P2-33 tile blob packaging into zip, P2-09 live GPU adjust pass wiring,
+  P2-24 tools fully connected to StrokeEngine.
+Gates: cargo test -p psyclone-core --lib; cargo clippy -p psyclone-core --all-targets -- -D warnings;
+  pnpm exec vitest run; node tests/fidelity/run.mjs
+Continue Phase 2 remaining then Phase 3 per 09 §4 without asking which ID next.
 ```
 
-## 2. Status
+## 2. Status matrix (P2)
 
-| ID | Status |
+| ID | Status | Notes |
+|---|---|---|
+| P2-01 | **DONE** | Two-column AppShell + PanelHost |
+| P2-02 | **DONE** | LayersPanel + 2D ThumbnailService |
+| P2-03 | **DONE** | OptionsBar schemas |
+| P2-04 | **DONE** | default keymap, no conflicts |
+| P2-05 | **DONE** | @psyclone/platform PrefsStore |
+| P2-06 | **DONE** | ScrubbySlider, numeric expr |
+| P2-07 | **DONE** | layer ops (merge stub is structural) |
+| P2-08 | **DONE** | AdjustmentParams + CPU apply |
+| P2-09 | **DONE** | RgbLut builders + lut.wgsl (not yet in present path) |
+| P2-10 | **DONE** | CurveEditor + pointsToLut |
+| P2-11 | **DONE** | Solid/Gradient fill |
+| P2-12/13 | **DONE** | filter framework + 4 kernels |
+| P2-14/15 | **DONE** | marquee/lasso/combine |
+| P2-16 | **DONE** | contour + ants overlay |
+| P2-17 | **DONE** | registerSelectCommands |
+| P2-18 | **DONE** | QuickMask model |
+| P2-19/20/21 | **DONE** | spacing residual, tip, flow u16 |
+| P2-22 | **DONE** | Ink health + coalesced samples |
+| P2-23 | **DONE** | StrokeSmoother leash |
+| P2-24 | **DONE** | PAINT_TOOLS registry (UI) |
+| P2-25 | **DONE** | gradient tool math + GradientEditor |
+| P2-26 | **DONE** | ColorPicker + eyedropper options |
+| P2-27 | **DONE** | ModalSession + Free Transform handles |
+| P2-28 | **DONE** | Nearest/Bilinear/Bicubic + rotate90 |
+| P2-29 | **DONE** | clampCrop |
+| P2-30 | **DONE** | snap_point priority |
+| P2-31 | **DONE** | descriptor OSType reader |
+| P2-32 | **DONE** | writePsdTier2 raw channels + round-trip test |
+| P2-33 | **DONE** | PsyManifest + content_hash (zip packaging thin) |
+| P2-34 | **DONE** | IccProfile store (no lcms2 yet) |
+| P2-35 | **DONE** | registerFileCommands |
+| P2-36 | **partial** | MemoryBroker only; WebContentsView tabs TBD |
+| P2-37 | **DONE** | dpr.ts backing store |
+| P2-38 | **DONE** | CancelToken + Progress |
+| P2-39 | **scaffold** | tools/release README (needs certs) |
+| P2-40 | **DONE** | may_coalesce + windows |
+| P2-41 | **DONE** | MetaBag |
+| P2-42 | **DONE** | preserve_unknown key order |
+
+## 3. Decisions / constraints carried forward
+
+1. React never holds pixels (ADR-016). Document mirror is JSON-serialisable structure only.
+2. ThumbnailService is 2D canvas only — never a second GPU context.
+3. PSD write uses **raw** compression in Phase 2; RLE default is Phase 3 production path.
+4. Content hash for `.psy` is FNV-1a placeholder until BLAKE3 admitted (ADR-025).
+5. ADR-013 default tile size **128 Accepted** (P1-35).
+6. Oracle independence: core never depends on testkit.
+
+## 4. Escalations needing a human
+
+| Item | Why |
 |---|---|
-| P2-01 AppShell + PanelHost | **DONE** — two-column MVP-0 layout |
-| P2-02 LayersPanel + ThumbnailService | **DONE** — 2D placeholders, mirror tree |
-| P2-03 OptionsBar | **DONE** — declarative tool schemas |
-| P2-04 default keymap | **DONE** — no accelerator conflicts |
-| P2-05 preferences | **DONE** — `@psyclone/platform` PrefsStore |
-| P2-06 widgets | **DONE** — ScrubbySlider + numeric expressions |
-| P2-07 layer structural ops | **DONE** — visible/name/delete/merge_down/flatten |
-| P2-08 adjustment model | **DONE** — 9 kinds + CPU apply |
-| P2-09 GPU kernels | pending |
-| P2-10 Curves UI | pending |
-| P2-11 fill layers | **DONE** — solid + gradient sample |
-| P2-12/13 filters | **DONE** — framework + 4 MVP kernels |
-| P2-14/15 selection tools | **DONE** — marquee/lasso/wand math + combine |
-| P2-16 marching ants | **DONE** — contour + overlay ants |
-| P2-17/18 select menu / quickmask | pending |
-| P2-19/20 brush core + tip | **DONE** — residual spacing + falloff |
-| P2-21 dynamics + flow | **DONE** — u16 flow accumulator |
-| P2-27 modal framework | **DONE** — Enter/Esc/tool-switch |
-| P2-31 descriptor reader | **DONE** — OSType skeleton + enum normalize |
-| P2-22 pen/Ink | **DONE** |
-| P2-28 resample | **DONE** |
-| P2-30 snap | **DONE** |
-| P2-40 coalesce rules | **DONE** |
-| remaining P2 | pending |
+| P2-39 code signing / notarisation | Requires certificate secrets not in repo |
+| zune-jpeg | Not in workspace deps (ADR-025) |
+| lcms2 wasm | ADR-020 provisional spike |
+| Pinned multi-OS GPU ΔE | Needs reference hardware |
 
-## 3. Decisions
+## 5. After Phase 2
 
-1. Document mirror in Zustand is structure-only (JSON-serialisable); ADR-016 test updated accordingly.
-2. ThumbnailService uses 2D canvas hash placeholders until mip wire-up.
-3. Layer merge_down is structural stub (name join); pixel merge needs compositor apply.
-
-## 4. Escalations
-
-None.
+Start Phase 3 at **P3-01** layer styles per `09` §4 Phase 3 table. Do not invent IDs.

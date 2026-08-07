@@ -7,8 +7,6 @@
 /// Per-stroke opacity/flow accumulator (u16 fixed-point 0..=65535).
 #[derive(Debug, Clone)]
 pub struct FlowAccumulator {
-    /// Coverage buffer size (pixels).
-    size: usize,
     /// S in 0..=65535.
     buf: Vec<u16>,
 }
@@ -17,7 +15,6 @@ impl FlowAccumulator {
     #[must_use]
     pub fn new(pixel_count: usize) -> Self {
         Self {
-            size: pixel_count,
             buf: vec![0; pixel_count],
         }
     }
