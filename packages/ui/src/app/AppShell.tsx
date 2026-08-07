@@ -421,11 +421,22 @@ export function AppShell() {
           <button
             type="button"
             data-testid="btn-gaussian-blur"
+            title="Gaussian Blur on active layer"
             onClick={() => {
               void runCommand(asCommandId('filter.gaussianBlur'));
             }}
           >
             Blur
+          </button>
+          <button
+            type="button"
+            data-testid="btn-unsharp"
+            title="Unsharp Mask on active layer"
+            onClick={() => {
+              void runCommand(asCommandId('filter.unsharpMask'));
+            }}
+          >
+            Sharpen
           </button>
         </div>
       </header>

@@ -380,6 +380,42 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('filter.unsharpMask'),
+      label: 'Unsharp Mask (active layer)',
+      menuPath: ['Filter'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const ok = await coreApplyPaintFilter(d.activeLayerId, 'unsharpMask', 1.5);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Unsharp Mask applied' : 'Unsharp Mask failed');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('filter.highPass'),
+      label: 'High Pass (active layer)',
+      menuPath: ['Filter'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const ok = await coreApplyPaintFilter(d.activeLayerId, 'highPass', 3);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'High Pass applied' : 'High Pass failed');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('file.exportPsy'),
       label: 'Export .psy…',
       menuPath: ['File'],
