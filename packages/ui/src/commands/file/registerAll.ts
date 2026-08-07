@@ -4,6 +4,7 @@
 
 import {
   asCommandId,
+  mirrorFromCoreLayers,
   mirrorFromPsdIngest,
   registerCommand,
   useSessionStore,
@@ -14,6 +15,7 @@ import {
   coreEnsureLayer,
   coreExportPsy,
   coreFlattenToCanvas,
+  coreImportPsy,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
   coreSetDisplayInvert,
@@ -269,6 +271,40 @@ export function registerShellFileCommands(): void {
         a.click();
         URL.revokeObjectURL(url);
         run().setStatusMessage(`Exported .psy (${bytes.length} bytes, P2-33 tile archive)`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.importPsy'),
+      label: 'Open .psy…',
+      menuPath: ['File'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const file = await pickFile('.psy,application/octet-stream');
+        if (!file) return;
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const info = await coreImportPsy(buf);
+        if (!info) {
+          run().setStatusMessage('Open .psy failed (corrupt or empty archive)');
+          return;
+        }
+        // Layer keys must be the core ULIDs so brush/ensure target the imported tiles.
+        const doc = mirrorFromCoreLayers({
+          title: file.name.replace(/\.psy$/i, '') || 'Imported',
+          width: info.width,
+          height: info.height,
+          layerIds: info.layerIds,
+        });
+        if (doc.documentId) setPaintDocumentId(doc.documentId);
+        run().openDocument(doc);
+        presentCore(info.width, info.height);
+        run().setStatusMessage(
+          `Opened .psy: ${file.name} (${info.width}×${info.height}, ${info.layerIds.length} paint layers, rev ${info.revision})`,
+        );
       },
     });
   } catch {

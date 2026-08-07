@@ -12,6 +12,7 @@ import {
   type MirrorLayer,
 } from '@psyclone/ui-state';
 
+import { isCorePaintAvailable, coreSetLayerVisible } from '../../viewport/corePaint.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
 function LayerThumb({ layerId }: { readonly layerId: string }): ReactNode {
@@ -46,7 +47,12 @@ function LayerRow({ layer }: { readonly layer: MirrorLayer }): ReactNode {
         aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
         onClick={(e) => {
           e.stopPropagation();
-          setLayerVisible(layer.id, !layer.visible);
+          const next = !layer.visible;
+          setLayerVisible(layer.id, next);
+          // Present path: core FlattenRgba respects paint-host visibility.
+          if (isCorePaintAvailable()) {
+            void coreSetLayerVisible(layer.id, next);
+          }
         }}
       >
         {layer.visible ? '👁' : '—'}

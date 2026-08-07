@@ -308,6 +308,8 @@ pub enum Query {
     },
     /// Export the paint workspace as a `.psy` STORE zip (P2-33), base64-encoded.
     ExportPsy,
+    /// Live paint workspace summary (layer order + canvas) for shell mirror sync.
+    WorkspaceInfo,
 }
 
 /// The answer to a [`Query`].
@@ -349,6 +351,20 @@ pub enum QueryResult {
         /// Byte length of the decoded archive.
         #[ts(type = "number")]
         byte_len: u64,
+    },
+    /// Answer to [`Query::WorkspaceInfo`].
+    WorkspaceInfo {
+        /// Canvas width in document pixels.
+        width: i32,
+        /// Canvas height in document pixels.
+        height: i32,
+        /// Document revision of the paint host.
+        #[ts(type = "number")]
+        revision: u64,
+        /// Layer ULIDs bottom-first (paint order).
+        layer_ids: Vec<String>,
+        /// Display invert LUT active (P2-09).
+        invert: bool,
     },
 }
 

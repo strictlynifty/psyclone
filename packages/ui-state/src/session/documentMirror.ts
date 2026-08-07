@@ -202,3 +202,49 @@ export function mirrorFromPsdIngest(info: {
     dirty: false,
   };
 }
+
+/**
+ * Build a structure-only mirror whose layer keys **are** core LayerId ULIDs
+ * (P2-33 Import .psy). Brush / EnsurePaintLayer pass these through unhashed.
+ */
+export function mirrorFromCoreLayers(info: {
+  title: string;
+  width: number;
+  height: number;
+  /** Bottom-first paint order LayerId strings. */
+  layerIds: readonly string[];
+  layerNames?: readonly string[];
+}): DocumentMirror {
+  const id = nextId('doc');
+  const layers: Record<string, MirrorLayer> = {};
+  const roots: string[] = [];
+  const colors = ['#cccccc', '#6ba3d6', '#e8a87c', '#85c1a0', '#c39bd3', '#f5b7b1'];
+  info.layerIds.forEach((lid, i) => {
+    if (!lid) return;
+    roots.push(lid);
+    layers[lid] = {
+      id: lid,
+      name: info.layerNames?.[i] ?? `Layer ${i + 1}`,
+      visible: true,
+      locked: i === 0,
+      kind: 'pixel',
+      opacity: 255,
+      blendMode: 'norm',
+      clipping: false,
+      parent: null,
+      colorLabel: 0,
+      previewColor: colors[i % colors.length],
+    };
+  });
+  return {
+    documentId: id,
+    title: info.title,
+    width: info.width,
+    height: info.height,
+    roots,
+    layers,
+    activeLayerId: roots.length > 0 ? roots[roots.length - 1]! : null,
+    revision: 1,
+    dirty: false,
+  };
+}

@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P2-33 paint .psy + P2-09 invert LUT)  
+**Last updated:** 2026-08-07 (P2-33 Import .psy UI + DocTree wasm host + P2-36 MemoryBroker tests)  
 **Tip:** `git log -1` · branch `main` (often ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -73,17 +73,20 @@ npx pnpm@10 --filter @psyclone/ui test
 7. **Present:** AppShell prefers core FlattenRgba when `coreDocumentHasPixels()`  
 8. **HUD:** present session owns frame ring; WebGPU on Electron 44 (RX 6400)
 
-### Protocol commands (paint host)
+### Protocol commands (paint + DocTree host on wasm)
 
-`Ping`, layer tree (ack-only on wasm), `BeginStroke`, `StrokeSamples`, `EndStroke`,  
+`Ping`, `BeginStroke` / `StrokeSamples` / `EndStroke`,  
 `ResetPaintWorkspace`, `LoadLayerPixels`, `EnsurePaintLayer`, `RemovePaintLayer`,  
-query `Version` | `FlattenRgba`.
+`ImportPsy`, `SetDisplayInvert`,  
+DocTree (real apply): `AddLayer`, `RemoveLayers`, `ReorderLayers`, `SetLayerName` / `Blend` / **`SetLayerVisible`** (also updates paint visibility for flatten),  
+query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 
 ### Core modules
 
-- `crates/psyclone-core/src/paint/session.rs` — `PaintWorkspace` (+ optional `display_lut` on flatten)  
+- `crates/psyclone-core/src/paint/session.rs` — `PaintWorkspace` (+ `display_lut`, **per-layer visibility**, invert flag)  
 - `crates/psyclone-core/src/psy/paint_export.rs` — **P2-33** `package_paint_workspace` / `import_paint_workspace` (sparse tiles → STORE zip)  
-- `crates/psyclone-core/src/filters/adjust` — **P2-09** `RgbLut` / `build_lut` (now exported; Invert on flatten)  
+- `crates/psyclone-core/src/filters/adjust` — **P2-09** `RgbLut` / `build_lut` (Invert on flatten)  
+- `crates/psyclone-wasm` — `PAINT` + **`DOC`** thread_locals; Import seeds DocTree from paint layer order  
 - Caps: **64 MiB** decoded per `LoadLayerPixels`; UI chunks at **4 MiB** strips (`LOAD_CHUNK_MAX_BYTES`)
 
 ### UI commands (shell)
@@ -91,8 +94,12 @@ query `Version` | `FlattenRgba`.
 | Command | Effect |
 |---------|--------|
 | File ▸ Export .psy | Query `ExportPsy` → download tile archive |
+| File ▸ Open .psy… | `ImportPsy` + mirror keys = **core ULIDs** (`mirrorFromCoreLayers`) |
 | Image ▸ Invert Preview (Ctrl/Cmd+I) | `SetDisplayInvert` display LUT on flatten |
 | File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
+| Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden |
+
+**ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
 
 ---
 
@@ -126,9 +133,10 @@ npx pnpm@10 test:shell
 
 | Commit | What |
 |--------|------|
-| (P2-33/P2-09) | paint_export .psy tile zip round-trip; SetDisplayInvert + ExportPsy; filters::adjust exported |
+| (this) | Import .psy UI; WorkspaceInfo; wasm DOC host; paint visibility; MemoryBroker tests |
+| `3211088` | paint_export .psy tile zip; SetDisplayInvert + ExportPsy; filters::adjust exported |
 | `2dd2da7` | User fixtures vitest; webp/gif sniff; browserDecode open |
-| `afbc0d8` | EnsurePaintLayer / RemovePaintLayer; chunked loads; AGENT-MEMORY rewrite; web redeploy |
+| `afbc0d8` | EnsurePaintLayer / RemovePaintLayer; chunked loads; AGENT-MEMORY rewrite |
 | `f893222` | gitignore user fixtures media; README only in git |
 | `be5cfad` | P1-29/32: PSD/PNG → TileStores + FlattenRgba present |
 | `c29e980` | P2-24: stroke path into tiles |
@@ -140,12 +148,11 @@ npx pnpm@10 test:shell
 
 ## 6. Next ordered work (do not invent IDs)
 
-1. **DocTree + PaintWorkspace host** — wasm still ack-only for AddLayer/RemoveLayers *tree* cmds  
-2. **P2-09 GPU** — wire `lut.wgsl` into present (CPU Invert display path done)  
-3. **P2-33** — Import .psy UI + DocTree-linked stores (paint host export/import core done)  
-4. **P2-36** — full multi-doc WebContentsView tabs (MemoryBroker only today)  
-5. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
-6. Escalations: zune-jpeg (ADR-025); browser path covers shell open
+1. **P2-09 GPU** — wire `lut.wgsl` into present path (`packages/gpu` present still ignores displayLut)  
+2. **P2-36** — multi-doc WebContentsView tabs (MemoryBroker + unit tests done; real N views TBD)  
+3. **Phase 3** — start **P3-01** layer styles when Phase 2 residual is acceptable  
+4. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
+5. Escalations: **P2-39** signing (secrets); zune-jpeg (ADR-025)
 
 ---
 
@@ -154,6 +161,7 @@ npx pnpm@10 test:shell
 ```powershell
 cargo test -p psyclone-core --lib paint::
 npx pnpm@10 --filter @psyclone/ui test
+npx pnpm@10 exec vitest run --project desktop-services
 npx pnpm@10 test:shell
 # after UI-significant: web build + tools/web-deploy.mjs
 ```

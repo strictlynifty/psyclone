@@ -12,8 +12,21 @@ import { isOk } from '@psyclone/core-bindings';
 
 import { coreHandle } from '../app/coreConnection.js';
 
-/** Deterministic LayerId from a mirror key (ADR-029: recorded, not clock-based). */
+/** Crockford base-32 ULID length on the wire (ADR-029). */
+const ULID_LEN = 26;
+const ULID_RE = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
+
+/**
+ * Deterministic LayerId from a mirror key (ADR-029: recorded, not clock-based).
+ *
+ * When the mirror already holds a core LayerId ULID (Import .psy / WorkspaceInfo),
+ * pass it through so paint stores and brush strokes hit the same tiles.
+ * Otherwise hash the mirror key into a stable synthetic ULID.
+ */
 export function layerIdFromMirrorKey(key: string): LayerId {
+  if (key.length === ULID_LEN && ULID_RE.test(key)) {
+    return key.toUpperCase() as LayerId;
+  }
   // Crockford base-32 only (no I/L/O/U). Fixed high-order timestamp digits so the
   // 48-bit ms field stays in range; hash fills the rest so redo is stable.
   const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -170,6 +183,55 @@ export async function coreExportPsy(): Promise<Uint8Array | null> {
   return b64ToBytes(b64);
 }
 
+export interface WorkspaceInfo {
+  width: number;
+  height: number;
+  revision: number;
+  layerIds: string[];
+  invert: boolean;
+}
+
+export async function coreWorkspaceInfo(): Promise<WorkspaceInfo | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({ kind: 'WorkspaceInfo' });
+  if (!isOk(r) || r.value.kind !== 'WorkspaceInfo') return null;
+  const v = r.value as {
+    width: number;
+    height: number;
+    revision: number;
+    layer_ids: string[];
+    invert: boolean;
+  };
+  return {
+    width: v.width,
+    height: v.height,
+    revision: v.revision,
+    layerIds: v.layer_ids,
+    invert: v.invert,
+  };
+}
+
+/** Import a `.psy` archive into the paint host (P2-33). */
+export async function coreImportPsy(bytes: Uint8Array): Promise<WorkspaceInfo | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const batch: CommandBatch = {
+    batchId: `import-psy-${bytes.length}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Open .psy' },
+    commands: [{ op: 'ImportPsy', psy_b64: bytesToB64(bytes) }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (!isOk(r) || !r.value.ok) return null;
+  coreHasPixels = true;
+  return coreWorkspaceInfo();
+}
+
 export async function coreRemoveLayer(mirrorLayerId: string): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -183,6 +245,33 @@ export async function coreRemoveLayer(mirrorLayerId: string): Promise<boolean> {
       {
         op: 'RemovePaintLayer',
         layer: layerIdFromMirrorKey(mirrorLayerId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
+/** DocTree + paint host visibility (affects FlattenRgba present). */
+export async function coreSetLayerVisible(
+  mirrorLayerId: string,
+  visible: boolean,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `vis-${mirrorLayerId}-${visible}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'SetLayerVisible',
+        layers: [layerIdFromMirrorKey(mirrorLayerId)],
+        visible,
       },
     ],
     deadlineMs: null,

@@ -14,4 +14,4 @@ export type Query = { "kind": "Version" } | { "kind": "FlattenRgba",
 /**
  * Document space region.
  */
-roi: DocRect, } | { "kind": "ExportPsy" };
+roi: DocRect, } | { "kind": "ExportPsy" } | { "kind": "WorkspaceInfo" };

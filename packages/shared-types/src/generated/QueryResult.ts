@@ -46,4 +46,24 @@ psy_b64: string,
 /**
  * Byte length of the decoded archive.
  */
-byte_len: number, };
+byte_len: number, } | { "kind": "WorkspaceInfo", 
+/**
+ * Canvas width in document pixels.
+ */
+width: number, 
+/**
+ * Canvas height in document pixels.
+ */
+height: number, 
+/**
+ * Document revision of the paint host.
+ */
+revision: number, 
+/**
+ * Layer ULIDs bottom-first (paint order).
+ */
+layer_ids: Array<string>, 
+/**
+ * Display invert LUT active (P2-09).
+ */
+invert: boolean, };

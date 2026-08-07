@@ -90,6 +90,16 @@ export default defineConfig({
         },
       },
       {
+        // Shell services (P2-36 MemoryBroker) — pure Node, no Electron.
+        plugins: [],
+        test: {
+          name: 'desktop-services',
+          root,
+          environment: 'node',
+          include: ['apps/desktop/test/**/*.test.ts'],
+        },
+      },
+      {
         // Layer 5 — components with behaviour. 10 §7.2.
         plugins: [react()],
         test: {

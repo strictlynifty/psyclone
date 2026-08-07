@@ -43,11 +43,15 @@ pub struct PaintWorkspace {
     stores: HashMap<LayerId, TileStore>,
     /// Bottom-first paint order for flatten.
     order: Vec<LayerId>,
+    /// Per-layer visibility for flatten (DocTree SetLayerVisible sync).
+    visible: HashMap<LayerId, bool>,
     open: Option<OpenStroke>,
     revision: u64,
     last_dirty: Option<DocRect>,
     /// Optional display LUT applied on flatten (P2-09 CPU path).
     display_lut: Option<RgbLut>,
+    /// True when Invert display LUT is active (reported by WorkspaceInfo).
+    invert_active: bool,
 }
 
 impl PaintWorkspace {
@@ -70,10 +74,12 @@ impl PaintWorkspace {
             next_store: 1,
             stores: HashMap::new(),
             order: Vec::new(),
+            visible: HashMap::new(),
             open: None,
             revision: 0,
             last_dirty: None,
             display_lut: None,
+            invert_active: false,
         })
     }
 
@@ -110,8 +116,14 @@ impl PaintWorkspace {
 
     /// Set or clear the display LUT applied at flatten time (P2-09).
     pub fn set_display_lut(&mut self, lut: Option<RgbLut>) {
+        self.invert_active = lut.is_some();
         self.display_lut = lut;
         self.revision = self.revision.saturating_add(1);
+    }
+
+    #[must_use]
+    pub fn invert_active(&self) -> bool {
+        self.invert_active
     }
 
     /// Drop all layers and open stroke; keep or change canvas size.
@@ -126,9 +138,11 @@ impl PaintWorkspace {
         self.height = height;
         self.stores.clear();
         self.order.clear();
+        self.visible.clear();
         self.open = None;
         self.last_dirty = None;
         self.display_lut = None;
+        self.invert_active = false;
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -240,7 +254,21 @@ impl PaintWorkspace {
     pub fn remove_layer(&mut self, id: LayerId) {
         self.stores.remove(&id);
         self.order.retain(|x| *x != id);
+        self.visible.remove(&id);
         self.revision = self.revision.saturating_add(1);
+    }
+
+    /// Toggle flatten visibility for a layer (mirrors DocTree `SetLayerVisible`).
+    pub fn set_layer_visible(&mut self, id: LayerId, visible: bool) {
+        if self.stores.contains_key(&id) || self.order.contains(&id) {
+            self.visible.insert(id, visible);
+            self.revision = self.revision.saturating_add(1);
+        }
+    }
+
+    #[must_use]
+    pub fn layer_visible(&self, id: LayerId) -> bool {
+        self.visible.get(&id).copied().unwrap_or(true)
     }
 
     /// Ensure a pixel layer store exists (filled white if background-like first layer).
@@ -299,6 +327,7 @@ impl PaintWorkspace {
         if !self.order.contains(&id) {
             self.order.push(id);
         }
+        self.visible.entry(id).or_insert(true);
         Ok(())
     }
 
@@ -419,6 +448,10 @@ impl PaintWorkspace {
             0
         };
         for id in ids {
+            let is_visible = self.visible.get(&id).copied().unwrap_or(true);
+            if !is_visible {
+                continue;
+            }
             let Some(store) = self.stores.get_mut(&id) else {
                 continue;
             };
@@ -637,6 +670,34 @@ mod tests {
             .unwrap();
         assert_eq!(inv[0], 0);
         assert_eq!(inv[3], 255);
+    }
+
+    #[test]
+    fn hidden_layer_skipped_on_flatten() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(12);
+        w.ensure_layer(layer, true).unwrap();
+        let shown = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert_eq!(shown[0], 255);
+        w.set_layer_visible(layer, false);
+        assert!(!w.layer_visible(layer));
+        let hidden = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // No visible layers → fully transparent ROI.
+        assert_eq!(hidden[3], 0);
     }
 
     #[test]

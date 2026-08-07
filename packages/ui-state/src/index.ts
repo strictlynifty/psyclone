@@ -36,7 +36,10 @@ export type {
   MirrorLayer,
   MirrorLayerId,
 } from './session/documentMirror.js';
-export { mirrorFromPsdIngest } from './session/documentMirror.js';
+export {
+  mirrorFromPsdIngest,
+  mirrorFromCoreLayers,
+} from './session/documentMirror.js';
 
 export {
   acceleratorConflicts,

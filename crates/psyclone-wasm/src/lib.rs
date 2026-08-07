@@ -56,13 +56,16 @@
 use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use psyclone_core::document::AdjustmentParams;
+use psyclone_core::document::{
+    apply as apply_cmd, first_frac, AdjustmentParams, Document, Layer,
+};
 use psyclone_core::filters::build_lut;
 use psyclone_core::paint::PaintWorkspace;
 use psyclone_core::psy::{import_paint_workspace, package_paint_workspace};
+use psyclone_core::tiles::TileStoreId;
 use psyclone_protocol::{
-    BatchAck, BoundaryClass, Command, CommandBatch, PROTOCOL_VERSION, PsyError, PsyErrorCode,
-    PsyResult, Query, QueryResult,
+    BatchAck, BoundaryClass, Command, CommandBatch, DocumentId, FracIndex, LayerId, LayerPosition,
+    PROTOCOL_VERSION, PsyError, PsyErrorCode, PsyResult, Query, QueryResult, Ulid,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -92,6 +95,73 @@ thread_local! {
     static CROSSINGS: RefCell<u32> = const { RefCell::new(0) };
     /// Live paint workspace (P2-24). Tile stores + open stroke — never in React state.
     static PAINT: RefCell<Option<PaintWorkspace>> = const { RefCell::new(None) };
+    /// Live DocTree for layer structure commands (P1-37 apply path on wasm).
+    static DOC: RefCell<Option<Document>> = const { RefCell::new(None) };
+}
+
+/// Replace the DocTree and insert the given layers bottom-first (paint order).
+/// Avoids `RefCell` re-borrow: always builds the doc inside one `DOC.with`.
+fn replace_document_with_layers(
+    width: i32,
+    height: i32,
+    seq: u64,
+    layer_ids: &[LayerId],
+) -> PsyResult<()> {
+    DOC.with(|d| {
+        let mut slot = d.borrow_mut();
+        let uid = Ulid::from_parts(1, u128::from(seq).saturating_add(1))?;
+        let mut doc = Document::new(DocumentId(uid), width, height)?;
+        let mut prev: Option<FracIndex> = None;
+        for (i, lid) in layer_ids.iter().enumerate() {
+            let frac = FracIndex::between(prev.as_ref(), None)?;
+            let name = format!("Layer {}", i + 1);
+            let store_id = TileStoreId(u32::try_from(i.saturating_add(1)).unwrap_or(1));
+            let layer = Layer::pixel(
+                *lid,
+                LayerPosition::new(None, frac.clone()),
+                name,
+                store_id,
+            );
+            doc.layers.insert(layer)?;
+            prev = Some(frac);
+        }
+        doc.rebuild_tree();
+        *slot = Some(doc);
+        Ok(())
+    })
+}
+
+/// Ensure a DocTree exists and contains `layer` (idempotent insert).
+fn ensure_doc_has_layer(width: i32, height: i32, layer: LayerId, name: &str) -> PsyResult<()> {
+    DOC.with(|d| {
+        let mut slot = d.borrow_mut();
+        if slot.is_none() {
+            let id = DocumentId(Ulid::from_parts(1, 1)?);
+            *slot = Some(Document::new(id, width, height)?);
+        }
+        let doc = slot.as_mut().ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "document missing after ensure")
+        })?;
+        if doc.layers.handle_of(layer).is_some() {
+            return Ok(());
+        }
+        // Append after existing roots by walking open end of frac space.
+        let mut last: Option<FracIndex> = None;
+        for h in doc.tree.roots.iter().copied() {
+            if let Some(l) = doc.layers.get(h) {
+                last = Some(l.position.frac.clone());
+            }
+        }
+        let frac = match last.as_ref() {
+            Some(prev) => FracIndex::between(Some(prev), None)?,
+            None => first_frac()?,
+        };
+        let store_id = TileStoreId(u32::try_from(doc.layers.len().saturating_add(1)).unwrap_or(1));
+        let node = Layer::pixel(layer, LayerPosition::new(None, frac), name, store_id);
+        doc.layers.insert(node)?;
+        doc.rebuild_tree();
+        Ok(())
+    })
 }
 
 /// Minimal base64 (RFC 4648) — no dep; ROI payloads stay coarse (Spine Rule 3).
@@ -419,6 +489,26 @@ pub fn psy_query(request_json: &str) -> String {
                     byte_len,
                 })
             }),
+            Query::WorkspaceInfo => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "WorkspaceInfo: no paint workspace",
+                    )
+                })?;
+                Ok(QueryResult::WorkspaceInfo {
+                    width: ws.width(),
+                    height: ws.height(),
+                    revision: ws.revision(),
+                    layer_ids: ws
+                        .layer_order()
+                        .iter()
+                        .map(|id| id.0.to_string())
+                        .collect(),
+                    invert: ws.invert_active(),
+                })
+            }),
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
@@ -530,6 +620,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                         }
                         Ok::<(), PsyError>(())
                     })?;
+                    // Empty DocTree matching canvas size (layers arrive via Ensure/Add).
+                    replace_document_with_layers(*width, *height, batch.seq, &[])
+                        .map_err(cmd_err)?;
                 }
                 Command::LoadLayerPixels {
                     layer,
@@ -540,7 +633,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     rgba_b64,
                 } => {
                     let rgba = b64_decode(rgba_b64).map_err(cmd_err)?;
-                    PAINT.with(|p| {
+                    let (cw, ch) = PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if slot.is_none() {
                             // Infer canvas from load origin+size when no reset yet.
@@ -559,11 +652,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                         ws.load_layer_rgba(*layer, *x, *y, *width, *height, &rgba)
                             .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
-                        Ok::<(), PsyError>(())
+                        Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
                     })?;
+                    ensure_doc_has_layer(cw, ch, *layer, "Layer").map_err(cmd_err)?;
                 }
                 Command::EnsurePaintLayer { layer, fill_white } => {
-                    PAINT.with(|p| {
+                    let (cw, ch) = PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if slot.is_none() {
                             *slot = Some(
@@ -578,8 +672,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                         })?;
                         ws.ensure_layer(*layer, *fill_white).map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
-                        Ok::<(), PsyError>(())
+                        Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
                     })?;
+                    ensure_doc_has_layer(cw, ch, *layer, "Layer").map_err(cmd_err)?;
                 }
                 Command::RemovePaintLayer { layer } => {
                     PAINT.with(|p| {
@@ -590,6 +685,15 @@ pub fn psy_submit(batch_json: &str) -> String {
                         }
                         Ok::<(), PsyError>(())
                     })?;
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if let Some(doc) = slot.as_mut() {
+                            if doc.layers.handle_of(*layer).is_some() {
+                                let _ = doc.layers.remove(*layer);
+                                doc.rebuild_tree();
+                            }
+                        }
+                    });
                 }
                 Command::SetDisplayInvert { enabled } => {
                     PAINT.with(|p| {
@@ -608,18 +712,90 @@ pub fn psy_submit(batch_json: &str) -> String {
                 Command::ImportPsy { psy_b64 } => {
                     let zip = b64_decode(psy_b64).map_err(cmd_err)?;
                     let ws = import_paint_workspace(&zip).map_err(cmd_err)?;
+                    let order = ws.layer_order().to_vec();
+                    let w = ws.width();
+                    let h = ws.height();
                     revision = ws.revision().max(batch.seq);
                     PAINT.with(|p| {
                         *p.borrow_mut() = Some(ws);
                     });
+                    // DocTree mirrors paint layer ids so SetVisible/Name/etc. can apply.
+                    replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)?;
                 }
-                // DocTree commands still ack-only until a full Document session is hosted.
-                Command::AddLayer { .. }
-                | Command::RemoveLayers { .. }
-                | Command::ReorderLayers { .. }
+                // DocTree: apply through P1-37 `apply` + keep paint stores in sync.
+                Command::AddLayer { id, .. } => {
+                    // Inline ensure — never call ensure_document while DOC is borrowed.
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if slot.is_none() {
+                            let uid =
+                                Ulid::from_parts(1, u128::from(batch.seq)).map_err(cmd_err)?;
+                            *slot = Some(
+                                Document::new(DocumentId(uid), 800, 600).map_err(cmd_err)?,
+                            );
+                        }
+                        if let Some(doc) = slot.as_mut() {
+                            apply_cmd(doc, command).map_err(cmd_err)?;
+                            revision = doc.revision.max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            let _ = ws.ensure_layer(*id, false);
+                        }
+                    });
+                }
+                Command::RemoveLayers { layers } => {
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if let Some(doc) = slot.as_mut() {
+                            apply_cmd(doc, command).map_err(cmd_err)?;
+                            revision = doc.revision.max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            for id in layers {
+                                ws.remove_layer(*id);
+                            }
+                        }
+                    });
+                }
+                Command::SetLayerVisible { layers, visible } => {
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if let Some(doc) = slot.as_mut() {
+                            apply_cmd(doc, command).map_err(cmd_err)?;
+                            revision = doc.revision.max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            for id in layers {
+                                ws.set_layer_visible(*id, *visible);
+                            }
+                            revision = ws.revision().max(revision);
+                        }
+                    });
+                }
+                Command::ReorderLayers { .. }
                 | Command::SetLayerBlend { .. }
-                | Command::SetLayerName { .. }
-                | Command::SetLayerVisible { .. } => {}
+                | Command::SetLayerName { .. } => {
+                    DOC.with(|d| {
+                        let mut slot = d.borrow_mut();
+                        if let Some(doc) = slot.as_mut() {
+                            apply_cmd(doc, command).map_err(cmd_err)?;
+                            revision = doc.revision.max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 // Same reasoning as above: an unknown command from a newer UI is a
                 // negotiated failure, not a crash.
                 #[allow(unreachable_patterns)]

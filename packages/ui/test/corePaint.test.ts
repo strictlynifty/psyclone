@@ -26,6 +26,12 @@ describe('corePaint open helpers', () => {
     expect(a).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
   });
 
+  it('layerIdFromMirrorKey passes through core ULIDs (Import .psy)', () => {
+    const core = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+    expect(layerIdFromMirrorKey(core)).toBe(core);
+    expect(layerIdFromMirrorKey(core.toLowerCase())).toBe(core);
+  });
+
   it('collectPixelLayers walks groups bottom-first', () => {
     const roots: IngestedNode[] = [
       {
