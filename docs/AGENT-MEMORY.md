@@ -31,7 +31,7 @@
 
 Brush · Pencil · Eraser · Clone · Smudge · Bucket · Wand · Gradient · Eyedropper · Marquee · Ellipse · Lasso · Hand · Zoom  
 
-**Filters:** blur family, noise, emboss/edges/solarize/mosaic, max/min, reduce noise, clouds, unsharp, high pass, **equalize**, **photo filter** (P3-19).
+**Filters:** blur family, noise, emboss/edges/solarize/mosaic, max/min, reduce noise, clouds, unsharp, high pass, **equalize**, **photo filter**, **gradient map**, **B&W** (P3-19).
 
 **Select (P3-21):** expand/contract/feather/border/smooth/**Similar**/Color Range (FG)/load transparency.
 

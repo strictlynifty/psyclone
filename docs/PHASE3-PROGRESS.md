@@ -18,7 +18,7 @@ Deployed: ps.strictlynifty.xyz · push main to GitHub after batches.
 |------|--------|
 | Mockup skin | LIVE |
 | P2-09 GPU LUT | WebGL2 fullscreen + **doc pixel upload** |
-| P3-19 | Equalize + Photo Filter kernels |
+| P3-19 | Equalize + Photo Filter + Gradient Map + B&W kernels |
 | P3-21 Select | Border / Smooth / Similar / Color Range |
 | P3-14 Paths | **Paint-host work path** + dock UI live |
 | P2-19 pencil | hard brush mode |
