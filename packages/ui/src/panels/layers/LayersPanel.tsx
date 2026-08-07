@@ -292,39 +292,57 @@ export function LayersPanel(): ReactNode {
       <div className="psy-layers-footer" data-testid="layers-footer">
         <button
           type="button"
-          title="Move layer up (stack)"
+          title="Bring forward (toward top of stack)"
           data-testid="layer-move-up"
           onClick={() => {
             const id = useSessionStore.getState().document.activeLayerId;
+            const name =
+              id ? useSessionStore.getState().document.layers[id]?.name : null;
             moveActiveLayer('up');
             if (id && isCorePaintAvailable()) {
               void coreReorderLayer(id, true).then((ok) => {
-                if (ok) presentActive();
+                presentActive();
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    ok
+                      ? `Brought “${name ?? id}” forward`
+                      : `Mirror moved “${name}”; core reorder failed`,
+                  );
               });
             } else {
               presentActive();
             }
           }}
         >
-          <MockupIcon id="chevron-right" size={14} label="Move up" />
+          <span className="psy-layer-foot-label">Fwd</span>
         </button>
         <button
           type="button"
-          title="Move layer down (stack)"
+          title="Send backward (toward bottom of stack)"
           data-testid="layer-move-down"
           onClick={() => {
             const id = useSessionStore.getState().document.activeLayerId;
+            const name =
+              id ? useSessionStore.getState().document.layers[id]?.name : null;
             moveActiveLayer('down');
             if (id && isCorePaintAvailable()) {
               void coreReorderLayer(id, false).then((ok) => {
-                if (ok) presentActive();
+                presentActive();
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    ok
+                      ? `Sent “${name ?? id}” backward`
+                      : `Mirror moved “${name}”; core reorder failed`,
+                  );
               });
             } else {
               presentActive();
             }
           }}
         >
-          <MockupIcon id="chevron-down" size={14} label="Move down" />
+          <span className="psy-layer-foot-label">Back</span>
         </button>
         <button
           type="button"

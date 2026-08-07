@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Pen live + Type panel + fonts + Vibrance/HueSat)  
+**Last updated:** 2026-08-07 (Type tool stamp + Pen basemap + layer Fwd/Back)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -9,11 +9,9 @@
 ## 1. Deploy
 
 | Public | **https://ps.strictlynifty.xyz** |
-| Deploy | `npx pnpm@10 --filter @psyclone/web build` ; `node tools/web-deploy.mjs` |
-| WASM | `$env:Path` + cargo bin; `pnpm build:wasm:fast` or wasm-pack --dev |
 | Remote | `https://github.com/strictlynifty/psyclone.git` |
 
-Boot: **Seeding…** → **Ready · paint on Layer 1**. No long wait after Ready.
+Hard-refresh after deploy. Boot: Seeding… → Ready.
 
 ---
 
@@ -21,52 +19,37 @@ Boot: **Seeding…** → **Ready · paint on Layer 1**. No long wait after Ready
 
 | Layer | Role |
 |-------|------|
-| Background | Paper |
-| Sky | Soft upper ~30%, low alpha |
-| **Layer 1** | Empty, **active** — default paint target |
+| Background | Paper — underpaint under Sky |
+| Sky | Soft upper band |
+| **Layer 1** | Default active — paint here to always see strokes |
+
+**Reorder:** Layers footer **Fwd** / **Back** (mirror + core). Status reports success/fail.
+
+**Stack rule:** Paint on Layer 1 is above Sky. Background is under Sky.
 
 ---
 
-## 3. Paint present
+## 3. Tools
 
-Mid-stroke basemap+preview · `invalidatePresent` · chained commit · no solid-fill Sky local.
+| Tool | Behaviour |
+|------|-----------|
+| Brush etc. | Mid-stroke basemap preview; Flatten on up |
+| **Pen** | Click anchors; basemap redraw each move (no trail); Enter/dblclick → path + selection |
+| **Type (T)** | Toolbar tool — click canvas stamps raster text from Type panel settings onto **active layer** |
 
----
-
-## 4. Type / fonts
-
-| Piece | Status |
-|-------|--------|
-| rustybuzz 0.20 | Admitted core shaping |
-| **P3-16 host enum** | `@psyclone/platform` `listHostFontFamilies` / `loadHostFontData` (LFA optional) |
-| **Type panel** | Dock tab: family/size/sample CSS preview |
-| P3-17 on-canvas | Not yet |
-| **Pen (P3-12)** | Live: click anchors · Enter/dblclick → work path + selection |
+Type **panel** = settings only. Type **tool** = place on canvas. Not live type layers yet (pixels baked).
 
 ---
 
-## 5. Filters (paint host)
+## 4. Type stack
 
-…equalize, photo filter, gradient map, B&W, **vibrance**, **hue/saturation**, blur family, etc.
+rustybuzz core · host font list · panel · **tool stamp MVP** · next: live type layer / LFA face bytes
 
 ---
 
-## 6. Next
+## 5. Next
 
-1. P3-17 Type tool on-canvas + feed LFA blobs into rustybuzz  
-2. Pen: Bézier handles / freeform (anchors-only live today)  
-3. P2-36 chrome split  
-4. Channel Mixer / remaining adjustments  
-
-## 7. Verify
-
-```powershell
-$env:Path = "C:\Users\CW\.cargo\bin;$env:Path"
-cargo test -p psyclone-core --lib filters::kernels
-npx pnpm@10 --filter @psyclone/platform test
-npx pnpm@10 --filter @psyclone/ui test
-pnpm build:wasm:fast
-npx pnpm@10 --filter @psyclone/web build
-node tools/web-deploy.mjs
-git push origin main
-```
+1. Type on-canvas caret (P3-17 deeper)  
+2. Pen Bézier handles  
+3. RMW text onto painted layers (today stamp can replace bbox region)  
+4. P2-36 chrome split  

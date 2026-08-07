@@ -1,6 +1,6 @@
 /**
  * Character / Type panel — **P3-18** shell half.
- * Lists host fonts (P3-16); core owns shaping (rustybuzz). No glyph pixels in React.
+ * Settings feed the Type **tool** (toolbar “T”) which stamps text on click.
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -12,12 +12,15 @@ import {
 } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { typeToolSettings } from '../../viewport/useTypeTool.js';
+
 export function TypePanel(): ReactNode {
   const [fonts, setFonts] = useState<HostFontFamily[]>([]);
-  const [family, setFamily] = useState('Segoe UI');
-  const [size, setSize] = useState(24);
-  const [sample, setSample] = useState('Psyclone');
+  const [family, setFamily] = useState(typeToolSettings.family);
+  const [size, setSize] = useState(typeToolSettings.sizePx);
+  const [sample, setSample] = useState(typeToolSettings.sample);
   const [status, setStatus] = useState('Loading fonts…');
+  const setActiveTool = useSessionStore((s) => s.setActiveTool);
   const setStatusMessage = useSessionStore((s) => s.setStatusMessage);
 
   useEffect(() => {
@@ -25,18 +28,40 @@ export function TypePanel(): ReactNode {
     void listHostFontFamilies().then((list) => {
       if (cancelled) return;
       setFonts(list);
-      if (list[0]) setFamily(list[0].family);
+      if (list[0] && !list.some((f) => f.family === family)) {
+        setFamily(list[0].family);
+        typeToolSettings.family = list[0].family;
+      }
       const lfa = canLoadHostFontData();
       setStatus(
         lfa
           ? `${list.length} faces (Local Font Access)`
-          : `${list.length} standard families · enable font access for face bytes`,
+          : `${list.length} standard families`,
       );
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [family]);
+
+  const syncSettings = (next: {
+    family?: string;
+    size?: number;
+    sample?: string;
+  }): void => {
+    if (next.family !== undefined) {
+      setFamily(next.family);
+      typeToolSettings.family = next.family;
+    }
+    if (next.size !== undefined) {
+      setSize(next.size);
+      typeToolSettings.sizePx = next.size;
+    }
+    if (next.sample !== undefined) {
+      setSample(next.sample);
+      typeToolSettings.sample = next.sample;
+    }
+  };
 
   return (
     <div className="psy-type-panel" data-testid="type-panel">
@@ -45,6 +70,11 @@ export function TypePanel(): ReactNode {
         <span className="psy-layers-doc">{status}</span>
       </div>
       <div className="psy-type-body">
+        <p className="psy-panel-hint">
+          Choose font/size below, then select the <strong>Type tool (T)</strong> in
+          the toolbar and <strong>click the canvas</strong> to stamp text onto the
+          active layer (rasterized — not a live type layer yet).
+        </p>
         <label className="psy-options-control">
           <span className="psy-options-label">Family</span>
           <select
@@ -53,7 +83,7 @@ export function TypePanel(): ReactNode {
             value={family}
             data-testid="type-family"
             onChange={(e) => {
-              setFamily(e.target.value);
+              syncSettings({ family: e.target.value });
             }}
           >
             {fonts.map((f) => (
@@ -73,12 +103,15 @@ export function TypePanel(): ReactNode {
             value={size}
             data-testid="type-size"
             onChange={(e) => {
-              setSize(Number(e.target.value) || 12);
+              syncSettings({ size: Number(e.target.value) || 12 });
             }}
           />
         </label>
-        <label className="psy-options-control" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <span className="psy-options-label">Sample</span>
+        <label
+          className="psy-options-control"
+          style={{ flexDirection: 'column', alignItems: 'stretch' }}
+        >
+          <span className="psy-options-label">Sample text</span>
           <input
             type="text"
             value={sample}
@@ -94,25 +127,23 @@ export function TypePanel(): ReactNode {
               fontSize: Math.min(18, size),
             }}
             onChange={(e) => {
-              setSample(e.target.value);
+              syncSettings({ sample: e.target.value });
             }}
           />
         </label>
-        <p className="psy-panel-hint">
-          Preview uses CSS metrics. Core shaping (rustybuzz) applies when a face
-          blob is loaded (P3-16 LFA / P3-17 on-canvas Type).
-        </p>
         <button
           type="button"
           className="psy-type-apply"
-          data-testid="type-apply-stub"
+          data-testid="type-activate-tool"
           onClick={() => {
+            syncSettings({});
+            setActiveTool('type');
             setStatusMessage(
-              `Type: “${sample}” · ${family} ${size}pt (shaping scaffold — on-canvas P3-17)`,
+              `Type tool active — click canvas to place “${typeToolSettings.sample}”`,
             );
           }}
         >
-          Note in status
+          Activate Type tool
         </button>
       </div>
     </div>

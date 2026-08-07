@@ -710,9 +710,10 @@ body {
   background: var(--psy-bg-control-hover, var(--psy-bg-raised));
   color: var(--psy-text-primary);
 }
-/* Rotate chevron-right for "up" in the layers footer. */
-.psy-layers-footer button[data-testid='layer-move-up'] .psy-tool-icon-svg {
-  transform: rotate(-90deg);
+.psy-layer-foot-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .psy-history-panel {
   display: flex;
