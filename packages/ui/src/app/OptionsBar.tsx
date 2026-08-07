@@ -39,7 +39,11 @@ export function OptionsBar(): ReactNode {
           }}
         />
       </label>
-      {toolId === 'brush' || toolId === 'eraser' ? (
+      {toolId === 'brush' ||
+      toolId === 'eraser' ||
+      toolId === 'pencil' ||
+      toolId === 'clone' ||
+      toolId === 'smudge' ? (
         <>
           <label className="psy-options-control" data-control="size">
             <span className="psy-options-label">Size</span>
@@ -121,6 +125,14 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'marquee' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag rect · Esc clear · Delete cuts · Enter crops canvas
+        </span>
+      ) : toolId === 'clone' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Alt-click source · drag to paint clone
+        </span>
+      ) : toolId === 'smudge' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag to smear · size/flow from options
         </span>
       ) : toolId === 'gradient' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

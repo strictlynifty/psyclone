@@ -564,6 +564,20 @@ pub fn psy_query(request_json: &str) -> String {
                     bounds: ws.selection_bounds(),
                 })
             }),
+            Query::SelectionContour => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "SelectionContour: no paint workspace",
+                    )
+                })?;
+                let (segments, empty_warning) = ws.selection_contour();
+                Ok(QueryResult::SelectionContour {
+                    segments,
+                    empty_warning,
+                })
+            }),
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
@@ -598,6 +612,20 @@ pub fn psy_submit(batch_json: &str) -> String {
         let _ = ensure_paint(800, 600);
 
         let mut revision = batch.seq;
+        // One undo snapshot per batch for multi-dab clone/smudge flushes.
+        let snap_clone_smudge = batch.commands.iter().any(|c| {
+            matches!(
+                c,
+                Command::CloneStampDab { .. } | Command::SmudgeSegment { .. }
+            )
+        });
+        if snap_clone_smudge {
+            PAINT.with(|p| {
+                if let Some(ws) = p.borrow_mut().as_mut() {
+                    push_paint_undo(ws);
+                }
+            });
+        }
         for (index, command) in batch.commands.iter().enumerate() {
             let cmd_err = |e: PsyError| {
                 e.with_command_index(u32::try_from(index).unwrap_or(u32::MAX))
@@ -1183,6 +1211,47 @@ pub fn psy_submit(batch_json: &str) -> String {
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
                             ws.dodge_burn(*layer, *burn, *amount).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::CloneStampDab {
+                    layer,
+                    dx,
+                    dy,
+                    sx,
+                    sy,
+                    radius,
+                    hardness,
+                    flow,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.clone_stamp_dab(
+                                *layer, *dx, *dy, *sx, *sy, *radius, *hardness, *flow,
+                            )
+                            .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SmudgeSegment {
+                    layer,
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    radius,
+                    strength,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.smudge_segment(*layer, *x0, *y0, *x1, *y1, *radius, *strength)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

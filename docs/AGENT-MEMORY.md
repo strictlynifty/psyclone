@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (mega batch: selection ops, gradient, transform, history)  
+**Last updated:** 2026-08-07 (ants + clone/smudge + GPU lut kinds + pencil)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -8,64 +8,61 @@
 
 ## 1. Deploy
 
-| Item | Value |
-|------|--------|
 | Public | **https://ps.strictlynifty.xyz** |
-| Deploy | `npx pnpm@10 --filter @psyclone/web build` then `node tools/web-deploy.mjs` |
+| Deploy | `npx pnpm@10 --filter @psyclone/web build` ; `node tools/web-deploy.mjs` |
 
 ---
 
-## 2. Scope (do not re-litigate)
+## 2. Scope
 
-Budget ≠ plan rewrite · No decorative UI · Free path until public release · P2-39 signing deferred · Rule 2 no pixels in React · User fixtures gitignored  
+Budget ≠ plan rewrite · No decorative UI · Free path until public release · P2-39 deferred · Rule 2 · User fixtures gitignored  
 
 ---
 
-## 3. Live shell (web/desktop)
+## 3. Live tools
 
-### Tools
-Brush · Eraser · Bucket · Wand · **Gradient** · Eyedropper · Marquee · **Ellipse** · **Lasso** · Hand · Zoom  
+Brush · **Pencil** (hardness 100) · Eraser · **Clone** (Alt-source) · **Smudge** · Bucket · Wand · Gradient · Eyedropper · Marquee · Ellipse · Lasso · Hand · Zoom  
 
-### Selection (core A8 mask — not React)
-- SetSelectionRect / Ellipse / Polygon · Clear · MagicWand · ColourRange · LoadTransparency  
-- **ModifySelection**: invert, expand, contract, feather, smooth, grow, border  
-- Soft-mask fill (coverage lerp) · Select menu wired to core  
+### Selection
+Core A8 mask + **SelectionContour** query · **marching ants** overlay (animated dashes, 50k budget) · feather/expand/invert/… · soft fill  
 
-### Image / paint
-- Flip H/V · Rotate 90/180 · Resize 50% bilinear  
-- Gradient drag (Shift=radial) FG→transparent  
-- Dodge/Burn under selection  
-- Merge / Flatten · Crop · Undo/Redo snapshots  
-- Filters (many) · Layer blend/opacity/clip/reorder  
+### Paint / image
+Clone stamp dabs (batched) · Smudge segments · Gradient · Flip/rotate/resize · Dodge/burn · Merge/flatten · Undo/redo snapshots · many filters  
+
+### GPU present (P2-09 / P3-19)
+`setPresentDisplayLut(kind, param)` — **invert | posterize | threshold | none** packs into 256×1 TEXTURE1  
 
 ### Panels
-Layers · Channels · **History** (undo/redo + status)  
-
-### Protocol paint commands (subset of new)
-`ModifySelection`, `SetSelectionEllipse`, `SetSelectionPolygon`, `SelectLayerTransparency`, `ColourRangeSelect`, `ApplyGradientPaint`, `FlipPaintWorkspace`, `RotatePaintWorkspace`, `ResizePaintWorkspace`, `DodgeBurnPaint`  
+Layers · Channels · History  
 
 ---
 
-## 4. Verify
+## 4. Protocol (new this pass)
+
+- Query `SelectionContour` → `{ segments: f32[], empty_warning }`  
+- `CloneStampDab` · `SmudgeSegment`  
+
+---
+
+## 5. Verify
 
 ```powershell
-cargo test -p psyclone-core --lib paint::session   # 28+
+cargo test -p psyclone-core --lib paint::session   # 31+
+npx pnpm@10 --filter @psyclone/gpu test            # 32
 npx pnpm@10 --filter @psyclone/ui test             # 115
-npx wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev
 ```
 
 ---
 
-## 5. Next
+## 6. Next
 
-1. Marching ants from mask contour (P2-16)  
-2. GPU lut.wgsl present path beyond invert  
-3. Clone stamp / smudge tools  
-4. P2-36 chrome split  
-5. Type (rustybuzz ADR-025)  
+1. Composite document pixels through GPU lut.wgsl (not only probe clear)  
+2. P2-36 chrome WebContentsView  
+3. Type (rustybuzz ADR-025 blocked)  
+4. Full HistoryLog UI (not only snapshot undo)  
 
-## 6. Spine traps
+## 7. Traps
 
-- Selection mask is core-side A8 (Rule 2)  
-- Feather uses box-smooth on mask (soft coverage)  
-- Undo = `.psy` snapshots not full HistoryLog  
+- Ants are doc-space segments mapped to view; re-query on selection change  
+- Clone/smudge multi-dab batch = one undo snapshot  
+- Rule 2: contour/mask stay core-side  

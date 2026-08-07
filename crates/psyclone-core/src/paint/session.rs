@@ -27,6 +27,7 @@ use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
     border_selection, colour_range_mask, contract_selection, grow_selection, smooth_selection,
 };
+use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
 use crate::style::apply::apply_layer_style_rgba8;
 use crate::vector::CoverageBuffer;
@@ -957,6 +958,38 @@ impl PaintWorkspace {
             .is_some_and(|m| m.iter().any(|&v| v > 0))
     }
 
+    /// Marching-ants contour segments + empty warning (**P2-16**).
+    ///
+    /// Returns `(segments as [x0,y0,x1,y1,…], no_pixels_above_half)`.
+    #[must_use]
+    pub fn selection_contour(&self) -> (Vec<f32>, bool) {
+        let Some(mask) = self.selection.as_ref() else {
+            return (Vec::new(), true);
+        };
+        let warn = no_pixels_above_half(mask);
+        if warn {
+            return (Vec::new(), true);
+        }
+        let segs = contour_segments_u8(
+            self.width as u32,
+            self.height as u32,
+            mask,
+            0,
+            0,
+        );
+        // Cap segments to keep wire/UI budgets honest (02 §7 degradation).
+        const MAX_SEGS: usize = 50_000;
+        let n = segs.len().min(MAX_SEGS);
+        let mut flat = Vec::with_capacity(n * 4);
+        for (x0, y0, x1, y1) in segs.into_iter().take(n) {
+            flat.push(x0);
+            flat.push(y0);
+            flat.push(x1);
+            flat.push(y1);
+        }
+        (flat, false)
+    }
+
     /// Axis-aligned bounds of selected pixels, or `None`.
     #[must_use]
     pub fn selection_bounds(&self) -> Option<DocRect> {
@@ -1507,6 +1540,162 @@ impl PaintWorkspace {
         }
         self.selection = sel;
         self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Clone stamp: copy a circular patch from `(sx,sy)` onto `(dx,dy)` (**P2-24**).
+    pub fn clone_stamp_dab(
+        &mut self,
+        id: LayerId,
+        dx: f32,
+        dy: f32,
+        sx: f32,
+        sy: f32,
+        radius: f32,
+        hardness: f32,
+        flow: f32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let r = radius.max(0.5);
+        let hard = hardness.clamp(0.0, 1.0);
+        let fl = flow.clamp(0.0, 1.0);
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "clone store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "clone flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        // Snapshot source before writes so we sample the pre-dab surface.
+        let src_snap = buf.clone();
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let r_i = r.ceil() as i32;
+        let dx_i = dx.round() as i32;
+        let dy_i = dy.round() as i32;
+        let sx_i = sx.round() as i32;
+        let sy_i = sy.round() as i32;
+        for oy in -r_i..=r_i {
+            for ox in -r_i..=r_i {
+                let dist = ((ox * ox + oy * oy) as f32).sqrt();
+                if dist > r {
+                    continue;
+                }
+                let fall = if hard >= 0.999 {
+                    1.0
+                } else {
+                    let t = (dist / r).clamp(0.0, 1.0);
+                    let edge = 1.0 - hard;
+                    if t <= hard {
+                        1.0
+                    } else {
+                        1.0 - ((t - hard) / edge.max(1e-6)).clamp(0.0, 1.0)
+                    }
+                };
+                let m = fall * fl;
+                if m <= 0.0 {
+                    continue;
+                }
+                let px = dx_i + ox;
+                let py = dy_i + oy;
+                let qx = sx_i + ox;
+                let qy = sy_i + oy;
+                if px < 0 || py < 0 || px >= self.width || py >= self.height {
+                    continue;
+                }
+                if qx < 0 || qy < 0 || qx >= self.width || qy >= self.height {
+                    continue;
+                }
+                let di = (py as usize * w + px as usize) * 4;
+                let si = (qy as usize * w + qx as usize) * 4;
+                for c in 0..4 {
+                    let d = f32::from(buf[di + c]);
+                    let s = f32::from(src_snap[si + c]);
+                    buf[di + c] = (d * (1.0 - m) + s * m).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+        }
+        let _ = h;
+        self.reload_layer_rgba(id, &buf)?;
+        Ok(())
+    }
+
+    /// Smudge: smear pixels from `(x0,y0)` toward `(x1,y1)` (**P2-24**).
+    pub fn smudge_segment(
+        &mut self,
+        id: LayerId,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        radius: f32,
+        strength: f32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let r = radius.max(0.5);
+        let str = strength.clamp(0.0, 1.0);
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "smudge store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "smudge flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let w = self.width as usize;
+        let dx = x1 - x0;
+        let dy = y1 - y0;
+        let len = (dx * dx + dy * dy).sqrt().max(1e-3);
+        let steps = (len / (r * 0.35).max(0.5)).ceil() as i32;
+        let steps = steps.clamp(1, 64);
+        let r_i = r.ceil() as i32;
+        for s in 0..=steps {
+            let t = s as f32 / steps as f32;
+            let cx = x0 + dx * t;
+            let cy = y0 + dy * t;
+            // Sample "finger" colour at previous point.
+            let fx = (cx - dx / steps as f32).round() as i32;
+            let fy = (cy - dy / steps as f32).round() as i32;
+            let mut finger = [0u8; 4];
+            if fx >= 0 && fy >= 0 && fx < self.width && fy < self.height {
+                let fi = (fy as usize * w + fx as usize) * 4;
+                finger.copy_from_slice(&buf[fi..fi + 4]);
+            }
+            let cxi = cx.round() as i32;
+            let cyi = cy.round() as i32;
+            for oy in -r_i..=r_i {
+                for ox in -r_i..=r_i {
+                    let dist = ((ox * ox + oy * oy) as f32).sqrt();
+                    if dist > r {
+                        continue;
+                    }
+                    let m = (1.0 - dist / r) * str;
+                    let px = cxi + ox;
+                    let py = cyi + oy;
+                    if px < 0 || py < 0 || px >= self.width || py >= self.height {
+                        continue;
+                    }
+                    let i = (py as usize * w + px as usize) * 4;
+                    for c in 0..4 {
+                        let d = f32::from(buf[i + c]);
+                        let s = f32::from(finger[c]);
+                        buf[i + c] = (d * (1.0 - m) + s * m).round().clamp(0.0, 255.0) as u8;
+                    }
+                }
+            }
+        }
+        self.reload_layer_rgba(id, &buf)?;
         Ok(())
     }
 
@@ -2167,7 +2356,51 @@ mod tests {
                 height: 16,
             })
             .unwrap();
-        assert!(rgba[0] < rgba[(15 * 4)]);
+        assert!(rgba[0] < rgba[15 * 4]);
+    }
+
+    #[test]
+    fn selection_contour_has_edges() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        w.set_selection_rect(4, 4, 6, 6).unwrap();
+        let (flat, warn) = w.selection_contour();
+        assert!(!warn);
+        assert!(flat.len() >= 8);
+        assert_eq!(flat.len() % 4, 0);
+    }
+
+    #[test]
+    fn clone_stamp_copies_patch() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(80);
+        w.ensure_layer(layer, true).unwrap();
+        let mut red = vec![0u8; 4 * 4 * 4];
+        for px in red.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 2, 2, 4, 4, &red).unwrap();
+        w.clone_stamp_dab(layer, 20.0, 20.0, 4.0, 4.0, 3.0, 1.0, 1.0)
+            .unwrap();
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let i = ((20 * 32 + 20) * 4) as usize;
+        assert!(rgba[i] > 100);
+    }
+
+    #[test]
+    fn smudge_segment_runs() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let layer = lid(81);
+        w.fill_layer_solid(layer, 100, 100, 100, 255).unwrap();
+        w.smudge_segment(layer, 2.0, 2.0, 10.0, 10.0, 3.0, 0.5)
+            .unwrap();
     }
 
     #[test]

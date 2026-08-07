@@ -43,7 +43,10 @@ import {
   type PaintFilterName,
 } from '../../viewport/corePaint.js';
 import { clampCrop } from '../../tools/crop/index.js';
-import { setPresentDisplayInvert } from '../../viewport/presentSession.js';
+import {
+  setPresentDisplayInvert,
+  setPresentDisplayLut,
+} from '../../viewport/presentSession.js';
 import { openBySignature } from './open.js';
 import { registerFileCommands } from './save.js';
 
@@ -533,6 +536,7 @@ export function registerShellFileCommands(): void {
         g['__psyDisplayLut'] = next ? 'invert' : 'none';
         const ok = await coreSetDisplayInvert(next);
         setPresentDisplayInvert(next);
+        setPresentDisplayLut(next ? 'invert' : 'none', 0);
         const d = run().document;
         presentCore(d.width, d.height);
         run().setStatusMessage(
@@ -559,14 +563,14 @@ export function registerShellFileCommands(): void {
         const on = g['__psyDisplayLut'] === 'posterize';
         const ok = await coreSetDisplayLut(on ? 'none' : 'posterize', 2);
         g['__psyDisplayLut'] = on ? 'none' : 'posterize';
-        setPresentDisplayInvert(false);
+        setPresentDisplayLut(on ? 'none' : 'posterize', 2);
         const d = run().document;
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok
             ? on
               ? 'Posterize preview off'
-              : 'Posterize display LUT on (2 levels)'
+              : 'Posterize display LUT on (2 levels) · GPU+CPU'
             : 'Posterize preview failed',
         );
       },
@@ -586,14 +590,14 @@ export function registerShellFileCommands(): void {
         const on = g['__psyDisplayLut'] === 'threshold';
         const ok = await coreSetDisplayLut(on ? 'none' : 'threshold', 128);
         g['__psyDisplayLut'] = on ? 'none' : 'threshold';
-        setPresentDisplayInvert(false);
+        setPresentDisplayLut(on ? 'none' : 'threshold', 128);
         const d = run().document;
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok
             ? on
               ? 'Threshold preview off'
-              : 'Threshold display LUT on (128)'
+              : 'Threshold display LUT on (128) · GPU+CPU'
             : 'Threshold preview failed',
         );
       },

@@ -12,7 +12,10 @@ import { selectActiveToolId, useSessionStore } from '@psyclone/ui-state';
 /** Tools that currently have behaviour in the shell (viewport or paint). */
 const LIVE_TOOLS = [
   { id: 'brush', label: 'Brush', cursor: 'crosshair' },
+  { id: 'pencil', label: 'Pencil', cursor: 'crosshair' },
   { id: 'eraser', label: 'Eraser', cursor: 'cell' },
+  { id: 'clone', label: 'Clone', cursor: 'crosshair' },
+  { id: 'smudge', label: 'Smudge', cursor: 'cell' },
   { id: 'bucket', label: 'Bucket', cursor: 'cell' },
   { id: 'wand', label: 'Wand', cursor: 'cell' },
   { id: 'gradient', label: 'Gradient', cursor: 'crosshair' },

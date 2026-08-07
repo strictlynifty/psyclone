@@ -6,21 +6,20 @@
 
 ```
 AGENT-MEMORY + PHASE3 + CLAUDE + _SPINE.
-Mega batch: soft selection ops, ellipse/lasso, gradient, flip/rotate/resize,
-  dodge/burn, History panel. Live at ps.strictlynifty.xyz.
-NEXT: marching ants, GPU lut, clone/smudge, chrome split.
+Live: marching ants, clone stamp, smudge, pencil, GPU lut kinds.
+NEXT: real GPU composite+lut on document pixels, chrome split, type blocked.
+Deployed: ps.strictlynifty.xyz
 ```
 
-## Status deltas
+## Status
 
 | Area | Status |
 |------|--------|
-| P2-14/15/17 selection | Deepened — ellipse, lasso, feather, expand, invert, transparency |
-| P2-25 gradient | Live linear/radial drag |
-| P2-28 transform | Flip, rotate 90/180, resize half |
-| P2-24 dodge/burn | Selection-scoped |
-| History panel | Dock tab + undo/redo |
+| P2-16 marching ants | LIVE — SelectionContour + overlay/ants |
+| P2-24 clone/smudge | LIVE |
+| P2-09 GPU LUT bind | invert/posterize/threshold packs |
+| P2-19 pencil | hard brush mode |
 
 ## Tests
 
-paint::session 28 · ui 115 · deploy OK  
+paint 31 · gpu 32 · ui 115  

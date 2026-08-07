@@ -4,9 +4,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  packDisplayLutRgba8,
   packIdentityLutRgba8,
   packInvertLutRgba8,
   packPosterizeLutRgba8,
+  packThresholdLutRgba8,
 } from '../src/lutPack.js';
 
 describe('lutPack', () => {
@@ -31,5 +33,18 @@ describe('lutPack', () => {
     expect(p[255 * 4]).toBe(255);
     expect(p[64 * 4]).toBe(0);
     expect(p[200 * 4]).toBe(255);
+  });
+
+  it('threshold cuts at level', () => {
+    const p = packThresholdLutRgba8(128);
+    expect(p[127 * 4]).toBe(0);
+    expect(p[128 * 4]).toBe(255);
+  });
+
+  it('packDisplayLutRgba8 routes kinds', () => {
+    expect(packDisplayLutRgba8('none')).toBeNull();
+    expect(packDisplayLutRgba8('invert')).toHaveLength(1024);
+    expect(packDisplayLutRgba8('posterize', 4)).toHaveLength(1024);
+    expect(packDisplayLutRgba8('threshold', 64)).toHaveLength(1024);
   });
 });

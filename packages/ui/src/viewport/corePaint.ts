@@ -577,6 +577,102 @@ export async function coreDodgeBurn(
   );
 }
 
+export async function coreSelectionContour(): Promise<{
+  segments: Float32Array;
+  emptyWarning: boolean;
+} | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({ kind: 'SelectionContour' });
+  if (!isOk(r) || r.value.kind !== 'SelectionContour') return null;
+  const v = r.value as {
+    kind: 'SelectionContour';
+    segments: number[];
+    empty_warning: boolean;
+  };
+  return {
+    segments: Float32Array.from(v.segments),
+    emptyWarning: v.empty_warning,
+  };
+}
+
+export async function coreCloneStampDab(
+  mirrorLayerId: string,
+  dx: number,
+  dy: number,
+  sx: number,
+  sy: number,
+  radius: number,
+  hardness: number,
+  flow: number,
+): Promise<boolean> {
+  return submitPaint(`clone-${mirrorLayerId}`, [
+    {
+      op: 'CloneStampDab',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      dx,
+      dy,
+      sx,
+      sy,
+      radius,
+      hardness,
+      flow,
+    },
+  ]);
+}
+
+/** Flush many clone dabs in one batch (one undo entry). */
+export async function coreCloneStampDabs(
+  mirrorLayerId: string,
+  dabs: ReadonlyArray<{
+    dx: number;
+    dy: number;
+    sx: number;
+    sy: number;
+    radius: number;
+    hardness: number;
+    flow: number;
+  }>,
+): Promise<boolean> {
+  if (dabs.length === 0) return true;
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = dabs.map((d) => ({
+    op: 'CloneStampDab' as const,
+    layer,
+    dx: d.dx,
+    dy: d.dy,
+    sx: d.sx,
+    sy: d.sy,
+    radius: d.radius,
+    hardness: d.hardness,
+    flow: d.flow,
+  }));
+  return submitPaint(`clone-batch-${dabs.length}`, commands);
+}
+
+export async function coreSmudgeSegment(
+  mirrorLayerId: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  radius: number,
+  strength: number,
+): Promise<boolean> {
+  return submitPaint(`smudge-${mirrorLayerId}`, [
+    {
+      op: 'SmudgeSegment',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      x0,
+      y0,
+      x1,
+      y1,
+      radius,
+      strength,
+    },
+  ]);
+}
+
 /** Paint-bucket flood fill at document (x,y). */
 export async function coreFloodFill(
   mirrorLayerId: string,

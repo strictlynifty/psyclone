@@ -33,4 +33,5 @@ export type Query =
        */
       max_edge: number;
     }
-  | { kind: 'SelectionBounds' };
+  | { kind: 'SelectionBounds' }
+  | { kind: 'SelectionContour' };

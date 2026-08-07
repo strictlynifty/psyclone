@@ -193,6 +193,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::RotatePaintWorkspace { .. }
         | Command::ResizePaintWorkspace { .. }
         | Command::DodgeBurnPaint { .. }
+        | Command::CloneStampDab { .. }
+        | Command::SmudgeSegment { .. }
         | Command::ImportPsy { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.

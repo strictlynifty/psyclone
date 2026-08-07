@@ -18,7 +18,8 @@ import {
   TextureUsage,
   WebGl2Backend,
   WebGpuBackend,
-  packInvertLutRgba8,
+  packDisplayLutRgba8,
+  type DisplayLutKind,
   type GpuBackend,
   type PresentStats,
   type RenderGraph,
@@ -48,39 +49,56 @@ let lastStats: PresentStats = {
   submitMs: 0,
 };
 let lastLabel = 'cpu composite';
-/** P2-09: shell Invert Preview → GPU display LUT (CPU flatten is separate). */
-let invertWanted = false;
+/** P2-09: display LUT kind bound to GPU TEXTURE1 (CPU flatten is separate). */
+let lutKind: DisplayLutKind = 'none';
+let lutParam = 0;
 let displayLut: TextureHandle | null = null;
+let lutKey = '';
 
 function msToUs(ms: number): number {
   return Math.round(ms * 1000);
 }
 
-/** Sync present-session display LUT with Image ▸ Invert Preview. */
-export function setPresentDisplayInvert(enabled: boolean): void {
-  invertWanted = enabled;
-  if (!enabled && displayLut && pipeline) {
+function destroyDisplayLut(): void {
+  if (displayLut && pipeline) {
     try {
       pipeline.backend.destroyTexture(displayLut);
     } catch {
       /* lost */
     }
-    displayLut = null;
   }
+  displayLut = null;
+  lutKey = '';
+}
+
+/** Sync present-session display LUT with Image ▸ Invert Preview. */
+export function setPresentDisplayInvert(enabled: boolean): void {
+  setPresentDisplayLut(enabled ? 'invert' : 'none', 0);
+}
+
+/** Bind invert / posterize / threshold LUT for GPU present (**P2-09 / P3-19**). */
+export function setPresentDisplayLut(kindIn: DisplayLutKind, param = 0): void {
+  lutKind = kindIn;
+  lutParam = param;
+  const key = `${kindIn}:${param}`;
+  if (key !== lutKey) destroyDisplayLut();
 }
 
 function ensureDisplayLut(): TextureHandle | null {
-  if (!invertWanted || !pipeline || pipeline.isLost) return null;
-  if (displayLut) return displayLut;
+  if (lutKind === 'none' || !pipeline || pipeline.isLost) return null;
+  const key = `${lutKind}:${lutParam}`;
+  if (displayLut && lutKey === key) return displayLut;
+  destroyDisplayLut();
+  const packed = packDisplayLutRgba8(lutKind, lutParam);
+  if (!packed) return null;
   try {
     const tex = pipeline.backend.createTexture({
       width: 256,
       height: 1,
       format: 'rgba8unorm',
       usage: TextureUsage.CopyDst | TextureUsage.TextureBinding,
-      label: 'display-invert-lut',
+      label: `display-lut-${lutKind}`,
     });
-    const packed = packInvertLutRgba8();
     pipeline.backend.writeTexture(
       tex,
       { x: 0, y: 0, width: 256, height: 1 },
@@ -88,6 +106,7 @@ function ensureDisplayLut(): TextureHandle | null {
       256 * 4,
     );
     displayLut = tex;
+    lutKey = key;
     return tex;
   } catch {
     return null;
@@ -255,7 +274,9 @@ export function stopPresentSession(): void {
     clearTimeout(idleTimer);
     idleTimer = 0;
   }
-  displayLut = null;
+  destroyDisplayLut();
+  lutKind = 'none';
+  lutParam = 0;
   pipeline?.dispose();
   pipeline = null;
   if (surface && 'remove' in surface && typeof (surface as HTMLCanvasElement).remove === 'function') {

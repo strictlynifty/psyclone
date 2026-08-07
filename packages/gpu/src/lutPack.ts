@@ -52,3 +52,41 @@ export function packPosterizeLutRgba8(levels: number): Uint8Array {
   }
   return out;
 }
+
+/**
+ * Threshold LUT — binary cut at `level` (0..=255).
+ */
+export function packThresholdLutRgba8(level: number): Uint8Array {
+  const t = Math.max(0, Math.min(255, level | 0));
+  const out = new Uint8Array(256 * 4);
+  for (let i = 0; i < 256; i++) {
+    const v = i >= t ? 255 : 0;
+    const o = i * 4;
+    out[o] = v;
+    out[o + 1] = v;
+    out[o + 2] = v;
+    out[o + 3] = 255;
+  }
+  return out;
+}
+
+export type DisplayLutKind = 'none' | 'invert' | 'posterize' | 'threshold';
+
+/** Pack any supported display LUT for GPU TEXTURE1. */
+export function packDisplayLutRgba8(
+  kind: DisplayLutKind,
+  param = 0,
+): Uint8Array | null {
+  switch (kind) {
+    case 'none':
+      return null;
+    case 'invert':
+      return packInvertLutRgba8();
+    case 'posterize':
+      return packPosterizeLutRgba8(param >= 2 ? param : 2);
+    case 'threshold':
+      return packThresholdLutRgba8(param > 0 ? param : 128);
+    default:
+      return null;
+  }
+}

@@ -74,9 +74,12 @@ export { countDrawOps, emptyGraph, estimateIrBytes } from './ir.js';
 export { PresentPipeline } from './present.js';
 export type { PresentPipelineOptions } from './present.js';
 export {
+  packDisplayLutRgba8,
   packIdentityLutRgba8,
   packInvertLutRgba8,
   packPosterizeLutRgba8,
+  packThresholdLutRgba8,
 } from './lutPack.js';
+export type { DisplayLutKind } from './lutPack.js';
 export { installRecovery, recreateEverything } from './recover.js';
 export type { RecoverPhase, RecoverState } from './recover.js';

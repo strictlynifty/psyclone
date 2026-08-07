@@ -463,6 +463,72 @@ export type Command =
       amount: number;
     }
   | {
+      op: 'CloneStampDab';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Destination centre x.
+       */
+      dx: number;
+      /**
+       * Destination centre y.
+       */
+      dy: number;
+      /**
+       * Source centre x.
+       */
+      sx: number;
+      /**
+       * Source centre y.
+       */
+      sy: number;
+      /**
+       * Brush radius document px.
+       */
+      radius: number;
+      /**
+       * Hardness 0..=1.
+       */
+      hardness: number;
+      /**
+       * Flow 0..=1.
+       */
+      flow: number;
+    }
+  | {
+      op: 'SmudgeSegment';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Start x.
+       */
+      x0: number;
+      /**
+       * Start y.
+       */
+      y0: number;
+      /**
+       * End x.
+       */
+      x1: number;
+      /**
+       * End y.
+       */
+      y1: number;
+      /**
+       * Radius.
+       */
+      radius: number;
+      /**
+       * Strength 0..=1.
+       */
+      strength: number;
+    }
+  | {
       op: 'FloodFillPaint';
       /**
        * Target layer.

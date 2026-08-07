@@ -367,6 +367,42 @@ pub enum Command {
         /// Strength 0..=1.
         amount: f32,
     },
+    /// Clone stamp dab: copy circular patch from source onto dest (**P2-24**).
+    CloneStampDab {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Destination centre x.
+        dx: f32,
+        /// Destination centre y.
+        dy: f32,
+        /// Source centre x.
+        sx: f32,
+        /// Source centre y.
+        sy: f32,
+        /// Brush radius document px.
+        radius: f32,
+        /// Hardness 0..=1.
+        hardness: f32,
+        /// Flow 0..=1.
+        flow: f32,
+    },
+    /// Smudge segment between two points (**P2-24**).
+    SmudgeSegment {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Start x.
+        x0: f32,
+        /// Start y.
+        y0: f32,
+        /// End x.
+        x1: f32,
+        /// End y.
+        y1: f32,
+        /// Radius.
+        radius: f32,
+        /// Strength 0..=1.
+        strength: f32,
+    },
     /// Flood-fill (paint bucket) on one layer at document (x,y).
     FloodFillPaint {
         /// Target layer.
@@ -546,6 +582,8 @@ pub enum Query {
     },
     /// Bounds of the paint-host selection mask (if any).
     SelectionBounds,
+    /// Marching-ants contour segments for the selection mask (**P2-16**).
+    SelectionContour,
 }
 
 /// The answer to a [`Query`].
@@ -617,6 +655,13 @@ pub enum QueryResult {
         has: bool,
         /// Bounds when `has` is true.
         bounds: Option<DocRect>,
+    },
+    /// Answer to [`Query::SelectionContour`].
+    SelectionContour {
+        /// Flat `[x0,y0,x1,y1,…]` in document pixels (capped).
+        segments: Vec<f32>,
+        /// True when no coverage ≥ 50% (`02` §7 warning).
+        empty_warning: bool,
     },
 }
 

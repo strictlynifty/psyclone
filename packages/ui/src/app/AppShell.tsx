@@ -54,12 +54,15 @@ import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js
 import { registerSelectCommands } from '../commands/select/index.js';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
+import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
 import { useGradientTool } from '../viewport/useGradientTool.js';
 import { useLassoTool } from '../viewport/useLassoTool.js';
 import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
+import { useMarchingAnts } from '../viewport/useMarchingAnts.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
+import { useSmudgeTool } from '../viewport/useSmudgeTool.js';
 import { useViewTools } from '../viewport/useViewTools.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
 import { DocumentTabs } from './DocumentTabs.js';
@@ -374,9 +377,12 @@ export function AppShell() {
   useMagicWandTool();
   useGradientTool();
   useLassoTool();
+  useCloneStampTool();
+  useSmudgeTool();
   useEyedropperTool();
   useViewTools();
   useMarqueeTool();
+  useMarchingAnts();
 
   const status = useSessionStore(selectCoreStatus);
   const banner = useSessionStore(selectCoreBanner);

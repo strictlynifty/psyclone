@@ -105,4 +105,15 @@ export type QueryResult =
        * Bounds when `has` is true.
        */
       bounds: DocRect | null;
+    }
+  | {
+      kind: 'SelectionContour';
+      /**
+       * Flat `[x0,y0,x1,y1,…]` in document pixels (capped).
+       */
+      segments: Array<number>;
+      /**
+       * True when no coverage ≥ 50% (`02` §7 warning).
+       */
+      empty_warning: boolean;
     };
