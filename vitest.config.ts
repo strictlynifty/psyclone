@@ -50,6 +50,16 @@ export default defineConfig({
         },
       },
       {
+        // Layer 1 — PSD Tier 1 reader (P1-28). Node: pure ArrayBuffer parsing.
+        plugins: [],
+        test: {
+          name: 'psd-ts',
+          root,
+          environment: 'node',
+          include: ['packages/psd-ts/test/**/*.test.ts'],
+        },
+      },
+      {
         // Layer 3 — the boundary. 10 §8.
         plugins: [],
         test: {

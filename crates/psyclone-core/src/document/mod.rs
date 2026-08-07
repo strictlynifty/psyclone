@@ -16,7 +16,9 @@ mod arena;
 mod blend;
 mod feed;
 mod frac;
+mod new;
 mod tree;
+mod view;
 mod validate;
 
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
@@ -24,7 +26,9 @@ pub use arena::{Layer, LayerArena, LayerBody, first_frac};
 pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
 pub use feed::FeedBuilder;
 pub use frac::{allocate_frac, check_unique_fracs, needs_rebalance, rebalance_parent};
+pub use new::{NewDocumentSpec, new_document, new_document_minted};
 pub use tree::{ColorMode, ColorSpace, Document, DocumentMeta, LayerTree};
+pub use view::{ViewState, mip_level_from_zoom};
 pub use validate::{Severity, Violation, validate_document};
 
 // Re-export protocol ids used at the document surface.

@@ -38,3 +38,16 @@ export {
   reloadCore,
 } from './app/coreConnection.js';
 export type { CoreConnection } from './app/coreConnection.js';
+export { ViewportHost } from './viewport/ViewportHost.js';
+export type { ViewportGeometry, ViewportHostProps } from './viewport/ViewportHost.js';
+export { InputRouter, BUILTIN_TOOLS } from './tools/framework.js';
+export type {
+  PointerPhase,
+  PointerSample,
+  ToolDescriptor,
+  ToolId,
+  ToolIntent,
+  ToolSession,
+} from './tools/framework.js';
+export { OverlayRenderer } from './viewport/overlay/OverlayRenderer.js';
+export type { OverlayBounds, OverlayScene } from './viewport/overlay/OverlayRenderer.js';

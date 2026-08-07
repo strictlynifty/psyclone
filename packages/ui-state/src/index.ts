@@ -29,3 +29,16 @@ export {
   runCommand,
 } from './commands/commandRegistry.js';
 export type { CommandDescriptor, CommandId } from './commands/commandRegistry.js';
+
+export {
+  DEFAULT_VIEW,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  clampZoom,
+  fitToRect,
+  mipLevelFromZoom,
+  panBy,
+  viewToDoc,
+  zoomAt,
+} from './session/view.js';
+export type { ViewState } from './session/view.js';

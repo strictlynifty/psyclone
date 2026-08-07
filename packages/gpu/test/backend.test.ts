@@ -170,3 +170,14 @@ describe('AtlasAllocator — P1-11 / A1', () => {
     expect(slot.tileSize).toBe(64);
   });
 });
+describe('PresentPipeline — P1-22', () => {
+  it('returns zero-ish stats when backend is lost', async () => {
+    const { PresentPipeline } = await import('../src/present.js');
+    const b = new WebGpuBackend();
+    await b.init(document.createElement('canvas'));
+    const p = new PresentPipeline({ backend: b });
+    const stats = p.frame(null, { x: 0, y: 0, width: 100, height: 100 });
+    expect(stats.drawCalls).toBe(0);
+    p.dispose();
+  });
+});
