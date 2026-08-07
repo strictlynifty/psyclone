@@ -28,15 +28,44 @@ Redeploy after significant UI/core shell changes or end of a deepening pass (use
 
 | Decision | Date | Notes |
 |----------|------|--------|
-| **iPad deferred** | 2026-08-07 | Until desktop is solid; Phase 5 iPad scaffolds only |
+| **Budget does not rewrite the plan** | 2026-08-07 | Keep `09` phases, ADRs, and P2-39 signing *targets* unchanged. Free path is *how* we work until public release, not a product demotion. |
+| **Desktop first, full depth** | 2026-08-07 | Develop the desktop app to full potential **unsigned**. No paid code-signing until we are ready for **public** distribution. |
+| **iPad: free validation anytime; paid only for Store** | 2026-08-07 | Phase 5 still owns the production iPad shell (`09`). Free: Simulator, free Apple ID → personal device, Safari/`ps.strictlynifty.xyz`, Capacitor without App Store. **Paid Apple Developer (~$99/yr) is only for App Store / long-lived distribution — not required to build or test.** |
+| **iPad phase order** | 2026-08-07 | Deepen desktop (current phases) first; iPad shell work stays Phase 5. Early free iPad *smoke* is allowed and useful; do not invent pre-Phase-5 feature IDs. |
 | Phase banner | 2026-08-07 | UI shows **Phase 6 · preview** (structural 0–6 landed; deepen in order) |
 | ADR-013 | Phase 1 | Default tile size **128** Accepted |
 | zune-jpeg | open | ADR-025 — JPEG decode not admitted; sniff only |
-| P2-39 signing | blocked | Needs cert secrets not in repo |
+| P2-39 signing | **deferred to public release** | Not a development blocker. Secrets/certs only when shipping outside trusted testers. |
 | Paint pixels | 2026-08-07 | Live in **core TileStores** via wasm; mirror is structure-only (Rule 2) |
 | **User fixtures** | 2026-08-07 | `tests/fixtures/user/` — local only; **gitignored** (all media). README tracked. Not PSYCLONE_CORPUS |
-| **App icons** | 2026-08-07 | From `design-mockup/logo on transparent background.png` → `apps/desktop/build/` (icon.png/ico/icns). Regenerate: `tools/release/generate-icons.ps1`. OQ-09-11 closed for assets. |
-| **P2-39 signing $** | 2026-08-07 | User cannot spend until near future. Free now: unsigned package + icons + Linux. Paid later: Azure Trusted Signing (~$120/yr), Apple Developer (~$99/yr). |
+| **App icons** | 2026-08-07 | From `design-mockup/logo on transparent background.png` → `apps/desktop/build/`. Regenerate: `tools/release/generate-icons.ps1`. |
+
+### Free development path (until public release)
+
+**Do not change MoSCoW / phase tables for budget.** Paid items stay in the plan; we simply do not exercise them yet.
+
+| Track | Free now | Paid only when… |
+|-------|----------|------------------|
+| **Desktop Windows** | Dev, `pnpm package` **unsigned**, local install, SmartScreen “More info → Run anyway” for trusted testers | Public download without warnings → Azure Trusted Signing (~$120/yr) |
+| **Desktop macOS** | Build/run locally; unsigned DMG for yourself | Notarized public Mac builds → Apple Developer (~$99/yr) |
+| **Desktop Linux** | AppImage/deb/rpm — **no cert required ever** for basic ship | Optional GPG/Flatpak repo signing later |
+| **Web** | `ps.strictlynifty.xyz` — full free path | — |
+| **iPad / iOS** | See table below | App Store / TestFlight distribution (paid program) |
+| **Auto-update feed** | Optional later; not needed pre-release | Signing keys for update channel at public release |
+
+#### iPad without a paid Apple Developer Program license
+
+| Method | Cost | What you get | Limits |
+|--------|------|--------------|--------|
+| **Xcode Simulator** | Free (needs a Mac + free Xcode) | Capacitor/WKWebView shell, layout, most UI | No real Pencil pressure/coalescing fidelity; no true memory-pressure soak |
+| **Free Apple ID → personal device** | Free | Install debug build on **your** iPad via Xcode (Personal Team) | Cert expires ~7 days; re-sign; 3 apps limit; no TestFlight/App Store; some capabilities restricted |
+| **Safari on iPad → web build** | Free | Same UI/wasm as production web; real touch/Pencil in browser | Not Capacitor shell; no native file picker/entitlements; still excellent for paint/open/perf smoke |
+| **`ps.strictlynifty.xyz` on iPad** | Free | Instant, no Xcode | Same as Safari web path |
+| **Apple Developer Program** | ~$99/yr | TestFlight, App Store, longer device profiles, Distribution certs | **Only when releasing or needing multi-tester TestFlight** |
+
+**Not required for development:** Mac App Store, paid code signing, notarization, Azure Trusted Signing.
+
+**Hardware note:** full Phase 5 exit criteria (400 MiB soak, Pencil latency) need a **real iPad** eventually; Simulator + free device deploy are enough to build almost everything before that gate.
 
 ### User test media (local)
 
@@ -157,7 +186,7 @@ npx pnpm@10 test:shell
 2. **P2-36 shell-renderer split** — chrome WebContentsView + chromeHeight>0; IPC grants to renderers  
 3. **Phase 3 depth** — styles CPU engine DONE; deepen P3-19 UI cmds, descriptor harvest CI, type (rustybuzz blocked)  
 4. **User fixtures:** large-PSD tile load perf; GIF first-frame policy  
-5. Escalations: **P2-39** signing (secrets); zune-jpeg / lcms2 / rustybuzz (ADR-025/020)
+5. Escalations: P2-39 signing only at **public** release; zune-jpeg / lcms2 / rustybuzz (ADR-025/020)
 
 ### P2-36 desktop multi-doc (landed this pass)
 

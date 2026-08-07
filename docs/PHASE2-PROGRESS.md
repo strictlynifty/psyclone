@@ -63,7 +63,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-36 | **DONE** (deepened) | DocumentViewManager + N WebContentsViews + MemoryBroker grants; shell-renderer chrome split still future |
 | P2-37 | **DONE** | dpr.ts backing store |
 | P2-38 | **DONE** | CancelToken + Progress |
-| P2-39 | **scaffold** | tools/release README (needs certs) |
+| P2-39 | **scaffold** | tools/release README; **deferred to public release** (unsigned OK for full desktop dev; paid certs not a plan change) |
 | P2-40 | **DONE** | may_coalesce + windows |
 | P2-41 | **DONE** | MetaBag |
 | P2-42 | **DONE** | preserve_unknown key order |
