@@ -32,6 +32,10 @@ pub enum KernelId {
     Equalize,
     /// P3-19 Photo Filter tint (default warm density).
     PhotoFilter,
+    /// P3-19 Gradient Map (luminance → two-stop colour).
+    GradientMap,
+    /// P3-19 Black & White mix (luminance weights).
+    BlackAndWhite,
 }
 
 pub fn dispatch_rgba8(
@@ -121,19 +125,54 @@ pub fn dispatch_rgba8(
                 .get("density")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(25.0) as f32;
-            photo_filter_rgba8(width, height, src, dst, density);
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::PhotoFilter {
+                    color: [236, 138, 0],
+                    density: density.clamp(0.0, 100.0),
+                    preserve_luminosity: true,
+                },
+            );
+        }
+        KernelId::GradientMap => {
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::GradientMap {
+                    black: [0, 0, 40],
+                    white: [255, 220, 180],
+                },
+            );
+        }
+        KernelId::BlackAndWhite => {
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::BlackAndWhite {
+                    // Rec.709-ish weights in 0..=1 (not percent).
+                    weights: [0.299, 0.587, 0.114, 0.0, 0.0, 0.0],
+                },
+            );
         }
     }
     Ok(())
 }
 
-fn photo_filter_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], density: f32) {
-    use crate::document::{AdjustmentParams, apply_adjustment_rgb};
-    let p = AdjustmentParams::PhotoFilter {
-        color: [236, 138, 0],
-        density: density.clamp(0.0, 100.0),
-        preserve_luminosity: true,
-    };
+fn apply_params_rgba8(
+    w: u32,
+    h: u32,
+    src: &[u8],
+    dst: &mut [u8],
+    p: &crate::document::AdjustmentParams,
+) {
+    use crate::document::apply_adjustment_rgb;
     let n = (w as usize) * (h as usize);
     for i in 0..n {
         let o = i * 4;
@@ -141,7 +180,7 @@ fn photo_filter_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], density: f32) 
             break;
         }
         let (r, g, b) = apply_adjustment_rgb(
-            &p,
+            p,
             f32::from(src[o]) / 255.0,
             f32::from(src[o + 1]) / 255.0,
             f32::from(src[o + 2]) / 255.0,

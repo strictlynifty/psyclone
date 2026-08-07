@@ -749,6 +749,8 @@ export function registerShellFileCommands(): void {
       { id: 'filter.mosaic', label: 'Mosaic', filter: 'mosaic', param: 8 },
       { id: 'filter.equalize', label: 'Equalize', filter: 'equalize', param: 1 },
       { id: 'filter.photoFilter', label: 'Photo Filter', filter: 'photoFilter', param: 25 },
+      { id: 'filter.gradientMap', label: 'Gradient Map', filter: 'gradientMap', param: 1 },
+      { id: 'filter.blackAndWhite', label: 'Black & White', filter: 'blackAndWhite', param: 1 },
       { id: 'filter.maximum', label: 'Maximum', filter: 'maximum', param: 1 },
       { id: 'filter.minimum', label: 'Minimum', filter: 'minimum', param: 1 },
       { id: 'filter.reduceNoise', label: 'Reduce Noise', filter: 'reduceNoise', param: 1 },

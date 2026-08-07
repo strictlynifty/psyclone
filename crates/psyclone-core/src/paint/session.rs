@@ -1997,6 +1997,8 @@ impl PaintWorkspace {
             "reducenoise" | "reduce_noise" => KernelId::ReduceNoise,
             "equalize" | "equalise" => KernelId::Equalize,
             "photofilter" | "photo_filter" | "photo" => KernelId::PhotoFilter,
+            "gradientmap" | "gradient_map" => KernelId::GradientMap,
+            "blackandwhite" | "black_and_white" | "b&w" | "bw" => KernelId::BlackAndWhite,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,

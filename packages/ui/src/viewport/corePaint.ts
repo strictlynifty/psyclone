@@ -883,7 +883,9 @@ export type PaintFilterName =
   | 'unsharpMask'
   | 'highPass'
   | 'equalize'
-  | 'photoFilter';
+  | 'photoFilter'
+  | 'gradientMap'
+  | 'blackAndWhite';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,
