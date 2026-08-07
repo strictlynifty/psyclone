@@ -416,6 +416,18 @@ function useRegisterCommands(): void {
           },
         );
       },
+      similar: (fuzz) => {
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('similar', fuzz);
+            if (ok) {
+              await syncBounds();
+              useSessionStore.getState().setStatusMessage(`Similar (fuzz ${fuzz})`);
+            }
+          },
+        );
+      },
     });
   }, []);
 }

@@ -19,6 +19,8 @@ export type SelectionCommandHandler = {
   loadLayerTransparency: () => void;
   /** P3-21 — Colour Range from current FG colour. */
   colourRangeFromFg: () => void;
+  /** P3-21 — expand selection by colour similarity on composite. */
+  similar: (fuzz: number) => void;
 };
 
 export function registerSelectCommands(h: SelectionCommandHandler): void {
@@ -42,6 +44,12 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       label: 'Color Range (FG)…',
       accel: null,
       run: h.colourRangeFromFg,
+    },
+    {
+      id: 'select.similar',
+      label: 'Similar',
+      accel: null,
+      run: () => h.similar(32),
     },
     {
       id: 'select.loadTransparency',

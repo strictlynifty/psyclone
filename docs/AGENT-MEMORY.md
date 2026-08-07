@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (mockup skin tokens + WebGL2 LUT pass + Equalize)  
-**Tip:** `git log -1` · branch `main`  
+**Last updated:** 2026-08-07 (mockup skin + WebGL2 LUT + Equalize + Select Similar/Paths)  
+**Tip:** `git log -1` · branch `main` (local ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -41,7 +41,7 @@ Brush · Pencil · Eraser · Clone · Smudge · Bucket · Wand · Gradient · Ey
 
 **Filters (paint host):** gaussian/box/motion blur, median, emboss, find edges, solarize, mosaic, max/min, reduce noise, clouds, unsharp, high pass, **equalize** (P3-19).
 
-**Select (P3-21 shell):** expand/contract/feather + **border**, **smooth**, **Color Range (FG)**, load transparency.
+**Select (P3-21 shell):** expand/contract/feather + **border**, **smooth**, **Similar**, **Color Range (FG)**, load transparency.
 
 ---
 

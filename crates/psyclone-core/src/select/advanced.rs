@@ -71,6 +71,63 @@ pub fn border_selection(mask: &CoverageBuffer, width_px: i32) -> CoverageBuffer 
     out
 }
 
+/// Similar: expand selection to all pixels whose colour is within `fuzziness`
+/// of any seed pixel currently selected (threshold ≥ 128). **P3-21**.
+#[must_use]
+pub fn similar_selection(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    seed: &CoverageBuffer,
+    fuzziness: f32,
+) -> CoverageBuffer {
+    let n = (width as usize).saturating_mul(height as usize);
+    let mut seeds: Vec<[u8; 3]> = Vec::new();
+    let sn = seed.data.len().min(n);
+    for i in 0..sn {
+        if seed.data[i] < 128 {
+            continue;
+        }
+        let o = i * 4;
+        if o + 2 < rgba.len() {
+            seeds.push([rgba[o], rgba[o + 1], rgba[o + 2]]);
+        }
+    }
+    if seeds.is_empty() {
+        return seed.clone();
+    }
+    // Cap seeds for O(pixels × seeds) cost.
+    if seeds.len() > 64 {
+        seeds.truncate(64);
+    }
+    let f = fuzziness.max(0.0);
+    let mut out = CoverageBuffer::new(width, height);
+    for i in 0..n {
+        let o = i * 4;
+        if o + 2 >= rgba.len() {
+            break;
+        }
+        let pr = rgba[o];
+        let pg = rgba[o + 1];
+        let pb = rgba[o + 2];
+        let mut best = f32::MAX;
+        for s in &seeds {
+            let dr = f32::from(pr) - f32::from(s[0]);
+            let dg = f32::from(pg) - f32::from(s[1]);
+            let db = f32::from(pb) - f32::from(s[2]);
+            best = best.min((dr * dr + dg * dg + db * db).sqrt());
+        }
+        out.data[i] = if f <= 0.0 {
+            if best < 0.5 { 255 } else { 0 }
+        } else if best <= f {
+            255
+        } else {
+            0
+        };
+    }
+    out
+}
+
 /// Smooth coverage with box blur.
 pub fn smooth_selection(mask: &mut CoverageBuffer, radius: i32) {
     if radius <= 0 {
@@ -149,5 +206,16 @@ mod tests {
         m.data[(4 * 8 + 4) as usize] = 255;
         grow_selection(&mut m, 1);
         assert!(m.data[(4 * 8 + 5) as usize] > 0);
+    }
+
+    #[test]
+    fn similar_picks_matching_colour() {
+        // 2×1: left red selected seed, right also red
+        let rgba = vec![200, 10, 10, 255, 200, 10, 10, 255];
+        let mut seed = CoverageBuffer::new(2, 1);
+        seed.data[0] = 255;
+        let m = similar_selection(2, 1, &rgba, &seed, 20.0);
+        assert_eq!(m.data[0], 255);
+        assert_eq!(m.data[1], 255);
     }
 }

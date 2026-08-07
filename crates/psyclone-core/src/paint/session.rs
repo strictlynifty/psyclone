@@ -25,7 +25,8 @@ use crate::filters::adjust::{build_lut, RgbLut};
 use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
-    border_selection, colour_range_mask, contract_selection, grow_selection, smooth_selection,
+    border_selection, colour_range_mask, contract_selection, grow_selection, similar_selection,
+    smooth_selection,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
@@ -1219,9 +1220,12 @@ impl PaintWorkspace {
 
     /// Modify selection mask (**P2-17 / P3-21**).
     ///
-    /// `op`: invert | expand | contract | feather | smooth | grow | border
+    /// `op`: invert | expand | contract | feather | smooth | grow | border | similar
     pub fn modify_selection(&mut self, op: &str, param: f32) -> PsyResult<()> {
         let op = op.trim().to_ascii_lowercase();
+        if op == "similar" {
+            return self.similar_select(param.max(1.0));
+        }
         if op == "invert" {
             let w = self.width as usize;
             let h = self.height as usize;
@@ -1290,6 +1294,38 @@ impl PaintWorkspace {
             mask[i] = buf[i * 4 + 3];
         }
         self.selection = Some(mask);
+        Ok(())
+    }
+
+    /// Similar — expand current selection by colour match on the composite (**P3-21**).
+    pub fn similar_select(&mut self, fuzziness: f32) -> PsyResult<()> {
+        let Some(sel) = self.selection.clone() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "similar: no selection",
+            ));
+        };
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        // Sample against full flatten (matches Photoshop Similar on the composite).
+        let buf = self.flatten_rgba(roi)?;
+        let seed = CoverageBuffer {
+            width: self.width as u32,
+            height: self.height as u32,
+            data: sel,
+        };
+        let m = similar_selection(
+            self.width as u32,
+            self.height as u32,
+            &buf,
+            &seed,
+            fuzziness.max(0.0),
+        );
+        self.selection = Some(m.data);
         Ok(())
     }
 
