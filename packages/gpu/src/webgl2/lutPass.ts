@@ -138,6 +138,41 @@ export function createLutPass(gl: WebGL2RenderingContext): LutPassResources | nu
   };
 }
 
+/**
+ * Replace the provisional ramp with document RGBA8 pixels (straight alpha).
+ * Used when FlattenRgba feeds the present path for GPU display LUTs.
+ */
+export function uploadLutSource(
+  gl: WebGL2RenderingContext,
+  pass: LutPassResources,
+  rgba: ArrayBufferView,
+  width: number,
+  height: number,
+): void {
+  const w = Math.max(1, width | 0);
+  const h = Math.max(1, height | 0);
+  gl.bindTexture(gl.TEXTURE_2D, pass.srcTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  // ArrayBufferView overload (not HTMLImageElement).
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    w,
+    h,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    rgba as unknown as ArrayBufferView,
+  );
+  pass.srcW = w;
+  pass.srcH = h;
+}
+
 /** Draw fullscreen LUT pass to the currently bound framebuffer. */
 export function drawLutPass(
   gl: WebGL2RenderingContext,

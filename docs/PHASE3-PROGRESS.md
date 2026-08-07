@@ -1,4 +1,4 @@
-﻿# Phase 3 progress — agent handoff
+# Phase 3 progress — agent handoff
 
 **Last updated:** 2026-08-07  
 
@@ -6,25 +6,23 @@
 
 ```
 AGENT-MEMORY + PHASE3 + CLAUDE + _SPINE.
-Live: mockup skin, WebGL2 lutPass, Equalize wasm, Select border/smooth/ColorRange,
-  Paths dock tab (structure), channels/history skinned.
-NEXT: FlattenRgba→GPU LUT src; path store in paint host; chrome split; type blocked.
-Deployed: ps.strictlynifty.xyz
+Live: mockup skin, WebGL2 lutPass + FlattenRgba source upload, Equalize + Photo Filter,
+  Select border/smooth/Similar/ColorRange, Paths work-path round-trip in paint host.
+NEXT: chrome split, multi-path list, pen tool, type blocked (rustybuzz).
+Deployed: ps.strictlynifty.xyz · push main to GitHub after batches.
 ```
 
 ## Status
 
 | Area | Status |
 |------|--------|
-| Mockup skin | LIVE — tokens.css + appShell dims from skin-modern |
-| P2-16 marching ants | LIVE — SelectionContour + overlay/ants |
-| P2-24 clone/smudge | LIVE |
-| P2-09 GPU LUT | WebGL2 **fullscreen pass** (ramp probe); WebGPU bind+stats |
-| P3-19 Equalize | Core KernelId + Filter menu + wasm rebuilt this session |
-| P3-21 Select | Border / Smooth / Color Range (FG) in Select menu |
-| P3-14 Paths UI | Dock tab + Work Path structure (conversion still stub) |
+| Mockup skin | LIVE |
+| P2-09 GPU LUT | WebGL2 fullscreen + **doc pixel upload** |
+| P3-19 | Equalize + Photo Filter kernels |
+| P3-21 Select | Border / Smooth / Similar / Color Range |
+| P3-14 Paths | **Paint-host work path** + dock UI live |
 | P2-19 pencil | hard brush mode |
 
 ## Tests
 
-paint kernels · gpu 33 · ui 115  
+paint work_path · kernels · gpu · ui 115  

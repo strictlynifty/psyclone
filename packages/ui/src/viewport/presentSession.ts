@@ -293,3 +293,23 @@ export function presentSessionInfo(): PresentSessionInfo {
 export function presentSessionLabel(): string {
   return lastLabel;
 }
+
+/**
+ * Feed FlattenRgba document pixels into the WebGL2 LUT source (**P2-09**).
+ * Safe no-op when present is CPU-only or WebGPU (no colour attach yet).
+ */
+export function uploadPresentDocumentSource(
+  rgba: ArrayBufferView,
+  width: number,
+  height: number,
+): void {
+  if (!pipeline || pipeline.isLost || kind !== 'webgl2') return;
+  const backend = pipeline.backend as {
+    setLutSourcePixels?: (d: ArrayBufferView, w: number, h: number) => void;
+  };
+  try {
+    backend.setLutSourcePixels?.(rgba, width, height);
+  } catch {
+    /* lost mid-upload */
+  }
+}

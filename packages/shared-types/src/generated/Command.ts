@@ -610,4 +610,33 @@ export type Command =
        * Base64 of STORE-only `.psy` bytes.
        */
       psy_b64: string;
+    }
+  | {
+      op: 'SelectionToWorkPath';
+    }
+  | {
+      op: 'WorkPathToSelection';
+      /**
+       * Soft edge radius (0 = hard).
+       */
+      soft: number;
+    }
+  | {
+      op: 'SetWorkPathRect';
+      /**
+       * Left.
+       */
+      x: number;
+      /**
+       * Top.
+       */
+      y: number;
+      /**
+       * Width.
+       */
+      width: number;
+      /**
+       * Height.
+       */
+      height: number;
     };

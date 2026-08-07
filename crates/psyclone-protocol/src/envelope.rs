@@ -454,6 +454,24 @@ pub enum Command {
         /// Base64 of STORE-only `.psy` bytes.
         psy_b64: String,
     },
+    /// Convert current selection → work path (**P3-14**).
+    SelectionToWorkPath,
+    /// Rasterize work path into selection mask (**P3-14**).
+    WorkPathToSelection {
+        /// Soft edge radius (0 = hard).
+        soft: f32,
+    },
+    /// Replace work path with a document-space rectangle (**P3-14**).
+    SetWorkPathRect {
+        /// Left.
+        x: f32,
+        /// Top.
+        y: f32,
+        /// Width.
+        width: f32,
+        /// Height.
+        height: f32,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).

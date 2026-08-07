@@ -31,7 +31,9 @@ use crate::select::advanced::{
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
 use crate::style::apply::apply_layer_style_rgba8;
-use crate::vector::CoverageBuffer;
+use crate::vector::{
+    path_to_selection, selection_to_path, CoverageBuffer, PathData, Subpath,
+};
 use crate::style::engine::LayerStyle;
 use crate::style::glow::OuterGlowParams;
 use crate::style::ops::GlobalLight;
@@ -79,6 +81,8 @@ pub struct PaintWorkspace {
     invert_active: bool,
     /// Document-sized A8 selection mask (0 = unselected). Transient; not `.psy`.
     selection: Option<Vec<u8>>,
+    /// Work path for Path ↔ Selection (**P3-14**). Transient; not `.psy` yet.
+    work_path: Option<PathData>,
 }
 
 impl PaintWorkspace {
@@ -112,7 +116,73 @@ impl PaintWorkspace {
             display_lut: None,
             invert_active: false,
             selection: None,
+            work_path: None,
         })
+    }
+
+    /// Whether a work path is present (**P3-14**).
+    #[must_use]
+    pub fn has_work_path(&self) -> bool {
+        self.work_path
+            .as_ref()
+            .is_some_and(|p| !p.subpaths.is_empty())
+    }
+
+    /// Set work path from a document-space rectangle.
+    pub fn set_work_path_rect(&mut self, x: f32, y: f32, w: f32, h: f32) -> PsyResult<()> {
+        if w <= 0.0 || h <= 0.0 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetWorkPathRect: width/height must be > 0",
+            ));
+        }
+        self.work_path = Some(PathData::from_subpath(Subpath::rect(x, y, w, h)));
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Convert current selection mask → work path (AABB contour for now).
+    pub fn selection_to_work_path(&mut self) -> PsyResult<()> {
+        let Some(sel) = self.selection.as_ref() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SelectionToWorkPath: no selection",
+            ));
+        };
+        let cov = CoverageBuffer {
+            width: self.width as u32,
+            height: self.height as u32,
+            data: sel.clone(),
+        };
+        let path = selection_to_path(&cov, 128);
+        if path.subpaths.is_empty() {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SelectionToWorkPath: empty path from selection",
+            ));
+        }
+        self.work_path = Some(path);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Rasterize work path into the selection mask.
+    pub fn work_path_to_selection(&mut self, soft: f32) -> PsyResult<()> {
+        let Some(path) = self.work_path.as_ref() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "WorkPathToSelection: no work path",
+            ));
+        };
+        let mask = path_to_selection(
+            path,
+            self.width as u32,
+            self.height as u32,
+            soft.max(0.0),
+        );
+        self.selection = Some(mask.data);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
     }
 
     #[must_use]
@@ -1926,6 +1996,7 @@ impl PaintWorkspace {
             "clouds" => KernelId::Clouds,
             "reducenoise" | "reduce_noise" => KernelId::ReduceNoise,
             "equalize" | "equalise" => KernelId::Equalize,
+            "photofilter" | "photo_filter" | "photo" => KernelId::PhotoFilter,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -1947,6 +2018,9 @@ impl PaintWorkspace {
             }
             KernelId::Mosaic => serde_json::json!({ "cellSize": param.max(2.0) }),
             KernelId::Clouds => serde_json::json!({ "seed": 1 }),
+            KernelId::PhotoFilter => {
+                serde_json::json!({ "density": param.clamp(1.0, 100.0) })
+            }
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };
         let roi = DocRect {
@@ -2670,6 +2744,21 @@ mod tests {
         assert!(flat[0] > 200);
         let right = (0 * 8 + 6) * 4;
         assert_eq!(flat[right + 3], 0);
+    }
+
+    #[test]
+    fn work_path_round_trips_selection_bounds() {
+        let mut ws = PaintWorkspace::new(32, 32, 128).unwrap();
+        let id = lid(99);
+        ws.ensure_layer(id, true).unwrap();
+        ws.set_work_path_rect(4.0, 4.0, 12.0, 10.0).unwrap();
+        assert!(ws.has_work_path());
+        ws.work_path_to_selection(0.0).unwrap();
+        let sel = ws.selection.as_ref().expect("selection after path");
+        // Centre of rect should be selected
+        assert_eq!(sel[(9 * 32 + 10) as usize], 255);
+        ws.selection_to_work_path().unwrap();
+        assert!(ws.has_work_path());
     }
 
     #[test]

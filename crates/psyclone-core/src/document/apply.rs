@@ -195,7 +195,10 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::DodgeBurnPaint { .. }
         | Command::CloneStampDab { .. }
         | Command::SmudgeSegment { .. }
-        | Command::ImportPsy { .. } => Ok(Vec::new()),
+        | Command::ImportPsy { .. }
+        | Command::SelectionToWorkPath
+        | Command::WorkPathToSelection { .. }
+        | Command::SetWorkPathRect { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.
         other => Err(PsyError::new(

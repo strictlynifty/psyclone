@@ -30,6 +30,8 @@ pub enum KernelId {
     ReduceNoise,
     /// P3-19 histogram equalize (luminance CDF remap).
     Equalize,
+    /// P3-19 Photo Filter tint (default warm density).
+    PhotoFilter,
 }
 
 pub fn dispatch_rgba8(
@@ -114,8 +116,41 @@ pub fn dispatch_rgba8(
         KernelId::Equalize => {
             crate::filters::adjust::equalize_rgba8(width, height, src, dst);
         }
+        KernelId::PhotoFilter => {
+            let density = params
+                .get("density")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(25.0) as f32;
+            photo_filter_rgba8(width, height, src, dst, density);
+        }
     }
     Ok(())
+}
+
+fn photo_filter_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], density: f32) {
+    use crate::document::{AdjustmentParams, apply_adjustment_rgb};
+    let p = AdjustmentParams::PhotoFilter {
+        color: [236, 138, 0],
+        density: density.clamp(0.0, 100.0),
+        preserve_luminosity: true,
+    };
+    let n = (w as usize) * (h as usize);
+    for i in 0..n {
+        let o = i * 4;
+        if o + 3 >= src.len() || o + 3 >= dst.len() {
+            break;
+        }
+        let (r, g, b) = apply_adjustment_rgb(
+            &p,
+            f32::from(src[o]) / 255.0,
+            f32::from(src[o + 1]) / 255.0,
+            f32::from(src[o + 2]) / 255.0,
+        );
+        dst[o] = (r * 255.0).round().clamp(0.0, 255.0) as u8;
+        dst[o + 1] = (g * 255.0).round().clamp(0.0, 255.0) as u8;
+        dst[o + 2] = (b * 255.0).round().clamp(0.0, 255.0) as u8;
+        dst[o + 3] = src[o + 3];
+    }
 }
 
 fn box_blur_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32) {

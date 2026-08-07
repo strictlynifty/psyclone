@@ -573,29 +573,68 @@ export function AppShell() {
           activeId={activePathId}
           onSelect={setActivePathId}
           onMakeWorkPath={() => {
-            const id = `path-${paths.length + 1}`;
-            setPaths((prev) => [
-              ...prev,
-              { id, name: paths.length === 0 ? 'Work Path' : `Path ${paths.length + 1}`, visible: true },
-            ]);
-            setActivePathId(id);
-            useSessionStore.getState().setStatusMessage('Work Path created (structure)');
+            const d = useSessionStore.getState().document;
+            const margin = Math.max(8, Math.floor(Math.min(d.width, d.height) * 0.1));
+            const w = Math.max(1, d.width - margin * 2);
+            const h = Math.max(1, d.height - margin * 2);
+            void import('../viewport/corePaint.js').then(
+              async ({ coreSetWorkPathRect, isCorePaintAvailable }) => {
+                if (!isCorePaintAvailable()) {
+                  useSessionStore.getState().setStatusMessage('Core not ready for Work Path');
+                  return;
+                }
+                const ok = await coreSetWorkPathRect(margin, margin, w, h);
+                if (ok) {
+                  const id = 'work-path';
+                  setPaths([{ id, name: 'Work Path', visible: true }]);
+                  setActivePathId(id);
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(`Work Path rect ${w}×${h} @ ${margin},${margin}`);
+                } else {
+                  useSessionStore.getState().setStatusMessage('Work Path failed');
+                }
+              },
+            );
           }}
           onPathToSelection={() => {
-            useSessionStore
-              .getState()
-              .setStatusMessage('Path → Selection needs paint-host path store (P3-14)');
+            void import('../viewport/corePaint.js').then(
+              async ({
+                coreWorkPathToSelection,
+                coreSelectionBounds,
+                isCorePaintAvailable,
+              }) => {
+                if (!isCorePaintAvailable()) return;
+                const ok = await coreWorkPathToSelection(0);
+                if (ok) {
+                  const b = await coreSelectionBounds();
+                  if (b?.has && b.bounds) {
+                    useSessionStore.getState().setSelection(b.bounds);
+                  }
+                  useSessionStore.getState().setStatusMessage('Path → Selection');
+                } else {
+                  useSessionStore.getState().setStatusMessage('Path → Selection failed (no work path?)');
+                }
+              },
+            );
           }}
           onSelectionToPath={() => {
-            const id = `path-from-sel-${paths.length + 1}`;
-            setPaths((prev) => [
-              ...prev,
-              { id, name: 'From Selection', visible: true },
-            ]);
-            setActivePathId(id);
-            useSessionStore
-              .getState()
-              .setStatusMessage('Selection → Path stub entry (rasterize later)');
+            void import('../viewport/corePaint.js').then(
+              async ({ coreSelectionToWorkPath, isCorePaintAvailable }) => {
+                if (!isCorePaintAvailable()) return;
+                const ok = await coreSelectionToWorkPath();
+                if (ok) {
+                  const id = 'work-path';
+                  setPaths([{ id, name: 'Work Path', visible: true }]);
+                  setActivePathId(id);
+                  useSessionStore.getState().setStatusMessage('Selection → Work Path');
+                } else {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Selection → Path failed (empty selection?)');
+                }
+              },
+            );
           }}
         />
       ),

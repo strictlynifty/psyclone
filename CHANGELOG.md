@@ -4,11 +4,12 @@
 ### Skin / mockup (2026-08-07)
 
 - Mockup-aligned design tokens (`packages/tokens`) and shell chrome (44px toolbar, titlebar/options/status dims).
-- Monochrome `currentColor` SVG tool/panel icons from `mockup/`; layers/channels/history panels skinned.
-- **P2-09:** WebGL2 fullscreen LUT pass (`webgl2/lutPass.ts` + `lut.frag.glsl`); document still FlattenRgba CPU present.
-- **P3-19:** Equalize as paint-filter kernel; more Filter menu entries (max/min/reduce noise/clouds).
-- `wasm-pack` install path + `tools/release/wasm-opt.mjs` soft-fail; `build:wasm:fast` fixed for wasm-pack 0.15.
-- Redeployed **https://ps.strictlynifty.xyz**.
+- Monochrome `currentColor` SVG tool/panel icons from `mockup/`; layers/channels/history/paths panels skinned.
+- **P2-09:** WebGL2 fullscreen LUT pass + **FlattenRgba → LUT source upload** on present.
+- **P3-19:** Equalize + **Photo Filter** paint kernels; Filter menu expanded.
+- **P3-14:** Paint-host work path (`SelectionToWorkPath` / `WorkPathToSelection` / `SetWorkPathRect`); Paths dock live.
+- **P3-21:** Select Border / Smooth / Similar / Color Range (FG).
+- `wasm-pack` + soft-fail `wasm-opt.mjs`; redeploy **https://ps.strictlynifty.xyz**.
 
 ### Phase 2
 

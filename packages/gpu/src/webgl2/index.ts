@@ -27,6 +27,7 @@ import {
   createLutPass,
   disposeLutPass,
   drawLutPass,
+  uploadLutSource,
   type LutPassResources,
 } from './lutPass.js';
 
@@ -319,6 +320,20 @@ export class WebGl2Backend implements GpuBackend {
 
   stats(_token: FrameToken): PresentStats {
     return this.#lastStats;
+  }
+
+  /**
+   * Upload document FlattenRgba pixels as the LUT pass source (**P2-09** depth).
+   * No-op when the pass is not yet created (created on first present with LUT).
+   */
+  setLutSourcePixels(rgba: ArrayBufferView, width: number, height: number): void {
+    const gl = this.#requireGl();
+    if (!this.#lutPass) {
+      this.#lutPass = createLutPass(gl);
+    }
+    if (this.#lutPass) {
+      uploadLutSource(gl, this.#lutPass, rgba, width, height);
+    }
   }
 
   #requireGl(): WebGL2RenderingContext {

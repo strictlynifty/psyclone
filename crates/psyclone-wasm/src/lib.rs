@@ -1280,6 +1280,42 @@ pub fn psy_submit(batch_json: &str) -> String {
                     // DocTree mirrors paint layer ids so SetVisible/Name/etc. can apply.
                     replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)?;
                 }
+                Command::SelectionToWorkPath => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.selection_to_work_path().map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::WorkPathToSelection { soft } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.work_path_to_selection(*soft).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SetWorkPathRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_work_path_rect(*x, *y, *width, *height)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 // DocTree: apply through P1-37 `apply` + keep paint stores in sync.
                 Command::AddLayer { id, .. } => {
                     // Inline ensure — never call ensure_document while DOC is borrowed.

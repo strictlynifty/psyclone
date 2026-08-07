@@ -501,6 +501,28 @@ export async function coreColourRange(
   ]);
 }
 
+/** Selection → work path (**P3-14**). */
+export async function coreSelectionToWorkPath(): Promise<boolean> {
+  return submitPaint('path-from-sel', [{ op: 'SelectionToWorkPath' }]);
+}
+
+/** Work path → selection mask (**P3-14**). */
+export async function coreWorkPathToSelection(soft = 0): Promise<boolean> {
+  return submitPaint('path-to-sel', [{ op: 'WorkPathToSelection', soft }]);
+}
+
+/** Replace work path with a document rect (**P3-14**). */
+export async function coreSetWorkPathRect(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  return submitPaint(`path-rect-${x},${y}`, [
+    { op: 'SetWorkPathRect', x, y, width, height },
+  ]);
+}
+
 export async function coreApplyGradient(
   mirrorLayerId: string,
   x0: number,
@@ -860,7 +882,8 @@ export type PaintFilterName =
   | 'addNoise'
   | 'unsharpMask'
   | 'highPass'
-  | 'equalize';
+  | 'equalize'
+  | 'photoFilter';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,
@@ -1340,6 +1363,12 @@ export async function coreFlattenToCanvas(
   };
   const pixels = b64ToClamped(rgba_b64);
   if (pixels.length < width * height * 4) return false;
+
+  // Feed GPU present LUT path when WebGL2 session is live (P2-09).
+  // Fire-and-forget; CPU canvas remains authoritative for the document view.
+  void import('./presentSession.js').then((m) => {
+    m.uploadPresentDocumentSource(pixels, width, height);
+  });
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;

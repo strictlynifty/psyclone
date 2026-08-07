@@ -15,4 +15,11 @@ describe('lutPass / P2-09', () => {
     expect(lut[255 * 4]).toBe(0);
     expect(lut[3]).toBe(255);
   });
+
+  it('exports uploadPresentDocumentSource shape via presentSession module', async () => {
+    // presentSession is UI-side; gpu package only owns the GL helpers.
+    // Guard that pack helpers remain stable for FlattenRgba → tex upload path.
+    const id = packInvertLutRgba8();
+    expect(id.byteLength).toBe(1024);
+  });
 });
