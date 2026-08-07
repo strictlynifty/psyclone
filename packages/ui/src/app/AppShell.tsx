@@ -52,6 +52,7 @@ import {
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
 import { registerSelectCommands } from '../commands/select/index.js';
+import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
@@ -502,7 +503,17 @@ export function AppShell() {
   return (
     <div className="psy-app" data-core-status={status} data-testid="app-shell">
       <header className="psy-titlebar">
-        <span className="psy-wordmark">Psyclone</span>
+        <span className="psy-wordmark">
+          <img
+            className="psy-wordmark-logo"
+            src={logoMark}
+            width={22}
+            height={22}
+            alt=""
+            draggable={false}
+          />
+          Psyclone
+        </span>
         <span className="psy-phase">{PHASE_LABEL}</span>
         <span className="psy-doc-title" data-testid="doc-title">
           {doc.title}

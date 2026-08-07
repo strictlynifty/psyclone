@@ -2,12 +2,14 @@
  * Left toolbar — **P2-01**, `02` §2.
  *
  * **No decorative tools.** Only list tools with a live pointer path.
- * Marquee/type/etc. return when their machines are wired (not as dead buttons).
+ * Icons: design-mockup/icons.jpg sheet + original SVG (not letter stand-ins).
  */
 
 import type { ReactNode } from 'react';
 
 import { selectActiveToolId, useSessionStore } from '@psyclone/ui-state';
+
+import { ToolIcon } from '../icons/toolIcons.js';
 
 /** Tools that currently have behaviour in the shell (viewport or paint). */
 const LIVE_TOOLS = [
@@ -46,7 +48,7 @@ export function Toolbar(): ReactNode {
             setActiveTool(t.id);
           }}
         >
-          {t.label.slice(0, 1)}
+          <ToolIcon id={t.id} label={t.label} />
         </button>
       ))}
     </nav>

@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (ants + clone/smudge + GPU lut kinds + pencil)  
+**Last updated:** 2026-08-07 (web favicon + tool icons from design-mockup)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -16,6 +16,18 @@
 ## 2. Scope
 
 Budget ≠ plan rewrite · No decorative UI · Free path until public release · P2-39 deferred · Rule 2 · User fixtures gitignored  
+
+### Brand / mockups (honest)
+
+| Path | Role |
+|------|------|
+| `design-mockup/` | **Brand source** — logo, `icons.jpg` sheet, UI photos |
+| `mockup/` | **HTML/spec mockups** + screenshots (layout reference, not runtime assets) |
+| Desktop icons | `tools/release/generate-icons.ps1` → `apps/desktop/build/` |
+| Web icons | same logo → `apps/web/public/favicon*` + toolbar from sheet/SVG |
+
+**Before 2026-08-07:** web had **no favicon**; toolbar was **letter stand-ins**.  
+**Now:** favicon + wordmark logo + tool icons (sheet slices + SVG). Full chrome still not a pixel-perfect port of `mockup/*.html`.
 
 ---
 

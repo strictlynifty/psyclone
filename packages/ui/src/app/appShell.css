@@ -58,8 +58,18 @@ body {
 }
 
 .psy-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.psy-wordmark-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .psy-phase {
@@ -318,12 +328,30 @@ body {
   color: var(--psy-text-secondary);
   border-radius: 4px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .psy-tool-btn-active,
 .psy-tool-btn:hover {
   background: var(--psy-bg-app);
-  color: var(--psy-text-primary);
+  color: #5ce1ff;
+}
+
+.psy-tool-icon-svg {
+  display: block;
+  color: inherit;
+}
+
+.psy-tool-icon-img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  /* Sheet icons are cyan-on-black; keep glow on dark chrome */
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
 }
 
 .psy-canvas-region {
@@ -655,10 +683,15 @@ body {
   color: inherit;
   cursor: pointer;
   border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 .psy-tool-btn-active {
   background: var(--psy-bg-elevated, #3a3a3a);
   border-color: var(--psy-border-subtle, #555);
+  color: #5ce1ff;
 }
 .psy-body {
   display: grid;

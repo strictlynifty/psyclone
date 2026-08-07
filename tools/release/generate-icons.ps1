@@ -126,5 +126,25 @@ $pos = 8
 foreach ($c in $chunks) { [Array]::Copy($c, 0, $out, $pos, $c.Length); $pos += $c.Length }
 [IO.File]::WriteAllBytes((Join-Path $outDir "icon.icns"), $out)
 
+# Web favicons (apps/web/public) — before dispose of source bitmaps
+$webPublic = Join-Path $root "apps\web\public"
+New-Item -ItemType Directory -Force -Path $webPublic | Out-Null
+foreach ($pair in @(@(32, "favicon-32.png"), @(192, "favicon-192.png"), @(180, "apple-touch-icon.png"), @(256, "logo.png"))) {
+  $sz = [int]$pair[0]
+  $name = [string]$pair[1]
+  $b = New-Object System.Drawing.Bitmap $sz, $sz, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+  $g = [System.Drawing.Graphics]::FromImage($b)
+  $g.Clear([System.Drawing.Color]::Transparent)
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $sc = [Math]::Min($sz / [double]$master.Width, $sz / [double]$master.Height)
+  $dw = [int]($master.Width * $sc)
+  $dh = [int]($master.Height * $sc)
+  $g.DrawImage($master, ($sz - $dw) / 2, ($sz - $dh) / 2, $dw, $dh)
+  $g.Dispose()
+  $b.Save((Join-Path $webPublic $name), [System.Drawing.Imaging.ImageFormat]::Png)
+  $b.Dispose()
+}
+Write-Host "Web favicons written to $webPublic"
+
 $master.Dispose(); $bmp.Dispose(); $src.Dispose()
 Write-Host "Icons written to $outDir"
