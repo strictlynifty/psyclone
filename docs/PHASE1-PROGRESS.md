@@ -34,7 +34,9 @@ Gates: pnpm typecheck && pnpm lint && pnpm test && pnpm test:rust
 | P1-32 | DONE partial — new_document + DPI |
 | P1-34 | DONE skeleton — installRecovery backoff |
 | P1-36…39 | DONE |
-| P1-29…31,33,35 | pending |
+| P1-30 preflight | DONE |
+| P1-31 PNG codec + hub | DONE (JPEG sniff; zune-jpeg not in workspace) |
+| P1-29,33,35 | pending |
 
 ## 3. Escalations
 
