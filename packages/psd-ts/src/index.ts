@@ -59,3 +59,5 @@ export type {
   ModelledWriteDocument,
   ModelledWriteLayer,
 } from './write/index.js';
+export { emptyPreserveBag, forAttachment, opaqueFromTagged, pushBlock } from './preserve.js';
+export type { OpaqueAttachment, OpaqueBlock, PreserveBag } from './preserve.js';

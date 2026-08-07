@@ -17,6 +17,7 @@ pub mod cache;
 pub mod clip;
 pub mod cpu;
 pub mod dirty;
+pub mod flags;
 pub mod graph;
 pub mod leaf;
 
@@ -28,6 +29,7 @@ pub use cpu::{
     TOL_ABS_SOFT_LIGHT, blend_channel, blend_rgb, clamp01, composite_rgba8, composite_straight,
     mode_from_key,
 };
+pub use flags::{BlendingFlags, ShapeSource, isolate_interior_effects, resolve_mask_hides_effects, shape_source};
 pub use dirty::{DirtySet, expand_rect, intersect_rect, snap_to_tiles, union_rect};
 /// Effect expansion for dirty rects (P3-02) — lives in style::expand, re-exported here.
 pub use crate::style::expand::{EffectExpand, layer_style_expand, write_expand_px};

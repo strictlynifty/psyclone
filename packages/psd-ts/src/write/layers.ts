@@ -98,6 +98,7 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
       clipping: L.clipping,
       rgba: L.rgba,
       sectionDivider: L.sectionDivider,
+      extraTagged: Object.keys(tags).length ? tags : undefined,
     };
   });
 

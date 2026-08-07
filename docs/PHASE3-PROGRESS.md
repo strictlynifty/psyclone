@@ -60,3 +60,11 @@ node tools/psd-corpus/harvest.mjs
 - rustybuzz (P3-15): ADR-025
 - lcms2 wasm (P3-23): ADR-020
 - zune-jpeg / webp/gif crates: ADR-025
+
+## Shell interactivity (2026-08-07)
+
+User-testable without full raster pipeline:
+- Document tabs (P2-36 depth)
+- New / Open PSD|PNG / + Layer
+- Canvas stand-in present (`paintDocumentPreview`)
+- Layers eye/select

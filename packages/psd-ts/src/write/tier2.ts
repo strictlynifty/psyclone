@@ -20,6 +20,8 @@ export interface WriteLayer {
   readonly rgba: Uint8Array | null;
   /** Group markers. */
   readonly sectionDivider?: 1 | 2 | 3;
+  /** Extra 8BIM tagged blocks (key → payload). */
+  readonly extraTagged?: Readonly<Record<string, Uint8Array>>;
 }
 
 export interface WriteDocument {
@@ -95,11 +97,20 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     lsct = cat([ascii('8BIM'), ascii('lsct'), u32(4), u32(L.sectionDivider)]);
   }
 
+  const tagged: Uint8Array[] = [];
+  if (L.extraTagged) {
+    for (const [key, payload] of Object.entries(L.extraTagged)) {
+      const k = (key + '    ').slice(0, 4);
+      tagged.push(cat([ascii('8BIM'), ascii(k), u32(payload.length), payload]));
+    }
+  }
+
   const extraBody = cat([
     u32(0), // mask size
     u32(0), // blending ranges
     pascalName(L.name),
     lsct,
+    ...tagged,
   ]);
   const rec = cat([
     i32(L.top),

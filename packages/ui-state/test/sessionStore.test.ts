@@ -99,6 +99,15 @@ describe('SessionStore (C23) — ADR-016', () => {
     unsubscribe();
   });
 
+  it('creates a new document tab', () => {
+    const before = useSessionStore.getState().tabs.length;
+    useSessionStore.getState().newDocument(640, 480, 'Test');
+    const s = useSessionStore.getState();
+    expect(s.tabs.length).toBe(before + 1);
+    expect(s.document.width).toBe(640);
+    expect(s.document.height).toBe(480);
+  });
+
   it('toggles the perf HUD', () => {
     useSessionStore.getState().togglePerfHud();
     expect(selectPerfHudOpen(useSessionStore.getState())).toBe(true);

@@ -5,6 +5,7 @@
 export {
   resetSessionStore,
   selectActiveToolId,
+  selectActiveTabId,
   selectCoreBanner,
   selectCoreError,
   selectCoreProtocol,
@@ -15,19 +16,27 @@ export {
   selectOptionsBarVisible,
   selectPerfHudOpen,
   selectRightDockPx,
+  selectStatusMessage,
+  selectTabs,
   selectView,
   useSessionStore,
   EMPTY_MIRROR,
   demoMirror,
+  newDocumentMirror,
+  addPixelLayer,
 } from './session/sessionStore.js';
 export type {
   CoreStatus,
   CoreTopology,
   SessionState,
+  DocumentTab,
+} from './session/sessionStore.js';
+export type {
   DocumentMirror,
   MirrorLayer,
   MirrorLayerId,
-} from './session/sessionStore.js';
+} from './session/documentMirror.js';
+export { mirrorFromPsdIngest } from './session/documentMirror.js';
 
 export {
   acceleratorConflicts,

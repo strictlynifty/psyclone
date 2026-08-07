@@ -20,6 +20,11 @@ export interface MirrorLayer {
   readonly parent: MirrorLayerId | null;
   /** Colour label 0–7 (PSD style). */
   readonly colorLabel: number;
+  /**
+   * UI preview colour only (not document pixels). Hex #rrggbb for canvas stand-in.
+   * Real pixels live in the core / GPU path.
+   */
+  readonly previewColor?: string;
 }
 
 export interface DocumentMirror {
@@ -31,6 +36,7 @@ export interface DocumentMirror {
   readonly layers: Readonly<Record<MirrorLayerId, MirrorLayer>>;
   readonly activeLayerId: MirrorLayerId | null;
   readonly revision: number;
+  readonly dirty: boolean;
 }
 
 export const EMPTY_MIRROR: DocumentMirror = {
@@ -42,7 +48,13 @@ export const EMPTY_MIRROR: DocumentMirror = {
   layers: {},
   activeLayerId: null,
   revision: 0,
+  dirty: false,
 };
+
+let _seq = 1;
+function nextId(prefix: string): string {
+  return `${prefix}-${_seq++}-${Date.now().toString(36)}`;
+}
 
 /** Demo document for shell development before core wire-up. */
 export function demoMirror(): DocumentMirror {
@@ -57,10 +69,77 @@ export function demoMirror(): DocumentMirror {
     clipping: false,
     parent: null,
     colorLabel: 0,
+    previewColor: '#e8e8e8',
   };
   const sky: MirrorLayer = {
     id: 'L-sky',
     name: 'Sky',
+    visible: true,
+    locked: false,
+    kind: 'pixel',
+    opacity: 200,
+    blendMode: 'norm',
+    clipping: false,
+    parent: null,
+    colorLabel: 0,
+    previewColor: '#6ba3d6',
+  };
+  return {
+    documentId: 'demo',
+    title: 'Untitled-1',
+    width: 800,
+    height: 600,
+    roots: ['L-bg', 'L-sky'],
+    layers: { 'L-bg': bg, 'L-sky': sky },
+    activeLayerId: 'L-sky',
+    revision: 1,
+    dirty: false,
+  };
+}
+
+/** Create a new blank document with a single Background layer. */
+export function newDocumentMirror(
+  width = 800,
+  height = 600,
+  title = 'Untitled',
+): DocumentMirror {
+  const id = nextId('doc');
+  const bgId = nextId('L');
+  const bg: MirrorLayer = {
+    id: bgId,
+    name: 'Background',
+    visible: true,
+    locked: true,
+    kind: 'pixel',
+    opacity: 255,
+    blendMode: 'norm',
+    clipping: false,
+    parent: null,
+    colorLabel: 0,
+    previewColor: '#ffffff',
+  };
+  return {
+    documentId: id,
+    title,
+    width,
+    height,
+    roots: [bgId],
+    layers: { [bgId]: bg },
+    activeLayerId: bgId,
+    revision: 1,
+    dirty: false,
+  };
+}
+
+export function addPixelLayer(
+  doc: DocumentMirror,
+  name: string,
+  previewColor: string,
+): DocumentMirror {
+  const id = nextId('L');
+  const layer: MirrorLayer = {
+    id,
+    name,
     visible: true,
     locked: false,
     kind: 'pixel',
@@ -69,15 +148,57 @@ export function demoMirror(): DocumentMirror {
     clipping: false,
     parent: null,
     colorLabel: 0,
+    previewColor,
   };
   return {
-    documentId: 'demo',
-    title: 'Untitled-1',
-    width: 1920,
-    height: 1080,
-    roots: ['L-bg', 'L-sky'],
-    layers: { 'L-bg': bg, 'L-sky': sky },
-    activeLayerId: 'L-sky',
+    ...doc,
+    roots: [...doc.roots, id],
+    layers: { ...doc.layers, [id]: layer },
+    activeLayerId: id,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+export function mirrorFromPsdIngest(info: {
+  title: string;
+  width: number;
+  height: number;
+  layerNames: readonly string[];
+}): DocumentMirror {
+  const id = nextId('doc');
+  const layers: Record<string, MirrorLayer> = {};
+  const roots: string[] = [];
+  const colors = ['#cccccc', '#6ba3d6', '#e8a87c', '#85c1a0', '#c39bd3', '#f5b7b1'];
+  info.layerNames.forEach((name, i) => {
+    const lid = nextId('L');
+    roots.push(lid);
+    layers[lid] = {
+      id: lid,
+      name,
+      visible: true,
+      locked: i === 0,
+      kind: 'pixel',
+      opacity: 255,
+      blendMode: 'norm',
+      clipping: false,
+      parent: null,
+      colorLabel: 0,
+      previewColor: colors[i % colors.length],
+    };
+  });
+  if (roots.length === 0) {
+    return newDocumentMirror(info.width, info.height, info.title);
+  }
+  return {
+    documentId: id,
+    title: info.title,
+    width: info.width,
+    height: info.height,
+    roots,
+    layers,
+    activeLayerId: roots[roots.length - 1] ?? null,
     revision: 1,
+    dirty: false,
   };
 }

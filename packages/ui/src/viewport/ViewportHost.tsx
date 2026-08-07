@@ -31,6 +31,7 @@ export interface ViewportHostProps {
   readonly onGeometry?: (geometry: ViewportGeometry) => void;
   readonly className?: string;
   readonly style?: CSSProperties;
+  readonly 'data-testid'?: string;
 }
 
 function measure(el: HTMLCanvasElement, cssW: number, cssH: number): ViewportGeometry {
@@ -59,6 +60,7 @@ export function ViewportHost(props: ViewportHostProps): React.ReactElement {
     onGeometry,
     className,
     style,
+    'data-testid': dataTestId = 'document-canvas',
   } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const transferred = useRef(false);
@@ -108,6 +110,7 @@ export function ViewportHost(props: ViewportHostProps): React.ReactElement {
       width={geometry.deviceWidth}
       height={geometry.deviceHeight}
       data-psyclone-viewport="1"
+      data-testid={dataTestId}
       data-dpr={String(geometry.dpr)}
     />
   );

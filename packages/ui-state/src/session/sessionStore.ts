@@ -1,18 +1,29 @@
 /**
- * `SessionStore` — component **C23** (`03` §4).
+ * `SessionStore` — component **C23** (`03` section 4).
  *
- * Spec: [`03-Architecture-Overview.md` §7], **ADR-016**.
- * Phase 2 adds active tool + document mirror (structure only).
+ * Spec: ADR-016. Phase 2 + multi-doc tabs (P2-36 depth).
  */
 
 import { create } from 'zustand';
 
-import { EMPTY_MIRROR, type DocumentMirror, demoMirror } from './documentMirror.js';
+import {
+  EMPTY_MIRROR,
+  addPixelLayer,
+  demoMirror,
+  newDocumentMirror,
+  type DocumentMirror,
+} from './documentMirror.js';
 import type { ViewState } from './view.js';
 import { DEFAULT_VIEW } from './view.js';
 
 export type CoreStatus = 'booting' | 'ready' | 'failed';
 export type CoreTopology = 'worker' | 'direct' | 'none';
+
+export interface DocumentTab {
+  readonly id: string;
+  readonly document: DocumentMirror;
+  readonly view: ViewState;
+}
 
 export interface SessionState {
   readonly perfHudOpen: boolean;
@@ -23,15 +34,16 @@ export interface SessionState {
   readonly coreError: string | null;
   readonly crossOriginIsolated: boolean;
 
-  /** Active tool id (`move`, `hand`, `brush`, …). */
   readonly activeToolId: string;
-  /** Document structure mirror — never pixels. */
+  /** Open documents (P2-36). Active is `activeTabId`. */
+  readonly tabs: readonly DocumentTab[];
+  readonly activeTabId: string | null;
+  /** Convenience: active document (EMPTY if none). */
   readonly document: DocumentMirror;
   readonly view: ViewState;
-  /** Right dock width in CSS px. */
   readonly rightDockPx: number;
-  /** Options bar visible. */
   readonly optionsBarVisible: boolean;
+  readonly statusMessage: string;
 
   togglePerfHud: () => void;
   setPerfHud: (open: boolean) => void;
@@ -45,7 +57,58 @@ export interface SessionState {
   setView: (view: ViewState) => void;
   setRightDockPx: (px: number) => void;
   setOptionsBarVisible: (v: boolean) => void;
+  setStatusMessage: (msg: string) => void;
+
+  newDocument: (width?: number, height?: number, title?: string) => void;
+  openDocument: (doc: DocumentMirror) => void;
+  closeActiveDocument: () => void;
+  setActiveTab: (tabId: string) => void;
+  addLayer: (name?: string, color?: string) => void;
+  markDirty: () => void;
 }
+
+function tabFromDoc(doc: DocumentMirror, view: ViewState = DEFAULT_VIEW): DocumentTab {
+  return {
+    id: doc.documentId ?? `tab-${Date.now()}`,
+    document: doc,
+    view,
+  };
+}
+
+function withActive(tabs: readonly DocumentTab[], activeTabId: string | null): Pick<
+  SessionState,
+  'tabs' | 'activeTabId' | 'document' | 'view'
+> {
+  const tab = tabs.find((t) => t.id === activeTabId) ?? tabs[tabs.length - 1] ?? null;
+  if (!tab) {
+    return {
+      tabs: [],
+      activeTabId: null,
+      document: EMPTY_MIRROR,
+      view: DEFAULT_VIEW,
+    };
+  }
+  return {
+    tabs,
+    activeTabId: tab.id,
+    document: tab.document,
+    view: tab.view,
+  };
+}
+
+function updateActiveDoc(
+  s: SessionState,
+  fn: (doc: DocumentMirror) => DocumentMirror,
+): Partial<SessionState> {
+  if (!s.activeTabId) return {};
+  const tabs = s.tabs.map((t) =>
+    t.id === s.activeTabId ? { ...t, document: fn(t.document) } : t,
+  );
+  return withActive(tabs, s.activeTabId);
+}
+
+const initialDoc = demoMirror();
+const initialTab = tabFromDoc(initialDoc);
 
 export const useSessionStore = create<SessionState>((set) => ({
   perfHudOpen: false,
@@ -56,10 +119,13 @@ export const useSessionStore = create<SessionState>((set) => ({
   coreError: null,
   crossOriginIsolated: false,
   activeToolId: 'move',
-  document: demoMirror(),
+  tabs: [initialTab],
+  activeTabId: initialTab.id,
+  document: initialDoc,
   view: DEFAULT_VIEW,
   rightDockPx: 320,
   optionsBarVisible: true,
+  statusMessage: 'Ready — File › New or Open a PSD/PNG',
 
   togglePerfHud: () => {
     set((s) => ({ perfHudOpen: !s.perfHudOpen }));
@@ -83,37 +149,103 @@ export const useSessionStore = create<SessionState>((set) => ({
     set({ crossOriginIsolated: value });
   },
   setActiveTool: (id) => {
-    set({ activeToolId: id });
+    set({ activeToolId: id, statusMessage: `Tool: ${id}` });
   },
   setDocument: (doc) => {
-    set({ document: doc });
+    set((s) => updateActiveDoc(s, () => doc));
   },
   setActiveLayer: (id) => {
-    set((s) => ({
-      document: { ...s.document, activeLayerId: id },
-    }));
+    set((s) =>
+      updateActiveDoc(s, (d) => ({
+        ...d,
+        activeLayerId: id,
+      })),
+    );
   },
   setLayerVisible: (id, visible) => {
-    set((s) => {
-      const layer = s.document.layers[id];
-      if (!layer) return s;
-      return {
-        document: {
-          ...s.document,
-          layers: { ...s.document.layers, [id]: { ...layer, visible } },
-          revision: s.document.revision + 1,
-        },
-      };
-    });
+    set((s) =>
+      updateActiveDoc(s, (d) => {
+        const layer = d.layers[id];
+        if (!layer) return d;
+        return {
+          ...d,
+          layers: { ...d.layers, [id]: { ...layer, visible } },
+          revision: d.revision + 1,
+          dirty: true,
+        };
+      }),
+    );
   },
   setView: (view) => {
-    set({ view });
+    set((s) => {
+      if (!s.activeTabId) return { view };
+      const tabs = s.tabs.map((t) => (t.id === s.activeTabId ? { ...t, view } : t));
+      return { ...withActive(tabs, s.activeTabId), view };
+    });
   },
   setRightDockPx: (px) => {
     set({ rightDockPx: Math.min(640, Math.max(200, px)) });
   },
   setOptionsBarVisible: (v) => {
     set({ optionsBarVisible: v });
+  },
+  setStatusMessage: (msg) => {
+    set({ statusMessage: msg });
+  },
+
+  newDocument: (width = 800, height = 600, title = 'Untitled') => {
+    set((s) => {
+      const doc = newDocumentMirror(width, height, `${title}-${s.tabs.length + 1}`);
+      const tab = tabFromDoc(doc);
+      const tabs = [...s.tabs, tab];
+      return {
+        ...withActive(tabs, tab.id),
+        statusMessage: `Created ${doc.title} (${width}×${height})`,
+      };
+    });
+  },
+  openDocument: (doc) => {
+    set((s) => {
+      const tab = tabFromDoc(doc);
+      const tabs = [...s.tabs, tab];
+      return {
+        ...withActive(tabs, tab.id),
+        statusMessage: `Opened ${doc.title}`,
+      };
+    });
+  },
+  closeActiveDocument: () => {
+    set((s) => {
+      if (s.tabs.length <= 1) {
+        const doc = newDocumentMirror(800, 600, 'Untitled');
+        const tab = tabFromDoc(doc);
+        return {
+          ...withActive([tab], tab.id),
+          statusMessage: 'Closed — new blank document',
+        };
+      }
+      const tabs = s.tabs.filter((t) => t.id !== s.activeTabId);
+      const nextId = tabs[tabs.length - 1]?.id ?? null;
+      return {
+        ...withActive(tabs, nextId),
+        statusMessage: 'Document closed',
+      };
+    });
+  },
+  setActiveTab: (tabId) => {
+    set((s) => withActive(s.tabs, tabId));
+  },
+  addLayer: (name = 'Layer', color = '#e74c3c') => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => addPixelLayer(d, name, color));
+      return {
+        ...updated,
+        statusMessage: `Added layer “${name}”`,
+      };
+    });
+  },
+  markDirty: () => {
+    set((s) => updateActiveDoc(s, (d) => ({ ...d, dirty: true })));
   },
 }));
 
@@ -129,8 +261,13 @@ export const selectDocument = (s: SessionState): DocumentMirror => s.document;
 export const selectView = (s: SessionState): ViewState => s.view;
 export const selectRightDockPx = (s: SessionState): number => s.rightDockPx;
 export const selectOptionsBarVisible = (s: SessionState): boolean => s.optionsBarVisible;
+export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
+export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
+export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
 
 export function resetSessionStore(): void {
+  const doc = demoMirror();
+  const tab = tabFromDoc(doc);
   useSessionStore.setState({
     perfHudOpen: false,
     coreStatus: 'booting',
@@ -140,12 +277,14 @@ export function resetSessionStore(): void {
     coreError: null,
     crossOriginIsolated: false,
     activeToolId: 'move',
-    document: demoMirror(),
+    tabs: [tab],
+    activeTabId: tab.id,
+    document: doc,
     view: DEFAULT_VIEW,
     rightDockPx: 320,
     optionsBarVisible: true,
+    statusMessage: 'Ready',
   });
 }
 
-export { EMPTY_MIRROR, demoMirror };
-export type { DocumentMirror, MirrorLayer, MirrorLayerId } from './documentMirror.js';
+export { EMPTY_MIRROR, demoMirror, newDocumentMirror, addPixelLayer };

@@ -39,6 +39,7 @@ pub mod paint;
 pub mod history;
 pub mod log;
 pub mod perf;
+pub mod psd;
 pub mod psy;
 pub mod sched;
 pub mod select;
