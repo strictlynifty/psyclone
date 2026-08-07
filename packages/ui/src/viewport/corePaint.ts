@@ -319,6 +319,33 @@ export interface LayerThumbPixels {
   readonly pixels: Uint8ClampedArray;
 }
 
+/** Move a paint layer one step in stack order. */
+export async function coreReorderLayer(
+  mirrorLayerId: string,
+  towardTop: boolean,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `reorder-${mirrorLayerId}-${towardTop}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'ReorderPaintLayer',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        toward_top: towardTop,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
 /** Crop paint workspace to a document-space rect (**P2-29**). */
 export async function coreCropWorkspace(
   x: number,

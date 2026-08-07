@@ -25,6 +25,7 @@ import {
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
   coreApplyPaintFilter,
+  coreRemoveLayer,
   coreSetDisplayInvert,
   coreSetDisplayLut,
   coreSyncNewDocument,
@@ -283,6 +284,34 @@ export function registerShellFileCommands(): void {
           );
         } else {
           run().setStatusMessage('Duplicated layer (mirror only)');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.delete'),
+      label: 'Delete Layer',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+Shift+Delete',
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return !run().document.layers[id]?.locked;
+      },
+      run: async () => {
+        const id = run().removeActiveLayer();
+        if (!id) {
+          run().setStatusMessage('Cannot delete (locked or none)');
+          return;
+        }
+        if (isCorePaintAvailable()) {
+          await coreRemoveLayer(id);
+          const d = run().document;
+          presentCore(d.width, d.height);
         }
       },
     });

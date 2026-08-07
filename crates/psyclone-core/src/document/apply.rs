@@ -175,6 +175,7 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::FloodFillPaint { .. }
         | Command::DuplicatePaintLayer { .. }
         | Command::CropPaintWorkspace { .. }
+        | Command::ReorderPaintLayer { .. }
         | Command::ImportPsy { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.

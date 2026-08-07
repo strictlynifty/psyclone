@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (fill/bucket/opacity/thumbs/crop/eyedropper batch)  
-**Tip:** `git log -1` after commit · branch `main`  
+**Last updated:** 2026-08-07 (fill/bucket/opacity/thumbs/crop/eyedropper + blend/reorder)  
+**Tip:** `git log -1` → `a88a28e`+ · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -119,7 +119,7 @@ query `Version` | `FlattenRgba` | `ExportPsy` | `WorkspaceInfo` | **`LayerThumb`
 | Filter ▸ Gaussian / Box / Noise / Unsharp / High Pass | ApplyPaintFilter |
 | Layer ▸ Duplicate (Ctrl+J) | DuplicatePaintLayer + mirror |
 | Select ▸ All / Deselect / Reselect | session.selection rect model |
-| Layers panel eye + opacity | SetLayerVisible / SetLayerBlend |
+| Layers panel | eye · opacity · **blend 4CC** · clip toggle · ↑↓ · delete |
 | Toolbar | **Brush / Eraser / Bucket / Eyedropper / Marquee / Hand / Zoom** |
 
 **ID rule:** `layerIdFromMirrorKey` passes through 26-char Crockford ULIDs.

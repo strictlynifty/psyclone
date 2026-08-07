@@ -319,6 +319,17 @@ export type Command =
       height: number;
     }
   | {
+      op: 'ReorderPaintLayer';
+      /**
+       * Layer to move.
+       */
+      layer: LayerId;
+      /**
+       * When true, swap toward top of stack; false toward bottom.
+       */
+      toward_top: boolean;
+    }
+  | {
       op: 'ImportPsy';
       /**
        * Base64 of STORE-only `.psy` bytes.

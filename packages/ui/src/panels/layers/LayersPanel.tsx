@@ -32,11 +32,42 @@ function collectPixelDescendants(doc: DocumentMirror, groupId: string): string[]
 import {
   coreDocumentHasPixels,
   coreFlattenToCanvas,
+  coreRemoveLayer,
+  coreReorderLayer,
   coreSetLayerBlend,
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
+
+/** Common PSD 4CC blend modes (Spine §6 wire form). */
+const BLEND_OPTIONS: readonly { key: string; label: string }[] = [
+  { key: 'norm', label: 'Normal' },
+  { key: 'mul ', label: 'Multiply' },
+  { key: 'scrn', label: 'Screen' },
+  { key: 'over', label: 'Overlay' },
+  { key: 'dark', label: 'Darken' },
+  { key: 'lite', label: 'Lighten' },
+  { key: 'sLit', label: 'Soft Light' },
+  { key: 'hLit', label: 'Hard Light' },
+  { key: 'diff', label: 'Difference' },
+  { key: 'smud', label: 'Exclusion' },
+  { key: 'hue ', label: 'Hue' },
+  { key: 'sat ', label: 'Saturation' },
+  { key: 'colr', label: 'Color' },
+  { key: 'lum ', label: 'Luminosity' },
+];
+
+function presentActive(): void {
+  if (!coreDocumentHasPixels()) return;
+  const d = useSessionStore.getState().document;
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    '[data-testid="document-canvas"]',
+  );
+  if (!canvas) return;
+  const v = useSessionStore.getState().view;
+  void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
+}
 
 function LayerThumb({
   layerId,
@@ -65,10 +96,13 @@ function LayerRow({
   const setActiveLayer = useSessionStore((s) => s.setActiveLayer);
   const setLayerVisible = useSessionStore((s) => s.setLayerVisible);
   const setLayerOpacity = useSessionStore((s) => s.setLayerOpacity);
+  const setLayerBlendMode = useSessionStore((s) => s.setLayerBlendMode);
+  const setLayerClipping = useSessionStore((s) => s.setLayerClipping);
   const active = layer.id === activeId;
   const isGroup = layer.kind === 'group';
   const pad = 8 + depth * 12;
   const opacityPct = Math.round((layer.opacity / 255) * 100);
+  const blendKey = layer.blendMode.padEnd(4, ' ').slice(0, 4);
 
   return (
     <>
@@ -138,49 +172,83 @@ function LayerRow({
           {layer.clipping ? ' ⤵' : ''}
         </span>
         {!isGroup ? (
-          <label
-            className="psy-layer-opacity"
-            title="Layer opacity"
-            onClick={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={opacityPct}
-              aria-label={`Opacity ${layer.name}`}
-              data-testid={`layer-opacity-${layer.id}`}
-              style={{ width: 48 }}
+          <>
+            <select
+              className="psy-layer-blend"
+              aria-label={`Blend ${layer.name}`}
+              data-testid={`layer-blend-${layer.id}`}
+              value={blendKey}
+              title="Blend mode"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
               onChange={(e) => {
-                const pct = Number(e.target.value);
-                const op = Math.round((pct / 100) * 255);
-                setLayerOpacity(layer.id, op);
+                const mode = e.target.value;
+                setLayerBlendMode(layer.id, mode);
                 if (isCorePaintAvailable()) {
-                  void coreSetLayerBlend(layer.id, { opacity: op }).then((ok) => {
-                    if (!ok || !coreDocumentHasPixels()) return;
-                    const d = useSessionStore.getState().document;
-                    const canvas = document.querySelector<HTMLCanvasElement>(
-                      '[data-testid="document-canvas"]',
-                    );
-                    if (canvas) {
-                      const v = useSessionStore.getState().view;
-                      void coreFlattenToCanvas(
-                        canvas,
-                        d.width,
-                        d.height,
-                        v.zoom,
-                        v.panX,
-                        v.panY,
-                      );
-                    }
+                  void coreSetLayerBlend(layer.id, { blendMode: mode }).then((ok) => {
+                    if (ok) presentActive();
                   });
                 }
               }}
-            />
-            <span className="psy-layer-meta">{opacityPct}%</span>
-          </label>
+            >
+              {BLEND_OPTIONS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
+              ))}
+              {!BLEND_OPTIONS.some((o) => o.key === blendKey) ? (
+                <option value={blendKey}>{blendKey.trim()}</option>
+              ) : null}
+            </select>
+            <label
+              className="psy-layer-opacity"
+              title="Layer opacity"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={opacityPct}
+                aria-label={`Opacity ${layer.name}`}
+                data-testid={`layer-opacity-${layer.id}`}
+                style={{ width: 48 }}
+                onChange={(e) => {
+                  const pct = Number(e.target.value);
+                  const op = Math.round((pct / 100) * 255);
+                  setLayerOpacity(layer.id, op);
+                  if (isCorePaintAvailable()) {
+                    void coreSetLayerBlend(layer.id, { opacity: op }).then((ok) => {
+                      if (ok) presentActive();
+                    });
+                  }
+                }}
+              />
+              <span className="psy-layer-meta">{opacityPct}%</span>
+            </label>
+            <button
+              type="button"
+              className="psy-layer-clip"
+              title={layer.clipping ? 'Unclip from below' : 'Clip to layer below'}
+              aria-pressed={layer.clipping}
+              data-testid={`layer-clip-${layer.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                const next = !layer.clipping;
+                setLayerClipping(layer.id, next);
+                if (isCorePaintAvailable()) {
+                  void coreSetLayerBlend(layer.id, { clipping: next }).then((ok) => {
+                    if (ok) presentActive();
+                  });
+                }
+              }}
+            >
+              {layer.clipping ? '⤵' : '☐'}
+            </button>
+          </>
         ) : (
           <span className="psy-layer-meta">{layer.blendMode.trim()}</span>
         )}
@@ -199,6 +267,8 @@ function LayerRow({
 
 export function LayersPanel(): ReactNode {
   const doc = useSessionStore(selectDocument);
+  const moveActiveLayer = useSessionStore((s) => s.moveActiveLayer);
+  const removeActiveLayer = useSessionStore((s) => s.removeActiveLayer);
   // Bottom-to-top display: reverse roots so top of stack is first in UI
   const order = [...doc.roots].reverse();
 
@@ -213,6 +283,59 @@ export function LayersPanel(): ReactNode {
           const layer = doc.layers[id];
           return layer ? <LayerRow key={id} layer={layer} depth={0} /> : null;
         })}
+      </div>
+      <div className="psy-layers-footer" data-testid="layers-footer">
+        <button
+          type="button"
+          title="Move layer up (stack)"
+          data-testid="layer-move-up"
+          onClick={() => {
+            const id = useSessionStore.getState().document.activeLayerId;
+            moveActiveLayer('up');
+            if (id && isCorePaintAvailable()) {
+              void coreReorderLayer(id, true).then((ok) => {
+                if (ok) presentActive();
+              });
+            } else {
+              presentActive();
+            }
+          }}
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          title="Move layer down (stack)"
+          data-testid="layer-move-down"
+          onClick={() => {
+            const id = useSessionStore.getState().document.activeLayerId;
+            moveActiveLayer('down');
+            if (id && isCorePaintAvailable()) {
+              void coreReorderLayer(id, false).then((ok) => {
+                if (ok) presentActive();
+              });
+            } else {
+              presentActive();
+            }
+          }}
+        >
+          ↓
+        </button>
+        <button
+          type="button"
+          title="Delete active layer"
+          data-testid="layer-delete"
+          onClick={() => {
+            const id = removeActiveLayer();
+            if (id && isCorePaintAvailable()) {
+              void coreRemoveLayer(id).then(() => {
+                presentActive();
+              });
+            }
+          }}
+        >
+          ⌫
+        </button>
       </div>
     </div>
   );

@@ -130,6 +130,23 @@ impl PaintWorkspace {
         &self.order
     }
 
+    /// Reorder one layer within the paint stack (`toward_top` = higher z).
+    pub fn reorder_layer(&mut self, id: LayerId, toward_top: bool) -> PsyResult<()> {
+        let i = self.order.iter().position(|x| *x == id).ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "reorder_layer: layer not in paint order",
+            )
+        })?;
+        let j = if toward_top { i + 1 } else { i.wrapping_sub(1) };
+        if j >= self.order.len() {
+            return Ok(()); // already at edge
+        }
+        self.order.swap(i, j);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Mutable access to a layer store (export / dab paths).
     pub fn store_mut(&mut self, id: LayerId) -> Option<&mut TileStore> {
         self.stores.get_mut(&id)

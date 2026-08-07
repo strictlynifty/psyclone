@@ -115,6 +115,10 @@ export interface SessionState {
   setActiveLayer: (id: string | null) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
   setLayerOpacity: (id: string, opacity: number) => void;
+  setLayerBlendMode: (id: string, blendMode: string) => void;
+  setLayerClipping: (id: string, clipping: boolean) => void;
+  removeActiveLayer: () => string | null;
+  moveActiveLayer: (dir: 'up' | 'down') => void;
   setView: (view: ViewState) => void;
   setRightDockPx: (px: number) => void;
   setOptionsBarVisible: (v: boolean) => void;
@@ -290,6 +294,100 @@ export const useSessionStore = create<SessionState>((set) => ({
         };
       }),
     );
+  },
+  setLayerBlendMode: (id, blendMode) => {
+    const blend = blendMode.padEnd(4, ' ').slice(0, 4);
+    set((s) =>
+      updateActiveDoc(s, (d) => {
+        const layer = d.layers[id];
+        if (!layer) return d;
+        return {
+          ...d,
+          layers: { ...d.layers, [id]: { ...layer, blendMode: blend } },
+          revision: d.revision + 1,
+          dirty: true,
+        };
+      }),
+    );
+  },
+  setLayerClipping: (id, clipping) => {
+    set((s) =>
+      updateActiveDoc(s, (d) => {
+        const layer = d.layers[id];
+        if (!layer) return d;
+        return {
+          ...d,
+          layers: { ...d.layers, [id]: { ...layer, clipping } },
+          revision: d.revision + 1,
+          dirty: true,
+        };
+      }),
+    );
+  },
+  removeActiveLayer: () => {
+    let removed: string | null = null;
+    set((s) => {
+      const id = s.document.activeLayerId;
+      if (!id) return s;
+      const layer = s.document.layers[id];
+      if (!layer || layer.locked) return s;
+      removed = id;
+      return {
+        ...updateActiveDoc(s, (d) => {
+          const { [id]: _drop, ...rest } = d.layers;
+          const roots = d.roots.filter((r) => r !== id);
+          // Also strip from parent group children.
+          const layers = { ...rest };
+          for (const key of Object.keys(layers)) {
+            const L = layers[key]!;
+            if (L.children?.includes(id)) {
+              layers[key] = {
+                ...L,
+                children: L.children.filter((c) => c !== id),
+              };
+            }
+          }
+          const activeLayerId =
+            roots[roots.length - 1] ?? Object.keys(layers)[0] ?? null;
+          return {
+            ...d,
+            layers,
+            roots,
+            activeLayerId,
+            revision: d.revision + 1,
+            dirty: true,
+          };
+        }),
+        statusMessage: `Removed layer “${layer.name}”`,
+      };
+    });
+    return removed;
+  },
+  moveActiveLayer: (dir) => {
+    set((s) => {
+      const id = s.document.activeLayerId;
+      if (!id) return s;
+      return {
+        ...updateActiveDoc(s, (d) => {
+          const roots = [...d.roots];
+          const i = roots.indexOf(id);
+          if (i < 0) return d;
+          // UI list is reversed (top first); "up" means toward end of roots (top of stack).
+          const j = dir === 'up' ? i + 1 : i - 1;
+          if (j < 0 || j >= roots.length) return d;
+          const tmp = roots[i]!;
+          roots[i] = roots[j]!;
+          roots[j] = tmp;
+          return {
+            ...d,
+            roots,
+            revision: d.revision + 1,
+            dirty: true,
+          };
+        }),
+        statusMessage: dir === 'up' ? 'Layer moved up' : 'Layer moved down',
+      };
+    });
   },
   setView: (view) => {
     set((s) => {

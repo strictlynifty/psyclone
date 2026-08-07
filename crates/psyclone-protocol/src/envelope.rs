@@ -274,6 +274,13 @@ pub enum Command {
         /// Crop height (must be ≥ 1).
         height: i32,
     },
+    /// Move a paint layer one step in stack order (`toward_top` = higher z).
+    ReorderPaintLayer {
+        /// Layer to move.
+        layer: crate::id::LayerId,
+        /// When true, swap toward top of stack; false toward bottom.
+        toward_top: bool,
+    },
     /// Replace the paint workspace from a `.psy` zip (base64) — **P2-33** import.
     ImportPsy {
         /// Base64 of STORE-only `.psy` bytes.
