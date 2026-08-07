@@ -174,6 +174,36 @@ impl ShapeLayer {
         }
     }
 
+    #[must_use]
+    pub fn ellipse(cx: f32, cy: f32, rx: f32, ry: f32, fill: FillContent) -> Self {
+        let live = LiveShape::Ellipse { cx, cy, rx, ry };
+        Self {
+            path: live.to_path(),
+            fill,
+            stroke: Some(ShapeStroke::default()),
+            live: Some(live),
+            fill_rule: FillRule::NonZero,
+        }
+    }
+
+    #[must_use]
+    pub fn line(x0: f32, y0: f32, x1: f32, y1: f32, stroke: ShapeStroke) -> Self {
+        let live = LiveShape::Line { x0, y0, x1, y1 };
+        Self {
+            path: live.to_path(),
+            // Transparent fill — stroke carries the line (**P3-13**).
+            fill: FillContent::Solid(SolidColor {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
+            stroke: Some(stroke),
+            live: Some(live),
+            fill_rule: FillRule::NonZero,
+        }
+    }
+
     /// Sync path from live shape if present.
     pub fn sync_from_live(&mut self) {
         if let Some(live) = &self.live {
@@ -293,6 +323,16 @@ mod tests {
         s.sync_from_live();
         let b = s.path.bounds().unwrap();
         assert!((b[2] - b[0] - 30.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn line_and_ellipse_constructors() {
+        let e = ShapeLayer::ellipse(5.0, 5.0, 3.0, 2.0, FillContent::Solid(SolidColor::default()));
+        assert!(e.path.subpaths[0].closed);
+        assert!(e.stroke.is_some());
+        let ln = ShapeLayer::line(0.0, 0.0, 10.0, 0.0, ShapeStroke::default());
+        assert!(!ln.path.subpaths[0].closed);
+        assert_eq!(ln.path.subpaths[0].anchors.len(), 2);
     }
 
     #[test]

@@ -45,16 +45,36 @@ pub struct TextFrame {
 }
 
 /// Simple left-to-right layout of runs into baseline positions.
+///
+/// When `max_width` is set, wraps to the next line (line height = max font size
+/// among runs in the frame, or 12). `leading` extra gap is added between lines.
 #[must_use]
 pub fn layout_lines(runs: &[GlyphRun], origin: [f32; 2], max_width: Option<f32>) -> Vec<[f32; 2]> {
+    layout_lines_ex(runs, origin, max_width, 0.0)
+}
+
+/// Layout with optional leading (extra px between baselines).
+#[must_use]
+pub fn layout_lines_ex(
+    runs: &[GlyphRun],
+    origin: [f32; 2],
+    max_width: Option<f32>,
+    leading: f32,
+) -> Vec<[f32; 2]> {
     let mut positions = Vec::new();
     let mut x = origin[0];
-    let y = origin[1];
+    let mut y = origin[1];
     let max_w = max_width.unwrap_or(f32::INFINITY);
+    let line_h = runs
+        .iter()
+        .map(|r| r.font_size)
+        .fold(12.0_f32, f32::max)
+        + leading.max(0.0);
     for run in runs {
         for adv in &run.advances {
-            if x - origin[0] + adv > max_w {
+            if x - origin[0] + adv > max_w && x > origin[0] {
                 x = origin[0];
+                y += line_h;
             }
             positions.push([x, y]);
             x += adv;
@@ -89,5 +109,18 @@ mod tests {
         assert_eq!(runs[0].glyph_ids.len(), 2);
         let pos = layout_lines(&runs, [10.0, 20.0], None);
         assert_eq!(pos.len(), 2);
+    }
+
+    #[test]
+    fn layout_wraps_with_max_width() {
+        let run = GlyphRun {
+            glyph_ids: vec![1, 2, 3, 4],
+            advances: vec![10.0, 10.0, 10.0, 10.0],
+            font_size: 12.0,
+        };
+        let pos = layout_lines_ex(&[run], [0.0, 0.0], Some(25.0), 2.0);
+        assert_eq!(pos.len(), 4);
+        // Third glyph should wrap (20 already used by two glyphs at width 25)
+        assert!(pos[2][1] > pos[0][1], "expected wrap to next baseline");
     }
 }

@@ -136,6 +136,7 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   pen: 'pen',
   pathSelect: 'move',
   type: 'type',
+  shape: 'shape',
   hand: 'hand',
   zoom: 'zoom',
 };

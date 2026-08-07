@@ -35,6 +35,7 @@ const LIVE_TOOLS = [
   { id: 'pen', label: 'Pen', cursor: 'crosshair' },
   { id: 'pathSelect', label: 'Direct Select', cursor: 'default' },
   { id: 'type', label: 'Type', cursor: 'text' },
+  { id: 'shape', label: 'Shape', cursor: 'crosshair' },
   { id: 'hand', label: 'Hand', cursor: 'grab' },
   { id: 'zoom', label: 'Zoom', cursor: 'zoom-in' },
 ] as const;

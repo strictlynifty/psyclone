@@ -16,6 +16,8 @@ import {
 } from '@psyclone/ui-state';
 
 import { typeToolSettings } from '../viewport/useTypeTool.js';
+import { shapeToolSettings } from '../viewport/useShapeTool.js';
+import type { ShapeKind } from '../tools/shape/shapeRaster.js';
 
 export function OptionsBar(): ReactNode {
   const toolId = useSessionStore(selectActiveToolId);
@@ -29,6 +31,11 @@ export function OptionsBar(): ReactNode {
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
   const [typeSample, setTypeSample] = useState(typeToolSettings.sample);
+  const [shapeKind, setShapeKind] = useState<ShapeKind>(shapeToolSettings.kind);
+  const [shapeFill, setShapeFill] = useState(shapeToolSettings.fill);
+  const [shapeStroke, setShapeStroke] = useState(shapeToolSettings.stroke);
+  const [shapeWidth, setShapeWidth] = useState(shapeToolSettings.strokeWidth);
+  const [shapeDash, setShapeDash] = useState(shapeToolSettings.dash);
 
   return (
     <div className="psy-options-bar" data-testid="options-bar" data-tool={toolId}>
@@ -252,6 +259,74 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag · erase colour under brush · tolerance from bucket
         </span>
+      ) : toolId === 'shape' ? (
+        <>
+          <label className="psy-options-control">
+            <span className="psy-options-label">Kind</span>
+            <select
+              className="psy-layer-blend"
+              value={shapeKind}
+              data-testid="shape-kind"
+              onChange={(e) => {
+                const k = e.target.value as ShapeKind;
+                setShapeKind(k);
+                shapeToolSettings.kind = k;
+              }}
+            >
+              <option value="rect">Rectangle</option>
+              <option value="ellipse">Ellipse</option>
+              <option value="line">Line</option>
+            </select>
+          </label>
+          <label className="psy-options-control">
+            <input
+              type="checkbox"
+              checked={shapeFill}
+              onChange={(e) => {
+                setShapeFill(e.target.checked);
+                shapeToolSettings.fill = e.target.checked;
+              }}
+            />
+            <span className="psy-options-label">Fill</span>
+          </label>
+          <label className="psy-options-control">
+            <input
+              type="checkbox"
+              checked={shapeStroke}
+              onChange={(e) => {
+                setShapeStroke(e.target.checked);
+                shapeToolSettings.stroke = e.target.checked;
+              }}
+            />
+            <span className="psy-options-label">Stroke</span>
+          </label>
+          <label className="psy-options-control">
+            <span className="psy-options-label">W</span>
+            <input
+              type="number"
+              className="psy-options-number"
+              min={1}
+              max={64}
+              value={shapeWidth}
+              onChange={(e) => {
+                const n = Number(e.target.value) || 1;
+                setShapeWidth(n);
+                shapeToolSettings.strokeWidth = n;
+              }}
+            />
+          </label>
+          <label className="psy-options-control">
+            <input
+              type="checkbox"
+              checked={shapeDash}
+              onChange={(e) => {
+                setShapeDash(e.target.checked);
+                shapeToolSettings.dash = e.target.checked;
+              }}
+            />
+            <span className="psy-options-label">Dash</span>
+          </label>
+        </>
       ) : toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag elliptical selection

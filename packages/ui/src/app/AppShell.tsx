@@ -36,6 +36,7 @@ import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
 import { useMagneticLassoTool } from '../viewport/useMagneticLassoTool.js';
 import { useQuickSelectTool } from '../viewport/useQuickSelectTool.js';
 import { useBackgroundEraserTool } from '../viewport/useBackgroundEraserTool.js';
+import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
@@ -552,6 +553,7 @@ export function AppShell() {
   useMagneticLassoTool();
   useQuickSelectTool();
   useBackgroundEraserTool();
+  useShapeTool();
   useEyedropperTool();
   useViewTools();
   useMoveTool();

@@ -1,16 +1,16 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (SO placement · Background Eraser · harvest)  
+**Last updated:** 2026-08-07 (Type Character/Paragraph · Shape tool · Type→Work Path)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
-**Operator:** Prefer long autonomous runs. Memory + main recover condensed context.
+**Operator:** Prefer long autonomous runs / large phase chunks. Memory + main recover context.
 
 ---
 
 ## Session rule
 
-Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
+Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. Never FlattenRgba on pan.
 
 ---
 
@@ -20,41 +20,35 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 
 ---
 
-## Smart objects (**P3-09**)
+## Type (**P3-15…18**)
 
-| Op | Behaviour |
-|----|-----------|
-| Convert | Snapshot source + **placement** from content bounds |
-| Filter | Reeval from source → mask → **placement transform** |
-| Free Transform on SO | **SetSmartPlacement** + re-eval (source not baked) |
-| Move on SO | Translate placement + re-eval |
-| Rasterize | Clear source, mask, placement |
+| Piece | Status |
+|-------|--------|
+| Point + paragraph box | LIVE (Type tool T) |
+| Character panel | Family/size/leading/tracking/bold/italic/all caps/AA → `typeToolSettings` |
+| Paragraph panel | Align + first-line indent |
+| Raster commit | Honours align, leading, tracking, faux styles |
+| Type ▸ Create Work Path | Sample box polyline → work path |
 
-## Selection / erase (**P3-21**)
+## Shapes (**P3-13**)
 
-| Tool | Notes |
-|------|--------|
-| Magnetic Lasso | Edge snap |
-| Quick Selection | Colour expand brush |
-| **Background Eraser** | Sample under brush · tolerance from bucket |
+| Piece | Status |
+|-------|--------|
+| Shape tool | Toolbar · rect / ellipse / line |
+| Options | Fill / Stroke / width / dash · Shift constrains |
+| Commit | New paint layer via canvas rasterize + LoadLayerPixels |
+| Core `LiveShape` | rect/ellipse/line/polygon path builders |
 
-## Smart filters (**P3-10**)
+## Prior live (still)
 
-Dock panel · shared mask · re-eval · rebuild/clear last
-
-## Descriptor harvest (**P3-27**)
-
-```
-node tools/psd-corpus/harvest.mjs --strict
-```
-Reads KEY table from `write.ts`; smoke keys must be covered; optional `observed-keys.json`.
+SO placement · smart filters+mask · heal family · magnetic/quick select · bg eraser · harvest
 
 ## Next
 
-1. Type engine depth (P3-15…18) / Character panel polish  
-2. Shape layers + stroke options (P3-13)  
-3. Grow harvest corpus keys from real PSDs  
-4. Panel docking P3-25  
+1. Live type layers (not raster bake) / rustybuzz face load in paint path  
+2. Vector shape layers in document model (not only raster bake)  
+3. Harvest corpus keys from real PSDs  
+4. Docking P3-25 · Channels depth  
 
 ## Verify
 

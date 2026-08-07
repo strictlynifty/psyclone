@@ -28,13 +28,23 @@ import {
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 
-/** Shared with TypePanel — last type settings. */
+/** Shared with Type / Character / Paragraph panels — last type settings. */
 export const typeToolSettings = {
   family: 'Segoe UI',
   sizePx: 48,
   sample: 'Psyclone',
   /** When true, commit seeds text from sample if user typed nothing. */
   seedFromSample: true,
+  /** Character (**P3-18**). */
+  leading: 0,
+  tracking: 0,
+  fauxBold: false,
+  fauxItalic: false,
+  allCaps: false,
+  antiAlias: 'smooth' as 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth',
+  /** Paragraph (**P3-18**). */
+  align: 'left' as 'left' | 'center' | 'right' | 'justify',
+  firstLineIndent: 0,
 };
 
 export type RasterizedText = {
@@ -53,7 +63,30 @@ function hexToRgba(hex: string): [number, number, number, number] {
 }
 
 function fontCss(family: string, sizePx: number): string {
-  return `600 ${sizePx}px "${family}", system-ui, sans-serif`;
+  const weight = typeToolSettings.fauxBold ? '700' : '600';
+  const style = typeToolSettings.fauxItalic ? 'italic' : 'normal';
+  return `${style} ${weight} ${sizePx}px "${family}", system-ui, sans-serif`;
+}
+
+function applyTracking(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  trackingEm: number,
+  sizePx: number,
+): void {
+  if (!trackingEm || Math.abs(trackingEm) < 0.001) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  // Tracking is 1/1000 em per unit (PS convention, simplified).
+  const extra = (trackingEm / 1000) * sizePx;
+  let cx = x;
+  for (const ch of text) {
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + extra;
+  }
 }
 
 /**
@@ -99,6 +132,7 @@ export function wrapTextLines(
 /**
  * Rasterize multi-line text (\n) to a tight RGBA buffer (straight alpha).
  * When `maxWidth` is set, word-wraps paragraphs to that box width.
+ * Honours Character/Paragraph settings on `typeToolSettings` (**P3-18**).
  */
 export function rasterizeTextRgba(
   text: string,
@@ -108,6 +142,7 @@ export function rasterizeTextRgba(
   maxWidth?: number,
 ): RasterizedText | null {
   if (!text) return null;
+  let body = typeToolSettings.allCaps ? text.toUpperCase() : text;
   const measure = document.createElement('canvas');
   const mctx = measure.getContext('2d');
   if (!mctx) return null;
@@ -115,17 +150,32 @@ export function rasterizeTextRgba(
   mctx.font = font;
   const lines =
     maxWidth !== undefined && maxWidth > 0
-      ? wrapTextLines(text, family, sizePx, maxWidth)
-      : text.split('\n');
-  const lineH = Math.ceil(sizePx * 1.25);
+      ? wrapTextLines(body, family, sizePx, maxWidth)
+      : body.split('\n');
+  const lead =
+    typeToolSettings.leading > 0
+      ? typeToolSettings.leading
+      : sizePx * 1.25;
+  const lineH = Math.ceil(lead);
+  const tracking = typeToolSettings.tracking;
+  const measureLine = (line: string): number => {
+    if (!tracking) return mctx.measureText(line || ' ').width;
+    let w = 0;
+    for (const ch of line || ' ') {
+      w += mctx.measureText(ch).width + (tracking / 1000) * sizePx;
+    }
+    return w;
+  };
   let maxW = 0;
   for (const line of lines) {
-    const w = mctx.measureText(line || ' ').width;
-    if (w > maxW) maxW = w;
+    const lw = measureLine(line || ' ');
+    if (lw > maxW) maxW = lw;
   }
   if (maxWidth !== undefined && maxWidth > 0) {
     maxW = Math.max(maxW, maxWidth);
   }
+  const indent = Math.max(0, typeToolSettings.firstLineIndent);
+  maxW = Math.max(maxW, maxW + indent);
   const pad = Math.ceil(sizePx * 0.25);
   const w = Math.max(1, Math.ceil(maxW) + pad * 2);
   const h = Math.max(1, lineH * lines.length + pad * 2);
@@ -137,10 +187,25 @@ export function rasterizeTextRgba(
   ctx.clearRect(0, 0, w, h);
   ctx.font = font;
   ctx.textBaseline = 'alphabetic';
+  // Anti-alias hint via imageSmoothing (CSS canvas always AA glyphs except none).
+  ctx.imageSmoothingEnabled = typeToolSettings.antiAlias !== 'none';
   ctx.fillStyle = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3]! / 255})`;
   const baseline0 = pad + sizePx;
+  const align = typeToolSettings.align;
+  const contentW = w - pad * 2;
   for (let i = 0; i < lines.length; i++) {
-    ctx.fillText(lines[i] ?? '', pad, baseline0 + i * lineH);
+    const line = lines[i] ?? '';
+    const lw = measureLine(line || ' ');
+    let x = pad;
+    if (i === 0) x += indent;
+    if (align === 'center') x = pad + (contentW - lw) / 2;
+    else if (align === 'right') x = pad + contentW - lw;
+    // justify ≈ left for last line; others stretch tracking slightly
+    if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
+      applyTracking(ctx, line, pad + (i === 0 ? indent : 0), baseline0 + i * lineH, tracking + 20, sizePx);
+    } else {
+      applyTracking(ctx, line, x, baseline0 + i * lineH, tracking, sizePx);
+    }
   }
   const img = ctx.getImageData(0, 0, w, h);
   return { width: w, height: h, pixels: img.data, baseline: baseline0 };
@@ -250,18 +315,20 @@ function paintPreview(
   const size = typeToolSettings.sizePx;
   const family = typeToolSettings.family;
   const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
-  const displayText =
+  let displayText =
     session.composing.length > 0
       ? session.text.slice(0, session.caret) +
         session.composing +
         session.text.slice(session.caret)
       : session.text;
+  if (typeToolSettings.allCaps) displayText = displayText.toUpperCase();
   const boxW = session.boxW;
   const lines =
     boxW !== undefined && boxW > 0
       ? wrapTextLines(displayText, family, size, boxW)
       : displayText.split('\n');
-  const lineH = size * 1.25;
+  const lineH =
+    typeToolSettings.leading > 0 ? typeToolSettings.leading : size * 1.25;
   ctx.save();
   ctx.textBaseline = 'alphabetic';
   // Scale font for device: measure in device px
@@ -304,9 +371,15 @@ function paintPreview(
     }
   }
   ctx.fillStyle = fg;
+  const align = typeToolSettings.align;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
-    const dx = ox + session.originX * scale;
+    const lw = ctx.measureText(line || ' ').width;
+    let dx = ox + session.originX * scale;
+    if (boxW !== undefined && boxW > 0) {
+      if (align === 'center') dx += (boxW * scale - lw) / 2;
+      else if (align === 'right') dx += boxW * scale - lw;
+    }
     const dy = oy + (session.originY + i * lineH) * scale;
     ctx.fillText(line, dx, dy);
   }

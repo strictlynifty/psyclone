@@ -83,6 +83,14 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         Faux Italic
       </label>
       <label>
+        <input
+          type="checkbox"
+          checked={value.allCaps}
+          onChange={(e) => onChange({ ...value, allCaps: e.target.checked })}
+        />
+        All Caps
+      </label>
+      <label>
         Anti-alias
         <select
           value={value.antiAlias}

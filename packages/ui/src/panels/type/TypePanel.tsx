@@ -14,6 +14,39 @@ import {
 import { useSessionStore } from '@psyclone/ui-state';
 
 import { typeToolSettings } from '../../viewport/useTypeTool.js';
+import {
+  CharacterPanel,
+  DEFAULT_CHARACTER,
+  type CharacterStyleVM,
+} from './CharacterPanel.js';
+import {
+  DEFAULT_PARAGRAPH,
+  ParagraphPanel,
+  type ParagraphStyleVM,
+} from './ParagraphPanel.js';
+
+function syncCharFromSettings(): CharacterStyleVM {
+  return {
+    ...DEFAULT_CHARACTER,
+    fontFamily: typeToolSettings.family,
+    fontSize: typeToolSettings.sizePx,
+    leading: typeToolSettings.leading,
+    tracking: typeToolSettings.tracking,
+    fauxBold: typeToolSettings.fauxBold,
+    fauxItalic: typeToolSettings.fauxItalic,
+    allCaps: typeToolSettings.allCaps,
+    antiAlias: typeToolSettings.antiAlias,
+    fill: useSessionStore.getState().foregroundHex ?? '#000000',
+  };
+}
+
+function syncParaFromSettings(): ParagraphStyleVM {
+  return {
+    ...DEFAULT_PARAGRAPH,
+    align: typeToolSettings.align,
+    firstLineIndent: typeToolSettings.firstLineIndent,
+  };
+}
 
 export function TypePanel(): ReactNode {
   const [fonts, setFonts] = useState<HostFontFamily[]>([]);
@@ -21,6 +54,8 @@ export function TypePanel(): ReactNode {
   const [size, setSize] = useState(typeToolSettings.sizePx);
   const [sample, setSample] = useState(typeToolSettings.sample);
   const [status, setStatus] = useState('Loading fonts…');
+  const [char, setChar] = useState<CharacterStyleVM>(syncCharFromSettings);
+  const [para, setPara] = useState<ParagraphStyleVM>(syncParaFromSettings);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
   const setStatusMessage = useSessionStore((s) => s.setStatusMessage);
 
@@ -64,6 +99,26 @@ export function TypePanel(): ReactNode {
     }
   };
 
+  const onChar = (next: CharacterStyleVM): void => {
+    setChar(next);
+    typeToolSettings.family = next.fontFamily;
+    typeToolSettings.sizePx = next.fontSize;
+    typeToolSettings.leading = next.leading;
+    typeToolSettings.tracking = next.tracking;
+    typeToolSettings.fauxBold = next.fauxBold;
+    typeToolSettings.fauxItalic = next.fauxItalic;
+    typeToolSettings.allCaps = next.allCaps;
+    typeToolSettings.antiAlias = next.antiAlias;
+    setFamily(next.fontFamily);
+    setSize(next.fontSize);
+  };
+
+  const onPara = (next: ParagraphStyleVM): void => {
+    setPara(next);
+    typeToolSettings.align = next.align;
+    typeToolSettings.firstLineIndent = next.firstLineIndent;
+  };
+
   return (
     <div className="psy-type-panel" data-testid="type-panel">
       <div className="psy-layers-header">
@@ -72,10 +127,9 @@ export function TypePanel(): ReactNode {
       </div>
       <div className="psy-type-body">
         <p className="psy-panel-hint">
-          Set family/size (and optional seed text), activate the{' '}
-          <strong>Type tool (T)</strong>, <strong>click the canvas</strong> to place
-          a caret, type (Enter = new line), then <strong>Ctrl+Enter</strong> to
-          commit a new raster layer. Esc cancels. Not a live type layer yet.
+          Character + Paragraph feed the Type tool. Click canvas · type ·{' '}
+          <strong>Ctrl+Enter</strong> commits a raster layer. Type ▸ Create Work
+          Path outlines the last sample box.
         </p>
         <label className="psy-options-control">
           <span className="psy-options-label">Family</span>
@@ -86,6 +140,7 @@ export function TypePanel(): ReactNode {
             data-testid="type-family"
             onChange={(e) => {
               syncSettings({ family: e.target.value });
+              onChar({ ...char, fontFamily: e.target.value });
             }}
           >
             {fonts.map((f) => (
@@ -105,7 +160,9 @@ export function TypePanel(): ReactNode {
             value={size}
             data-testid="type-size"
             onChange={(e) => {
-              syncSettings({ size: Number(e.target.value) || 12 });
+              const n = Number(e.target.value) || 12;
+              syncSettings({ size: n });
+              onChar({ ...char, fontSize: n });
             }}
           />
         </label>
@@ -133,6 +190,14 @@ export function TypePanel(): ReactNode {
             }}
           />
         </label>
+        <details open data-testid="type-character-details">
+          <summary style={{ cursor: 'pointer', marginBottom: 6 }}>Character</summary>
+          <CharacterPanel value={char} onChange={onChar} />
+        </details>
+        <details open data-testid="type-paragraph-details">
+          <summary style={{ cursor: 'pointer', marginBottom: 6 }}>Paragraph</summary>
+          <ParagraphPanel value={para} onChange={onPara} />
+        </details>
         <button
           type="button"
           className="psy-type-apply"
@@ -141,7 +206,7 @@ export function TypePanel(): ReactNode {
             syncSettings({});
             setActiveTool('type');
             setStatusMessage(
-              `Type tool — click canvas · type · Ctrl+Enter commit (seed: “${typeToolSettings.sample}”)`,
+              `Type tool — click canvas · type · Ctrl+Enter (seed: “${typeToolSettings.sample}”)`,
             );
           }}
         >

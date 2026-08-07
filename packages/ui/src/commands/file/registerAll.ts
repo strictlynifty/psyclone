@@ -1584,6 +1584,51 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('type.createWorkPath'),
+      label: 'Create Work Path from Type Sample',
+      menuPath: ['Type'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const { typeSampleWorkPathCoords } = await import(
+          '../../tools/shape/shapeRaster.js'
+        );
+        const { coreSetWorkPathPolyline } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const d = run().document;
+        const size = typeToolSettings.sizePx;
+        const sample = typeToolSettings.sample || 'Text';
+        // Approximate sample block at document centre.
+        const w = Math.min(d.width * 0.6, Math.max(80, sample.length * size * 0.55));
+        const h = size * 1.4;
+        const ox = (d.width - w) / 2;
+        const oy = d.height / 2;
+        const coords = typeSampleWorkPathCoords(ox, oy, w, h);
+        const ok = await coreSetWorkPathPolyline(coords, true);
+        run().setStatusMessage(
+          ok
+            ? `Type → Work Path · sample “${sample.slice(0, 24)}” box`
+            : 'Type → Work Path failed',
+        );
+        if (ok) {
+          try {
+            const { emitWorkPathChanged } = await import(
+              '../../viewport/pathEvents.js'
+            );
+            emitWorkPathChanged('Type Sample');
+          } catch {
+            /* optional */
+          }
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // Tool accelerators (V/B/H/…) — live toolbar tools only.
   for (const [id, toolId, label] of [
     ['tool.move', 'move', 'Move Tool'],
@@ -1596,6 +1641,7 @@ export function registerShellFileCommands(): void {
     ['tool.pen', 'pen', 'Pen Tool'],
     ['tool.pathSelect', 'pathSelect', 'Direct Selection'],
     ['tool.type', 'type', 'Type Tool'],
+    ['tool.shape', 'shape', 'Shape Tool'],
   ] as const) {
     try {
       registerCommand({
