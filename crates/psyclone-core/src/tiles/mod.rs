@@ -22,14 +22,16 @@
 //!
 //! - **P1-01** (`store.rs`): sparsity, Solid, `read` / `try_compact` / `exact_bounds`.
 //! - **P1-02** (`cow.rs`): [`TileSnapshot`], `snapshot` / `restore`, Solid-aware COW.
-//! - Deferred: mip pyramid (**P1-03** / C2), LRU cache (**P1-04** / C3),
-//!   scratch page-in (**P1-05** / C4) — `Paged` tiles return
-//!   [`PsyErrorCode::ScratchFailure`].
+//! - **P1-03** (`mip.rs`): [`MipPyramid`] lazy gen, invalidate-up, level selection.
+//! - Deferred: LRU cache (**P1-04** / C3), scratch page-in (**P1-05** / C4) —
+//!   `Paged` tiles return [`PsyErrorCode::ScratchFailure`].
 
 mod cow;
+mod mip;
 mod store;
 
 pub use cow::TileSnapshot;
+pub use mip::{MAX_MIP_LEVEL_CAP, MipPyramid};
 pub use store::TileStore;
 
 use psyclone_protocol::{DocRect, PsyError, PsyErrorCode, PsyResult};

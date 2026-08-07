@@ -160,6 +160,8 @@ impl TileStore {
 
         self.set_extent(snap.extent);
         self.invalidate_exact_bounds_cache();
+        // Restored level-0 content is authoritative; drop every mip (regenerate lazy).
+        self.mips_mut().clear_all();
         Ok(())
     }
 }

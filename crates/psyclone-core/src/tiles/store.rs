@@ -9,8 +9,8 @@ use hashbrown::HashMap;
 use psyclone_protocol::{DocRect, PsyError, PsyErrorCode, PsyResult};
 
 use super::{
-    ATLAS_PAGE_SIZE, BitDepth, SolidPixel, Tile, TileCoord, TileData, TileState, TileStoreId,
-    TileStoreSpec, scan_nondefault_bounds, validate_spec,
+    ATLAS_PAGE_SIZE, BitDepth, MipPyramid, SolidPixel, Tile, TileCoord, TileData, TileState,
+    TileStoreId, TileStoreSpec, scan_nondefault_bounds, validate_spec,
 };
 
 /// Tiled copy-on-write storage for one layer, mask or channel. (`04` §5.2.)
@@ -38,6 +38,8 @@ pub struct TileStore {
     /// Cached result of [`Self::exact_bounds`]. `None` means dirty; `Some(v)` is the
     /// last computed answer (which may itself be `None` for an empty store).
     exact_bounds_cache: Option<Option<DocRect>>,
+    /// Lazy mip pyramid (Spine C2 / **P1-03**). Level 0 is this store's index.
+    mips: MipPyramid,
 }
 
 impl TileStore {
@@ -68,6 +70,7 @@ impl TileStore {
             clock: 0,
             default_data,
             exact_bounds_cache: Some(None),
+            mips: MipPyramid::new(),
         })
     }
 
@@ -221,37 +224,65 @@ impl TileStore {
             }
         };
 
+        // COW + mark Dirty inside a scope so the tile borrow ends before mip
+        // invalidation (which also needs `&mut self`).
+        {
+            let tile = match self.tiles.get_mut(&coord) {
+                Some(t) => t,
+                None => {
+                    return Err(PsyError::new(
+                        PsyErrorCode::Internal,
+                        "ensure_resident did not insert the tile",
+                    )
+                    .with_context("col", coord.col)
+                    .with_context("row", coord.row));
+                }
+            };
+            tile.last_use = clock;
+            let arc = match tile.data.as_mut() {
+                Some(a) => a,
+                None => {
+                    return Err(PsyError::new(
+                        PsyErrorCode::Internal,
+                        "ensure_resident left a tile without payload",
+                    )
+                    .with_context("col", coord.col)
+                    .with_context("row", coord.row));
+                }
+            };
+            // Clones iff `Arc::strong_count(arc) > 1`; otherwise writes in place.
+            let _data = Arc::make_mut(arc);
+            tile.state = TileState::Dirty;
+        }
+        self.extent = self.extent.union(&rect);
+        self.exact_bounds_cache = None;
+        // Spine C2 / P1-03: dirty ancestors only; regeneration is lazy.
+        self.invalidate_mips_above(coord);
+
+        // Re-borrow for the caller. Unshared after make_mut above (or still unique).
         let tile = match self.tiles.get_mut(&coord) {
             Some(t) => t,
             None => {
                 return Err(PsyError::new(
                     PsyErrorCode::Internal,
-                    "ensure_resident did not insert the tile",
+                    "tile vanished during write",
                 )
                 .with_context("col", coord.col)
                 .with_context("row", coord.row));
             }
         };
-        tile.last_use = clock;
-
         let arc = match tile.data.as_mut() {
             Some(a) => a,
             None => {
                 return Err(PsyError::new(
                     PsyErrorCode::Internal,
-                    "ensure_resident left a tile without payload",
+                    "tile lost payload during write",
                 )
                 .with_context("col", coord.col)
                 .with_context("row", coord.row));
             }
         };
-        // Clones iff `Arc::strong_count(arc) > 1`; otherwise writes in place.
-        let data = Arc::make_mut(arc);
-        tile.state = TileState::Dirty;
-        // Phase 1-03 (Spine C2): `self.mips.invalidate_above(coord)` belongs here.
-        self.extent = self.extent.union(&rect);
-        self.exact_bounds_cache = None;
-        Ok(&mut data.bytes)
+        Ok(&mut Arc::make_mut(arc).bytes)
     }
 
     /// Drop a tile back to `Absent`. O(1) remove; extent is recomputed so INV-24 holds.
@@ -260,6 +291,7 @@ impl TileStore {
         if self.tiles.remove(&coord).is_some() {
             self.recompute_extent();
             self.exact_bounds_cache = None;
+            self.invalidate_mips_above(coord);
         }
     }
 
@@ -334,6 +366,14 @@ impl TileStore {
     /// Monotonic clock (not wall time).
     pub(crate) fn clock(&self) -> u64 {
         self.clock
+    }
+
+    pub(crate) fn mips(&self) -> &MipPyramid {
+        &self.mips
+    }
+
+    pub(crate) fn mips_mut(&mut self) -> &mut MipPyramid {
+        &mut self.mips
     }
 
     /// Make `coord` a resident tile with a unique-or-shared `Arc<TileData>` ready for

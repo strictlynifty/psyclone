@@ -11,6 +11,15 @@ CLAUDE.md §7 point 7: **a changelog line always.**
 
 ### Added
 
+**P1-03 · Lazy mip pyramid** — Spine C2, `04` §5.4, `05` §8.5
+
+- Deliverable `crates/psyclone-core/src/tiles/mip.rs`: `MipPyramid`, `select_level`,
+  `max_level_for_extent`, `invalidate_above`, `TileStore::ensure_mip` /
+  `select_mip_level`.
+- Write/clear invalidate ancestors only; generation is on-demand via 2×2
+  premultiplied box filter. Restore clears the pyramid.
+- Level formula matches `05` §8.5 (e.g. 12% zoom → level 3).
+
 **P1-02 · COW snapshots + restore** — `04` §5.3, Spine C5, ADR-006
 
 - Deliverable `crates/psyclone-core/src/tiles/cow.rs`: `TileSnapshot` (`im::HashMap`),
