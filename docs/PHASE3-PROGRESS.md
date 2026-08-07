@@ -30,7 +30,7 @@ NEXT depth: more style param UI; GPU fullscreen lut.wgsl; shell chrome split;
 | P3-19…21 adj/filter/select | PARTIAL — **display LUT** invert/posterize/threshold UI wired |
 | P3-22 heal | DONE |
 | P3-23 CMM | API identity (no lcms2) |
-| P3-24…25 channels/dock | UI/model scaffolds |
+| P3-24…25 channels/dock | **P3-24** Channels panel mounted in shell dock; P3-25 docking still scaffold |
 | P3-26 journal/snap | DONE |
 | P3-27 descriptor write | SCAFFOLD + harvest |
 | P3-28 tier3 read | DONE enrichTier3 / readPsdTier3 |

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-07 paint styles + P3-19 display LUTs on flatten)  
-**Tip:** `git log -1` · branch `main` (often ahead of origin)  
+**Last updated:** 2026-08-07 (P3-07 styles, P3-19 display LUTs, P3-24 channels dock)  
+**Tip:** `git log -1` → `eda88e4` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
 ---
@@ -170,7 +170,8 @@ npx pnpm@10 test:shell
 
 | Commit | What |
 |--------|------|
-| (tip) | P3-07 SetPaintLayerStyle on flatten; P3-19 SetDisplayLut; style dialog apply |
+| `eda88e4` | P3-24 Channels panel in dock |
+| `7493cf1` | P3-07 SetPaintLayerStyle on flatten; P3-19 SetDisplayLut; style dialog apply |
 | `0e90b16` | Free development path (unsigned desktop, free iPad smoke) |
 | `3f11142` | App icons from design-mockup logo |
 | `3be91c0` | P3-07 Layer Style dialog mounted in AppShell title bar |
