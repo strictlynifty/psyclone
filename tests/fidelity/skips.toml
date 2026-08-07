@@ -1,0 +1,4 @@
+# Declared skips for the PSD corpus harness (`10` §6.3).
+# Format: skip = "filename.psd"  # reason required in a comment
+# Example:
+# skip = "ancient-duotone.psd"  # colour mode not in Phase 1

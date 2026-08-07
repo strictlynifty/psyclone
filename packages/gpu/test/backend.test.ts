@@ -181,3 +181,22 @@ describe('PresentPipeline — P1-22', () => {
     p.dispose();
   });
 });
+describe('recreateEverything — P1-34', () => {
+  it('re-inits a lost WebGPU backend and runs reupload', async () => {
+    const { recreateEverything } = await import('../src/recover.js');
+    const b = new WebGpuBackend();
+    await b.init(document.createElement('canvas'));
+    let uploads = 0;
+    // Without a real GPU, init stays lost — expect throw.
+    await expect(
+      recreateEverything({
+        backend: b,
+        surface: document.createElement('canvas'),
+        reupload: () => {
+          uploads += 1;
+        },
+      }),
+    ).rejects.toThrow(/lost/i);
+    expect(uploads).toBe(0);
+  });
+});

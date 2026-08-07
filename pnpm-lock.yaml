@@ -118,6 +118,12 @@ importers:
         specifier: workspace:*
         version: link:../shared-types
 
+  packages/psd-ts:
+    dependencies:
+      '@psyclone/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+
   packages/shared-types: {}
 
   packages/tokens: {}
@@ -130,6 +136,9 @@ importers:
       '@psyclone/gpu':
         specifier: workspace:*
         version: link:../gpu
+      '@psyclone/psd-ts':
+        specifier: workspace:*
+        version: link:../psd-ts
       '@psyclone/shared-types':
         specifier: workspace:*
         version: link:../shared-types

@@ -8,6 +8,13 @@
  * Must never run on the main thread for large files (`07` §7.6) — call from a worker.
  */
 
+import {
+  packbitsDecodeRow,
+  scanHasRealMergedData,
+  toU8,
+} from './binary.js';
+import { PsdReadError } from './errors.js';
+
 export type PsdColorMode =
   | 'bitmap'
   | 'grayscale'
@@ -40,14 +47,7 @@ export interface PsdTier1Result {
   readonly notes: readonly string[];
 }
 
-export class PsdReadError extends Error {
-  readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = 'PsdReadError';
-    this.code = code;
-  }
-}
+export { PsdReadError };
 
 const COLOR_MODES: Record<number, PsdColorMode> = {
   0: 'bitmap',
@@ -63,7 +63,9 @@ const COLOR_MODES: Record<number, PsdColorMode> = {
 /** True when the buffer starts with `8BPS`. */
 export function sniffPsdSignature(buf: ArrayBufferView | ArrayBuffer): boolean {
   const u8 = toU8(buf);
-  return u8.length >= 4 && u8[0] === 0x38 && u8[1] === 0x42 && u8[2] === 0x50 && u8[3] === 0x53;
+  return (
+    u8.length >= 4 && u8[0] === 0x38 && u8[1] === 0x42 && u8[2] === 0x50 && u8[3] === 0x53
+  );
 }
 
 /** Parse only the 26-byte header. */
@@ -111,11 +113,9 @@ export function readPsdTier1(buf: ArrayBufferView | ArrayBuffer): PsdTier1Result
   const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let off = 26;
 
-  // Colour mode data
   const cmLen = view.getUint32(off);
   off += 4 + cmLen;
 
-  // Image resources
   if (off + 4 > u8.length) throw new PsdReadError('truncated', 'cut off before image resources');
   const resLen = view.getUint32(off);
   off += 4;
@@ -134,7 +134,6 @@ export function readPsdTier1(buf: ArrayBufferView | ArrayBuffer): PsdTier1Result
     );
   }
 
-  // Layer and mask info — skip entirely for Tier 1
   if (off + 4 > u8.length) throw new PsdReadError('truncated', 'cut off before layer section');
   const layerSecLen = header.isPsb
     ? Number(view.getBigUint64(off))
@@ -182,38 +181,6 @@ export function readPsdTier1(buf: ArrayBufferView | ArrayBuffer): PsdTier1Result
   return { header, rgba, hasRealMergedData, notes };
 }
 
-function toU8(buf: ArrayBufferView | ArrayBuffer): Uint8Array {
-  if (buf instanceof ArrayBuffer) return new Uint8Array(buf);
-  return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-}
-
-function scanHasRealMergedData(u8: Uint8Array, start: number, end: number): boolean | null {
-  let p = start;
-  const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  while (p + 12 <= end) {
-    // signature 8BIM
-    if (u8[p] !== 0x38 || u8[p + 1] !== 0x42 || u8[p + 2] !== 0x49 || u8[p + 3] !== 0x4d) {
-      p += 1;
-      continue;
-    }
-    const id = view.getUint16(p + 4);
-    p += 6;
-    const nameLen = u8[p] ?? 0;
-    p += 1 + nameLen;
-    if ((nameLen + 1) % 2 === 1) p += 1; // pad
-    if (p + 4 > end) break;
-    const size = view.getUint32(p);
-    p += 4;
-    if (id === 0x0421 && size >= 5) {
-      // Version Info: 4B version, 1B hasRealMergedData
-      const flag = u8[p + 4];
-      return flag !== 0;
-    }
-    p += size + (size % 2); // pad to even
-  }
-  return null;
-}
-
 function decodeRlePlanes(
   u8: Uint8Array,
   off: number,
@@ -247,40 +214,8 @@ function decodeRlePlanes(
   return planes;
 }
 
-/** PackBits into exactly `width` bytes starting at `outOff`. Returns next out offset. */
-function packbitsDecodeRow(
-  src: Uint8Array,
-  srcOff: number,
-  srcLen: number,
-  out: Uint8Array,
-  outOff: number,
-  width: number,
-): number {
-  let i = srcOff;
-  const end = srcOff + srcLen;
-  let o = outOff;
-  const rowEnd = outOff + width;
-  while (i < end && o < rowEnd) {
-    const n = src[i]!;
-    i += 1;
-    if (n <= 127) {
-      const count = n + 1;
-      for (let k = 0; k < count && o < rowEnd && i < end; k++) {
-        out[o++] = src[i++]!;
-      }
-    } else if (n >= 129) {
-      const count = 257 - n;
-      const v = i < end ? src[i++]! : 0;
-      for (let k = 0; k < count && o < rowEnd; k++) {
-        out[o++] = v;
-      }
-    }
-    // 128 = nop
-  }
-  return rowEnd;
-}
-
-function planarToRgba8(
+/** Planar channel planes → straight RGBA8. Exported for Tier 2 composite. */
+export function planarToRgba8(
   planes: Uint8Array[],
   w: number,
   h: number,
@@ -301,7 +236,6 @@ function planarToRgba8(
     }
     return rgba;
   }
-  // RGB
   const r = planes[0] ?? new Uint8Array(n);
   const g = planes[1] ?? new Uint8Array(n);
   const b = planes[2] ?? new Uint8Array(n);

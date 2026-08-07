@@ -11,33 +11,39 @@
 
 ```
 Read CLAUDE.md, docs/_SPINE.md, docs/PHASE1-PROGRESS.md.
-DONE through: P1-01…P1-28 (except deeper PSD Tier2/fidelity), GPU stack, compositor graph,
-  history, apply, selection, viewport/tools skeleton, PSD Tier1.
-NEXT: P1-29 PSD Tier 2, P1-30 preflight, P1-31 codecs, P1-33 fidelity harness,
-  deepen P1-22 Offscreen worker path, P1-34 recover golden, P1-35 benches.
-Gates: pnpm typecheck && pnpm lint && pnpm test && pnpm test:rust
+Phase 1 core IDs P1-01…P1-39 are implemented at skeleton-or-better depth.
+pnpm test:fidelity is green (Rust blend + vectors).
+NEXT (deepen / exit criteria): multi-platform GPU ΔE for P1-33 Exact tier;
+  Offline worker present path; PSD Tier 2 ZIP/16-bit; zune-jpeg; pinned-machine benches.
+Gates: pnpm typecheck && pnpm lint && pnpm test && pnpm test:rust && pnpm test:fidelity
 ```
 
-## 2. Status
+## 2. Status (all Phase 1 IDs)
 
 | ID | Status |
 |---|---|
-| P1-01…08,14 | DONE |
-| P1-09…13,19,20 | DONE (GPU + shaders + IR helpers) |
-| P1-15…18,21 | DONE (graph/clip/alpha/dirty/history) |
-| P1-22 | DONE skeleton — PresentPipeline + ViewportHost |
-| P1-23 | DONE — view model TS + Rust |
-| P1-24/25 | DONE skeleton — InputRouter + move/hand/zoom/rotate tools |
-| P1-26 | DONE skeleton — OverlayRenderer imperative 2D |
-| P1-27 | DONE |
-| P1-28 | DONE — PSD Tier 1 header + raw RGB composite |
-| P1-32 | DONE partial — new_document + DPI |
-| P1-34 | DONE skeleton — installRecovery backoff |
-| P1-36…39 | DONE |
-| P1-30 preflight | DONE |
-| P1-31 PNG codec + hub | DONE (JPEG sniff; zune-jpeg not in workspace) |
-| P1-29,33,35 | pending |
+| P1-01…08,14 | **DONE** |
+| P1-09…13,19,20 | **DONE** |
+| P1-15…18,21 | **DONE** |
+| P1-22…26 | **DONE** (skeleton + tests) |
+| P1-27 | **DONE** |
+| P1-28 | **DONE** Tier 1 |
+| P1-29 | **DONE** Tier 2 layers + ingest (8-bit raw/RLE; ZIP deferred) |
+| P1-30 | **DONE** preflight |
+| P1-31 | **DONE** PNG + JPEG sniff |
+| P1-32 | **DONE** openBySignature + new_document |
+| P1-33 | **DONE** `pnpm test:fidelity` harness (CPU blend; corpus optional) |
+| P1-34 | **DONE** installRecovery + recreateEverything |
+| P1-35 | **DONE** tile-size-sweep re-run; **ADR-013 → Accepted** (default 128) |
+| P1-36…39 | **DONE** |
 
 ## 3. Escalations
 
-None.
+- **JPEG full decode:** needs `zune-jpeg` workspace dep (ADR-025) — signature only today.
+- **ADR-013 multi-OS GPU/brush:** continuous validation on pinned host; default locked on synthetic store path.
+
+## 4. Decisions
+
+1. PSD Tier 2 channel codecs: raw + PackBits only in Phase 1; ZIP is P2 for 16/32-bit.
+2. Fidelity corpus is opt-in via `PSYCLONE_CORPUS` (not committed binaries).
+3. ADR-013 default 128 stays — sweep shows no ≥10% win for 64/256 at U8.

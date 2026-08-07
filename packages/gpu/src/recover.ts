@@ -77,3 +77,20 @@ export function installRecovery(
     },
   };
 }
+
+/**
+ * Full recovery path after device loss (`05` §9.4): dispose backend resources,
+ * re-init on the same surface, re-upload atlas from CPU tiles (caller provides hooks).
+ */
+export async function recreateEverything(opts: {
+  backend: GpuBackend;
+  surface: HTMLCanvasElement | OffscreenCanvas;
+  reupload: () => Promise<void> | void;
+}): Promise<void> {
+  opts.backend.dispose();
+  await opts.backend.init(opts.surface);
+  if (opts.backend.isLost()) {
+    throw new Error('recreateEverything: backend still lost after init');
+  }
+  await opts.reupload();
+}

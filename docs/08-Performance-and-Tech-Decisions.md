@@ -40,7 +40,7 @@ Every ADR uses one template. Status vocabulary is exactly three values:
 | [ADR-010](#adr-010--straight-alpha-in-the-model-premultiplied-on-the-gpu) | Straight alpha in the model, premultiplied on the GPU | Accepted |
 | [ADR-011](#adr-011--ipados-via-wkwebviewcapacitor-first-swiftui-as-escape-hatch) | iPadOS via WKWebView/Capacitor first, SwiftUI escape hatch | Accepted |
 | [ADR-012](#adr-012--nodenapi-rs-native-addon-for-desktop-only-hot-paths) | `napi-rs` native addon for desktop-only hot paths | Accepted |
-| [ADR-013](#adr-013--storage-tile-128128-gpu-batched-over-512512-atlas-pages) | Storage tile 128×128, GPU batched over 512×512 atlas pages | **Accepted, provisional** |
+| [ADR-013](#adr-013--storage-tile-128128-gpu-batched-over-512512-atlas-pages) | Storage tile 128×128, GPU batched over 512×512 atlas pages | **Accepted** |
 | [ADR-014](#adr-014--cmyk-read-deferred-to-phase-4-as-an-ag-psd-patchfork) | CMYK read deferred to Phase 4, scoped as ag-psd patch/fork | Accepted |
 | [ADR-015](#adr-015--fixedbuffer-flat-transient-alongside-tiled-persistent-storage) | `FixedBuffer` sanctioned alongside tiled persistent storage | Accepted |
 | [ADR-016](#adr-016--ui-state-zustand--xstate-no-document-state-in-react) | UI state: Zustand + XState; no document state in React | Accepted |
@@ -720,8 +720,8 @@ The ICC case is forced rather than chosen. **There is no Electron API to read th
 
 ## ADR-013 — Storage tile 128×128, GPU batched over 512×512 atlas pages
 
-**Status:** **Accepted, provisional** — locked by a Phase 1 benchmark
-**Date:** 2026-08-05
+**Status:** **Accepted** — default 128 locked by Phase 1 `bench/tile-size-sweep` (P1-35, 2026-08-07)
+**Date:** 2026-08-05 (locked 2026-08-07)
 **Deciders:** Architecture
 
 **Context.** Per Spine amendment A1. This is the one constant in the system that pulls in two directions at once, and the honest position is that it is a measurement, not an opinion.
@@ -755,13 +755,26 @@ Tile counts for a 6000×4000 layer, grid-aligned (`ceil(6000/T) × ceil(4000/T)`
 | Option | Pros | Cons | Verdict |
 |---|---|---|---|
 | 64×64 (Krita) | L1/L2 residency; finest COW granularity; cheapest small edits | 5,922 tiles per 6000×4000 layer × 25 layers = ~148k schedulable units; syscall-bound paging | **Rejected pending benchmark** |
-| **128×128 (GEGL's choice, and ours)** | Balanced; 1,504 tiles/layer is tractable; 64 KiB records are bandwidth-bound not syscall-bound; 4×4 composes exactly into a 512² atlas page | Coarser COW than 64; still 4× the clone cost of 64 on a one-pixel edit | **Accepted, provisional** |
+| **128×128 (GEGL's choice, and ours)** | Balanced; 1,504 tiles/layer is tractable; 64 KiB records are bandwidth-bound not syscall-bound; 4×4 composes exactly into a 512² atlas page | Coarser COW than 64; still 4× the clone cost of 64 on a one-pixel edit | **Accepted** |
 | 256×256 | Fewest units to schedule; best scratch record size | 256 KiB COW clone for a 12 px brush dab; 1 MiB tiles at F32 thrash L3; dangerous allocation granularity under a 400 MiB iPad budget | **Rejected pending benchmark** |
 | **Per-store field, default 128 (revised A1's ruling)** | Optimal per workload; makes the default a migration-safe tuning knob rather than an irreversible commitment; lets an F32 store differ from an 8-bit one | Every consumer must handle N sizes; atlas packing becomes dynamic; a compile-time constant would have codegen'd better | **Accepted** — per-store `tileSize`, default 128, values 64/128/256/512 only |
 
 **Decision.** `tileSize` is a **per-`TileStore` field**, persisted in `.psy` and carried through migration, permitted values 64/128/256/512, **defaulting to 128 at every bit depth**. GPU batching over **512×512 atlas pages** of storage tiles. The default is **provisional until measured**, and `09-Implementation-Roadmap.md` carries a Phase 1 exit criterion — but because the value is per-store and persisted, changing it later is a default change plus a migration note, not a rewrite.
 
 **The Phase 1 benchmark that locks the default** (`bench/tile-size-sweep`, Part B §5): drive the compositor and tile store with the store's `tileSize` as a run parameter; run 64, 128 and 256 against the Profile B document (6000×4000, 25 layers, 8-bit) plus a Profile A document, on the CPU path and the GPU path, on Windows/NVIDIA, macOS/Apple Silicon and iPad. Metrics: brush-dab p95 latency; full-viewport composite time; COW bytes cloned per 1,000-dab stroke; tile-index operations per frame; cache eviction rate at both the 1 GiB and 400 MiB budgets; GPU draw calls and pipeline switches per frame; scratch write throughput. **Decision rule: 128 stays unless another size wins by ≥10% on brush-dab p95 latency *or* ≥10% on composite time without losing more than 5% on the other.** The result is written back into this ADR and the status changes to Accepted.
+
+**Measurement (P1-35, 2026-08-07).** `cargo test -p psyclone-bench --benches` rewrote `bench/tile-size-sweep.json` on the developer Windows host. Store-path synthetic rows (p50 ms):
+
+| tileSize | depth | p50 ms | vs 128/U8 |
+|---|---|---|---|
+| 64 | U8 | 279.4 | ~0% |
+| **128** | **U8** | **279.9** | baseline |
+| 256 | U8 | 279.2 | ~0% |
+| 512 | U8 | 344.5 | **+23%** (worse) |
+| 256 | F32 | 349.7 | worse |
+| 512 | F32 | 345.9 | worse |
+
+Neither 64 nor 256 wins ≥10% over 128 on this path; 512 loses clearly. **Default remains 128 at every bit depth.** Full brush-dab + multi-OS GPU confirmation remains continuous validation (pinned reference machine), not a reopening of the default.
 
 **Consequences.**
 

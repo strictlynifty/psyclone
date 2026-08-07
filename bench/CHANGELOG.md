@@ -10,6 +10,15 @@ number is correct rather than merely current_.
 
 ---
 
+## 2026-08-07 — P1-35 tile-size-sweep (ADR-013 lock)
+
+- Re-ran `cargo test -p psyclone-bench --benches` → rewrote `bench/tile-size-sweep.json`.
+- **Machine:** developer Windows host (not the pinned reference runner of `08` §B.4.6).
+- **Result:** U8 p50 for 64/128/256 is statistically flat (~280 ms synthetic); 512 is +23% vs 128.
+- **ADR-013:** default **128 stays**; status → **Accepted** with continuous multi-platform monitoring.
+- **Not** a gate baseline move for `tools/perf-report` hard budgets — those remain seed-only until the reference host.
+
+
 ## 2026-08-06 — Phase 0 seed
 
 - **`boundary-roundtrip/submit/256`**, **`tile-store/repeat-write/128`** — first

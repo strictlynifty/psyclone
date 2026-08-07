@@ -21,6 +21,7 @@
   "dependencies": {
     "@psyclone/core-bindings": "workspace:*",
     "@psyclone/gpu": "workspace:*",
+    "@psyclone/psd-ts": "workspace:*",
     "@psyclone/shared-types": "workspace:*",
     "@psyclone/tokens": "workspace:*",
     "@psyclone/ui-state": "workspace:*",

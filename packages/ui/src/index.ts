@@ -51,3 +51,6 @@ export type {
 } from './tools/framework.js';
 export { OverlayRenderer } from './viewport/overlay/OverlayRenderer.js';
 export type { OverlayBounds, OverlayScene } from './viewport/overlay/OverlayRenderer.js';
+
+export { openBySignature, sniffFormat } from './commands/file/open.js';
+export type { OpenFormat, OpenResult } from './commands/file/open.js';
