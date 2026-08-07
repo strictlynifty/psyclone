@@ -6,28 +6,25 @@
 
 - **Repo:** https://github.com/strictlynifty/psyclone.git (`main`)
 - **Product:** Psyclone — non-destructive raster editor; Rust core + TS UI; WebGPU/WebGL2
-- **Normative:** `docs/_SPINE.md` wins all conflicts; task IDs only from `09` section 4 (`P<phase>-<nn>`)
+- **Normative:** `docs/_SPINE.md` wins; task IDs only from `09` section 4
 
-## Phase status (summary)
+## Phase status
 
 | Phase | Status |
 |---|---|
-| 0 | Done (foundations) |
-| 1 | Done skeleton-or-better (P1-01…39); see `PHASE1-PROGRESS.md` |
-| 2 | Structural pass largely complete; see `PHASE2-PROGRESS.md` |
-| 3 | Through P3-31 core scaffolds; see `PHASE3-PROGRESS.md` |
+| 0–1 | Done |
+| 2 | Structural largely complete (`PHASE2-PROGRESS.md`) |
+| 3 | P3-01…P3-31 scaffolds/partials (`PHASE3-PROGRESS.md`) |
 
-## Critical path already built
+## Critical path
 
-tiles COW → document tree → CPU blend → GPU backends → history/apply → PSD r/w tier2 →
-layer styles (CPU apply + leaf wire) → smart objects → path/shape → heal → crash journal
+tiles → document → blend → GPU → history → PSD tier1–3 → styles → SO → path → heal →
+journal → CMM bookkeeping → pattern store → codecs (PNG/TIFF)
 
-## Hard rules (do not re-litigate)
+## Hard rules
 
-- Tiled storage; tileSize per-store 64/128/256/512; atlas 512 fixed
-- No unwrap in non-test core; BudgetExceeded is Err
-- React owns zero pixels
-- WGSL hand-written only; GLSL generated/committed
+- Tiled storage; tileSize per-store; atlas 512
+- No unwrap in non-test core; React owns zero pixels
 - No new deps without ADR-025
 
 ## Commands
@@ -35,20 +32,17 @@ layer styles (CPU apply + leaf wire) → smart objects → path/shape → heal �
 ```
 cargo test -p psyclone-core --lib
 cargo clippy -p psyclone-core --all-targets -- -D warnings
-pnpm exec vitest run
-node tests/fidelity/run.mjs
 node tools/psd-corpus/harvest.mjs
 ```
 
-## Next work (ordered)
+## Next work
 
-1. Phase 3 depth: GPU style leaf, PSD tier3 (P3-28/29), type+rustybuzz (ADR-025), lcms2 (P3-23)
-2. Phase 2 depth: StrokeEngine→tools, GPU adjust present, .psy zip, multi-doc tabs
-3. Human-only: signing certs (P2-39), pinned GPU benches, zune-jpeg/lcms2 deps
+1. Depth: PSD tag stitch into layer extra, GPU style leaf, path difference, type+rustybuzz
+2. Phase 2: .psy zip packaging, multi-doc WebContentsView, StrokeEngine→tools
+3. Human: signing certs, GPU benches, zune-jpeg/lcms2 deps
 
-## Session log (recent)
+## Session log
 
-| Date | Commits (topic) |
+| Date | Topic |
 |---|---|
-| 2026-08-07 | Phase 1–2 waves; Phase 3 P3-01…P3-21 |
-| 2026-08-07 | P3-22 heal, P3-26 journal/snapshots, P3-27 descriptor, P3-31 rasterize, leaf styles |
+| 2026-08-07 | Phase 3 through P3-31 wave (tier3, CMM, codecs, type UI, path SH clip) |

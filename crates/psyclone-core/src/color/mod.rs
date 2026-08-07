@@ -5,6 +5,8 @@
 
 #![allow(missing_docs)]
 
+pub mod cmm;
 pub mod icc;
 
+pub use cmm::{ConvertResult, RenderingIntent, apply_matrix_rgb, assign_profile, assign_untagged, convert_rgba8_matrix, convert_to_profile_identity, linear_to_srgb, srgb_to_linear};
 pub use icc::{ColorManagement, IccProfile};

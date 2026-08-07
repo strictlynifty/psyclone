@@ -1,14 +1,18 @@
-//! Codec hub — **P1-31**, `07` §8.
+#![allow(clippy::indexing_slicing)]
+//! Codec hub — **P1-31 / P3-30**, `07` section 8.
 //!
-//! Registered readers/writers for non-PSD raster formats. PNG uses the workspace
-//! `png` crate (already declared for golden I/O). JPEG decode is Phase 1 sniff +
-//! refuse until `zune-jpeg` is admitted under ADR-025 (not yet in workspace deps).
+//! PNG (workspace `png` crate). JPEG/WebP/GIF: sniff + refuse until ADR-025.
+//! TIFF: minimal uncompressed RGB scaffold (no new dep).
 
 mod jpeg;
 mod png;
+mod tiff;
+mod webp_gif;
 
 pub use jpeg::{JpegInfo, sniff_jpeg};
 pub use png::{decode_png_rgba8, encode_png_rgba8};
+pub use tiff::{decode_tiff_rgb8, encode_tiff_rgb8, sniff_tiff};
+pub use webp_gif::{decode_gif, decode_webp, sniff_gif, sniff_webp};
 
 use psyclone_protocol::{PsyError, PsyErrorCode, PsyResult};
 
@@ -17,6 +21,9 @@ use psyclone_protocol::{PsyError, PsyErrorCode, PsyResult};
 pub enum CodecFormat {
     Png,
     Jpeg,
+    Tiff,
+    Webp,
+    Gif,
     Unknown,
 }
 
@@ -28,6 +35,15 @@ pub fn sniff(bytes: &[u8]) -> CodecFormat {
     }
     if bytes.first() == Some(&0xFF) && bytes.get(1) == Some(&0xD8) && bytes.get(2) == Some(&0xFF) {
         return CodecFormat::Jpeg;
+    }
+    if sniff_tiff(bytes) {
+        return CodecFormat::Tiff;
+    }
+    if sniff_webp(bytes) {
+        return CodecFormat::Webp;
+    }
+    if sniff_gif(bytes) {
+        return CodecFormat::Gif;
     }
     CodecFormat::Unknown
 }
@@ -57,6 +73,21 @@ pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
             PsyErrorCode::UnsupportedFeature,
             "JPEG decode pending zune-jpeg workspace admission (P1-31); signature recognized",
         )),
+        CodecFormat::Tiff => {
+            let (w, h, rgb) = decode_tiff_rgb8(bytes)?;
+            let mut rgba = Vec::with_capacity(rgb.len() / 3 * 4);
+            for px in rgb.chunks_exact(3) {
+                rgba.extend_from_slice(&[px[0], px[1], px[2], 255]);
+            }
+            Ok(DecodedImage {
+                width: w,
+                height: h,
+                rgba,
+                format: CodecFormat::Tiff,
+            })
+        }
+        CodecFormat::Webp => decode_webp(bytes),
+        CodecFormat::Gif => decode_gif(bytes),
         CodecFormat::Unknown => Err(PsyError::new(
             PsyErrorCode::CodecError,
             "unrecognized image signature",
@@ -66,9 +97,7 @@ pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
 
 /// Registry placeholder for future plugin codecs.
 #[derive(Debug, Default)]
-pub struct CodecHub {
-    // Phase 1: built-in only.
-}
+pub struct CodecHub {}
 
 impl CodecHub {
     #[must_use]
@@ -106,5 +135,16 @@ mod tests {
         assert_eq!(img.width, 2);
         assert_eq!(img.height, 2);
         assert_eq!(img.rgba, rgba);
+    }
+
+    #[test]
+    fn tiff_via_auto() {
+        let rgb = vec![10u8, 20, 30, 40, 50, 60, 70, 80, 90, 1, 2, 3];
+        let enc = encode_tiff_rgb8(2, 2, &rgb).unwrap();
+        assert_eq!(sniff(&enc), CodecFormat::Tiff);
+        let img = decode_auto(&enc).unwrap();
+        assert_eq!(img.format, CodecFormat::Tiff);
+        assert_eq!(img.width, 2);
+        assert_eq!(img.rgba.get(0..3), Some([10u8, 20, 30].as_slice()));
     }
 }

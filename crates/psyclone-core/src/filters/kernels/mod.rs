@@ -26,6 +26,8 @@ pub enum KernelId {
     Minimum,
     Offset,
     Mosaic,
+    Clouds,
+    ReduceNoise,
 }
 
 pub fn dispatch_rgba8(
@@ -97,6 +99,15 @@ pub fn dispatch_rgba8(
         KernelId::Mosaic => {
             let cell = params.get("cellSize").and_then(|v| v.as_f64()).unwrap_or(8.0) as u32;
             mosaic_rgba8(width, height, src, dst, cell.max(1));
+        }
+        KernelId::Clouds => {
+            let seed = params.get("seed").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+            clouds_rgba8(width, height, dst, seed);
+        }
+        KernelId::ReduceNoise => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            // median as reduce-noise stand-in
+            median_rgba8(width, height, src, dst, radius.clamp(0, 2));
         }
     }
     Ok(())
@@ -389,6 +400,26 @@ fn mosaic_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], cell: u32) {
                     dst[i..i + 4].copy_from_slice(&avg);
                 }
             }
+        }
+    }
+}
+
+fn clouds_rgba8(w: u32, h: u32, dst: &mut [u8], seed: u32) {
+    let n = (w as usize) * (h as usize);
+    for i in 0..n {
+        let x = (i as u32) % w;
+        let y = (i as u32) / w;
+        let mut hsh = seed
+            ^ x.wrapping_mul(374761393)
+            ^ y.wrapping_mul(668265263);
+        hsh = (hsh ^ (hsh >> 13)).wrapping_mul(1274126177);
+        let v = (hsh & 0xff) as u8;
+        let o = i * 4;
+        if o + 3 < dst.len() {
+            dst[o] = v;
+            dst[o + 1] = v;
+            dst[o + 2] = v;
+            dst[o + 3] = 255;
         }
     }
 }
