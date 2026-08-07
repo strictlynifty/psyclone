@@ -19,6 +19,25 @@ import { DEFAULT_VIEW } from './view.js';
 export type CoreStatus = 'booting' | 'ready' | 'failed';
 export type CoreTopology = 'worker' | 'direct' | 'none';
 
+/** Brush tool options bar values (**P2-03 / P2-19**) — UI → BeginStroke BrushSpec. */
+export interface BrushToolOptions {
+  /** Diameter in document pixels. */
+  readonly sizePx: number;
+  /** Hardness 0..=100 (%). */
+  readonly hardness: number;
+  /** Opacity 0..=100 (%) → stroke colour alpha. */
+  readonly opacity: number;
+  /** Flow 0..=100 (%). */
+  readonly flow: number;
+}
+
+export const DEFAULT_BRUSH: BrushToolOptions = {
+  sizePx: 24,
+  hardness: 80,
+  opacity: 100,
+  flow: 100,
+};
+
 export interface DocumentTab {
   readonly id: string;
   readonly document: DocumentMirror;
@@ -35,6 +54,8 @@ export interface SessionState {
   readonly crossOriginIsolated: boolean;
 
   readonly activeToolId: string;
+  /** Brush options bar (live; read by usePaintTool). */
+  readonly brush: BrushToolOptions;
   /** Open documents (P2-36). Active is `activeTabId`. */
   readonly tabs: readonly DocumentTab[];
   readonly activeTabId: string | null;
@@ -51,6 +72,7 @@ export interface SessionState {
   setCoreFailed: (message: string) => void;
   setCrossOriginIsolated: (value: boolean) => void;
   setActiveTool: (id: string) => void;
+  setBrush: (partial: Partial<BrushToolOptions>) => void;
   setDocument: (doc: DocumentMirror) => void;
   setActiveLayer: (id: string | null) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
@@ -119,6 +141,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   coreError: null,
   crossOriginIsolated: false,
   activeToolId: 'move',
+  brush: DEFAULT_BRUSH,
   tabs: [initialTab],
   activeTabId: initialTab.id,
   document: initialDoc,
@@ -150,6 +173,17 @@ export const useSessionStore = create<SessionState>((set) => ({
   },
   setActiveTool: (id) => {
     set({ activeToolId: id, statusMessage: `Tool: ${id}` });
+  },
+  setBrush: (partial) => {
+    set((s) => {
+      const next: BrushToolOptions = {
+        sizePx: Math.max(1, Math.min(500, partial.sizePx ?? s.brush.sizePx)),
+        hardness: Math.max(0, Math.min(100, partial.hardness ?? s.brush.hardness)),
+        opacity: Math.max(0, Math.min(100, partial.opacity ?? s.brush.opacity)),
+        flow: Math.max(1, Math.min(100, partial.flow ?? s.brush.flow)),
+      };
+      return { brush: next };
+    });
   },
   setDocument: (doc) => {
     set((s) => updateActiveDoc(s, () => doc));
@@ -264,6 +298,7 @@ export const selectOptionsBarVisible = (s: SessionState): boolean => s.optionsBa
 export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
+export const selectBrush = (s: SessionState): BrushToolOptions => s.brush;
 
 export function resetSessionStore(): void {
   const doc = demoMirror();
@@ -277,6 +312,7 @@ export function resetSessionStore(): void {
     coreError: null,
     crossOriginIsolated: false,
     activeToolId: 'move',
+    brush: DEFAULT_BRUSH,
     tabs: [tab],
     activeTabId: tab.id,
     document: doc,

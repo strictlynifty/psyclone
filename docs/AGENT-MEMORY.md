@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (paint flatten: opacity + blend modes + visibility fix)  
+**Last updated:** 2026-08-07 (brush options wired + stroke present lag fix)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -100,8 +100,8 @@ npx pnpm@10 --filter @psyclone/ui test
 3. **Open PSD:** Tier-2 ingest → `ResetPaintWorkspace` + per-layer `LoadLayerPixels` → `FlattenRgba` present  
 4. **Open PNG:** canvas decode → full-canvas Background load  
 5. **New / + Layer:** mirror update + `EnsurePaintLayer` (Background fill_white)  
-6. **Brush:** `BeginStroke` / `StrokeSamples` / `EndStroke` → tiles; residual across batches (`06` §2.2)  
-7. **Present:** AppShell prefers core FlattenRgba when `coreDocumentHasPixels()`  
+6. **Brush:** Options bar size/hardness/opacity/flow → `BrushSpec` on BeginStroke; residual across batches (`06` §2.2)  
+7. **Present:** FlattenRgba **not** on every pointermove (throttled ≥90 ms mid-stroke; always on pointerup) — was the web lag regression  
 8. **HUD:** present session owns frame ring; WebGPU on Electron 44 (RX 6400)
 
 ### Protocol commands (paint + DocTree host on wasm)

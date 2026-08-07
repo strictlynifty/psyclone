@@ -4,12 +4,16 @@
  * Prefers the core stroke path (BeginStroke / StrokeSamples / EndStroke → TileStore).
  * Falls back to local paintSurface when the core is unavailable (tests, failed boot).
  * Residual spacing carries across pointermove events (`06` §2.2).
+ *
+ * Performance: do **not** call FlattenRgba (full-canvas + base64) on every
+ * pointermove — that was the web lag regression. Present is throttled mid-stroke
+ * and always runs on pointerup.
  */
 
 import { useEffect } from 'react';
 
 import type { BrushSpec } from '@psyclone/shared-types';
-import { useSessionStore } from '@psyclone/ui-state';
+import { useSessionStore, type BrushToolOptions } from '@psyclone/ui-state';
 
 import {
   coreBeginStroke,
@@ -26,11 +30,28 @@ import {
   stampDab,
 } from './paintSurface.js';
 
-function hexToRgba(hex: string | undefined): [number, number, number, number] {
+function hexToRgba(
+  hex: string | undefined,
+  alpha = 255,
+): [number, number, number, number] {
   const h = (hex ?? '#000000').replace('#', '');
-  if (h.length !== 6) return [0, 0, 0, 255];
+  if (h.length !== 6) return [0, 0, 0, alpha];
   const n = parseInt(h, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, alpha];
+}
+
+function brushSpecFromOptions(
+  opts: BrushToolOptions,
+  rgb: [number, number, number],
+): BrushSpec {
+  const alpha = Math.round((opts.opacity / 100) * 255);
+  return {
+    diameterPx: opts.sizePx,
+    hardness: opts.hardness / 100,
+    spacing: 0.25,
+    flow: opts.flow / 100,
+    color: [rgb[0], rgb[1], rgb[2], alpha],
+  };
 }
 
 // Residual spacing carries across pointermove events within a stroke (06 §2.2).
@@ -41,6 +62,11 @@ let last: { x: number; y: number } | null = null;
 let painting = false;
 let useCore = false;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let presentTimer: ReturnType<typeof setTimeout> | null = null;
+let lastPresentMs = 0;
+
+/** Min gap between mid-stroke full flattens (ms). Pointerup always presents. */
+const PRESENT_MIN_MS = 90;
 
 function scheduleFlush(): void {
   if (flushTimer !== null) return;
@@ -52,8 +78,14 @@ function scheduleFlush(): void {
 
 export function usePaintTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
-  const doc = useSessionStore((s) => s.document);
+  const activeLayerId = useSessionStore((s) => s.document.activeLayerId);
+  const width = useSessionStore((s) => s.document.width);
+  const height = useSessionStore((s) => s.document.height);
+  const roots = useSessionStore((s) => s.document.roots);
+  const layers = useSessionStore((s) => s.document.layers);
   const zoom = useSessionStore((s) => s.view.zoom);
+  // Brush options: read live on down (do not rebind listeners when they change).
+  const brush = useSessionStore((s) => s.brush);
 
   useEffect(() => {
     const canvas = document.querySelector<HTMLCanvasElement>(
@@ -62,108 +94,147 @@ export function usePaintTool(): void {
     if (!canvas) return;
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
-      if (doc.width <= 0 || doc.height <= 0) return null;
+      if (width <= 0 || height <= 0) return null;
       const rect = canvas.getBoundingClientRect();
       const cssX = e.clientX - rect.left;
       const cssY = e.clientY - rect.top;
-      // CSS-pixel fit must match compositeToCanvas's device-pixel letterbox.
       const { scale, ox, oy } = fitDocumentScale(
         rect.width,
         rect.height,
-        doc.width,
-        doc.height,
+        width,
+        height,
         zoom,
         24,
       );
       const x = (cssX - ox) / scale;
       const y = (cssY - oy) / scale;
-      if (x < 0 || y < 0 || x >= doc.width || y >= doc.height) return null;
+      if (x < 0 || y < 0 || x >= width || y >= height) return null;
       return { x, y };
     };
 
     const repaintLocal = (): void => {
-      const visible = doc.roots.filter((id) => doc.layers[id]?.visible);
-      for (const id of doc.roots) {
-        const layer = doc.layers[id];
+      const visible = roots.filter((id) => layers[id]?.visible);
+      for (const id of roots) {
+        const layer = layers[id];
         if (!layer) continue;
-        const isBg = id === doc.roots[0];
+        const isBg = id === roots[0];
         const rgba = hexToRgba(layer.previewColor);
         ensureLayerSurface(
           id,
-          doc.width,
-          doc.height,
+          width,
+          height,
           isBg ? [rgba[0], rgba[1], rgba[2], 255] : undefined,
         );
       }
-      compositeToCanvas(canvas, visible, doc.width, doc.height, zoom);
+      compositeToCanvas(canvas, visible, width, height, zoom);
     };
 
-    const repaint = (): void => {
-      if (useCore) {
-        void coreFlattenToCanvas(canvas, doc.width, doc.height, zoom).then((ok) => {
-          if (!ok) repaintLocal();
-        });
-      } else {
+    const presentCore = (force: boolean): void => {
+      if (!useCore) {
         repaintLocal();
+        return;
       }
+      const now = performance.now();
+      if (!force && now - lastPresentMs < PRESENT_MIN_MS) {
+        if (presentTimer === null) {
+          presentTimer = setTimeout(() => {
+            presentTimer = null;
+            presentCore(true);
+          }, PRESENT_MIN_MS);
+        }
+        return;
+      }
+      lastPresentMs = now;
+      void coreFlattenToCanvas(canvas, width, height, zoom).then((ok) => {
+        if (!ok) repaintLocal();
+      });
     };
 
-    repaint();
+    // Initial paint only when effect binds — not on every revision.
+    if (isCorePaintAvailable()) {
+      useCore = true;
+      presentCore(true);
+      useCore = false;
+    } else {
+      repaintLocal();
+    }
 
     const onDown = (e: PointerEvent): void => {
       if (tool !== 'brush') return;
       const p = mapEvent(e);
-      if (!p || !doc.activeLayerId) return;
+      if (!p || !activeLayerId) return;
       canvas.setPointerCapture(e.pointerId);
       painting = true;
       residual = 0;
       last = p;
       useCore = isCorePaintAvailable();
-      const layer = doc.layers[doc.activeLayerId];
-      const color = hexToRgba(layer?.previewColor ?? '#e74c3c');
+      const layer = layers[activeLayerId];
+      const opts = useSessionStore.getState().brush;
+      const rgb = hexToRgba(layer?.previewColor ?? '#e74c3c');
+      const color = hexToRgba(
+        layer?.previewColor ?? '#e74c3c',
+        Math.round((opts.opacity / 100) * 255),
+      );
       if (useCore) {
-        const brush: BrushSpec = {
-          diameterPx: 24,
-          hardness: 0.6,
-          spacing: 0.25,
-          flow: 0.85,
-          color: [color[0], color[1], color[2], color[3]],
-        };
-        void coreBeginStroke(doc.activeLayerId, brush, 42).then((ok) => {
+        const brushSpec = brushSpecFromOptions(opts, [rgb[0], rgb[1], rgb[2]]);
+        const seed = (performance.now() * 1000) % 1_000_000_000;
+        void coreBeginStroke(activeLayerId, brushSpec, seed).then((ok) => {
           if (!ok) {
             useCore = false;
-            const surf = ensureLayerSurface(doc.activeLayerId!, doc.width, doc.height);
-            stampDab(surf, p.x, p.y, 24 * (e.pressure || 1), 0.6, color, 0.85);
+            const surf = ensureLayerSurface(activeLayerId, width, height);
+            stampDab(
+              surf,
+              p.x,
+              p.y,
+              opts.sizePx * (e.pressure || 1),
+              opts.hardness / 100,
+              color,
+              opts.flow / 100,
+            );
             repaintLocal();
             return;
           }
           coreQueueSample(p.x, p.y, e.pressure || 1);
           scheduleFlush();
-          repaint();
+          // No full flatten on down — wait for samples / end.
         });
       } else {
-        const surf = ensureLayerSurface(doc.activeLayerId, doc.width, doc.height);
-        stampDab(surf, p.x, p.y, 24 * (e.pressure || 1), 0.6, color, 0.85);
+        const surf = ensureLayerSurface(activeLayerId, width, height);
+        stampDab(
+          surf,
+          p.x,
+          p.y,
+          opts.sizePx * (e.pressure || 1),
+          opts.hardness / 100,
+          color,
+          opts.flow / 100,
+        );
         repaintLocal();
       }
-      useSessionStore.getState().markDirty();
+      // Do not markDirty here — it used to bump revision and rebind this effect mid-stroke.
       useSessionStore
         .getState()
-        .setStatusMessage(useCore ? 'Painting (core tiles)…' : 'Painting…');
+        .setStatusMessage(
+          useCore
+            ? `Painting… size ${opts.sizePx} hard ${opts.hardness}%`
+            : 'Painting (local)…',
+        );
     };
 
     const onMove = (e: PointerEvent): void => {
-      if (!painting || tool !== 'brush' || !last || !doc.activeLayerId) return;
+      if (!painting || tool !== 'brush' || !last || !activeLayerId) return;
       const p = mapEvent(e);
       if (!p) return;
       if (useCore) {
         coreQueueSample(p.x, p.y, e.pressure || 1);
         last = p;
         scheduleFlush();
-        repaint();
+        // Throttled present only — never full flatten every event.
+        presentCore(false);
         return;
       }
-      const size = 24 * Math.max(0.15, e.pressure || 1);
+      const opts = useSessionStore.getState().brush;
+      const size = opts.sizePx * Math.max(0.15, e.pressure || 1);
       const step = size * 0.25;
       const dx = p.x - last.x;
       const dy = p.y - last.y;
@@ -173,9 +244,12 @@ export function usePaintTool(): void {
       const uy = dy / dist;
       let progress = 0;
       let carry = residual;
-      const surf = ensureLayerSurface(doc.activeLayerId, doc.width, doc.height);
-      const layer = doc.layers[doc.activeLayerId];
-      const color = hexToRgba(layer?.previewColor ?? '#e74c3c');
+      const surf = ensureLayerSurface(activeLayerId, width, height);
+      const layer = layers[activeLayerId];
+      const color = hexToRgba(
+        layer?.previewColor ?? '#e74c3c',
+        Math.round((opts.opacity / 100) * 255),
+      );
       while (progress < dist) {
         const need = step - carry;
         if (progress + need > dist + 1e-6) {
@@ -184,11 +258,19 @@ export function usePaintTool(): void {
         }
         progress += need;
         carry = 0;
-        stampDab(surf, last.x + ux * progress, last.y + uy * progress, size, 0.6, color, 0.75);
+        stampDab(
+          surf,
+          last.x + ux * progress,
+          last.y + uy * progress,
+          size,
+          opts.hardness / 100,
+          color,
+          opts.flow / 100,
+        );
       }
       residual = carry;
       last = p;
-      repaint();
+      repaintLocal();
     };
 
     const onUp = (e: PointerEvent): void => {
@@ -205,13 +287,19 @@ export function usePaintTool(): void {
         clearTimeout(flushTimer);
         flushTimer = null;
       }
+      if (presentTimer !== null) {
+        clearTimeout(presentTimer);
+        presentTimer = null;
+      }
       if (useCore) {
         void coreEndStroke().then(() => {
-          repaint();
+          presentCore(true);
           useSessionStore.getState().setStatusMessage('Stroke committed (core tiles)');
+          useSessionStore.getState().markDirty();
         });
       } else {
         useSessionStore.getState().setStatusMessage('Stroke committed (local surface)');
+        useSessionStore.getState().markDirty();
       }
       useCore = false;
     };
@@ -225,10 +313,19 @@ export function usePaintTool(): void {
         clearTimeout(flushTimer);
         flushTimer = null;
       }
+      if (presentTimer !== null) {
+        clearTimeout(presentTimer);
+        presentTimer = null;
+      }
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
     };
-  }, [tool, doc, doc.revision, doc.activeLayerId, doc.roots, doc.width, doc.height, zoom]);
+    // Intentionally omit brush + doc.revision — rebinding mid-stroke was a lag/bug source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- brush read live via getState
+  }, [tool, activeLayerId, width, height, zoom, roots, layers]);
+
+  // Keep brush in closure for status only; options read via getState on events.
+  void brush;
 }

@@ -6,6 +6,7 @@ export {
   resetSessionStore,
   selectActiveToolId,
   selectActiveTabId,
+  selectBrush,
   selectCoreBanner,
   selectCoreError,
   selectCoreProtocol,
@@ -20,12 +21,14 @@ export {
   selectTabs,
   selectView,
   useSessionStore,
+  DEFAULT_BRUSH,
   EMPTY_MIRROR,
   demoMirror,
   newDocumentMirror,
   addPixelLayer,
 } from './session/sessionStore.js';
 export type {
+  BrushToolOptions,
   CoreStatus,
   CoreTopology,
   SessionState,
