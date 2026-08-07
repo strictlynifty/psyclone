@@ -49,6 +49,7 @@ export function OptionsBar(): ReactNode {
       toolId === 'eraser' ||
       toolId === 'pencil' ||
       toolId === 'clone' ||
+      toolId === 'spotHeal' ||
       toolId === 'smudge' ? (
         <>
           <label className="psy-options-control" data-control="size">
@@ -210,6 +211,10 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'clone' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Alt-click source · drag to paint clone
+        </span>
+      ) : toolId === 'spotHeal' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag to heal · proximity match · size from brush
         </span>
       ) : toolId === 'smudge' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

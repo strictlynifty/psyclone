@@ -771,6 +771,23 @@ export async function coreCloneStampDabs(
   return submitPaint(`clone-batch-${dabs.length}`, commands);
 }
 
+/** Spot healing dabs — proximity match (**P3-22**). */
+export async function coreSpotHealDabs(
+  mirrorLayerId: string,
+  dabs: ReadonlyArray<{ x: number; y: number; radius: number }>,
+): Promise<boolean> {
+  if (dabs.length === 0) return true;
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = dabs.map((d) => ({
+    op: 'SpotHealDab' as const,
+    layer,
+    x: d.x,
+    y: d.y,
+    radius: d.radius,
+  }));
+  return submitPaint(`spot-heal-${dabs.length}`, commands);
+}
+
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,

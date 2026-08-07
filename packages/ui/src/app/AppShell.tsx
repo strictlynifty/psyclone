@@ -62,6 +62,7 @@ import {
 import { TypePanel } from '../panels/type/TypePanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
+import { useSpotHealTool } from '../viewport/useSpotHealTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
 import { useGradientTool } from '../viewport/useGradientTool.js';
 import { useLassoTool } from '../viewport/useLassoTool.js';
@@ -538,6 +539,7 @@ export function AppShell() {
   useGradientTool();
   useLassoTool();
   useCloneStampTool();
+  useSpotHealTool();
   useSmudgeTool();
   useEyedropperTool();
   useViewTools();

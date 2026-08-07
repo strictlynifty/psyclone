@@ -424,6 +424,17 @@ pub enum Command {
         /// Flow 0..=1.
         flow: f32,
     },
+    /// Spot healing dab — proximity-match fill at a centre (**P3-22**).
+    SpotHealDab {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Centre x (document space).
+        x: f32,
+        /// Centre y (document space).
+        y: f32,
+        /// Brush radius document px.
+        radius: f32,
+    },
     /// Smudge segment between two points (**P2-24**).
     SmudgeSegment {
         /// Target layer.

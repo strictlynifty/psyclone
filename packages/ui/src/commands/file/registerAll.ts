@@ -1396,6 +1396,8 @@ export function registerShellFileCommands(): void {
     ['tool.hand', 'hand', 'Hand Tool'],
     ['tool.zoom', 'zoom', 'Zoom Tool'],
     ['tool.brush', 'brush', 'Brush Tool'],
+    ['tool.spotHeal', 'spotHeal', 'Spot Healing Tool'],
+    ['tool.clone', 'clone', 'Clone Stamp Tool'],
     ['tool.marquee', 'marquee', 'Marquee Tool'],
     ['tool.pen', 'pen', 'Pen Tool'],
     ['tool.pathSelect', 'pathSelect', 'Direct Selection'],

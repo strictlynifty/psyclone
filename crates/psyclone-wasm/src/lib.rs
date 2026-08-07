@@ -631,7 +631,9 @@ pub fn psy_submit(batch_json: &str) -> String {
         let snap_clone_smudge = batch.commands.iter().any(|c| {
             matches!(
                 c,
-                Command::CloneStampDab { .. } | Command::SmudgeSegment { .. }
+                Command::CloneStampDab { .. }
+                    | Command::SpotHealDab { .. }
+                    | Command::SmudgeSegment { .. }
             )
         });
         if snap_clone_smudge {
@@ -1329,6 +1331,22 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *layer, *dx, *dy, *sx, *sy, *radius, *hardness, *flow,
                             )
                             .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SpotHealDab {
+                    layer,
+                    x,
+                    y,
+                    radius,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.spot_heal_dab(*layer, *x, *y, *radius)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

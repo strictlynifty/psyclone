@@ -546,6 +546,25 @@ export type Command =
       flow: number;
     }
   | {
+      op: 'SpotHealDab';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Centre x (document space).
+       */
+      x: number;
+      /**
+       * Centre y (document space).
+       */
+      y: number;
+      /**
+       * Brush radius document px.
+       */
+      radius: number;
+    }
+  | {
       op: 'SmudgeSegment';
       /**
        * Target layer.

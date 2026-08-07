@@ -2160,6 +2160,59 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Spot heal dab: proximity-match fill of a disk (**P3-22**).
+    pub fn spot_heal_dab(
+        &mut self,
+        id: LayerId,
+        x: f32,
+        y: f32,
+        radius: f32,
+    ) -> PsyResult<()> {
+        self.ensure_layer(id, false)?;
+        let r = radius.max(0.5).ceil() as i32;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "spot-heal store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "spot-heal flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let w = u32::try_from(self.width).unwrap_or(0);
+        let h = u32::try_from(self.height).unwrap_or(0);
+        crate::paint::heal::spot_heal_rgba8(
+            &mut buf,
+            w,
+            h,
+            x.round() as i32,
+            y.round() as i32,
+            r,
+        );
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        self.stores.remove(&id);
+        self.order.retain(|lid| *lid != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        let dirty = DocRect {
+            x: (x as i32 - r - 2).max(0),
+            y: (y as i32 - r - 2).max(0),
+            width: (r * 2 + 4).min(self.width),
+            height: (r * 2 + 4).min(self.height),
+        };
+        self.last_dirty = Some(dirty);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Clone stamp: copy a circular patch from `(sx,sy)` onto `(dx,dy)` (**P2-24**).
     pub fn clone_stamp_dab(
         &mut self,
@@ -3417,6 +3470,37 @@ mod tests {
         // Centre of dest should have some opacity after 45° rotate
         let o = (22 * 48 + 22) * 4;
         assert!(flat[o + 3] > 0, "expected content near centre after rotate");
+    }
+
+    #[test]
+    fn spot_heal_dab_reduces_outlier() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(39);
+        w.ensure_layer(id, false).unwrap();
+        // Flat green field with a red speck.
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[1] = 180;
+            px[3] = 255;
+        }
+        let o = (16 * 32 + 16) * 4;
+        rgba[o] = 255;
+        rgba[o + 1] = 0;
+        rgba[o + 2] = 0;
+        rgba[o + 3] = 255;
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        w.spot_heal_dab(id, 16.0, 16.0, 4.0).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        // Speck should move toward green (G higher, R lower than pure red).
+        assert!(flat[o + 1] > 50, "G after heal {:?}", &flat[o..o + 4]);
+        assert!(flat[o] < 200, "R after heal {:?}", &flat[o..o + 4]);
     }
 
     #[test]
