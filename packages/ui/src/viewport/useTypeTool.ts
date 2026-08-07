@@ -616,8 +616,35 @@ export function useTypeTool(): void {
       basemap = null;
       modal = finishModal(modal);
       if (ok) {
+        // Mark live type layer (structure + re-editable meta; tiles already baked).
+        const d = useSessionStore.getState().document;
+        const L = d.layers[layerId];
+        if (L) {
+          useSessionStore.getState().setDocument({
+            ...d,
+            layers: {
+              ...d.layers,
+              [layerId]: {
+                ...L,
+                kind: 'type',
+                typeMeta: {
+                  text,
+                  family: typeToolSettings.family,
+                  sizePx: typeToolSettings.sizePx,
+                  boxW: s.boxW,
+                  boxH: s.boxH,
+                  originX: s.originX,
+                  originY: s.originY,
+                },
+              },
+            },
+            revision: d.revision + 1,
+            dirty: true,
+          });
+        } else {
+          useSessionStore.getState().markDirty();
+        }
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);
-        useSessionStore.getState().markDirty();
         // Keep sample in sync for panel
         typeToolSettings.sample = text.includes('\n')
           ? text.split('\n')[0] || text
@@ -628,7 +655,17 @@ export function useTypeTool(): void {
             : '';
         useSessionStore
           .getState()
-          .setStatusMessage(`Type: committed “${label}” at ${x},${y} (new layer)${warpNote}`);
+          .setStatusMessage(
+            `Type: committed “${label}” at ${x},${y} (live type layer)${warpNote}`,
+          );
+        try {
+          const { journalCommit, loadJournal } = await import('../history/crashJournal.js');
+          journalCommit(loadJournal(), `Type: ${label}`, d.revision + 1, {
+            op: 'type',
+          });
+        } catch {
+          /* optional */
+        }
       } else {
         useSessionStore.getState().setStatusMessage('Type: commit failed');
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);

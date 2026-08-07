@@ -10,7 +10,14 @@ import {
   type IngestedDocument,
 } from '@psyclone/psd-ts';
 
-export type OpenFormat = 'psd' | 'png' | 'jpeg' | 'webp' | 'gif' | 'unknown';
+export type OpenFormat =
+  | 'psd'
+  | 'png'
+  | 'jpeg'
+  | 'webp'
+  | 'gif'
+  | 'tiff'
+  | 'unknown';
 
 export interface OpenResult {
   readonly format: OpenFormat;
@@ -21,6 +28,11 @@ export interface OpenResult {
    * (PNG/JPEG/WEBP/GIF). PSD is handled by ingest only.
    */
   readonly browserDecode?: boolean;
+  /**
+   * Hand-rolled TIFF decode path (**P3-30**) when browser ImageBitmap fails
+   * or for our own LE encoder output.
+   */
+  readonly tiffManual?: boolean;
 }
 
 /** Sniff magic bytes only — never the file extension. */
@@ -64,6 +76,13 @@ export function sniffFormat(bytes: Uint8Array): OpenFormat {
   ) {
     return 'gif';
   }
+  // TIFF II*\0 or MM\0*
+  if (
+    (bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 42 && bytes[3] === 0) ||
+    (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0 && bytes[3] === 42)
+  ) {
+    return 'tiff';
+  }
   return 'unknown';
 }
 
@@ -91,6 +110,12 @@ export function openBySignature(bytes: Uint8Array): OpenResult {
       return {
         format,
         browserDecode: true,
+      };
+    case 'tiff':
+      return {
+        format,
+        browserDecode: true,
+        tiffManual: true,
       };
     default:
       return { format: 'unknown', error: 'unrecognized file signature' };

@@ -9,6 +9,7 @@ import {
   mirrorFromPsdIngest,
   registerCommand,
   registerOrReplaceCommand,
+  runCommand,
   useSessionStore,
   type MirrorIngestNode,
 } from '@psyclone/ui-state';
@@ -22,12 +23,14 @@ import {
   coreEnsureLayer,
   coreExportPsy,
   coreFillLayer,
+  coreFlattenRgbaBytes,
   coreFlattenToCanvas,
   coreFlattenVisible,
   coreFlip,
   coreImportPsy,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
+  coreLoadLayerPixels,
   coreApplyPaintFilter,
   coreMergeDown,
   corePatchSelection,
@@ -48,6 +51,14 @@ import {
   type PaintFilterName,
 } from '../../viewport/corePaint.js';
 import { clampCrop } from '../../tools/crop/index.js';
+import {
+  assignProfile,
+  convertRgba8Profile,
+  getDocumentProfile,
+  noteConvert,
+  profileStatusLine,
+  type WorkingSpace,
+} from '../../color/profileSession.js';
 import {
   setPresentDisplayInvert,
   setPresentDisplayLut,
@@ -203,7 +214,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const file = await pickFile(
-          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif',
+          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,image/png,image/jpeg,image/webp,image/gif,image/tiff',
         );
         if (!file) return;
         const buf = new Uint8Array(await file.arrayBuffer());
@@ -243,6 +254,16 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage(
             `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}; groups in panel)`,
           );
+          try {
+            const { journalOpen, loadJournal, clearJournalStorage } = await import(
+              '../../history/crashJournal.js'
+            );
+            // New document session: start journal open after open.
+            clearJournalStorage();
+            journalOpen(loadJournal(), doc.documentId ?? file.name, doc.revision);
+          } catch {
+            /* optional */
+          }
           return;
         }
         if (result.browserDecode) {
@@ -297,6 +318,48 @@ export function registerShellFileCommands(): void {
             bmp.close();
             return;
           } catch (e) {
+            // TIFF: browser often cannot ImageBitmap — hand-rolled LE decoder (**P3-30**).
+            if (result.format === 'tiff' || result.tiffManual) {
+              const { decodeTiffRgb8 } = await import('../../export/rasterExport.js');
+              const decoded = decodeTiffRgb8(buf);
+              if (decoded) {
+                const doc = mirrorFromPsdIngest({
+                  title: file.name,
+                  width: decoded.width,
+                  height: decoded.height,
+                  layerNames: ['Background'],
+                });
+                if (doc.documentId) setPaintDocumentId(doc.documentId);
+                run().openDocument(doc);
+                if (isCorePaintAvailable() && doc.roots[0]) {
+                  const ok = await coreLoadFullCanvas(
+                    doc.roots[0],
+                    decoded.width,
+                    decoded.height,
+                    decoded.rgba,
+                  );
+                  presentCore(doc.width, doc.height);
+                  run().setStatusMessage(
+                    ok
+                      ? `Opened TIFF → core tiles: ${file.name} (${decoded.width}×${decoded.height})`
+                      : `Opened TIFF structure; tile load failed: ${file.name}`,
+                  );
+                } else {
+                  run().setStatusMessage(
+                    `Opened TIFF: ${file.name} (${decoded.width}×${decoded.height})`,
+                  );
+                }
+                try {
+                  const { journalOpen, loadJournal } = await import(
+                    '../../history/crashJournal.js'
+                  );
+                  journalOpen(loadJournal(), doc.documentId ?? file.name, doc.revision);
+                } catch {
+                  /* optional */
+                }
+                return;
+              }
+            }
             run().setStatusMessage(
               `Open ${result.format} failed: ${e instanceof Error ? e.message : String(e)}`,
             );
@@ -1633,6 +1696,8 @@ export function registerShellFileCommands(): void {
           smartObjectId: undefined,
           smartFilters: undefined,
           smartFilterMask: undefined,
+          typeMeta: undefined,
+          shapeMeta: undefined,
         },
       },
       revision: d.revision + 1,
@@ -1663,11 +1728,12 @@ export function registerShellFileCommands(): void {
       isEnabled: () => {
         const id = run().document.activeLayerId;
         if (!id) return false;
-        const n = run().document.layers[id]?.name ?? '';
-        return /^Type:/i.test(n);
+        const L = run().document.layers[id];
+        const n = L?.name ?? '';
+        return L?.kind === 'type' || /^Type:/i.test(n);
       },
       run: () => {
-        rasterizeActiveToPixel('type — already raster bake; mark pixel');
+        rasterizeActiveToPixel('type — clear live meta, keep tiles');
       },
     });
   } catch {
@@ -1682,11 +1748,12 @@ export function registerShellFileCommands(): void {
       isEnabled: () => {
         const id = run().document.activeLayerId;
         if (!id) return false;
-        const n = run().document.layers[id]?.name ?? '';
-        return /^Shape:/i.test(n);
+        const L = run().document.layers[id];
+        const n = L?.name ?? '';
+        return L?.kind === 'shape' || /^Shape:/i.test(n);
       },
       run: () => {
-        rasterizeActiveToPixel('shape — already raster bake; mark pixel');
+        rasterizeActiveToPixel('shape — clear live meta, keep tiles');
       },
     });
   } catch {
@@ -2107,28 +2174,245 @@ export function registerShellFileCommands(): void {
     }
   }
 
+  async function exportFlattened(
+    format: 'png' | 'jpeg' | 'webp' | 'tiff',
+  ): Promise<void> {
+    const d = run().document;
+    if (d.width < 1 || d.height < 1) {
+      run().setStatusMessage('Export: empty document');
+      return;
+    }
+    if (!isCorePaintAvailable()) {
+      run().setStatusMessage('Export: core not ready');
+      return;
+    }
+    const { coreFlattenRgbaBytes } = await import('../../viewport/corePaint.js');
+    const {
+      baseName,
+      downloadBytes,
+      encodeTiffRgb8,
+      exportRgbaViaCanvas,
+    } = await import('../../export/rasterExport.js');
+    const rgba = await coreFlattenRgbaBytes(d.width, d.height);
+    if (!rgba) {
+      run().setStatusMessage('Export: flatten failed');
+      return;
+    }
+    const name = baseName(d.title);
+    if (format === 'tiff') {
+      const tiff = encodeTiffRgb8(d.width, d.height, rgba);
+      downloadBytes(tiff, `${name}.tif`, 'image/tiff');
+      run().setStatusMessage(`Exported TIFF ${d.width}×${d.height} (${tiff.byteLength} B)`);
+      return;
+    }
+    const blob = await exportRgbaViaCanvas(
+      d.width,
+      d.height,
+      rgba,
+      format,
+      format === 'png' ? 1 : 0.92,
+    );
+    if (!blob) {
+      run().setStatusMessage(`Export ${format.toUpperCase()} failed (canvas)`);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${name}.${format === 'jpeg' ? 'jpg' : format}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    run().setStatusMessage(
+      `Exported ${format.toUpperCase()} ${d.width}×${d.height}`,
+    );
+  }
+
   registerFileCommands({
     save: () => {
-      run().setStatusMessage('Save: use File ▸ Export .psy for paint tiles (P2-33)');
-      run().markDirty();
+      void runCommand(asCommandId('file.exportPsy'));
     },
     saveAs: () => {
-      run().setStatusMessage('Save As… not wired to OS dialog yet');
+      void runCommand(asCommandId('file.exportPsy'));
     },
     saveACopy: () => {
-      run().setStatusMessage('Save a Copy… not wired yet');
+      void runCommand(asCommandId('file.exportPsy'));
     },
     revert: () => {
-      run().setStatusMessage('Revert not wired yet');
+      void runCommand(asCommandId('file.journalRecover'));
     },
     close: () => {
+      try {
+        void import('../../history/crashJournal.js').then(
+          ({ journalClose, loadJournal }) => {
+            journalClose(loadJournal(), run().document.revision);
+          },
+        );
+      } catch {
+        /* */
+      }
       run().closeActiveDocument();
     },
     exportAs: () => {
-      run().setStatusMessage('Export As… not wired yet');
+      void exportFlattened('png');
     },
     quickExport: () => {
-      run().setStatusMessage('Quick Export not wired yet');
+      void exportFlattened('png');
     },
   });
+
+  // **P3-30** explicit export formats
+  for (const [id, label, fmt] of [
+    ['file.exportPng', 'Export as PNG…', 'png'],
+    ['file.exportJpeg', 'Export as JPEG…', 'jpeg'],
+    ['file.exportWebp', 'Export as WebP…', 'webp'],
+    ['file.exportTiff', 'Export as TIFF…', 'tiff'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['File', 'Export'],
+        isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
+        run: async () => {
+          await exportFlattened(fmt);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  // **P3-23** Assign / Convert Profile
+  function assignDocProfile(space: WorkingSpace): void {
+    assignProfile(space);
+    const d = run().document;
+    run().setDocument({ ...d, colorSpace: space, revision: d.revision + 1 });
+    run().setStatusMessage(profileStatusLine());
+  }
+
+  for (const [id, label, space] of [
+    ['image.assignProfileSrgb', 'Assign Profile: sRGB', 'srgb'],
+    ['image.assignProfileAdobe', 'Assign Profile: Adobe RGB', 'adobeRgb'],
+    ['image.assignProfileP3', 'Assign Profile: Display P3', 'displayP3'],
+    ['image.assignUntagged', 'Assign Profile: Untagged RGB', 'untagged'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Edit', 'Assign Profile'],
+        isEnabled: () => true,
+        run: () => {
+          assignDocProfile(space);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  for (const [id, label, space] of [
+    ['image.convertToSrgb', 'Convert to Profile: sRGB', 'srgb'],
+    ['image.convertToAdobe', 'Convert to Profile: Adobe RGB', 'adobeRgb'],
+    ['image.convertToP3', 'Convert to Profile: Display P3', 'displayP3'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Edit', 'Convert to Profile'],
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          await convertActiveLayerProfile(space);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  // **P3-30** Define Pattern
+  try {
+    registerCommand({
+      id: asCommandId('edit.definePattern'),
+      label: 'Define Pattern…',
+      menuPath: ['Edit'],
+      isEnabled: () => run().document.width > 0,
+      run: async () => {
+        const { definePattern, nextPatternName, patternCount } = await import(
+          '../../patterns/patternStore.js'
+        );
+        const d = run().document;
+        const sel = run().selection;
+        const w = sel?.width ?? d.width;
+        const h = sel?.height ?? d.height;
+        const name = nextPatternName();
+        const p = definePattern({
+          name,
+          width: Math.max(1, w),
+          height: Math.max(1, h),
+          sourceRef: d.activeLayerId ?? 'document',
+        });
+        run().setStatusMessage(
+          `Defined “${p.name}” ${p.width}×${p.height} · ${patternCount()} pattern(s) (structure; pixels stay in paint host)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  async function convertActiveLayerProfile(
+    to: 'srgb' | 'adobeRgb' | 'displayP3',
+  ): Promise<void> {
+    const d = run().document;
+    const id = d.activeLayerId;
+    if (!id) return;
+    const fromRaw = (d.colorSpace as string | undefined) ?? getDocumentProfile().space;
+    const from: WorkingSpace =
+      fromRaw === 'adobeRgb' || fromRaw === 'displayP3' || fromRaw === 'untagged'
+        ? fromRaw
+        : 'srgb';
+    const pixelLayerCount = Object.values(d.layers).filter(
+      (L) =>
+        L.kind === 'pixel' ||
+        L.kind === 'type' ||
+        L.kind === 'shape' ||
+        L.kind === 'smartObject',
+    ).length;
+    // Multi-layer: tag only (per-layer lcms2 transform is the real path).
+    if (pixelLayerCount > 1) {
+      noteConvert(
+        to,
+        false,
+        `Convert to ${to}: profile tagged (multi-layer; pixel transform deferred until lcms2)`,
+      );
+      run().setDocument({
+        ...d,
+        colorSpace: to,
+        revision: d.revision + 1,
+      });
+      run().setStatusMessage(profileStatusLine());
+      return;
+    }
+    const rgba = await coreFlattenRgbaBytes(d.width, d.height);
+    if (!rgba) {
+      run().setStatusMessage('Convert Profile: flatten failed');
+      return;
+    }
+    const copy = new Uint8ClampedArray(rgba);
+    const result = convertRgba8Profile(copy, from, to);
+    noteConvert(to, result.transformed, result.message);
+    if (result.transformed) {
+      await coreLoadLayerPixels(id, 0, 0, d.width, d.height, copy);
+      presentCore(d.width, d.height);
+      run().markDirty();
+    }
+    run().setDocument({
+      ...run().document,
+      colorSpace: to,
+      revision: run().document.revision + 1,
+    });
+    run().setStatusMessage(profileStatusLine());
+  }
 }

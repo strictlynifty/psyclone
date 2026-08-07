@@ -283,10 +283,48 @@ export function useShapeTool(): void {
         });
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);
         if (ok) {
-          useSessionStore.getState().markDirty();
+          const d = useSessionStore.getState().document;
+          const L = d.layers[layerId];
+          if (L) {
+            const rx = Math.min(x0, x1);
+            const ry = Math.min(y0, y1);
+            const rw = Math.abs(x1 - x0);
+            const rh = Math.abs(y1 - y0);
+            useSessionStore.getState().setDocument({
+              ...d,
+              layers: {
+                ...d.layers,
+                [layerId]: {
+                  ...L,
+                  kind: 'shape',
+                  shapeMeta: {
+                    shapeKind: shapeToolSettings.kind,
+                    x: rx,
+                    y: ry,
+                    width: rw,
+                    height: rh,
+                    fill: shapeToolSettings.fill,
+                    stroke: shapeToolSettings.stroke,
+                  },
+                },
+              },
+              revision: d.revision + 1,
+              dirty: true,
+            });
+          } else {
+            useSessionStore.getState().markDirty();
+          }
           useSessionStore
             .getState()
-            .setStatusMessage(`Shape: ${label} committed`);
+            .setStatusMessage(`Shape: ${label} committed (live shape layer)`);
+          try {
+            const { journalCommit, loadJournal } = await import('../history/crashJournal.js');
+            journalCommit(loadJournal(), `Shape: ${label}`, d.revision + 1, {
+              op: 'shape',
+            });
+          } catch {
+            /* optional */
+          }
         } else {
           useSessionStore.getState().setStatusMessage('Shape: load failed');
         }

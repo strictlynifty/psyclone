@@ -15,12 +15,45 @@ export interface MirrorSmartFilter {
   readonly enabled: boolean;
 }
 
+/** Live type authoring metadata (glyphs still bake to tiles until rustybuzz path). */
+export interface MirrorTypeMeta {
+  readonly text: string;
+  readonly family: string;
+  readonly sizePx: number;
+  readonly boxW?: number;
+  readonly boxH?: number;
+  readonly originX: number;
+  readonly originY: number;
+}
+
+/** Live shape authoring metadata (geometry still bakes to tiles). */
+export interface MirrorShapeMeta {
+  readonly shapeKind: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly fill: boolean;
+  readonly stroke: boolean;
+}
+
 export interface MirrorLayer {
   readonly id: MirrorLayerId;
   readonly name: string;
   readonly visible: boolean;
   readonly locked: boolean;
-  readonly kind: 'pixel' | 'group' | 'adjustment' | 'fill' | 'smartObject';
+  /**
+   * `type` / `shape` are live-authored markers with baked paint tiles underneath
+   * until Rasterize (P3-31). Not separate core storage types yet.
+   */
+  readonly kind:
+    | 'pixel'
+    | 'group'
+    | 'adjustment'
+    | 'fill'
+    | 'smartObject'
+    | 'type'
+    | 'shape';
   readonly opacity: number;
   readonly blendMode: string;
   readonly clipping: boolean;
@@ -56,6 +89,10 @@ export interface MirrorLayer {
     readonly height: number;
     readonly rotationDeg: number;
   };
+  /** Live type params when kind === 'type' (**P3-15** structure). */
+  readonly typeMeta?: MirrorTypeMeta;
+  /** Live shape params when kind === 'shape' (**P3-13** structure). */
+  readonly shapeMeta?: MirrorShapeMeta;
 }
 
 export interface DocumentMirror {
@@ -68,6 +105,11 @@ export interface DocumentMirror {
   readonly activeLayerId: MirrorLayerId | null;
   readonly revision: number;
   readonly dirty: boolean;
+  /**
+   * Working / assigned colour space tag (**P3-23**). Not ICC bytes.
+   * `untagged` | `srgb` | `displayP3` | `adobeRgb`
+   */
+  readonly colorSpace?: string;
 }
 
 export const EMPTY_MIRROR: DocumentMirror = {
@@ -358,7 +400,14 @@ export function collectMirrorPixelIds(doc: DocumentMirror): string[] {
       const L = doc.layers[id];
       if (!L) continue;
       if (L.kind === 'group' && L.children) walk(L.children);
-      else if (L.kind === 'pixel' || L.kind === 'smartObject') out.push(id);
+      else if (
+        L.kind === 'pixel' ||
+        L.kind === 'smartObject' ||
+        L.kind === 'type' ||
+        L.kind === 'shape'
+      ) {
+        out.push(id);
+      }
     }
   };
   walk(doc.roots);
