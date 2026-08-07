@@ -11,6 +11,16 @@ CLAUDE.md §7 point 7: **a changelog line always.**
 
 ### Added
 
+**P1-02 · COW snapshots + restore** — `04` §5.3, Spine C5, ADR-006
+
+- Deliverable `crates/psyclone-core/src/tiles/cow.rs`: `TileSnapshot` (`im::HashMap`),
+  `TileStore::snapshot` / `restore`.
+- Solid tiles are materialised into the snapshot map without mutating the store;
+  restore rewinds O(differing tiles) and leaves shared `Arc`s untouched.
+- Mismatched store id or `tile_size` → `PsyError::InvalidDocument` (not panic).
+- proptest: restore round-trip + COW after restore; solid survives snapshot/restore.
+- Handoff: `docs/PHASE1-PROGRESS.md` for cold-session resume.
+
 **P1-01 · `TileStore` sparsity, Solid, read, try_compact, exact_bounds** — `04` §5.2, ADR-006
 
 - Completes the P0-04 skeleton in `crates/psyclone-core/src/tiles/`: types stay in

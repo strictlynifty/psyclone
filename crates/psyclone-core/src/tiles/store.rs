@@ -1,6 +1,7 @@
 ﻿//! [`TileStore`] — sparse tiled storage for one layer, mask or channel.
 //!
-//! Spec: `04` §5.2 (API), §5.3 (COW write rule), §5.7 (lifecycle). Work item **P1-01**.
+//! Spec: `04` §5.2 (API), §5.3 (COW write rule via `Arc::make_mut`), §5.7 (lifecycle).
+//! Work items **P1-01** (store) and **P1-02** (snapshots in `cow.rs`).
 
 use std::sync::Arc;
 
@@ -8,8 +9,8 @@ use hashbrown::HashMap;
 use psyclone_protocol::{DocRect, PsyError, PsyErrorCode, PsyResult};
 
 use super::{
-    ATLAS_PAGE_SIZE, BitDepth, SolidPixel, Tile, TileCoord, TileData, TileSnapshot, TileState,
-    TileStoreId, TileStoreSpec, scan_nondefault_bounds, validate_spec,
+    ATLAS_PAGE_SIZE, BitDepth, SolidPixel, Tile, TileCoord, TileData, TileState, TileStoreId,
+    TileStoreSpec, scan_nondefault_bounds, validate_spec,
 };
 
 /// Tiled copy-on-write storage for one layer, mask or channel. (`04` §5.2.)
@@ -306,26 +307,34 @@ impl TileStore {
         computed
     }
 
-    /// Clone the *index*, bumping every `Arc`. O(present tiles) pointer copies and
-    /// refcount increments — **no pixel copying**. (`04` §5.3.)
-    ///
-    /// This is what makes layer duplication O(1) and undo O(touched tiles). Full
-    /// `restore` lands with **P1-02**.
-    #[must_use]
-    pub fn snapshot(&self) -> TileSnapshot {
-        TileSnapshot {
-            store: self.id,
-            tile_size: self.tile_size,
-            extent: self.extent,
-            tiles: self
-                .tiles
-                .iter()
-                .filter_map(|(c, t)| t.data.as_ref().map(|d| (*c, Arc::clone(d))))
-                .collect(),
-        }
+    // snapshot / restore live in `cow.rs` (P1-02).
+
+    // ── internal / crate ──────────────────────────────────────────────────────
+
+    /// Replace the cached tile-aligned extent. Used by [`Self::restore`].
+    pub(crate) fn set_extent(&mut self, extent: DocRect) {
+        self.extent = extent;
     }
 
-    // ── internal ──────────────────────────────────────────────────────────────
+    /// Drop the `exact_bounds` cache so the next scan recomputes.
+    pub(crate) fn invalidate_exact_bounds_cache(&mut self) {
+        self.exact_bounds_cache = None;
+    }
+
+    /// Direct access to the index for COW restore (same crate module tree only).
+    pub(crate) fn tiles_map_mut(&mut self) -> &mut HashMap<TileCoord, Tile> {
+        &mut self.tiles
+    }
+
+    /// Read-only index access for snapshot.
+    pub(crate) fn tiles_map(&self) -> &HashMap<TileCoord, Tile> {
+        &self.tiles
+    }
+
+    /// Monotonic clock (not wall time).
+    pub(crate) fn clock(&self) -> u64 {
+        self.clock
+    }
 
     /// Make `coord` a resident tile with a unique-or-shared `Arc<TileData>` ready for
     /// reading or writing. (`04` §5.3 `ensure_resident`.)

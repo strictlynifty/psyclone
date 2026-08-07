@@ -252,4 +252,64 @@ proptest! {
         prop_assert_eq!(tile.state, TileState::Dirty);
         prop_assert!(tile.data.is_some());
     }
+
+    /// **P1-02** — restore recreates the snapshotted index; later tiles vanish;
+    /// write-after-restore-while-snap-held clones (`04` §5.3).
+    #[test]
+    fn restore_round_trips_and_cow_still_holds(
+        spec in arb_store_spec(),
+        kept in arb_coord(4),
+        extra in arb_coord(4),
+        first in any::<u8>(),
+        second in any::<u8>(),
+        third in any::<u8>(),
+    ) {
+        prop_assume!(kept != extra);
+        prop_assume!(first != second && second != third && first != third);
+        let mut store = new_store(spec);
+        store.write(kept)?[0] = first;
+        let snap = store.snapshot();
+        store.write(kept)?[0] = second;
+        store.write(extra)?[0] = 0xAA;
+        prop_assert_eq!(store.present_tile_count(), 2);
+
+        store.restore(&snap)?;
+        prop_assert_eq!(store.present_tile_count(), 1);
+        prop_assert!(store.get(extra).is_none());
+        prop_assert_eq!(store.read(kept)?.bytes[0], first);
+
+        // Snap still holds the Arc — next write must clone.
+        let retained = Arc::clone(
+            store.get(kept).and_then(|t| t.data.as_ref()).expect("resident"),
+        );
+        store.write(kept)?[0] = third;
+        let current = store.get(kept).and_then(|t| t.data.as_ref()).expect("resident");
+        prop_assert!(!Arc::ptr_eq(&retained, current));
+        prop_assert_eq!(retained.bytes[0], first);
+        prop_assert_eq!(current.bytes[0], third);
+    }
+
+    /// Solid tiles survive snapshot → clear → restore with identical sample bytes.
+    #[test]
+    fn solid_survives_snapshot_restore(
+        spec in arb_store_spec(),
+        coord in arb_coord(4),
+        fill in any::<u8>(),
+    ) {
+        let mut store = new_store(spec);
+        {
+            let bytes = store.write(coord)?;
+            for b in bytes.iter_mut() {
+                *b = fill;
+            }
+        }
+        prop_assert!(store.try_compact(coord));
+        let snap = store.snapshot();
+        prop_assert_eq!(snap.tiles.len(), 1);
+        store.clear(coord);
+        prop_assert_eq!(store.present_tile_count(), 0);
+        store.restore(&snap)?;
+        let data = store.read(coord)?;
+        prop_assert!(data.bytes.iter().all(|b| *b == fill));
+    }
 }

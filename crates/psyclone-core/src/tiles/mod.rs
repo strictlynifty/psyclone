@@ -18,16 +18,18 @@
 //! module therefore reads [`TileStore::tile_size`]; the only literal `128` in the
 //! crate is [`DEFAULT_TILE_SIZE`].
 //!
-//! # P1-01 scope
+//! # Phase 1 status in this module
 //!
-//! Completes `04` §5.2: [`TileStore`] with sparsity (absent = 0 bytes), [`TileState::Solid`]
-//! materialisation, [`TileStore::read`], [`TileStore::try_compact`], and
-//! [`TileStore::exact_bounds`]. Copy-on-write write point remains `Arc::make_mut`
-//! (Spine C5). Deferred: mip pyramid (**P1-03** / C2), LRU cache (**P1-04** / C3),
-//! scratch page-in (**P1-05** / C4) — `Paged` tiles return [`PsyErrorCode::ScratchFailure`].
+//! - **P1-01** (`store.rs`): sparsity, Solid, `read` / `try_compact` / `exact_bounds`.
+//! - **P1-02** (`cow.rs`): [`TileSnapshot`], `snapshot` / `restore`, Solid-aware COW.
+//! - Deferred: mip pyramid (**P1-03** / C2), LRU cache (**P1-04** / C3),
+//!   scratch page-in (**P1-05** / C4) — `Paged` tiles return
+//!   [`PsyErrorCode::ScratchFailure`].
 
+mod cow;
 mod store;
 
+pub use cow::TileSnapshot;
 pub use store::TileStore;
 
 use psyclone_protocol::{DocRect, PsyError, PsyErrorCode, PsyResult};
@@ -247,24 +249,6 @@ impl Default for TileStoreSpec {
 /// Identity of a store within a document. (`04` §2.3 `TileStoreId`.)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct TileStoreId(pub u32);
-
-/// A point-in-time view of a store's index. (`04` §5.3.)
-///
-/// `im::HashMap` is a persistent map: cloning a `TileSnapshot` is cheap, which is what
-/// lets a `HistoryEntry` hold one per touched store (ADR-007). Full restore semantics
-/// land with **P1-02**.
-#[derive(Debug, Clone)]
-pub struct TileSnapshot {
-    /// Which store this came from.
-    pub store: TileStoreId,
-    /// The store's `tile_size` at snapshot time. Carried because Spine A1 makes it
-    /// per-store and a snapshot outlives nothing else that knows it.
-    pub tile_size: u16,
-    /// Tile-aligned extent at snapshot time.
-    pub extent: DocRect,
-    /// Shared payloads. Every entry holds an `Arc` that keeps the tile alive.
-    pub tiles: im::HashMap<TileCoord, std::sync::Arc<TileData>>,
-}
 
 /// Validate a [`TileStoreSpec`] without building a store. Shared by the constructor.
 pub(crate) fn validate_spec(spec: &TileStoreSpec) -> PsyResult<()> {
@@ -666,5 +650,100 @@ mod tests {
         let data = s.read(c).expect("read solid");
         assert_eq!(&data.bytes[..4], &px.0[..4]);
         assert_eq!(&data.bytes[4..8], &px.0[..4]);
+    }
+
+    // ── P1-02 · COW / snapshot / restore (`04` §5.3) ─────────────────────────
+
+    /// Restore rewinds pixels and drops tiles that were not in the snapshot.
+    #[test]
+    fn restore_rewinds_and_forgets_later_tiles() {
+        let mut s = store(64);
+        let a = TileCoord {
+            col: 0,
+            row: 0,
+            level: 0,
+        };
+        let b = TileCoord {
+            col: 1,
+            row: 0,
+            level: 0,
+        };
+        s.write(a).expect("write a")[0] = 11;
+        let snap = s.snapshot();
+        s.write(a).expect("mutate a")[0] = 99;
+        s.write(b).expect("write b")[0] = 22;
+        assert_eq!(s.present_tile_count(), 2);
+
+        s.restore(&snap).expect("restore");
+        assert_eq!(s.present_tile_count(), 1);
+        assert!(s.get(b).is_none(), "tile b must be absent after restore");
+        let data = s.read(a).expect("read a");
+        assert_eq!(data.bytes[0], 11);
+        assert_eq!(s.extent(), snap.extent);
+    }
+
+    /// Solid tiles survive snapshot/restore with pixel-identical content (P1-02).
+    #[test]
+    fn snapshot_includes_solid_tiles() {
+        let mut s = store(64);
+        let c = TileCoord::default();
+        let red = SolidPixel([0xCC, 0, 0, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        {
+            let bytes = s.write(c).expect("write");
+            for chunk in bytes.chunks_mut(4) {
+                chunk.copy_from_slice(&red.0[..4]);
+            }
+        }
+        assert!(s.try_compact(c));
+        assert!(matches!(s.get(c).map(|t| t.state), Some(TileState::Solid(_))));
+        // Store stays Solid after snapshot.
+        let snap = s.snapshot();
+        assert_eq!(snap.tiles.len(), 1);
+        assert!(matches!(s.get(c).map(|t| t.state), Some(TileState::Solid(_))));
+
+        s.clear(c);
+        assert_eq!(s.present_tile_count(), 0);
+        s.restore(&snap).expect("restore solid");
+        let data = s.read(c).expect("read restored");
+        assert_eq!(&data.bytes[..4], &red.0[..4]);
+        assert_eq!(&data.bytes[4..8], &red.0[..4]);
+    }
+
+    /// After restore, a write against a still-held snapshot clones (Spine C5).
+    #[test]
+    fn write_after_restore_while_snap_held_clones() {
+        let mut s = store(64);
+        let c = TileCoord::default();
+        s.write(c).expect("write")[0] = 1;
+        let snap = s.snapshot();
+        s.write(c).expect("mutate")[0] = 2;
+        s.restore(&snap).expect("restore");
+        // snap still holds the Arc; write must clone.
+        let before = Arc::clone(s.get(c).and_then(|t| t.data.as_ref()).expect("resident"));
+        assert!(Arc::strong_count(&before) >= 2);
+        s.write(c).expect("write after restore")[0] = 3;
+        let after = s.get(c).and_then(|t| t.data.as_ref()).expect("resident");
+        assert!(!Arc::ptr_eq(&before, after));
+        assert_eq!(before.bytes[0], 1);
+        assert_eq!(after.bytes[0], 3);
+    }
+
+    /// Wrong store id or tile_size is an Err, never a panic (ADR-021).
+    #[test]
+    fn restore_rejects_mismatched_identity() {
+        let mut s = store(64);
+        let c = TileCoord::default();
+        s.write(c).expect("write");
+        let mut snap = s.snapshot();
+        snap.store = TileStoreId(999);
+        let err = s.restore(&snap).expect_err("wrong store id");
+        assert_eq!(err.code, PsyErrorCode::InvalidDocument);
+
+        let mut s2 = store(64);
+        s2.write(c).expect("write");
+        let mut snap2 = s2.snapshot();
+        snap2.tile_size = 128; // different from this store's 64
+        let err = s2.restore(&snap2).expect_err("wrong tile_size");
+        assert_eq!(err.code, PsyErrorCode::InvalidDocument);
     }
 }
