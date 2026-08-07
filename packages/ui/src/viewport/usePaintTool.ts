@@ -5,9 +5,9 @@
  * Falls back to local paintSurface when the core is unavailable (tests, failed boot).
  * Residual spacing carries across pointermove events (`06` §2.2).
  *
- * Performance: do **not** call FlattenRgba (full-canvas + base64) on every
- * pointermove — that was the web lag regression. Present is throttled mid-stroke
- * and always runs on pointerup.
+ * Performance: **never** call FlattenRgba mid-stroke. Capture a basemap on
+ * pointerdown, stamp a local stroke preview, and FlattenRgba only on pointerup.
+ * That removes the web lag + “whole canvas flashes blue” race from async flattens.
  */
 
 import { useEffect } from 'react';
@@ -28,6 +28,7 @@ import {
   ensureLayerSurface,
   fitDocumentScale,
   stampDab,
+  type LayerSurface,
 } from './paintSurface.js';
 
 function hexToRgba(
@@ -67,26 +68,100 @@ let useCore = false;
 let strokeReady = false;
 let pendingSamples: Array<{ x: number; y: number; pressure: number }> = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let presentTimer: ReturnType<typeof setTimeout> | null = null;
-let lastPresentMs = 0;
 /** FG colour latched at pointerdown for the whole stroke (local + core). */
 let strokeColor: [number, number, number, number] = [0, 202, 227, 255];
-
-/**
- * Min gap between mid-stroke full flattens (ms). Pointerup always presents.
- * Web lag regression: base64 FlattenRgba is expensive — keep this high on web.
- */
-const PRESENT_MIN_MS =
-  typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
-    ? 100
-    : 240; // web: FlattenRgba+base64 is expensive — keep mid-stroke sparse
+/** Snapshot of canvas before stroke (device pixels). Mid-stroke draw only. */
+let basemap: HTMLCanvasElement | null = null;
+/** Local dab preview for the open stroke (doc space). */
+let previewSurf: LayerSurface | null = null;
+let previewErase = false;
+let previewHardness = 1;
+let previewFlow = 1;
+let previewSize = 20;
 
 function scheduleFlush(): void {
   if (flushTimer !== null) return;
   flushTimer = setTimeout(() => {
     flushTimer = null;
     void coreFlushSamples();
-  }, 4); // 03 §6.3 4 ms batch timer
+  }, 8); // slightly coarser batch — fewer worker posts mid-stroke
+}
+
+function captureBasemap(canvas: HTMLCanvasElement): void {
+  const snap = document.createElement('canvas');
+  snap.width = canvas.width;
+  snap.height = canvas.height;
+  const ctx = snap.getContext('2d');
+  if (ctx) ctx.drawImage(canvas, 0, 0);
+  basemap = snap;
+}
+
+function clearPreview(docW: number, docH: number): void {
+  previewSurf = {
+    width: docW,
+    height: docH,
+    data: new Uint8ClampedArray(docW * docH * 4),
+  };
+}
+
+/** Draw basemap + local stroke preview (no FlattenRgba). */
+function presentPreview(
+  canvas: HTMLCanvasElement,
+  docW: number,
+  docH: number,
+  zoom: number,
+  panX: number,
+  panY: number,
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (basemap) {
+    ctx.drawImage(basemap, 0, 0);
+  }
+  if (!previewSurf) return;
+  const pad = 24 * dpr;
+  const { ox, oy, dw, dh } = fitDocumentScale(
+    canvas.width,
+    canvas.height,
+    docW,
+    docH,
+    zoom,
+    pad,
+    panX,
+    panY,
+  );
+  const tmp = document.createElement('canvas');
+  tmp.width = docW;
+  tmp.height = docH;
+  const tctx = tmp.getContext('2d');
+  if (!tctx) return;
+  tctx.putImageData(
+    new ImageData(new Uint8ClampedArray(previewSurf.data), docW, docH),
+    0,
+    0,
+  );
+  ctx.drawImage(tmp, 0, 0, docW, docH, ox, oy, dw, dh);
+}
+
+function stampPreview(
+  x: number,
+  y: number,
+  pressure: number,
+): void {
+  if (!previewSurf) return;
+  const size = previewSize * Math.max(0.15, pressure);
+  stampDab(
+    previewSurf,
+    x,
+    y,
+    size,
+    previewHardness,
+    strokeColor,
+    previewFlow,
+    previewErase,
+  );
 }
 
 export function usePaintTool(): void {
@@ -146,35 +221,23 @@ export function usePaintTool(): void {
       compositeToCanvas(canvas, visible, width, height, zoom, panX, panY);
     };
 
-    const presentCore = (force: boolean): void => {
-      if (!useCore) {
+    const commitPresent = (): void => {
+      if (useCore || isCorePaintAvailable()) {
+        void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+          uploadGpu: true,
+        }).then((ok) => {
+          if (!ok) repaintLocal();
+        });
+      } else {
         repaintLocal();
-        return;
       }
-      const now = performance.now();
-      if (!force && now - lastPresentMs < PRESENT_MIN_MS) {
-        if (presentTimer === null) {
-          presentTimer = setTimeout(() => {
-            presentTimer = null;
-            presentCore(true);
-          }, PRESENT_MIN_MS);
-        }
-        return;
-      }
-      lastPresentMs = now;
-      // Mid-stroke: skip GPU LUT upload (extra texImage2D was a lag source).
-      void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
-        uploadGpu: force,
-      }).then((ok) => {
-        if (!ok) repaintLocal();
-      });
     };
 
     // Initial paint only when effect binds — not on every revision.
-    if (isCorePaintAvailable()) {
-      useCore = true;
-      presentCore(true);
-      useCore = false;
+    if (isCorePaintAvailable() && coreFlattenToCanvas) {
+      void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY).then((ok) => {
+        if (!ok) repaintLocal();
+      });
     } else {
       repaintLocal();
     }
@@ -198,6 +261,17 @@ export function usePaintTool(): void {
       const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
       const rgb = hexToRgba(fg);
       strokeColor = hexToRgba(fg, Math.round((liveOpts.opacity / 100) * 255));
+      previewErase = erase;
+      previewHardness = liveOpts.hardness / 100;
+      previewFlow = liveOpts.flow / 100;
+      previewSize = liveOpts.sizePx;
+      // Snapshot current composite for lag-free mid-stroke preview.
+      captureBasemap(canvas);
+      clearPreview(width, height);
+      const pressure0 = e.pressure || 1;
+      stampPreview(p.x, p.y, pressure0);
+      presentPreview(canvas, width, height, zoom, panX, panY);
+
       if (useCore) {
         const brushSpec = brushSpecFromOptions(
           liveOpts,
@@ -205,7 +279,6 @@ export function usePaintTool(): void {
           erase,
         );
         const seed = (performance.now() * 1000) % 1_000_000_000;
-        const pressure0 = e.pressure || 1;
         void coreBeginStroke(activeLayerId, brushSpec, seed).then((ok) => {
           if (!painting) return;
           if (!ok) {
@@ -242,10 +315,11 @@ export function usePaintTool(): void {
           coreQueueSample(p.x, p.y, pressure0);
           for (const s of pendingSamples) {
             coreQueueSample(s.x, s.y, s.pressure);
+            stampPreview(s.x, s.y, s.pressure);
           }
           pendingSamples = [];
           scheduleFlush();
-          // No full flatten on down — wait for samples / end.
+          presentPreview(canvas, width, height, zoom, panX, panY);
         });
       } else {
         strokeReady = true;
@@ -254,7 +328,7 @@ export function usePaintTool(): void {
           surf,
           p.x,
           p.y,
-          liveOpts.sizePx * (e.pressure || 1),
+          liveOpts.sizePx * pressure0,
           liveOpts.hardness / 100,
           strokeColor,
           liveOpts.flow / 100,
@@ -262,7 +336,6 @@ export function usePaintTool(): void {
         );
         repaintLocal();
       }
-      // Do not markDirty here — it used to bump revision and rebind this effect mid-stroke.
       useSessionStore
         .getState()
         .setStatusMessage(
@@ -289,17 +362,41 @@ export function usePaintTool(): void {
         if (!strokeReady) {
           pendingSamples.push({ x: p.x, y: p.y, pressure });
           last = p;
+          stampPreview(p.x, p.y, pressure);
+          presentPreview(canvas, width, height, zoom, panX, panY);
           return;
         }
         coreQueueSample(p.x, p.y, pressure);
+        // Local residual spacing for preview only (core has its own residual).
+        const size = previewSize * Math.max(0.15, pressure);
+        const step = size * 0.25;
+        const dx = p.x - last.x;
+        const dy = p.y - last.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          let progress = 0;
+          let carry = residual;
+          while (progress < dist) {
+            const need = step - carry;
+            if (progress + need > dist + 1e-6) {
+              carry += dist - progress;
+              break;
+            }
+            progress += need;
+            carry = 0;
+            stampPreview(last.x + ux * progress, last.y + uy * progress, pressure);
+          }
+          residual = carry;
+        }
         last = p;
         scheduleFlush();
-        // Throttled present only — never full flatten every event.
-        presentCore(false);
+        // Local preview only — no FlattenRgba mid-stroke.
+        presentPreview(canvas, width, height, zoom, panX, panY);
         return;
       }
-      const opts = useSessionStore.getState().brush;
-      const size = opts.sizePx * Math.max(0.15, pressure);
+      const size = previewSize * Math.max(0.15, pressure);
       const step = size * 0.25;
       const dx = p.x - last.x;
       const dy = p.y - last.y;
@@ -310,7 +407,6 @@ export function usePaintTool(): void {
       let progress = 0;
       let carry = residual;
       const surf = ensureLayerSurface(activeLayerId, width, height);
-      // Same FG latched at pointerdown — never layer previewColor mid-stroke.
       while (progress < dist) {
         const need = step - carry;
         if (progress + need > dist + 1e-6) {
@@ -324,10 +420,10 @@ export function usePaintTool(): void {
           last.x + ux * progress,
           last.y + uy * progress,
           size,
-          opts.hardness / 100,
+          previewHardness,
           strokeColor,
-          opts.flow / 100,
-          tool === 'eraser',
+          previewFlow,
+          previewErase,
         );
       }
       residual = carry;
@@ -342,6 +438,8 @@ export function usePaintTool(): void {
       last = null;
       strokeReady = false;
       pendingSamples = [];
+      basemap = null;
+      previewSurf = null;
       try {
         canvas.releasePointerCapture(e.pointerId);
       } catch {
@@ -351,13 +449,9 @@ export function usePaintTool(): void {
         clearTimeout(flushTimer);
         flushTimer = null;
       }
-      if (presentTimer !== null) {
-        clearTimeout(presentTimer);
-        presentTimer = null;
-      }
       if (useCore) {
         void coreEndStroke().then(() => {
-          presentCore(true);
+          commitPresent();
           useSessionStore.getState().setStatusMessage('Stroke committed (core tiles)');
           useSessionStore.getState().markDirty();
         });
@@ -377,10 +471,8 @@ export function usePaintTool(): void {
         clearTimeout(flushTimer);
         flushTimer = null;
       }
-      if (presentTimer !== null) {
-        clearTimeout(presentTimer);
-        presentTimer = null;
-      }
+      basemap = null;
+      previewSurf = null;
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);

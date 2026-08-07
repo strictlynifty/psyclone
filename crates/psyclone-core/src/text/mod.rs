@@ -1,17 +1,17 @@
-//! Type engine scaffold — **P3-15** (shaping backend deferred pending ADR-025 rustybuzz).
-//!
-//! Run model + layout structs are ready; shaping is a stub returning glyph advances
-//! proportional to UTF-8 byte length until rustybuzz is approved.
+//! Type engine — **P3-15**. Shaping via **rustybuzz** (ADR-025 Tier 1 HarfBuzz class;
+//! operator admission 2026-08-07). Font face loading / fallback is P3-16.
 
 #![allow(missing_docs)]
 
 pub mod fallback;
+pub mod shape;
 
 pub use fallback::{default_policy_faces, FallbackChain, FontFaceInfo};
+pub use shape::{shape_frame, shape_stub, shape_text};
 
 use serde::{Deserialize, Serialize};
 
-/// One shaped glyph placeholder.
+/// One shaped glyph run.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlyphRun {
@@ -44,31 +44,6 @@ pub struct TextFrame {
     pub box_height: Option<f32>,
 }
 
-/// Shape text into glyph runs (stub advances).
-#[must_use]
-pub fn shape_stub(frame: &TextFrame) -> Vec<GlyphRun> {
-    let mut runs = Vec::new();
-    if frame.style_runs.is_empty() {
-        let n = frame.text.chars().count();
-        runs.push(GlyphRun {
-            glyph_ids: (0..n as u16).collect(),
-            advances: vec![6.0f32; n],
-            font_size: 12.0,
-        });
-        return runs;
-    }
-    for sr in &frame.style_runs {
-        let n = sr.len.min(frame.text.len().saturating_sub(sr.start));
-        let chars = frame.text.chars().skip(sr.start).take(n).count();
-        runs.push(GlyphRun {
-            glyph_ids: (0..chars as u16).collect(),
-            advances: vec![sr.font_size * 0.5; chars],
-            font_size: sr.font_size,
-        });
-    }
-    runs
-}
-
 /// Simple left-to-right layout of runs into baseline positions.
 #[must_use]
 pub fn layout_lines(runs: &[GlyphRun], origin: [f32; 2], max_width: Option<f32>) -> Vec<[f32; 2]> {
@@ -79,7 +54,6 @@ pub fn layout_lines(runs: &[GlyphRun], origin: [f32; 2], max_width: Option<f32>)
     for run in runs {
         for adv in &run.advances {
             if x - origin[0] + adv > max_w {
-                // wrap: reset x, no true line height yet
                 x = origin[0];
             }
             positions.push([x, y]);

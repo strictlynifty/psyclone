@@ -47,6 +47,11 @@ proptest = "1"
 insta = "1"
 png = "0.18"                          # golden-image I/O (10 §5.3). Pure Rust, image-rs.
 toml = "0.9"                          # `case.toml` (10 §5.1). ADR-025 tier 2.
+# P3-15 Type shaping — ADR-025 Tier 1 ("HarfBuzz for text shaping"); rustybuzz is
+# the pure-Rust HarfBuzz port named by 01 §7 / 06 §7 / 09 P3-15. Admitted 2026-08-07
+# (operator decision: no better alternative). Abandonment plan: vendor + maintain
+# or fall back to shape_stub until a successor is chosen.
+rustybuzz = "0.20"
 
 # Workspace-internal crates.
 psyclone-protocol = { path = "crates/psyclone-protocol" }

@@ -1127,21 +1127,35 @@ export function solidRgba(
 }
 
 /**
- * Vertical sky gradient (top deep blue → bottom soft cyan, partial alpha).
- * Gives the demo Sky layer real content instead of an empty transparent store.
+ * Sky band in the **upper ~40%** of the canvas only (fully transparent below).
+ *
+ * Critical for demo usability: a full-frame semi-opaque sky hid every stroke
+ * painted on Background. The lower paper area stays fully paintable and visible.
  */
 export function skyGradientRgba(width: number, height: number): Uint8ClampedArray {
   const w = Math.max(1, width | 0);
   const h = Math.max(1, height | 0);
   const out = new Uint8ClampedArray(w * h * 4);
+  // Solid sky through this fraction of height, then fade to transparent.
+  const bandEnd = Math.floor(h * 0.38);
+  const fadeEnd = Math.floor(h * 0.5);
   for (let y = 0; y < h; y++) {
-    const t = y / Math.max(1, h - 1);
-    // Deep sky → horizon haze
-    const r = Math.round(70 + t * 90);
-    const g = Math.round(130 + t * 70);
-    const b = Math.round(190 + t * 40);
-    // Opaque upper half, soft fade near bottom so Background shows through a band.
-    const a = Math.round(255 * (1 - t * 0.55));
+    let a = 0;
+    let t = 0;
+    if (y < bandEnd) {
+      t = bandEnd <= 0 ? 0 : y / bandEnd;
+      a = 220;
+    } else if (y < fadeEnd) {
+      const u = (y - bandEnd) / Math.max(1, fadeEnd - bandEnd);
+      t = 1;
+      a = Math.round(220 * (1 - u));
+    } else {
+      // Fully transparent — Background paper + strokes show through.
+      continue;
+    }
+    const r = Math.round(60 + t * 50);
+    const g = Math.round(120 + t * 60);
+    const b = Math.round(200 + t * 30);
     for (let x = 0; x < w; x++) {
       const o = (y * w + x) * 4;
       out[o] = r;

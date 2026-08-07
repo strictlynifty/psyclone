@@ -62,14 +62,15 @@ export function demoMirror(): DocumentMirror {
     id: 'L-bg',
     name: 'Background',
     visible: true,
-    locked: true,
+    // Unlocked so paint/delete tooling matches PS “paint on Background”.
+    locked: false,
     kind: 'pixel',
     opacity: 255,
     blendMode: 'norm',
     clipping: false,
     parent: null,
     colorLabel: 0,
-    // Warm paper — visible under sky band and brush.
+    // Warm paper — visible under upper sky band.
     previewColor: '#f0eee8',
   };
   const sky: MirrorLayer = {
@@ -78,7 +79,6 @@ export function demoMirror(): DocumentMirror {
     visible: true,
     locked: false,
     kind: 'pixel',
-    // Full opacity; fill itself is a translucent gradient (seeded in core).
     opacity: 255,
     blendMode: 'norm',
     clipping: false,
@@ -93,7 +93,8 @@ export function demoMirror(): DocumentMirror {
     height: 600,
     roots: ['L-bg', 'L-sky'],
     layers: { 'L-bg': bg, 'L-sky': sky },
-    activeLayerId: 'L-sky',
+    // Default to Background so strokes are visible under the sky band.
+    activeLayerId: 'L-bg',
     revision: 1,
     dirty: false,
   };

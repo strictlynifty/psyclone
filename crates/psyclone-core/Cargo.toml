@@ -25,6 +25,7 @@ hashbrown = { workspace = true }
 im = { workspace = true }
 thiserror = { workspace = true }
 png = { workspace = true }
+rustybuzz = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

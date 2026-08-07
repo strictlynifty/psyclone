@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Paint visibility / lag / Type (2026-08-07)
+
+- Demo **Sky** is upper-band only (transparent below) so **Background** paint is visible.
+- Default active layer = Background; unlocked for paint.
+- **No FlattenRgba mid-stroke** — basemap + local dab preview; full flatten on pointerup (lag + blue-flash fix).
+- **rustybuzz 0.20** admitted for P3-15 shaping (ADR-025 Tier 1 HarfBuzz class; operator approval).
+
 ### Boot UX / brush (2026-08-07 late)
 
 - Seed demo **Background** (paper) + **Sky** (gradient) into paint tiles on core boot — canvas no longer black.

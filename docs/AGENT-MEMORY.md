@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (boot seed + brush colour race + lag)  
+**Last updated:** 2026-08-07 (BG paint under sky + mid-stroke preview + rustybuzz)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -10,59 +10,57 @@
 
 | Public | **https://ps.strictlynifty.xyz** |
 | Deploy | `npx pnpm@10 --filter @psyclone/web build` ; `node tools/web-deploy.mjs` |
-| WASM | `wasm-pack` on PATH. Fast: `npx pnpm@10 build:wasm:fast` |
 | Remote | `https://github.com/strictlynifty/psyclone.git` |
 
 ---
 
-## 2. Brand / mockups
+## 2. Demo document (boot)
 
-| Path | Role |
-|------|------|
-| **`mockup/`** | Runtime design SoT (chrome + monochrome SVG icons) |
-| **`design-mockup/`** | Logo photos only |
+| Layer | Content |
+|-------|---------|
+| **Background** (`L-bg`) | Warm paper `#f0eee8`, **unlocked**, **active by default** |
+| **Sky** (`L-sky`) | Blue band in **upper ~40% only**, fully transparent below so BG paint is visible |
 
-Default **FG = `#00cae3`** (mockup cyan). Toolbar 44px via tokens.
-
----
-
-## 3. Boot / present (user-facing fixes 2026-08-07)
-
-| Issue | Fix |
-|-------|-----|
-| Black canvas on load | `coreSeedDemoDocument` on core ready: paper BG + sky gradient into tiles |
-| Empty Background/Sky | Real RGBA seeded (not mirror-only previewColor) |
-| “Transparent rectangle” | Was empty FlattenRgba + strokeRect outline — fixed by seed |
-| Brush black then blue | Local path used layer `previewColor` mid-stroke; now FG latched for whole stroke |
-| BeginStroke race | `strokeOpen` only after BeginStroke ack; samples buffered until ready |
-| Paint lag | Web mid-stroke present gap **240ms**; GPU LUT upload skipped mid-stroke / when LUT off |
+Seeded via `coreSeedDemoDocument` on core ready. FG default **`#00cae3`**.
 
 ---
 
-## 4. Live tools
+## 3. Paint path (lag + visibility)
 
-Brush · Pencil · Eraser · Clone · Smudge · Bucket · Wand · Gradient · Eyedropper · Marquee · Ellipse · Lasso · Hand · Zoom  
+| Rule | Behaviour |
+|------|-----------|
+| Mid-stroke | **No FlattenRgba** — basemap snapshot + local dab preview |
+| Pointerup | Full FlattenRgba commit |
+| Sample flush | 8 ms batch |
+| Layer stack | Paint on BG is under Sky; sky must not cover full frame |
 
-Filters include equalize, photo filter, gradient map, B&W.  
-Select: border/smooth/Similar/Color Range. Paths: work path round-trip.
+---
+
+## 4. Type / rustybuzz (P3-15)
+
+**Admitted 2026-08-07** (operator decision). ADR-025 Tier 1 already lists HarfBuzz-class shaping; `rustybuzz` 0.20 is the pure-Rust port named by the roadmap.
+
+| Piece | Status |
+|-------|--------|
+| Workspace dep | `rustybuzz = "0.20"` in root Cargo.toml |
+| `psyclone-core` | depends on rustybuzz |
+| API | `text::shape::{shape_text, shape_frame, shape_stub}` |
+| Font faces | Still needed (P3-16) — without blob, stub advances |
 
 ---
 
 ## 5. Next
 
-1. P2-36 chrome split  
-2. Multi-path list / pen tool  
-3. **Type blocked** — rustybuzz (ADR-025 Tier)  
-4. P2-39 signing (secrets)  
+1. P3-16 font enumeration + feed real face to rustybuzz  
+2. Type tool UI (P3-17) after faces  
+3. P2-36 chrome split  
+4. Dirty-rect FlattenRgba if mid-stroke core preview needed  
 
-## 6. Type blocker (plain language)
-
-**P3-15…P3-18** is the Type tool / text engine. Spec wants **rustybuzz** (HarfBuzz shaping in Rust) for correct complex scripts (ligatures, RTL, etc.). **ADR-025** is the dependency policy: new crates need a tier review and an abandonment plan. Admitting rustybuzz is an escalated decision, not something agents invent. Until that lands, Type stays scaffold / blocked — paint and raster work continues.
-
-## 7. Verify
+## 6. Verify
 
 ```powershell
 $env:Path = "C:\Users\CW\.cargo\bin;$env:Path"
+cargo test -p psyclone-core --lib text::
 npx pnpm@10 --filter @psyclone/ui test
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
