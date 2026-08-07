@@ -295,11 +295,26 @@ impl PaintWorkspace {
     }
 
     /// Attach or clear a layer style preset for flatten (**P3-07**).
+    ///
+    /// Optional `distance` / `size` / `opacity` override defaults on the chosen effect.
     pub fn set_layer_style_preset(
         &mut self,
         id: LayerId,
         effect: &str,
         enabled: bool,
+    ) -> PsyResult<()> {
+        self.set_layer_style_preset_params(id, effect, enabled, None, None, None)
+    }
+
+    /// Style preset with optional param overrides (distance/size/opacity).
+    pub fn set_layer_style_preset_params(
+        &mut self,
+        id: LayerId,
+        effect: &str,
+        enabled: bool,
+        distance: Option<f32>,
+        size: Option<f32>,
+        opacity: Option<u8>,
     ) -> PsyResult<()> {
         let effect = effect.trim().to_ascii_lowercase();
         if !enabled || effect == "none" || effect.is_empty() {
@@ -311,32 +326,86 @@ impl PaintWorkspace {
         style.enabled = true;
         match effect.as_str() {
             "dropshadow" | "drop_shadow" | "drop-shadow" => {
-                style.drop_shadow = vec![DropShadowParams::default()];
+                let mut p = DropShadowParams::default();
+                if let Some(d) = distance {
+                    p.distance = d.max(0.0);
+                }
+                if let Some(s) = size {
+                    p.size = s.max(0.0);
+                }
+                if let Some(o) = opacity {
+                    p.common.opacity = o;
+                }
+                style.drop_shadow = vec![p];
             }
             "innershadow" | "inner_shadow" | "inner-shadow" => {
-                style.inner_shadow = vec![crate::style::shadow::InnerShadowParams::default()];
+                let mut p = crate::style::shadow::InnerShadowParams::default();
+                if let Some(d) = distance {
+                    p.distance = d.max(0.0);
+                }
+                if let Some(s) = size {
+                    p.size = s.max(0.0);
+                }
+                if let Some(o) = opacity {
+                    p.common.opacity = o;
+                }
+                style.inner_shadow = vec![p];
             }
             "outerglow" | "outer_glow" | "outer-glow" => {
-                style.outer_glow = Some(OuterGlowParams::default());
+                let mut g = OuterGlowParams::default();
+                if let Some(s) = size {
+                    g.base.size = s.max(0.0);
+                }
+                if let Some(o) = opacity {
+                    g.base.common.opacity = o;
+                }
+                style.outer_glow = Some(g);
             }
             "innerglow" | "inner_glow" | "inner-glow" => {
-                style.inner_glow = Some(crate::style::glow::InnerGlowParams::default());
+                let mut g = crate::style::glow::InnerGlowParams::default();
+                if let Some(s) = size {
+                    g.base.size = s.max(0.0);
+                }
+                if let Some(o) = opacity {
+                    g.base.common.opacity = o;
+                }
+                style.inner_glow = Some(g);
             }
             "stroke" => {
-                style.stroke = vec![StrokeParams::default()];
+                let mut p = StrokeParams::default();
+                if let Some(s) = size {
+                    p.size = s.max(0.0);
+                }
+                if let Some(o) = opacity {
+                    p.common.opacity = o;
+                }
+                style.stroke = vec![p];
             }
             "coloroverlay" | "color_overlay" | "color-overlay" => {
                 let mut co = ColorOverlayParams::default();
                 co.color = [80, 140, 255];
-                co.common.opacity = 128;
+                co.common.opacity = opacity.unwrap_or(128);
                 style.color_overlay = vec![co];
             }
             "gradientoverlay" | "gradient_overlay" | "gradient-overlay" => {
-                style.gradient_overlay =
-                    vec![crate::style::overlay::GradientOverlayParams::default()];
+                let mut g = crate::style::overlay::GradientOverlayParams::default();
+                if let Some(o) = opacity {
+                    g.common.opacity = o;
+                }
+                style.gradient_overlay = vec![g];
             }
             "satin" => {
-                style.satin = Some(crate::style::overlay::SatinParams::default());
+                let mut s = crate::style::overlay::SatinParams::default();
+                if let Some(d) = distance {
+                    s.distance = d.max(0.0);
+                }
+                if let Some(sz) = size {
+                    s.size = sz.max(0.0);
+                }
+                if let Some(o) = opacity {
+                    s.common.opacity = o;
+                }
+                style.satin = Some(s);
             }
             other => {
                 return Err(PsyError::new(
@@ -2766,6 +2835,34 @@ mod tests {
         w.set_layer_style_preset(id, "none", false).unwrap();
         w.set_layer_style_preset(id, "notARealEffect", true)
             .expect_err("unknown effect must fail");
+    }
+
+    #[test]
+    fn style_preset_params_override_distance_size_opacity() {
+        let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
+        let id = lid(31);
+        w.ensure_layer(id, false).unwrap();
+        w.set_layer_style_preset_params(id, "dropShadow", true, Some(12.0), Some(8.0), Some(100))
+            .unwrap();
+        let st = w.styles.get(&id).expect("style set");
+        let ds = st.drop_shadow.first().expect("drop shadow");
+        assert!((ds.distance - 12.0).abs() < 1e-3);
+        assert!((ds.size - 8.0).abs() < 1e-3);
+        assert_eq!(ds.common.opacity, 100);
+    }
+
+    #[test]
+    fn last_dirty_tracks_load() {
+        let mut w = PaintWorkspace::new(64, 64, 32).unwrap();
+        let id = lid(32);
+        w.ensure_layer(id, false).unwrap();
+        let rgba = vec![255u8; 8 * 8 * 4];
+        w.load_layer_rgba(id, 4, 4, 8, 8, &rgba).unwrap();
+        let d = w.last_dirty().expect("dirty after load");
+        assert_eq!(d.x, 4);
+        assert_eq!(d.y, 4);
+        assert_eq!(d.width, 8);
+        assert_eq!(d.height, 8);
     }
 
     #[test]

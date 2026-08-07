@@ -1041,7 +1041,7 @@ export function AppShell() {
         onClose={() => {
           setStyleOpen(false);
         }}
-        onApply={(effect, enabled) => {
+        onApply={(effect, enabled, params) => {
           const d = useSessionStore.getState().document;
           const layerId = d.activeLayerId;
           if (!layerId || !isCorePaintAvailable()) {
@@ -1050,29 +1050,41 @@ export function AppShell() {
               .setStatusMessage('Layer Style: need active layer + core paint');
             return;
           }
-          void coreSetPaintLayerStyle(layerId, effect, enabled).then((ok) => {
-            const canvas = document.querySelector<HTMLCanvasElement>(
-              '[data-testid="document-canvas"]',
-            );
-            if (ok && canvas && coreDocumentHasPixels()) {
-              const v = useSessionStore.getState().view;
-              void coreFlattenToCanvas(
-                canvas,
-                d.width,
-                d.height,
-                v.zoom,
-                v.panX,
-                v.panY,
+          const styleParams =
+            enabled && params
+              ? {
+                  distance: params.distance,
+                  size: params.size,
+                  opacity: Math.round((params.opacityPct / 100) * 255),
+                }
+              : undefined;
+          void coreSetPaintLayerStyle(layerId, effect, enabled, styleParams).then(
+            (ok) => {
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
               );
-            }
-            useSessionStore.getState().setStatusMessage(
-              ok
-                ? enabled
-                  ? `Layer Style: ${effect} on active layer`
-                  : 'Layer Style cleared'
-                : 'Layer Style failed',
-            );
-          });
+              if (ok && canvas && coreDocumentHasPixels()) {
+                const v = useSessionStore.getState().view;
+                // Style changes can expand exterior — force full flatten.
+                void coreFlattenToCanvas(
+                  canvas,
+                  d.width,
+                  d.height,
+                  v.zoom,
+                  v.panX,
+                  v.panY,
+                  { preferDirty: false },
+                );
+              }
+              useSessionStore.getState().setStatusMessage(
+                ok
+                  ? enabled
+                    ? `Layer Style: ${effect} (d=${params?.distance ?? '—'} s=${params?.size ?? '—'})`
+                    : 'Layer Style cleared'
+                  : 'Layer Style failed',
+              );
+            },
+          );
         }}
         onCommand={(cmd) => {
           useSessionStore

@@ -214,6 +214,18 @@ export type Command =
        * Master enable for the preset.
        */
       enabled: boolean;
+      /**
+       * Shadow/glow distance in document px (optional).
+       */
+      distance: number | null;
+      /**
+       * Blur / stroke size in document px (optional).
+       */
+      size: number | null;
+      /**
+       * Effect opacity 0..=255 (optional).
+       */
+      opacity: number | null;
     }
   | {
       op: 'ApplyPaintFilter';
@@ -611,9 +623,7 @@ export type Command =
        */
       psy_b64: string;
     }
-  | {
-      op: 'SelectionToWorkPath';
-    }
+  | { op: 'SelectionToWorkPath' }
   | {
       op: 'WorkPathToSelection';
       /**

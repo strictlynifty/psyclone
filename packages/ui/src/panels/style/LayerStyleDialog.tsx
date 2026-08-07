@@ -1,8 +1,8 @@
 /**
  * Layer Style dialog — **P3-07**.
  *
- * **Only effects with a paint-host path.** Decorative tabs that do nothing are
- * not listed (misleading UI → agent/user false confidence).
+ * **Only effects with a paint-host path.** Distance / size / opacity override
+ * default presets on OK.
  */
 import { useState } from "react";
 
@@ -19,6 +19,13 @@ export type PaintStyleEffect =
   | "satin";
 
 export type StyleEffectTab = Exclude<PaintStyleEffect, "none">;
+
+export interface StyleApplyParams {
+  distance: number;
+  size: number;
+  /** 0–100 UI percent; core gets 0–255. */
+  opacityPct: number;
+}
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
   { id: "dropShadow", label: "Drop Shadow" },
@@ -40,9 +47,13 @@ export interface LayerStyleDialogProps {
   onClose: () => void;
   /**
    * Apply style to the active paint layer.
-   * `effect` null means clear; otherwise a wired preset.
+   * `effect` null means clear; otherwise a wired preset + optional params.
    */
-  onApply?: (effect: PaintStyleEffect, enabled: boolean) => void;
+  onApply?: (
+    effect: PaintStyleEffect,
+    enabled: boolean,
+    params?: StyleApplyParams,
+  ) => void;
   /** Emits core command payloads; no pixel buffers. */
   onCommand?: (cmd: { type: string; payload: unknown }) => void;
 }
@@ -55,13 +66,19 @@ export function LayerStyleDialog({
 }: LayerStyleDialogProps) {
   const [tab, setTab] = useState<StyleEffectTab>("dropShadow");
   const [enabled, setEnabled] = useState(true);
+  const [distance, setDistance] = useState(5);
+  const [size, setSize] = useState(5);
+  const [opacityPct, setOpacityPct] = useState(75);
 
   if (!open) return null;
+
+  const params: StyleApplyParams = { distance, size, opacityPct };
 
   return (
     <div
       role="dialog"
       aria-label="Layer Style"
+      data-testid="layer-style-dialog"
       style={{
         position: "fixed",
         inset: 0,
@@ -88,7 +105,7 @@ export function LayerStyleDialog({
             display: "flex",
             justifyContent: "space-between",
             padding: "8px 12px",
-            borderBottom: "1px solid #444",
+            borderBottom: "1px solid var(--psy-border-subtle, #444)",
           }}
         >
           <strong>Layer Style</strong>
@@ -98,14 +115,23 @@ export function LayerStyleDialog({
               checked={enabled}
               onChange={(e) => {
                 setEnabled(e.target.checked);
-                onCommand?.({ type: "SetLayerStyleEnabled", payload: { enabled: e.target.checked } });
+                onCommand?.({
+                  type: "SetLayerStyleEnabled",
+                  payload: { enabled: e.target.checked },
+                });
               }}
             />
             Enabled
           </label>
         </header>
         <div style={{ display: "flex", minHeight: 280 }}>
-          <nav style={{ width: 160, borderRight: "1px solid #444", overflow: "auto" }}>
+          <nav
+            style={{
+              width: 160,
+              borderRight: "1px solid var(--psy-border-subtle, #444)",
+              overflow: "auto",
+            }}
+          >
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -116,7 +142,7 @@ export function LayerStyleDialog({
                   width: "100%",
                   textAlign: "left",
                   padding: "6px 10px",
-                  background: tab === t.id ? "#3a3a3a" : "transparent",
+                  background: tab === t.id ? "var(--psy-bg-control, #3a3a3a)" : "transparent",
                   border: "none",
                   color: "inherit",
                   cursor: "pointer",
@@ -128,8 +154,62 @@ export function LayerStyleDialog({
           </nav>
           <div style={{ flex: 1, padding: 12 }}>
             <p style={{ opacity: 0.7, fontSize: 12, marginTop: 0 }}>
-              Effect: <code>{tab}</code> — applies on FlattenRgba (default params).
+              Effect: <code>{tab}</code> — applied on FlattenRgba.
             </p>
+            <label
+              className="psy-options-control"
+              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+            >
+              <span className="psy-options-label" style={{ minWidth: 72 }}>
+                Distance
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={distance}
+                data-testid="style-distance"
+                onChange={(e) => setDistance(Number(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span className="psy-options-label">{distance}px</span>
+            </label>
+            <label
+              className="psy-options-control"
+              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+            >
+              <span className="psy-options-label" style={{ minWidth: 72 }}>
+                Size
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={size}
+                data-testid="style-size"
+                onChange={(e) => setSize(Number(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span className="psy-options-label">{size}px</span>
+            </label>
+            <label
+              className="psy-options-control"
+              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+            >
+              <span className="psy-options-label" style={{ minWidth: 72 }}>
+                Opacity
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={opacityPct}
+                data-testid="style-opacity"
+                onChange={(e) => setOpacityPct(Number(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span className="psy-options-label">{opacityPct}%</span>
+            </label>
             <p style={{ fontSize: 12, opacity: 0.65 }}>
               Uncheck Enabled and OK to clear the style on the active layer.
             </p>
@@ -141,7 +221,7 @@ export function LayerStyleDialog({
             justifyContent: "flex-end",
             gap: 8,
             padding: 10,
-            borderTop: "1px solid #444",
+            borderTop: "1px solid var(--psy-border-subtle, #444)",
           }}
         >
           <button type="button" onClick={onClose}>
@@ -153,10 +233,10 @@ export function LayerStyleDialog({
             onClick={() => {
               if (enabled) {
                 const effect = tabToPaintEffect(tab);
-                onApply?.(effect, true);
+                onApply?.(effect, true, params);
                 onCommand?.({
                   type: "SetPaintLayerStyle",
-                  payload: { effect, enabled: true },
+                  payload: { effect, enabled: true, ...params },
                 });
               } else {
                 onApply?.("none", false);

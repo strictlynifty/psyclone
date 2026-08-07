@@ -79,6 +79,10 @@ export type QueryResult =
        * Display invert LUT active (P2-09).
        */
       invert: boolean;
+      /**
+       * Last paint dirty rect (stroke/load/filter), for ROI present.
+       */
+      dirty: DocRect | null;
     }
   | {
       kind: 'LayerThumb';

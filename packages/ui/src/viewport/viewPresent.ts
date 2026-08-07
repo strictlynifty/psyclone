@@ -62,13 +62,29 @@ function fillChecker(
   }
 }
 
+function toImageDataPixels(
+  width: number,
+  height: number,
+  pixels: Uint8ClampedArray | Uint8Array,
+): Uint8ClampedArray | null {
+  const needed = width * height * 4;
+  if (width < 1 || height < 1 || pixels.length < needed) return null;
+  // Always allocate a tight buffer — ImageData rejects shared/partial views in
+  // some environments (and jsdom is picky about buffer ownership).
+  const copy = new Uint8ClampedArray(needed);
+  copy.set(pixels.subarray(0, needed));
+  return copy;
+}
+
 /** Store document-space RGBA8 as the pan/zoom source. */
 export function setDocCacheFromPixels(
   width: number,
   height: number,
   pixels: Uint8ClampedArray | Uint8Array,
 ): void {
-  if (width < 1 || height < 1 || pixels.length < width * height * 4) return;
+  if (width < 1 || height < 1) return;
+  const copy = toImageDataPixels(width, height, pixels);
+  if (!copy) return;
   if (!docCache || cacheW !== width || cacheH !== height) {
     docCache = document.createElement('canvas');
     docCache.width = width;
@@ -78,25 +94,38 @@ export function setDocCacheFromPixels(
   }
   const ctx = docCache.getContext('2d');
   if (!ctx) return;
-  // ImageData requires a tightly sized Uint8ClampedArray (not a partial view).
-  const needed = width * height * 4;
-  let copy: Uint8ClampedArray;
-  if (
-    pixels instanceof Uint8ClampedArray &&
-    pixels.byteOffset === 0 &&
-    pixels.byteLength === needed &&
-    pixels.buffer.byteLength === needed
-  ) {
-    copy = pixels;
-  } else {
-    copy = new Uint8ClampedArray(needed);
-    copy.set(
-      pixels instanceof Uint8ClampedArray
-        ? pixels.subarray(0, needed)
-        : pixels.subarray(0, needed),
-    );
-  }
   ctx.putImageData(new ImageData(copy, width, height), 0, 0);
+}
+
+/**
+ * Patch a dirty ROI into an existing full-document cache (ROI present path).
+ * Returns false when cache is cold / size mismatch / OOB.
+ */
+export function patchDocCacheRoi(
+  docW: number,
+  docH: number,
+  roiX: number,
+  roiY: number,
+  roiW: number,
+  roiH: number,
+  pixels: Uint8ClampedArray | Uint8Array,
+): boolean {
+  if (!docCache || cacheW !== docW || cacheH !== docH) return false;
+  if (roiW < 1 || roiH < 1) return false;
+  if (roiX < 0 || roiY < 0 || roiX + roiW > docW || roiY + roiH > docH) {
+    return false;
+  }
+  const copy = toImageDataPixels(roiW, roiH, pixels);
+  if (!copy) return false;
+  const ctx = docCache.getContext('2d');
+  if (!ctx) return false;
+  try {
+    ctx.putImageData(new ImageData(copy, roiW, roiH), roiX, roiY);
+    return true;
+  } catch {
+    // jsdom / incomplete 2d — treat as failed patch so callers full-flatten.
+    return false;
+  }
 }
 
 /**

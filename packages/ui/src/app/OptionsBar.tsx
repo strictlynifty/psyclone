@@ -1,11 +1,11 @@
-﻿/**
- * OptionsBar — **P2-03**, `02` §5.2.
+/**
+ * OptionsBar — **P2-03**, `02` §5.2 / mockup skin-modern OB.
  *
- * Brush / eraser / bucket controls are live-bound to session state.
- * Foreground colour drives brush, fill, and paint bucket.
+ * Brush / eraser / bucket / Type / Pen / Hand controls bound to session + tool settings.
+ * Foreground colour drives brush, fill, and type stamp.
  */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   selectActiveToolId,
@@ -15,6 +15,8 @@ import {
   useSessionStore,
 } from '@psyclone/ui-state';
 
+import { typeToolSettings } from '../viewport/useTypeTool.js';
+
 export function OptionsBar(): ReactNode {
   const toolId = useSessionStore(selectActiveToolId);
   const brush = useSessionStore(selectBrush);
@@ -23,6 +25,10 @@ export function OptionsBar(): ReactNode {
   const setBrush = useSessionStore((s) => s.setBrush);
   const setBucket = useSessionStore((s) => s.setBucket);
   const setForegroundHex = useSessionStore((s) => s.setForegroundHex);
+  // Local mirrors for type settings (module singleton is not React state).
+  const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
+  const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
+  const [typeSample, setTypeSample] = useState(typeToolSettings.sample);
 
   return (
     <div className="psy-options-bar" data-testid="options-bar" data-tool={toolId}>
@@ -106,6 +112,73 @@ export function OptionsBar(): ReactNode {
             />
           </label>
         </>
+      ) : toolId === 'type' ? (
+        <>
+          <label className="psy-options-control" data-control="type-family">
+            <span className="psy-options-label">Family</span>
+            <input
+              type="text"
+              value={typeFamily}
+              aria-label="Type family"
+              className="psy-options-number"
+              style={{ width: 120, textAlign: 'left' }}
+              data-testid="options-type-family"
+              onChange={(e) => {
+                const v = e.target.value;
+                setTypeFamily(v);
+                typeToolSettings.family = v;
+              }}
+            />
+          </label>
+          <label className="psy-options-control" data-control="type-size">
+            <span className="psy-options-label">Size</span>
+            <input
+              type="number"
+              min={4}
+              max={512}
+              value={typeSize}
+              aria-label="Type size"
+              className="psy-options-number"
+              data-testid="options-type-size"
+              onChange={(e) => {
+                const v = Number(e.target.value) || 12;
+                setTypeSize(v);
+                typeToolSettings.sizePx = v;
+              }}
+            />
+          </label>
+          <label className="psy-options-control" data-control="type-sample">
+            <span className="psy-options-label">Seed</span>
+            <input
+              type="text"
+              value={typeSample}
+              aria-label="Type seed text"
+              className="psy-options-number"
+              style={{ width: 100, textAlign: 'left' }}
+              data-testid="options-type-sample"
+              onChange={(e) => {
+                const v = e.target.value;
+                setTypeSample(v);
+                typeToolSettings.sample = v;
+              }}
+            />
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Click · type · Ctrl+Enter commit
+          </span>
+        </>
+      ) : toolId === 'pen' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Click anchors · drag Bézier · Enter/dbl-click close · Esc clear
+        </span>
+      ) : toolId === 'hand' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Drag to pan (cached composite — no re-flatten)
+        </span>
+      ) : toolId === 'zoom' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Click zoom in · Alt-click zoom out
+        </span>
       ) : toolId === 'bucket' ? (
         <label className="psy-options-control" data-control="tolerance">
           <span className="psy-options-label">Tolerance</span>

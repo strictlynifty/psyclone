@@ -204,6 +204,7 @@ pub enum Command {
     ///
     /// `effect`: `"none"` | `"dropShadow"` | `"innerShadow"` | `"outerGlow"` |
     /// `"innerGlow"` | `"stroke"` | `"colorOverlay"` | `"gradientOverlay"` | `"satin"`.
+    /// Optional `distance` / `size` / `opacity` override default preset params.
     SetPaintLayerStyle {
         /// Target layer.
         layer: crate::id::LayerId,
@@ -211,6 +212,15 @@ pub enum Command {
         effect: String,
         /// Master enable for the preset.
         enabled: bool,
+        /// Shadow/glow distance in document px (optional).
+        #[serde(default)]
+        distance: Option<f32>,
+        /// Blur / stroke size in document px (optional).
+        #[serde(default)]
+        size: Option<f32>,
+        /// Effect opacity 0..=255 (optional).
+        #[serde(default)]
+        opacity: Option<u8>,
     },
     /// Destructive filter apply on one paint layer (**P2-13 / P3-20**).
     ///
@@ -666,6 +676,9 @@ pub enum QueryResult {
         layer_ids: Vec<String>,
         /// Display invert LUT active (P2-09).
         invert: bool,
+        /// Last paint dirty rect (stroke/load/filter), for ROI present.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dirty: Option<DocRect>,
     },
     /// Answer to [`Query::LayerThumb`].
     LayerThumb {

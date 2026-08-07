@@ -534,6 +534,7 @@ pub fn psy_query(request_json: &str) -> String {
                         .map(|id| id.0.to_string())
                         .collect(),
                     invert: ws.invert_active(),
+                    dirty: ws.last_dirty(),
                 })
             }),
             Query::LayerThumb { layer, max_edge } => PAINT.with(|p| {
@@ -808,12 +809,22 @@ pub fn psy_submit(batch_json: &str) -> String {
                     layer,
                     effect,
                     enabled,
+                    distance,
+                    size,
+                    opacity,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.set_layer_style_preset(*layer, effect, *enabled)
-                                .map_err(cmd_err)?;
+                            ws.set_layer_style_preset_params(
+                                *layer,
+                                effect,
+                                *enabled,
+                                *distance,
+                                *size,
+                                *opacity,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

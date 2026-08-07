@@ -955,11 +955,18 @@ export type PaintLayerStyleEffect =
   | 'gradientOverlay'
   | 'satin';
 
+export interface PaintLayerStyleParams {
+  readonly distance?: number;
+  readonly size?: number;
+  readonly opacity?: number;
+}
+
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,
   effect: PaintLayerStyleEffect,
   enabled: boolean,
+  params?: PaintLayerStyleParams,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -975,6 +982,12 @@ export async function coreSetPaintLayerStyle(
         layer: layerIdFromMirrorKey(mirrorLayerId),
         effect,
         enabled,
+        distance: params?.distance ?? null,
+        size: params?.size ?? null,
+        opacity:
+          params?.opacity !== undefined
+            ? Math.max(0, Math.min(255, Math.round(params.opacity)))
+            : null,
       },
     ],
     deadlineMs: null,
@@ -1484,6 +1497,24 @@ export interface FlattenPresentOptions {
    * Default true — set false mid-stroke to avoid texImage2D lag.
    */
   readonly uploadGpu?: boolean;
+  /**
+   * Prefer last_dirty ROI flatten + patch into doc cache when warm.
+   * Default true. Full flatten when cold / dirty large / styles expand full frame.
+   */
+  readonly preferDirty?: boolean;
+}
+
+function expandDirtyRoi(
+  dirty: { x: number; y: number; width: number; height: number },
+  docW: number,
+  docH: number,
+  pad: number,
+): { x: number; y: number; width: number; height: number } {
+  const x = Math.max(0, Math.floor(dirty.x - pad));
+  const y = Math.max(0, Math.floor(dirty.y - pad));
+  const x1 = Math.min(docW, Math.ceil(dirty.x + dirty.width + pad));
+  const y1 = Math.min(docH, Math.ceil(dirty.y + dirty.height + pad));
+  return { x, y, width: Math.max(1, x1 - x), height: Math.max(1, y1 - y) };
 }
 
 /** Present: pull flattened ROI from core into canvas (letterboxed by caller). */
@@ -1499,6 +1530,63 @@ export async function coreFlattenToCanvas(
   const handle = coreHandle();
   if (!handle) return false;
   const genAtStart = presentGen;
+  const {
+    hasDocCache,
+    setDocCacheFromPixels,
+    patchDocCacheRoi,
+    blitDocCacheToViewport,
+  } = await import('./viewPresent.js');
+
+  // ROI present: patch only last_dirty when cache is warm and dirty is small.
+  if (opts?.preferDirty !== false && hasDocCache() && docW > 0 && docH > 0) {
+    const info = await handle.query({ kind: 'WorkspaceInfo' });
+    if (genAtStart !== presentGen) return false;
+    if (isOk(info) && info.value.kind === 'WorkspaceInfo') {
+      const dirty = (info.value as { dirty?: { x: number; y: number; width: number; height: number } | null })
+        .dirty;
+      if (dirty && dirty.width > 0 && dirty.height > 0) {
+        const pad = 48; // style exterior / antialias fringe
+        const roi = expandDirtyRoi(dirty, docW, docH, pad);
+        const area = roi.width * roi.height;
+        const full = docW * docH;
+        // Only ROI when clearly cheaper than full frame.
+        if (area < full * 0.45) {
+          const rRoi = await handle.query({
+            kind: 'FlattenRgba',
+            roi: {
+              x: roi.x,
+              y: roi.y,
+              width: roi.width,
+              height: roi.height,
+            },
+          });
+          if (genAtStart !== presentGen) return false;
+          if (isOk(rRoi) && rRoi.value.kind === 'FlattenRgba') {
+            const { width, height, rgba_b64 } = rRoi.value as {
+              kind: 'FlattenRgba';
+              width: number;
+              height: number;
+              rgba_b64: string;
+            };
+            const pixels = b64ToClamped(rgba_b64);
+            if (
+              pixels.length >= width * height * 4 &&
+              width === roi.width &&
+              height === roi.height &&
+              patchDocCacheRoi(docW, docH, roi.x, roi.y, width, height, pixels)
+            ) {
+              if (opts?.uploadGpu !== false) {
+                // Full GPU upload still needs full cache — skip mid-ROI for LUT.
+              }
+              blitDocCacheToViewport(canvas, docW, docH, viewZoom, panX, panY);
+              return true;
+            }
+          }
+        }
+      }
+    }
+  }
+
   const r = await handle.query({
     kind: 'FlattenRgba',
     roi: { x: 0, y: 0, width: docW, height: docH },
@@ -1526,9 +1614,6 @@ export async function coreFlattenToCanvas(
 
   if (genAtStart !== presentGen) return false;
   // Cache document-space composite so pan/zoom never re-flattens (Hand lag fix).
-  const { setDocCacheFromPixels, blitDocCacheToViewport } = await import(
-    './viewPresent.js'
-  );
   setDocCacheFromPixels(width, height, pixels);
   blitDocCacheToViewport(canvas, docW, docH, viewZoom, panX, panY);
   return true;
