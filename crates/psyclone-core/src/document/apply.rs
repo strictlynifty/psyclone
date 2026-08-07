@@ -198,7 +198,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::ImportPsy { .. }
         | Command::SelectionToWorkPath
         | Command::WorkPathToSelection { .. }
-        | Command::SetWorkPathRect { .. } => Ok(Vec::new()),
+        | Command::SetWorkPathRect { .. }
+        | Command::SetWorkPathPolyline { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.
         other => Err(PsyError::new(

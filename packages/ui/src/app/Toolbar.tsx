@@ -25,6 +25,7 @@ const LIVE_TOOLS = [
   { id: 'marquee', label: 'Marquee', cursor: 'crosshair' },
   { id: 'ellipse', label: 'Ellipse', cursor: 'crosshair' },
   { id: 'lasso', label: 'Lasso', cursor: 'crosshair' },
+  { id: 'pen', label: 'Pen', cursor: 'crosshair' },
   { id: 'hand', label: 'Hand', cursor: 'grab' },
   { id: 'zoom', label: 'Zoom', cursor: 'zoom-in' },
 ] as const;

@@ -639,4 +639,15 @@ export type Command =
        * Height.
        */
       height: number;
+    }
+  | {
+      op: 'SetWorkPathPolyline';
+      /**
+       * Coordinate pairs.
+       */
+      coords: Array<number>;
+      /**
+       * Close the subpath.
+       */
+      closed: boolean;
     };

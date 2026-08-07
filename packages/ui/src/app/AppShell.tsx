@@ -69,6 +69,7 @@ import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
 import { useMarchingAnts } from '../viewport/useMarchingAnts.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
+import { usePenTool } from '../viewport/usePenTool.js';
 import { useSmudgeTool } from '../viewport/useSmudgeTool.js';
 import { useViewTools } from '../viewport/useViewTools.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
@@ -497,6 +498,7 @@ export function AppShell() {
   useEyedropperTool();
   useViewTools();
   useMarqueeTool();
+  usePenTool();
   useMarchingAnts();
 
   const status = useSessionStore(selectCoreStatus);

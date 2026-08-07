@@ -472,6 +472,14 @@ pub enum Command {
         /// Height.
         height: f32,
     },
+    /// Replace work path with a closed polyline of document-space points (**P3-12/14**).
+    /// Flat `[x0,y0,x1,y1,…]` (≥3 points).
+    SetWorkPathPolyline {
+        /// Coordinate pairs.
+        coords: Vec<f32>,
+        /// Close the subpath.
+        closed: bool,
+    },
 }
 
 /// Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).

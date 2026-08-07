@@ -1316,6 +1316,16 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::SetWorkPathPolyline { coords, closed } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_work_path_polyline(coords, *closed).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 // DocTree: apply through P1-37 `apply` + keep paint stores in sync.
                 Command::AddLayer { id, .. } => {
                     // Inline ensure — never call ensure_document while DOC is borrowed.

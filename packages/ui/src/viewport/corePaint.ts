@@ -534,6 +534,17 @@ export async function coreSetWorkPathRect(
   ]);
 }
 
+/** Replace work path with a polyline (**P3-12** pen close). */
+export async function coreSetWorkPathPolyline(
+  coords: number[],
+  closed = true,
+): Promise<boolean> {
+  if (coords.length < 6) return false;
+  return submitPaint('path-poly', [
+    { op: 'SetWorkPathPolyline', coords, closed },
+  ]);
+}
+
 export async function coreApplyGradient(
   mirrorLayerId: string,
   x0: number,

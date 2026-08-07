@@ -32,7 +32,7 @@ use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
 use crate::style::apply::apply_layer_style_rgba8;
 use crate::vector::{
-    path_to_selection, selection_to_path, CoverageBuffer, PathData, Subpath,
+    path_to_selection, polyline_to_path, selection_to_path, CoverageBuffer, PathData, Subpath,
 };
 use crate::style::engine::LayerStyle;
 use crate::style::glow::OuterGlowParams;
@@ -162,6 +162,23 @@ impl PaintWorkspace {
             ));
         }
         self.work_path = Some(path);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Replace work path with a polyline (pen tool close) (**P3-12**).
+    pub fn set_work_path_polyline(&mut self, coords: &[f32], closed: bool) -> PsyResult<()> {
+        if coords.len() < 6 || coords.len() % 2 != 0 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetWorkPathPolyline: need ≥3 points (flat x,y pairs)",
+            ));
+        }
+        let mut pts: Vec<[f32; 2]> = Vec::with_capacity(coords.len() / 2);
+        for i in (0..coords.len()).step_by(2) {
+            pts.push([coords[i], coords[i + 1]]);
+        }
+        self.work_path = Some(polyline_to_path(&pts, closed));
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }

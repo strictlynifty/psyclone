@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-16 fonts host + Type panel + Vibrance/HueSat)  
+**Last updated:** 2026-08-07 (Pen live + Type panel + fonts + Vibrance/HueSat)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -41,6 +41,7 @@ Mid-stroke basemap+preview · `invalidatePresent` · chained commit · no solid-
 | **P3-16 host enum** | `@psyclone/platform` `listHostFontFamilies` / `loadHostFontData` (LFA optional) |
 | **Type panel** | Dock tab: family/size/sample CSS preview |
 | P3-17 on-canvas | Not yet |
+| **Pen (P3-12)** | Live: click anchors · Enter/dblclick → work path + selection |
 
 ---
 
@@ -53,7 +54,7 @@ Mid-stroke basemap+preview · `invalidatePresent` · chained commit · no solid-
 ## 6. Next
 
 1. P3-17 Type tool on-canvas + feed LFA blobs into rustybuzz  
-2. Pen tool live path (P3-12)  
+2. Pen: Bézier handles / freeform (anchors-only live today)  
 3. P2-36 chrome split  
 4. Channel Mixer / remaining adjustments  
 
