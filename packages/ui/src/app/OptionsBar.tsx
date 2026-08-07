@@ -31,6 +31,8 @@ export function OptionsBar(): ReactNode {
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
   const [typeSample, setTypeSample] = useState(typeToolSettings.sample);
+  const [typeMask, setTypeMask] = useState(typeToolSettings.typeMask);
+  const [typeWarp, setTypeWarp] = useState(typeToolSettings.warpStyle);
   const [shapeKind, setShapeKind] = useState<ShapeKind>(shapeToolSettings.kind);
   const [shapeFill, setShapeFill] = useState(shapeToolSettings.fill);
   const [shapeStroke, setShapeStroke] = useState(shapeToolSettings.stroke);
@@ -174,6 +176,42 @@ export function OptionsBar(): ReactNode {
                 typeToolSettings.sample = v;
               }}
             />
+          </label>
+          <label className="psy-options-control" data-control="type-mask">
+            <span className="psy-options-label">
+              <input
+                type="checkbox"
+                checked={typeMask}
+                data-testid="options-type-mask"
+                onChange={(e) => {
+                  setTypeMask(e.target.checked);
+                  typeToolSettings.typeMask = e.target.checked;
+                }}
+              />{' '}
+              Mask
+            </span>
+          </label>
+          <label className="psy-options-control" data-control="type-warp">
+            <span className="psy-options-label">Warp</span>
+            <select
+              className="psy-layer-blend"
+              data-testid="options-type-warp"
+              value={typeWarp}
+              onChange={(e) => {
+                const v = e.target.value as typeof typeToolSettings.warpStyle;
+                setTypeWarp(v);
+                typeToolSettings.warpStyle = v;
+              }}
+            >
+              <option value="none">None</option>
+              <option value="arc">Arc</option>
+              <option value="arcLower">Arc Lower</option>
+              <option value="wave">Wave</option>
+              <option value="bulge">Bulge</option>
+              <option value="flag">Flag</option>
+              <option value="rise">Rise</option>
+              <option value="fish">Fish</option>
+            </select>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Click · type · Ctrl+Enter commit

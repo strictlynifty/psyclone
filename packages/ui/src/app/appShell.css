@@ -566,6 +566,49 @@ body {
   margin-top: 8px;
 }
 
+.psy-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.psy-history-actions button {
+  font-size: var(--psy-font-size-sm);
+  padding: 4px 8px;
+  border: 1px solid var(--psy-border-subtle);
+  background: var(--psy-bg-control, var(--psy-bg-raised));
+  color: var(--psy-text-primary);
+  border-radius: var(--psy-radius-sm, 3px);
+  cursor: pointer;
+}
+
+.psy-history-actions button:hover {
+  border-color: var(--psy-accent);
+  color: var(--psy-accent);
+}
+
+.psy-history-status {
+  padding: 4px 8px;
+  font-size: var(--psy-font-size-sm);
+  color: var(--psy-text-secondary);
+  border-bottom: 1px solid var(--psy-border-subtle);
+}
+
+.psy-history-pins {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.psy-history-pin-row {
+  display: grid;
+  grid-template-columns: 1fr 22px;
+  gap: 2px;
+  align-items: center;
+  padding: 2px 6px;
+}
+
 .psy-layers-panel {
   display: flex;
   flex-direction: column;

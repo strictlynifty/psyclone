@@ -6,12 +6,10 @@
 ## Resume
 
 ```
-SHIPPED: P3-25 float panel chrome (drag/redock/dock order);
-P3-18 Warp Text + Type Mask; P3-21 Transform Selection;
-P3-24 channels isolate/visibility/load-sel/alpha+spot;
-P3-19 Adjustments menu Posterize/Threshold display + Desaturate/Equalize.
+SHIPPED: P3-25 float chrome; P3-18 Warp+Type Mask; P3-21 Transform Selection;
+P3-24 channels; P3-19 adjustments; P3-26 History Make Snapshot pins.
 Undo rules still critical — do not reopen openDocument on undo.
-NEXT: live type/vector layers, full-res posterize kernel, harvest, lcms2.
+NEXT: live type/vector, full-res posterize kernel, journal recovery, lcms2.
 Deploy: ps.strictlynifty.xyz
 ```
 
@@ -26,8 +24,9 @@ Deploy: ps.strictlynifty.xyz
 | **P3-21/22** | Magnetic · Quick Select · Bg Eraser · Heal · **Transform Selection** |
 | **P3-24 Channels** | isolate · eye · load-as-sel · alpha/spot rows · present filters |
 | **P3-25 Dock** | DockModel · workspaces · **float chrome LIVE** |
+| **P3-26 Snapshots** | History panel Make Snapshot / restore pins (psy bytes) |
 | **P3-27** | harvest --strict |
 
 ## Tests
 
-ui: 166 (incl. textWarp + dock float helpers) · harvest · wasm when PATH allows
+ui: 169 (textWarp + paintSnapshots + dock) · harvest · wasm

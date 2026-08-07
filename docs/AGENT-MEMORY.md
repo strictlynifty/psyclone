@@ -74,6 +74,19 @@ Phase-scale chunks (not thin slices). Mockup tools = tool + testable behaviour. 
 | Posterize / Threshold | Image ▸ Adjustments · display LUT present (not LayerThumb rewrite) |
 | Desaturate / Equalize | Active-layer paint filters |
 
+### History snapshots (**P3-26** UI)
+| Piece | Status |
+|-------|--------|
+| Make Snapshot | History panel · `coreExportPsy` → in-memory pin (max 12) |
+| Restore | `coreImportPsy` + size patch only if W/H changed · **no** structure wipe |
+| Module | `history/paintSnapshots.ts` (bytes not in React/Zustand) |
+
+### Options bar Type
+| Piece | Status |
+|-------|--------|
+| Type Mask checkbox | options-type-mask |
+| Warp select | options-type-warp |
+
 ---
 
 ## Type (**P3-15…18**) prior
