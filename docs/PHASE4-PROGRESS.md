@@ -1,16 +1,17 @@
 # Phase 4 progress
 
-**Last updated:** 2026-08-07
+**Last updated:** 2026-08-07 · tip: `git log -1`
 
 | ID | Status |
 |---|---|
 | P4-01 OpaqueBlock | **DONE** |
-| P4-05 psy attachments/psd | **DONE** (`psy/attach.rs`) |
+| P4-04 invalidation table | **DONE** (`psd/invalidate.rs`) |
+| P4-05 psy attachments | **DONE** |
 | P4-16 blending flags | **DONE** |
-| P4-17 knockout | **DONE** (`composite/knockout.rs`) |
-| P4-18 Blend If | **DONE** (`composite/blendif.rs` evaluate_blend_if) |
-| P4-02/03 read/write arms | pending depth |
-| P4-04 invalidation table | pending |
-| P4-06+ corpus | pending |
+| P4-17 knockout | **DONE** |
+| P4-18 Blend If | **DONE** |
+| P4-25 History Brush/Fade | **SCAFFOLD** (`history/brush.rs`) |
+| P4-02/03 full dispatch | pending |
+| P4-06+ corpus/CI | pending |
 
-Resume: AGENT-MEMORY + this file + `09` Phase 4 table.
+Also: paint stamp + CPU flatten + UI brush (see AGENT-MEMORY).

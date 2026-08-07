@@ -5,10 +5,12 @@
 
 #![allow(missing_docs)]
 
+pub mod brush;
 pub mod coalesce;
 pub mod journal;
 pub mod snapshot;
 
+pub use brush::{fade_rgba8, history_brush_dab};
 pub use coalesce::{default_window_ms, may_coalesce};
 pub use journal::{journal_for_document, CrashJournal, JournalRecord};
 pub use snapshot::{HistorySnapshot, SnapshotStore};
