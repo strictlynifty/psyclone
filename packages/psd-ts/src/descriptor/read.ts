@@ -6,6 +6,7 @@
  */
 
 import { PsdReadError } from '../read/errors.js';
+import { rawDesc, skipUnknownOsType } from './unknown.js';
 
 export type DescValue =
   | { readonly t: 'str'; readonly v: string }
@@ -139,12 +140,17 @@ function readValue(
       const v = view.getFloat64(off + 4);
       return { value: { t: 'UntF', unit, v }, next: off + 12 };
     }
-    default:
-      // Unknown OSType — skip 0 (caller must bound); return raw stub
+    default: {
+      // P4-02: unknown OSType is normal. Try safe skip; else empty raw (do not throw).
+      const skipped = skipUnknownOsType(u8, off, osType, u8.length);
+      if (skipped) {
+        return { value: rawDesc(osType, skipped.bytes), next: skipped.next };
+      }
       return {
-        value: { t: 'raw', key: osType, bytes: u8.subarray(off, off) },
+        value: rawDesc(osType, u8.subarray(off, off)),
         next: off,
       };
+    }
   }
 }
 

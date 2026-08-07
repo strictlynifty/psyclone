@@ -7,6 +7,7 @@ pub mod codec;
 pub mod format;
 pub mod migrate;
 pub mod preflight;
+pub mod xmp;
 pub mod zip;
 
 pub use attach::{PSD_ATTACH_PREFIX, attach_preserve_bag, count_psd_attachments};
@@ -17,4 +18,5 @@ pub use format::{
 };
 pub use migrate::{migrate_manifest, preserve_unknown};
 pub use preflight::{PreflightReport, project_working_set, refuse_if_over_budget};
+pub use xmp::{XmpDocumented, XmpPacket, apply_documented, parse_xmp_packet};
 pub use zip::{list_zip_names, package_psy, put_tile_blob, read_zip_entry, write_zip_store};

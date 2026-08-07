@@ -1,4 +1,4 @@
-//! Layer structural commands — **P2-07**, `01` §2.3.
+//! Layer structural commands ΓÇö **P2-07**, `01` ┬º2.3.
 //!
 //! Locks, merge/flatten/arrange, colour labels. Commands lower to patches via
 //! `apply` when wired; helpers here mutate the document model directly for now.
@@ -9,7 +9,7 @@ use psyclone_protocol::{LayerId, PsyError, PsyErrorCode, PsyResult};
 
 use crate::document::{Document, LayerBody};
 
-/// Four lock flags (`01` §2.3).
+/// Four lock flags (`01` ┬º2.3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct LockFlags {
     pub transparency: bool,
@@ -18,7 +18,7 @@ pub struct LockFlags {
     pub all: bool,
 }
 
-/// Colour label 0–7 (none + 7 colours).
+/// Colour label 0ΓÇô7 (none + 7 colours).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ColorLabel(pub u8);
 
@@ -49,7 +49,7 @@ pub fn set_name(doc: &mut Document, id: LayerId, name: impl Into<String>) -> Psy
     Ok(())
 }
 
-/// Delete a layer (and its descendants if a group — children become roots for Phase 2 simplicity).
+/// Delete a layer (and its descendants if a group ΓÇö children become roots for Phase 2 simplicity).
 pub fn delete_layer(doc: &mut Document, id: LayerId) -> PsyResult<()> {
     let parent = doc
         .layers
@@ -204,3 +204,6 @@ mod tests {
         assert!(doc.layers.get_by_id(id).is_none());
     }
 }
+
+pub mod matting_cmds;
+pub use matting_cmds::{apply_image_normal, defringe_rgba, remove_matte_rgba, scale_effect_distance};

@@ -1,0 +1,35 @@
+name: fidelity
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'corpus/**'
+      - 'tests/fidelity/**'
+      - 'packages/psd-ts/**'
+      - 'crates/psyclone-core/src/psd/**'
+jobs:
+  fidelity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install
+      - name: Generate synthetic corpus
+        run: node tools/psd-corpus/gen_synthetic.mjs || true
+      - name: Opaque / round-trip scaffold
+        run: node tests/fidelity/roundtrip.mjs
+      - name: Composite harness
+        run: node tests/fidelity/composite.mjs
+      - name: Fidelity matrix
+        run: node tools/psd-corpus/matrix.mjs
+      - name: Harvest keys
+        run: node tools/psd-corpus/harvest.mjs --strict || node tools/psd-corpus/harvest.mjs

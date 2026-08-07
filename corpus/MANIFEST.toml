@@ -1,0 +1,32 @@
+# Public fidelity corpus manifest — **P4-06**.
+# Thresholds may only be tightened (07 §13.3.2).
+
+schema_version = 1
+public = true
+
+[[files]]
+path = "synthetic/minimal_rgb.psd"
+licence = "generated-by-psyclone"
+provenance = "tools/psd-corpus/gen_synthetic.mjs"
+category = "structure"
+delta_e2000_max = 2.0
+notes = "1-layer 8-bit RGB synthetic"
+
+[[files]]
+path = "synthetic/two_layer_opacity.psd"
+licence = "generated-by-psyclone"
+provenance = "tools/psd-corpus/gen_synthetic.mjs"
+category = "blend"
+delta_e2000_max = 2.0
+notes = "two solid layers"
+
+[[files]]
+path = "synthetic/empty_layer.psd"
+licence = "generated-by-psyclone"
+provenance = "tools/psd-corpus/gen_synthetic.mjs"
+category = "adversarial"
+delta_e2000_max = 0.0
+notes = "empty bounds layer"
+
+[skips]
+# id = reason (unexpected skip fails CI)

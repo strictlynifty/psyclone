@@ -1,6 +1,7 @@
 //! Derived layer tree + document — **P1-07**, `04` §3.1–§3.2, ADR-030/031.
 
 use hashbrown::HashMap;
+use serde::{Deserialize, Serialize};
 use psyclone_protocol::{
     DocumentId, LayerHandle, LayerId, LayerPosition, PsyError, PsyErrorCode, PsyResult, Ulid,
 };
@@ -12,7 +13,8 @@ use crate::tiles::BitDepth;
 use psyclone_protocol::DocRect;
 
 /// Colour mode of the document (`04` §6).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ColorMode {
     #[default]
     Rgb,
@@ -23,7 +25,8 @@ pub enum ColorMode {
 }
 
 /// Working colour space tag (v1 subset).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ColorSpace {
     #[default]
     Srgb,
