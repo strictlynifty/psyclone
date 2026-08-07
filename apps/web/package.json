@@ -1,0 +1,26 @@
+{
+  "name": "@psyclone/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser shell for Psyclone — static Vite SPA + COOP/COEP server for ps.strictlynifty.xyz",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "node server.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@psyclone/core-bindings": "workspace:*",
+    "@psyclone/shared-types": "workspace:*",
+    "@psyclone/tokens": "workspace:*",
+    "@psyclone/ui": "workspace:*",
+    "@psyclone/ui-state": "workspace:*",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "5.2.0",
+    "vite": "7.3.6"
+  }
+}

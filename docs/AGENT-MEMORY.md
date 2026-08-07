@@ -1,30 +1,18 @@
-﻿# Agent memory (durable across context compaction)
+﻿# Agent memory
 
-## Project
-- Repo: https://github.com/strictlynifty/psyclone.git (`main`)
-- Normative: `_SPINE.md`; task IDs from `09`; README + CLAUDE.md
+## Deploy
+- **SSH:** Host `vultr` → deploy@155.138.218.247, key `~/.ssh/strictlynifty` (works)
+- **Web app:** pm2 name **`ps`** on `127.0.0.1:3001`, code `/home/deploy/psyclone-web`
+- **nginx:** config staged at `/home/deploy/nginx-ps.conf` + `install-ps-nginx.sh` — **needs `sudo /home/deploy/install-ps-nginx.sh` once**
+- **DNS:** Cloudflare A `ps` → 155.138.218.247 Proxied — **user action**
+- **Do not touch:** nifty pm2, translate nginx, strictlynifty DB
 
-## Host (this machine)
-- **GPU:** AMD Radeon RX 6400
-- **Probe:** WebGL2 hardware (D3D11 ANGLE); WebGPU not exposed in automated Chrome/Playwright
-- **Reports:** `docs/adr/ADR-004-appendix.md`, `bench/report-phase5.md`, `bench/host-measurement.json`
+## GPU (this Windows host)
+- AMD RX 6400 WebGL2 hardware measured; WebGPU absent in automation
+- Electron shell: crossOriginIsolated true, psy:// OK; HUD sparkline incomplete without active frame loop
 
-## Phase status
-| Phase | Status |
-|---|---|
-| 0–6 | Structural + depth; P6 exit criteria where automatable |
-| 5 measure | Host GPU probe + criterion benches recorded (not formal reference host) |
-
-## Residual
-- Electron stroke path for P1/P3 budgets; WebGPU when browser exposes it
-- iPad: physical device soak (user has iPad; needs Mac/Xcode or alternative workflow)
-- Photoshop human gate (optional); ADR-025 codecs
-
-## Commands
+## Redeploy
 ```
-node tests/e2e/probe-gpu.mjs
-cargo bench -p psyclone-bench --bench tile_store -- --sample-size 20
-node tools/perf-report/harvest-criterion.mjs
-node tools/perf-report/write-phase5-host.mjs
-npx vitest run packages/gpu/test
+npx pnpm@10 --filter @psyclone/web build
+node tools/web-deploy.mjs
 ```
