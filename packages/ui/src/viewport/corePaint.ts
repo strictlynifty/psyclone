@@ -189,6 +189,39 @@ export async function coreSetDisplayLut(
   return isOk(r) && r.value.ok;
 }
 
+/** Destructive filter on one paint layer (**P2-13**). */
+export async function coreApplyPaintFilter(
+  mirrorLayerId: string,
+  filter: 'gaussianBlur' | 'boxBlur' | 'addNoise' | 'unsharpMask' | 'highPass',
+  param: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `filter-${filter}-${param}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: `Filter ${filter}` },
+    commands: [
+      {
+        op: 'ApplyPaintFilter',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        filter,
+        param,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,

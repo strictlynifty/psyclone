@@ -18,6 +18,7 @@ import {
   coreImportPsy,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
+  coreApplyPaintFilter,
   coreSetDisplayInvert,
   coreSetDisplayLut,
   coreSyncNewDocument,
@@ -307,6 +308,46 @@ export function registerShellFileCommands(): void {
               : 'Threshold display LUT on (128)'
             : 'Threshold preview failed',
         );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('filter.gaussianBlur'),
+      label: 'Gaussian Blur (active layer)…',
+      menuPath: ['Filter'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const ok = await coreApplyPaintFilter(d.activeLayerId, 'gaussianBlur', 2);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Gaussian Blur (r=2) on ${d.layers[d.activeLayerId]?.name ?? 'layer'}`
+            : 'Gaussian Blur failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('filter.addNoise'),
+      label: 'Add Noise (active layer)',
+      menuPath: ['Filter'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const ok = await coreApplyPaintFilter(d.activeLayerId, 'addNoise', 0.15);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(ok ? 'Add Noise applied' : 'Add Noise failed');
       },
     });
   } catch {

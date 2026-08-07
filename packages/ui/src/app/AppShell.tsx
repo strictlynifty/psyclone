@@ -416,6 +416,15 @@ export function AppShell() {
           >
             Layer Style…
           </button>
+          <button
+            type="button"
+            data-testid="btn-gaussian-blur"
+            onClick={() => {
+              void runCommand(asCommandId('filter.gaussianBlur'));
+            }}
+          >
+            Blur
+          </button>
         </div>
       </header>
 

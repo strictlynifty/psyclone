@@ -21,6 +21,7 @@ use super::tip::BrushTip;
 use crate::composite::flatten::composite_layer_over_rgba8;
 use crate::document::{AdjustmentParams, BlendMode};
 use crate::filters::adjust::{build_lut, RgbLut};
+use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::style::apply::apply_layer_style_rgba8;
 use crate::style::engine::LayerStyle;
@@ -564,6 +565,72 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Destructive filter on one layer's full canvas bounds (**P2-13**).
+    pub fn apply_filter(
+        &mut self,
+        id: LayerId,
+        filter: &str,
+        param: f32,
+    ) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ApplyPaintFilter: layer store missing",
+            ));
+        }
+        let kernel = match filter.trim().to_ascii_lowercase().as_str() {
+            "gaussianblur" | "gaussian_blur" | "gaussian" => KernelId::GaussianBlur,
+            "boxblur" | "box_blur" | "box" => KernelId::BoxBlur,
+            "addnoise" | "add_noise" | "noise" => KernelId::AddNoise,
+            "unsharpmask" | "unsharp_mask" | "unsharp" => KernelId::UnsharpMask,
+            "highpass" | "high_pass" => KernelId::HighPass,
+            other => {
+                return Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("unknown paint filter: {other}"),
+                ));
+            }
+        };
+        let params = match kernel {
+            KernelId::AddNoise => serde_json::json!({ "amount": param.clamp(0.0, 1.0), "seed": 1 }),
+            KernelId::UnsharpMask => {
+                serde_json::json!({ "radius": param.max(0.0), "amount": 0.6 })
+            }
+            _ => serde_json::json!({ "radius": param.max(0.0) }),
+        };
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "store missing after contains_key")
+        })?;
+        let src = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "flatten for filter failed")
+                .with_context("detail", e.to_string())
+        })?;
+        let w = u32::try_from(self.width).unwrap_or(0);
+        let h = u32::try_from(self.height).unwrap_or(0);
+        let mut dst = vec![0u8; src.len()];
+        apply_filter_rgba8(kernel, &params, w, h, &src, &mut dst).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "filter kernel failed").with_context("detail", e)
+        })?;
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        // Drop present tiles then reload filtered buffer (sparse outside).
+        self.stores.remove(&id);
+        self.order.retain(|x| *x != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &dst)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Flatten all layers bottom-first into ROI RGBA8.
     ///
     /// Uses opacity + PSD blend modes via [`composite_layer_over_rgba8`] (not
@@ -837,6 +904,44 @@ mod tests {
             flat[o + 1],
             flat[o + 2]
         );
+    }
+
+    #[test]
+    fn gaussian_blur_filter_changes_pixels() {
+        let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
+        let layer = lid(40);
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        // sharp white square in centre
+        for y in 12..20 {
+            for x in 12..20 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        w.load_layer_rgba(layer, 0, 0, 32, 32, &rgba).unwrap();
+        let before = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        w.apply_filter(layer, "gaussianBlur", 2.0).unwrap();
+        let after = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        // Pixel just outside the square should brighten from bleed.
+        let o = (11 * 32 + 16) * 4;
+        assert!(after[o] > before[o] || after[o + 3] > before[o + 3]);
     }
 
     #[test]

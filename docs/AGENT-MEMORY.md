@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (brush options wired + stroke present lag fix)  
+**Last updated:** 2026-08-07 (no-decorative UI; Hand/Zoom; ApplyPaintFilter blur)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -129,9 +129,11 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 | File ▸ Export .psy | Query `ExportPsy` → download tile archive |
 | File ▸ Open .psy… | `ImportPsy` + mirror keys = **core ULIDs** (`mirrorFromCoreLayers`) |
 | Image ▸ Invert / Posterize / Threshold Preview | `SetDisplayLut` on flatten (CPU) |
-| Layer Style… | `SetPaintLayerStyle` presets → dropShadow/outerGlow/stroke/colorOverlay on flatten |
+| Layer Style… | wired presets only → paint host on flatten |
+| Blur (title bar) | `ApplyPaintFilter` gaussianBlur r=2 on active layer |
 | File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
 | Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden + re-present |
+| Toolbar | **Brush / Hand / Zoom only** (no dead marquee/move buttons) |
 
 **ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
 
@@ -140,7 +142,8 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 ### Protocol (added this pass)
 
 - `SetDisplayLut { kind, param }` — none/invert/posterize/threshold  
-- `SetPaintLayerStyle { layer, effect, enabled }` — paint-host style presets
+- `SetPaintLayerStyle { layer, effect, enabled }` — paint-host style presets  
+- `ApplyPaintFilter { layer, filter, param }` — gaussianBlur/boxBlur/addNoise/unsharp/highPass
 
 ---
 

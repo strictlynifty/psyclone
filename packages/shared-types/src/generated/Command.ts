@@ -165,7 +165,19 @@ effect: string,
 /**
  * Master enable for the preset.
  */
-enabled: boolean, } | { "op": "ImportPsy", 
+enabled: boolean, } | { "op": "ApplyPaintFilter", 
+/**
+ * Target layer.
+ */
+layer: LayerId, 
+/**
+ * Kernel name.
+ */
+filter: string, 
+/**
+ * Kernel-specific parameter (radius / amount seed).
+ */
+param: number, } | { "op": "ImportPsy", 
 /**
  * Base64 of STORE-only `.psy` bytes.
  */

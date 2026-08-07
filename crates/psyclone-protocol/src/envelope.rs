@@ -211,6 +211,17 @@ pub enum Command {
         /// Master enable for the preset.
         enabled: bool,
     },
+    /// Destructive filter apply on one paint layer (**P2-13 / P3-20**).
+    ///
+    /// `filter`: `"gaussianBlur"` | `"addNoise"` | `"unsharpMask"` | `"highPass"` | `"boxBlur"`.
+    ApplyPaintFilter {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Kernel name.
+        filter: String,
+        /// Kernel-specific parameter (radius / amount seed).
+        param: f32,
+    },
     /// Replace the paint workspace from a `.psy` zip (base64) — **P2-33** import.
     ImportPsy {
         /// Base64 of STORE-only `.psy` bytes.

@@ -27,7 +27,7 @@ NEXT depth: more style param UI; GPU fullscreen lut.wgsl; shell chrome split;
 | P3-01…08 styles | DONE (CPU); **P3-07** dialog → paint host presets on flatten |
 | P3-09…14 SO/path/UI | DONE / scaffolds |
 | P3-15…18 type | STUB + fallback + tool/panels UI |
-| P3-19…21 adj/filter/select | PARTIAL — **display LUT** invert/posterize/threshold UI wired |
+| P3-19…21 adj/filter/select | PARTIAL — display LUTs; **ApplyPaintFilter** blur/noise on active layer |
 | P3-22 heal | DONE |
 | P3-23 CMM | API identity (no lcms2) |
 | P3-24…25 channels/dock | **P3-24** Channels panel mounted in shell dock; P3-25 docking still scaffold |
