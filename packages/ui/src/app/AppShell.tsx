@@ -98,6 +98,8 @@ function repaintDocumentCanvas(
   }
   const view = useSessionStore.getState().view;
   if (coreDocumentHasPixels()) {
+    // Never fall back to solid local Sky fills on failed flatten — that was the
+    // solid-blue ghost. Leave the last good frame if FlattenRgba is stale/busy.
     void coreFlattenToCanvas(
       canvas,
       doc.width,
@@ -105,9 +107,7 @@ function repaintDocumentCanvas(
       view.zoom,
       view.panX,
       view.panY,
-    ).then((ok) => {
-      if (!ok) repaintLocalSurfaces(canvas, doc, view.zoom, view.panX, view.panY);
-    });
+    );
     return;
   }
   repaintLocalSurfaces(canvas, doc, view.zoom, view.panX, view.panY);
@@ -128,15 +128,23 @@ function repaintLocalSurfaces(
     }
   }
   if (!hasPaint) {
-    // Seed local surfaces from preview colours so boot (pre-core) shows paper/sky.
+    // Pre-core boot only: fill paper on bottom layer. Never solid-fill upper
+    // layers (solid Sky was the “whole canvas blue” composite ghost).
     for (let i = 0; i < doc.roots.length; i++) {
       const id = doc.roots[i]!;
       const layer = doc.layers[id];
       if (!layer) continue;
-      const rgba = hexToRgba(layer.previewColor);
-      // Background fully opaque; upper layers get ~80% so stacked colour is visible.
-      const a = i === 0 ? 255 : 200;
-      ensureLayerSurface(id, doc.width, doc.height, [rgba[0], rgba[1], rgba[2], a]);
+      if (i === 0) {
+        const rgba = hexToRgba(layer.previewColor);
+        ensureLayerSurface(id, doc.width, doc.height, [
+          rgba[0],
+          rgba[1],
+          rgba[2],
+          255,
+        ]);
+      } else {
+        ensureLayerSurface(id, doc.width, doc.height);
+      }
     }
   }
   const visible = doc.roots.filter((id) => doc.layers[id]?.visible);
@@ -168,24 +176,32 @@ function useCoreBoot(): void {
           protocol: info.protocol,
           topology: info.topology,
         });
-        // Seed demo Background + Sky into paint tiles so the canvas is never black.
+        // Seed demo tiles. Wait for flatten before "ready" so the first basemap is real.
         const d = useSessionStore.getState().document;
         if (d.documentId === 'demo' && d.roots.length >= 1) {
+          useSessionStore.getState().setStatusMessage('Seeding demo document…');
           const bg = d.roots[0]!;
-          const sky = d.roots[1] ?? null;
+          const sky = d.roots.find((id) => d.layers[id]?.name === 'Sky') ?? null;
+          const paint =
+            d.roots.find((id) => d.layers[id]?.name === 'Layer 1') ??
+            d.roots[d.roots.length - 1] ??
+            null;
+          // Drop local ghost surfaces from pre-core boot.
+          clearSurfaces();
           const ok = await coreSeedDemoDocument(
             d.documentId,
             d.width,
             d.height,
             bg,
             sky,
+            paint && paint !== bg && paint !== sky ? paint : null,
           );
           if (!cancelled && ok) {
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',
             );
             if (canvas) {
-              void coreFlattenToCanvas(
+              await coreFlattenToCanvas(
                 canvas,
                 d.width,
                 d.height,
@@ -194,7 +210,13 @@ function useCoreBoot(): void {
             }
             useSessionStore
               .getState()
-              .setStatusMessage('Demo: paper Background + Sky gradient · ready to paint');
+              .setStatusMessage(
+                'Ready · paint on “Layer 1” (top). Hide Sky to see Background underpaint.',
+              );
+          } else if (!cancelled) {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Demo seed failed — try File › New');
           }
         }
         unsubscribeReload = onCoreReloaded((report) => {

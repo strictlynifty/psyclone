@@ -75,6 +75,17 @@ let docId = 'shell-doc';
 let seq = 1;
 /** True after a successful Reset/Load so present prefers core flatten. */
 let coreHasPixels = false;
+/** Bump to drop in-flight FlattenRgba results (mid-stroke / re-seed). */
+let presentGen = 0;
+
+/** Call when starting a stroke so late FlattenRgba cannot paint over the preview. */
+export function invalidatePresent(): void {
+  presentGen += 1;
+}
+
+export function presentGeneration(): number {
+  return presentGen;
+}
 
 function nextSeq(): number {
   seq = (seq + 1) % 1_000_000_000;
@@ -1127,35 +1138,31 @@ export function solidRgba(
 }
 
 /**
- * Sky band in the **upper ~40%** of the canvas only (fully transparent below).
- *
- * Critical for demo usability: a full-frame semi-opaque sky hid every stroke
- * painted on Background. The lower paper area stays fully paintable and visible.
+ * Sky decoration: soft blue **upper third only**, max alpha ~100 so Background
+ * strokes still read through. Fully transparent below the fade.
  */
 export function skyGradientRgba(width: number, height: number): Uint8ClampedArray {
   const w = Math.max(1, width | 0);
   const h = Math.max(1, height | 0);
   const out = new Uint8ClampedArray(w * h * 4);
-  // Solid sky through this fraction of height, then fade to transparent.
-  const bandEnd = Math.floor(h * 0.38);
-  const fadeEnd = Math.floor(h * 0.5);
+  const bandEnd = Math.floor(h * 0.28);
+  const fadeEnd = Math.floor(h * 0.4);
   for (let y = 0; y < h; y++) {
     let a = 0;
     let t = 0;
     if (y < bandEnd) {
       t = bandEnd <= 0 ? 0 : y / bandEnd;
-      a = 220;
+      a = 100;
     } else if (y < fadeEnd) {
       const u = (y - bandEnd) / Math.max(1, fadeEnd - bandEnd);
       t = 1;
-      a = Math.round(220 * (1 - u));
+      a = Math.round(100 * (1 - u));
     } else {
-      // Fully transparent — Background paper + strokes show through.
       continue;
     }
-    const r = Math.round(60 + t * 50);
-    const g = Math.round(120 + t * 60);
-    const b = Math.round(200 + t * 30);
+    const r = Math.round(80 + t * 40);
+    const g = Math.round(140 + t * 40);
+    const b = Math.round(210 + t * 20);
     for (let x = 0; x < w; x++) {
       const o = (y * w + x) * 4;
       out[o] = r;
@@ -1168,8 +1175,8 @@ export function skyGradientRgba(width: number, height: number): Uint8ClampedArra
 }
 
 /**
- * Seed the default demo document into paint tiles so the canvas is never black
- * on boot (paper Background + Sky gradient). Safe to re-run.
+ * Seed demo tiles: paper Background, soft Sky band, empty top paint layer.
+ * Clears any prior local surfaces so solid-colour ghosts cannot composite.
  */
 export async function coreSeedDemoDocument(
   documentId: string | null,
@@ -1177,6 +1184,7 @@ export async function coreSeedDemoDocument(
   height: number,
   backgroundMirrorId: string,
   skyMirrorId: string | null,
+  paintMirrorId: string | null = null,
 ): Promise<boolean> {
   if (documentId) setPaintDocumentId(documentId);
   if (!(await coreResetWorkspace(width, height))) return false;
@@ -1193,7 +1201,12 @@ export async function coreSeedDemoDocument(
       return false;
     }
   }
+  // Empty top layer — default active so strokes sit above Sky.
+  if (paintMirrorId) {
+    if (!(await coreEnsureLayer(paintMirrorId, false))) return false;
+  }
   coreHasPixels = true;
+  presentGen += 1; // invalidate any in-flight presents
   return true;
 }
 
@@ -1457,10 +1470,13 @@ export async function coreFlattenToCanvas(
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const genAtStart = presentGen;
   const r = await handle.query({
     kind: 'FlattenRgba',
     roi: { x: 0, y: 0, width: docW, height: docH },
   });
+  // Drop stale results (user started a stroke / re-seeded while we awaited).
+  if (genAtStart !== presentGen) return false;
   if (!isOk(r) || r.value.kind !== 'FlattenRgba') return false;
   const { width, height, rgba_b64 } = r.value as {
     kind: 'FlattenRgba';
@@ -1480,6 +1496,7 @@ export async function coreFlattenToCanvas(
     });
   }
 
+  if (genAtStart !== presentGen) return false;
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   const dpr = window.devicePixelRatio || 1;

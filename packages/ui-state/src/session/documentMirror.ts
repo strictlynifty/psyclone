@@ -56,13 +56,20 @@ function nextId(prefix: string): string {
   return `${prefix}-${_seq++}-${Date.now().toString(36)}`;
 }
 
-/** Demo document for shell development — seeded into paint host on boot. */
+/**
+ * Demo document for shell development — seeded into paint host on boot.
+ *
+ * Stack (bottom → top):
+ *   Background (paper) · Sky (upper band only) · Layer 1 (empty, **active**)
+ *
+ * Painting on Layer 1 is always on top of Sky. Painting on Background is under
+ * Sky — only visible where Sky is transparent (lower half) or if Sky is hidden.
+ */
 export function demoMirror(): DocumentMirror {
   const bg: MirrorLayer = {
     id: 'L-bg',
     name: 'Background',
     visible: true,
-    // Unlocked so paint/delete tooling matches PS “paint on Background”.
     locked: false,
     kind: 'pixel',
     opacity: 255,
@@ -70,7 +77,6 @@ export function demoMirror(): DocumentMirror {
     clipping: false,
     parent: null,
     colorLabel: 0,
-    // Warm paper — visible under upper sky band.
     previewColor: '#f0eee8',
   };
   const sky: MirrorLayer = {
@@ -86,15 +92,28 @@ export function demoMirror(): DocumentMirror {
     colorLabel: 0,
     previewColor: '#6ba3d6',
   };
+  const paint: MirrorLayer = {
+    id: 'L-paint',
+    name: 'Layer 1',
+    visible: true,
+    locked: false,
+    kind: 'pixel',
+    opacity: 255,
+    blendMode: 'norm',
+    clipping: false,
+    parent: null,
+    colorLabel: 0,
+    previewColor: '#00cae3',
+  };
   return {
     documentId: 'demo',
     title: 'Untitled-1',
     width: 800,
     height: 600,
-    roots: ['L-bg', 'L-sky'],
-    layers: { 'L-bg': bg, 'L-sky': sky },
-    // Default to Background so strokes are visible under the sky band.
-    activeLayerId: 'L-bg',
+    // Bottom → top: paper, sky band, empty paint layer (active).
+    roots: ['L-bg', 'L-sky', 'L-paint'],
+    layers: { 'L-bg': bg, 'L-sky': sky, 'L-paint': paint },
+    activeLayerId: 'L-paint',
     revision: 1,
     dirty: false,
   };
