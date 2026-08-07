@@ -34,6 +34,17 @@ Redeploy after significant UI/core shell changes or end of a deepening pass (use
 | zune-jpeg | open | ADR-025 — JPEG decode not admitted; sniff only |
 | P2-39 signing | blocked | Needs cert secrets not in repo |
 | Paint pixels | 2026-08-07 | Live in **core TileStores** via wasm; mirror is structure-only (Rule 2) |
+| **User fixtures** | 2026-08-07 | `tests/fixtures/user/` — local only; **gitignored** (all media). README tracked. Not PSYCLONE_CORPUS |
+
+### User test media (local)
+
+```
+tests/fixtures/user/     # PSD/PNG/JPG/WEBP/GIF/… — gitignored except README.md
+```
+
+- Open via desktop/web **File ▸ Open** for paint + ingest testing.
+- Variety on disk includes converted PSDs (`.tga.psd` names), transparency PNGs, WEBP, GIF, large PSDs.
+- **Never commit** these assets (`.gitignore`: `tests/fixtures/user/**` + `!README.md`).
 
 ---
 
@@ -106,7 +117,7 @@ npx pnpm@10 test:shell
 2. **P2-09** — live GPU adjust pass in present path  
 3. **P2-33** — `.psy` zip tile blob packaging (thin → real)  
 4. **P2-36** — full multi-doc WebContentsView tabs (MemoryBroker only today)  
-5. **User sample PSDs** — `tests/fixtures/user/` for multi-layer fidelity  
+5. **Exercise `tests/fixtures/user/`** (local gitignored media) for multi-format open fidelity  
 6. Escalations: zune-jpeg (ADR-025), P2-39 certs, multi-OS GPU ΔE
 
 ---

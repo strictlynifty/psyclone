@@ -27,6 +27,13 @@ playwright-report/
 test-results/
 coverage/
 
+# User-supplied local test media only (PSD/PNG/JPG/WEBP/GIF/TGA/DDS/…).
+# Never commit — personal/client assets, large binaries, mixed licences.
+# Agents open these via File ▸ Open for paint/open path fidelity; not the
+# PSYCLONE_CORPUS gate. Keep the directory with README only.
+tests/fixtures/user/**
+!tests/fixtures/user/README.md
+
 # --- editor / OS ------------------------------------------------------------
 .DS_Store
 Thumbs.db
