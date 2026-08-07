@@ -10,6 +10,16 @@ number is correct rather than merely current_.
 
 ---
 
+## 2026-08-07 — GPU probe + Phase 5 host benches (AMD RX 6400)
+
+- **Machine:** Windows developer host, **AMD Radeon RX 6400**, not the pinned 08 B.4.6 reference.
+- **GPU probe:** `node tests/e2e/probe-gpu.mjs` → `docs/adr/ADR-004-appendix.md`.
+  - Hardware WebGL2 (ANGLE D3D11) on RX 6400: MAX_TEXTURE 16384, RGBA16F/32F renderable+filterable, `OES_texture_float_linear` yes, `EXT_texture_norm16` yes.
+  - **WebGPU:** `navigator.gpu` undefined under Playwright headless-shell **and** headed Chrome automation — ladder selects WebGL2 (correct).
+- **Criterion:** tile_store, boundary_roundtrip, frame_recorder → `bench/host-measurement.json` + `bench/report-phase5.md`.
+- **Tile-size sweep (release):** 64/128/256/512 flat at ~20 ms synthetic; **128 stays**.
+- **Not** enabling hard-budget CI gates off these numbers (still not reference host).
+
 ## 2026-08-07 — P1-35 tile-size-sweep (ADR-013 lock)
 
 - Re-ran `cargo test -p psyclone-bench --benches` → rewrote `bench/tile-size-sweep.json`.

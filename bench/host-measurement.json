@@ -1,0 +1,186 @@
+{
+  "recordedAt": "2026-08-07T13:27:56.662Z",
+  "host": "windows-amd-rx6400",
+  "benches": {
+    "boundary-roundtrip/query-version": {
+      "medianNs": 419.1617115246305,
+      "meanNs": 420.0082931365106,
+      "medianMs": 0.0004191617115246305,
+      "meanMs": 0.0004200082931365106
+    },
+    "boundary-roundtrip/submit/1": {
+      "medianNs": 1388.8644886651575,
+      "meanNs": 1393.447923351079,
+      "medianMs": 0.0013888644886651575,
+      "meanMs": 0.001393447923351079
+    },
+    "boundary-roundtrip/submit/16": {
+      "medianNs": 4298.733388704319,
+      "meanNs": 4310.241479114662,
+      "medianMs": 0.004298733388704319,
+      "meanMs": 0.004310241479114662
+    },
+    "boundary-roundtrip/submit/256": {
+      "medianNs": 50728.64137086903,
+      "meanNs": 52036.362957433346,
+      "medianMs": 0.05072864137086903,
+      "meanMs": 0.052036362957433344
+    },
+    "boundary-roundtrip/submit/64": {
+      "medianNs": 13749.096901779829,
+      "meanNs": 13934.045312978238,
+      "medianMs": 0.013749096901779828,
+      "meanMs": 0.013934045312978238
+    },
+    "boundary-roundtrip/version-banner-unguarded": {
+      "medianNs": 172.7613613034862,
+      "meanNs": 173.93814733788884,
+      "medianMs": 0.00017276136130348622,
+      "meanMs": 0.00017393814733788882
+    },
+    "perf_frame-recorder/count-crossing": {
+      "medianNs": 2.446926923265808,
+      "meanNs": 2.4474951117552415,
+      "medianMs": 0.000002446926923265808,
+      "meanMs": 0.0000024474951117552413
+    },
+    "perf_frame-recorder/count-crossing-via-thread-local": {
+      "medianNs": 2.603467411711639,
+      "meanNs": 2.607091261440519,
+      "medianMs": 0.000002603467411711639,
+      "meanMs": 0.000002607091261440519
+    },
+    "perf_frame-recorder/empty-frame": {
+      "medianNs": 31.478491864494593,
+      "meanNs": 32.035885476407266,
+      "medianMs": 0.000031478491864494595,
+      "meanMs": 0.000032035885476407266
+    },
+    "perf_frame-recorder/full-frame-10-phases-32-crossings": {
+      "medianNs": 57.61668980952288,
+      "meanNs": 58.38602196083047,
+      "medianMs": 0.00005761668980952288,
+      "meanMs": 0.000058386021960830466
+    },
+    "perf_frame-recorder/phase-span": {
+      "medianNs": 2.636452483225935,
+      "meanNs": 2.637570083069197,
+      "medianMs": 0.0000026364524832259352,
+      "meanMs": 0.000002637570083069197
+    },
+    "perf_frame-recorder/stats-over-600-frames": {
+      "medianNs": 1326.9665369252612,
+      "meanNs": 1330.5507282912488,
+      "medianMs": 0.0013269665369252611,
+      "meanMs": 0.0013305507282912487
+    },
+    "perf_log-ring/record-at-info": {
+      "medianNs": 136.84314311135043,
+      "meanNs": 138.6628562407441,
+      "medianMs": 0.00013684314311135042,
+      "meanMs": 0.00013866285624074411
+    },
+    "perf_log-ring/record-filtered-out": {
+      "medianNs": 3.7118809306616907,
+      "meanNs": 3.721000566705502,
+      "medianMs": 0.0000037118809306616908,
+      "meanMs": 0.000003721000566705502
+    },
+    "tile-store/first-write/128": {
+      "medianNs": 10133.52205882353,
+      "meanNs": 10591.966733974874,
+      "medianMs": 0.01013352205882353,
+      "meanMs": 0.010591966733974873
+    },
+    "tile-store/first-write/256": {
+      "medianNs": 34921.322852760735,
+      "meanNs": 34239.634908140455,
+      "medianMs": 0.034921322852760735,
+      "meanMs": 0.03423963490814046
+    },
+    "tile-store/first-write/512": {
+      "medianNs": 5303.631666666666,
+      "meanNs": 5299.96917772564,
+      "medianMs": 0.005303631666666666,
+      "meanMs": 0.0052999691777256405
+    },
+    "tile-store/first-write/64": {
+      "medianNs": 3100.8051038843723,
+      "meanNs": 3094.7797042197126,
+      "medianMs": 0.0031008051038843723,
+      "meanMs": 0.0030947797042197127
+    },
+    "tile-store/repeat-write/128": {
+      "medianNs": 38.09064771786481,
+      "meanNs": 38.19752418745174,
+      "medianMs": 0.00003809064771786481,
+      "meanMs": 0.00003819752418745174
+    },
+    "tile-store/repeat-write/256": {
+      "medianNs": 38.259732395094005,
+      "meanNs": 38.38283606364199,
+      "medianMs": 0.00003825973239509401,
+      "meanMs": 0.00003838283606364199
+    },
+    "tile-store/repeat-write/512": {
+      "medianNs": 37.8760518141467,
+      "meanNs": 37.87130971802669,
+      "medianMs": 0.0000378760518141467,
+      "meanMs": 0.00003787130971802669
+    },
+    "tile-store/repeat-write/64": {
+      "medianNs": 38.19747099587859,
+      "meanNs": 38.35842251461521,
+      "medianMs": 0.00003819747099587859,
+      "meanMs": 0.00003835842251461521
+    },
+    "tile-store/snapshot-64-tiles/128": {
+      "medianNs": 9075.24150439099,
+      "meanNs": 9106.159556800985,
+      "medianMs": 0.00907524150439099,
+      "meanMs": 0.009106159556800985
+    },
+    "tile-store/snapshot-64-tiles/256": {
+      "medianNs": 9047.40634920635,
+      "meanNs": 9050.116790305241,
+      "medianMs": 0.00904740634920635,
+      "meanMs": 0.009050116790305242
+    },
+    "tile-store/snapshot-64-tiles/512": {
+      "medianNs": 9332.954354169004,
+      "meanNs": 9351.02013435384,
+      "medianMs": 0.009332954354169004,
+      "meanMs": 0.009351020134353839
+    },
+    "tile-store/snapshot-64-tiles/64": {
+      "medianNs": 9060.813617663862,
+      "meanNs": 9097.18786844325,
+      "medianMs": 0.009060813617663862,
+      "meanMs": 0.009097187868443251
+    },
+    "tile-store/write-after-snapshot/128": {
+      "medianNs": 13062.66447368421,
+      "meanNs": 13526.520864804203,
+      "medianMs": 0.01306266447368421,
+      "meanMs": 0.013526520864804202
+    },
+    "tile-store/write-after-snapshot/256": {
+      "medianNs": 44608.81535947713,
+      "meanNs": 44530.79101495837,
+      "medianMs": 0.04460881535947713,
+      "meanMs": 0.04453079101495837
+    },
+    "tile-store/write-after-snapshot/512": {
+      "medianNs": 385525.2490942029,
+      "meanNs": 385659.0530942184,
+      "medianMs": 0.3855252490942029,
+      "meanMs": 0.38565905309421844
+    },
+    "tile-store/write-after-snapshot/64": {
+      "medianNs": 3370.8220436280135,
+      "meanNs": 3315.5137235965753,
+      "medianMs": 0.0033708220436280134,
+      "meanMs": 0.0033155137235965754
+    }
+  }
+}

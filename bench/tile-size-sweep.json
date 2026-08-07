@@ -3,13 +3,13 @@
   "gate": false,
   "note": "10 §10.1 classifies this as one-shot: an experiment, not a gate. Synthetic workload — see 09 §4 Phase 0 exit criterion 8.",
   "rows": [
-    {"tileSize":64,"depth":"U8","bytesPerTile":16384,"tilesPerAtlasPage":64,"tiles":1024,"p50Ms":279.374200,"p95Ms":281.415000,"mad":0.540482,"status":"OK"},
-    {"tileSize":64,"depth":"F32","bytesPerTile":65536,"tilesPerAtlasPage":64,"tiles":256,"p50Ms":279.667000,"p95Ms":284.048600,"mad":0.613203,"status":"OK"},
-    {"tileSize":128,"depth":"U8","bytesPerTile":65536,"tilesPerAtlasPage":16,"tiles":256,"p50Ms":279.882700,"p95Ms":282.247900,"mad":0.437664,"status":"OK"},
-    {"tileSize":128,"depth":"F32","bytesPerTile":262144,"tilesPerAtlasPage":16,"tiles":64,"p50Ms":280.343000,"p95Ms":281.601600,"mad":0.407863,"status":"OK"},
-    {"tileSize":256,"depth":"U8","bytesPerTile":262144,"tilesPerAtlasPage":4,"tiles":64,"p50Ms":279.192050,"p95Ms":279.923800,"mad":0.253302,"status":"OK"},
-    {"tileSize":256,"depth":"F32","bytesPerTile":1048576,"tilesPerAtlasPage":4,"tiles":16,"p50Ms":349.687400,"p95Ms":353.663700,"mad":3.344301,"status":"OK"},
-    {"tileSize":512,"depth":"U8","bytesPerTile":1048576,"tilesPerAtlasPage":1,"tiles":16,"p50Ms":344.508100,"p95Ms":353.068400,"mad":4.108285,"status":"OK"},
-    {"tileSize":512,"depth":"F32","bytesPerTile":4194304,"tilesPerAtlasPage":1,"tiles":4,"p50Ms":345.948700,"p95Ms":353.406700,"mad":8.097072,"status":"OK"}
+    {"tileSize":64,"depth":"U8","bytesPerTile":16384,"tilesPerAtlasPage":64,"tiles":1024,"p50Ms":19.426050,"p95Ms":19.467700,"mad":0.027725,"status":"OK"},
+    {"tileSize":64,"depth":"F32","bytesPerTile":65536,"tilesPerAtlasPage":64,"tiles":256,"p50Ms":19.986100,"p95Ms":20.087500,"mad":0.070720,"status":"OK"},
+    {"tileSize":128,"depth":"U8","bytesPerTile":65536,"tilesPerAtlasPage":16,"tiles":256,"p50Ms":19.939350,"p95Ms":19.984300,"mad":0.028985,"status":"OK"},
+    {"tileSize":128,"depth":"F32","bytesPerTile":262144,"tilesPerAtlasPage":16,"tiles":64,"p50Ms":20.560100,"p95Ms":20.714200,"mad":0.059156,"status":"OK"},
+    {"tileSize":256,"depth":"U8","bytesPerTile":262144,"tilesPerAtlasPage":4,"tiles":64,"p50Ms":20.472400,"p95Ms":20.612700,"mad":0.049815,"status":"OK"},
+    {"tileSize":256,"depth":"F32","bytesPerTile":1048576,"tilesPerAtlasPage":4,"tiles":16,"p50Ms":20.072850,"p95Ms":20.188900,"mad":0.130395,"status":"OK"},
+    {"tileSize":512,"depth":"U8","bytesPerTile":1048576,"tilesPerAtlasPage":1,"tiles":16,"p50Ms":20.029200,"p95Ms":20.163600,"mad":0.050260,"status":"OK"},
+    {"tileSize":512,"depth":"F32","bytesPerTile":4194304,"tilesPerAtlasPage":1,"tiles":4,"p50Ms":21.115300,"p95Ms":21.397600,"mad":0.158490,"status":"OK"}
   ]
 }

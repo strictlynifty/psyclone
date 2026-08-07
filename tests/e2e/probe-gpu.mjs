@@ -42,7 +42,37 @@ const CONFIGURATIONS = [
   {
     id: 'chromium-default',
     title: 'Headless Chromium — default flags',
-    args: ['--no-sandbox'],
+    args: ['--no-sandbox', '--disable-gpu-sandbox', '--ignore-gpu-blocklist'],
+  },
+  {
+    id: 'chromium-webgpu-hardware',
+    title: 'Headless Chromium — WebGPU enabled (hardware path)',
+    // Windows/AMD: enable WebGPU + ANGLE D3D11 (not SwiftShader) so the discrete GPU answers.
+    args: [
+      '--no-sandbox',
+      '--disable-gpu-sandbox',
+      '--ignore-gpu-blocklist',
+      '--enable-unsafe-webgpu',
+      '--enable-features=Vulkan,UseSkiaRenderer',
+      '--use-angle=d3d11',
+    ],
+  },
+  {
+    // System Google Chrome headed — WebGPU is often stripped in headless-shell.
+    id: 'chrome-stable-webgpu',
+    title: 'Google Chrome stable (headed) — WebGPU / hardware WebGL2',
+    channel: 'chrome',
+    headless: false,
+    args: [
+      '--no-sandbox',
+      '--disable-gpu-sandbox',
+      '--ignore-gpu-blocklist',
+      '--enable-unsafe-webgpu',
+      '--enable-features=WebGPU,Vulkan',
+      '--use-angle=d3d11',
+      // headless=new can still leave gpu available with these on some builds
+      '--window-size=800,600',
+    ],
   },
   {
     id: 'chromium-angle-swiftshader',
@@ -81,9 +111,13 @@ const results = [];
 for (const config of CONFIGURATIONS) {
   let browser;
   try {
+    // Headed Chrome is more likely to expose navigator.gpu on Windows than headless-shell.
+    const wantHeaded = config.channel === 'chrome' || config.headless === false;
     browser = await chromium.launch({
       args: config.args,
-      ...(executablePath === undefined ? {} : { executablePath }),
+      headless: wantHeaded ? false : true,
+      ...(config.channel ? { channel: config.channel } : {}),
+      ...(executablePath === undefined || config.channel ? {} : { executablePath }),
     });
   } catch (cause) {
     console.error(`probe-gpu: ${config.id} — browser failed to launch: ${cause}`);

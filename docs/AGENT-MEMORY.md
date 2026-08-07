@@ -4,20 +4,27 @@
 - Repo: https://github.com/strictlynifty/psyclone.git (`main`)
 - Normative: `_SPINE.md`; task IDs from `09`; README + CLAUDE.md
 
+## Host (this machine)
+- **GPU:** AMD Radeon RX 6400
+- **Probe:** WebGL2 hardware (D3D11 ANGLE); WebGPU not exposed in automated Chrome/Playwright
+- **Reports:** `docs/adr/ADR-004-appendix.md`, `bench/report-phase5.md`, `bench/host-measurement.json`
+
 ## Phase status
 | Phase | Status |
 |---|---|
-| 0–6 | **Structural + depth** for all in-scope IDs; P6 exit criteria closed where automatable |
+| 0–6 | Structural + depth; P6 exit criteria where automatable |
+| 5 measure | Host GPU probe + criterion benches recorded (not formal reference host) |
 
-## Residual (human / hardware)
-- Reference B.5; iPad soak; App Store; code signing
-- Photoshop human gate; ADR-025 full codecs
-- P6-21 CAF OUT until §6.6; Phase 7 G5 default no
+## Residual
+- Electron stroke path for P1/P3 budgets; WebGPU when browser exposes it
+- iPad: physical device soak (user has iPad; needs Mac/Xcode or alternative workflow)
+- Photoshop human gate (optional); ADR-025 codecs
 
 ## Commands
 ```
-cargo test -p psyclone-core --lib
-REQUIRE_CLI_200=1 node apps/cli/src/main.mjs --script x.ts --input corpus/synthetic --out target/cli-out --max-files 200
-node packages/scripting/scripts/smoke.mjs
-pnpm dev:desktop
+node tests/e2e/probe-gpu.mjs
+cargo bench -p psyclone-bench --bench tile_store -- --sample-size 20
+node tools/perf-report/harvest-criterion.mjs
+node tools/perf-report/write-phase5-host.mjs
+npx vitest run packages/gpu/test
 ```
