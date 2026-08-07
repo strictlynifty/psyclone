@@ -23,7 +23,7 @@ function parseArgs(argv) {
     input: null,
     out: 'dist',
     help: false,
-    maxFiles: 500,
+    maxFiles: 200,
     memCeilingMb: 512,
   };
   for (let i = 2; i < argv.length; i++) {
@@ -92,6 +92,11 @@ async function main() {
 
   const files = listPsdFiles(args.input || join(root, 'corpus/synthetic'));
   const limited = files.slice(0, args.maxFiles);
+  // Exit criterion: public corpus is 200; refuse silent under-count when requiring full suite.
+  if (process.env.REQUIRE_CLI_200 === '1' && limited.length < 200) {
+    console.error(`REQUIRE_CLI_200: only ${limited.length} files (need 200)`);
+    process.exit(1);
+  }
   const results = [];
   let crashes = 0;
   const mem0 = process.memoryUsage().heapUsed;
