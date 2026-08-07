@@ -4,11 +4,13 @@
 
 #![allow(missing_docs)]
 
+pub mod advanced;
 pub mod contour;
 pub mod mask;
 pub mod quickmask;
 pub mod tools;
 
+pub use advanced::{border_selection, colour_range_mask, contract_selection, grow_selection, smooth_selection};
 pub use contour::{contour_segments_u8, no_pixels_above_half};
 pub use mask::{combine_coverage, CombineMode, Selection, SelectionState};
 pub use quickmask::{AlphaChannel, ColorIndicates, QuickMask};

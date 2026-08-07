@@ -15,7 +15,7 @@
 | 0 | Done (foundations) |
 | 1 | Done skeleton-or-better (P1-01…39); see `PHASE1-PROGRESS.md` |
 | 2 | Structural pass largely complete; see `PHASE2-PROGRESS.md` |
-| 3 | P3-01…P3-14 + style apply + P3-19 partial; see `PHASE3-PROGRESS.md` |
+| 3 | Through P3-21 partial (+ text stub); see `PHASE3-PROGRESS.md` |
 
 ## Critical path already built
 
@@ -52,3 +52,4 @@ node tests/fidelity/run.mjs
 | 2026-08-07 | 5202207 Phase 2 depth wave; Phase 3 P3-01 start |
 
 | 2026-08-07 | Phase 3 P3-01…P3-14 + apply + P3-19 partial |
+| 2026-08-07 | cee0cab/follow-on: P3-20 kernels, P3-21 select, P3-15 text stub |

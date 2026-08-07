@@ -2,6 +2,7 @@
 //!
 //! Gaussian Blur (box approx), Add Noise (deterministic), Unsharp Mask, High Pass.
 #![allow(clippy::indexing_slicing)] // pixel loops after buffer-size check
+#![allow(clippy::manual_checked_ops)]
 
 #![allow(missing_docs)]
 
@@ -14,6 +15,17 @@ pub enum KernelId {
     AddNoise,
     UnsharpMask,
     HighPass,
+    // P3-20
+    BoxBlur,
+    MotionBlur,
+    Median,
+    Emboss,
+    FindEdges,
+    Solarize,
+    Maximum,
+    Minimum,
+    Offset,
+    Mosaic,
 }
 
 pub fn dispatch_rgba8(
@@ -46,6 +58,45 @@ pub fn dispatch_rgba8(
         KernelId::HighPass => {
             let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(2.0) as i32;
             high_pass_rgba8(width, height, src, dst, radius.max(0));
+        }
+        KernelId::BoxBlur => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            box_blur_rgba8(width, height, src, dst, radius.max(0));
+        }
+        KernelId::MotionBlur => {
+            let length = params.get("length").and_then(|v| v.as_f64()).unwrap_or(10.0) as i32;
+            let angle = params.get("angle").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            motion_blur_rgba8(width, height, src, dst, length.max(1), angle);
+        }
+        KernelId::Median => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            median_rgba8(width, height, src, dst, radius.clamp(0, 3));
+        }
+        KernelId::Emboss => {
+            emboss_rgba8(width, height, src, dst);
+        }
+        KernelId::FindEdges => {
+            find_edges_rgba8(width, height, src, dst);
+        }
+        KernelId::Solarize => {
+            solarize_rgba8(width, height, src, dst);
+        }
+        KernelId::Maximum => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            morph_rgba8(width, height, src, dst, radius.max(0), true);
+        }
+        KernelId::Minimum => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            morph_rgba8(width, height, src, dst, radius.max(0), false);
+        }
+        KernelId::Offset => {
+            let dx = params.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            let dy = params.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            offset_rgba8(width, height, src, dst, dx, dy);
+        }
+        KernelId::Mosaic => {
+            let cell = params.get("cellSize").and_then(|v| v.as_f64()).unwrap_or(8.0) as u32;
+            mosaic_rgba8(width, height, src, dst, cell.max(1));
         }
     }
     Ok(())
@@ -140,6 +191,207 @@ fn high_pass_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32) {
     }
 }
 
+
+fn motion_blur_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], length: i32, angle_deg: f32) {
+    let n = (w as usize) * (h as usize) * 4;
+    if length <= 1 {
+        dst[..n.min(src.len())].copy_from_slice(&src[..n.min(src.len())]);
+        return;
+    }
+    let rad = angle_deg.to_radians();
+    let dx = rad.cos();
+    let dy = rad.sin();
+    let half = length / 2;
+    let wi = w as i32;
+    let hi = h as i32;
+    for y in 0..hi {
+        for x in 0..wi {
+            let mut acc = [0u32; 4];
+            let mut count = 0u32;
+            for t in -half..=half {
+                let sx = (x as f32 + dx * t as f32).round() as i32;
+                let sy = (y as f32 + dy * t as f32).round() as i32;
+                if sx >= 0 && sy >= 0 && sx < wi && sy < hi {
+                    let i = ((sy * wi + sx) * 4) as usize;
+                    for c in 0..4 {
+                        acc[c] += u32::from(src[i + c]);
+                    }
+                    count += 1;
+                }
+            }
+            let o = ((y * wi + x) * 4) as usize;
+            if count > 0 {
+                for c in 0..4 {
+                    dst[o + c] = (acc[c] / count) as u8;
+                }
+            }
+        }
+    }
+}
+
+fn median_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32) {
+    let wi = w as i32;
+    let hi = h as i32;
+    let r = radius;
+    for y in 0..hi {
+        for x in 0..wi {
+            let mut bins = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    let sx = (x + dx).clamp(0, wi - 1);
+                    let sy = (y + dy).clamp(0, hi - 1);
+                    let i = ((sy * wi + sx) * 4) as usize;
+                    for c in 0..4 {
+                        bins[c].push(src[i + c]);
+                    }
+                }
+            }
+            let o = ((y * wi + x) * 4) as usize;
+            for c in 0..4 {
+                bins[c].sort_unstable();
+                let mid = bins[c].len() / 2;
+                dst[o + c] = bins[c][mid];
+            }
+        }
+    }
+}
+
+fn emboss_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8]) {
+    let wi = w as i32;
+    let hi = h as i32;
+    for y in 0..hi {
+        for x in 0..wi {
+            let i0 = ((y * wi + x) * 4) as usize;
+            let sx = (x + 1).min(wi - 1);
+            let sy = (y + 1).min(hi - 1);
+            let i1 = ((sy * wi + sx) * 4) as usize;
+            for c in 0..3 {
+                let v = 128i16 + i16::from(src[i0 + c]) - i16::from(src[i1 + c]);
+                dst[i0 + c] = v.clamp(0, 255) as u8;
+            }
+            dst[i0 + 3] = src[i0 + 3];
+        }
+    }
+}
+
+fn find_edges_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8]) {
+    let wi = w as i32;
+    let hi = h as i32;
+    for y in 0..hi {
+        for x in 0..wi {
+            let get = |xx: i32, yy: i32, c: usize| -> f32 {
+                let xx = xx.clamp(0, wi - 1);
+                let yy = yy.clamp(0, hi - 1);
+                f32::from(src[((yy * wi + xx) * 4) as usize + c])
+            };
+            let o = ((y * wi + x) * 4) as usize;
+            for c in 0..3 {
+                let gx = -get(x - 1, y - 1, c) + get(x + 1, y - 1, c) - 2.0 * get(x - 1, y, c)
+                    + 2.0 * get(x + 1, y, c)
+                    - get(x - 1, y + 1, c)
+                    + get(x + 1, y + 1, c);
+                let gy = -get(x - 1, y - 1, c) - 2.0 * get(x, y - 1, c) - get(x + 1, y - 1, c)
+                    + get(x - 1, y + 1, c)
+                    + 2.0 * get(x, y + 1, c)
+                    + get(x + 1, y + 1, c);
+                let mag = (gx * gx + gy * gy).sqrt().min(255.0);
+                dst[o + c] = mag as u8;
+            }
+            dst[o + 3] = src[o + 3];
+        }
+    }
+}
+
+fn solarize_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8]) {
+    let n = (w as usize) * (h as usize);
+    for i in 0..n {
+        let o = i * 4;
+        for c in 0..3 {
+            let v = src[o + c];
+            dst[o + c] = if v < 128 { v } else { 255 - v };
+        }
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+fn morph_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32, is_max: bool) {
+    let wi = w as i32;
+    let hi = h as i32;
+    let r = radius;
+    for y in 0..hi {
+        for x in 0..wi {
+            let mut acc = if is_max { [0u8; 4] } else { [255u8; 4] };
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    let sx = (x + dx).clamp(0, wi - 1);
+                    let sy = (y + dy).clamp(0, hi - 1);
+                    let i = ((sy * wi + sx) * 4) as usize;
+                    for c in 0..4 {
+                        if is_max {
+                            acc[c] = acc[c].max(src[i + c]);
+                        } else {
+                            acc[c] = acc[c].min(src[i + c]);
+                        }
+                    }
+                }
+            }
+            let o = ((y * wi + x) * 4) as usize;
+            dst[o..o + 4].copy_from_slice(&acc);
+        }
+    }
+}
+
+fn offset_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], dx: i32, dy: i32) {
+    let wi = w as i32;
+    let hi = h as i32;
+    for y in 0..hi {
+        for x in 0..wi {
+            let sx = (x - dx).rem_euclid(wi);
+            let sy = (y - dy).rem_euclid(hi);
+            let si = ((sy * wi + sx) * 4) as usize;
+            let di = ((y * wi + x) * 4) as usize;
+            dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
+        }
+    }
+}
+
+fn mosaic_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], cell: u32) {
+    let cell = cell.max(1);
+    let wi = w as i32;
+    let hi = h as i32;
+    let cs = cell as i32;
+    for by in (0..hi).step_by(cell as usize) {
+        for bx in (0..wi).step_by(cell as usize) {
+            let mut acc = [0u64; 4];
+            let mut count = 0u64;
+            for y in by..(by + cs).min(hi) {
+                for x in bx..(bx + cs).min(wi) {
+                    let i = ((y * wi + x) * 4) as usize;
+                    for c in 0..4 {
+                        acc[c] += u64::from(src[i + c]);
+                    }
+                    count += 1;
+                }
+            }
+            let avg = if count == 0 {
+                [0u8; 4]
+            } else {
+                [
+                    (acc[0] / count) as u8,
+                    (acc[1] / count) as u8,
+                    (acc[2] / count) as u8,
+                    (acc[3] / count) as u8,
+                ]
+            };
+            for y in by..(by + cs).min(hi) {
+                for x in bx..(bx + cs).min(wi) {
+                    let i = ((y * wi + x) * 4) as usize;
+                    dst[i..i + 4].copy_from_slice(&avg);
+                }
+            }
+        }
+    }
+}
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {

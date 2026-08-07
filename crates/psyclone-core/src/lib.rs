@@ -43,6 +43,7 @@ pub mod psy;
 pub mod sched;
 pub mod select;
 pub mod style;
+pub mod text;
 pub mod tiles;
 pub mod vector;
 

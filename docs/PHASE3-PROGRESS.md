@@ -34,9 +34,11 @@ NEXT: P3-15 type (rustybuzz — ADR-025), P3-20 filters, P3-21 advanced select,
 | P3-12 Pen tools | **UI scaffold** | packages/ui/src/tools/pen |
 | P3-13 Shape layers | **DONE** | live rect/ellipse/polygon/line + stroke opts |
 | P3-14 Path↔selection | **DONE** | CoverageBuffer convert + PathsPanel |
-| P3-15…P3-18 Type | pending | rustybuzz = new dep → ADR-025 |
+| P3-15 Type stub | **STUB** | text/mod.rs shape_stub; rustybuzz deferred ADR-025 |
 | P3-19 Adjustments | **PARTIAL** | Posterize/Threshold/GradientMap/PhotoFilter/Equalize/ChannelMixer |
-| P3-20…P3-31 | pending | |
+| P3-20 Filters | **PARTIAL** | Box/Motion/Median/Emboss/Edges/Solarize/Max/Min/Offset/Mosaic |
+| P3-21 Advanced select | **PARTIAL** | colour range, grow/contract/border/smooth |
+| P3-22…P3-31 | pending | |
 
 ## Key paths
 
