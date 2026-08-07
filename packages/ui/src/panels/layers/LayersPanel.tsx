@@ -21,7 +21,7 @@ function collectPixelDescendants(doc: DocumentMirror, groupId: string): string[]
     if (!L) return;
     if (L.kind === 'group' && L.children) {
       for (const c of L.children) walk(c);
-    } else if (L.kind === 'pixel') {
+    } else if (L.kind === 'pixel' || L.kind === 'smartObject') {
       out.push(id);
     }
   };
@@ -192,6 +192,9 @@ function LayerRow({
         <span className="psy-layer-name">
           {isGroup ? `📁 ${layer.name}` : isSmart ? `▣ ${layer.name}` : layer.name}
           {layer.clipping ? ' ⤵' : ''}
+          {isSmart && (layer.smartFilters?.length ?? 0) > 0
+            ? ` · fx${layer.smartFilters!.length}`
+            : ''}
         </span>
         {!isGroup ? (
           <>

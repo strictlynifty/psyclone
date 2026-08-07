@@ -7,6 +7,14 @@
 
 export type MirrorLayerId = string;
 
+/** Smart-filter stack entry on a smart-object layer (**P3-10** mirror). */
+export interface MirrorSmartFilter {
+  readonly id: string;
+  readonly filterType: string;
+  readonly param: number;
+  readonly enabled: boolean;
+}
+
 export interface MirrorLayer {
   readonly id: MirrorLayerId;
   readonly name: string;
@@ -25,6 +33,13 @@ export interface MirrorLayer {
    * Real pixels live in the core / GPU path.
    */
   readonly previewColor?: string;
+  /**
+   * Smart-object content id (**P3-09**). Shared across instances; unique after
+   * “New Smart Object via Copy”.
+   */
+  readonly smartObjectId?: string;
+  /** Re-openable smart-filter stack (one shared mask later) — **P3-10**. */
+  readonly smartFilters?: readonly MirrorSmartFilter[];
 }
 
 export interface DocumentMirror {

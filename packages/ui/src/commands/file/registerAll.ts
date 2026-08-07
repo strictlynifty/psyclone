@@ -97,6 +97,50 @@ function ingestTreeToMirror(nodes: readonly IngestedNode[]): MirrorIngestNode[] 
 export function registerShellFileCommands(): void {
   const run = () => useSessionStore.getState();
 
+  /**
+   * Apply a destructive paint filter, recording on the smart-filter stack when
+   * the active layer is a smart object (**P3-10**). Source isolation for true
+   * non-destructive re-edit is still pending (P3-09 blob).
+   */
+  async function applyFilterOnActive(
+    filter: PaintFilterName,
+    param: number,
+    label: string,
+  ): Promise<void> {
+    const d = run().document;
+    const id = d.activeLayerId;
+    if (!id) return;
+    const layer = d.layers[id];
+    if (!layer) return;
+    const ok = await coreApplyPaintFilter(id, filter, param);
+    if (ok && layer.kind === 'smartObject') {
+      const { pushSmartFilter } = await import('../../layers/smartFilters.js');
+      const stack = pushSmartFilter(layer.smartFilters ?? [], filter, param);
+      const cur = run().document;
+      const L = cur.layers[id];
+      if (L) {
+        run().setDocument({
+          ...cur,
+          layers: {
+            ...cur.layers,
+            [id]: { ...L, smartFilters: stack },
+          },
+          revision: cur.revision + 1,
+          dirty: true,
+        });
+      }
+      presentCore(d.width, d.height);
+      run().setStatusMessage(
+        `${label} · smart filter #${stack.length} on “${layer.name}”`,
+      );
+      return;
+    }
+    presentCore(d.width, d.height);
+    run().setStatusMessage(
+      ok ? `${label} on ${layer.name}` : `${label} failed`,
+    );
+  }
+
   try {
     registerCommand({
       id: asCommandId('file.new'),
@@ -652,15 +696,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Filter'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        if (!d.activeLayerId) return;
-        const ok = await coreApplyPaintFilter(d.activeLayerId, 'gaussianBlur', 2);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok
-            ? `Gaussian Blur (r=2) on ${d.layers[d.activeLayerId]?.name ?? 'layer'}`
-            : 'Gaussian Blur failed',
-        );
+        await applyFilterOnActive('gaussianBlur', 2, 'Gaussian Blur (r=2)');
       },
     });
   } catch {
@@ -674,11 +710,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Filter'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        if (!d.activeLayerId) return;
-        const ok = await coreApplyPaintFilter(d.activeLayerId, 'boxBlur', 2);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(ok ? 'Box Blur applied' : 'Box Blur failed');
+        await applyFilterOnActive('boxBlur', 2, 'Box Blur');
       },
     });
   } catch {
@@ -692,11 +724,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Filter'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        if (!d.activeLayerId) return;
-        const ok = await coreApplyPaintFilter(d.activeLayerId, 'addNoise', 0.15);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(ok ? 'Add Noise applied' : 'Add Noise failed');
+        await applyFilterOnActive('addNoise', 0.15, 'Add Noise');
       },
     });
   } catch {
@@ -710,11 +738,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Filter'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        if (!d.activeLayerId) return;
-        const ok = await coreApplyPaintFilter(d.activeLayerId, 'unsharpMask', 1.5);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(ok ? 'Unsharp Mask applied' : 'Unsharp Mask failed');
+        await applyFilterOnActive('unsharpMask', 1.5, 'Unsharp Mask');
       },
     });
   } catch {
@@ -728,11 +752,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Filter'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const d = run().document;
-        if (!d.activeLayerId) return;
-        const ok = await coreApplyPaintFilter(d.activeLayerId, 'highPass', 3);
-        presentCore(d.width, d.height);
-        run().setStatusMessage(ok ? 'High Pass applied' : 'High Pass failed');
+        await applyFilterOnActive('highPass', 3, 'High Pass');
       },
     });
   } catch {
@@ -766,11 +786,7 @@ export function registerShellFileCommands(): void {
         menuPath: ['Filter'],
         isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
-          const d = run().document;
-          if (!d.activeLayerId) return;
-          const ok = await coreApplyPaintFilter(d.activeLayerId, f.filter, f.param);
-          presentCore(d.width, d.height);
-          run().setStatusMessage(ok ? `${f.label} applied` : `${f.label} failed`);
+          await applyFilterOnActive(f.filter, f.param, f.label);
         },
       });
     } catch {
@@ -1180,10 +1196,10 @@ export function registerShellFileCommands(): void {
       label: 'Convert to Smart Object',
       menuPath: ['Layer'],
       isEnabled: () =>
-        isCorePaintAvailable() &&
         !!run().document.activeLayerId &&
         run().document.layers[run().document.activeLayerId!]?.kind === 'pixel',
       run: async () => {
+        const { mintSmartObjectId } = await import('../../layers/smartFilters.js');
         const d = run().document;
         const id = d.activeLayerId;
         if (!id) return;
@@ -1192,11 +1208,12 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Convert SO: need a pixel layer');
           return;
         }
-        // Structure tag only — raster body stays in paint host tiles (P3-09 depth).
-        // Full embedded blob + filters are later; UI shows smart badge and locks filter-on-layer path.
+        // Raster body stays in paint host tiles; smartObjectId tags content for
+        // instancing / New via Copy (**P3-09** mirror path; blob store later).
         const name = layer.name.startsWith('Smart Object')
           ? layer.name
           : `Smart Object (${layer.name})`;
+        const soId = mintSmartObjectId();
         run().setDocument({
           ...d,
           layers: {
@@ -1206,13 +1223,166 @@ export function registerShellFileCommands(): void {
               kind: 'smartObject',
               name,
               locked: false,
+              smartObjectId: soId,
+              smartFilters: layer.smartFilters ?? [],
             },
           },
           revision: d.revision + 1,
           dirty: true,
         });
         run().setStatusMessage(
-          `Converted “${layer.name}” → smart object (embedded raster body)`,
+          `Converted “${layer.name}” → smart object · id ${soId.slice(0, 12)}…`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.convertForSmartFilters'),
+      label: 'Convert for Smart Filters',
+      menuPath: ['Filter'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const k = run().document.layers[id]?.kind;
+        return k === 'pixel' || k === 'smartObject';
+      },
+      run: async () => {
+        const { mintSmartObjectId } = await import('../../layers/smartFilters.js');
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const layer = d.layers[id];
+        if (!layer || (layer.kind !== 'pixel' && layer.kind !== 'smartObject')) {
+          return;
+        }
+        const soId = layer.smartObjectId ?? mintSmartObjectId();
+        const name =
+          layer.kind === 'smartObject'
+            ? layer.name
+            : layer.name.startsWith('Smart Object')
+              ? layer.name
+              : `Smart Object (${layer.name})`;
+        run().setDocument({
+          ...d,
+          layers: {
+            ...d.layers,
+            [id]: {
+              ...layer,
+              kind: 'smartObject',
+              name,
+              smartObjectId: soId,
+              smartFilters: layer.smartFilters ?? [],
+            },
+          },
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        run().setStatusMessage(
+          `Convert for Smart Filters · stack ready (${(layer.smartFilters ?? []).length} filters)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.newSmartObjectViaCopy'),
+      label: 'New Smart Object via Copy',
+      menuPath: ['Layer'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'smartObject';
+      },
+      run: async () => {
+        const { mintSmartObjectId } = await import('../../layers/smartFilters.js');
+        const srcId = run().document.activeLayerId;
+        if (!srcId) return;
+        const src = run().document.layers[srcId];
+        if (!src || src.kind !== 'smartObject') {
+          run().setStatusMessage('New via Copy: active layer must be a smart object');
+          return;
+        }
+        const destId = run().duplicateActiveLayer();
+        if (!destId) {
+          run().setStatusMessage('New via Copy failed');
+          return;
+        }
+        const d = run().document;
+        const dest = d.layers[destId];
+        if (!dest) return;
+        const newSo = mintSmartObjectId();
+        run().setDocument({
+          ...d,
+          layers: {
+            ...d.layers,
+            [destId]: {
+              ...dest,
+              kind: 'smartObject',
+              name: `${src.name} copy`,
+              smartObjectId: newSo,
+              smartFilters: src.smartFilters ? [...src.smartFilters] : [],
+            },
+          },
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        if (isCorePaintAvailable()) {
+          await coreDuplicateLayer(srcId, destId);
+          presentCore(d.width, d.height);
+        }
+        run().setStatusMessage(
+          `New Smart Object via Copy · new id ${newSo.slice(0, 12)}… (not linked instance)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeSmartObject'),
+      label: 'Rasterize Smart Object',
+      menuPath: ['Layer'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'smartObject';
+      },
+      run: async () => {
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const layer = d.layers[id];
+        if (!layer || layer.kind !== 'smartObject') {
+          run().setStatusMessage('Rasterize: need a smart object layer');
+          return;
+        }
+        const name = layer.name.replace(/^Smart Object \((.+)\)$/, '$1');
+        run().setDocument({
+          ...d,
+          layers: {
+            ...d.layers,
+            [id]: {
+              ...layer,
+              kind: 'pixel',
+              name,
+              smartObjectId: undefined,
+              smartFilters: undefined,
+            },
+          },
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        run().setStatusMessage(
+          `Rasterized “${layer.name}” → pixel (filters baked into tiles if any)`,
         );
       },
     });

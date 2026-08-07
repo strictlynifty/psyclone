@@ -43,6 +43,7 @@ export type {
   DocumentMirror,
   MirrorLayer,
   MirrorLayerId,
+  MirrorSmartFilter,
 } from './session/documentMirror.js';
 export {
   mirrorFromPsdIngest,

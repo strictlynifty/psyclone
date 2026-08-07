@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (multi-select distribute · SO convert · bilinear FT)  
+**Last updated:** 2026-08-07 (SO via copy / rasterize / smart-filter stack)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 
@@ -35,33 +35,42 @@ Phase-scale chunks. Mockup tools = tool + testable behaviour. Never FlattenRgba 
 | Item | Use |
 |------|-----|
 | Move (V) | Layer translate |
-| **Free Transform (Ctrl+T)** | Tight content bounds · scale · **rotate** · **bilinear** resample · Enter/Esc |
-| Type (T) | Point click · paragraph drag-box wrap |
+| **Free Transform (Ctrl+T)** | Tight content bounds · scale · rotate · **bilinear** · Enter/Esc |
+| Type (T) | Point · paragraph drag-box |
 | Pen / Direct Select | Bézier + edit + stroke |
-| Paths | Stash A · Union/Sub/Intersect · Stroke |
-| **Layer ▸ Align** | 6 axes; multi-select (Ctrl-click Layers) |
-| **Layer ▸ Distribute H/V** | ≥3 selected pixel/SO layers; pure math in `ui/src/layers/distribute.ts` |
-| **Convert to Smart Object** | Mirror `kind: smartObject` + badge ▣ (pixels stay in paint tiles; P3-09 blob later) |
-| Layer Style | params + color + merge |
+| Paths | Stash A · Union/Sub/Intersect · Stroke · path↔selection |
+| **Layer ▸ Align / Distribute** | Multi-select Ctrl-click · H/V distribute ≥3 |
+| **Convert to Smart Object** | `kind: smartObject` + `smartObjectId` + ▣ badge |
+| **New Smart Object via Copy** | New content id (not instance) + tile dup |
+| **Rasterize Smart Object** | → pixel; clears SO meta |
+| **Convert for Smart Filters** | SO + empty `smartFilters` stack |
+| Filters on SO | Bake tiles **and** push to `smartFilters` (P3-10 record; source isolation TBD) |
+| Layer Style | multi-effect merge |
 | Hand/Zoom | cache blit |
 
 ---
 
 ## Protocol / core
 
-1. `TransformPaintLayer` + `rotation_deg` · `transform_layer_affine` uses **`sample_rgba_bilinear`**
-2. `Query::LayerContentBounds` tight alpha AABB
-3. Align/distribute: bounds + `TranslatePaintLayer` per selected id
-4. Session: `selectedLayerIds` · `toggleLayerSelected` · `setSelectedLayerIds`
+1. `TransformPaintLayer` + bilinear `sample_rgba_bilinear`
+2. `Query::LayerContentBounds`
+3. Align/distribute via bounds + translate
+4. Session: `selectedLayerIds`, `MirrorLayer.smartObjectId`, `smartFilters[]`
+
+## Files of note
+
+- `packages/ui/src/layers/distribute.ts`, `smartFilters.ts`
+- `packages/ui-state/.../documentMirror.ts` — SO fields
+- `registerAll.ts` — SO + filter stack routing
 
 ---
 
 ## Next (ordered)
 
-1. **P3-09 deepen** — embed blob/source store on convert; New Smart Object via Copy; place linked
-2. **P3-10** smart-filter stack (needs P3-09)
-3. **P3-27** PSD descriptor writer (Tier 3)
-4. Type Character/Paragraph panels polish · path↔selection · remaining P3 filters/adjust
+1. **P3-09 blob** — isolate SO source pixels (side store / query) so FT/filters re-render from source  
+2. **P3-10** shared smart-filter mask + UI panel reorder/toggle without re-bake  
+3. **P3-27** PSD descriptor writer  
+4. Type Character/Paragraph polish · remaining advanced select (P3-21)
 
 ## Verify
 

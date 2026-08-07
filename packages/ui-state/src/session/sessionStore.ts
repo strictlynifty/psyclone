@@ -526,10 +526,14 @@ export const useSessionStore = create<SessionState>((set) => ({
             ...next.layers,
             [nid]: {
               ...copy,
+              kind: src.kind,
               opacity: src.opacity,
               blendMode: src.blendMode,
               clipping: src.clipping,
               visible: src.visible,
+              // Instance: keep same smartObjectId (shared content).
+              smartObjectId: src.smartObjectId,
+              smartFilters: src.smartFilters ? [...src.smartFilters] : undefined,
             },
           },
         };
