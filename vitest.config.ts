@@ -80,6 +80,16 @@ export default defineConfig({
         },
       },
       {
+        // Layer 6 — platform prefs (P2-05).
+        plugins: [],
+        test: {
+          name: 'platform',
+          root,
+          environment: 'node',
+          include: ['packages/platform/test/**/*.test.ts'],
+        },
+      },
+      {
         // Layer 5 — components with behaviour. 10 §7.2.
         plugins: [react()],
         test: {

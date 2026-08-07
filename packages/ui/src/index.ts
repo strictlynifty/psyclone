@@ -54,3 +54,12 @@ export type { OverlayBounds, OverlayScene } from './viewport/overlay/OverlayRend
 
 export { openBySignature, sniffFormat } from './commands/file/open.js';
 export type { OpenFormat, OpenResult } from './commands/file/open.js';
+export { PanelHost } from './app/PanelHost.js';
+export { OptionsBar, schemaForTool, TOOL_OPTIONS } from './app/OptionsBar.js';
+export type { OptionControl, ToolOptionsSchema } from './app/OptionsBar.js';
+export { LayersPanel } from './panels/layers/LayersPanel.js';
+export { paintLayerThumbnail } from './services/thumbnail.js';
+export { registerDefaultKeymap, DEFAULT_KEYMAP } from './keymap/default.js';
+export { ScrubbySlider } from './widgets/ScrubbySlider.js';
+export { parseNumericExpression } from './widgets/numeric.js';
+export { PreferencesPanel } from './panels/preferences/PreferencesPanel.js';

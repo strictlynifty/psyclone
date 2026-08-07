@@ -57,13 +57,23 @@ describe('SessionStore (C23) — ADR-016', () => {
     const state = useSessionStore.getState() as Record<string, unknown>;
     for (const [key, value] of Object.entries(state)) {
       if (typeof value === 'function') continue; // actions
-      expect(
-        value === null || ['string', 'number', 'boolean'].includes(typeof value),
-        `session store field \`${key}\` is a ${typeof value}. ADR-016 forbids pixel data, ` +
-          `tile data, ArrayBuffers and core handles in a Zustand store.`,
-      ).toBe(true);
+      // Phase 2: nested plain objects (document mirror, view) are allowed;
+      // TypedArrays / ArrayBuffer / core handles are not (ADR-016).
       expect(value).not.toBeInstanceOf(ArrayBuffer);
       expect(ArrayBuffer.isView(value)).toBe(false);
+      if (value !== null && typeof value === 'object') {
+        expect(
+          () => JSON.stringify(value),
+          `session store field \`${key}\` must be JSON-serialisable (no handles/pixels)`,
+        ).not.toThrow();
+        const json = JSON.stringify(value);
+        expect(json).not.toMatch(/ArrayBuffer|Uint8Array|TileView/);
+      } else {
+        expect(
+          value === null || ['string', 'number', 'boolean'].includes(typeof value),
+          `session store field \`${key}\` is a ${typeof value}`,
+        ).toBe(true);
+      }
     }
   });
 

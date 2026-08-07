@@ -1,31 +1,11 @@
 /**
- * `AppShell` — component **C12** (`03` §4), Phase 0 form.
+ * `AppShell` — **P2-01**, `02` §2 fixed two-column model (MVP-0).
  *
- * Spec: [`02-UI-UX-Specification.md` §2] (region layout), `09` §4 **P0-11**,
- * `09` §5 day 6 ("Mount the `AppShell` and the design-token CSS variables so the window
- * looks like the product rather than a blank page").
- *
- * # What this is, and what it is not
- *
- * This is the **proving vertical slice** of `09` §4 Phase 0 exit criterion 3:
- *
- * > "`pnpm dev` launches a window with a native OS menu bar, and a React component
- * > displays the string returned by `psyclone-core::version()` having crossed
- * > renderer → worker → wasm and back."
- *
- * It is **not** the app. There is no dock, no panel host, no options bar, no viewport —
- * `09` §4 Phase 0's scope-out list says "Any panel other than an empty shell", and
- * `02` §3's dock model is Phase 1 work with ~120 tests of its own (`10` §7.3).
- *
- * # Spine Rule 2 in practice
- *
- * React owns zero pixels here. The `CoreHandle` is not in state, not in a context, and
- * not in a ref — it lives in `coreConnection.ts`'s module scope. What React holds is
- * four strings, and it subscribes to each one with its own selector (ADR-016), so a
- * change to `coreStatus` does not re-render the row that shows the protocol version.
+ * Phase 0 vertical slice (core banner) remains in the status bar / about strip.
+ * Canvas region hosts ViewportHost; right dock is PanelHost.
  */
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import {
   selectCoreBanner,
@@ -34,14 +14,23 @@ import {
   selectCoreStatus,
   selectCoreTopology,
   selectCrossOriginIsolated,
+  selectDocument,
+  selectOptionsBarVisible,
   selectPerfHudOpen,
+  selectRightDockPx,
+  selectView,
   useSessionStore,
 } from '@psyclone/ui-state';
 
+import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
+import { ViewportHost } from '../viewport/ViewportHost.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
+import { OptionsBar } from './OptionsBar.js';
+import { PanelHost } from './PanelHost.js';
+import type { PanelDescriptor } from './panelContract.js';
+import { Toolbar } from './Toolbar.js';
 
-/** Boot the core once, on mount. */
 function useCoreBoot(): void {
   const setCoreReady = useSessionStore((s) => s.setCoreReady);
   const setCoreFailed = useSessionStore((s) => s.setCoreFailed);
@@ -49,9 +38,6 @@ function useCoreBoot(): void {
 
   useEffect(() => {
     let cancelled = false;
-
-    // Spine C6 / 09 §4 Phase 0 exit criterion 11: feature-detect, never assume, and log
-    // which threading mode was selected.
     const isolated =
       (globalThis as unknown as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
     setCrossOriginIsolated(isolated);
@@ -70,12 +56,6 @@ function useCoreBoot(): void {
           protocol: info.protocol,
           topology: info.topology,
         });
-
-        // P0-26 / `09` §4's demo script item 7: "Edit `crates/psyclone-core/src/lib.rs`
-        // to return a different version string. Show it live in the About box
-        // **without the window reloading**." That is this subscription — the new banner
-        // arrives as a string through the same store, so React re-renders one row and
-        // the tree is never remounted (`03` §13.1).
         unsubscribeReload = onCoreReloaded((report) => {
           if (report.banner === null) {
             setCoreFailed('the core was reloaded but did not answer with a banner');
@@ -101,7 +81,6 @@ function useCoreBoot(): void {
   }, [setCoreReady, setCoreFailed, setCrossOriginIsolated]);
 }
 
-/** `03` §14.2's perf HUD toggle — `Ctrl/⌘+Alt+P` (`09` §4 Phase 0 exit criterion 10). */
 function usePerfHudShortcut(): void {
   const togglePerfHud = useSessionStore((s) => s.togglePerfHud);
   useEffect(() => {
@@ -118,34 +97,14 @@ function usePerfHudShortcut(): void {
   }, [togglePerfHud]);
 }
 
-/** One labelled row of the status block. */
-function StatusRow({
-  label,
-  value,
-  testId,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly testId: string;
-}) {
+function PlaceholderPanel({ title }: { readonly title: string }): ReactNode {
   return (
-    <div className="psy-status-row">
-      <span className="psy-status-label">{label}</span>
-      <span className="psy-status-value" data-testid={testId}>
-        {value}
-      </span>
+    <div className="psy-panel-placeholder" data-testid={`panel-placeholder-${title}`}>
+      {title}
     </div>
   );
 }
 
-/**
- * The Phase 0 app shell.
- *
- * Every `useSessionStore` call below takes a **selector** (ADR-016). A whole-store
- * subscription here would be invisible today, with seven pieces of state, and fatal in
- * Phase 2 with a document mirror in the same store — which is exactly why `03` R6 rates
- * "React leaking into the hot path" high/high.
- */
 export function AppShell() {
   useCoreBoot();
   usePerfHudShortcut();
@@ -157,64 +116,66 @@ export function AppShell() {
   const error = useSessionStore(selectCoreError);
   const isolated = useSessionStore(selectCrossOriginIsolated);
   const perfHudOpen = useSessionStore(selectPerfHudOpen);
+  const optionsBarVisible = useSessionStore(selectOptionsBarVisible);
+  const rightDockPx = useSessionStore(selectRightDockPx);
+  const doc = useSessionStore(selectDocument);
+  const view = useSessionStore(selectView);
+
+  const panels: PanelDescriptor[] = [
+    { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
+    { id: 'properties', title: 'Properties', render: () => <PlaceholderPanel title="Properties" /> },
+    { id: 'history', title: 'History', render: () => <PlaceholderPanel title="History" /> },
+    { id: 'color', title: 'Color', render: () => <PlaceholderPanel title="Color" /> },
+  ];
 
   return (
-    <div className="psy-app" data-core-status={status}>
+    <div className="psy-app" data-core-status={status} data-testid="app-shell">
       <header className="psy-titlebar">
         <span className="psy-wordmark">Psyclone</span>
-        <span className="psy-phase">Phase 0 — foundations</span>
+        <span className="psy-phase">Phase 2 — editing MVP</span>
+        <span className="psy-doc-title" data-testid="doc-title">
+          {doc.title}
+        </span>
       </header>
 
-      <main className="psy-canvas-region">
-        <section className="psy-slice-card" aria-labelledby="psy-slice-heading">
-          <h1 id="psy-slice-heading" className="psy-slice-heading">
-            Rust core, reached from React
-          </h1>
-          <p className="psy-slice-note">
-            The line below was produced by <code>psyclone-core::version_banner()</code> and crossed
-            renderer → worker → wasm → worker → renderer.
-          </p>
+      {optionsBarVisible ? <OptionsBar /> : null}
 
-          {status === 'ready' ? (
-            <output className="psy-banner" data-testid="core-banner">
-              {banner}
-            </output>
-          ) : status === 'failed' ? (
-            <output className="psy-banner psy-banner-error" data-testid="core-banner">
-              core unavailable
-            </output>
-          ) : (
-            <output className="psy-banner psy-banner-pending" data-testid="core-banner">
-              booting core…
-            </output>
-          )}
-
-          <div className="psy-status">
-            <StatusRow label="status" value={status} testId="core-status" />
-            <StatusRow label="protocol" value={protocol || '—'} testId="core-protocol" />
-            <StatusRow label="topology" value={topology} testId="core-topology" />
-            <StatusRow
-              label="crossOriginIsolated"
-              value={String(isolated)}
-              testId="core-isolated"
-            />
+      <div className="psy-body">
+        <Toolbar />
+        <main className="psy-canvas-region" data-testid="canvas-region">
+          <div className="psy-viewport-wrap">
+            <ViewportHost width={640} height={400} transferToOffscreen={false} />
+            <div className="psy-core-chip" aria-live="polite">
+              <span data-testid="core-status">{status}</span>
+              <output className="psy-banner-inline" data-testid="core-banner">
+                {status === 'ready'
+                  ? banner
+                  : status === 'failed'
+                    ? 'core unavailable'
+                    : 'booting core…'}
+              </output>
+              <span data-testid="core-protocol">{protocol || '—'}</span>
+              <span data-testid="core-topology">{topology}</span>
+              <span data-testid="core-isolated">{String(isolated)}</span>
+              <span data-testid="view-zoom">{Math.round(view.zoom * 100)}%</span>
+            </div>
+            {error !== null && (
+              <pre className="psy-error" data-testid="core-error">
+                {error}
+              </pre>
+            )}
           </div>
+        </main>
+        <PanelHost panels={panels} initialActive="layers" widthPx={rightDockPx} />
+      </div>
 
-          {error !== null && (
-            <pre className="psy-error" data-testid="core-error">
-              {error}
-            </pre>
-          )}
-        </section>
-      </main>
-
-      {/* 09 §4 Phase 0 exit criterion 10 / P0-31. `PerfHudHost` renders one empty div
-          and mounts an imperative canvas HUD into it — 03 §14.2: "The HUD is an overlay
-          canvas, not a React tree — it is a per-frame path and Spine Rule 2 applies to
-          it too." Nothing below this line re-renders while the HUD is running. */}
       <PerfHudHost />
 
       <footer className="psy-statusbar">
+        <span data-testid="status-zoom">{Math.round(view.zoom * 100)}%</span>
+        <span>
+          {doc.width}×{doc.height}
+        </span>
         <span>Perf HUD: {perfHudOpen ? 'open' : 'closed'} (Ctrl/⌘+Alt+P)</span>
       </footer>
     </div>

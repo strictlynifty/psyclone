@@ -1,0 +1,230 @@
+//! Adjustment-layer type — **P2-08**, `01` §2.1, `03` §8.3.
+//!
+//! Parametric layer body; mask auto-created at insert time (caller). Live preview
+//! transactions are session-side; this module owns the data model.
+
+#![allow(missing_docs)]
+
+use serde::{Deserialize, Serialize};
+
+/// Discriminant for MVP adjustment kinds (`01` §5.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AdjustmentKind {
+    BrightnessContrast,
+    Levels,
+    Curves,
+    Exposure,
+    Vibrance,
+    HueSaturation,
+    ColorBalance,
+    BlackAndWhite,
+    Invert,
+}
+
+/// Serializable adjustment parameters. Values are UI-normalized where noted.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum AdjustmentParams {
+    BrightnessContrast {
+        /// -150..=150
+        brightness: f32,
+        /// -100..=100
+        contrast: f32,
+    },
+    Levels {
+        black: f32,
+        white: f32,
+        gamma: f32,
+    },
+    Curves {
+        /// 256-entry LUT master channel (identity = i/255).
+        master: Vec<f32>,
+    },
+    Exposure {
+        exposure: f32,
+        offset: f32,
+        gamma: f32,
+    },
+    Vibrance {
+        vibrance: f32,
+        saturation: f32,
+    },
+    HueSaturation {
+        hue: f32,
+        saturation: f32,
+        lightness: f32,
+    },
+    ColorBalance {
+        shadows: [f32; 3],
+        midtones: [f32; 3],
+        highlights: [f32; 3],
+    },
+    BlackAndWhite {
+        weights: [f32; 6],
+    },
+    Invert,
+}
+
+impl AdjustmentParams {
+    #[must_use]
+    pub fn kind(&self) -> AdjustmentKind {
+        match self {
+            Self::BrightnessContrast { .. } => AdjustmentKind::BrightnessContrast,
+            Self::Levels { .. } => AdjustmentKind::Levels,
+            Self::Curves { .. } => AdjustmentKind::Curves,
+            Self::Exposure { .. } => AdjustmentKind::Exposure,
+            Self::Vibrance { .. } => AdjustmentKind::Vibrance,
+            Self::HueSaturation { .. } => AdjustmentKind::HueSaturation,
+            Self::ColorBalance { .. } => AdjustmentKind::ColorBalance,
+            Self::BlackAndWhite { .. } => AdjustmentKind::BlackAndWhite,
+            Self::Invert => AdjustmentKind::Invert,
+        }
+    }
+
+    #[must_use]
+    pub fn defaults(kind: AdjustmentKind) -> Self {
+        match kind {
+            AdjustmentKind::BrightnessContrast => Self::BrightnessContrast {
+                brightness: 0.0,
+                contrast: 0.0,
+            },
+            AdjustmentKind::Levels => Self::Levels {
+                black: 0.0,
+                white: 1.0,
+                gamma: 1.0,
+            },
+            AdjustmentKind::Curves => Self::Curves {
+                master: (0..256).map(|i| i as f32 / 255.0).collect(),
+            },
+            AdjustmentKind::Exposure => Self::Exposure {
+                exposure: 0.0,
+                offset: 0.0,
+                gamma: 1.0,
+            },
+            AdjustmentKind::Vibrance => Self::Vibrance {
+                vibrance: 0.0,
+                saturation: 0.0,
+            },
+            AdjustmentKind::HueSaturation => Self::HueSaturation {
+                hue: 0.0,
+                saturation: 0.0,
+                lightness: 0.0,
+            },
+            AdjustmentKind::ColorBalance => Self::ColorBalance {
+                shadows: [0.0; 3],
+                midtones: [0.0; 3],
+                highlights: [0.0; 3],
+            },
+            AdjustmentKind::BlackAndWhite => Self::BlackAndWhite {
+                weights: [0.4, 0.4, 0.2, 0.0, 0.0, 0.0],
+            },
+            AdjustmentKind::Invert => Self::Invert,
+        }
+    }
+}
+
+/// Apply adjustment to a straight RGB sample in [0,1] (CPU path / preview).
+#[must_use]
+pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f32, f32, f32) {
+    match p {
+        AdjustmentParams::Invert => (1.0 - r, 1.0 - g, 1.0 - b),
+        AdjustmentParams::BrightnessContrast {
+            brightness,
+            contrast,
+        } => {
+            let br = *brightness / 255.0;
+            let c = 1.0 + *contrast / 100.0;
+            let f = |x: f32| ((x - 0.5) * c + 0.5 + br).clamp(0.0, 1.0);
+            (f(r), f(g), f(b))
+        }
+        AdjustmentParams::Exposure {
+            exposure,
+            offset,
+            gamma,
+        } => {
+            let mul = 2f32.powf(*exposure);
+            let f = |x: f32| {
+                let y = (x * mul + *offset).max(0.0);
+                y.powf(1.0 / gamma.max(0.01)).clamp(0.0, 1.0)
+            };
+            (f(r), f(g), f(b))
+        }
+        AdjustmentParams::Vibrance {
+            vibrance,
+            saturation,
+        } => {
+            let avg = (r + g + b) / 3.0;
+            let sat = 1.0 + *saturation / 100.0 + *vibrance / 200.0;
+            let f = |x: f32| (avg + (x - avg) * sat).clamp(0.0, 1.0);
+            (f(r), f(g), f(b))
+        }
+        AdjustmentParams::HueSaturation {
+            saturation,
+            lightness,
+            ..
+        } => {
+            // Simplified: sat + lightness only (full HSL later).
+            let avg = (r + g + b) / 3.0;
+            let sat = 1.0 + *saturation / 100.0;
+            let l = *lightness / 100.0;
+            let f = |x: f32| (avg + (x - avg) * sat + l).clamp(0.0, 1.0);
+            (f(r), f(g), f(b))
+        }
+        AdjustmentParams::Levels { black, white, gamma } => {
+            let f = |x: f32| {
+                let t = ((x - black) / (white - black).max(1e-6)).clamp(0.0, 1.0);
+                t.powf(1.0 / gamma.max(0.01))
+            };
+            (f(r), f(g), f(b))
+        }
+        AdjustmentParams::Curves { master } => {
+            let sample = |x: f32| {
+                let i = (x.clamp(0.0, 1.0) * 255.0).round() as usize;
+                master.get(i).copied().unwrap_or(x)
+            };
+            (sample(r), sample(g), sample(b))
+        }
+        AdjustmentParams::ColorBalance {
+            midtones, ..
+        } => (
+            (r + midtones[0] / 100.0).clamp(0.0, 1.0),
+            (g + midtones[1] / 100.0).clamp(0.0, 1.0),
+            (b + midtones[2] / 100.0).clamp(0.0, 1.0),
+        ),
+        AdjustmentParams::BlackAndWhite { weights } => {
+            let y = (r * weights[0] + g * weights[1] + b * weights[2])
+                .clamp(0.0, 1.0);
+            (y, y, y)
+        }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invert_is_complement() {
+        let p = AdjustmentParams::Invert;
+        assert_eq!(apply_adjustment_rgb(&p, 0.25, 0.5, 0.75), (0.75, 0.5, 0.25));
+    }
+
+    #[test]
+    fn defaults_for_each_kind() {
+        for k in [
+            AdjustmentKind::BrightnessContrast,
+            AdjustmentKind::Levels,
+            AdjustmentKind::Curves,
+            AdjustmentKind::Exposure,
+            AdjustmentKind::Vibrance,
+            AdjustmentKind::HueSaturation,
+            AdjustmentKind::ColorBalance,
+            AdjustmentKind::BlackAndWhite,
+            AdjustmentKind::Invert,
+        ] {
+            assert_eq!(AdjustmentParams::defaults(k).kind(), k);
+        }
+    }
+}

@@ -35,6 +35,7 @@ pub mod color;
 pub mod composite;
 pub mod document;
 pub mod filters;
+pub mod paint;
 pub mod history;
 pub mod log;
 pub mod perf;

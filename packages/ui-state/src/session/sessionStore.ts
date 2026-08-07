@@ -1,63 +1,50 @@
 /**
  * `SessionStore` — component **C23** (`03` §4).
  *
- * Spec: [`03-Architecture-Overview.md` §7], **ADR-016**, `09` §4 **P0-12**.
- *
- * # The rule this store exists to make easy rather than merely permitted
- *
- * ADR-016 distinguishes three kinds of state and says "conflating them is the actual
- * failure mode":
- *
- * 1. **Document state** — layers, masks, pixels, history. Owned by the Rust core.
- *    React sees a *mirrored read-model* (component C25), never a live view of core data.
- * 2. **Session/UI state** — panel layout, active tool, zoom, dialog open/closed,
- *    preferences. **This store.**
- * 3. **Interaction state** — tool and gesture state machines. XState, not here.
- *
- * > **No pixel data, no tile data, no `ArrayBuffer` and no core handle may be stored in
- * > any React state or Zustand store.** — ADR-016, restated as CLAUDE.md §3 Rule 2.
- *
- * That is why {@link SessionState} holds a `coreBanner: string` and not a `CoreHandle`.
- * The handle lives in a module-scoped singleton in `@psyclone/ui`, outside React's
- * render graph entirely.
- *
- * # Selectors, always
- *
- * ADR-016: "with selector-based subscriptions everywhere (never whole-store
- * subscriptions)". `03` §7.2 is the reason — a whole-store subscription re-renders the
- * Layers panel when the zoom changes, which puts React on the per-frame path and
- * violates Spine Rule 2. The selectors at the bottom of this file are the sanctioned
- * entry points; `useSessionStore` is exported for them and for tests.
+ * Spec: [`03-Architecture-Overview.md` §7], **ADR-016**.
+ * Phase 2 adds active tool + document mirror (structure only).
  */
 
 import { create } from 'zustand';
 
-/** `09` §4 Phase 0 exit criterion 3's lifecycle, made observable. */
-export type CoreStatus = 'booting' | 'ready' | 'failed';
+import { EMPTY_MIRROR, type DocumentMirror, demoMirror } from './documentMirror.js';
+import type { ViewState } from './view.js';
+import { DEFAULT_VIEW } from './view.js';
 
-/** Which transport the core is reached through (`03` §5.2). Surfaced because the
- * Phase 0 demo has to *show* that the string crossed a worker boundary. */
+export type CoreStatus = 'booting' | 'ready' | 'failed';
 export type CoreTopology = 'worker' | 'direct' | 'none';
 
-/** `03` §7 session state. Phase 0 subset. */
 export interface SessionState {
-  /** `03` §14.2's HUD toggle, bound to Ctrl/⌘+Alt+P (`09` §5 day 6). */
   readonly perfHudOpen: boolean;
   readonly coreStatus: CoreStatus;
   readonly coreTopology: CoreTopology;
-  /** `core 0.1.0 (wasm32-unknown-unknown)` — a **string**, deliberately. */
   readonly coreBanner: string;
   readonly coreProtocol: string;
-  /** Developer-facing message when `coreStatus === 'failed'`. */
   readonly coreError: string | null;
-  /** Spine C6: feature-detected, never assumed. */
   readonly crossOriginIsolated: boolean;
+
+  /** Active tool id (`move`, `hand`, `brush`, …). */
+  readonly activeToolId: string;
+  /** Document structure mirror — never pixels. */
+  readonly document: DocumentMirror;
+  readonly view: ViewState;
+  /** Right dock width in CSS px. */
+  readonly rightDockPx: number;
+  /** Options bar visible. */
+  readonly optionsBarVisible: boolean;
 
   togglePerfHud: () => void;
   setPerfHud: (open: boolean) => void;
   setCoreReady: (info: { banner: string; protocol: string; topology: CoreTopology }) => void;
   setCoreFailed: (message: string) => void;
   setCrossOriginIsolated: (value: boolean) => void;
+  setActiveTool: (id: string) => void;
+  setDocument: (doc: DocumentMirror) => void;
+  setActiveLayer: (id: string | null) => void;
+  setLayerVisible: (id: string, visible: boolean) => void;
+  setView: (view: ViewState) => void;
+  setRightDockPx: (px: number) => void;
+  setOptionsBarVisible: (v: boolean) => void;
 }
 
 export const useSessionStore = create<SessionState>((set) => ({
@@ -68,6 +55,11 @@ export const useSessionStore = create<SessionState>((set) => ({
   coreProtocol: '',
   coreError: null,
   crossOriginIsolated: false,
+  activeToolId: 'move',
+  document: demoMirror(),
+  view: DEFAULT_VIEW,
+  rightDockPx: 320,
+  optionsBarVisible: true,
 
   togglePerfHud: () => {
     set((s) => ({ perfHudOpen: !s.perfHudOpen }));
@@ -90,11 +82,40 @@ export const useSessionStore = create<SessionState>((set) => ({
   setCrossOriginIsolated: (value) => {
     set({ crossOriginIsolated: value });
   },
+  setActiveTool: (id) => {
+    set({ activeToolId: id });
+  },
+  setDocument: (doc) => {
+    set({ document: doc });
+  },
+  setActiveLayer: (id) => {
+    set((s) => ({
+      document: { ...s.document, activeLayerId: id },
+    }));
+  },
+  setLayerVisible: (id, visible) => {
+    set((s) => {
+      const layer = s.document.layers[id];
+      if (!layer) return s;
+      return {
+        document: {
+          ...s.document,
+          layers: { ...s.document.layers, [id]: { ...layer, visible } },
+          revision: s.document.revision + 1,
+        },
+      };
+    });
+  },
+  setView: (view) => {
+    set({ view });
+  },
+  setRightDockPx: (px) => {
+    set({ rightDockPx: Math.min(640, Math.max(200, px)) });
+  },
+  setOptionsBarVisible: (v) => {
+    set({ optionsBarVisible: v });
+  },
 }));
-
-/* -------------------------------------------------------------------------- */
-/* Selectors — ADR-016. Import these, not the store.                           */
-/* -------------------------------------------------------------------------- */
 
 export const selectPerfHudOpen = (s: SessionState): boolean => s.perfHudOpen;
 export const selectCoreStatus = (s: SessionState): CoreStatus => s.coreStatus;
@@ -103,8 +124,12 @@ export const selectCoreProtocol = (s: SessionState): string => s.coreProtocol;
 export const selectCoreTopology = (s: SessionState): CoreTopology => s.coreTopology;
 export const selectCoreError = (s: SessionState): string | null => s.coreError;
 export const selectCrossOriginIsolated = (s: SessionState): boolean => s.crossOriginIsolated;
+export const selectActiveToolId = (s: SessionState): string => s.activeToolId;
+export const selectDocument = (s: SessionState): DocumentMirror => s.document;
+export const selectView = (s: SessionState): ViewState => s.view;
+export const selectRightDockPx = (s: SessionState): number => s.rightDockPx;
+export const selectOptionsBarVisible = (s: SessionState): boolean => s.optionsBarVisible;
 
-/** Reset. Tests only — Zustand stores are module singletons and leak across cases. */
 export function resetSessionStore(): void {
   useSessionStore.setState({
     perfHudOpen: false,
@@ -114,5 +139,13 @@ export function resetSessionStore(): void {
     coreProtocol: '',
     coreError: null,
     crossOriginIsolated: false,
+    activeToolId: 'move',
+    document: demoMirror(),
+    view: DEFAULT_VIEW,
+    rightDockPx: 320,
+    optionsBarVisible: true,
   });
 }
+
+export { EMPTY_MIRROR, demoMirror };
+export type { DocumentMirror, MirrorLayer, MirrorLayerId } from './documentMirror.js';

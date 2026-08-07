@@ -11,22 +11,30 @@
 //! contract for Phase 1.
 #![allow(missing_docs)]
 
+mod adjustment;
 mod apply;
+mod fill;
 mod arena;
 mod blend;
 mod feed;
 mod frac;
 mod new;
+mod ops;
 mod tree;
 mod view;
 mod validate;
 
+pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
+pub use fill::{FillContent, GradientFill, GradientStop, GradientStyle, SolidColor, sample_fill};
 pub use arena::{Layer, LayerArena, LayerBody, first_frac};
 pub use blend::{BlendIf, BlendIfRange, BlendMode, BlendParams, Knockout};
 pub use feed::FeedBuilder;
 pub use frac::{allocate_frac, check_unique_fracs, needs_rebalance, rebalance_parent};
 pub use new::{NewDocumentSpec, new_document, new_document_minted};
+pub mod layer_ops {
+    pub use super::ops::*;
+}
 pub use tree::{ColorMode, ColorSpace, Document, DocumentMeta, LayerTree};
 pub use view::{ViewState, mip_level_from_zoom};
 pub use validate::{Severity, Violation, validate_document};

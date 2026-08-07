@@ -235,3 +235,224 @@ body {
   text-align: right;
   color: var(--psy-text-primary);
 }
+
+/* --- Phase 2 two-column shell (P2-01) --- */
+.psy-app {
+  grid-template-rows: 32px auto 1fr 24px;
+}
+
+.psy-options-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--psy-space-3);
+  height: 34px;
+  padding: 0 var(--psy-space-3);
+  background: var(--psy-bg-panel);
+  border-bottom: 1px solid var(--psy-border-subtle);
+  overflow: hidden;
+  font-size: var(--psy-font-size-sm);
+}
+
+.psy-options-tool {
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-right: var(--psy-space-2);
+}
+
+.psy-options-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.psy-options-number {
+  width: 52px;
+  background: var(--psy-bg-app);
+  border: 1px solid var(--psy-border-subtle);
+  color: inherit;
+  border-radius: 2px;
+}
+
+.psy-body {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.psy-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  background: var(--psy-bg-panel);
+  border-right: 1px solid var(--psy-border-subtle);
+}
+
+.psy-tool-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--psy-text-secondary);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.psy-tool-btn-active,
+.psy-tool-btn:hover {
+  background: var(--psy-bg-app);
+  color: var(--psy-text-primary);
+}
+
+.psy-canvas-region {
+  display: block;
+  place-items: unset;
+  padding: 0;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.psy-viewport-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+}
+
+.psy-core-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--psy-bg-panel) 92%, transparent);
+  border: 1px solid var(--psy-border-subtle);
+  border-radius: 4px;
+  font-size: var(--psy-font-size-sm);
+  max-width: calc(100% - 16px);
+}
+
+.psy-banner-inline {
+  font-family: var(--psy-font-mono, ui-monospace, monospace);
+}
+
+.psy-dock-right {
+  display: flex;
+  flex-direction: column;
+  background: var(--psy-bg-panel);
+  border-left: 1px solid var(--psy-border-subtle);
+  min-height: 0;
+}
+
+.psy-panel-tabs {
+  display: flex;
+  height: 26px;
+  border-bottom: 1px solid var(--psy-border-subtle);
+}
+
+.psy-panel-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--psy-text-secondary);
+  font-size: var(--psy-font-size-sm);
+  cursor: pointer;
+}
+
+.psy-panel-tab-active {
+  color: var(--psy-text-primary);
+  box-shadow: inset 0 -2px 0 var(--psy-accent, #3b82f6);
+}
+
+.psy-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.psy-layers-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.psy-layers-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px;
+  font-size: var(--psy-font-size-sm);
+  border-bottom: 1px solid var(--psy-border-subtle);
+}
+
+.psy-layers-doc {
+  color: var(--psy-text-secondary);
+}
+
+.psy-layer-row {
+  display: grid;
+  grid-template-columns: 24px 28px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size: var(--psy-font-size-sm);
+}
+
+.psy-layer-row-active {
+  background: color-mix(in srgb, var(--psy-accent, #3b82f6) 22%, transparent);
+}
+
+.psy-layer-vis {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  width: 24px;
+}
+
+.psy-layer-thumb {
+  display: block;
+  border: 1px solid var(--psy-border-subtle);
+}
+
+.psy-layer-meta {
+  color: var(--psy-text-secondary);
+  font-size: 11px;
+}
+
+.psy-panel-placeholder {
+  padding: 12px;
+  color: var(--psy-text-secondary);
+}
+
+.psy-doc-title {
+  margin-left: auto;
+  color: var(--psy-text-secondary);
+  font-size: var(--psy-font-size-sm);
+}
+
+.psy-statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--psy-space-4);
+  padding: 0 var(--psy-space-3);
+  font-size: var(--psy-font-size-sm);
+  background: var(--psy-bg-panel);
+  border-top: 1px solid var(--psy-border-subtle);
+}
+
+.psy-scrubby {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.psy-scrubby input {
+  width: 56px;
+}

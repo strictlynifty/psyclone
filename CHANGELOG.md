@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Phase 2
+
+- **P2-01…07:** AppShell two-column layout, PanelHost, LayersPanel, OptionsBar, default keymap, preferences (`@psyclone/platform`), scrubby/numeric widgets, layer ops in core.
+- **P2-08/11/12/13:** Adjustment params + CPU apply, fill layers, filter framework + Gaussian/Noise/Unsharp/HighPass.
+- **P2-19/20:** StrokeEngine spacing residual, brush tip falloff.
+
+
 ### Phase 1
 
 - **P1-09…13, P1-19:** `@psyclone/gpu` GpuBackend (WebGPU/WebGL2), atlas allocator, `composite.wgsl` + committed GLSL, depth-dependent targets, `pnpm codegen:shaders`.
