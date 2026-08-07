@@ -6,13 +6,14 @@
 ## Resume
 
 ```
-SHIPPED: lfx2 shallow→LayerStyle + raw re-emit; mask dens/feath UI+open path;
-Electron FS kill e2e (5); interactive multi-scenario; fixture OOM guard 8MiB.
-Phase 3 product-complete: NO.
+SHIPPED: lfx2 shallow->LayerStyle + raw re-emit; mask dens/feath UI+open path;
+Electron FS kill e2e (5); interactive multi-scenario; fixture OOM guard 8MiB;
+P3-07 copy/paste/clear style clipboard.
+Tip: 669e422. Phase 3 product-complete: NO.
 NEXT: PS goldens; ref-machine benches; packaged Electron kill; Phase 4 after exit.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui+psd-ts+desktop-services: 277 · wasm · web
+ui+psd-ts+desktop-services: 281 · wasm · web
