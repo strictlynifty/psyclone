@@ -23,15 +23,25 @@
 //! - **P1-01** (`store.rs`): sparsity, Solid, `read` / `try_compact` / `exact_bounds`.
 //! - **P1-02** (`cow.rs`): [`TileSnapshot`], `snapshot` / `restore`, Solid-aware COW.
 //! - **P1-03** (`mip.rs`): [`MipPyramid`] lazy gen, invalidate-up, level selection.
-//! - Deferred: LRU cache (**P1-04** / C3), scratch page-in (**P1-05** / C4) —
-//!   `Paged` tiles return [`PsyErrorCode::ScratchFailure`].
+//! - **P1-04** (`cache.rs`): [`TileCache`] LRU, hard budget, pin, HUD snapshot.
+//! - **P1-05** (`scratch.rs`): [`ScratchStore`] trait (+ in-memory stub).
+//! - **P1-06** (`fixed.rs`): [`FixedBuffer`] dab-sized flat scratch (A3).
 
+mod cache;
 mod cow;
+mod fixed;
 mod mip;
+mod scratch;
 mod store;
 
+pub use cache::{
+    AdmitMeta, CacheKey, DEFAULT_DESKTOP_BUDGET, DEFAULT_IPAD_BUDGET, EvictClass,
+    INDEX_OVERHEAD_BYTES, SOLID_PAYLOAD_BYTES, TileCache,
+};
 pub use cow::TileSnapshot;
+pub use fixed::{FIXED_BUFFER_MAX_BYTES, FixedBuffer};
 pub use mip::{MAX_MIP_LEVEL_CAP, MipPyramid};
+pub use scratch::{MemoryScratch, ScratchError, ScratchStore};
 pub use store::TileStore;
 
 use psyclone_protocol::{DocRect, PsyError, PsyErrorCode, PsyResult};

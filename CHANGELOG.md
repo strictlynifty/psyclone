@@ -11,6 +11,22 @@ CLAUDE.md §7 point 7: **a changelog line always.**
 
 ### Added
 
+**P1-06 · `FixedBuffer`** — Spine A3, ADR-015, `04` §5.9
+
+- `tiles/fixed.rs`: dab-sized flat buffer with `FIXED_BUFFER_MAX_BYTES` cap;
+  oversize → `BudgetExceeded`.
+
+**P1-05 · `ScratchStore` trait + memory stub** — Spine C4, `04` §5.6
+
+- `tiles/scratch.rs`: trait + `MemoryScratch` (content-addressed, refcounted).
+  OPFS/Node durable impls remain for platform package wiring.
+
+**P1-04 · `TileCache` LRU + hard budget** — Spine C3, `04` §5.5, `08` §B.4.3
+
+- `tiles/cache.rs`: admit/touch/pin/release, resident vs logical accounting,
+  class-ordered eviction, `TileCacheSnapshot` for the HUD, `BudgetExceeded` on
+  ceiling (never panic). Single-map (sharding deferred).
+
 **P1-03 · Lazy mip pyramid** — Spine C2, `04` §5.4, `05` §8.5
 
 - Deliverable `crates/psyclone-core/src/tiles/mip.rs`: `MipPyramid`, `select_level`,
