@@ -1,73 +1,175 @@
-/*
- * Design tokens as CSS custom properties.
+﻿/*
+ * Design tokens — **ADR-024**, `02` §12.
  *
- * Spec: 02-UI-UX-Specification.md §12, ADR-024 (tokens as CSS custom properties, no
- * runtime CSS-in-JS). 09 §4 P0-11.
- *
- * ADR-024's property that matters: "theming is a property swap with no re-render;
- * canvas overlays and DOM panels read the same token values, so a selection marquee
- * matches the panel accent by construction." That only holds if the *canvas* reads
- * these too — which is why they are custom properties rather than a TS object.
- *
- * Phase 0 ships the minimum the empty app shell needs. 02 §12 is the authority for the
- * full set and this file must be regenerated against it, not extended by guesswork.
+ * Source of truth for values: `mockup/psyclone-skin-modern.html` (and
+ * psyclone-components.html), dark/dark rung by default.
+ * Legacy `--psy-*` names are aliases so existing shell CSS keeps working.
  */
 
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --psy-bg-app: #1b1b1e;
-  --psy-bg-panel: #232327;
-  --psy-bg-canvas: #131315;
-  --psy-bg-raised: #2c2c31;
+  /* ---- Primitive ladder (mockup) ---- */
+  --neutral-0: #ffffff;
+  --neutral-50: #f4f5f6;
+  --neutral-100: #e3e5e7;
+  --neutral-200: #c4c7cd;
+  --neutral-300: #a3a8af;
+  --neutral-400: #848a93;
+  --neutral-500: #6b7280;
+  --neutral-600: #525863;
+  --neutral-700: #3b4048;
+  --neutral-800: #282c31;
+  --neutral-900: #1a1d21;
+  --neutral-950: #000000;
 
-  /* Borders */
-  --psy-border-subtle: #35353b;
-  --psy-border-strong: #4a4a52;
+  --cyan-100: #c6f1f8;
+  --cyan-400: #4de9ff;
+  --cyan-500: #00e6ff;
+  --cyan-600: #00cae3;
+  --cyan-700: #009fb6;
+  --cyan-800: #007183;
+  --cyan-900: #004855;
 
-  /* Text */
-  --psy-text-primary: #e8e8ea;
-  --psy-text-secondary: #a0a0a8;
-  --psy-text-disabled: #63636c;
+  --violet-400: #a78bfa;
+  --violet-500: #906fe7;
 
-  /* Accent */
-  --psy-accent: #4d8dff;
-  --psy-accent-hover: #6ba1ff;
+  --success-500: #54d581;
+  --warning-500: #ffb225;
+  --danger-500: #ff7571;
+  --info-500: #55c4fe;
 
-  /* Status */
-  --psy-status-ok: #4ec27a;
-  --psy-status-warn: #e0a33e;
-  --psy-status-error: #e05c5c;
+  /* ---- Semantic: dark / dark (default shell) ---- */
+  --fg-primary: var(--neutral-100);
+  --fg-secondary: var(--neutral-300);
+  --fg-tertiary: #8e949e;
+  --fg-disabled: var(--neutral-600);
+  --fg-inverse: var(--neutral-900);
 
-  /* Metrics */
-  --psy-radius-sm: 3px;
-  --psy-radius-md: 6px;
-  --psy-space-1: 4px;
-  --psy-space-2: 8px;
-  --psy-space-3: 12px;
-  --psy-space-4: 16px;
-  --psy-space-6: 24px;
+  --border-subtle: var(--neutral-700);
+  --border-default: var(--neutral-700);
+  --border-strong: var(--neutral-400);
 
-  /* Type */
-  --psy-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --psy-font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace;
+  --bg-app: #1a1d21;
+  --bg-panel: #212429;
+  --bg-panel-header: #282c31;
+  --bg-control: #31363c;
+  --bg-control-hover: #3b4048;
+  --bg-raised: #464c55;
+  --bg-canvas-surround: #212429;
+  --bg-canvas-void: #000000;
+  --bg-row-selected: var(--cyan-900);
+  --bg-dock-ground: var(--bg-app);
+
+  --accent: var(--cyan-500);
+  --accent-hover: var(--cyan-400);
+  --accent-pressed: var(--cyan-600);
+  --accent-subtle-bg: var(--cyan-900);
+  --accent-text: var(--cyan-500);
+  --focus-ring: var(--cyan-500);
+
+  --success: var(--success-500);
+  --warning: var(--warning-500);
+  --danger: var(--danger-500);
+  --info: var(--info-500);
+
+  --checker-a: #404040;
+  --checker-b: #2e2e2e;
+  --guide: #00a0ff;
+  --smart-guide: #ff00ff;
+  --grid: #808080;
+
+  --radius-control: 3px;
+  --radius-panel: 4px;
+  --radius-card: 10px;
+
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --dim-titlebar: 32px;
+  --dim-optionsbar: 34px;
+  --dim-tabstrip: 30px;
+  --dim-toolbar-single: 44px;
+  --dim-statusbar: 24px;
+  --size-row: 24px;
+
+  --font-ui: -apple-system, 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+  --type-body: 400 12px / 1.45 var(--font-ui);
+  --type-label: 500 13px / 1.4 var(--font-ui);
+  --type-caption: 400 11px / 1.4 var(--font-ui);
+  --type-micro: 500 10px / 1.35 var(--font-ui);
+  --type-mono: 400 12px / 1.4 var(--font-mono);
+
+  --motion-fast: 100ms;
+  --motion-base: 150ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-card: 0 10px 32px rgba(0, 0, 0, 0.5);
+
+  /* ---- Legacy --psy-* aliases (existing shell CSS) ---- */
+  --psy-bg-app: var(--bg-app);
+  --psy-bg-panel: var(--bg-panel);
+  --psy-bg-canvas: var(--bg-canvas-surround);
+  --psy-bg-raised: var(--bg-raised);
+  --psy-bg-control: var(--bg-control);
+  --psy-bg-control-hover: var(--bg-control-hover);
+  --psy-bg-panel-header: var(--bg-panel-header);
+
+  --psy-border-subtle: var(--border-subtle);
+  --psy-border-strong: var(--border-strong);
+
+  --psy-text-primary: var(--fg-primary);
+  --psy-text-secondary: var(--fg-secondary);
+  --psy-text-disabled: var(--fg-disabled);
+  --psy-text-tertiary: var(--fg-tertiary);
+
+  --psy-accent: var(--accent);
+  --psy-accent-hover: var(--accent-hover);
+  --psy-accent-subtle: var(--accent-subtle-bg);
+
+  --psy-status-ok: var(--success);
+  --psy-status-warn: var(--warning);
+  --psy-status-error: var(--danger);
+
+  --psy-radius-sm: var(--radius-control);
+  --psy-radius-md: var(--radius-panel);
+  --psy-space-1: var(--space-1);
+  --psy-space-2: var(--space-2);
+  --psy-space-3: var(--space-3);
+  --psy-space-4: var(--space-4);
+  --psy-space-6: var(--space-6);
+
+  --psy-font-ui: var(--font-ui);
+  --psy-font-mono: var(--font-mono);
   --psy-font-size-sm: 11px;
-  --psy-font-size-md: 13px;
-  --psy-font-size-lg: 16px;
+  --psy-font-size-md: 12px;
+  --psy-font-size-lg: 15px;
+
+  --psy-dim-titlebar: var(--dim-titlebar);
+  --psy-dim-optionsbar: var(--dim-optionsbar);
+  --psy-dim-toolbar: var(--dim-toolbar-single);
+  --psy-dim-statusbar: var(--dim-statusbar);
+  --psy-dim-tabstrip: var(--dim-tabstrip);
 }
 
-/* 02 §11.4 / 10 §7.4: every token-set animation needs a reduced-motion branch. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --psy-transition-fast: 0ms;
     --psy-transition-base: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :root {
-    --psy-transition-fast: 80ms;
-    --psy-transition-base: 160ms;
+    --psy-transition-fast: var(--motion-fast);
+    --psy-transition-base: var(--motion-base);
   }
 }

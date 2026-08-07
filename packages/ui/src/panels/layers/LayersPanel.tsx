@@ -38,6 +38,7 @@ import {
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
+import { MockupIcon } from '../../icons/toolIcons.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
 /** Common PSD 4CC blend modes (Spine §6 wire form). */
@@ -158,7 +159,11 @@ function LayerRow({
             }
           }}
         >
-          {layer.visible ? '👁' : '—'}
+          {layer.visible ? (
+            <MockupIcon id="eye" size={14} />
+          ) : (
+            <span style={{ opacity: 0.35 }}>—</span>
+          )}
         </button>
         {isGroup ? (
           <span className="psy-layer-thumb" aria-hidden style={{ width: 28, textAlign: 'center' }}>
@@ -301,7 +306,7 @@ export function LayersPanel(): ReactNode {
             }
           }}
         >
-          ↑
+          <MockupIcon id="chevron-right" size={14} label="Move up" />
         </button>
         <button
           type="button"
@@ -319,7 +324,7 @@ export function LayersPanel(): ReactNode {
             }
           }}
         >
-          ↓
+          <MockupIcon id="chevron-down" size={14} label="Move down" />
         </button>
         <button
           type="button"
@@ -334,7 +339,7 @@ export function LayersPanel(): ReactNode {
             }
           }}
         >
-          ⌫
+          <MockupIcon id="close" size={14} label="Delete layer" />
         </button>
       </div>
     </div>

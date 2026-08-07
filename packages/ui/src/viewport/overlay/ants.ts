@@ -38,7 +38,7 @@ export function drawAnts(
   ctx.lineWidth = 1;
   ctx.setLineDash(mode === 'animated' ? [4, 4] : []);
   ctx.lineDashOffset = mode === 'animated' ? -phasePx : 0;
-  // Black then white for contrast
+  // Black then white for contrast (guide accent available via --guide if needed)
   for (const stroke of ['#000', '#fff'] as const) {
     ctx.strokeStyle = stroke;
     if (stroke === '#fff') ctx.lineDashOffset = mode === 'animated' ? -phasePx - 4 : 0;

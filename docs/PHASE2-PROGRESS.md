@@ -17,8 +17,8 @@ Phase 1: P1-01…P1-39 done (skeleton-or-better); P1-29/32 open→tiles deepened
 Phase 2: structural IDs done; P2-07/24 paint host; P2-33 export+import .psy UI;
   DocTree apply on wasm (Add/Remove/SetVisible+paint visibility); WorkspaceInfo;
   P2-09 CPU Invert on flatten (GPU WGSL still unwired); P2-36 MemoryBroker tests.
-NEXT incomplete: P2-09 GPU lut.wgsl in present (composite still stub),
-  P2-39 signing (secrets). Phase 3 starts at P3-01 layer styles.
+NEXT incomplete: WebGPU lut.wgsl colour attach (composite IR); FlattenRgba→GPU upload;
+  P2-39 signing (secrets). Phase 3: deepen styles/filters/type (rustybuzz blocked).
 Gates: cargo test -p psyclone-core --lib paint::; pnpm --filter @psyclone/ui test;
   vitest --project desktop-services; pnpm test:shell;
   after UI: web build + node tools/web-deploy.mjs
@@ -37,7 +37,7 @@ Continue deepening in 09 §4 order without inventing IDs.
 | P2-06 | **DONE** | ScrubbySlider, numeric expr |
 | P2-07 | **DONE** (deepened) | layer ops + Ensure/Remove paint; SetLayerVisible → paint flatten skip |
 | P2-08 | **DONE** | AdjustmentParams + CPU apply |
-| P2-09 | **DONE** (CPU + bind) | RgbLut + SetDisplayLut/Invert; lutPack + present bind; fullscreen WGSL pass still open |
+| P2-09 | **DONE** (CPU + WebGL2 pass) | RgbLut + SetDisplayLut/Invert; lutPack; **WebGL2 fullscreen lutPass** (C7); WebGPU still bind+stats until composite IR colour target |
 | P2-10 | **DONE** | CurveEditor + pointsToLut |
 | P2-11 | **DONE** | Solid/Gradient fill |
 | P2-12/13 | **DONE** | filter framework + 4 kernels |

@@ -23,6 +23,12 @@ import {
   assertNotSrgbDocumentFormat,
   shaderKeyId,
 } from '../backend.js';
+import {
+  createLutPass,
+  disposeLutPass,
+  drawLutPass,
+  type LutPassResources,
+} from './lutPass.js';
 
 /** Documented WebGL2 degradation notes for the HUD / prefs. */
 export const WEBGL2_DEGRADATION: readonly { capability: string; fallback: string }[] = [
@@ -63,6 +69,8 @@ export class WebGl2Backend implements GpuBackend {
     submitMs: 0,
   };
   #frame = 0;
+  /** P2-09 fullscreen LUT pass (lut.frag.glsl / lutPass.ts). */
+  #lutPass: LutPassResources | null = null;
 
   async init(surface: HTMLCanvasElement | OffscreenCanvas): Promise<void> {
     const canvas = surface as HTMLCanvasElement;
@@ -275,26 +283,36 @@ export class WebGl2Backend implements GpuBackend {
     displayLut: TextureHandle | null,
   ): void {
     const gl = this.#requireGl();
-    // Default framebuffer clear — keeps the present path real for the frame
-    // loop / HUD when the full composite graph is not yet bound to this surface.
+    // Default framebuffer — full composite graph still targets document 2D;
+    // this surface exercises the real GL present + P2-09 LUT fullscreen pass.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0.12, 0.12, 0.14, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    // P2-09: when a display LUT texture is supplied, bind TEXTURE1 so the path
-    // is live (lut.wgsl / GLSL fullscreen pass attaches when composite IR lands).
+
     let lutBinds = 0;
+    let lutDraws = 0;
     if (displayLut !== null) {
       const entry = this.#textures.get(displayLut.id);
       if (entry) {
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, entry.tex);
-        lutBinds = 1;
+        if (!this.#lutPass) {
+          this.#lutPass = createLutPass(gl);
+        }
+        if (this.#lutPass) {
+          drawLutPass(gl, this.#lutPass, entry.tex);
+          lutBinds = 1;
+          lutDraws = 1;
+        } else {
+          // Compile failed: still bind TEXTURE1 so stats / recovery paths see it.
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, entry.tex);
+          lutBinds = 1;
+        }
       }
     }
     this.#lastStats = {
       ...this.#lastStats,
-      drawCalls: Math.max(1, this.#lastStats.drawCalls),
+      drawCalls: Math.max(1, this.#lastStats.drawCalls) + lutDraws,
       pipelineBinds: this.#lastStats.pipelineBinds + lutBinds,
     };
   }
@@ -311,8 +329,12 @@ export class WebGl2Backend implements GpuBackend {
   #deadAll(): void {
     const gl = this.#gl;
     if (gl) {
+      disposeLutPass(gl, this.#lutPass);
+      this.#lutPass = null;
       for (const t of this.#textures.values()) gl.deleteTexture(t.tex);
       for (const b of this.#buffers.values()) gl.deleteBuffer(b.buf);
+    } else {
+      this.#lutPass = null;
     }
     this.#textures.clear();
     this.#buffers.clear();

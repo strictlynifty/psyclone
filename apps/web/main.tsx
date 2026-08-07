@@ -20,6 +20,10 @@ console.info(
   coreGeneration,
 };
 
+// Align with mockup skin attributes (dark / dark rung).
+document.documentElement.dataset.theme = 'dark';
+document.documentElement.dataset.brightness = 'dark';
+
 const container = document.getElementById('psyclone-root');
 if (container === null) {
   throw new Error('web: #psyclone-root missing');

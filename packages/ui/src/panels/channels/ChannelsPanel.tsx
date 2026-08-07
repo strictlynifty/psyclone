@@ -3,9 +3,14 @@
  *
  * Structure-only selection / visibility for channel rows (no pixels in React).
  * Split/Merge are **not** shown until they mutate core channel data for real.
+ * Chrome tokens + eye icon from mockup.
  */
 
-export type ChannelKind = "composite" | "red" | "green" | "blue" | "alpha" | "spot";
+import type { ReactNode } from 'react';
+
+import { MockupIcon } from '../../icons/toolIcons.js';
+
+export type ChannelKind = 'composite' | 'red' | 'green' | 'blue' | 'alpha' | 'spot';
 
 export interface ChannelRow {
   id: string;
@@ -26,36 +31,36 @@ export function ChannelsPanel({
   activeId,
   onSelect,
   onToggleVisible,
-}: ChannelsPanelProps) {
+}: ChannelsPanelProps): ReactNode {
   return (
-    <div className="psy-channels-panel" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <p style={{ margin: 0, fontSize: 11, opacity: 0.65 }}>
-        Select / eye only — no pixel view yet.
-      </p>
-      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+    <div className="psy-channels-panel" data-testid="channels-panel">
+      <p className="psy-panel-hint">Select / eye only — no pixel view yet.</p>
+      <ul className="psy-channels-list" role="listbox" aria-label="Channels">
         {channels.map((ch) => (
-          <li key={ch.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <input
-              type="checkbox"
-              checked={ch.visible}
-              onChange={() => onToggleVisible(ch.id)}
-              aria-label={`Toggle ${ch.name}`}
-            />
+          <li
+            key={ch.id}
+            className={
+              ch.id === activeId
+                ? 'psy-channel-row psy-channel-row-active'
+                : 'psy-channel-row'
+            }
+          >
             <button
               type="button"
-              onClick={() => onSelect(ch.id)}
-              style={{
-                flex: 1,
-                textAlign: "left",
-                background: ch.id === activeId ? "#3a3a3a" : "transparent",
-                border: "none",
-                color: "inherit",
-                padding: "4px 6px",
-                cursor: "pointer",
-              }}
+              className="psy-layer-vis"
+              title={ch.visible ? 'Hide channel' : 'Show channel'}
+              aria-pressed={ch.visible}
+              onClick={() => onToggleVisible(ch.id)}
             >
-              {ch.name}
-              <span style={{ opacity: 0.5, marginLeft: 6, fontSize: 11 }}>{ch.kind}</span>
+              <MockupIcon id="eye" size={14} label={ch.visible ? 'Visible' : 'Hidden'} />
+            </button>
+            <button
+              type="button"
+              className="psy-channel-select"
+              onClick={() => onSelect(ch.id)}
+            >
+              <span className="psy-channel-name">{ch.name}</span>
+              <span className="psy-layer-meta">{ch.kind}</span>
             </button>
           </li>
         ))}

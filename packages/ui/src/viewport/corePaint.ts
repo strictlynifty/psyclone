@@ -859,7 +859,8 @@ export type PaintFilterName =
   | 'reduceNoise'
   | 'addNoise'
   | 'unsharpMask'
-  | 'highPass';
+  | 'highPass'
+  | 'equalize';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

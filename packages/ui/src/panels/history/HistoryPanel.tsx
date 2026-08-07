@@ -1,6 +1,7 @@
-﻿/**
+/**
  * History panel — paint undo stack feedback (labels only; Rule 2).
  * Full op log is P1-21; shell uses UndoPaint snapshots.
+ * Chrome aligned with mockup tokens.
  */
 
 import type { ReactNode } from 'react';
@@ -14,16 +15,13 @@ export function HistoryPanel(): ReactNode {
       <div className="psy-layers-header">
         <span>History</span>
       </div>
-      <p style={{ fontSize: 11, opacity: 0.8, padding: '4px 8px', margin: 0 }}>
+      <p className="psy-panel-hint">
         Paint undo uses core workspace snapshots (Ctrl+Z / Ctrl+Shift+Z). Last status:
       </p>
-      <div
-        data-testid="history-status"
-        style={{ fontSize: 12, padding: '4px 8px', wordBreak: 'break-word' }}
-      >
+      <div data-testid="history-status" className="psy-history-status">
         {msg || '—'}
       </div>
-      <div style={{ display: 'flex', gap: 6, padding: 8 }}>
+      <div className="psy-history-actions">
         <button
           type="button"
           data-testid="history-undo"

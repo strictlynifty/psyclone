@@ -17,7 +17,7 @@
     "dev:wasm": "cargo watch -w crates -s 'pnpm build:wasm:fast'",
     "build": "turbo run build",
     "build:wasm": "wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --release && node tools/release/wasm-opt.mjs",
-    "build:wasm:fast": "wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev --profile dev-fast && node tools/release/wasm-opt.mjs --dev",
+    "build:wasm:fast": "wasm-pack build crates/psyclone-wasm --target web --out-dir ../../packages/core-bindings/wasm --out-name psyclone_wasm --dev && node tools/release/wasm-opt.mjs --dev",
     "//build:napi": "Two deviations from 03 §3.3, both forced and both verified 2026-08-06. (1) `--cargo-cwd` is not an option in @napi-rs/cli 3.x ('Unsupported option name') and ADR-012 pins 3.8.2, so `--manifest-path` is the current spelling — the doc is a defect. (2) `--no-js` because the generated `index.js` loader is CommonJS while apps/desktop is `\"type\": \"module\"`, so Node parses it as ESM and it dies on its own `require`. The `.node` is loaded directly by apps/desktop/src/main/native/nativeHostEntry.ts, which is what a utilityProcess wants anyway. Emits index.<triple>.node + index.d.ts into apps/desktop/native.",
     "build:napi": "napi build --platform --release --no-js --manifest-path crates/psyclone-napi/Cargo.toml -o apps/desktop/native",
     "build:headless": "cargo build -p psyclone-core --no-default-features",

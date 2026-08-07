@@ -46,3 +46,6 @@ export function ToolIcon({ id, label }: { id: string; label: string }): ReactNod
   const iconId = TOOL_TO_ICON[id] ?? 'brush';
   return <MockupIcon id={iconId} label={label} size={20} />;
 }
+
+export { MOCKUP_ICONS, TOOL_TO_ICON } from './mockupIcons.js';
+export type { MockupIconId } from './mockupIcons.js';

@@ -1,6 +1,6 @@
-﻿# Agent memory — durable handoff (read first every session)
+# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (mockup SVG icons + logo crop + lag fixes)  
+**Last updated:** 2026-08-07 (mockup skin tokens + WebGL2 LUT pass + Equalize)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -10,6 +10,7 @@
 
 | Public | **https://ps.strictlynifty.xyz** |
 | Deploy | `npx pnpm@10 --filter @psyclone/web build` ; `node tools/web-deploy.mjs` |
+| WASM | Needs `wasm-pack` on PATH (`cargo install wasm-pack`). Fast: `npx pnpm@10 build:wasm:fast` |
 
 ---
 
@@ -21,7 +22,9 @@
 | **`design-mockup/`** | Brand photography + logo PNG + cyan `icons.jpg` sheet (reference only; sheet was a failed experiment for toolbar). |
 | Logo | `design-mockup/logo on transparent background.png` → tight-alpha crop → desktop + **web favicon** + wordmark |
 
-**Icons in shell:** `packages/ui/src/icons/mockupIcons.ts` ported from mockup ICONS; `ToolIcon` uses `currentColor` SVG only (no cyan PNGs).
+**Icons in shell:** `packages/ui/src/icons/mockupIcons.ts` ported from mockup ICONS; `ToolIcon` / `MockupIcon` use `currentColor` SVG only (no cyan PNGs). Layers panel: eye + footer chevrons/close from mockup.
+
+**Tokens:** `packages/tokens/src/tokens.css` mirrors mockup primitives (neutral/cyan ladder, dims: titlebar 32 / options 34 / toolbar **44** / status 24). Legacy `--psy-*` are aliases.
 
 **Web lag fixes (2026-08-07):**
 - Marching ants → **separate overlay canvas**, ~20fps, no document canvas re-stroke
@@ -34,21 +37,45 @@
 
 Brush · Pencil · Eraser · Clone · Smudge · Bucket · Wand · Gradient · Eyedropper · Marquee · Ellipse · Lasso · Hand · Zoom  
 
-(+ selection ops, filters, merge/flatten, undo, layers chrome)
+(+ selection ops, filters, merge/flatten, undo, layers chrome, layer styles presets)
+
+**Filters (paint host):** gaussian/box/motion blur, median, emboss, find edges, solarize, mosaic, max/min, reduce noise, clouds, unsharp, high pass, **equalize** (P3-19; needs wasm rebuild after core change).
 
 ---
 
-## 4. Next
+## 4. GPU / present
 
-1. Import more mockup chrome tokens (spacing, toolbar 44px) into live CSS  
-2. GPU composite document through lut.wgsl  
-3. P2-36 chrome split  
-4. Type blocked (rustybuzz ADR-025)  
+| Piece | Status |
+|-------|--------|
+| Document present | Still **CPU FlattenRgba** on the 2D canvas (Rule 2) |
+| Display LUT (invert / posterize / threshold) | CPU via core `SetDisplayLut` + GPU texture bind |
+| **WebGL2 LUT pass** | **LIVE** — `packages/gpu/src/webgl2/lutPass.ts` + `shaders/adjust/lut.frag.glsl` (C7 fullscreen triangle; ramp source until composite IR uploads doc pixels) |
+| WebGPU lut.wgsl | Bound for stats; fullscreen colour attach waits on composite IR |
 
-## 5. Verify
+---
+
+## 5. Next
+
+1. Rebuild wasm after Equalize (`build:wasm` / `:fast`) so web picks up `KernelId::Equalize`
+2. Upload FlattenRgba buffer into WebGL2 LUT pass source when invert preview is on (optional GPU display path)
+3. P2-36 chrome split (shell-renderer)
+4. Type blocked (rustybuzz ADR-025)
+5. Continue Phase 3 depth: styles on flatten, path engine, remaining adjustments
+
+## 6. Verify
 
 ```powershell
+$env:Path = "C:\Users\CW\.cargo\bin;$env:Path"
+cargo test -p psyclone-core --lib filters::kernels
+npx pnpm@10 --filter @psyclone/gpu test
 npx pnpm@10 --filter @psyclone/ui test
 npx pnpm@10 --filter @psyclone/web build
 node tools/web-deploy.mjs
 ```
+
+## 7. Decisions this batch
+
+1. **mockup/** remains chrome/icon SoT; design-mockup only for logo photos.
+2. WebGL2 gets the real LUT fragment pass first (C7 mandatory); WebGPU keeps bind+stats until colour target exists.
+3. Equalize is a `KernelId` + paint-filter string, not only a display LUT — destructive Image/Filter path.
+4. Do not invent task IDs; deepen existing P2/P3 rows.

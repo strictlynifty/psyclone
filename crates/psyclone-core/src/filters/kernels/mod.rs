@@ -28,6 +28,8 @@ pub enum KernelId {
     Mosaic,
     Clouds,
     ReduceNoise,
+    /// P3-19 histogram equalize (luminance CDF remap).
+    Equalize,
 }
 
 pub fn dispatch_rgba8(
@@ -108,6 +110,9 @@ pub fn dispatch_rgba8(
             let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
             // median as reduce-noise stand-in
             median_rgba8(width, height, src, dst, radius.clamp(0, 2));
+        }
+        KernelId::Equalize => {
+            crate::filters::adjust::equalize_rgba8(width, height, src, dst);
         }
     }
     Ok(())
@@ -449,6 +454,26 @@ mod tests {
         let mut dst = vec![0u8; src.len()];
         let p = serde_json::json!({"radius": 1});
         dispatch_rgba8(KernelId::GaussianBlur, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst.len(), src.len());
+    }
+
+    #[test]
+    fn equalize_runs_without_panic() {
+        let w = 4u32;
+        let h = 4u32;
+        let mut src = vec![0u8; 64];
+        for i in 0..16 {
+            let o = i * 4;
+            let v = (i * 16) as u8;
+            src[o] = v;
+            src[o + 1] = v;
+            src[o + 2] = v;
+            src[o + 3] = 255;
+        }
+        let mut dst = vec![0u8; 64];
+        dispatch_rgba8(KernelId::Equalize, &serde_json::json!({}), w, h, &src, &mut dst)
+            .unwrap();
+        assert_eq!(dst[3], 255);
         assert_eq!(dst.len(), src.len());
     }
 }

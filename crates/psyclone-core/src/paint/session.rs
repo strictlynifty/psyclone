@@ -1889,6 +1889,7 @@ impl PaintWorkspace {
             "mosaic" => KernelId::Mosaic,
             "clouds" => KernelId::Clouds,
             "reducenoise" | "reduce_noise" => KernelId::ReduceNoise,
+            "equalize" | "equalise" => KernelId::Equalize,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,

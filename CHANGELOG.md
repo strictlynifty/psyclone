@@ -1,6 +1,15 @@
 
 ## Unreleased
 
+### Skin / mockup (2026-08-07)
+
+- Mockup-aligned design tokens (`packages/tokens`) and shell chrome (44px toolbar, titlebar/options/status dims).
+- Monochrome `currentColor` SVG tool/panel icons from `mockup/`; layers/channels/history panels skinned.
+- **P2-09:** WebGL2 fullscreen LUT pass (`webgl2/lutPass.ts` + `lut.frag.glsl`); document still FlattenRgba CPU present.
+- **P3-19:** Equalize as paint-filter kernel; more Filter menu entries (max/min/reduce noise/clouds).
+- `wasm-pack` install path + `tools/release/wasm-opt.mjs` soft-fail; `build:wasm:fast` fixed for wasm-pack 0.15.
+- Redeployed **https://ps.strictlynifty.xyz**.
+
 ### Phase 2
 
 - **P2-01…07:** AppShell two-column layout, PanelHost, LayersPanel, OptionsBar, default keymap, preferences (`@psyclone/platform`), scrubby/numeric widgets, layer ops in core.

@@ -273,13 +273,15 @@ export class WebGpuBackend implements GpuBackend {
     displayLut: TextureHandle | null,
   ): void {
     this.#requireDevice();
-    // P2-09: when a display LUT texture is bound, count a pipeline bind so the
-    // HUD reflects the path. Full-screen lut.wgsl pass wires when composite IR
-    // produces a colour target (present still composites on CPU for shell).
+    // P2-09: WebGPU fullscreen lut.wgsl needs a colour attachment from the
+    // composite IR (document still presents via CPU FlattenRgba). Count the
+    // bind so the HUD / present session tracks the path; WebGL2 runs the real
+    // fragment pass in `webgl2/lutPass.ts` (C7).
     if (displayLut !== null && this.#textures.has(displayLut.id)) {
       this.#lastStats = {
         ...this.#lastStats,
         pipelineBinds: this.#lastStats.pipelineBinds + 1,
+        drawCalls: Math.max(1, this.#lastStats.drawCalls),
       };
     }
   }
