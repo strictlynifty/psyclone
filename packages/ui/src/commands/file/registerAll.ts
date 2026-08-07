@@ -961,6 +961,32 @@ export function registerShellFileCommands(): void {
     }
   }
 
+  // Tool accelerators (V/B/H/…) — live toolbar tools only.
+  for (const [id, toolId, label] of [
+    ['tool.move', 'move', 'Move Tool'],
+    ['tool.hand', 'hand', 'Hand Tool'],
+    ['tool.zoom', 'zoom', 'Zoom Tool'],
+    ['tool.brush', 'brush', 'Brush Tool'],
+    ['tool.marquee', 'marquee', 'Marquee Tool'],
+    ['tool.pen', 'pen', 'Pen Tool'],
+    ['tool.pathSelect', 'pathSelect', 'Direct Selection'],
+    ['tool.type', 'type', 'Type Tool'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Tools'],
+        isEnabled: () => true,
+        run: () => {
+          run().setActiveTool(toolId);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   registerFileCommands({
     save: () => {
       run().setStatusMessage('Save: use File ▸ Export .psy for paint tiles (P2-33)');
