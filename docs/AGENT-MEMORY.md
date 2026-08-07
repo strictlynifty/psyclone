@@ -1,8 +1,23 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Type tool stamp + Pen basemap + layer Fwd/Back)  
+**Last updated:** 2026-08-07 (Hand pan: cache blit, no FlattenRgba; session scope rule)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
+
+---
+
+## Session operating rule (operator feedback — binding)
+
+**Plans in `09` are phase-scoped, not session-scoped.** Task IDs (`P3-15`, …) are work items inside a phase; they are **not** an invitation to stop after one thin slice and expose half-wired UI for testing.
+
+| Do | Don't |
+|----|--------|
+| Land ~⅓–majority of a phase critical path per session | Ship “Type panel only” then invite test of a toolbar that has no tool |
+| Mockup toolbar tools = tool + enough behaviour to exercise | Settings-only first for something that is a tool in the mockup |
+| Batch related work (Type tool+panel+stamp+fonts; Pen+paths+trails) | Thin multi-feature drips that force mid-feature feedback |
+| Fix present/interaction lag before more chrome | Add tools while Hand still plays back a 1s drag over minutes |
+
+Operator note: feedback often arrives mid-slice because the live site *looks* complete (toolbar icon present). Prefer holding deploy of incomplete tool chrome until the chunk is testable, or ship behind a coherent vertical slice.
 
 ---
 
@@ -11,45 +26,51 @@
 | Public | **https://ps.strictlynifty.xyz** |
 | Remote | `https://github.com/strictlynifty/psyclone.git` |
 
-Hard-refresh after deploy. Boot: Seeding… → Ready.
+---
+
+## 2. Present architecture (critical)
+
+| Path | When | Work |
+|------|------|------|
+| **FlattenRgba → doc cache** | Pixel change (stroke end, seed, filter, layer reorder) | Core query once |
+| **blitDocCacheToViewport** | Pan / zoom / Hand drag | Sync GPU-less blit only |
+
+**Never** subscribe AppShell to `view` with FlattenRgba. That queued multi-minute Hand lag.
+
+Files: `viewPresent.ts`, `coreFlattenToCanvas` updates cache, AppShell splits effects.
 
 ---
 
-## 2. Demo stack (bottom → top)
+## 3. Demo stack
 
-| Layer | Role |
-|-------|------|
-| Background | Paper — underpaint under Sky |
-| Sky | Soft upper band |
-| **Layer 1** | Default active — paint here to always see strokes |
-
-**Reorder:** Layers footer **Fwd** / **Back** (mirror + core). Status reports success/fail.
-
-**Stack rule:** Paint on Layer 1 is above Sky. Background is under Sky.
+Background · Sky (upper band) · **Layer 1** (active). Fwd/Back reorder.
 
 ---
 
-## 3. Tools
+## 4. Tools
 
-| Tool | Behaviour |
-|------|-----------|
-| Brush etc. | Mid-stroke basemap preview; Flatten on up |
-| **Pen** | Click anchors; basemap redraw each move (no trail); Enter/dblclick → path + selection |
-| **Type (T)** | Toolbar tool — click canvas stamps raster text from Type panel settings onto **active layer** |
-
-Type **panel** = settings only. Type **tool** = place on canvas. Not live type layers yet (pixels baked).
+Brush (basemap mid-stroke) · Pen (basemap rubber-band) · Type tool (stamp on click) · Hand (cache pan) · Zoom
 
 ---
 
-## 4. Type stack
+## 5. Type / fonts
 
-rustybuzz core · host font list · panel · **tool stamp MVP** · next: live type layer / LFA face bytes
+rustybuzz · host font list · Type panel settings · Type **tool** stamps pixels. Live type layer = later.
 
 ---
 
-## 5. Next
+## 6. Next (wide phase chunks)
 
-1. Type on-canvas caret (P3-17 deeper)  
-2. Pen Bézier handles  
-3. RMW text onto painted layers (today stamp can replace bbox region)  
+1. **Type chunk:** caret edit, LFA → rustybuzz, better place UX  
+2. **Vector chunk:** Pen Bézier, Paths panel sync  
+3. **Composite chunk:** clip/stack tests, dirty-rect present  
 4. P2-36 chrome split  
+
+## 7. Verify
+
+```powershell
+npx pnpm@10 --filter @psyclone/ui test
+npx pnpm@10 --filter @psyclone/web build
+node tools/web-deploy.mjs
+git push origin main
+```

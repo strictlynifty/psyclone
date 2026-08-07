@@ -90,7 +90,10 @@ function hexToRgba(hex: string | undefined): [number, number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
 }
 
-/** Prefer core FlattenRgba, then local paint surfaces, else solid preview. */
+/**
+ * Full document re-composite from core (or local surfaces).
+ * Expensive — only for pixel changes, not pan/zoom.
+ */
 function repaintDocumentCanvas(
   canvas: HTMLCanvasElement,
   doc: ReturnType<typeof useSessionStore.getState>['document'],
@@ -101,8 +104,6 @@ function repaintDocumentCanvas(
   }
   const view = useSessionStore.getState().view;
   if (coreDocumentHasPixels()) {
-    // Never fall back to solid local Sky fills on failed flatten — that was the
-    // solid-blue ghost. Leave the last good frame if FlattenRgba is stale/busy.
     void coreFlattenToCanvas(
       canvas,
       doc.width,
@@ -110,10 +111,49 @@ function repaintDocumentCanvas(
       view.zoom,
       view.panX,
       view.panY,
-    );
+    ).finally(() => {
+      // Attempt finished — cache is warm on success; on failure allow one later retry.
+      coldViewFillInFlight = false;
+    });
     return;
   }
   repaintLocalSurfaces(canvas, doc, view.zoom, view.panX, view.panY);
+  coldViewFillInFlight = false;
+}
+
+/**
+ * At most one cold-cache FlattenRgba while pan/zoom ticks.
+ * Held for the duration of that single async flatten so continuous pan cannot
+ * re-open the multi-minute Hand backlog.
+ */
+let coldViewFillInFlight = false;
+
+/** Pan/zoom only — blit cached FlattenRgba; never re-query core per tick. */
+function blitViewOnly(
+  canvas: HTMLCanvasElement,
+  doc: ReturnType<typeof useSessionStore.getState>['document'],
+): void {
+  if (doc.width <= 0 || doc.height <= 0) return;
+  const view = useSessionStore.getState().view;
+  void import('../viewport/viewPresent.js').then((m) => {
+    if (
+      m.blitDocCacheToViewport(
+        canvas,
+        doc.width,
+        doc.height,
+        view.zoom,
+        view.panX,
+        view.panY,
+      )
+    ) {
+      coldViewFillInFlight = false;
+      return;
+    }
+    // Cold cache: one flatten only (boot / after clearDocCache). Never per pan tick.
+    if (coldViewFillInFlight) return;
+    coldViewFillInFlight = true;
+    repaintDocumentCanvas(canvas, doc);
+  });
 }
 
 function repaintLocalSurfaces(
@@ -592,13 +632,21 @@ export function AppShell() {
     }
   }, [docIdentity]);
 
-  // Repaint when document/view/viewport size changes
+  // Pixel changes / resize → full FlattenRgba into cache.
   useEffect(() => {
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-testid="document-canvas"]',
     );
     if (canvas) repaintDocumentCanvas(canvas, doc);
-  }, [doc, view, doc.revision, doc.activeLayerId, viewportSize.width, viewportSize.height, docIdentity]);
+  }, [doc.revision, docIdentity, viewportSize.width, viewportSize.height, doc.width, doc.height]);
+
+  // Pan/zoom only → blit cached composite (Hand tool must stay 60fps).
+  useEffect(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-testid="document-canvas"]',
+    );
+    if (canvas) blitViewOnly(canvas, doc);
+  }, [view.zoom, view.panX, view.panY, doc.width, doc.height]);
 
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },

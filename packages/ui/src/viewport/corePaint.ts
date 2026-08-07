@@ -1220,6 +1220,9 @@ export async function coreSeedDemoDocument(
   }
   coreHasPixels = true;
   presentGen += 1; // invalidate any in-flight presents
+  void import('./viewPresent.js').then((m) => {
+    m.clearDocCache();
+  });
   return true;
 }
 
@@ -1510,40 +1513,11 @@ export async function coreFlattenToCanvas(
   }
 
   if (genAtStart !== presentGen) return false;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
-  const dpr = window.devicePixelRatio || 1;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // checker
-  const cell = Math.max(8, Math.floor(12 * dpr));
-  for (let y = 0; y < canvas.height; y += cell) {
-    for (let x = 0; x < canvas.width; x += cell) {
-      ctx.fillStyle =
-        ((x / cell) | 0) + ((y / cell) | 0) & 1 ? '#333' : '#2a2a2a';
-      ctx.fillRect(x, y, cell, cell);
-    }
-  }
-  const tmp = document.createElement('canvas');
-  tmp.width = width;
-  tmp.height = height;
-  const tctx = tmp.getContext('2d');
-  if (!tctx) return false;
-  tctx.putImageData(new ImageData(pixels, width, height), 0, 0);
-  const pad = 24 * dpr;
-  const fit = Math.min(
-    (canvas.width - pad * 2) / docW,
-    (canvas.height - pad * 2) / docH,
-    1,
+  // Cache document-space composite so pan/zoom never re-flattens (Hand lag fix).
+  const { setDocCacheFromPixels, blitDocCacheToViewport } = await import(
+    './viewPresent.js'
   );
-  const scale = fit * Math.max(0.05, Math.min(32, viewZoom));
-  const dw = docW * scale;
-  const dh = docH * scale;
-  const ox = (canvas.width - dw) / 2 - panX * scale;
-  const oy = (canvas.height - dh) / 2 - panY * scale;
-  ctx.drawImage(tmp, 0, 0, width, height, ox, oy, dw, dh);
-  ctx.strokeStyle = '#888';
-  ctx.lineWidth = dpr;
-  ctx.strokeRect(ox + 0.5, oy + 0.5, dw - 1, dh - 1);
+  setDocCacheFromPixels(width, height, pixels);
+  blitDocCacheToViewport(canvas, docW, docH, viewZoom, panX, panY);
   return true;
 }
