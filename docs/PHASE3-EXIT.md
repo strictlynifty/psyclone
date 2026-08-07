@@ -11,13 +11,13 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 2 | 12-filter smart stack, one shared mask | **Partial→stronger** | 12-stack reopen + shared mask cardinality |
 | 3 | 60-layer / 20-adj interactive <100 ms | **Partial→stronger** | ROI present + empty-layer skip + scaffold tests + **`tools/interactive-budget/run.mjs` cost model**; product wall-clock not measured |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |
-| 5 | Type round-trip corpus cat 7 | **Partial** | Authoring + re-edit; structural corpus only |
-| 6 | Font fallback zero tofu (emoji+CJK) | **Partial** | Policy + LFA metrics; 3-OS tofu not proven |
+| 5 | Type round-trip corpus cat 7 | **Partial→stronger** | Authoring + re-edit + **`typeCorpusCat7` 8 structural kinds** (INV-30); EngineData composites still open |
+| 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Policy + **`FallbackMetrics`** unit tests (emoji+CJK under default ranges); **3-OS real faces not proven** |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
 | 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
-| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | Kill-sim + journalCommit on paint/mask + **boot status when dirty**; content-process kill e2e still open |
+| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | Kill-sim + journalCommit + boot status + **auto-checkpoint every 8 paint commits** (when .psy available); process-kill e2e still open |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
-| 11 | No bench regression + style-stack | **Partial** | `style_stack` criterion bench **exists**; not ref-machine gated |
+| 11 | No bench regression + style-stack | **Partial→stronger** | bench exists + **`baselines/style_stack.json` scaffold** (null until ref machine records) |
 
 **Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit. Channel planes use **PackBits RLE** when smaller. Mask UX + paint-on-mask. Styles: **`psyS` JSON export + re-import**. Multi-layer fidelity harness in `psd-ts/test/fidelityHarness.test.ts`. PS open-without-repair not yet proven in CI.
 

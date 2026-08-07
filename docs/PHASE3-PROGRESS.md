@@ -6,13 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: PackBits RLE PSD write; style goldens env path (no self-bless);
-boot journal recovery status; multi-layer fidelity harness (groups/mask/psyS).
+SHIPPED: type cat-7 structural corpus; font FallbackMetrics; mask density/feather
+PSD write; journal auto-checkpoint every 8 strokes; style_stack baseline scaffold.
 Phase 3 product-complete: NO.
-NEXT: external PS goldens; measured interactive; Electron kill e2e.
+NEXT: PS goldens; ref-machine benches; Electron kill e2e; Phase 4 after exit.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui: 201 · psd-ts: 44 · wasm · web · tools style-fidelity
+ui: 205 · psd-ts: 45 · wasm · web

@@ -174,6 +174,35 @@ export function journalCommit(
   return next;
 }
 
+/** Commits since last checkpoint (or since open). Used for auto-checkpoint cadence. */
+export function commitsSinceCheckpoint(j: CrashJournalState): number {
+  const start =
+    j.lastCheckpoint !== null && j.lastCheckpoint + 1 < j.records.length
+      ? j.lastCheckpoint + 1
+      : 0;
+  let n = 0;
+  for (let i = start; i < j.records.length; i++) {
+    if (j.records[i]?.kind === 'commit') n += 1;
+  }
+  return n;
+}
+
+/**
+ * Auto-checkpoint every `everyN` paint commits when a psy blob is available.
+ * Returns possibly updated journal (checkpoint appended).
+ */
+export function maybeAutoCheckpoint(
+  j: CrashJournalState,
+  revision: number,
+  psyBytes: Uint8Array | null,
+  everyN = 8,
+): CrashJournalState {
+  if (everyN < 1) return j;
+  if (commitsSinceCheckpoint(j) < everyN) return j;
+  if (!psyBytes || psyBytes.byteLength === 0) return j;
+  return journalCheckpoint(j, revision, psyBytes);
+}
+
 export function journalCheckpoint(
   j: CrashJournalState,
   revision: number,

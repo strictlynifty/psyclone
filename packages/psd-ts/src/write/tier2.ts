@@ -19,6 +19,10 @@ export interface WriteLayerMask {
   readonly defaultColor: number;
   /** A8 covering [left,right)×[top,bottom). */
   readonly a8: Uint8Array;
+  /** Density 0..=255 (PSD mask parameters bit 0); omit = full / no param block. */
+  readonly density?: number;
+  /** Feather in px as float64 (PSD mask parameters bit 1). */
+  readonly feather?: number;
 }
 
 export interface WriteLayer {
@@ -161,17 +165,44 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     }
   }
 
-  // 20-byte mask data when present (no parameters block).
+  // Mask data: 20-byte base (no params); with params flags bit4 + pflags@18 (parseMask).
   let maskData: Uint8Array = new Uint8Array(0);
   if (hasMask && L.mask) {
     const M = L.mask;
-    maskData = cat([
-      i32(M.top),
-      i32(M.left),
-      i32(M.bottom),
-      i32(M.right),
-      new Uint8Array([M.defaultColor & 0xff, 0, 0, 0]), // flags + pad
-    ]);
+    const hasDens = M.density !== undefined && M.density !== 255;
+    const hasFeath = M.feather !== undefined && M.feather > 0;
+    const hasParams = hasDens || hasFeath;
+    if (!hasParams) {
+      maskData = cat([
+        i32(M.top),
+        i32(M.left),
+        i32(M.bottom),
+        i32(M.right),
+        new Uint8Array([M.defaultColor & 0xff, 0, 0, 0]),
+      ]);
+    } else {
+      let pflags = 0;
+      const tail: Uint8Array[] = [];
+      if (hasDens) {
+        pflags |= 1;
+        tail.push(new Uint8Array([M.density! & 0xff]));
+      }
+      if (hasFeath) {
+        pflags |= 2;
+        const fd = new Uint8Array(8);
+        new DataView(fd.buffer).setFloat64(0, M.feather!);
+        tail.push(fd);
+      }
+      // 18 bytes rect+color+flags, then pflags at 18, then params (reader expects size>20).
+      maskData = cat([
+        i32(M.top),
+        i32(M.left),
+        i32(M.bottom),
+        i32(M.right),
+        new Uint8Array([M.defaultColor & 0xff, 0x10, pflags & 0xff]),
+        ...tail,
+      ]);
+    }
   }
 
   const extraBody = cat([

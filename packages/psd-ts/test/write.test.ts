@@ -169,6 +169,44 @@ describe('PSD write Tier 2 P2-32', () => {
     expect(bPlane && bPlane.some((v) => v > 0)).toBe(true);
   });
 
+  it('writes mask density/feather parameters when non-default', () => {
+    const rgba = new Uint8Array(4 * 4 * 4).fill(255);
+    const a8 = new Uint8Array(4).fill(200);
+    const buf = writePsdTier2({
+      width: 4,
+      height: 4,
+      layers: [
+        {
+          name: 'SoftMask',
+          top: 0,
+          left: 0,
+          bottom: 2,
+          right: 2,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba,
+          mask: {
+            top: 0,
+            left: 0,
+            bottom: 2,
+            right: 2,
+            defaultColor: 255,
+            a8,
+            density: 128,
+            feather: 2.5,
+          },
+        },
+      ],
+    });
+    const r = readPsdTier2(buf);
+    const L = r.layers[0]!;
+    expect(L.mask).not.toBeNull();
+    expect(L.mask?.density).toBe(128);
+    expect(L.mask?.feather).toBeCloseTo(2.5, 5);
+  });
+
   it('writes user layer mask channel −2 and parses mask record', () => {
     const w = 4;
     const h = 4;

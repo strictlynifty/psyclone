@@ -1,0 +1,13 @@
+﻿{
+  "bench": "style_stack",
+  "schema": 1,
+  "refMachine": null,
+  "recordedAt": null,
+  "note": "Not gated until ref machine records. Do not invent numbers.",
+  "cases": {
+    "ten_effects_256": { "p50_ns": null, "p95_ns": null },
+    "twenty_layers_ten_effects_128": { "p50_ns": null, "p95_ns": null },
+    "forty_case_64": { "p50_ns": null, "p95_ns": null }
+  },
+  "regressionGate": { "p50_pct": 10, "p95_pct": 20 }
+}

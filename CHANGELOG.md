@@ -4,15 +4,15 @@
 ### Layer masks + multi-layer PSD (2026-08-07)
 
 - **User layer masks** (PSD channel −2): paint-host A8, multiply alpha on flatten; SelectionToLayerMask / Clear / Load; Layer menu; ingest on open; write mask record + plane.
-- **Mask density / feather**: SetLayerMaskParams; density scales strength; feather softens edges; menu presets; Layers ▦ chip.
-- **Mask UX:** Reveal All / Hide All / Apply; **paint-on-mask** (brush reveal, eraser hide); Layers footer mask + Msk toggle (mockup).
-- **Style snapshot:** `psyS` JSON export + **re-import on open** (`ImportLayerStyle`); garbage `psyS` rejected.
-- **PSD write PackBits RLE** when smaller than raw (channel compression 1).
-- **Crash journal:** paint/mask strokes `journalCommit`; **boot status** when recovery available.
-- **Fidelity tools:** `PSYCLONE_STYLE_GOLDENS` external compare path; multi-layer fidelity harness.
-- **File ▸ Export / Save As / Save a Copy PSD**: multi-layer + **lsct groups** + masks + preserve bag.
-- PSD writer: **negative layer count** (transparency convention).
-- Interactive #3: empty-layer skip + scaffold tests + `tools/interactive-budget/run.mjs` (model only, not product-gated).
+- **Mask density / feather**: SetLayerMaskParams; **PSD mask parameters write** (flags bit4); menu presets; Layers ▦ chip.
+- **Mask UX:** Reveal All / Hide All / Apply; **paint-on-mask**; Layers footer mask + Msk toggle.
+- **Style snapshot:** `psyS` JSON export + re-import; external goldens path via `PSYCLONE_STYLE_GOLDENS`.
+- **PSD write PackBits RLE** when smaller than raw.
+- **Type cat 7 structural corpus** + **font FallbackMetrics** (exit #5/#6 partial).
+- **Crash journal:** stroke commits + **auto-checkpoint every 8** + boot recovery status.
+- **style_stack baseline scaffold** (null until ref machine).
+- **File ▸ Export / Save As PSD**: multi-layer + groups + masks + preserve bag.
+- Interactive #3: empty-layer skip + cost-model tools (not product-gated).
 
 ### Paint visibility / lag / Type (2026-08-07)
 

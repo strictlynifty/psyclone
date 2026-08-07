@@ -1240,6 +1240,8 @@ export interface LayerMaskExport {
   readonly width: number;
   readonly height: number;
   readonly a8: Uint8Array;
+  readonly density: number;
+  readonly feather: number;
 }
 
 export async function coreLayerMask(
@@ -1262,6 +1264,8 @@ export async function coreLayerMask(
     width: number;
     height: number;
     a8_b64: string;
+    density?: number;
+    feather?: number;
   };
   if (!v.has || v.width < 1 || v.height < 1) return null;
   return {
@@ -1270,6 +1274,8 @@ export async function coreLayerMask(
     width: v.width,
     height: v.height,
     a8: b64ToBytes(v.a8_b64),
+    density: v.density ?? 255,
+    feather: v.feather ?? 0,
   };
 }
 

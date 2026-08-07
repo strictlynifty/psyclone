@@ -531,15 +531,26 @@ export function usePaintTool(): void {
           useSessionStore.getState().setStatusMessage('Mask stroke committed');
           useSessionStore.getState().markDirty();
           try {
-            const { journalCommit, loadJournal } = await import(
-              '../history/crashJournal.js'
-            );
-            journalCommit(
+            const {
+              journalCommit,
+              loadJournal,
+              maybeAutoCheckpoint,
+            } = await import('../history/crashJournal.js');
+            let j = journalCommit(
               loadJournal(),
               'mask-stroke',
               useSessionStore.getState().document.revision,
               { op: 'maskPaint' },
             );
+            const { coreExportPsy } = await import('./corePaint.js');
+            const psy = await coreExportPsy();
+            j = maybeAutoCheckpoint(
+              j,
+              useSessionStore.getState().document.revision,
+              psy,
+              8,
+            );
+            void j;
           } catch {
             /* journal optional */
           }
@@ -554,15 +565,26 @@ export function usePaintTool(): void {
           useSessionStore.getState().markDirty();
           // Exit #9: leave journal dirty after stroke if not checkpointed.
           try {
-            const { journalCommit, loadJournal } = await import(
-              '../history/crashJournal.js'
-            );
-            journalCommit(
+            const {
+              journalCommit,
+              loadJournal,
+              maybeAutoCheckpoint,
+            } = await import('../history/crashJournal.js');
+            let j = journalCommit(
               loadJournal(),
               'paint-stroke',
               useSessionStore.getState().document.revision,
               { op: 'paint' },
             );
+            const { coreExportPsy } = await import('./corePaint.js');
+            const psy = await coreExportPsy();
+            j = maybeAutoCheckpoint(
+              j,
+              useSessionStore.getState().document.revision,
+              psy,
+              8,
+            );
+            void j;
           } catch {
             /* journal optional */
           }

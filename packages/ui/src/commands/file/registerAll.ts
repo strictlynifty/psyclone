@@ -2569,6 +2569,8 @@ export function registerShellFileCommands(): void {
         right: m.left + m.width,
         defaultColor: 255,
         a8: m.a8,
+        density: m.density,
+        feather: m.feather,
       };
     }
 

@@ -55,6 +55,45 @@ impl FallbackChain {
             .map(|c| (c, self.resolve(c as u32).map(|f| f.id.clone())))
             .collect()
     }
+
+    /// LFA metrics for exit #6 (tofu rate over a string).
+    #[must_use]
+    pub fn metrics(&self, text: &str) -> FallbackMetrics {
+        let mut total = 0u32;
+        let mut tofu = 0u32;
+        let mut by_face: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
+        for c in text.chars() {
+            total += 1;
+            match self.resolve(c as u32) {
+                Some(f) => {
+                    *by_face.entry(f.id.clone()).or_insert(0) += 1;
+                }
+                None => tofu += 1,
+            }
+        }
+        FallbackMetrics {
+            total_codepoints: total,
+            tofu_count: tofu,
+            tofu_rate: if total == 0 {
+                0.0
+            } else {
+                f64::from(tofu) / f64::from(total)
+            },
+            zero_tofu: tofu == 0,
+            hits_by_face: by_face,
+        }
+    }
+}
+
+/// Font-fallback metrics for a string (**P3-16 / exit #6**).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FallbackMetrics {
+    pub total_codepoints: u32,
+    pub tofu_count: u32,
+    /// `tofu_count / total` (0 when empty).
+    pub tofu_rate: f64,
+    pub zero_tofu: bool,
+    pub hits_by_face: std::collections::BTreeMap<String, u32>,
 }
 
 /// Default Latin + emoji + CJK placeholder ranges (hosts replace with real faces).
@@ -100,5 +139,47 @@ mod tests {
         }]);
         assert!(!chain.covers_text("中"));
         assert!(chain.resolve('中' as u32).is_none());
+    }
+
+    #[test]
+    fn exit6_emoji_cjk_latin_zero_tofu_under_default_policy() {
+        // Policy ranges claim coverage; host still must supply real faces on each OS.
+        let chain = FallbackChain::new(default_policy_faces());
+        let samples = [
+            "Hello",
+            "中文测试",
+            "日本語かな",
+            "emoji 😀🎉",
+            "mix A中😀",
+            "RTL עברית", // Hebrew not in default policy → may tofu
+        ];
+        let m0 = chain.metrics(samples[0]);
+        assert!(m0.zero_tofu);
+        let m1 = chain.metrics(samples[1]);
+        assert!(m1.zero_tofu, "CJK should hit cjk face");
+        let m3 = chain.metrics(samples[3]);
+        assert!(m3.zero_tofu, "emoji plane in default policy");
+        let m4 = chain.metrics(samples[4]);
+        assert!(m4.zero_tofu);
+        assert!(m4.hits_by_face.contains_key("latin"));
+        assert!(m4.hits_by_face.contains_key("cjk"));
+        assert!(m4.hits_by_face.contains_key("emoji"));
+        // Hebrew is outside default policy — adversarial honesty for exit #6 gap
+        let mh = chain.metrics(samples[5]);
+        assert!(mh.tofu_count > 0, "default policy does not cover Hebrew");
+    }
+
+    #[test]
+    fn metrics_rate_is_adversarial() {
+        let chain = FallbackChain::new(vec![FontFaceInfo {
+            id: "ascii".into(),
+            family: "mono".into(),
+            ranges: vec![(0x20, 0x7E)],
+        }]);
+        let m = chain.metrics("ab中");
+        assert_eq!(m.total_codepoints, 3);
+        assert_eq!(m.tofu_count, 1);
+        assert!((m.tofu_rate - 1.0 / 3.0).abs() < 1e-9);
+        assert!(!m.zero_tofu);
     }
 }

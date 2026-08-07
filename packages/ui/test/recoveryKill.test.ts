@@ -6,6 +6,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 
 import {
   clearJournalStorage,
+  commitsSinceCheckpoint,
   emptyJournal,
   journalCheckpoint,
   journalClose,
@@ -14,6 +15,7 @@ import {
   journalOpen,
   loadCheckpointPsy,
   loadJournal,
+  maybeAutoCheckpoint,
   replayLabelsFromCheckpoint,
 } from '../src/history/crashJournal.js';
 
@@ -64,5 +66,22 @@ describe('crash recovery kill simulation P3-26 / exit #9', () => {
     expect(labels).toContain('mask-stroke');
     j = journalClose(j, 3, 5);
     expect(journalNeedsRecovery(j)).toBe(false);
+  });
+
+  it('maybeAutoCheckpoint after everyN commits stores psy', () => {
+    let j = emptyJournal('doc-auto');
+    j = journalOpen(j, 'doc-auto', 0, 1);
+    for (let i = 0; i < 7; i++) {
+      j = journalCommit(j, 'paint-stroke', i + 1, {}, 10 + i);
+    }
+    expect(commitsSinceCheckpoint(j)).toBe(7);
+    const before = j.records.length;
+    j = maybeAutoCheckpoint(j, 7, new Uint8Array([9, 9, 9]), 8);
+    // still under everyN=8
+    expect(j.records.length).toBe(before);
+    j = journalCommit(j, 'paint-stroke', 8, {}, 20);
+    j = maybeAutoCheckpoint(j, 8, new Uint8Array([1, 2, 3, 4]), 8);
+    expect(j.lastCheckpoint).not.toBeNull();
+    expect(loadCheckpointPsy()?.length).toBe(4);
   });
 });
