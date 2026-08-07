@@ -176,6 +176,13 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::DuplicatePaintLayer { .. }
         | Command::CropPaintWorkspace { .. }
         | Command::ReorderPaintLayer { .. }
+        | Command::SetSelectionRect { .. }
+        | Command::ClearSelection
+        | Command::MagicWandSelect { .. }
+        | Command::MergePaintDown { .. }
+        | Command::FlattenPaintVisible { .. }
+        | Command::UndoPaint
+        | Command::RedoPaint
         | Command::ImportPsy { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.

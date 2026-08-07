@@ -69,6 +69,8 @@ pub struct PaintWorkspace {
     display_lut: Option<RgbLut>,
     /// True when Invert display LUT is active (reported by WorkspaceInfo).
     invert_active: bool,
+    /// Document-sized A8 selection mask (0 = unselected). Transient; not `.psy`.
+    selection: Option<Vec<u8>>,
 }
 
 impl PaintWorkspace {
@@ -101,6 +103,7 @@ impl PaintWorkspace {
             last_dirty: None,
             display_lut: None,
             invert_active: false,
+            selection: None,
         })
     }
 
@@ -913,7 +916,295 @@ impl PaintWorkspace {
         Ok((tw, th, out))
     }
 
-    /// Destructive filter on one layer's full canvas bounds (**P2-13**).
+    /// Hard rectangular selection (**P2-14**). Replaces any prior mask.
+    pub fn set_selection_rect(&mut self, x: i32, y: i32, width: i32, height: i32) -> PsyResult<()> {
+        if width < 1 || height < 1 {
+            self.selection = None;
+            return Ok(());
+        }
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let mut mask = vec![0u8; w * h];
+        let x0 = x.max(0) as usize;
+        let y0 = y.max(0) as usize;
+        let x1 = ((x + width).min(self.width).max(0)) as usize;
+        let y1 = ((y + height).min(self.height).max(0)) as usize;
+        for yy in y0..y1 {
+            for xx in x0..x1 {
+                mask[yy * w + xx] = 255;
+            }
+        }
+        self.selection = Some(mask);
+        Ok(())
+    }
+
+    /// Drop selection mask.
+    pub fn clear_selection(&mut self) {
+        self.selection = None;
+    }
+
+    /// Whether a non-empty selection mask is present.
+    #[must_use]
+    pub fn has_selection(&self) -> bool {
+        self.selection
+            .as_ref()
+            .is_some_and(|m| m.iter().any(|&v| v > 0))
+    }
+
+    /// Axis-aligned bounds of selected pixels, or `None`.
+    #[must_use]
+    pub fn selection_bounds(&self) -> Option<DocRect> {
+        let mask = self.selection.as_ref()?;
+        let w = self.width as usize;
+        let h = self.height as usize;
+        if mask.len() < w * h {
+            return None;
+        }
+        let mut min_x = w;
+        let mut min_y = h;
+        let mut max_x = 0usize;
+        let mut max_y = 0usize;
+        let mut any = false;
+        for y in 0..h {
+            for x in 0..w {
+                if mask[y * w + x] > 0 {
+                    any = true;
+                    min_x = min_x.min(x);
+                    min_y = min_y.min(y);
+                    max_x = max_x.max(x);
+                    max_y = max_y.max(y);
+                }
+            }
+        }
+        if !any {
+            return None;
+        }
+        Some(DocRect {
+            x: min_x as i32,
+            y: min_y as i32,
+            width: (max_x - min_x + 1) as i32,
+            height: (max_y - min_y + 1) as i32,
+        })
+    }
+
+    /// Magic wand: flood from seed on `layer` into selection mask (**P2-15 / P3-21**).
+    pub fn magic_wand(
+        &mut self,
+        id: LayerId,
+        sx: i32,
+        sy: i32,
+        tolerance: u8,
+        contiguous: bool,
+    ) -> PsyResult<()> {
+        if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "MagicWand: seed outside canvas",
+            ));
+        }
+        self.ensure_layer(id, false)?;
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "wand: store missing")
+        })?;
+        let buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "wand flatten failed")
+                .with_context("detail", e.to_string())
+        })?;
+        let seed_i = (sy as usize * w + sx as usize) * 4;
+        let sr = buf[seed_i];
+        let sg = buf[seed_i + 1];
+        let sb = buf[seed_i + 2];
+        let sa = buf[seed_i + 3];
+        let tol = i16::from(tolerance);
+        let matches = |buf: &[u8], i: usize| -> bool {
+            let dr = (i16::from(buf[i]) - i16::from(sr)).abs();
+            let dg = (i16::from(buf[i + 1]) - i16::from(sg)).abs();
+            let db = (i16::from(buf[i + 2]) - i16::from(sb)).abs();
+            let da = (i16::from(buf[i + 3]) - i16::from(sa)).abs();
+            dr <= tol && dg <= tol && db <= tol && da <= tol
+        };
+        let mut mask = vec![0u8; w * h];
+        if contiguous {
+            let mut stack = vec![(sx, sy)];
+            let mut visited = vec![false; w * h];
+            while let Some((x, y)) = stack.pop() {
+                if x < 0 || y < 0 || x >= self.width || y >= self.height {
+                    continue;
+                }
+                let idx = y as usize * w + x as usize;
+                if visited[idx] {
+                    continue;
+                }
+                let i = idx * 4;
+                if !matches(&buf, i) {
+                    continue;
+                }
+                visited[idx] = true;
+                mask[idx] = 255;
+                stack.push((x + 1, y));
+                stack.push((x - 1, y));
+                stack.push((x, y + 1));
+                stack.push((x, y - 1));
+            }
+        } else {
+            for idx in 0..(w * h) {
+                if matches(&buf, idx * 4) {
+                    mask[idx] = 255;
+                }
+            }
+        }
+        self.selection = Some(mask);
+        Ok(())
+    }
+
+    /// Fill selected pixels on a layer (or entire layer if no selection).
+    pub fn fill_layer_masked(
+        &mut self,
+        id: LayerId,
+        r: u8,
+        g: u8,
+        b: u8,
+        a: u8,
+    ) -> PsyResult<()> {
+        if self.selection.is_none() {
+            return self.fill_layer_solid(id, r, g, b, a);
+        }
+        self.ensure_layer(id, false)?;
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let store = self.stores.get_mut(&id).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "fill mask: store")
+        })?;
+        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
+            PsyError::new(PsyErrorCode::Internal, "fill mask flatten")
+                .with_context("detail", e.to_string())
+        })?;
+        let mask = self.selection.as_ref().ok_or_else(|| {
+            PsyError::new(PsyErrorCode::Internal, "selection vanished")
+        })?;
+        for idx in 0..(w * h) {
+            if mask.get(idx).copied().unwrap_or(0) == 0 {
+                continue;
+            }
+            let i = idx * 4;
+            buf[i] = r;
+            buf[i + 1] = g;
+            buf[i + 2] = b;
+            buf[i + 3] = a;
+        }
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        let clip = self.layer_clipping(id);
+        self.stores.remove(&id);
+        self.order.retain(|x| *x != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        self.set_layer_clipping(id, clip);
+        Ok(())
+    }
+
+    /// Merge `upper` into the layer immediately below it (bottom-first order).
+    pub fn merge_down(&mut self, upper: LayerId) -> PsyResult<()> {
+        let i = self.order.iter().position(|x| *x == upper).ok_or_else(|| {
+            PsyError::new(PsyErrorCode::InvalidDocument, "MergeDown: layer missing")
+        })?;
+        if i == 0 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "MergeDown: nothing below",
+            ));
+        }
+        let lower = self.order[i - 1];
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        // Flatten only lower then composite upper over it with upper's blend/opacity.
+        let mut base = {
+            let store = self.stores.get_mut(&lower).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "merge lower store")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "merge lower flatten")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let upper_rgba = {
+            let store = self.stores.get_mut(&upper).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "merge upper store")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "merge upper flatten")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let op = self.layer_opacity(upper);
+        let bl = self.layer_blend(upper);
+        composite_layer_over_rgba8(&upper_rgba, &mut base, op, bl);
+        let lop = self.layer_opacity(lower);
+        let lbl = self.layer_blend(lower);
+        let lvis = self.layer_visible(lower);
+        let lclip = self.layer_clipping(lower);
+        self.remove_layer(upper);
+        self.stores.remove(&lower);
+        self.order.retain(|x| *x != lower);
+        self.ensure_layer(lower, false)?;
+        self.load_layer_rgba(lower, 0, 0, self.width, self.height, &base)?;
+        self.set_layer_blend_params(lower, Some(lop), Some(lbl));
+        self.set_layer_visible(lower, lvis);
+        self.set_layer_clipping(lower, lclip);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Composite all visible layers into `dest` (must already exist or is created empty),
+    /// then remove every other paint layer.
+    pub fn flatten_visible_to(&mut self, dest: LayerId) -> PsyResult<()> {
+        let flat = self.flatten_rgba(DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        })?;
+        let keep: Vec<LayerId> = self.order.clone();
+        for id in keep {
+            if id != dest {
+                self.remove_layer(id);
+            }
+        }
+        self.ensure_layer(dest, false)?;
+        self.load_layer_rgba(dest, 0, 0, self.width, self.height, &flat)?;
+        self.set_layer_blend_params(dest, Some(255), Some(BlendMode::NORMAL));
+        self.set_layer_visible(dest, true);
+        self.set_layer_clipping(dest, false);
+        self.styles.remove(&dest);
+        // Clear display LUT so flatten result is not double-inverted on present.
+        self.display_lut = None;
+        self.invert_active = false;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Destructive filter on one layer's full canvas bounds (**P2-13 / P3-20**).
     pub fn apply_filter(
         &mut self,
         id: LayerId,
@@ -932,6 +1223,17 @@ impl PaintWorkspace {
             "addnoise" | "add_noise" | "noise" => KernelId::AddNoise,
             "unsharpmask" | "unsharp_mask" | "unsharp" => KernelId::UnsharpMask,
             "highpass" | "high_pass" => KernelId::HighPass,
+            "motionblur" | "motion_blur" | "motion" => KernelId::MotionBlur,
+            "median" => KernelId::Median,
+            "emboss" => KernelId::Emboss,
+            "findedges" | "find_edges" | "edges" => KernelId::FindEdges,
+            "solarize" => KernelId::Solarize,
+            "maximum" | "max" => KernelId::Maximum,
+            "minimum" | "min" => KernelId::Minimum,
+            "offset" => KernelId::Offset,
+            "mosaic" => KernelId::Mosaic,
+            "clouds" => KernelId::Clouds,
+            "reducenoise" | "reduce_noise" => KernelId::ReduceNoise,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -944,6 +1246,15 @@ impl PaintWorkspace {
             KernelId::UnsharpMask => {
                 serde_json::json!({ "radius": param.max(0.0), "amount": 0.6 })
             }
+            KernelId::MotionBlur => {
+                serde_json::json!({ "length": param.max(1.0), "angle": 0.0 })
+            }
+            KernelId::Offset => {
+                let d = param.round() as i32;
+                serde_json::json!({ "dx": d, "dy": d })
+            }
+            KernelId::Mosaic => serde_json::json!({ "cellSize": param.max(2.0) }),
+            KernelId::Clouds => serde_json::json!({ "seed": 1 }),
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };
         let roi = DocRect {
@@ -1202,6 +1513,82 @@ mod tests {
         assert_eq!(rgba[0], 200);
         assert_eq!(rgba[1], 100);
         assert_eq!(rgba[2], 50);
+    }
+
+    #[test]
+    fn magic_wand_selects_and_masked_fill() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let layer = lid(60);
+        w.ensure_layer(layer, true).unwrap();
+        let mut patch = vec![0u8; 2 * 2 * 4];
+        for px in patch.chunks_exact_mut(4) {
+            px[0] = 10;
+            px[1] = 20;
+            px[2] = 30;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
+        w.magic_wand(layer, 2, 2, 0, true).unwrap();
+        assert!(w.has_selection());
+        w.fill_layer_masked(layer, 255, 0, 0, 255).unwrap();
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        let i = ((2 * 8 + 2) * 4) as usize;
+        assert_eq!(rgba[i], 255);
+        // White corner outside selection stays white.
+        assert_eq!(rgba[0], 255);
+        assert_eq!(rgba[1], 255);
+    }
+
+    #[test]
+    fn merge_down_composites_and_removes_upper() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let low = lid(61);
+        let up = lid(62);
+        w.fill_layer_solid(low, 255, 255, 255, 255).unwrap();
+        w.ensure_layer(up, false).unwrap();
+        let mut red = vec![0u8; 4 * 4 * 4];
+        for px in red.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(up, 0, 0, 4, 4, &red).unwrap();
+        w.merge_down(up).unwrap();
+        assert!(!w.layer_order().contains(&up));
+        assert!(w.layer_order().contains(&low));
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert_eq!(rgba[0], 255);
+        assert_eq!(rgba[1], 0);
+    }
+
+    #[test]
+    fn emboss_filter_runs() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let layer = lid(63);
+        w.fill_layer_solid(layer, 128, 128, 128, 255).unwrap();
+        w.apply_filter(layer, "emboss", 1.0).unwrap();
+        let rgba = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert_eq!(rgba.len(), 16 * 16 * 4);
     }
 
     #[test]

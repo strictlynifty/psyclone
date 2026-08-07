@@ -32,4 +32,5 @@ export type Query =
        * Max edge length in pixels (e.g. 48).
        */
       max_edge: number;
-    };
+    }
+  | { kind: 'SelectionBounds' };

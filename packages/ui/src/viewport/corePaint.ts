@@ -202,7 +202,7 @@ export async function coreClearLayerRect(
   return coreLoadLayerPixels(mirrorLayerId, x, y, width, height, rgba);
 }
 
-/** Fill entire paint layer with solid straight RGBA. */
+/** Fill paint layer (respects core selection mask when set). */
 export async function coreFillLayer(
   mirrorLayerId: string,
   r: number,
@@ -237,6 +237,187 @@ export async function coreFillLayer(
     return true;
   }
   return false;
+}
+
+export async function coreSetSelectionRect(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `sel-rect-${x},${y},${width}x${height}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'SetSelectionRect',
+        x: Math.floor(x),
+        y: Math.floor(y),
+        width: Math.floor(width),
+        height: Math.floor(height),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
+export async function coreClearSelection(): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: 'sel-clear',
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [{ op: 'ClearSelection' }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
+export async function coreMagicWand(
+  mirrorLayerId: string,
+  x: number,
+  y: number,
+  tolerance: number,
+  contiguous = true,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `wand-${mirrorLayerId}-${x},${y}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [
+      {
+        op: 'MagicWandSelect',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        x: Math.floor(x),
+        y: Math.floor(y),
+        tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
+        contiguous,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
+export async function coreMergeDown(upperMirrorId: string): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `merge-${upperMirrorId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Merge Down' },
+    commands: [
+      {
+        op: 'MergePaintDown',
+        upper: layerIdFromMirrorKey(upperMirrorId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreFlattenVisible(destMirrorId: string): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `flatten-${destMirrorId}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Flatten Image' },
+    commands: [
+      {
+        op: 'FlattenPaintVisible',
+        dest: layerIdFromMirrorKey(destMirrorId),
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  if (isOk(res) && res.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+export async function coreUndoPaint(): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `undo-${nextSeq()}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [{ op: 'UndoPaint' }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
+export async function coreRedoPaint(): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `redo-${nextSeq()}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [{ op: 'RedoPaint' }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
+export async function coreSelectionBounds(): Promise<{
+  has: boolean;
+  bounds: { x: number; y: number; width: number; height: number } | null;
+} | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({ kind: 'SelectionBounds' });
+  if (!isOk(r) || r.value.kind !== 'SelectionBounds') return null;
+  const v = r.value as {
+    kind: 'SelectionBounds';
+    has: boolean;
+    bounds: { x: number; y: number; width: number; height: number } | null;
+  };
+  return { has: v.has, bounds: v.bounds };
 }
 
 /** Paint-bucket flood fill at document (x,y). */
@@ -409,9 +590,27 @@ export async function coreLayerThumb(
 }
 
 /** Destructive filter on one paint layer (**P2-13**). */
+export type PaintFilterName =
+  | 'gaussianBlur'
+  | 'boxBlur'
+  | 'motionBlur'
+  | 'median'
+  | 'emboss'
+  | 'findEdges'
+  | 'solarize'
+  | 'maximum'
+  | 'minimum'
+  | 'offset'
+  | 'mosaic'
+  | 'clouds'
+  | 'reduceNoise'
+  | 'addNoise'
+  | 'unsharpMask'
+  | 'highPass';
+
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,
-  filter: 'gaussianBlur' | 'boxBlur' | 'addNoise' | 'unsharpMask' | 'highPass',
+  filter: PaintFilterName,
   param: number,
 ): Promise<boolean> {
   const handle = coreHandle();

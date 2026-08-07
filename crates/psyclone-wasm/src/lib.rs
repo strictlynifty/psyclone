@@ -97,6 +97,33 @@ thread_local! {
     static PAINT: RefCell<Option<PaintWorkspace>> = const { RefCell::new(None) };
     /// Live DocTree for layer structure commands (P1-37 apply path on wasm).
     static DOC: RefCell<Option<Document>> = const { RefCell::new(None) };
+    /// Paint undo stack: packaged `.psy` bytes (max 12 entries, ~96 MiB cap).
+    static PAINT_UNDO: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+    /// Paint redo stack.
+    static PAINT_REDO: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+}
+
+const PAINT_UNDO_MAX: usize = 12;
+const PAINT_UNDO_BYTES: usize = 96 * 1024 * 1024;
+
+/// Snapshot paint host for Undo before a destructive op.
+fn push_paint_undo(ws: &mut PaintWorkspace) {
+    let Ok(bytes) = package_paint_workspace(ws) else {
+        return;
+    };
+    PAINT_UNDO.with(|u| {
+        let mut stack = u.borrow_mut();
+        stack.push(bytes);
+        while stack.len() > PAINT_UNDO_MAX
+            || stack.iter().map(Vec::len).sum::<usize>() > PAINT_UNDO_BYTES
+        {
+            if stack.is_empty() {
+                break;
+            }
+            stack.remove(0);
+        }
+    });
+    PAINT_REDO.with(|r| r.borrow_mut().clear());
 }
 
 /// Replace the DocTree and insert the given layers bottom-first (paint order).
@@ -524,6 +551,19 @@ pub fn psy_query(request_json: &str) -> String {
                     rgba_b64: b64_encode(&rgba),
                 })
             }),
+            Query::SelectionBounds => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "SelectionBounds: no paint workspace",
+                    )
+                })?;
+                Ok(QueryResult::SelectionBounds {
+                    has: ws.has_selection(),
+                    bounds: ws.selection_bounds(),
+                })
+            }),
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
@@ -584,6 +624,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "paint workspace missing after ensure",
                             ))
                         })?;
+                        // Capture pre-stroke workspace for Undo (one entry per stroke).
+                        push_paint_undo(ws);
                         // First layer gets a white background fill; subsequent are transparent.
                         let is_first = ws.revision() == 0;
                         ws.ensure_layer(*layer, is_first).map_err(cmd_err)?;
@@ -757,6 +799,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
                             ws.apply_filter(*layer, filter, *param).map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
@@ -777,7 +820,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "paint workspace missing for FillPaintLayer",
                             ))
                         })?;
-                        ws.fill_layer_solid(*layer, *r, *g, *b, *a)
+                        push_paint_undo(ws);
+                        // Respect selection mask when present (**P2-14**).
+                        ws.fill_layer_masked(*layer, *r, *g, *b, *a)
                             .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(), PsyError>(())
@@ -801,6 +846,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "FloodFillPaint: no paint workspace",
                             ))
                         })?;
+                        push_paint_undo(ws);
                         ws.flood_fill(*layer, *x, *y, *r, *g, *b, *a, *tolerance)
                             .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
@@ -816,6 +862,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "DuplicatePaintLayer: no paint workspace",
                             ))
                         })?;
+                        push_paint_undo(ws);
                         ws.duplicate_layer(*source, *dest).map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
@@ -836,6 +883,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "CropPaintWorkspace: no paint workspace",
                             ))
                         })?;
+                        push_paint_undo(ws);
                         ws.crop_to_rect(*x, *y, *width, *height).map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(i32, i32, Vec<_>), PsyError>((
@@ -845,6 +893,143 @@ pub fn psy_submit(batch_json: &str) -> String {
                         ))
                     })?;
                     replace_document_with_layers(cw, ch, batch.seq, &order).map_err(cmd_err)?;
+                }
+                Command::SetSelectionRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_selection_rect(*x, *y, *width, *height)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ClearSelection => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.clear_selection();
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::MagicWandSelect {
+                    layer,
+                    x,
+                    y,
+                    tolerance,
+                    contiguous,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "MagicWandSelect: no paint workspace",
+                            ))
+                        })?;
+                        ws.magic_wand(*layer, *x, *y, *tolerance, *contiguous)
+                            .map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::MergePaintDown { upper } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "MergePaintDown: no paint workspace",
+                            ))
+                        })?;
+                        push_paint_undo(ws);
+                        ws.merge_down(*upper).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::FlattenPaintVisible { dest } => {
+                    let (cw, ch, order) = PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "FlattenPaintVisible: no paint workspace",
+                            ))
+                        })?;
+                        push_paint_undo(ws);
+                        ws.flatten_visible_to(*dest).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(i32, i32, Vec<_>), PsyError>((
+                            ws.width(),
+                            ws.height(),
+                            ws.layer_order().to_vec(),
+                        ))
+                    })?;
+                    replace_document_with_layers(cw, ch, batch.seq, &order).map_err(cmd_err)?;
+                }
+                Command::UndoPaint => {
+                    let snap = PAINT_UNDO.with(|u| u.borrow_mut().pop());
+                    let Some(bytes) = snap else {
+                        return Err(cmd_err(PsyError::new(
+                            PsyErrorCode::InvalidDocument,
+                            "UndoPaint: empty stack",
+                        )));
+                    };
+                    // Current state → redo.
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            if let Ok(cur) = package_paint_workspace(ws) {
+                                PAINT_REDO.with(|r| r.borrow_mut().push(cur));
+                            }
+                        }
+                        let ws = import_paint_workspace(&bytes).map_err(cmd_err)?;
+                        let order = ws.layer_order().to_vec();
+                        let w = ws.width();
+                        let h = ws.height();
+                        revision = ws.revision().max(batch.seq);
+                        *slot = Some(ws);
+                        Ok::<(i32, i32, Vec<LayerId>), PsyError>((w, h, order))
+                    })
+                    .and_then(|(w, h, order)| {
+                        replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)
+                    })?;
+                }
+                Command::RedoPaint => {
+                    let snap = PAINT_REDO.with(|r| r.borrow_mut().pop());
+                    let Some(bytes) = snap else {
+                        return Err(cmd_err(PsyError::new(
+                            PsyErrorCode::InvalidDocument,
+                            "RedoPaint: empty stack",
+                        )));
+                    };
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            if let Ok(cur) = package_paint_workspace(ws) {
+                                PAINT_UNDO.with(|u| u.borrow_mut().push(cur));
+                            }
+                        }
+                        let ws = import_paint_workspace(&bytes).map_err(cmd_err)?;
+                        let order = ws.layer_order().to_vec();
+                        let w = ws.width();
+                        let h = ws.height();
+                        revision = ws.revision().max(batch.seq);
+                        *slot = Some(ws);
+                        Ok::<(i32, i32, Vec<LayerId>), PsyError>((w, h, order))
+                    })
+                    .and_then(|(w, h, order)| {
+                        replace_document_with_layers(w, h, batch.seq, &order).map_err(cmd_err)
+                    })?;
                 }
                 Command::ReorderPaintLayer { layer, toward_top } => {
                     PAINT.with(|p| {

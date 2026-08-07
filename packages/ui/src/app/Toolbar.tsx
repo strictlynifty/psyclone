@@ -14,6 +14,7 @@ const LIVE_TOOLS = [
   { id: 'brush', label: 'Brush', cursor: 'crosshair' },
   { id: 'eraser', label: 'Eraser', cursor: 'cell' },
   { id: 'bucket', label: 'Bucket', cursor: 'cell' },
+  { id: 'wand', label: 'Wand', cursor: 'cell' },
   { id: 'eyedropper', label: 'Eyedropper', cursor: 'crosshair' },
   { id: 'marquee', label: 'Marquee', cursor: 'crosshair' },
   { id: 'hand', label: 'Hand', cursor: 'grab' },

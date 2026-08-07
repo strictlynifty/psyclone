@@ -54,6 +54,7 @@ import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js
 import { registerSelectCommands } from '../commands/select/index.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
+import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
 import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
 import { useViewTools } from '../viewport/useViewTools.js';
@@ -215,6 +216,17 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('edit.fillForeground'));
       }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.undo'));
+      }
+      if (
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z') ||
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y')
+      ) {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.redo'));
+      }
     };
     globalThis.addEventListener('keydown', onKey);
     return () => {
@@ -323,6 +335,7 @@ export function AppShell() {
   useRegisterCommands();
   usePaintTool();
   useBucketTool();
+  useMagicWandTool();
   useEyedropperTool();
   useViewTools();
   useMarqueeTool();
@@ -576,6 +589,36 @@ export function AppShell() {
             }}
           >
             Crop
+          </button>
+          <button
+            type="button"
+            data-testid="btn-undo"
+            title="Undo paint (Ctrl+Z)"
+            onClick={() => {
+              void runCommand(asCommandId('edit.undo'));
+            }}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            data-testid="btn-redo"
+            title="Redo paint"
+            onClick={() => {
+              void runCommand(asCommandId('edit.redo'));
+            }}
+          >
+            Redo
+          </button>
+          <button
+            type="button"
+            data-testid="btn-merge-down"
+            title="Merge active layer down"
+            onClick={() => {
+              void runCommand(asCommandId('layer.mergeDown'));
+            }}
+          >
+            Merge
           </button>
         </div>
       </header>

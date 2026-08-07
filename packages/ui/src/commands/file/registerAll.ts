@@ -21,16 +21,22 @@ import {
   coreExportPsy,
   coreFillLayer,
   coreFlattenToCanvas,
+  coreFlattenVisible,
   coreImportPsy,
   coreLoadFullCanvas,
   coreLoadIngestedDocument,
   coreApplyPaintFilter,
+  coreMergeDown,
+  coreRedoPaint,
   coreRemoveLayer,
   coreSetDisplayInvert,
   coreSetDisplayLut,
   coreSyncNewDocument,
+  coreUndoPaint,
+  coreWorkspaceInfo,
   isCorePaintAvailable,
   setPaintDocumentId,
+  type PaintFilterName,
 } from '../../viewport/corePaint.js';
 import { clampCrop } from '../../tools/crop/index.js';
 import { setPresentDisplayInvert } from '../../viewport/presentSession.js';
@@ -321,6 +327,148 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.mergeDown'),
+      label: 'Merge Down',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+E',
+      isEnabled: () => {
+        const d = run().document;
+        if (!d.activeLayerId) return false;
+        const roots = d.roots;
+        const i = roots.indexOf(d.activeLayerId);
+        return i > 0;
+      },
+      run: async () => {
+        const d = run().document;
+        const upper = d.activeLayerId;
+        if (!upper) return;
+        const roots = d.roots;
+        const i = roots.indexOf(upper);
+        if (i <= 0) {
+          run().setStatusMessage('Nothing below to merge into');
+          return;
+        }
+        const lower = roots[i - 1]!;
+        if (isCorePaintAvailable()) {
+          const ok = await coreMergeDown(upper);
+          if (ok) {
+            // Mirror: drop upper, keep lower active.
+            run().setActiveLayer(upper);
+            run().removeActiveLayer();
+            run().setActiveLayer(lower);
+            presentCore(d.width, d.height);
+            run().setStatusMessage('Merged down');
+          } else {
+            run().setStatusMessage('Merge Down failed');
+          }
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.flatten'),
+      label: 'Flatten Image',
+      menuPath: ['Layer'],
+      isEnabled: () => isCorePaintAvailable() && run().document.roots.length > 0,
+      run: async () => {
+        const d = run().document;
+        const dest = d.roots[0];
+        if (!dest) return;
+        const ok = await coreFlattenVisible(dest);
+        if (ok) {
+          const doc = mirrorFromCoreLayers({
+            title: d.title,
+            width: d.width,
+            height: d.height,
+            layerIds: [dest],
+            layerNames: ['Background'],
+          });
+          run().openDocument(doc);
+          presentCore(d.width, d.height);
+          run().setStatusMessage('Flattened image');
+        } else {
+          run().setStatusMessage('Flatten failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.undo'),
+      label: 'Undo',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+Z',
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const ok = await coreUndoPaint();
+        const d = run().document;
+        if (ok) {
+          const info = await coreWorkspaceInfo();
+          if (info) {
+            const doc = mirrorFromCoreLayers({
+              title: d.title,
+              width: info.width,
+              height: info.height,
+              layerIds: info.layerIds,
+            });
+            run().openDocument({ ...doc, dirty: true });
+            presentCore(info.width, info.height);
+          } else {
+            presentCore(d.width, d.height);
+          }
+          run().setStatusMessage('Undo');
+        } else {
+          run().setStatusMessage('Nothing to undo');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.redo'),
+      label: 'Redo',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+Shift+Z',
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const ok = await coreRedoPaint();
+        const d = run().document;
+        if (ok) {
+          const info = await coreWorkspaceInfo();
+          if (info) {
+            const doc = mirrorFromCoreLayers({
+              title: d.title,
+              width: info.width,
+              height: info.height,
+              layerIds: info.layerIds,
+            });
+            run().openDocument({ ...doc, dirty: true });
+            presentCore(info.width, info.height);
+          } else {
+            presentCore(d.width, d.height);
+          }
+          run().setStatusMessage('Redo');
+        } else {
+          run().setStatusMessage('Nothing to redo');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('edit.fillForeground'),
       label: 'Fill with Foreground…',
       menuPath: ['Edit'],
@@ -581,6 +729,35 @@ export function registerShellFileCommands(): void {
     });
   } catch {
     /* already */
+  }
+
+  const moreFilters: Array<{ id: string; label: string; filter: PaintFilterName; param: number }> =
+    [
+      { id: 'filter.motionBlur', label: 'Motion Blur', filter: 'motionBlur', param: 8 },
+      { id: 'filter.median', label: 'Median', filter: 'median', param: 1 },
+      { id: 'filter.emboss', label: 'Emboss', filter: 'emboss', param: 1 },
+      { id: 'filter.findEdges', label: 'Find Edges', filter: 'findEdges', param: 1 },
+      { id: 'filter.solarize', label: 'Solarize', filter: 'solarize', param: 1 },
+      { id: 'filter.mosaic', label: 'Mosaic', filter: 'mosaic', param: 8 },
+    ];
+  for (const f of moreFilters) {
+    try {
+      registerCommand({
+        id: asCommandId(f.id),
+        label: `${f.label} (active layer)`,
+        menuPath: ['Filter'],
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          const d = run().document;
+          if (!d.activeLayerId) return;
+          const ok = await coreApplyPaintFilter(d.activeLayerId, f.filter, f.param);
+          presentCore(d.width, d.height);
+          run().setStatusMessage(ok ? `${f.label} applied` : `${f.label} failed`);
+        },
+      });
+    } catch {
+      /* already */
+    }
   }
 
   try {

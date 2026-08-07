@@ -12,8 +12,10 @@ import { asCommandId, runCommand, useSessionStore } from '@psyclone/ui-state';
 
 import {
   coreClearLayerRect,
+  coreClearSelection,
   coreDocumentHasPixels,
   coreFlattenToCanvas,
+  coreSetSelectionRect,
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
@@ -133,10 +135,13 @@ export function useMarqueeTool(): void {
       }
       const sel = useSessionStore.getState().selection;
       if (sel) {
+        if (isCorePaintAvailable()) {
+          void coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height);
+        }
         useSessionStore
           .getState()
           .setStatusMessage(
-            `Marquee ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · Delete clears on active layer`,
+            `Marquee ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · Delete / Fill / Enter crop`,
           );
       }
     };
@@ -144,6 +149,7 @@ export function useMarqueeTool(): void {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         useSessionStore.getState().setSelection(null);
+        if (isCorePaintAvailable()) void coreClearSelection();
         useSessionStore.getState().setStatusMessage('Selection cleared');
         return;
       }

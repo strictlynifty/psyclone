@@ -213,7 +213,9 @@ pub enum Command {
     },
     /// Destructive filter apply on one paint layer (**P2-13 / P3-20**).
     ///
-    /// `filter`: `"gaussianBlur"` | `"addNoise"` | `"unsharpMask"` | `"highPass"` | `"boxBlur"`.
+    /// `filter`: gaussianBlur | boxBlur | motionBlur | median | emboss | findEdges |
+    /// solarize | maximum | minimum | offset | mosaic | clouds | reduceNoise |
+    /// addNoise | unsharpMask | highPass.
     ApplyPaintFilter {
         /// Target layer.
         layer: crate::id::LayerId,
@@ -222,7 +224,7 @@ pub enum Command {
         /// Kernel-specific parameter (radius / amount seed).
         param: f32,
     },
-    /// Fill entire paint layer with a solid straight RGBA colour.
+    /// Fill paint layer (respects selection mask when present).
     FillPaintLayer {
         /// Target layer.
         layer: crate::id::LayerId,
@@ -235,6 +237,46 @@ pub enum Command {
         /// A 0..=255.
         a: u8,
     },
+    /// Hard rectangular selection mask on the paint host.
+    SetSelectionRect {
+        /// Left.
+        x: i32,
+        /// Top.
+        y: i32,
+        /// Width (≥1, or 0 clears).
+        width: i32,
+        /// Height.
+        height: i32,
+    },
+    /// Clear paint-host selection mask.
+    ClearSelection,
+    /// Magic wand: seed-fill selection from a layer (**P2-15**).
+    MagicWandSelect {
+        /// Sample layer.
+        layer: crate::id::LayerId,
+        /// Seed x.
+        x: i32,
+        /// Seed y.
+        y: i32,
+        /// Tolerance 0..=255.
+        tolerance: u8,
+        /// When true, 4-connected flood; when false, global colour match.
+        contiguous: bool,
+    },
+    /// Merge upper layer into the layer below (**P2-07**).
+    MergePaintDown {
+        /// Upper layer to merge down.
+        upper: crate::id::LayerId,
+    },
+    /// Flatten all visible paint layers into `dest` (**P2-07**).
+    FlattenPaintVisible {
+        /// Destination layer id (kept after flatten).
+        dest: crate::id::LayerId,
+    },
+    /// Undo last paint mutation (wasm host snapshot stack).
+    UndoPaint,
+    /// Redo paint mutation.
+    RedoPaint,
     /// Flood-fill (paint bucket) on one layer at document (x,y).
     FloodFillPaint {
         /// Target layer.
@@ -412,6 +454,8 @@ pub enum Query {
         /// Max edge length in pixels (e.g. 48).
         max_edge: u32,
     },
+    /// Bounds of the paint-host selection mask (if any).
+    SelectionBounds,
 }
 
 /// The answer to a [`Query`].
@@ -476,6 +520,13 @@ pub enum QueryResult {
         height: u32,
         /// Base64 of `width * height * 4` straight RGBA8.
         rgba_b64: String,
+    },
+    /// Answer to [`Query::SelectionBounds`].
+    SelectionBounds {
+        /// Whether a non-empty selection exists.
+        has: bool,
+        /// Bounds when `has` is true.
+        bounds: Option<DocRect>,
     },
 }
 

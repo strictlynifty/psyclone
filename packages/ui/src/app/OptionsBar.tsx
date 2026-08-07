@@ -122,6 +122,22 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag rect · Esc clear · Delete cuts · Enter crops canvas
         </span>
+      ) : toolId === 'wand' ? (
+        <label className="psy-options-control" data-control="tolerance">
+          <span className="psy-options-label">Tolerance</span>
+          <input
+            type="number"
+            min={0}
+            max={255}
+            value={bucket.tolerance}
+            aria-label="Wand tolerance"
+            className="psy-options-number"
+            data-testid="wand-tolerance"
+            onChange={(e) => {
+              setBucket({ tolerance: Number(e.target.value) || 0 });
+            }}
+          />
+        </label>
       ) : toolId === 'eyedropper' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Click to sample FG colour from composite

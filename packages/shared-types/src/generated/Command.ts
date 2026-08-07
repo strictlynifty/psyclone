@@ -254,6 +254,65 @@ export type Command =
       a: number;
     }
   | {
+      op: 'SetSelectionRect';
+      /**
+       * Left.
+       */
+      x: number;
+      /**
+       * Top.
+       */
+      y: number;
+      /**
+       * Width (≥1, or 0 clears).
+       */
+      width: number;
+      /**
+       * Height.
+       */
+      height: number;
+    }
+  | { op: 'ClearSelection' }
+  | {
+      op: 'MagicWandSelect';
+      /**
+       * Sample layer.
+       */
+      layer: LayerId;
+      /**
+       * Seed x.
+       */
+      x: number;
+      /**
+       * Seed y.
+       */
+      y: number;
+      /**
+       * Tolerance 0..=255.
+       */
+      tolerance: number;
+      /**
+       * When true, 4-connected flood; when false, global colour match.
+       */
+      contiguous: boolean;
+    }
+  | {
+      op: 'MergePaintDown';
+      /**
+       * Upper layer to merge down.
+       */
+      upper: LayerId;
+    }
+  | {
+      op: 'FlattenPaintVisible';
+      /**
+       * Destination layer id (kept after flatten).
+       */
+      dest: LayerId;
+    }
+  | { op: 'UndoPaint' }
+  | { op: 'RedoPaint' }
+  | {
       op: 'FloodFillPaint';
       /**
        * Target layer.
