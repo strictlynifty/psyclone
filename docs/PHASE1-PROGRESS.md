@@ -47,3 +47,4 @@ Gates: pnpm typecheck && pnpm lint && pnpm test && pnpm test:rust && pnpm test:f
 1. PSD Tier 2 channel codecs: raw + PackBits only in Phase 1; ZIP is P2 for 16/32-bit.
 2. Fidelity corpus is opt-in via `PSYCLONE_CORPUS` (not committed binaries).
 3. ADR-013 default 128 stays — sweep shows no ≥10% win for 64/256 at U8.
+4. **Local user media:** `tests/fixtures/user/` (gitignored). Vitest: `psd-ts/test/userFixtures.test.ts` + `ui/test/userFixturesOpen.test.ts` skip if empty.

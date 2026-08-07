@@ -84,7 +84,9 @@ export function registerShellFileCommands(): void {
       accelerator: 'CmdOrCtrl+O',
       isEnabled: () => true,
       run: async () => {
-        const file = await pickFile('.psd,.psb,.png,.jpg,.jpeg');
+        const file = await pickFile(
+          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif',
+        );
         if (!file) return;
         const buf = new Uint8Array(await file.arrayBuffer());
         const result = openBySignature(buf);
@@ -121,44 +123,63 @@ export function registerShellFileCommands(): void {
           );
           return;
         }
-        if (result.format === 'png') {
-          const blob = new Blob([buf], { type: 'image/png' });
-          const bmp = await createImageBitmap(blob);
-          const doc = mirrorFromPsdIngest({
-            title: file.name,
-            width: bmp.width,
-            height: bmp.height,
-            layerNames: ['Background'],
-          });
-          if (doc.documentId) setPaintDocumentId(doc.documentId);
-          run().openDocument(doc);
-          if (isCorePaintAvailable() && doc.roots[0]) {
-            const c = document.createElement('canvas');
-            c.width = bmp.width;
-            c.height = bmp.height;
-            const ctx = c.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(bmp, 0, 0);
-              const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
-              const ok = await coreLoadFullCanvas(
-                doc.roots[0],
-                bmp.width,
-                bmp.height,
-                img.data,
-              );
-              presentCore(doc.width, doc.height);
-              run().setStatusMessage(
-                ok
-                  ? `Opened PNG → core tiles: ${file.name} (${bmp.width}×${bmp.height})`
-                  : `Opened PNG (structure; tile load failed): ${file.name}`,
-              );
-              bmp.close();
-              return;
+        if (result.browserDecode) {
+          const mime =
+            result.format === 'png'
+              ? 'image/png'
+              : result.format === 'jpeg'
+                ? 'image/jpeg'
+                : result.format === 'webp'
+                  ? 'image/webp'
+                  : result.format === 'gif'
+                    ? 'image/gif'
+                    : file.type || 'application/octet-stream';
+          try {
+            const blob = new Blob([buf], { type: mime });
+            const bmp = await createImageBitmap(blob);
+            const doc = mirrorFromPsdIngest({
+              title: file.name,
+              width: bmp.width,
+              height: bmp.height,
+              layerNames: ['Background'],
+            });
+            if (doc.documentId) setPaintDocumentId(doc.documentId);
+            run().openDocument(doc);
+            if (isCorePaintAvailable() && doc.roots[0]) {
+              const c = document.createElement('canvas');
+              c.width = bmp.width;
+              c.height = bmp.height;
+              const ctx = c.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(bmp, 0, 0);
+                const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
+                const ok = await coreLoadFullCanvas(
+                  doc.roots[0],
+                  bmp.width,
+                  bmp.height,
+                  img.data,
+                );
+                presentCore(doc.width, doc.height);
+                run().setStatusMessage(
+                  ok
+                    ? `Opened ${result.format.toUpperCase()} → core tiles: ${file.name} (${bmp.width}×${bmp.height})`
+                    : `Opened ${result.format.toUpperCase()} (structure; tile load failed): ${file.name}`,
+                );
+                bmp.close();
+                return;
+              }
             }
+            run().setStatusMessage(
+              `Opened ${result.format.toUpperCase()}: ${file.name} (${bmp.width}×${bmp.height})`,
+            );
+            bmp.close();
+            return;
+          } catch (e) {
+            run().setStatusMessage(
+              `Open ${result.format} failed: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            return;
           }
-          run().setStatusMessage(`Opened PNG: ${file.name} (${bmp.width}×${bmp.height})`);
-          bmp.close();
-          return;
         }
         run().setStatusMessage(result.error ?? 'Could not open file');
       },

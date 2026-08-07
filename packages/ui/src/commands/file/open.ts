@@ -10,12 +10,17 @@ import {
   type IngestedDocument,
 } from '@psyclone/psd-ts';
 
-export type OpenFormat = 'psd' | 'png' | 'jpeg' | 'unknown';
+export type OpenFormat = 'psd' | 'png' | 'jpeg' | 'webp' | 'gif' | 'unknown';
 
 export interface OpenResult {
   readonly format: OpenFormat;
   readonly psd?: IngestedDocument;
   readonly error?: string;
+  /**
+   * When true, the UI may decode pixels with `createImageBitmap` / canvas
+   * (PNG/JPEG/WEBP/GIF). PSD is handled by ingest only.
+   */
+  readonly browserDecode?: boolean;
 }
 
 /** Sniff magic bytes only — never the file extension. */
@@ -33,12 +38,38 @@ export function sniffFormat(bytes: Uint8Array): OpenFormat {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return 'jpeg';
   }
+  // RIFF....WEBP
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'webp';
+  }
+  // GIF87a / GIF89a
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return 'gif';
+  }
   return 'unknown';
 }
 
 /**
  * Open a file buffer by content signature.
- * PSD → full Tier 2 ingest. PNG/JPEG → format detected; decode via core CodecHub.
+ * PSD → full Tier 2 ingest. Raster formats → `browserDecode` for UI ImageBitmap path.
  */
 export function openBySignature(bytes: Uint8Array): OpenResult {
   const format = sniffFormat(bytes);
@@ -54,14 +85,12 @@ export function openBySignature(bytes: Uint8Array): OpenResult {
       }
     }
     case 'png':
-      return {
-        format,
-        error: 'PNG open: hand buffer to core CodecHub (P1-31 decode_auto)',
-      };
     case 'jpeg':
+    case 'webp':
+    case 'gif':
       return {
         format,
-        error: 'JPEG decode pending zune-jpeg workspace admission',
+        browserDecode: true,
       };
     default:
       return { format: 'unknown', error: 'unrecognized file signature' };

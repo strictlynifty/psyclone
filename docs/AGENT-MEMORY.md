@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07  
+**Last updated:** 2026-08-07 (user-fixtures test pass)  
 **Tip:** `git log -1` · branch `main` (often ahead of origin)  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -45,6 +45,20 @@ tests/fixtures/user/     # PSD/PNG/JPG/WEBP/GIF/… — gitignored except README
 - Open via desktop/web **File ▸ Open** for paint + ingest testing.
 - Variety on disk includes converted PSDs (`.tga.psd` names), transparency PNGs, WEBP, GIF, large PSDs.
 - **Never commit** these assets (`.gitignore`: `tests/fixtures/user/**` + `!README.md`).
+
+#### Automated tests (skip if folder empty / CI without media)
+
+| Suite | Path | Coverage |
+|-------|------|----------|
+| PSD ingest | `packages/psd-ts/test/userFixtures.test.ts` | All `.psd` sniff+ingest; inventory of layerPx/composite |
+| Open path | `packages/ui/test/userFixturesOpen.test.ts` | Sniff all media; PSD openBySignature; raster browserDecode |
+
+**Last local run (2026-08-07):** **15/15 PSDs** ingest OK with composite + layer pixels (incl. `blade_blackdragon.tga.psd`, `gz_hum_pantsnoir.tga.psd`, large `borrowedtime.psd` / `raw.psd` / `bluesakura.psd`). Raster sniffs: png/jpg/webp/gif. UI tests **113** green when fixtures present.
+
+```powershell
+npx pnpm@10 --filter @psyclone/psd-ts test
+npx pnpm@10 --filter @psyclone/ui test
+```
 
 ---
 
@@ -102,7 +116,9 @@ npx pnpm@10 test:shell
 
 | Commit | What |
 |--------|------|
-| (this session) | EnsurePaintLayer / RemovePaintLayer; New/+Layer sync; 4 MiB chunked loads; memory rewrite; web redeploy |
+| (user fixtures) | Vitest harnesses for `tests/fixtures/user`; webp/gif sniff + browserDecode open; 15/15 PSD ingest |
+| `afbc0d8` | EnsurePaintLayer / RemovePaintLayer; chunked loads; AGENT-MEMORY rewrite; web redeploy |
+| `f893222` | gitignore user fixtures media; README only in git |
 | `be5cfad` | P1-29/32: PSD/PNG → TileStores + FlattenRgba present |
 | `c29e980` | P2-24: stroke path into tiles |
 | `8caca37` | Windows napi + platform-matched `.node` load |
@@ -117,8 +133,8 @@ npx pnpm@10 test:shell
 2. **P2-09** — live GPU adjust pass in present path  
 3. **P2-33** — `.psy` zip tile blob packaging (thin → real)  
 4. **P2-36** — full multi-doc WebContentsView tabs (MemoryBroker only today)  
-5. **Exercise `tests/fixtures/user/`** (local gitignored media) for multi-format open fidelity  
-6. Escalations: zune-jpeg (ADR-025), P2-39 certs, multi-OS GPU ΔE
+5. **User fixtures:** ingest green — deepen **tile load perf** on large PSDs (1080², multi-layer) + GIF frame policy  
+6. Escalations: zune-jpeg (ADR-025) still for pure-core JPEG; browser path covers shell open
 
 ---
 
