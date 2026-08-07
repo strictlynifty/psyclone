@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (clip-to-base on paint flatten; PSD groups panel)  
+**Last updated:** 2026-08-07 (eraser tool + clip-to-base + groups)  
 **Tip:** `git log -1` · branch `main`  
 **Contract:** README.md · docs/_SPINE.md · CLAUDE.md · task IDs only from docs/09 §4
 
@@ -133,7 +133,7 @@ query `Version` | `FlattenRgba` | `ExportPsy` | **`WorkspaceInfo`**.
 | Blur (title bar) | `ApplyPaintFilter` gaussianBlur r=2 on active layer |
 | File ▸ Open | PSD/PNG/JPG/WEBP/GIF as before |
 | Layers panel eye | mirror + `SetLayerVisible` → flatten skips hidden + re-present |
-| Toolbar | **Brush / Hand / Zoom only** (no dead marquee/move buttons) |
+| Toolbar | **Brush / Eraser / Hand / Zoom** (only live tools) |
 
 **ID rule:** `layerIdFromMirrorKey` **passes through** 26-char Crockford ULIDs (Import path); otherwise hashes mirror keys.
 

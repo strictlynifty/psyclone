@@ -34,6 +34,7 @@ impl Default for PaintColor {
 
 /// Stamp one dab at document position into the store.
 ///
+/// When `erase` is true, coverage **reduces** destination alpha (eraser).
 /// Returns the dirty rect (document space) covering the dab support.
 pub fn stamp_dab(
     store: &mut TileStore,
@@ -42,6 +43,7 @@ pub fn stamp_dab(
     tip: BrushTip,
     color: PaintColor,
     flow: f32,
+    erase: bool,
 ) -> PsyResult<DocRect> {
     let diameter = tip.diameter_px.max(1.0);
     let radius = diameter * 0.5;
@@ -82,9 +84,22 @@ pub fn stamp_dab(
                     if i + 3 >= buf.len() {
                         continue;
                     }
-                    // Straight source-over
                     let sa = cov.clamp(0.0, 1.0);
                     let da = f32::from(buf[i + 3]) / 255.0;
+                    if erase {
+                        // Destination-out: punch alpha by coverage.
+                        let out_a = da * (1.0 - sa);
+                        if out_a <= 1e-4 {
+                            buf[i] = 0;
+                            buf[i + 1] = 0;
+                            buf[i + 2] = 0;
+                            buf[i + 3] = 0;
+                        } else {
+                            buf[i + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                        }
+                        continue;
+                    }
+                    // Straight source-over
                     let out_a = sa + da * (1.0 - sa);
                     if out_a <= 0.0 {
                         continue;
@@ -120,10 +135,11 @@ pub fn stamp_dabs(
     tip: BrushTip,
     color: PaintColor,
     flow: f32,
+    erase: bool,
 ) -> PsyResult<Option<DocRect>> {
     let mut union: Option<DocRect> = None;
     for &(x, y) in dabs {
-        let r = stamp_dab(store, x, y, tip, color, flow)?;
+        let r = stamp_dab(store, x, y, tip, color, flow, erase)?;
         union = Some(match union {
             None => r,
             Some(u) => crate::composite::union_rect(u, r),
@@ -211,7 +227,7 @@ mod tests {
             b: 0,
             a: 255,
         };
-        stamp_dab(&mut s, 32.0, 32.0, tip, color, 1.0).unwrap();
+        stamp_dab(&mut s, 32.0, 32.0, tip, color, 1.0, false).unwrap();
         let flat = flatten_store_roi(
             &mut s,
             DocRect {
@@ -240,9 +256,39 @@ mod tests {
             tip,
             PaintColor::default(),
             1.0,
+            false,
         )
         .unwrap()
         .unwrap();
         assert!(r.width >= 10);
+    }
+
+    #[test]
+    fn erase_reduces_alpha() {
+        let mut s = store();
+        let tip = BrushTip {
+            diameter_px: 16.0,
+            hardness: 1.0,
+        };
+        let color = PaintColor {
+            r: 0,
+            g: 0,
+            b: 255,
+            a: 255,
+        };
+        stamp_dab(&mut s, 32.0, 32.0, tip, color, 1.0, false).unwrap();
+        stamp_dab(&mut s, 32.0, 32.0, tip, color, 1.0, true).unwrap();
+        let flat = flatten_store_roi(
+            &mut s,
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 64,
+                height: 64,
+            },
+        )
+        .unwrap();
+        let i = ((32 * 64 + 32) * 4) as usize;
+        assert_eq!(flat[i + 3], 0, "erase should clear centre alpha");
     }
 }

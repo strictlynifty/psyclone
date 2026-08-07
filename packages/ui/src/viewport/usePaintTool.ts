@@ -43,6 +43,7 @@ function hexToRgba(
 function brushSpecFromOptions(
   opts: BrushToolOptions,
   rgb: [number, number, number],
+  erase: boolean,
 ): BrushSpec {
   const alpha = Math.round((opts.opacity / 100) * 255);
   return {
@@ -51,6 +52,7 @@ function brushSpecFromOptions(
     spacing: 0.25,
     flow: opts.flow / 100,
     color: [rgb[0], rgb[1], rgb[2], alpha],
+    erase,
   };
 }
 
@@ -164,7 +166,7 @@ export function usePaintTool(): void {
     }
 
     const onDown = (e: PointerEvent): void => {
-      if (tool !== 'brush') return;
+      if (tool !== 'brush' && tool !== 'eraser') return;
       const p = mapEvent(e);
       if (!p || !activeLayerId) return;
       canvas.setPointerCapture(e.pointerId);
@@ -172,6 +174,7 @@ export function usePaintTool(): void {
       residual = 0;
       last = p;
       useCore = isCorePaintAvailable();
+      const erase = tool === 'eraser';
       const layer = layers[activeLayerId];
       const opts = useSessionStore.getState().brush;
       const rgb = hexToRgba(layer?.previewColor ?? '#e74c3c');
@@ -180,7 +183,11 @@ export function usePaintTool(): void {
         Math.round((opts.opacity / 100) * 255),
       );
       if (useCore) {
-        const brushSpec = brushSpecFromOptions(opts, [rgb[0], rgb[1], rgb[2]]);
+        const brushSpec = brushSpecFromOptions(
+          opts,
+          [rgb[0], rgb[1], rgb[2]],
+          erase,
+        );
         const seed = (performance.now() * 1000) % 1_000_000_000;
         void coreBeginStroke(activeLayerId, brushSpec, seed).then((ok) => {
           if (!ok) {
@@ -194,6 +201,7 @@ export function usePaintTool(): void {
               opts.hardness / 100,
               color,
               opts.flow / 100,
+              erase,
             );
             repaintLocal();
             return;
@@ -212,6 +220,7 @@ export function usePaintTool(): void {
           opts.hardness / 100,
           color,
           opts.flow / 100,
+          erase,
         );
         repaintLocal();
       }
@@ -220,13 +229,21 @@ export function usePaintTool(): void {
         .getState()
         .setStatusMessage(
           useCore
-            ? `Painting… size ${opts.sizePx} hard ${opts.hardness}%`
-            : 'Painting (local)…',
+            ? `${erase ? 'Erasing' : 'Painting'}… size ${opts.sizePx} hard ${opts.hardness}%`
+            : erase
+              ? 'Erasing (local)…'
+              : 'Painting (local)…',
         );
     };
 
     const onMove = (e: PointerEvent): void => {
-      if (!painting || tool !== 'brush' || !last || !activeLayerId) return;
+      if (
+        !painting ||
+        (tool !== 'brush' && tool !== 'eraser') ||
+        !last ||
+        !activeLayerId
+      )
+        return;
       const p = mapEvent(e);
       if (!p) return;
       if (useCore) {
@@ -270,6 +287,7 @@ export function usePaintTool(): void {
           opts.hardness / 100,
           color,
           opts.flow / 100,
+          tool === 'eraser',
         );
       }
       residual = carry;

@@ -244,6 +244,9 @@ pub struct BrushSpec {
     pub flow: f32,
     /// Straight sRGB colour + alpha (0..=255).
     pub color: [u8; 4],
+    /// When true, dabs reduce alpha (eraser) instead of painting.
+    #[serde(default)]
+    pub erase: bool,
 }
 
 impl Default for BrushSpec {
@@ -254,6 +257,7 @@ impl Default for BrushSpec {
             spacing: 0.25,
             flow: 0.85,
             color: [0, 0, 0, 255],
+            erase: false,
         }
     }
 }

@@ -550,7 +550,17 @@ impl PaintWorkspace {
             let store = self.stores.get_mut(&layer).ok_or_else(|| {
                 PsyError::new(PsyErrorCode::InvalidDocument, "stroke layer vanished")
             })?;
-            let r = stamp_dabs(store, &info.dabs, BrushTip { diameter_px: size, hardness: tip.hardness }, color, flow)?;
+            let r = stamp_dabs(
+                store,
+                &info.dabs,
+                BrushTip {
+                    diameter_px: size,
+                    hardness: tip.hardness,
+                },
+                color,
+                flow,
+                brush.erase,
+            )?;
             if let Some(rect) = r {
                 union = Some(match union {
                     None => rect,
@@ -745,6 +755,7 @@ mod tests {
             spacing: 0.25,
             flow: 1.0,
             color: [255, 0, 0, 255],
+            erase: false,
         };
         w.begin_stroke(layer, brush, 42).unwrap();
         // one sample at centre
@@ -775,6 +786,7 @@ mod tests {
             spacing: 0.5,
             flow: 1.0,
             color: [0, 0, 0, 255],
+            erase: false,
         };
         w.begin_stroke(layer, brush, 1).unwrap();
         // two short segments that should carry residual

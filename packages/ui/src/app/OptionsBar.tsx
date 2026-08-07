@@ -20,7 +20,7 @@ export function OptionsBar(): ReactNode {
   return (
     <div className="psy-options-bar" data-testid="options-bar" data-tool={toolId}>
       <span className="psy-options-tool">{toolId}</span>
-      {toolId === 'brush' ? (
+      {toolId === 'brush' || toolId === 'eraser' ? (
         <>
           <label className="psy-options-control" data-control="size">
             <span className="psy-options-label">Size</span>

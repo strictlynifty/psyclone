@@ -27,4 +27,8 @@ flow: number,
 /**
  * Straight sRGB colour + alpha (0..=255).
  */
-color: [number, number, number, number], };
+color: [number, number, number, number], 
+/**
+ * When true, dabs reduce alpha (eraser) instead of painting.
+ */
+erase: boolean, };

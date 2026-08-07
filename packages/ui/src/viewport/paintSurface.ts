@@ -43,7 +43,7 @@ export function clearSurfaces(): void {
   surfaces.clear();
 }
 
-/** Soft round dab (matches core falloff hardness). */
+/** Soft round dab (matches core falloff hardness). `erase` punches alpha. */
 export function stampDab(
   surf: LayerSurface,
   cx: number,
@@ -52,6 +52,7 @@ export function stampDab(
   hardness: number,
   rgba: [number, number, number, number],
   flow = 1,
+  erase = false,
 ): void {
   const r = Math.max(0.5, diameter * 0.5);
   const x0 = Math.max(0, Math.floor(cx - r - 1));
@@ -78,6 +79,18 @@ export function stampDab(
       if (sa <= 0) continue;
       const i = (y * surf.width + x) * 4;
       const da = surf.data[i + 3]! / 255;
+      if (erase) {
+        const outA = da * (1 - sa);
+        if (outA <= 1e-4) {
+          surf.data[i] = 0;
+          surf.data[i + 1] = 0;
+          surf.data[i + 2] = 0;
+          surf.data[i + 3] = 0;
+        } else {
+          surf.data[i + 3] = Math.round(outA * 255);
+        }
+        continue;
+      }
       const outA = sa + da * (1 - sa);
       if (outA <= 0) continue;
       for (let c = 0; c < 3; c++) {

@@ -212,6 +212,7 @@ mod tests {
                 a: 255,
             },
             1.0,
+            false,
         )
         .unwrap();
 
