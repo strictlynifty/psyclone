@@ -1,6 +1,10 @@
 /**
  * Paths panel scaffold — **P3-14** UI half.
+ * Mockup-aligned chrome (no inline hex).
  */
+
+import type { ReactNode } from 'react';
+
 export interface PathListItem {
   id: string;
   name: string;
@@ -23,10 +27,10 @@ export function PathsPanel({
   onMakeWorkPath,
   onPathToSelection,
   onSelectionToPath,
-}: PathsPanelProps) {
+}: PathsPanelProps): ReactNode {
   return (
-    <div className="psy-paths-panel" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+    <div className="psy-paths-panel" data-testid="paths-panel">
+      <div className="psy-paths-actions">
         <button type="button" onClick={onMakeWorkPath}>
           Work Path
         </button>
@@ -37,28 +41,27 @@ export function PathsPanel({
           Sel → Path
         </button>
       </div>
-      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <ul className="psy-paths-list" role="listbox" aria-label="Paths">
         {paths.map((p) => (
           <li key={p.id}>
             <button
               type="button"
+              className={
+                p.id === activeId
+                  ? 'psy-path-row psy-path-row-active'
+                  : 'psy-path-row'
+              }
+              style={{ opacity: p.visible ? 1 : 0.5 }}
               onClick={() => onSelect(p.id)}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                background: p.id === activeId ? "#3a3a3a" : "transparent",
-                border: "none",
-                color: "inherit",
-                opacity: p.visible ? 1 : 0.5,
-                padding: "4px 6px",
-                cursor: "pointer",
-              }}
             >
               {p.name}
             </button>
           </li>
         ))}
       </ul>
+      {paths.length === 0 ? (
+        <p className="psy-panel-hint">No paths yet — vector path engine is P3-11+.</p>
+      ) : null}
     </div>
   );
 }

@@ -54,6 +54,10 @@ import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js
 import { registerSelectCommands } from '../commands/select/index.js';
 import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
+import {
+  PathsPanel,
+  type PathListItem,
+} from '../panels/paths/PathsPanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
@@ -463,6 +467,9 @@ export function AppShell() {
     { id: 'a', name: 'Alpha', kind: 'alpha', visible: false },
   ]);
   const [activeChannelId, setActiveChannelId] = useState<string | null>('rgb');
+  /** P3-14 Paths panel (structure until path engine is paint-host wired). */
+  const [paths, setPaths] = useState<PathListItem[]>([]);
+  const [activePathId, setActivePathId] = useState<string | null>(null);
 
   // Fill the canvas region — fixed 720×480 left most of the shell empty and
   // stacked content below the fold on short viewports.
@@ -545,6 +552,42 @@ export function AppShell() {
       ),
     },
     { id: 'history', title: 'History', render: () => <HistoryPanel /> },
+    {
+      id: 'paths',
+      title: 'Paths',
+      render: () => (
+        <PathsPanel
+          paths={paths}
+          activeId={activePathId}
+          onSelect={setActivePathId}
+          onMakeWorkPath={() => {
+            const id = `path-${paths.length + 1}`;
+            setPaths((prev) => [
+              ...prev,
+              { id, name: paths.length === 0 ? 'Work Path' : `Path ${paths.length + 1}`, visible: true },
+            ]);
+            setActivePathId(id);
+            useSessionStore.getState().setStatusMessage('Work Path created (structure)');
+          }}
+          onPathToSelection={() => {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Path → Selection needs paint-host path store (P3-14)');
+          }}
+          onSelectionToPath={() => {
+            const id = `path-from-sel-${paths.length + 1}`;
+            setPaths((prev) => [
+              ...prev,
+              { id, name: 'From Selection', visible: true },
+            ]);
+            setActivePathId(id);
+            useSessionStore
+              .getState()
+              .setStatusMessage('Selection → Path stub entry (rasterize later)');
+          }}
+        />
+      ),
+    },
   ];
 
   return (

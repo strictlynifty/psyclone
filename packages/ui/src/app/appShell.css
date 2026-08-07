@@ -750,6 +750,60 @@ body {
   background: var(--psy-bg-control-hover, var(--psy-bg-raised));
 }
 
+/* Paths panel (P3-14) */
+.psy-paths-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psy-space-2);
+  height: 100%;
+  padding: var(--psy-space-2);
+  font-size: var(--psy-font-size-sm);
+}
+.psy-paths-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.psy-paths-actions button {
+  height: 24px;
+  padding: 0 8px;
+  background: var(--psy-bg-control, var(--psy-bg-raised));
+  border: 1px solid var(--psy-border-subtle);
+  color: var(--psy-text-primary);
+  border-radius: var(--psy-radius-sm);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--psy-font-size-sm);
+}
+.psy-paths-actions button:hover {
+  background: var(--psy-bg-control-hover, var(--psy-bg-raised));
+}
+.psy-paths-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.psy-path-row {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 4px 6px;
+  cursor: pointer;
+  font: inherit;
+  border-radius: var(--psy-radius-sm);
+}
+.psy-path-row:hover {
+  background: var(--psy-bg-control-hover, var(--psy-bg-raised));
+}
+.psy-path-row-active {
+  background: var(--bg-row-selected, color-mix(in srgb, var(--psy-accent) 22%, transparent));
+}
+
 /* Channels panel (P3-24) — mockup row chrome */
 .psy-channels-panel {
   display: flex;
