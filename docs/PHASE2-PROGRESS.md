@@ -43,7 +43,11 @@ Gates: pnpm test + pnpm test:rust + cargo clippy -D warnings
 | P2-21 dynamics + flow | **DONE** — u16 flow accumulator |
 | P2-27 modal framework | **DONE** — Enter/Esc/tool-switch |
 | P2-31 descriptor reader | **DONE** — OSType skeleton + enum normalize |
-| P2-21…42 | pending |
+| P2-22 pen/Ink | **DONE** |
+| P2-28 resample | **DONE** |
+| P2-30 snap | **DONE** |
+| P2-40 coalesce rules | **DONE** |
+| remaining P2 | pending |
 
 ## 3. Decisions
 

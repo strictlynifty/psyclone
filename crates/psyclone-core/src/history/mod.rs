@@ -5,6 +5,10 @@
 
 #![allow(missing_docs)]
 
+pub mod coalesce;
+
+pub use coalesce::{default_window_ms, may_coalesce};
+
 use psyclone_protocol::{
     ContentHash, DocRect, HistoryEntryId, LayerId, Patch, Ulid,
 };

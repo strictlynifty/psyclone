@@ -20,6 +20,8 @@ mod feed;
 mod frac;
 mod new;
 mod ops;
+mod resample;
+mod snap;
 mod tree;
 mod view;
 mod validate;
@@ -36,6 +38,8 @@ pub mod layer_ops {
     pub use super::ops::*;
 }
 pub use tree::{ColorMode, ColorSpace, Document, DocumentMeta, LayerTree};
+pub use resample::{ResampleMode, resize_rgba8, rotate90_cw_rgba8};
+pub use snap::{SnapContext, SnapResult, SnapTarget, snap_point};
 pub use view::{ViewState, mip_level_from_zoom};
 pub use validate::{Severity, Violation, validate_document};
 
