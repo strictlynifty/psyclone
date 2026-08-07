@@ -1,10 +1,13 @@
 /**
  * PSD write Tier 2 — **P2-32**, `07` §2.5.
  *
- * Writes header, empty resources, layer records (8-bit RGB raw channels),
- * and section-5 composite. Groups as lsct markers. Compression: raw (0) for simplicity;
- * RLE is the Phase 3 default for production writers.
+ * Writes header, empty resources, layer records (8-bit RGB channels),
+ * and section-5 composite. Groups as lsct markers.
+ * Channel compression: **PackBits RLE (1)** by default (smaller files);
+ * falls back to raw if RLE is larger than raw for that plane.
  */
+
+import { encodeChannelRle8 } from '../read/binary.js';
 
 /** User layer mask for PSD channel −2 (20-byte mask record + A8 plane). */
 export interface WriteLayerMask {
@@ -110,12 +113,37 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
   const mh = hasMask ? L.mask!.bottom - L.mask!.top : 0;
   const mplane = mw * mh;
 
+  // Build planes first so we can size channel info (RLE lengths vary).
+  const planes: Uint8Array[] = [];
+  for (let c = 0; c < 4; c++) {
+    const pl = new Uint8Array(plane);
+    if (L.rgba && L.rgba.length >= plane * 4) {
+      for (let i = 0; i < plane; i++) pl[i] = L.rgba[i * 4 + c] ?? 0;
+    } else if (c === 3) {
+      pl.fill(255);
+    }
+    planes.push(pl);
+  }
+  if (hasMask && L.mask) {
+    const mpl = new Uint8Array(mplane);
+    const src = L.mask.a8;
+    mpl.set(src.subarray(0, Math.min(src.length, mplane)));
+    planes.push(mpl);
+  }
+
   // Channel order: R G B A then user mask −2 (Photoshop convention).
   const channelIds = hasMask ? [0, 1, 2, -1, -2] : [0, 1, 2, -1];
+  const encodedPlanes: Uint8Array[] = [];
+  for (let pi = 0; pi < planes.length; pi++) {
+    const pl = planes[pi]!;
+    const pw = pi === 4 ? mw : w;
+    const ph = pi === 4 ? mh : h;
+    encodedPlanes.push(encodePlanePreferRle(pl, pw, ph));
+  }
   const chInfo = cat(
-    channelIds.map((id) => {
-      const plen = id === -2 ? mplane : plane;
-      return cat([i16(id), u32(2 + plen)]);
+    channelIds.map((id, idx) => {
+      const payload = encodedPlanes[idx]!;
+      return cat([i16(id), u32(payload.length)]);
     }),
   );
 
@@ -168,25 +196,28 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     extraBody,
   ]);
 
-  // channel image data (order matches chInfo)
-  const planes: Uint8Array[] = [];
-  for (let c = 0; c < 4; c++) {
-    const pl = new Uint8Array(plane);
-    if (L.rgba && L.rgba.length >= plane * 4) {
-      for (let i = 0; i < plane; i++) pl[i] = L.rgba[i * 4 + c] ?? 0;
-    } else if (c === 3) {
-      pl.fill(255);
-    }
-    planes.push(pl);
-  }
-  if (hasMask && L.mask) {
-    const mpl = new Uint8Array(mplane);
-    const src = L.mask.a8;
-    mpl.set(src.subarray(0, Math.min(src.length, mplane)));
-    planes.push(mpl);
-  }
-  const channelBytes = cat(planes.map((pl) => cat([u16(0), pl])));
+  // channel image data (order matches chInfo) — each payload already has compression header
+  const channelBytes = cat(encodedPlanes);
   return { rec, channelBytes };
+}
+
+/** Prefer RLE when it shrinks; otherwise raw. Payload = u16 compression + data. */
+function encodePlanePreferRle(
+  plane: Uint8Array,
+  width: number,
+  height: number,
+): Uint8Array {
+  if (width < 1 || height < 1 || plane.length === 0) {
+    return u16(0); // empty raw
+  }
+  const raw = cat([u16(0), plane]);
+  try {
+    const rleBody = encodeChannelRle8(plane, width, height);
+    const rle = cat([u16(1), rleBody]);
+    return rle.length < raw.length ? rle : raw;
+  } catch {
+    return raw;
+  }
 }
 
 /** Write a PSD buffer (version 1, 8-bit RGB). */

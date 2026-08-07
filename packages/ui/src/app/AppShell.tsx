@@ -256,6 +256,37 @@ function useCoreBoot(): void {
           protocol: info.protocol,
           topology: info.topology,
         });
+        // Exit #9: surface dirty crash journal after core is up (non-blocking).
+        try {
+          const {
+            loadJournal,
+            journalNeedsRecovery,
+            journalSummary,
+            loadCheckpointPsy,
+            scanElectronRecovery,
+          } = await import('../history/crashJournal.js');
+          const j = loadJournal();
+          const localDirty = journalNeedsRecovery(j);
+          const sum = journalSummary(j);
+          const hasCkpt = Boolean(loadCheckpointPsy());
+          const electron = await scanElectronRecovery();
+          if (localDirty || electron.needsRecovery > 0) {
+            useSessionStore.getState().setStatusMessage(
+              `Recovery available` +
+                (localDirty
+                  ? ` · journal ${sum.commits} commit(s)` +
+                    (sum.lastLabel ? ` last “${sum.lastLabel}”` : '') +
+                    (hasCkpt ? ' · checkpoint ready' : ' · no .psy checkpoint')
+                  : '') +
+                (electron.needsRecovery > 0
+                  ? ` · Electron ${electron.needsRecovery} dirty`
+                  : '') +
+                ' — File ▸ Recover from Journal Checkpoint',
+            );
+          }
+        } catch {
+          /* journal optional */
+        }
         // Seed demo tiles. Wait for flatten before "ready" so the first basemap is real.
         const d = useSessionStore.getState().document;
         if (d.documentId === 'demo' && d.roots.length >= 1) {

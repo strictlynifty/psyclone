@@ -66,6 +66,72 @@ export function packbitsDecodeRow(
 }
 
 /**
+ * Encode one 8-bit scanline with PackBits (PSD compression 1).
+ * Literal runs max 128; repeat runs max 128 (header 257−count).
+ */
+export function packbitsEncodeRow(row: Uint8Array): Uint8Array {
+  const parts: number[] = [];
+  let i = 0;
+  const n = row.length;
+  while (i < n) {
+    // Count identical run from i
+    let run = 1;
+    while (i + run < n && row[i + run] === row[i] && run < 128) run += 1;
+    if (run >= 2) {
+      parts.push(257 - run, row[i]!);
+      i += run;
+      continue;
+    }
+    // Literal until an upcoming run of ≥2 or 128-cap
+    const litStart = i;
+    i += 1;
+    while (i < n && i - litStart < 128) {
+      let r = 1;
+      while (i + r < n && row[i + r] === row[i] && r < 128) r += 1;
+      if (r >= 2) break;
+      i += 1;
+    }
+    const litCount = i - litStart;
+    parts.push(litCount - 1);
+    for (let k = 0; k < litCount; k++) parts.push(row[litStart + k]!);
+  }
+  return new Uint8Array(parts);
+}
+
+/**
+ * Encode full plane (height rows × width) as PSD RLE channel payload
+ * (row-length table of uint16 + PackBits rows). Compression type not included.
+ */
+export function encodeChannelRle8(
+  plane: Uint8Array,
+  width: number,
+  height: number,
+): Uint8Array {
+  if (width < 1 || height < 1) return new Uint8Array(0);
+  const rowLens: number[] = [];
+  const rows: Uint8Array[] = [];
+  for (let y = 0; y < height; y++) {
+    const row = plane.subarray(y * width, y * width + width);
+    const enc = packbitsEncodeRow(row);
+    rowLens.push(enc.length);
+    rows.push(enc);
+  }
+  const header = new Uint8Array(height * 2);
+  const hv = new DataView(header.buffer);
+  for (let y = 0; y < height; y++) hv.setUint16(y * 2, rowLens[y]!);
+  let total = header.length;
+  for (const r of rows) total += r.length;
+  const out = new Uint8Array(total);
+  out.set(header, 0);
+  let o = header.length;
+  for (const r of rows) {
+    out.set(r, o);
+    o += r.length;
+  }
+  return out;
+}
+
+/**
  * Decode one channel plane (height × width, 8-bit) with compression 0 or 1.
  * ZIP (2/3) deferred to later phase for 16/32-bit docs.
  */

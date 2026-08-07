@@ -6,6 +6,11 @@
 
 export { PsdReadError } from './read/errors.js';
 export {
+  packbitsDecodeRow,
+  packbitsEncodeRow,
+  encodeChannelRle8,
+} from './read/binary.js';
+export {
   readPsdHeader,
   readPsdTier1,
   sniffPsdSignature,

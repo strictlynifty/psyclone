@@ -7,7 +7,9 @@
 - **Mask density / feather**: SetLayerMaskParams; density scales strength; feather softens edges; menu presets; Layers ▦ chip.
 - **Mask UX:** Reveal All / Hide All / Apply; **paint-on-mask** (brush reveal, eraser hide); Layers footer mask + Msk toggle (mockup).
 - **Style snapshot:** `psyS` JSON export + **re-import on open** (`ImportLayerStyle`); garbage `psyS` rejected.
-- **Crash journal:** paint/mask strokes `journalCommit` so kill-sim stays dirty (exit #9 stronger).
+- **PSD write PackBits RLE** when smaller than raw (channel compression 1).
+- **Crash journal:** paint/mask strokes `journalCommit`; **boot status** when recovery available.
+- **Fidelity tools:** `PSYCLONE_STYLE_GOLDENS` external compare path; multi-layer fidelity harness.
 - **File ▸ Export / Save As / Save a Copy PSD**: multi-layer + **lsct groups** + masks + preserve bag.
 - PSD writer: **negative layer count** (transparency convention).
 - Interactive #3: empty-layer skip + scaffold tests + `tools/interactive-budget/run.mjs` (model only, not product-gated).

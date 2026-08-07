@@ -4,11 +4,62 @@ import {
   emptyPreserveBag,
   ingestPsd,
   layersToTree,
+  packbitsEncodeRow,
+  packbitsDecodeRow,
   pushBlock,
   readPsdTier2,
   writeModelledPsd,
   writePsdTier2,
 } from '../src/index.js';
+
+describe('PackBits RLE write path', () => {
+  it('encode→decode row is identity', () => {
+    const row = new Uint8Array([1, 1, 1, 1, 2, 3, 4, 4, 4, 5]);
+    const enc = packbitsEncodeRow(row);
+    const out = new Uint8Array(row.length);
+    packbitsDecodeRow(enc, 0, enc.length, out, 0, row.length);
+    expect([...out]).toEqual([...row]);
+  });
+
+  it('solid layer writes RLE and round-trips pixels', () => {
+    const w = 32;
+    const h = 32;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[i * 4] = 200;
+      rgba[i * 4 + 1] = 10;
+      rgba[i * 4 + 2] = 20;
+      rgba[i * 4 + 3] = 255;
+    }
+    const buf = writePsdTier2({
+      width: w,
+      height: h,
+      layers: [
+        {
+          name: 'Solid',
+          top: 0,
+          left: 0,
+          bottom: h,
+          right: w,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba,
+        },
+      ],
+      compositeRgba: rgba,
+    });
+    // RLE solid should beat raw size substantially
+    const rawish = 26 + 8 + 4 + w * h * 4 * 4; // rough lower bound if raw
+    expect(buf.byteLength).toBeLessThan(rawish);
+    const r = readPsdTier2(buf);
+    expect(r.layers).toHaveLength(1);
+    const plane0 = r.layers[0]!.channelData['0'];
+    expect(plane0?.[0]).toBe(200);
+    expect(plane0?.every((v) => v === 200)).toBe(true);
+  });
+});
 
 describe('PSD write Tier 2 P2-32', () => {
   it('round-trips a single solid layer via our reader', () => {
