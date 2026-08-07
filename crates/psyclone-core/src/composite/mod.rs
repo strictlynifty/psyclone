@@ -18,6 +18,9 @@ pub mod clip;
 pub mod cpu;
 pub mod dirty;
 pub mod flags;
+pub mod flatten;
+pub mod knockout;
+pub mod blendif;
 pub mod graph;
 pub mod leaf;
 
@@ -29,6 +32,9 @@ pub use cpu::{
     TOL_ABS_SOFT_LIGHT, blend_channel, blend_rgb, clamp01, composite_rgba8, composite_straight,
     mode_from_key,
 };
+pub use flatten::{FlattenLayer, flatten_layers_rgba8};
+pub use knockout::{KnockoutBackdrop, apply_knockout_shape, knockout_backdrop};
+pub use blendif::{evaluate_blend_if, range_factor};
 pub use flags::{BlendingFlags, ShapeSource, isolate_interior_effects, resolve_mask_hides_effects, shape_source};
 pub use dirty::{DirtySet, expand_rect, intersect_rect, snap_to_tiles, union_rect};
 /// Effect expansion for dirty rects (P3-02) — lives in style::expand, re-exported here.

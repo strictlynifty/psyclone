@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Where an opaque block is attached.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum OpaqueAttachment {
     Document,
@@ -114,7 +114,21 @@ impl PreserveBag {
     pub fn is_empty(&self) -> bool {
         self.blocks.is_empty()
     }
+
+    /// Write order: modelled keys first (caller supplies), then OpaqueBlocks by ordinal.
+    #[must_use]
+    pub fn opaque_in_write_order(&self) -> Vec<&OpaqueBlock> {
+        let mut v: Vec<_> = self.blocks.iter().collect();
+        v.sort_by(|a, b| {
+            a.attachment
+                .cmp(&b.attachment)
+                .then_with(|| a.ordinal.cmp(&b.ordinal))
+                .then_with(|| a.key.cmp(&b.key))
+        });
+        v
+    }
 }
+
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]

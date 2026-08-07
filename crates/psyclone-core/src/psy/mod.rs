@@ -2,12 +2,14 @@
 
 #![allow(missing_docs)]
 
+pub mod attach;
 pub mod codec;
 pub mod format;
 pub mod migrate;
 pub mod preflight;
 pub mod zip;
 
+pub use attach::{PSD_ATTACH_PREFIX, attach_preserve_bag, count_psd_attachments};
 pub use codec::{CodecFormat, CodecHub, DecodedImage, decode_auto, sniff};
 pub use format::{
     PsyArchive, PsyManifest, content_hash, manifest_from_document, manifest_json, parse_manifest,

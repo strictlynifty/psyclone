@@ -1,53 +1,37 @@
 # Agent memory (durable across context compaction)
 
-**Update this file whenever a phase wave ships.** Prefer this over chat history.
-
 ## Project
-
-- **Repo:** https://github.com/strictlynifty/psyclone.git (`main`)
-- **Product:** Psyclone — Electron desktop app (not a public website)
-- **Normative:** `docs/_SPINE.md`; task IDs from `09` section 4 only
+- Repo: https://github.com/strictlynifty/psyclone.git (`main`)
+- Product: Electron desktop editor (not a website)
+- Normative: `docs/_SPINE.md`; task IDs from `09` only
 
 ## Phase status
-
 | Phase | Status |
 |---|---|
 | 0–1 | Done |
-| 2 | Structural + multi-doc tabs + canvas preview + file shell commands |
-| 3 | Scaffold/partial table covered (`PHASE3-PROGRESS.md`) |
-| 4 | Started: P4-01 OpaqueBlock, P4-16 blending flags |
+| 2 | Shell interactive + multi-doc + **brush paint on local surfaces** |
+| 3 | Scaffolds/partials covered |
+| 4 | P4-01 preserve, P4-05 attach, P4-16 flags, P4-17 knockout, P4-18 Blend If |
 
-## What the user can test in the GUI
+## Core paint path
+- `paint/stamp.rs` — dab stamp into TileStore + flatten ROI
+- `composite/flatten.rs` — multi-layer CPU flatten for present/export
+- UI: `viewport/paintSurface.ts` + `usePaintTool.ts` (buffers outside Zustand)
 
-- **New** document (button or Ctrl+N)
-- **+ Layer** / Layer New command
-- **Open…** PSD or PNG (structure mirror + coloured layer stack preview)
-- Document **tabs** (multi-doc)
-- Layers panel visibility + selection
-- Tools selection (brush/marquee etc. — stroke path still deepening)
-- Core WASM banner in the chip
+## Next
+1. Bind paint stamps through WASM command path to TileStore
+2. GPU present of flattened/tile atlas
+3. P4-02/03 full opaque read/write dispatch; corpus
+4. Human: signing, ADR-025 deps
 
 ## Commands
-
 ```
-# PATH: C:\Users\CW\.local\npm  (pnpm)
-# ExecutionPolicy CurrentUser RemoteSigned
-
-pnpm.cmd dev:desktop
+pnpm dev:desktop
 cargo test -p psyclone-core --lib
-pnpm.cmd exec vitest run
+pnpm exec vitest run packages/ui-state packages/ui
 ```
 
-## Next work
-
-1. Wire real paint/strokes to core; GPU present of tiles
-2. PSD write tag stitch + preserve round-trip corpus
-3. Phase 4 preserve/write/invalidation depth
-4. Human: signing, lcms2/rustybuzz ADR-025
-
-## Session log
-
+## Session
 | Date | Topic |
 |---|---|
-| 2026-08-07 | Phase 3 scaffolds; interactive shell (tabs, New/Open/layers, canvas preview) |
-| 2026-08-07 | .psy zip STORE, OpaqueBlock, blending flags, PSD extraTagged stitch |
+| 2026-08-07 | Paint stamp + CPU flatten + Blend If/knockout + UI brush strokes |

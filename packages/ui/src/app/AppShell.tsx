@@ -28,6 +28,7 @@ import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
+import { usePaintTool } from '../viewport/usePaintTool.js';
 import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js';
 import { DocumentTabs } from './DocumentTabs.js';
 import { OptionsBar } from './OptionsBar.js';
@@ -128,6 +129,7 @@ export function AppShell() {
   useCoreBoot();
   usePerfHudShortcut();
   useRegisterCommands();
+  usePaintTool();
 
   const status = useSessionStore(selectCoreStatus);
   const banner = useSessionStore(selectCoreBanner);
