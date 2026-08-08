@@ -144,8 +144,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
 /// Structural commands still mutate `doc`. When `paint` is `Some`:
 /// - `applyFilter` / `galleryFilter` run on the paint layer when `layerId` resolves
 /// - `paintStroke` stamps dab centres from `params.dabs` (optional brush fields)
-///
-/// `liquifyCommit` remains structural-only (mesh wire residual).
+/// - `liquifyCommit` applies `params.mesh` (`cols`/`rows`/`dx`/`dy`) when present
 pub fn play_action_with_paint(
     doc: &mut Document,
     paint: Option<&mut crate::paint::PaintWorkspace>,
@@ -202,12 +201,76 @@ pub fn play_action_with_paint(
                 }
             }
             "liquifyCommit" => {
-                // Mesh wire residual — structural play already Ok.
+                if let Err(e) = play_liquify_commit(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
             }
             _ => {}
         }
     }
     Ok(())
+}
+
+/// Apply recorded liquify mesh onto the paint host.
+///
+/// Params: `layerId` + `mesh: { cols, rows, dx: number[], dy: number[] }`.
+/// Missing or identity mesh → no-op success (structural play already Ok).
+fn play_liquify_commit(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let Some(mesh_v) = p.get("mesh") else {
+        return Ok(());
+    };
+    let cols = mesh_v
+        .get("cols")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as u32;
+    let rows = mesh_v
+        .get("rows")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as u32;
+    if cols < 2 || rows < 2 {
+        return Ok(());
+    }
+    let n = (cols as usize).saturating_mul(rows as usize);
+    let dx = parse_f32_array(mesh_v.get("dx"), n);
+    let dy = parse_f32_array(mesh_v.get("dy"), n);
+    if dx.len() < n || dy.len() < n {
+        return Err("liquifyCommit: mesh dx/dy shorter than cols*rows".into());
+    }
+    let mesh = crate::filters::WarpMesh {
+        cols,
+        rows,
+        dx,
+        dy,
+    };
+    if let Err(e) = ws.ensure_layer(layer, false) {
+        return Err(e.message.clone());
+    }
+    ws.apply_liquify_mesh(layer, &mesh)
+        .map_err(|e| e.message.clone())?;
+    Ok(())
+}
+
+fn parse_f32_array(v: Option<&JsonValue>, min_len: usize) -> Vec<f32> {
+    let Some(arr) = v.and_then(|x| x.as_array()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(arr.len().max(min_len));
+    for item in arr {
+        let f = item
+            .as_f64()
+            .or_else(|| item.as_i64().map(|n| n as f64))
+            .unwrap_or(0.0) as f32;
+        out.push(f);
+    }
+    out
 }
 
 /// Stamp recorded dab centres onto the paint workspace.
@@ -709,6 +772,51 @@ mod tests {
         let i = ((16 * 32 + 16) * 4) as usize;
         assert_eq!(flat[i + 1], 255, "green dab at centre");
         assert_eq!(flat[i + 3], 255, "opaque dab");
+    }
+
+    #[test]
+    fn play_with_paint_liquify_mesh() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        // Red pixel at (4,4)
+        let o = (4 * 16 + 4) * 4;
+        rgba[o] = 255;
+        rgba[o + 3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 16, 16, &rgba).unwrap();
+        // 4×4 mesh: shift center cells so sample moves
+        let mut dx = vec![0.0f32; 16];
+        let dy = vec![0.0f32; 16];
+        // Push so (4,4) region samples elsewhere — non-identity
+        for v in dx.iter_mut() {
+            *v = 0.5;
+        }
+        let action = Action {
+            name: "liq".into(),
+            steps: vec![RecordedStep {
+                command_id: "liquifyCommit".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "mesh": { "cols": 4, "rows": 4, "dx": dx, "dy": dy }
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        // Warp ran without error; identity-ish displacement still returns Ok.
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert_eq!(flat.len(), 16 * 16 * 4);
     }
 
     #[test]

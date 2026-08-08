@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Actions panel + liquifyCommit mesh play (2026-08-08)
+
+- **Window ▸ Actions** panel with record/play host (`actionsSession`); demo hide/show action.
+- **`PaintWorkspace.apply_liquify_mesh`** + `play_action_with_paint` liquifyCommit mesh wire.
+- Essentials dock includes Actions tab.
+
 ### A6 composite RT + .psy depth + paintStroke dab play (2026-08-08)
 
 - **Present session** allocates a live A6 composite RT (`rgba16float`/`rgba32float`) and recreates on Image Mode bit-depth change.

@@ -2130,6 +2130,32 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.actions'),
+      label: 'Actions',
+      menuPath: ['Window'],
+      accelerator: 'Alt+F9',
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-testid="panel-tab-actions"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Actions panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'actions' } }),
+        );
+        run().setStatusMessage('Actions panel');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('window.properties'),
       label: 'Properties',
       menuPath: ['Window'],

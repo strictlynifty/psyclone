@@ -1,0 +1,182 @@
+/**
+ * Actions session — **P6-02** host-side record/play state.
+ * Rule 2: numbers and command ids only; no pixels.
+ *
+ * Play dispatches known recordable command ids via optional handlers.
+ * Structural DocTree play lives in Rust (`play_action` / `play_action_with_paint`);
+ * the UI path maps a subset onto existing shell/core commands.
+ */
+
+import type { ActionSet, ActionStep } from './ActionsPanel.js';
+
+export interface RecordedActionStep extends ActionStep {
+  readonly commandId: string;
+  readonly params: Record<string, unknown>;
+}
+
+export interface NamedAction {
+  readonly name: string;
+  readonly steps: RecordedActionStep[];
+}
+
+export interface ActionSetState {
+  readonly name: string;
+  readonly actions: NamedAction[];
+}
+
+export type ActionPlayHandler = (
+  commandId: string,
+  params: Record<string, unknown>,
+) => Promise<void> | void;
+
+let recording = false;
+let sets: ActionSetState[] = [
+  {
+    name: 'Default',
+    actions: [
+      {
+        name: 'Demo: Hide & show active layer',
+        steps: [
+          {
+            id: 'demo-1',
+            label: 'Set Layer Visible false',
+            enabled: true,
+            modal: false,
+            commandId: 'setLayerVisible',
+            params: { visible: false },
+          },
+          {
+            id: 'demo-2',
+            label: 'Set Layer Visible true',
+            enabled: true,
+            modal: false,
+            commandId: 'setLayerVisible',
+            params: { visible: true },
+          },
+        ],
+      },
+    ],
+  },
+];
+let currentSet = 'Default';
+let currentAction = 'Demo: Hide & show active layer';
+let stepSeq = 100;
+let playHandler: ActionPlayHandler | null = null;
+
+export function setActionPlayHandler(h: ActionPlayHandler | null): void {
+  playHandler = h;
+}
+
+export function isActionsRecording(): boolean {
+  return recording;
+}
+
+export function toggleActionsRecording(): boolean {
+  recording = !recording;
+  return recording;
+}
+
+export function getActionSets(): readonly ActionSet[] {
+  return sets.map((s) => ({
+    name: s.name,
+    actions: s.actions.map((a) => ({
+      name: a.name,
+      steps: a.steps.map((st) => ({
+        id: st.id,
+        label: st.label,
+        enabled: st.enabled,
+        modal: st.modal,
+      })),
+    })),
+  }));
+}
+
+export function getActionSetsRaw(): readonly ActionSetState[] {
+  return sets;
+}
+
+/** Append a step while recording (no-op when not recording). */
+export function recordActionStep(
+  commandId: string,
+  label: string,
+  params: Record<string, unknown> = {},
+  modal = false,
+): void {
+  if (!recording) return;
+  const set = sets.find((s) => s.name === currentSet);
+  if (!set) return;
+  let action = set.actions.find((a) => a.name === currentAction);
+  if (!action) {
+    action = { name: currentAction || 'Untitled', steps: [] };
+    set.actions.push(action);
+  }
+  stepSeq += 1;
+  action.steps.push({
+    id: `step-${stepSeq}`,
+    label: label || commandId,
+    enabled: true,
+    modal,
+    commandId,
+    params: { ...params },
+  });
+}
+
+export function toggleActionStep(stepId: string, enabled: boolean): void {
+  for (const s of sets) {
+    for (const a of s.actions) {
+      const st = a.steps.find((x) => x.id === stepId);
+      if (st) {
+        (st as { enabled: boolean }).enabled = enabled;
+        return;
+      }
+    }
+  }
+}
+
+export function ensureRecordingAction(name: string): void {
+  currentAction = name || 'Untitled';
+  const set = sets.find((s) => s.name === currentSet);
+  if (!set) return;
+  if (!set.actions.some((a) => a.name === currentAction)) {
+    set.actions.push({ name: currentAction, steps: [] });
+  }
+}
+
+export function newBlankAction(name = 'New Action'): void {
+  const set = sets.find((s) => s.name === currentSet) ?? sets[0];
+  if (!set) return;
+  let n = name;
+  let i = 1;
+  while (set.actions.some((a) => a.name === n)) {
+    i += 1;
+    n = `${name} ${i}`;
+  }
+  set.actions.push({ name: n, steps: [] });
+  currentAction = n;
+}
+
+export async function playNamedAction(
+  setName: string,
+  actionName: string,
+): Promise<{ ok: boolean; message: string }> {
+  const set = sets.find((s) => s.name === setName);
+  const action = set?.actions.find((a) => a.name === actionName);
+  if (!action) {
+    return { ok: false, message: `Action not found: ${setName}/${actionName}` };
+  }
+  if (!playHandler) {
+    return { ok: false, message: 'No action play handler registered' };
+  }
+  let n = 0;
+  for (const st of action.steps) {
+    if (!st.enabled) continue;
+    try {
+      await playHandler(st.commandId, st.params);
+      n += 1;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return { ok: false, message: `Step “${st.label}” failed: ${msg}` };
+    }
+  }
+  return { ok: true, message: `Played ${n} step(s)` };
+}

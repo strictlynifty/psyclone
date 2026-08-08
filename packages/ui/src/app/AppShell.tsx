@@ -98,6 +98,15 @@ import { PreferencesPanel } from '../panels/preferences/PreferencesPanel.js';
 import { ColorSwatchesPanel } from '../panels/color/ColorSwatchesPanel.js';
 import { PatternsPanel } from '../panels/patterns/PatternsPanel.js';
 import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
+import { ActionsPanel } from '../panels/actions/ActionsPanel.js';
+import {
+  getActionSets,
+  isActionsRecording,
+  playNamedAction,
+  setActionPlayHandler,
+  toggleActionStep,
+  toggleActionsRecording,
+} from '../panels/actions/actionsSession.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { LiquifyWorkspace, type LiquifyTool } from '../modal/liquify/Liquify.js';
@@ -991,6 +1000,9 @@ export function AppShell() {
   /** P6-16 Liquify modal (mesh in session module). */
   const [liquifyOpen, setLiquifyOpen] = useState(false);
   const [liquifyUi, setLiquifyUi] = useState(() => getLiquifySession());
+  /** P6-02 Actions panel re-render tick (record/toggle are imperative). */
+  const [actionsTick, setActionsTick] = useState(0);
+  void actionsTick;
   /** P6-17 Blur Gallery. */
   const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
   const [blurGalleryKind, setBlurGalleryKind] =
@@ -1383,6 +1395,87 @@ export function AppShell() {
     globalThis.addEventListener('psy:open-filter-gallery', open);
     return () =>
       globalThis.removeEventListener('psy:open-filter-gallery', open);
+  }, []);
+
+  // P6-02 Actions play handler — maps recordable ids onto session/core commands.
+  useEffect(() => {
+    setActionPlayHandler(async (commandId, params) => {
+      const st = useSessionStore.getState();
+      const layerId = st.document.activeLayerId;
+      if (commandId === 'setLayerVisible') {
+        const vis = params.visible !== false;
+        if (layerId) {
+          st.setLayerVisible(layerId, vis);
+          // Prefer core when available.
+          try {
+            const { coreSetLayerVisible, isCorePaintAvailable } = await import(
+              '../viewport/corePaint.js'
+            );
+            if (isCorePaintAvailable()) {
+              await coreSetLayerVisible(layerId, vis);
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        st.setStatusMessage(`Actions: layer visible=${vis}`);
+        return;
+      }
+      if (commandId === 'setLayerOpacity') {
+        const op = Number(params.opacity ?? 255);
+        if (layerId) {
+          try {
+            const { coreSetLayerBlend, isCorePaintAvailable } = await import(
+              '../viewport/corePaint.js'
+            );
+            if (isCorePaintAvailable()) {
+              await coreSetLayerBlend(layerId, { opacity: op });
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        st.setStatusMessage(`Actions: opacity=${op}`);
+        return;
+      }
+      if (commandId === 'applyFilter' || commandId === 'galleryFilter') {
+        const filter = String(params.filterId ?? params.filter ?? 'gaussianBlur');
+        const amount = Number(
+          (params.params as { radius?: number } | undefined)?.radius ??
+            params.amount ??
+            params.param ??
+            2,
+        );
+        if (layerId) {
+          const { coreApplyPaintFilter, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            await coreApplyPaintFilter(
+              layerId,
+              filter as import('../viewport/corePaint.js').PaintFilterName,
+              amount,
+            );
+          }
+        }
+        st.setStatusMessage(`Actions: filter ${filter}`);
+        return;
+      }
+      if (commandId === 'paintStroke') {
+        // Dab replay is core-side via play_action_with_paint; UI path stamps via core if dabs present.
+        const dabs = params.dabs as unknown;
+        if (layerId && Array.isArray(dabs) && dabs.length > 0) {
+          st.setStatusMessage(
+            `Actions: paintStroke ${dabs.length} dab(s) — use core Actions host for pixel replay`,
+          );
+        } else {
+          st.setStatusMessage('Actions: paintStroke (no dabs)');
+        }
+        return;
+      }
+      st.setStatusMessage(`Actions: unhandled ${commandId}`);
+    });
+    return () => setActionPlayHandler(null);
   }, []);
 
   // P6-16 Liquify modal.
@@ -2078,6 +2171,33 @@ export function AppShell() {
       ),
     },
     { id: 'history', title: 'History', render: () => <HistoryPanel /> },
+    {
+      id: 'actions',
+      title: 'Actions',
+      render: () => (
+        <ActionsPanel
+          sets={getActionSets()}
+          recording={isActionsRecording()}
+          onToggleRecord={() => {
+            const on = toggleActionsRecording();
+            // Force panel re-render via status (descriptor render is not reactive).
+            useSessionStore
+              .getState()
+              .setStatusMessage(on ? 'Actions: recording…' : 'Actions: stopped');
+            setActionsTick((n) => n + 1);
+          }}
+          onPlay={(setName, actionName) => {
+            void playNamedAction(setName, actionName).then((r) => {
+              useSessionStore.getState().setStatusMessage(r.message);
+            });
+          }}
+          onToggleStep={(stepId, enabled) => {
+            toggleActionStep(stepId, enabled);
+            setActionsTick((n) => n + 1);
+          }}
+        />
+      ),
+    },
     { id: 'type', title: 'Type', render: () => <TypePanel /> },
     {
       id: 'properties',

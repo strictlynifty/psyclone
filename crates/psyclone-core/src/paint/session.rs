@@ -4731,6 +4731,62 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Apply a Liquify warp mesh to a paint layer (**P6-16** / actions play).
+    ///
+    /// Exports full-canvas RGBA8, samples through [`crate::filters::sample_warped_rgba8`],
+    /// and reloads. Identity meshes are a no-op. F32 paint host residual: export is
+    /// always RGBA8 present path.
+    pub fn apply_liquify_mesh(
+        &mut self,
+        id: LayerId,
+        mesh: &crate::filters::WarpMesh,
+    ) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ApplyLiquifyMesh: layer store missing",
+            ));
+        }
+        if mesh.cols < 2 || mesh.rows < 2 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ApplyLiquifyMesh: mesh needs at least 2×2",
+            ));
+        }
+        let n = (mesh.cols as usize).saturating_mul(mesh.rows as usize);
+        if mesh.dx.len() < n || mesh.dy.len() < n {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ApplyLiquifyMesh: mesh dx/dy length mismatch",
+            ));
+        }
+        let identity = mesh.dx.iter().all(|v| *v == 0.0) && mesh.dy.iter().all(|v| *v == 0.0);
+        if identity {
+            return Ok(());
+        }
+        let (_l, _t, w, h, src) = self.export_layer_rgba(id, false)?;
+        if w < 1 || h < 1 {
+            return Ok(());
+        }
+        let mut dst = vec![0u8; src.len()];
+        crate::filters::sample_warped_rgba8(
+            &src,
+            &mut dst,
+            u32::try_from(w).unwrap_or(0),
+            u32::try_from(h).unwrap_or(0),
+            mesh,
+        );
+        self.reload_layer_rgba(id, &dst)?;
+        self.last_dirty = Some(DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        });
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Destructive filter on one layer's full canvas bounds (**P2-13 / P3-20**).
     pub fn apply_filter(
         &mut self,
