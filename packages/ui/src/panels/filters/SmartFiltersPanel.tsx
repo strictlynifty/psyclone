@@ -108,7 +108,7 @@ export function SmartFiltersPanel(): ReactNode {
     <div className="psy-smart-filters" data-testid="smart-filters-panel">
       <p className="psy-panel-hint">
         ▣ {layer.name}
-        {hasMask ? ' · mask on' : ''}
+        {hasMask ? ` · ${t('sf.maskOn')}` : ''}
       </p>
       <div className="psy-sf-mask-row" style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
         <button
@@ -135,14 +135,14 @@ export function SmartFiltersPanel(): ReactNode {
                 }
                 await reevalStack(id, stack);
                 present();
-                setStatusMessage('Smart filter mask set from selection');
+                setStatusMessage(t('sf.maskSet'));
               } else {
-                setStatusMessage('Mask failed — need selection + SO source');
+                setStatusMessage(t('sf.maskFailed'));
               }
             })();
           }}
         >
-          Mask from selection
+          {t('sf.maskFromSel')}
         </button>
         <button
           type="button"
@@ -167,15 +167,15 @@ export function SmartFiltersPanel(): ReactNode {
               }
               await reevalStack(id, stack);
               present();
-              setStatusMessage('Smart filter mask cleared');
+              setStatusMessage(t('sf.maskCleared'));
             })();
           }}
         >
-          Clear mask
+          {t('sf.clearMask')}
         </button>
       </div>
       {stack.length === 0 ? (
-        <p className="psy-panel-hint">No smart filters yet — use Filter menu.</p>
+        <p className="psy-panel-hint">{t('sf.empty')}</p>
       ) : (
         <ul className="psy-sf-list" role="listbox" aria-label={t('a11y.smartFiltersList')}>
           {stack.map((f, i) => (

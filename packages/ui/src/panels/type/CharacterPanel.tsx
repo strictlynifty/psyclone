@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { listHostFontFamilies, type HostFontFamily } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   applyStyleToRange,
   coerceRunsForText,
@@ -74,7 +75,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
   return (
     <div className="psy-character-panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <label>
-        Font
+        {t('char.font')}
         {fonts.length > 0 ? (
           <select
             data-testid="char-font-family"
@@ -100,7 +101,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         )}
       </label>
       <label>
-        Size
+        {t('char.size')}
         <input
           type="number"
           value={value.fontSize}
@@ -108,7 +109,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         />
       </label>
       <label>
-        Leading
+        {t('char.leading')}
         <input
           type="number"
           value={value.leading}
@@ -116,7 +117,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         />
       </label>
       <label>
-        Tracking
+        {t('char.tracking')}
         <input
           type="number"
           value={value.tracking}
@@ -129,7 +130,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           checked={value.fauxBold}
           onChange={(e) => onChange({ ...value, fauxBold: e.target.checked })}
         />
-        Faux Bold
+        {t('char.fauxBold')}
       </label>
       <label>
         <input
@@ -137,7 +138,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           checked={value.fauxItalic}
           onChange={(e) => onChange({ ...value, fauxItalic: e.target.checked })}
         />
-        Faux Italic
+        {t('char.fauxItalic')}
       </label>
       <label>
         <input
@@ -146,7 +147,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           checked={value.allCaps}
           onChange={(e) => onChange({ ...value, allCaps: e.target.checked })}
         />
-        All Caps
+        {t('char.allCaps')}
       </label>
       <label>
         <input
@@ -155,7 +156,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           checked={value.smallCaps}
           onChange={(e) => onChange({ ...value, smallCaps: e.target.checked })}
         />
-        Small Caps
+        {t('char.smallCaps')}
       </label>
       <label>
         <input
@@ -164,7 +165,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           checked={value.underline}
           onChange={(e) => onChange({ ...value, underline: e.target.checked })}
         />
-        Underline
+        {t('char.underline')}
       </label>
       <label>
         <input
@@ -175,10 +176,10 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
             onChange({ ...value, strikethrough: e.target.checked })
           }
         />
-        Strikethrough
+        {t('char.strikethrough')}
       </label>
       <label>
-        Baseline shift
+        {t('char.baselineShift')}
         <input
           type="number"
           data-testid="char-baseline-shift"
@@ -192,7 +193,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         />
       </label>
       <label>
-        H scale %
+        {t('char.scaleX')}
         <input
           type="number"
           data-testid="char-scale-x"
@@ -208,7 +209,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         />
       </label>
       <label>
-        V scale %
+        {t('char.scaleY')}
         <input
           type="number"
           data-testid="char-scale-y"
@@ -224,7 +225,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         />
       </label>
       <label>
-        Anti-alias
+        {t('char.antiAlias')}
         <select
           data-testid="char-antialias"
           value={value.antiAlias}
@@ -235,15 +236,15 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
             })
           }
         >
-          <option value="none">None</option>
-          <option value="sharp">Sharp</option>
-          <option value="crisp">Crisp</option>
-          <option value="strong">Strong</option>
-          <option value="smooth">Smooth</option>
+          <option value="none">{t('char.aaNone')}</option>
+          <option value="sharp">{t('char.aaSharp')}</option>
+          <option value="crisp">{t('char.aaCrisp')}</option>
+          <option value="strong">{t('char.aaStrong')}</option>
+          <option value="smooth">{t('char.aaSmooth')}</option>
         </select>
       </label>
       <label>
-        Fill
+        {t('shape.fill')}
         <input
           type="color"
           data-testid="char-fill"
@@ -252,7 +253,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
         />
       </label>
       <p style={{ fontSize: 11, opacity: 0.7, margin: 0 }}>
-        Type ▸ Convert to Shape / Work Path for vector handoff (P3-18).
+        {t('char.vectorHint')}
       </p>
       <button
         type="button"

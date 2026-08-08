@@ -100,103 +100,104 @@ export function PathsPanel({
         data-testid="path-stash-status"
         style={{ fontSize: 11, opacity: 0.75, margin: '0 0 6px' }}
       >
-        Boolean: {stashAReady ? 'operand A ready' : 'stash A first'} · real
-        Subtract/Exclude (P3-11)
+        {t('paths.boolean')}:{' '}
+        {stashAReady ? t('paths.operandReady') : t('paths.stashAFirst')} ·{' '}
+        {t('paths.booleanNote')}
       </p>
-      <ActionGroup label="Convert">
+      <ActionGroup label={t('paths.convert')}>
         <button type="button" onClick={onMakeWorkPath}>
-          Work Path
+          {t('paths.workPath')}
         </button>
         <button type="button" onClick={onPathToSelection}>
-          Path → Sel
+          {t('paths.pathToSel')}
         </button>
         <button type="button" onClick={onSelectionToPath}>
-          Sel → Path
+          {t('paths.selToPath')}
         </button>
         <button
           type="button"
           data-testid="path-as-layer-mask"
-          title="Work path as vector layer mask (retains path)"
+          title={t('paths.pathToMaskTitle')}
           onClick={onWorkPathAsLayerMask}
         >
-          Path → Mask
+          {t('paths.pathToMask')}
         </button>
       </ActionGroup>
-      <ActionGroup label="Paint">
+      <ActionGroup label={t('paths.paint')}>
         <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
-          Stroke
+          {t('shape.stroke')}
         </button>
         <button type="button" data-testid="path-fill" onClick={onFillPath}>
-          Fill
+          {t('shape.fill')}
         </button>
       </ActionGroup>
-      <ActionGroup label="Library">
+      <ActionGroup label={t('paths.library')}>
         <button
           type="button"
           data-testid="path-save-named"
-          title="Save closed path to named list"
+          title={t('paths.saveTitle')}
           onClick={onSaveNamedPath}
         >
-          Save
+          {t('cmd.file.save')}
         </button>
         <button
           type="button"
           data-testid="path-load-named"
-          title="Load selected named path as work path"
+          title={t('paths.loadTitle')}
           onClick={onLoadNamedPath}
         >
-          Load
+          {t('paths.load')}
         </button>
         <button
           type="button"
           data-testid="path-delete-named"
-          title="Delete selected named path from library"
+          title={t('paths.deleteTitle')}
           onClick={onDeleteNamedPath}
         >
-          Delete
+          {t('common.delete')}
         </button>
       </ActionGroup>
-      <ActionGroup label="Boolean">
+      <ActionGroup label={t('paths.boolean')}>
         <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
-          Stash A
+          {t('paths.stashA')}
         </button>
         <button
           type="button"
           data-testid="path-stash-named-a"
-          title="Stash selected named path as A"
+          title={t('paths.namedToATitle')}
           onClick={onStashNamedAsA}
         >
-          Named → A
+          {t('paths.namedToA')}
         </button>
         <button
           type="button"
           data-testid="path-bool-combine"
           onClick={() => onPathBoolean?.('combine')}
         >
-          Union
+          {t('paths.union')}
         </button>
         <button
           type="button"
           data-testid="path-bool-sub"
-          title="A minus B (real difference)"
+          title={t('paths.subtractTitle')}
           onClick={() => onPathBoolean?.('subtract')}
         >
-          Subtract
+          {t('paths.subtract')}
         </button>
         <button
           type="button"
           data-testid="path-bool-int"
           onClick={() => onPathBoolean?.('intersect')}
         >
-          Intersect
+          {t('paths.intersect')}
         </button>
         <button
           type="button"
           data-testid="path-bool-exclude"
-          title="Symmetric difference"
+          title={t('paths.excludeTitle')}
           onClick={() => onPathBoolean?.('exclude')}
         >
-          Exclude
+          {t('paths.exclude')}
         </button>
       </ActionGroup>
       <ul className="psy-paths-list" role="listbox" aria-label={t('a11y.pathsList')}>

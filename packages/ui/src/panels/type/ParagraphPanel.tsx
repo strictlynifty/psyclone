@@ -2,6 +2,8 @@
  * Paragraph panel — **P3-18**.
  */
 
+import { t } from '../../i18n/index.js';
+
 export type ParagraphAlign = "left" | "center" | "right" | "justify";
 
 export interface ParagraphStyleVM {
@@ -37,20 +39,20 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
       style={{ display: "flex", flexDirection: "column", gap: 8 }}
     >
       <label>
-        Align
+        {t('para.align')}
         <select
           data-testid="para-align"
           value={value.align}
           onChange={(e) => onChange({ ...value, align: e.target.value as ParagraphAlign })}
         >
-          <option value="left">Left</option>
-          <option value="center">Center</option>
-          <option value="right">Right</option>
-          <option value="justify">Justify</option>
+          <option value="left">{t('para.left')}</option>
+          <option value="center">{t('para.center')}</option>
+          <option value="right">{t('para.right')}</option>
+          <option value="justify">{t('para.justify')}</option>
         </select>
       </label>
       <label>
-        First-line indent
+        {t('para.firstIndent')}
         <input
           type="number"
           data-testid="para-first-indent"
@@ -59,7 +61,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
         />
       </label>
       <label>
-        Left indent
+        {t('para.leftIndent')}
         <input
           type="number"
           data-testid="para-left-indent"
@@ -70,7 +72,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
         />
       </label>
       <label>
-        Right indent
+        {t('para.rightIndent')}
         <input
           type="number"
           data-testid="para-right-indent"
@@ -81,7 +83,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
         />
       </label>
       <label>
-        Space before
+        {t('para.spaceBefore')}
         <input
           type="number"
           data-testid="para-space-before"
@@ -90,7 +92,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
         />
       </label>
       <label>
-        Space after
+        {t('para.spaceAfter')}
         <input
           type="number"
           data-testid="para-space-after"
@@ -105,7 +107,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
           checked={value.hyphenate}
           onChange={(e) => onChange({ ...value, hyphenate: e.target.checked })}
         />
-        Hyphenate
+        {t('para.hyphenate')}
       </label>
     </div>
   );
