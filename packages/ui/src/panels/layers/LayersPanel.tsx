@@ -393,6 +393,12 @@ function LayerRow({
               onChange={(e) => {
                 const mode = e.target.value;
                 setLayerBlendMode(layer.id, mode);
+                // Drive A6 GPU composite IR blend mode (05 §2.1 index).
+                void import('../../viewport/presentSession.js').then(
+                  ({ setPresentCompositeBlendMode }) => {
+                    setPresentCompositeBlendMode(mode);
+                  },
+                );
                 if (isCorePaintAvailable()) {
                   void coreSetLayerBlend(layer.id, { blendMode: mode }).then((ok) => {
                     if (ok) presentActive();

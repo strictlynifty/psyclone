@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Live blend→GPU IR, File Open HDR, registry seams (2026-08-08)
+
+- **Layers blend mode** drives present A6 composite IR mode index (`05` §2.1).
+- **File ▸ Open** sniffs/opens Radiance HDR (host RGBE decode → tiles) and BMP.
+- **P6-09** plugin registries (Rust + TS): builtins include HDR/BMP; external closed.
+
 ### Radiance HDR decode + multi-mode WebGL2 composite (2026-08-08)
 
 - **Radiance HDR** RGBE read (RLE + raw) → RGBA8 with Reinhard present; format matrix HDR read=yes.

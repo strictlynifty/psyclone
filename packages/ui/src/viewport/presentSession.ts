@@ -58,6 +58,11 @@ let lastStats: PresentStats = {
 let lastLabel = 'cpu composite';
 /** P5-09 / A6: document working bit depth for composite RT labels + graph targets. */
 let docBitDepth: DocBitDepth = 8;
+/**
+ * Active leaf blend mode index for GPU composite IR (**05** §2.1).
+ * Present still FlattenRgba for document canvas; this drives the A6 composite op.
+ */
+let compositeBlendMode = 0;
 /** Live composite RT allocated at A6 format for the active GPU backend. */
 let compositeRt: TextureHandle | null = null;
 let compositeRtKey = '';
@@ -208,6 +213,55 @@ export function presentDocBitDepth(): DocBitDepth {
   return docBitDepth;
 }
 
+/**
+ * Set GPU composite IR blend mode from a PSD 4CC or numeric index.
+ * Call when the active layer's blend mode changes (Layers panel / commands).
+ */
+export function setPresentCompositeBlendMode(mode: number | string): void {
+  if (typeof mode === 'number') {
+    if (mode >= 0 && mode <= 26 && Number.isFinite(mode)) {
+      compositeBlendMode = Math.floor(mode);
+    }
+    return;
+  }
+  // Lazy import avoided — map common keys inline to keep present hot path light.
+  const key = mode.padEnd(4, ' ').slice(0, 4);
+  const table: Record<string, number> = {
+    norm: 0,
+    diss: 1,
+    dark: 2,
+    'mul ': 3,
+    idiv: 4,
+    lbrn: 5,
+    dkCl: 6,
+    lite: 7,
+    scrn: 8,
+    'div ': 9,
+    lddg: 10,
+    lgCl: 11,
+    over: 12,
+    sLit: 13,
+    hLit: 14,
+    vLit: 15,
+    lLit: 16,
+    pLit: 17,
+    hMix: 18,
+    diff: 19,
+    smud: 20,
+    fsub: 21,
+    fdiv: 22,
+    'hue ': 23,
+    'sat ': 24,
+    colr: 25,
+    'lum ': 26,
+  };
+  compositeBlendMode = table[key] ?? 0;
+}
+
+export function presentCompositeBlendMode(): number {
+  return compositeBlendMode;
+}
+
 function msToUs(ms: number): number {
   return Math.round(ms * 1000);
 }
@@ -313,7 +367,7 @@ function clearGraph(): RenderGraph {
       // Normal composite IR over transparent backdrop (exercises composite op).
       if (backdrop && pipeline) {
         const pipe = pipeline.backend.getPipeline({
-          blendMode: 0, // normal
+          blendMode: compositeBlendMode,
           blendSpace: docBitDepth === 32 ? 'linear' : 'gamma',
           hasBlendIf: false,
           isClipped: false,

@@ -297,7 +297,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const file = await pickFile(
-          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,image/png,image/jpeg,image/webp,image/gif,image/tiff',
+          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,.bmp,.hdr,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/bmp,image/vnd.radiance',
         );
         if (!file) return;
         const buf = new Uint8Array(await file.arrayBuffer());
@@ -377,6 +377,57 @@ export function registerShellFileCommands(): void {
           }
           return;
         }
+        if (result.coreDecode && result.format === 'hdr') {
+          try {
+            const { decodeHdrRgba8 } = await import('../../file/hdrDecode.js');
+            const dec = decodeHdrRgba8(buf);
+            const doc = mirrorFromPsdIngest({
+              title: file.name,
+              width: dec.width,
+              height: dec.height,
+              layerNames: ['Background'],
+            });
+            if (doc.documentId) setPaintDocumentId(doc.documentId);
+            run().openDocument(doc);
+            if (isCorePaintAvailable() && doc.roots[0]) {
+              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
+                '../../viewport/corePaint.js'
+              );
+              await coreResetWorkspace(dec.width, dec.height);
+              const layerId = doc.roots[0].id;
+              if (layerId) {
+                await coreLoadLayerPixels(
+                  layerId,
+                  0,
+                  0,
+                  dec.width,
+                  dec.height,
+                  dec.rgba,
+                );
+              }
+              presentCore(dec.width, dec.height);
+            }
+            try {
+              const { pushRecent } = await import('../../file/recentDocuments.js');
+              pushRecent({
+                title: file.name,
+                format: 'hdr',
+                width: dec.width,
+                height: dec.height,
+              });
+            } catch {
+              /* optional */
+            }
+            run().setStatusMessage(
+              `Opened HDR: ${file.name} (${dec.width}×${dec.height}; Radiance RGBE → RGBA8 present)`,
+            );
+          } catch (e) {
+            run().setStatusMessage(
+              `HDR open failed: ${e instanceof Error ? e.message : String(e)}`,
+            );
+          }
+          return;
+        }
         if (result.browserDecode) {
           const mime =
             result.format === 'png'
@@ -387,7 +438,9 @@ export function registerShellFileCommands(): void {
                   ? 'image/webp'
                   : result.format === 'gif'
                     ? 'image/gif'
-                    : file.type || 'application/octet-stream';
+                    : result.format === 'bmp'
+                      ? 'image/bmp'
+                      : file.type || 'application/octet-stream';
           try {
             const blob = new Blob([buf], { type: mime });
             const bmp = await createImageBitmap(blob);
@@ -1485,6 +1538,14 @@ export function registerShellFileCommands(): void {
         const { nextBlendMode } = await import('../../layers/blendCycle.js');
         const mode = nextBlendMode(L.blendMode);
         run().setLayerBlendMode(id, mode);
+        try {
+          const { setPresentCompositeBlendMode } = await import(
+            '../../viewport/presentSession.js'
+          );
+          setPresentCompositeBlendMode(mode);
+        } catch {
+          /* optional */
+        }
         if (isCorePaintAvailable()) {
           const { coreSetLayerBlend } = await import(
             '../../viewport/corePaint.js'

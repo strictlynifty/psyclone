@@ -17,6 +17,8 @@ export type OpenFormat =
   | 'webp'
   | 'gif'
   | 'tiff'
+  | 'bmp'
+  | 'hdr'
   | 'unknown';
 
 export interface OpenResult {
@@ -33,6 +35,11 @@ export interface OpenResult {
    * or for our own LE encoder output.
    */
   readonly tiffManual?: boolean;
+  /**
+   * Hand-rolled Radiance HDR / BMP path via core-bindings wasm when available
+   * (**P6-11**); host may also decode HDR via `decodeHdrRgba8`.
+   */
+  readonly coreDecode?: boolean;
 }
 
 /** Sniff magic bytes only — never the file extension. */
@@ -83,6 +90,24 @@ export function sniffFormat(bytes: Uint8Array): OpenFormat {
   ) {
     return 'tiff';
   }
+  // BMP
+  if (bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) {
+    return 'bmp';
+  }
+  // Radiance HDR
+  if (
+    bytes.length >= 10 &&
+    ((bytes[0] === 0x23 &&
+      bytes[1] === 0x3f &&
+      bytes[2] === 0x52 &&
+      bytes[3] === 0x41) || // #?RA…
+      (bytes[0] === 0x23 &&
+        bytes[1] === 0x3f &&
+        bytes[2] === 0x52 &&
+        bytes[3] === 0x47)) // #?RG…
+  ) {
+    return 'hdr';
+  }
   return 'unknown';
 }
 
@@ -116,6 +141,17 @@ export function openBySignature(bytes: Uint8Array): OpenResult {
         format,
         browserDecode: true,
         tiffManual: true,
+      };
+    case 'bmp':
+      return {
+        format,
+        browserDecode: true, // some browsers decode BMP via ImageBitmap
+        coreDecode: true,
+      };
+    case 'hdr':
+      return {
+        format,
+        coreDecode: true, // never browser ImageBitmap
       };
     default:
       return { format: 'unknown', error: 'unrecognized file signature' };

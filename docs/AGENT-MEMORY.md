@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Radiance HDR decode + multi-mode GPU composite)
-**Tip:** `987d23f` · branch `main`
+**Last updated:** 2026-08-08 (blend→GPU IR · File Open HDR · P6-09 registry)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,21 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Radiance HDR decode** | RGBE RLE+raw → RGBA8; decode_auto + format matrix |
-| **Multi-mode composite** | WebGL2 27-mode blend switch (uniform); precompile set test |
-| **Prior** | `8b581f3` HDR Toning · normal composite · B.1 honesty |
+| **Live blend → GPU IR** | Layers panel / cycle command → `setPresentCompositeBlendMode` |
+| **File Open HDR** | sniff + host RGBE decode + load tiles |
+| **P6-09 registry** | Rust+TS builtins (hdr/bmp/hdrToning); external closed |
+| **Prior** | `987d23f` core HDR decode · multi-mode compositePass |
 
 ## Tests
 
-hdr_decode_raw · decode_auto_hdr · compositePass precompile · matrix_hdr
+blendModeIndex · hdrDecode · openFormat · registry · builtins_include_hdr
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 clear/blit/multi-mode composite + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · liquify · HDR toning/decode · F32 A2; CAF OUT | No public PS corpus |
+| **5** | A6 IR blend mode from live layer + U16/F32 | B.1 hard **GAP** |
+| **6** | Actions · HDR open/toning · registry seams; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -49,7 +50,7 @@ hdr_decode_raw · decode_auto_hdr · compositePass precompile · matrix_hdr
 
 ## Next unblocked
 
-1. Wire present graph multi-mode from live layer blend modes (still FlattenRgba→blit primary)
+1. Per-layer GPU composite stack (still FlattenRgba primary for document canvas)
 2. B.1 product_profiles on B.4.6 reference host (external/hardware)
 3. EXR / float HDR I/O (ADR-025)
 

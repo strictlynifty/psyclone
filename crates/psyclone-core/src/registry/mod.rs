@@ -48,11 +48,18 @@ impl Registries {
                 kind: RegistryKind::Panel,
                 label: "Layers".into(),
             }],
-            filters: vec![RegistryEntry {
-                id: "gaussian".into(),
-                kind: RegistryKind::Filter,
-                label: "Gaussian Blur".into(),
-            }],
+            filters: vec![
+                RegistryEntry {
+                    id: "gaussian".into(),
+                    kind: RegistryKind::Filter,
+                    label: "Gaussian Blur".into(),
+                },
+                RegistryEntry {
+                    id: "hdrToning".into(),
+                    kind: RegistryKind::Filter,
+                    label: "HDR Toning".into(),
+                },
+            ],
             formats: vec![
                 RegistryEntry {
                     id: "psd".into(),
@@ -64,7 +71,19 @@ impl Registries {
                     kind: RegistryKind::Format,
                     label: "PNG".into(),
                 },
+                RegistryEntry {
+                    id: "hdr".into(),
+                    kind: RegistryKind::Format,
+                    label: "Radiance HDR".into(),
+                },
+                RegistryEntry {
+                    id: "bmp".into(),
+                    kind: RegistryKind::Format,
+                    label: "BMP".into(),
+                },
             ],
+            // Additional built-in filters (still closed to external plugins).
+            // tools/panels already seeded above; extend filter list for gallery seeds.
         }
     }
 
@@ -86,5 +105,12 @@ mod tests {
             kind: RegistryKind::Tool,
             label: "Evil".into(),
         }));
+    }
+
+    #[test]
+    fn builtins_include_hdr_format() {
+        let r = Registries::builtins();
+        assert!(r.formats.iter().any(|e| e.id == "hdr"));
+        assert!(r.filters.iter().any(|e| e.id == "hdrToning"));
     }
 }
