@@ -44,6 +44,12 @@ harness = false
 name = "style_stack"
 harness = false
 
+# 08 B.5 product harnesses (brush-stroke-replay / cache-thrash / memory-profiles).
+# Informational on non-reference hosts; hard budgets remain GAP in report-phase5.md.
+[[bench]]
+name = "product_profiles"
+harness = false
+
 [[bin]]
 name = "seed-regression"
 path = "src/bin/seed_regression.rs"

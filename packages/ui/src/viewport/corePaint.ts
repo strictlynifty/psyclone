@@ -2075,7 +2075,13 @@ export type PaintFilterName =
   | 'levels'
   | 'curves'
   | 'exposure'
-  | 'colorBalance';
+  | 'colorBalance'
+  /** P6-17 Blur Gallery exact kernels */
+  | 'fieldBlur'
+  | 'irisBlur'
+  | 'tiltShift'
+  | 'spinBlur'
+  | 'pathBlur';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

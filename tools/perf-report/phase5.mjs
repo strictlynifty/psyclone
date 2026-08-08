@@ -78,6 +78,17 @@ md += `\n## Playbook trigger readiness (P5-02)\n\n`;
 md += `| # | Entry | Trigger metric | Status |\n|---|---|---|---|\n`;
 md += `| 1 | Mip-level selection | composite-viewport mip | **implemented** (C2 / P1-03) |\n`;
 md += `| 5 | Dab caching | brush-stroke-replay dabs/s | **implemented** (P5-04 DabCache) |\n`;
+
+md += `\n## Product harness hooks (08 B.5 names)\n\n`;
+md += `Runnable on this host via criterion (informational; hard B.1 still **GAP**):\n\n`;
+md += `\`\`\`\n`;
+md += `cargo bench -p psyclone-bench --bench product_profiles\n`;
+md += `# or smoke: cargo test -p psyclone-bench --bench product_profiles -- --test\n`;
+md += `\`\`\`\n\n`;
+md += `| B.5 name | Criterion group | Notes |\n|---|---|---|\n`;
+md += `| brush-stroke-replay | product/brush-stroke-replay | 300 samples / 8 layers / 512² |\n`;
+md += `| cache-thrash | product/cache-thrash | 4 MiB forced budget admit/evict |\n`;
+md += `| memory-profiles | product/memory-profiles | A/B/C-scale open+ROI flatten |\n`;
 md += `| 12 | Predicted input | p2p latency | **implemented** (P5-05 predict.ts) |\n`;
 md += `| — | Proxy View | pinned/budget > 0.8 | **implemented** (P5-08) |\n`;
 md += `| — | Pressure ladder | resident/budget | **implemented** (P5-14) |\n`;

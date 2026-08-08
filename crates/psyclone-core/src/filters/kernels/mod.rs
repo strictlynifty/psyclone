@@ -82,6 +82,16 @@ pub enum KernelId {
     Exposure,
     /// P3-19 Color Balance (params: shadows/midtones/highlights RGB arrays −100..=100).
     ColorBalance,
+    /// P6-17 Blur Gallery: Field Blur (params: radius).
+    FieldBlur,
+    /// P6-17 Iris Blur (params: radius; centre defaults to image mid).
+    IrisBlur,
+    /// P6-17 Tilt-Shift (params: radius; band on mid-height).
+    TiltShift,
+    /// P6-17 Spin Blur (params: amount/radius).
+    SpinBlur,
+    /// P6-17 Path Blur stand-in → motion along +x (params: length/radius).
+    PathBlur,
 }
 
 pub fn dispatch_rgba8(
@@ -118,6 +128,124 @@ pub fn dispatch_rgba8(
         KernelId::BoxBlur => {
             let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
             box_blur_rgba8(width, height, src, dst, radius.max(0));
+        }
+        KernelId::FieldBlur => {
+            let radius = params
+                .get("radius")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(4.0)
+                .max(0.0) as u32;
+            let fx = params
+                .get("focusX")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(width) * 0.5) as f32;
+            let fy = params
+                .get("focusY")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(height) * 0.5) as f32;
+            crate::filters::blur_gallery::field_blur_rgba8(src, dst, width, height, fx, fy, radius);
+        }
+        KernelId::IrisBlur => {
+            let radius = params
+                .get("radius")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(4.0)
+                .max(0.0) as u32;
+            let cx = params
+                .get("cx")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(width) * 0.5) as f32;
+            let cy = params
+                .get("cy")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(height) * 0.5) as f32;
+            let inner = params
+                .get("innerR")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(radius.max(1))) as f32;
+            let outer = params
+                .get("outerR")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(radius.max(1)) * 2.0) as f32;
+            crate::filters::blur_gallery::iris_blur_rgba8(
+                src,
+                dst,
+                width,
+                height,
+                cx,
+                cy,
+                inner,
+                outer,
+                radius,
+            );
+        }
+        KernelId::TiltShift => {
+            let radius = params
+                .get("radius")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(4.0)
+                .max(0.0) as u32;
+            let band_y = params
+                .get("bandY")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(height) * 0.5) as f32;
+            let band_h = params
+                .get("bandH")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(radius.max(1)) * 2.0) as f32;
+            crate::filters::blur_gallery::tilt_shift_rgba8(
+                src,
+                dst,
+                width,
+                height,
+                band_y,
+                band_h,
+                radius,
+            );
+        }
+        KernelId::SpinBlur => {
+            let amount = params
+                .get("amount")
+                .or_else(|| params.get("radius"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(8.0)
+                .max(1.0) as f32;
+            let cx = params
+                .get("cx")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(width) * 0.5) as f32;
+            let cy = params
+                .get("cy")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::from(height) * 0.5) as f32;
+            let samples = params
+                .get("samples")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(8)
+                .clamp(2, 32) as u32;
+            crate::filters::blur_gallery::spin_blur_rgba8(
+                src,
+                dst,
+                width,
+                height,
+                cx,
+                cy,
+                (amount * 0.05).clamp(0.05, 1.5),
+                samples,
+            );
+        }
+        KernelId::PathBlur => {
+            // Stand-in: horizontal motion blur along a synthetic path.
+            let length = params
+                .get("length")
+                .or_else(|| params.get("radius"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(10.0) as i32;
+            let angle = params
+                .get("angle")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            motion_blur_rgba8(width, height, src, dst, length.max(1), angle);
         }
         KernelId::MotionBlur => {
             let length = params.get("length").and_then(|v| v.as_f64()).unwrap_or(10.0) as i32;

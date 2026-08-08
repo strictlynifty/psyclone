@@ -4681,6 +4681,12 @@ impl PaintWorkspace {
             "colorbalance" | "color_balance" | "colourbalance" | "colour_balance" => {
                 KernelId::ColorBalance
             }
+            // P6-17 Blur Gallery (exact kernels via blur_gallery / path stand-in).
+            "fieldblur" | "field_blur" | "field" => KernelId::FieldBlur,
+            "irisblur" | "iris_blur" | "iris" => KernelId::IrisBlur,
+            "tiltshift" | "tilt_shift" | "tilt" => KernelId::TiltShift,
+            "spinblur" | "spin_blur" | "spin" => KernelId::SpinBlur,
+            "pathblur" | "path_blur" | "path" => KernelId::PathBlur,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -7511,6 +7517,38 @@ mod tests {
         assert!(ws.has_layer_mask(id));
         let coords = ws.layer_vector_path_coords(id).expect("vector coords");
         assert!(coords.len() >= 6);
+    }
+
+    #[test]
+    fn iris_blur_gallery_filter_runs() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(910);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        // Opaque white disc
+        for y in 12..20 {
+            for x in 12..20 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        w.apply_filter(id, "irisBlur", 3.0).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        assert_eq!(flat.len(), 32 * 32 * 4);
+        // Centre of disc should stay bright (iris keeps centre sharp).
+        let mid = (16 * 32 + 16) * 4;
+        assert!(flat[mid] > 200, "centre {:?}", &flat[mid..mid + 4]);
     }
 
     #[test]

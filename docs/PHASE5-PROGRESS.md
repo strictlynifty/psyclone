@@ -5,7 +5,7 @@
 
 | ID | Status | Notes |
 |---|---|---|
-| P5-01 Part B profiling report | **DONE** | `tools/perf-report/phase5.mjs` → `bench/report-phase5.md` (honest: not reference host) |
+| P5-01 Part B profiling report | **DONE** | report + **product_profiles** criterion harness (brush/cache/memory; B.1 still GAP) |
 | P5-02 Playbook entries | **DONE** | `bench/playbook-log.md` cites dab cache / proxy / predict triggers |
 | P5-03 WebGPU compute + WebGL2 fallback | **DONE** | `shaders/compute/gaussian.{wgsl,frag.glsl}` + `packages/gpu/src/compute.ts` |
 | P5-04 Dab cache + precision dial | **DONE** | `paint/dabcache.rs` default precision 3 |

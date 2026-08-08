@@ -1,13 +1,19 @@
 ﻿/**
  * Blur Gallery modal — **P6-17**.
- * Kind → paint-host filter map (box/radial/gaussian/motion). Full iris/tilt
- * mesh kernels live in core `blur_gallery.rs`; host maps until ApplyPaintFilter
- * gains dedicated ids.
+ * Kind → paint-host filter names that route to core `blur_gallery` kernels
+ * (field/iris/tilt/spin) or path-blur motion stand-in.
  */
 
 import type { ReactNode } from 'react';
 
 export type BlurGalleryKind = 'field' | 'iris' | 'tiltShift' | 'path' | 'spin';
+
+export type BlurGalleryPaintFilter =
+  | 'fieldBlur'
+  | 'irisBlur'
+  | 'tiltShift'
+  | 'pathBlur'
+  | 'spinBlur';
 
 export interface BlurGalleryProps {
   open: boolean;
@@ -22,19 +28,18 @@ export interface BlurGalleryProps {
 const KINDS: readonly BlurGalleryKind[] = ['field', 'iris', 'tiltShift', 'path', 'spin'];
 
 /** Map gallery kind to paint filter name accepted by `coreApplyPaintFilter`. */
-export function blurGalleryToPaintFilter(
-  kind: BlurGalleryKind,
-): 'boxBlur' | 'radialBlur' | 'gaussianBlur' | 'motionBlur' {
+export function blurGalleryToPaintFilter(kind: BlurGalleryKind): BlurGalleryPaintFilter {
   switch (kind) {
     case 'field':
-      return 'boxBlur';
+      return 'fieldBlur';
     case 'iris':
-      return 'radialBlur';
+      return 'irisBlur';
     case 'tiltShift':
+      return 'tiltShift';
     case 'path':
-      return 'gaussianBlur';
+      return 'pathBlur';
     case 'spin':
-      return 'motionBlur';
+      return 'spinBlur';
     default: {
       const _e: never = kind;
       return _e;

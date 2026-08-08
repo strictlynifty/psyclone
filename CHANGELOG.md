@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P6-17 exact Blur Gallery kernels + P5-01 product benches (2026-08-08)
+
+- **ApplyPaintFilter** accepts `fieldBlur` / `irisBlur` / `tiltShift` / `spinBlur` / `pathBlur` → core `blur_gallery` (path = motion stand-in).
+- Blur Gallery UI maps to those names (no longer box/radial approximations).
+- **`product_profiles` criterion bench**: brush-stroke-replay / cache-thrash / memory-profiles harnesses (informational; B.1 hard budgets still GAP).
+
 ### P5-09 Image Mode bits/channel product path (2026-08-08)
 
 - **Image ▸ Mode ▸ 8 / 16 / 32 Bits/Channel** sets document `bitDepth` + A6 RT format status.
