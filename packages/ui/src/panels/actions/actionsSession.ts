@@ -505,9 +505,12 @@ export async function playNamedAction(
  * Must not re-run core-owned blend/visibility/paint steps after core play.
  */
 function needsHostSessionAfterCore(commandId: string): boolean {
-  // Comps remain host-primary; artboards dual-write via ensureArtboard (idempotent id).
+  // Host chrome residual after core paint/DocTree play.
+  // - applyLayerComp: re-apply host-captured visibility onto Zustand (and re-sync core).
+  // - newArtboard / membership: ensureArtboard is idempotent on recorded id.
+  // - newLayerComp: skip — host already holds comps created at record time;
+  //   re-running would mint a second host-only id.
   switch (commandId) {
-    case 'newLayerComp':
     case 'applyLayerComp':
     case 'newArtboard':
     case 'setArtboardMembership':
