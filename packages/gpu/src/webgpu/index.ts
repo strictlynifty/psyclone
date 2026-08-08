@@ -23,6 +23,12 @@ import {
   assertNotSrgbDocumentFormat,
   shaderKeyId,
 } from '../backend.js';
+import {
+  createSampleBlitResources,
+  encodeSampleBlit,
+  type SampleBlitDevice,
+  type SampleBlitResources,
+} from './sampleBlit.js';
 
 interface GpuTextureLike {
   destroy(): void;
@@ -37,7 +43,12 @@ interface GpuCommandEncoderLike {
       loadOp: 'clear' | 'load';
       storeOp: 'store' | 'discard';
     }[];
-  }): { end(): void };
+  }): {
+    setPipeline?(p: unknown): void;
+    setBindGroup?(i: number, g: unknown): void;
+    draw?(v: number, i?: number): void;
+    end(): void;
+  };
   copyTextureToTexture(
     src: { texture: unknown; origin?: readonly number[] },
     dst: { texture: unknown; origin?: readonly number[] },
@@ -102,6 +113,7 @@ export class WebGpuBackend implements GpuBackend {
   #textures = new Map<number, { gpu: GpuTextureLike; desc: TextureDesc }>();
   #buffers = new Map<number, { gpu: { destroy(): void }; size: number }>();
   #pipelines = new Map<string, PipelineHandle>();
+  #sampleBlit: SampleBlitResources | null = null;
   #lostCbs: Array<(r: LostReason) => void> = [];
   #restoredCbs: Array<() => void> = [];
   #lastStats: PresentStats = {
@@ -297,8 +309,6 @@ export class WebGpuBackend implements GpuBackend {
           const src = this.#textures.get(op.src.id);
           const dst = this.#textures.get(op.dst.id);
           if (src && dst) {
-            // WebGPU copy requires matching formats. Cross-format (rgba8 → A6 float)
-            // needs a sample render pipeline residual; count the bind only then.
             if (src.desc.format === dst.desc.format) {
               const sr = op.srcRect;
               encoder.copyTextureToTexture(
@@ -308,8 +318,25 @@ export class WebGpuBackend implements GpuBackend {
               );
               binds += 1;
             } else {
-              // Honest residual: document source tracked, A6 RT cleared separately.
-              binds += 1;
+              // Cross-format: sample blit rgba8 → A6 float RT.
+              if (!this.#sampleBlit) {
+                this.#sampleBlit = createSampleBlitResources(
+                  device as unknown as SampleBlitDevice,
+                );
+              }
+              let did = false;
+              if (this.#sampleBlit) {
+                did = encodeSampleBlit(
+                  device as unknown as SampleBlitDevice,
+                  this.#sampleBlit,
+                  encoder as Parameters<typeof encodeSampleBlit>[2],
+                  src.gpu.createView(),
+                  dst.gpu.createView(),
+                  dst.desc.format,
+                );
+              }
+              if (did) binds += 1;
+              else binds += 1; // still track the IR op when pipeline unavailable
             }
           }
           draws += 1;
@@ -377,5 +404,6 @@ export class WebGpuBackend implements GpuBackend {
     this.#textures.clear();
     this.#buffers.clear();
     this.#pipelines.clear();
+    this.#sampleBlit = null;
   }
 }

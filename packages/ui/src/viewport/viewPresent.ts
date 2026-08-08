@@ -18,6 +18,13 @@ let cacheW = 0;
 let cacheH = 0;
 /** Half-res scratch for Proxy View present (transient FixedBuffer-class; not a layer). */
 let proxyScratch: HTMLCanvasElement | null = null;
+/** Document bit depth for P6-10 32-bit preview exposure on blit. */
+let presentBlitBitDepth: 8 | 16 | 32 = 8;
+
+/** Call when Image Mode / document bitDepth changes (present post-process). */
+export function setPresentBlitBitDepth(depth: 8 | 16 | 32): void {
+  if (depth === 8 || depth === 16 || depth === 32) presentBlitBitDepth = depth;
+}
 
 /** Reused checker pattern so pan does not nest thousands of fillRect calls. */
 let checkerPattern: CanvasPattern | null = null;
@@ -192,8 +199,9 @@ export function blitDocCacheToViewport(
   } else {
     ctx.drawImage(docCache, 0, 0, cacheW, cacheH, ox, oy, dw, dh);
   }
-  // P6-19 soft proof / gamut warning (imperative present path).
-  applyProofPresentToCanvas(ctx, ox, oy, dw, dh);
+  // P6-19 soft proof / gamut warning + P6-10 32-bit preview exposure.
+  // bitDepth is set by present callers via setPresentBlitBitDepth (avoids store import).
+  applyProofPresentToCanvas(ctx, ox, oy, dw, dh, presentBlitBitDepth);
   ctx.strokeStyle = '#888';
   ctx.lineWidth = dpr;
   ctx.strokeRect(ox + 0.5, oy + 0.5, dw - 1, dh - 1);

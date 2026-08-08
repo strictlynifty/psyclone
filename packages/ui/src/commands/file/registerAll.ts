@@ -980,7 +980,11 @@ export function registerShellFileCommands(): void {
         const { setPresentDocBitDepth } = await import(
           '../../viewport/presentSession.js'
         );
+        const { setPresentBlitBitDepth } = await import(
+          '../../viewport/viewPresent.js'
+        );
         setPresentDocBitDepth(8);
+        setPresentBlitBitDepth(8);
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           `Image Mode: 8 Bits/Channel · paint host U8 · composite RT ${renderTargetFormatForDepth(8)} (A6)`,
@@ -1022,7 +1026,11 @@ export function registerShellFileCommands(): void {
         const { setPresentDocBitDepth } = await import(
           '../../viewport/presentSession.js'
         );
+        const { setPresentBlitBitDepth } = await import(
+          '../../viewport/viewPresent.js'
+        );
         setPresentDocBitDepth(16);
+        setPresentBlitBitDepth(16);
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           `Image Mode: 16 Bits/Channel · paint host U16 tiles · present still RGBA8 · composite RT ${renderTargetFormatForDepth(16)} (A6)`,
@@ -1054,7 +1062,11 @@ export function registerShellFileCommands(): void {
         const { setPresentDocBitDepth } = await import(
           '../../viewport/presentSession.js'
         );
+        const { setPresentBlitBitDepth } = await import(
+          '../../viewport/viewPresent.js'
+        );
         setPresentDocBitDepth(32);
+        setPresentBlitBitDepth(32);
         try {
           const { coreConvertPaintBitDepth } = await import(
             '../../viewport/corePaint.js'
@@ -1063,7 +1075,7 @@ export function registerShellFileCommands(): void {
           presentCore(run().document.width, run().document.height);
           run().setStatusMessage(
             ok
-              ? `Image Mode: 32 Bits/Channel · paint host F32 tiles · present still RGBA8 · composite RT ${renderTargetFormatForDepth(32)} (A6/A2)`
+              ? `Image Mode: 32 Bits/Channel · paint host F32 tiles · linear blend (A2) · present RGBA8 · composite RT ${renderTargetFormatForDepth(32)}`
               : `Image Mode: 32 Bits/Channel · composite RT ${renderTargetFormatForDepth(32)} · paint convert deferred (core offline)`,
           );
         } catch {
@@ -3792,6 +3804,105 @@ export function registerShellFileCommands(): void {
             ? `Layer via Cut ${sw}×${sh} @ ${sx},${sy}`
             : 'Layer via Cut: source clear failed (copy may have succeeded)',
         );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.32bitExposureDown'),
+      label: '32-bit Exposure −1 stop',
+      menuPath: ['View', '32-bit Preview Options'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { getF32Preview, setF32PreviewExposure } = await import(
+          '../../color/f32Preview.js'
+        );
+        const cur = getF32Preview().exposure;
+        setF32PreviewExposure(cur - 1);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && d.width > 0) {
+          const { blitDocCacheToViewport, setPresentBlitBitDepth } =
+            await import('../../viewport/viewPresent.js');
+          const bd = d.bitDepth === 32 ? 32 : d.bitDepth === 16 ? 16 : 8;
+          setPresentBlitBitDepth(bd);
+          const v = run().view;
+          blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
+        }
+        run().setStatusMessage(
+          `32-bit preview exposure ${getF32Preview().exposure.toFixed(1)} stops (P6-10)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.32bitExposureUp'),
+      label: '32-bit Exposure +1 stop',
+      menuPath: ['View', '32-bit Preview Options'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { getF32Preview, setF32PreviewExposure } = await import(
+          '../../color/f32Preview.js'
+        );
+        const cur = getF32Preview().exposure;
+        setF32PreviewExposure(cur + 1);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && d.width > 0) {
+          const { blitDocCacheToViewport, setPresentBlitBitDepth } =
+            await import('../../viewport/viewPresent.js');
+          const bd = d.bitDepth === 32 ? 32 : d.bitDepth === 16 ? 16 : 8;
+          setPresentBlitBitDepth(bd);
+          const v = run().view;
+          blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
+        }
+        run().setStatusMessage(
+          `32-bit preview exposure ${getF32Preview().exposure.toFixed(1)} stops (P6-10)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.32bitExposureReset'),
+      label: '32-bit Exposure Reset',
+      menuPath: ['View', '32-bit Preview Options'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { setF32PreviewExposure } = await import('../../color/f32Preview.js');
+        setF32PreviewExposure(0);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && d.width > 0) {
+          const { blitDocCacheToViewport } = await import(
+            '../../viewport/viewPresent.js'
+          );
+          const v = run().view;
+          blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
+        }
+        run().setStatusMessage('32-bit preview exposure reset (0 stops)');
       },
     });
   } catch {

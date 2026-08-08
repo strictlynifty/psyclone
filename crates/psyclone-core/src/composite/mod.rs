@@ -33,7 +33,9 @@ pub use cpu::{
     TOL_ABS_SOFT_LIGHT, blend_channel, blend_rgb, clamp01, composite_rgba8, composite_straight,
     mode_from_key,
 };
-pub use flatten::{FlattenLayer, flatten_layers_rgba8};
+pub use flatten::{
+    FlattenLayer, composite_layer_over_rgba8, composite_layer_over_rgba8_ex, flatten_layers_rgba8,
+};
 pub use knockout::{KnockoutBackdrop, apply_knockout_shape, knockout_backdrop};
 pub use blendif::{evaluate_blend_if, range_factor};
 pub use flags::{BlendingFlags, ShapeSource, isolate_interior_effects, resolve_mask_hides_effects, shape_source};

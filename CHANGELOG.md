@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### WebGPU sample-blit + F32 linear flatten + 32-bit preview (2026-08-08)
+
+- **WebGPU** cross-format sample blit (rgba8 → A6 float RT) via WGSL fullscreen triangle.
+- **Paint flatten** uses linear-light blend when working_depth is F32 (Spine A2); unit test vs gamma multiply.
+- **View ▸ 32-bit Preview Options**: exposure ±1 stop / reset on present post-process.
+
 ### GPU clear/blit IR + F32 paint host (2026-08-08)
 
 - **WebGL2/WebGPU submit** execute real clear into A6 composite RTs; WebGL2 sample-blits rgba8 document → float RT.

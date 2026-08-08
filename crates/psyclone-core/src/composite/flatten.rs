@@ -1,4 +1,7 @@
 //! Flatten layer stack to a flat RGBA8 buffer — CPU present path.
+//!
+//! Spine **A2**: 8/16-bit blend in gamma-encoded space; 32-bit (F32) blend in
+//! linear light (`tiles/f32.rs` sRGB encode/decode). Present is always RGBA8.
 
 #![allow(missing_docs)]
 #![allow(clippy::indexing_slicing)]
@@ -9,7 +12,7 @@ use psyclone_protocol::DocRect;
 use crate::composite::cpu::{blend_rgb, Rgb};
 use crate::document::BlendMode;
 use crate::paint::flatten_store_roi;
-use crate::tiles::TileStore;
+use crate::tiles::{linear_to_srgb, srgb_to_linear, TileStore};
 
 /// One source layer for CPU flatten.
 pub struct FlattenLayer<'a> {
@@ -37,17 +40,33 @@ pub fn flatten_layers_rgba8(
         if src.len() < n {
             continue;
         }
-        composite_layer_over(&src, &mut dst, layer.opacity, layer.blend);
+        composite_layer_over(&src, &mut dst, layer.opacity, layer.blend, false);
     }
     Ok(dst)
 }
 
 /// Composite one straight RGBA8 layer over `dst` (same length) with opacity + blend.
+/// Gamma-encoded (8/16-bit documents — Spine A2 / C8).
 pub fn composite_layer_over_rgba8(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode) {
-    composite_layer_over(src, dst, opacity, mode);
+    composite_layer_over(src, dst, opacity, mode, false);
 }
 
-fn composite_layer_over(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode) {
+/// Composite with optional **linear-light** blend (**P6-10** / Spine A2 for F32).
+///
+/// When `linear` is true, RGB channels are decoded sRGB→linear before blend and
+/// re-encoded linear→sRGB after (alpha stays linear 0..=1). Present buffer is
+/// still RGBA8 display-referred.
+pub fn composite_layer_over_rgba8_ex(
+    src: &[u8],
+    dst: &mut [u8],
+    opacity: u8,
+    mode: BlendMode,
+    linear: bool,
+) {
+    composite_layer_over(src, dst, opacity, mode, linear);
+}
+
+fn composite_layer_over(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode, linear: bool) {
     let pixels = src.len() / 4;
     let op = f32::from(opacity) / 255.0;
     for i in 0..pixels {
@@ -57,17 +76,9 @@ fn composite_layer_over(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode
             continue;
         }
         let da = f32::from(dst[o + 3]) / 255.0;
-        let cs = Rgb::new(
-            f32::from(src[o]) / 255.0,
-            f32::from(src[o + 1]) / 255.0,
-            f32::from(src[o + 2]) / 255.0,
-        );
+        let cs = decode_rgb(src[o], src[o + 1], src[o + 2], linear);
         let cb = if da > 0.0 {
-            Rgb::new(
-                f32::from(dst[o]) / 255.0,
-                f32::from(dst[o + 1]) / 255.0,
-                f32::from(dst[o + 2]) / 255.0,
-            )
+            decode_rgb(dst[o], dst[o + 1], dst[o + 2], linear)
         } else {
             Rgb::new(0.0, 0.0, 0.0)
         };
@@ -79,11 +90,42 @@ fn composite_layer_over(src: &[u8], dst: &mut [u8], opacity: u8, mode: BlendMode
         let cr = (br.r * sa + cb.r * da * (1.0 - sa)) / out_a;
         let cg = (br.g * sa + cb.g * da * (1.0 - sa)) / out_a;
         let cb_out = (br.b * sa + cb.b * da * (1.0 - sa)) / out_a;
-        dst[o] = (cr * 255.0).round().clamp(0.0, 255.0) as u8;
-        dst[o + 1] = (cg * 255.0).round().clamp(0.0, 255.0) as u8;
-        dst[o + 2] = (cb_out * 255.0).round().clamp(0.0, 255.0) as u8;
+        let (r8, g8, b8) = encode_rgb(cr, cg, cb_out, linear);
+        dst[o] = r8;
+        dst[o + 1] = g8;
+        dst[o + 2] = b8;
         dst[o + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
     }
+}
+
+#[inline]
+fn decode_rgb(r: u8, g: u8, b: u8, linear: bool) -> Rgb {
+    let rf = f32::from(r) / 255.0;
+    let gf = f32::from(g) / 255.0;
+    let bf = f32::from(b) / 255.0;
+    if linear {
+        Rgb::new(srgb_to_linear(rf), srgb_to_linear(gf), srgb_to_linear(bf))
+    } else {
+        Rgb::new(rf, gf, bf)
+    }
+}
+
+#[inline]
+fn encode_rgb(r: f32, g: f32, b: f32, linear: bool) -> (u8, u8, u8) {
+    let (rf, gf, bf) = if linear {
+        (
+            linear_to_srgb(r.clamp(0.0, 1.0)),
+            linear_to_srgb(g.clamp(0.0, 1.0)),
+            linear_to_srgb(b.clamp(0.0, 1.0)),
+        )
+    } else {
+        (r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0))
+    };
+    (
+        (rf * 255.0).round().clamp(0.0, 255.0) as u8,
+        (gf * 255.0).round().clamp(0.0, 255.0) as u8,
+        (bf * 255.0).round().clamp(0.0, 255.0) as u8,
+    )
 }
 
 #[cfg(test)]
@@ -142,5 +184,21 @@ mod tests {
         .unwrap();
         let i = ((10 * 64 + 10) * 4) as usize;
         assert_eq!(out[i + 1], 255);
+    }
+
+    /// Spine A2: mid-grey multiply in linear is darker than gamma-space multiply.
+    #[test]
+    fn linear_multiply_darker_than_gamma() {
+        // 128/255 ≈ 0.5 display grey over same grey with MULTIPLY.
+        let mut gamma_dst = [128u8, 128, 128, 255];
+        let src = [128u8, 128, 128, 255];
+        composite_layer_over_rgba8_ex(&src, &mut gamma_dst, 255, BlendMode::MULTIPLY, false);
+        let mut lin_dst = [128u8, 128, 128, 255];
+        composite_layer_over_rgba8_ex(&src, &mut lin_dst, 255, BlendMode::MULTIPLY, true);
+        // Linear path result should be strictly darker (smaller RGB) than gamma path.
+        assert!(
+            lin_dst[0] < gamma_dst[0],
+            "linear {lin_dst:?} should be darker than gamma {gamma_dst:?}"
+        );
     }
 }

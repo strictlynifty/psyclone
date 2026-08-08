@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (GPU clear/blit IR + F32 paint host)
-**Tip:** `f34b1ba` · branch `main`
+**Last updated:** 2026-08-08 (WebGPU sample-blit + A2 linear flatten + 32-bit preview)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,21 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **GPU clear/blit IR** | WebGL2/WebGPU real clear; WebGL2 sample-blit rgba8→A6 float RT |
-| **F32 paint host** | convert/stamp/load + Image Mode 32 + wasm bits=32 |
-| **Prior** | `c333eb6` paintStroke auto-record · Actions · wasm play |
+| **WebGPU sample-blit** | rgba8 → A6 float RT via WGSL (both GPU backends clear+blit) |
+| **A2 linear flatten** | F32 paint host multiplies in linear light |
+| **32-bit preview** | View menu exposure ±1 / reset on present |
+| **Prior** | `f34b1ba` / `22e74ad` F32 host · WebGL2 blit |
 
 ## Tests
 
-convert_working_depth (incl F32) · paint_workspace_preserves_u16 · presentBitDepth · gpu backend
+linear_multiply_darker_than_gamma · f32Preview · sampleBlit · prior
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 RT clear/blit + U16/F32 paint + multi-OS ICC | B.1 hard **GAP** |
-| **6** | Actions UI+wasm · filter/stroke/liquify · F32 host; CAF OUT | No public PS corpus |
+| **5** | A6 clear+blit both backends + U16/F32 paint | B.1 hard **GAP** |
+| **6** | Actions · liquify · F32 linear flatten · 32-bit preview; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -49,8 +50,8 @@ convert_working_depth (incl F32) · paint_workspace_preserves_u16 · presentBitD
 
 ## Next unblocked
 
-1. Full blend-mode composite shader encode into A6 RT (WebGPU sample path)
+1. Full blend-mode composite shader encode into A6 RT (27-mode GPU path)
 2. B.1 product_profiles hard budget measurements
-3. F32 linear blend fidelity vectors on paint flatten (A2 honesty)
+3. HDR Toning adjustment residual (P6-10 remainder)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

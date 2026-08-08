@@ -5623,7 +5623,9 @@ impl PaintWorkspace {
                 }
             }
             // Opacity already folded into alpha — pass 255 so blend path does not double-apply.
-            composite_layer_over_rgba8(&flat, &mut dst, 255, blend);
+            // Spine A2: F32 working depth blends in linear light (P6-10).
+            let linear = matches!(self.working_depth, BitDepth::F32);
+            crate::composite::composite_layer_over_rgba8_ex(&flat, &mut dst, 255, blend, linear);
             if !is_clip {
                 let mut a = vec![0u8; pixels];
                 for i in 0..pixels {

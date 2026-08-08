@@ -17,6 +17,7 @@
 | **Exit: Format matrix** | **DONE** | generated md |
 | **Exit: Batch bound retain** | **DONE** | batchRunner O(1) retain smoke |
 | **Exit: 32-bit linear** | **DONE** | A2 unit test |
+| P6-10 32-bit / A2 | **Stronger** | F32 paint host + linear flatten + 32-bit preview exposure |
 
 ## Verification
 ```
