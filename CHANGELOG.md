@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Type advance-based wrap and box metrics (2026-08-08)
+
+- **wrapTextWithAdvances** / **estimateTypeBoxResolved**: pure index-based wrap from core/host advances.
+- Type re-edit clear uses advance-estimated box; commit raster uses advances for paragraph wrap.
+- typeMeta stores raster box when point-type has no explicit box.
+
 ### Add Noise multi-param dialog (2026-08-08)
 
 - **Filter ▸ Noise ▸ Add Noise…:** amount + deterministic seed via `extra_json`.

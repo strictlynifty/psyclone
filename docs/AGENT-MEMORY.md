@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (psy_shape_text rustybuzz path · multi-filter dialogs)
-**Tip:** `a74223b` · branch `main`
+**Last updated:** 2026-08-08 (type advance wrap/box · psy_shape_text · filters)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -26,20 +26,20 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| **P3-15** psy_shape_text + host font bytes → rustybuzz (worker/direct) | LIVE |
-| resolveAdvances prefers core → host canvas → stub | LIVE |
+| **P3-15** psy_shape_text + host font → rustybuzz | LIVE |
+| resolveAdvances core→host→stub; wrapTextWithAdvances for commit wrap | LIVE |
+| estimateTypeBoxResolved for re-edit clear | LIVE |
 | Full multi-adjust + multi-param filter dialogs | LIVE |
 | **P3-22** Poisson heal · type preview fonts.ready | LIVE |
-| Glyph offsets + stub raster | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-wasm shape_text · text:: · adjustDialogs · boundary_instrumentation
+textLayout wrap/advances · typeTool · wasm shape_text · adjustDialogs
 
 ## Next unblocked (large)
 - Outline raster when FreeType-class admitted
-- Type commit path using core advances for box metrics
+- Live preview wrap using cached advances
 - #1/#6/#9 external

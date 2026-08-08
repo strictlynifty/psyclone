@@ -174,29 +174,220 @@ export function measureStubWidth(text: string, fontSize: number): number {
   return stubAdvances(text.replace(/\n/g, ''), fontSize).advances.reduce((a, b) => a + b, 0);
 }
 
+/**
+ * Word-wrap by measuring each trial word via a width function (adversarial pure).
+ * Explicit `\n` force breaks. Same policy as canvas `wrapTextLines`.
+ */
+export function wrapTextByWidthFn(
+  text: string,
+  maxWidth: number,
+  measure: (s: string) => number,
+): string[] {
+  if (!text) return [];
+  if (maxWidth < 1) return text.split('\n');
+  const paragraphs = text.split('\n');
+  const out: string[] = [];
+  for (const para of paragraphs) {
+    if (!para) {
+      out.push('');
+      continue;
+    }
+    const words = para.split(/(\s+)/);
+    let line = '';
+    for (const word of words) {
+      const trial = line + word;
+      if (measure(trial) <= maxWidth || !line) {
+        line = trial;
+      } else {
+        out.push(line.replace(/\s+$/, ''));
+        line = word.replace(/^\s+/, '');
+      }
+    }
+    out.push(line.replace(/\s+$/, ''));
+  }
+  return out.length > 0 ? out : [''];
+}
+
+/**
+ * Sum advances over a codepoint range [start, end).
+ */
+export function sumAdvances(
+  advances: readonly number[],
+  start: number,
+  end: number,
+): number {
+  let w = 0;
+  const lo = Math.max(0, start);
+  const hi = Math.min(advances.length, end);
+  for (let i = lo; i < hi; i++) w += advances[i] ?? 0;
+  return w;
+}
+
+/**
+ * Word-wrap using per-codepoint advances (aligned with `[...text]`).
+ * Index-based measure (not substring search) so repeated tokens stay correct.
+ * Falls back to `\n` split when lengths mismatch.
+ */
+export function wrapTextWithAdvances(
+  text: string,
+  advances: readonly number[],
+  maxWidth: number,
+): string[] {
+  const chars = [...text];
+  if (chars.length !== advances.length || maxWidth < 1) {
+    return text.split('\n');
+  }
+  const out: string[] = [];
+  // Process paragraph by paragraph (codepoints)
+  let i = 0;
+  while (i <= chars.length) {
+    // Collect one paragraph [i, j) excluding the newline
+    if (i === chars.length) break;
+    let j = i;
+    while (j < chars.length && chars[j] !== '\n') j++;
+    const para = chars.slice(i, j).join('');
+    const paraAdv = advances.slice(i, j);
+    if (!para) {
+      out.push('');
+    } else {
+      const words = para.split(/(\s+)/);
+      let line = '';
+      let lineStart = 0; // codepoint index into para
+      let cursor = 0;
+      for (const word of words) {
+        const wChars = [...word];
+        const wordStart = cursor;
+        const wordEnd = cursor + wChars.length;
+        const trialStart = lineStart;
+        const trialEnd = wordEnd;
+        const trialW = sumAdvances(paraAdv, trialStart, trialEnd);
+        if (trialW <= maxWidth || !line) {
+          line += word;
+          cursor = wordEnd;
+        } else {
+          out.push(line.replace(/\s+$/, ''));
+          // start new line with word (trim leading space tokens)
+          const trimmed = word.replace(/^\s+/, '');
+          const trimSkip = wChars.length - [...trimmed].length;
+          line = trimmed;
+          lineStart = wordStart + trimSkip;
+          cursor = wordEnd;
+        }
+      }
+      out.push(line.replace(/\s+$/, ''));
+    }
+    // skip newline
+    i = j < chars.length && chars[j] === '\n' ? j + 1 : j;
+    if (j >= chars.length) break;
+  }
+  return out.length > 0 ? out : [''];
+}
+
+/**
+ * Build a measure fn from per-codepoint advances of `sourceText` (must match).
+ * Uses first-occurrence search; prefer `sumAdvances` / `wrapTextWithAdvances` for wrap.
+ */
+export function measureFnFromAdvances(
+  sourceText: string,
+  advances: readonly number[],
+): (s: string) => number {
+  const chars = [...sourceText];
+  if (chars.length !== advances.length) {
+    return (s) => [...s].length * ((advances[0] ?? 10) || 10);
+  }
+  const prefix: number[] = [0];
+  for (const a of advances) {
+    prefix.push(prefix[prefix.length - 1]! + a);
+  }
+  return (s: string) => {
+    if (!s) return 0;
+    const needle = [...s];
+    outer: for (let i = 0; i + needle.length <= chars.length; i++) {
+      for (let j = 0; j < needle.length; j++) {
+        if (chars[i + j] !== needle[j]) continue outer;
+      }
+      return prefix[i + needle.length]! - prefix[i]!;
+    }
+    const avg =
+      advances.reduce((a, b) => a + b, 0) / Math.max(1, advances.length);
+    return needle.length * avg;
+  };
+}
+
 export function estimateTypeBox(
   text: string,
   fontSize: number,
   boxW?: number,
-): { width: number; height: number } {
-  const lines = text.split('\n');
+  advances?: readonly number[],
+): { width: number; height: number; lines?: string[] } {
   const lineH = fontSize * 1.25;
+  const body = text;
   if (boxW !== undefined && boxW > 0) {
-    // Rough wrap: chars per line ≈ boxW / (0.5 * size)
-    const cpl = Math.max(1, Math.floor(boxW / (fontSize * 0.5)));
-    let rows = 0;
-    for (const line of lines) {
-      const n = Math.max(1, [...line].length);
-      rows += Math.ceil(n / cpl);
+    let lines: string[];
+    if (advances && advances.length === [...body].length) {
+      lines = wrapTextWithAdvances(body, advances, boxW);
+    } else {
+      // Rough wrap: chars per line ≈ boxW / (0.5 * size)
+      const cpl = Math.max(1, Math.floor(boxW / (fontSize * 0.5)));
+      lines = [];
+      for (const line of body.split('\n')) {
+        const n = Math.max(1, [...line].length);
+        const rows = Math.ceil(n / cpl);
+        if (!line) {
+          lines.push('');
+          continue;
+        }
+        const chs = [...line];
+        for (let r = 0; r < rows; r++) {
+          lines.push(chs.slice(r * cpl, (r + 1) * cpl).join(''));
+        }
+      }
     }
-    return { width: boxW, height: Math.max(lineH, rows * lineH) };
+    return {
+      width: boxW,
+      height: Math.max(lineH, lines.length * lineH),
+      lines,
+    };
+  }
+  if (advances && advances.length === [...body].length) {
+    const measure = measureFnFromAdvances(body, advances);
+    let maxW = 0;
+    for (const line of body.split('\n')) {
+      maxW = Math.max(maxW, measure(line));
+    }
+    const nLines = Math.max(1, body.split('\n').length);
+    return {
+      width: Math.max(8, maxW),
+      height: Math.max(lineH, nLines * lineH),
+      lines: body.split('\n'),
+    };
   }
   let maxW = 0;
+  const lines = body.split('\n');
   for (const line of lines) {
     maxW = Math.max(maxW, measureStubWidth(line, fontSize));
   }
   return {
     width: Math.max(8, maxW),
     height: Math.max(lineH, lines.length * lineH),
+    lines,
   };
+}
+
+/** Async box estimate using core/host/stub advances (**P3-15**). */
+export async function estimateTypeBoxResolved(
+  text: string,
+  family: string,
+  fontSize: number,
+  boxW?: number,
+): Promise<{
+  width: number;
+  height: number;
+  lines?: string[];
+  source: AdvanceSource;
+}> {
+  // Shape without newlines for wrap fidelity, then map — for multi-line, shape full text.
+  const shaped = await resolveAdvances(text, family, fontSize);
+  const box = estimateTypeBox(text, fontSize, boxW, shaped.advances);
+  return { ...box, source: shaped.source };
 }

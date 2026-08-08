@@ -5,6 +5,8 @@ import {
   layoutStubPositions,
   measureStubWidth,
   stubAdvances,
+  sumAdvances,
+  wrapTextWithAdvances,
 } from '../src/tools/type/textLayout.js';
 
 describe('textLayout stub P3-15', () => {
@@ -28,5 +30,23 @@ describe('textLayout stub P3-15', () => {
 
   it('measureStubWidth scales with size', () => {
     expect(measureStubWidth('aa', 20)).toBe(20);
+  });
+
+  it('wrapTextWithAdvances breaks long line by advances', () => {
+    // "aa bb" each letter 10, space 5 → advances
+    const text = 'aa bb';
+    const advances = [10, 10, 5, 10, 10];
+    expect(sumAdvances(advances, 0, 2)).toBe(20);
+    // maxWidth 25 forces wrap after "aa"
+    const lines = wrapTextWithAdvances(text, advances, 25);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(lines[0]).toBe('aa');
+  });
+
+  it('estimateTypeBox uses advances for point width', () => {
+    const text = 'Hi';
+    const advances = [12, 14];
+    const b = estimateTypeBox(text, 20, undefined, advances);
+    expect(b.width).toBe(26);
   });
 });

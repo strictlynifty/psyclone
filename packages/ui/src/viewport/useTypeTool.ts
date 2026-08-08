@@ -37,6 +37,7 @@ import {
   type WarpStyle,
 } from '../tools/type/textWarp.js';
 import { applySoftTypeMaskFromRaster } from '../tools/type/typeMaskSelect.js';
+import { wrapTextWithAdvances } from '../tools/type/textLayout.js';
 import {
   coerceRunsForText,
   primaryRunStyle,
@@ -243,6 +244,8 @@ export function rasterizeTextRgba(
   rgba: [number, number, number, number],
   maxWidth?: number,
   cssFamily?: string | null,
+  /** Optional per-codepoint advances for wrap (core rustybuzz / host). */
+  wrapAdvances?: readonly number[] | null,
 ): RasterizedText | null {
   if (!text) return null;
   let body = typeToolSettings.allCaps ? text.toUpperCase() : text;
@@ -252,10 +255,16 @@ export function rasterizeTextRgba(
   const useFamily = cssFamily || family;
   const font = fontCss(useFamily, sizePx);
   mctx.font = font;
-  const lines =
-    maxWidth !== undefined && maxWidth > 0
-      ? wrapTextLines(body, useFamily, sizePx, maxWidth)
-      : body.split('\n');
+  let lines: string[];
+  if (maxWidth !== undefined && maxWidth > 0) {
+    if (wrapAdvances && wrapAdvances.length === [...body].length) {
+      lines = wrapTextWithAdvances(body, wrapAdvances, maxWidth);
+    } else {
+      lines = wrapTextLines(body, useFamily, sizePx, maxWidth);
+    }
+  } else {
+    lines = body.split('\n');
+  }
   const lead =
     typeToolSettings.leading > 0
       ? typeToolSettings.leading
@@ -519,9 +528,24 @@ export async function beginTypeReedit(layerId: string): Promise<boolean> {
     if (bounds && bounds.width > 0 && bounds.height > 0) {
       await coreClearLayerRect(layerId, bounds.x, bounds.y, bounds.width, bounds.height);
     } else {
-      // Fallback: clear meta box region
-      const w = Math.max(8, meta.boxW ?? meta.text.length * meta.sizePx * 0.6);
-      const h = Math.max(8, meta.boxH ?? meta.sizePx * 1.5);
+      // Fallback: clear estimated box using core/host advances when available (**P3-15**).
+      let w = Math.max(8, meta.boxW ?? meta.text.length * meta.sizePx * 0.6);
+      let h = Math.max(8, meta.boxH ?? meta.sizePx * 1.5);
+      try {
+        const { estimateTypeBoxResolved } = await import(
+          '../tools/type/textLayout.js'
+        );
+        const est = await estimateTypeBoxResolved(
+          meta.text,
+          meta.family,
+          meta.sizePx,
+          meta.boxW,
+        );
+        w = Math.max(w, est.width);
+        h = Math.max(h, est.height);
+      } catch {
+        /* */
+      }
       await coreClearLayerRect(
         layerId,
         Math.max(0, Math.floor(meta.originX - 4)),
@@ -899,18 +923,22 @@ export function useTypeTool(): void {
       } catch {
         /* platform / fonts API */
       }
-      // Best-effort core advances for status metrics (raster still canvas bake).
+      // Core/host advances for wrap metrics + status (raster still canvas bake).
       let advanceNote = faceSource;
+      let wrapAdvances: number[] | null = null;
       try {
         const { resolveAdvances, totalAdvance } = await import(
           '../tools/type/textLayout.js'
         );
-        const sampleLine = text.split('\n')[0] || text;
+        const body = typeToolSettings.allCaps ? text.toUpperCase() : text;
         const shaped = await resolveAdvances(
-          sampleLine,
+          body,
           typeToolSettings.family,
           typeToolSettings.sizePx,
         );
+        if (shaped.advances.length === [...body].length) {
+          wrapAdvances = shaped.advances;
+        }
         advanceNote = `${faceSource}+${shaped.source}≈${totalAdvance(shaped.advances).toFixed(0)}px`;
       } catch {
         /* */
@@ -922,6 +950,7 @@ export function useTypeTool(): void {
         color,
         s.boxW,
         cssFamily,
+        wrapAdvances,
       );
       if (!baked) {
         committing.current = false;
@@ -1051,12 +1080,13 @@ export function useTypeTool(): void {
                     typeToolSettings.sizePx,
                   );
                   const primary = primaryRunStyle(runs);
+                  // Store raster/advance box for re-edit clear (P3-15 metrics).
                   return {
                     text,
                     family: primary.family,
                     sizePx: primary.sizePx,
-                    boxW: s.boxW,
-                    boxH: s.boxH,
+                    boxW: s.boxW ?? Math.max(8, baked.width),
+                    boxH: s.boxH ?? Math.max(8, baked.height),
                     originX: s.originX,
                     originY: s.originY,
                     styleRuns: runs.length > 1 ? runs : undefined,

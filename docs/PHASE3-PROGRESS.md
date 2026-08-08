@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-psy_shape_text + host font → rustybuzz; Custom/filter multi-dialogs;
-full multi-adjust; Poisson heal. Exit complete: NO.
+Type advance-based wrap/box metrics; psy_shape_text;
+multi-adjust/filter dialogs; Poisson heal. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-15** | `psy_shape_text` wasm; transport shapeText; resolveAdvances core path |
-| **P3-20** | Custom 3×3 + Surface/Motion/USM/Offset/GradientMap multi-dialogs |
-| **P3-19** | Full multi-adjust suite |
-| **P3-22** | Poisson membrane heal; harmonic spot heal |
+| **P3-15** | wrapTextWithAdvances; estimateTypeBoxResolved; commit wrap via core advances |
+| **P3-15** | psy_shape_text wasm + resolveAdvances core path (prior) |
+| **P3-20/19** | Multi-param filters + multi-adjust suite |
+| **P3-22** | Poisson membrane heal |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
