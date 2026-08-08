@@ -11,6 +11,7 @@ import {
   COLOUR_RANGE_PRESETS,
   hexToRgbTriple,
 } from '../color/colourRangePresets.js';
+import { t } from '../i18n/index.js';
 import { renderColourRangePreview } from '../color/colorRangePreview.js';
 import * as sess from '../color/colorRangeSession.js';
 import {
@@ -172,7 +173,7 @@ export function ColourRangeDialog({
   return (
     <div
       role="dialog"
-      aria-label="Color Range"
+      aria-label={t('dialog.colourRange')}
       data-testid="colour-range-dialog"
       style={{
         position: 'fixed',
@@ -189,10 +190,9 @@ export function ColourRangeDialog({
         boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
       }}
     >
-      <h2 style={{ margin: '0 0 8px', fontSize: 14 }}>Color Range</h2>
+      <h2 style={{ margin: '0 0 8px', fontSize: 14 }}>{t('dialog.colourRange')}</h2>
       <p style={{ fontSize: 11, opacity: 0.75, margin: '0 0 8px' }}>
-        Preview is grayscale coverage (white = selected). Apply writes the real
-        selection mask via core.
+        {t('colourRange.hint')}
       </p>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <canvas
@@ -208,7 +208,7 @@ export function ColourRangeDialog({
         />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label style={{ fontSize: 11 }}>
-            Fuzziness {fuzz}
+            {t('colourRange.fuzziness')} {fuzz}
             <input
               type="range"
               min={0}
@@ -220,14 +220,14 @@ export function ColourRangeDialog({
             />
           </label>
           <label style={{ fontSize: 11 }}>
-            Preset
+            {t('colourRange.preset')}
             <select
               data-testid="colour-range-preset"
               value={preset}
               onChange={(e) => setPreset(e.target.value)}
               style={{ width: '100%', marginTop: 2 }}
             >
-              <option value="">Sampled Colors (FG)</option>
+              <option value="">{t('colourRange.sampledFg')}</option>
               {COLOUR_RANGE_PRESETS.map((p) => (
                 <option key={p.key} value={p.key}>
                   {p.label}
@@ -242,7 +242,7 @@ export function ColourRangeDialog({
               data-testid="colour-range-invert"
               onChange={(e) => setInvert(e.target.checked)}
             />
-            Invert
+            {t('colourRange.invert')}
           </label>
           <label style={{ fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
             <input
@@ -251,11 +251,11 @@ export function ColourRangeDialog({
               data-testid="colour-range-localized"
               onChange={(e) => setLocalized(e.target.checked)}
             />
-            Localized Clusters
+            {t('colourRange.localized')}
           </label>
           {localized ? (
             <label style={{ fontSize: 11 }}>
-              Range {locRange}%
+              {t('colourRange.range')} {locRange}%
               <input
                 type="range"
                 min={1}
@@ -274,7 +274,7 @@ export function ColourRangeDialog({
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 12, justifyContent: 'flex-end' }}>
         <button type="button" data-testid="colour-range-cancel" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           type="button"
@@ -282,7 +282,7 @@ export function ColourRangeDialog({
           disabled={busy}
           onClick={apply}
         >
-          OK
+          {t('common.ok')}
         </button>
       </div>
     </div>
