@@ -601,7 +601,7 @@ export async function corePaintExtraChannelDab(
   radius: number,
   value: number,
 ): Promise<boolean> {
-  return submitPaint(`extra-dab-${id}`, [
+  const ok = await submitPaint(`extra-dab-${id}`, [
     {
       op: 'PaintExtraChannelDab',
       id,
@@ -611,6 +611,58 @@ export async function corePaintExtraChannelDab(
       value: Math.max(0, Math.min(255, Math.round(value))),
     },
   ]);
+  if (ok) {
+    try {
+      const g = globalThis as unknown as { __psyExtraChDirty?: number };
+      g.__psyExtraChDirty = (g.__psyExtraChDirty ?? 0) + 1;
+    } catch {
+      /* ignore */
+    }
+  }
+  return ok;
+}
+
+export interface ExtraChannelExport {
+  readonly name: string;
+  readonly channelKind: string;
+  readonly solidity: number;
+  readonly colorRgb: readonly [number, number, number];
+  readonly width: number;
+  readonly height: number;
+  readonly a8: Uint8Array;
+}
+
+/** Fetch document-level alpha/spot plane for overlay (**P3-24**). */
+export async function coreExtraChannel(
+  id: string,
+): Promise<ExtraChannelExport | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({ kind: 'ExtraChannel', id });
+  if (!isOk(r) || r.value.kind !== 'ExtraChannel') return null;
+  const v = r.value as {
+    kind: 'ExtraChannel';
+    has: boolean;
+    name: string;
+    channel_kind: string;
+    solidity: number;
+    color_r: number;
+    color_g: number;
+    color_b: number;
+    width: number;
+    height: number;
+    a8_b64: string;
+  };
+  if (!v.has || v.width < 1 || v.height < 1) return null;
+  return {
+    name: v.name,
+    channelKind: v.channel_kind,
+    solidity: v.solidity,
+    colorRgb: [v.color_r, v.color_g, v.color_b],
+    width: v.width,
+    height: v.height,
+    a8: b64ToBytes(v.a8_b64),
+  };
 }
 
 function bytesToBase64(bytes: Uint8Array): string {

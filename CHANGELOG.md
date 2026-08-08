@@ -8,6 +8,7 @@
 - Select ▸ Save Selection… / Load Selection…; protocol Upsert/Delete/SelectionTo/ExtraToSelection/Solidity/Paint dab.
 - **Brush routes into active alpha/spot** when that channel is selected (eraser clears plane).
 - **Duplicate** alpha/spot channel (row + plane copy via selection).
+- **Query::ExtraChannel** + live spot/alpha plane overlay on ants canvas while painting that channel.
 
 ### Layers multi-select + live workspaces (2026-08-08)
 

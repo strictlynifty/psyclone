@@ -1113,6 +1113,11 @@ pub enum Query {
         /// Layer to sample.
         layer: crate::id::LayerId,
     },
+    /// Document-level alpha/spot channel plane A8 (**P3-24** overlay / export).
+    ExtraChannel {
+        /// Channel id (UI row id).
+        id: String,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -1258,6 +1263,29 @@ pub enum QueryResult {
         segments: Vec<f32>,
         /// True when no coverage ≥ 50% (`02` §7 warning).
         empty_warning: bool,
+    },
+    /// Answer to [`Query::ExtraChannel`].
+    ExtraChannel {
+        /// Whether the plane exists.
+        has: bool,
+        /// Display name.
+        name: String,
+        /// `"alpha"` | `"spot"` (not the serde tag — named `channel_kind`).
+        channel_kind: String,
+        /// Spot solidity 0..=100.
+        solidity: u8,
+        /// Spot colour R.
+        color_r: u8,
+        /// Spot colour G.
+        color_g: u8,
+        /// Spot colour B.
+        color_b: u8,
+        /// Canvas width.
+        width: i32,
+        /// Canvas height.
+        height: i32,
+        /// Standard base64 of `width*height` A8 (empty when `has` is false).
+        a8_b64: String,
     },
 }
 

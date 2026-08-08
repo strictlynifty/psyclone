@@ -77,4 +77,11 @@ export type Query =
        * Layer to sample.
        */
       layer: LayerId;
+    }
+  | {
+      kind: 'ExtraChannel';
+      /**
+       * Channel id (UI row id).
+       */
+      id: string;
     };

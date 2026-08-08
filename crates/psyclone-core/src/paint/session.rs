@@ -401,6 +401,23 @@ impl PaintWorkspace {
         self.extra_channels.contains_key(id)
     }
 
+    /// Export full-canvas A8 for an extra channel (**P3-24** overlay / PSD later).
+    ///
+    /// Returns `(name, kind, solidity, color_rgba, a8)` or `None` if missing.
+    pub fn export_extra_channel(
+        &self,
+        id: &str,
+    ) -> Option<(String, String, u8, [u8; 4], Vec<u8>)> {
+        let ch = self.extra_channels.get(id)?;
+        Some((
+            ch.name.clone(),
+            ch.kind.clone(),
+            ch.solidity,
+            ch.color,
+            ch.a8.clone(),
+        ))
+    }
+
     /// Document global light (angle / altitude degrees).
     #[must_use]
     pub fn global_light(&self) -> GlobalLight {
@@ -6243,6 +6260,11 @@ mod tests {
         assert!(s2[4 * 8 + 4] > 200);
         w.delete_extra_channel("ch-a").unwrap();
         assert!(!w.has_extra_channel("ch-a"));
+        let exp = w.export_extra_channel("ch-s").unwrap();
+        assert_eq!(exp.0, "Spot");
+        assert_eq!(exp.1, "spot");
+        assert_eq!(exp.2, 75);
+        assert!(exp.4.iter().any(|&v| v > 0));
     }
 
     #[test]

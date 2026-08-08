@@ -178,6 +178,20 @@ export type QueryResult =
       feather: number;
     }
   | {
+      kind: 'ExtraChannel';
+      has: boolean;
+      name: string;
+      /** `"alpha"` | `"spot"`. */
+      channel_kind: string;
+      solidity: number;
+      color_r: number;
+      color_g: number;
+      color_b: number;
+      width: number;
+      height: number;
+      a8_b64: string;
+    }
+  | {
       kind: 'LayerStyleJson';
       /**
        * Whether a non-default style is attached.

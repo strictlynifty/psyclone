@@ -10,12 +10,62 @@ import { useEffect, useRef } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import { coreSelectionContour, isCorePaintAvailable } from './corePaint.js';
+import {
+  coreExtraChannel,
+  coreSelectionContour,
+  getExtraChannelPaintId,
+  getPaintTarget,
+  isCorePaintAvailable,
+} from './corePaint.js';
 import { drawAnts, type AntSegment } from './overlay/ants.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { isQuickMaskOn } from './quickMask.js';
 
 const OVERLAY_ID = 'psy-ants-overlay';
+
+/** Cached A8 plane for active extra channel paint target. */
+let extraChCache: {
+  id: string;
+  dirty: number;
+  width: number;
+  height: number;
+  a8: Uint8Array;
+  color: [number, number, number];
+} | null = null;
+let extraChFetch: Promise<void> | null = null;
+
+function scheduleExtraChannelFetch(): void {
+  const id =
+    getPaintTarget() === 'extraChannel' ? getExtraChannelPaintId() : null;
+  if (!id || !isCorePaintAvailable()) {
+    extraChCache = null;
+    return;
+  }
+  const g = globalThis as unknown as { __psyExtraChDirty?: number };
+  const dirty = g.__psyExtraChDirty ?? 0;
+  if (extraChCache && extraChCache.id === id && extraChCache.dirty === dirty) {
+    return;
+  }
+  if (extraChFetch) return;
+  extraChFetch = coreExtraChannel(id)
+    .then((ex) => {
+      if (!ex) {
+        extraChCache = null;
+        return;
+      }
+      extraChCache = {
+        id,
+        dirty,
+        width: ex.width,
+        height: ex.height,
+        a8: ex.a8,
+        color: [ex.colorRgb[0], ex.colorRgb[1], ex.colorRgb[2]],
+      };
+    })
+    .finally(() => {
+      extraChFetch = null;
+    });
+}
 
 function ensureOverlay(docCanvas: HTMLCanvasElement): HTMLCanvasElement {
   const parent = docCanvas.parentElement;
@@ -147,6 +197,54 @@ export function useMarchingAnts(): void {
             sel.width * scale,
             sel.height * scale,
           );
+        }
+      }
+      // Active alpha/spot channel plane overlay (**P3-24**).
+      scheduleExtraChannelFetch();
+      const ex = extraChCache;
+      if (
+        ex &&
+        getPaintTarget() === 'extraChannel' &&
+        getExtraChannelPaintId() === ex.id &&
+        ex.width > 0 &&
+        ex.height > 0 &&
+        ex.a8.length >= ex.width * ex.height
+      ) {
+        // Build a temporary ImageData at doc size then draw scaled (no React pixels).
+        try {
+          const off = document.createElement('canvas');
+          off.width = ex.width;
+          off.height = ex.height;
+          const octx = off.getContext('2d');
+          if (octx) {
+            const img = octx.createImageData(ex.width, ex.height);
+            const [cr, cg, cb] = ex.color;
+            const data = img.data;
+            const n = ex.width * ex.height;
+            for (let i = 0; i < n; i++) {
+              const a = ex.a8[i] ?? 0;
+              const o = i * 4;
+              data[o] = cr;
+              data[o + 1] = cg;
+              data[o + 2] = cb;
+              data[o + 3] = Math.round((a / 255) * 160);
+            }
+            octx.putImageData(img, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(
+              off,
+              0,
+              0,
+              ex.width,
+              ex.height,
+              ox,
+              oy,
+              width * scale,
+              height * scale,
+            );
+          }
+        } catch {
+          /* overlay optional */
         }
       }
       if (segsRef.current.length === 0) return;

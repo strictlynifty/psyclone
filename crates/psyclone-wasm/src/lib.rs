@@ -633,6 +633,43 @@ pub fn psy_query(request_json: &str) -> String {
                     }),
                 }
             }),
+            Query::ExtraChannel { id } => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "ExtraChannel: no paint workspace",
+                    )
+                })?;
+                match ws.export_extra_channel(id.as_str()) {
+                    None => Ok(QueryResult::ExtraChannel {
+                        has: false,
+                        name: String::new(),
+                        channel_kind: String::new(),
+                        solidity: 0,
+                        color_r: 0,
+                        color_g: 0,
+                        color_b: 0,
+                        width: 0,
+                        height: 0,
+                        a8_b64: String::new(),
+                    }),
+                    Some((name, channel_kind, solidity, color, a8)) => {
+                        Ok(QueryResult::ExtraChannel {
+                            has: true,
+                            name,
+                            channel_kind,
+                            solidity,
+                            color_r: color[0],
+                            color_g: color[1],
+                            color_b: color[2],
+                            width: ws.width(),
+                            height: ws.height(),
+                            a8_b64: b64_encode(&a8),
+                        })
+                    }
+                }
+            }),
             Query::LayerStyleJson { layer } => PAINT.with(|p| {
                 let slot = p.borrow();
                 let ws = slot.as_ref().ok_or_else(|| {
