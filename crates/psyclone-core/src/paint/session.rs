@@ -4557,6 +4557,38 @@ impl PaintWorkspace {
                     })
                 }
             }
+            KernelId::BlackAndWhite => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "red": 0.299, "green": 0.587, "blue": 0.114
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "red": 0.299, "green": 0.587, "blue": 0.114
+                    })
+                }
+            }
+            KernelId::ChannelMixer => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "red": 40.0, "green": 40.0, "blue": 20.0,
+                            "constant": 0.0, "monochrome": true
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "red": 40.0, "green": 40.0, "blue": 20.0,
+                        "constant": 0.0, "monochrome": true
+                    })
+                }
+            }
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };
         let roi = DocRect {

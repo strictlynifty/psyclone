@@ -465,6 +465,38 @@ export function vibranceJson(vibrance: number, saturation: number): string {
   });
 }
 
+/** Black & White weights as 0..200 percent (kernel maps >1.5 → /100). */
+export function blackAndWhiteJson(
+  red: number,
+  green: number,
+  blue: number,
+): string {
+  const c = (v: number) => Math.min(200, Math.max(0, v));
+  return JSON.stringify({
+    red: c(red),
+    green: c(green),
+    blue: c(blue),
+  });
+}
+
+/** Channel Mixer monochrome source percentages (−200..200). */
+export function channelMixerJson(
+  red: number,
+  green: number,
+  blue: number,
+  constant: number,
+  monochrome: boolean,
+): string {
+  const c = (v: number) => Math.min(200, Math.max(-200, v));
+  return JSON.stringify({
+    red: c(red),
+    green: c(green),
+    blue: c(blue),
+    constant: c(constant),
+    monochrome,
+  });
+}
+
 export interface HueSaturationDialogProps {
   readonly open: boolean;
   readonly onCancel: () => void;
@@ -1025,6 +1057,201 @@ export function VibranceDialog({
             className="psy-layer-blend"
             data-testid="vib-apply"
             onClick={() => onApply(vibranceJson(vibrance, saturation))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface BlackAndWhiteDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function BlackAndWhiteDialog({
+  open,
+  onCancel,
+  onApply,
+}: BlackAndWhiteDialogProps): ReactNode {
+  // Percent UI (kernel accepts percent when >1.5).
+  const [red, setRed] = useState(30);
+  const [green, setGreen] = useState(59);
+  const [blue, setBlue] = useState(11);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="bw-dialog"
+      role="dialog"
+      aria-label="Black and White"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Black &amp; White</strong>
+        <label className="psy-prefs-row">
+          Reds
+          <input
+            type="range"
+            min={0}
+            max={200}
+            step={1}
+            value={red}
+            data-testid="bw-red"
+            onChange={(e) => setRed(Number(e.target.value))}
+          />
+          <span>{red}%</span>
+        </label>
+        <label className="psy-prefs-row">
+          Greens
+          <input
+            type="range"
+            min={0}
+            max={200}
+            step={1}
+            value={green}
+            data-testid="bw-green"
+            onChange={(e) => setGreen(Number(e.target.value))}
+          />
+          <span>{green}%</span>
+        </label>
+        <label className="psy-prefs-row">
+          Blues
+          <input
+            type="range"
+            min={0}
+            max={200}
+            step={1}
+            value={blue}
+            data-testid="bw-blue"
+            onChange={(e) => setBlue(Number(e.target.value))}
+          />
+          <span>{blue}%</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="bw-apply"
+            onClick={() => onApply(blackAndWhiteJson(red, green, blue))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface ChannelMixerDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function ChannelMixerDialog({
+  open,
+  onCancel,
+  onApply,
+}: ChannelMixerDialogProps): ReactNode {
+  const [red, setRed] = useState(40);
+  const [green, setGreen] = useState(40);
+  const [blue, setBlue] = useState(20);
+  const [constant, setConstant] = useState(0);
+  const [monochrome, setMonochrome] = useState(true);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="channel-mixer-dialog"
+      role="dialog"
+      aria-label="Channel Mixer"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Channel Mixer</strong>
+        <label className="psy-prefs-row">
+          <input
+            type="checkbox"
+            checked={monochrome}
+            data-testid="cm-mono"
+            onChange={(e) => setMonochrome(e.target.checked)}
+          />
+          Monochrome
+        </label>
+        <label className="psy-prefs-row">
+          Red
+          <input
+            type="range"
+            min={-200}
+            max={200}
+            step={1}
+            value={red}
+            data-testid="cm-red"
+            onChange={(e) => setRed(Number(e.target.value))}
+          />
+          <span>{red}%</span>
+        </label>
+        <label className="psy-prefs-row">
+          Green
+          <input
+            type="range"
+            min={-200}
+            max={200}
+            step={1}
+            value={green}
+            data-testid="cm-green"
+            onChange={(e) => setGreen(Number(e.target.value))}
+          />
+          <span>{green}%</span>
+        </label>
+        <label className="psy-prefs-row">
+          Blue
+          <input
+            type="range"
+            min={-200}
+            max={200}
+            step={1}
+            value={blue}
+            data-testid="cm-blue"
+            onChange={(e) => setBlue(Number(e.target.value))}
+          />
+          <span>{blue}%</span>
+        </label>
+        <label className="psy-prefs-row">
+          Constant
+          <input
+            type="range"
+            min={-200}
+            max={200}
+            step={1}
+            value={constant}
+            data-testid="cm-constant"
+            onChange={(e) => setConstant(Number(e.target.value))}
+          />
+          <span>{constant}%</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="cm-apply"
+            onClick={() =>
+              onApply(channelMixerJson(red, green, blue, constant, monochrome))
+            }
           >
             OK
           </button>

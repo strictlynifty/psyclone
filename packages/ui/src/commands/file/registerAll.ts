@@ -6923,6 +6923,18 @@ export function registerShellFileCommands(): void {
       'vibrance',
       ['Image', 'Adjustments'],
     ],
+    [
+      'image.blackAndWhiteDialog',
+      'Black & White…',
+      'blackAndWhite',
+      ['Image', 'Adjustments'],
+    ],
+    [
+      'image.channelMixerDialog',
+      'Channel Mixer…',
+      'channelMixer',
+      ['Image', 'Adjustments'],
+    ],
   ] as const) {
     try {
       registerCommand({

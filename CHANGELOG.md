@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Black & White · Channel Mixer dialogs (2026-08-08)
+
+- **Black & White…** reds/greens/blues weight sliders (percent → kernel).
+- **Channel Mixer…** monochrome source R/G/B + constant.
+- Kernels accept `extra_json` weights/matrix fields.
+
 ### Type preview host face · Replace Color / Photo Filter / Vibrance dialogs (2026-08-08)
 
 - **Type preview:** `document.fonts.ready` + `fonts.load` after host face register; preview uses host CSS family.

@@ -124,4 +124,26 @@ describe('adjust dialogs helpers P3-19', () => {
     expect(j.vibrance).toBe(100);
     expect(j.saturation).toBe(-100);
   });
+
+  it('blackAndWhiteJson and channelMixerJson', async () => {
+    const { blackAndWhiteJson, channelMixerJson } = await import(
+      '../src/dialogs/AdjustDialogs.js'
+    );
+    const bw = JSON.parse(blackAndWhiteJson(-10, 300, 50)) as {
+      red: number;
+      green: number;
+      blue: number;
+    };
+    expect(bw.red).toBe(0);
+    expect(bw.green).toBe(200);
+    expect(bw.blue).toBe(50);
+    const cm = JSON.parse(channelMixerJson(999, -999, 0, 10, true)) as {
+      red: number;
+      green: number;
+      monochrome: boolean;
+    };
+    expect(cm.red).toBe(200);
+    expect(cm.green).toBe(-200);
+    expect(cm.monochrome).toBe(true);
+  });
 });

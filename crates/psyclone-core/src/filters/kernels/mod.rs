@@ -219,15 +219,44 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::BlackAndWhite => {
+            // Weights as 0..1 (or percent 0..200 / 100). Defaults Rec.709.
+            let parse_w = |key: &str, def: f64| -> f32 {
+                let v = params.get(key).and_then(|x| x.as_f64()).unwrap_or(def);
+                // Accept either 0..1 or 0..200 percent.
+                if v > 1.5 {
+                    (v / 100.0).clamp(0.0, 3.0) as f32
+                } else {
+                    v.clamp(0.0, 3.0) as f32
+                }
+            };
+            let weights = if let Some(arr) = params.get("weights").and_then(|v| v.as_array()) {
+                let mut w = [0.299f32, 0.587, 0.114, 0.0, 0.0, 0.0];
+                for (i, slot) in w.iter_mut().enumerate() {
+                    if let Some(v) = arr.get(i).and_then(|x| x.as_f64()) {
+                        *slot = if v > 1.5 {
+                            (v / 100.0).clamp(0.0, 3.0) as f32
+                        } else {
+                            v.clamp(0.0, 3.0) as f32
+                        };
+                    }
+                }
+                w
+            } else {
+                [
+                    parse_w("red", 0.299),
+                    parse_w("green", 0.587),
+                    parse_w("blue", 0.114),
+                    parse_w("cyan", 0.0),
+                    parse_w("magenta", 0.0),
+                    parse_w("yellow", 0.0),
+                ]
+            };
             apply_params_rgba8(
                 width,
                 height,
                 src,
                 dst,
-                &crate::document::AdjustmentParams::BlackAndWhite {
-                    // Rec.709-ish weights in 0..=1 (not percent).
-                    weights: [0.299, 0.587, 0.114, 0.0, 0.0, 0.0],
-                },
+                &crate::document::AdjustmentParams::BlackAndWhite { weights },
             );
         }
         KernelId::Vibrance => {
@@ -318,19 +347,54 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::ChannelMixer => {
+            let monochrome = params
+                .get("monochrome")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+            let mut matrix = [
+                40.0f32, 40.0, 20.0, 0.0, // R
+                40.0, 40.0, 20.0, 0.0, // G
+                40.0, 40.0, 20.0, 0.0, // B
+            ];
+            if let Some(arr) = params.get("matrix").and_then(|v| v.as_array()) {
+                for (i, slot) in matrix.iter_mut().enumerate() {
+                    if let Some(v) = arr.get(i).and_then(|x| x.as_f64()) {
+                        *slot = v.clamp(-200.0, 200.0) as f32;
+                    }
+                }
+            } else {
+                // Flat mono keys: red/green/blue percent (copied to all output rows).
+                let rr = params
+                    .get("red")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(40.0) as f32;
+                let rg = params
+                    .get("green")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(40.0) as f32;
+                let rb = params
+                    .get("blue")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(20.0) as f32;
+                let constant = params
+                    .get("constant")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                for row in 0..3 {
+                    matrix[row * 4] = rr;
+                    matrix[row * 4 + 1] = rg;
+                    matrix[row * 4 + 2] = rb;
+                    matrix[row * 4 + 3] = constant;
+                }
+            }
             apply_params_rgba8(
                 width,
                 height,
                 src,
                 dst,
                 &crate::document::AdjustmentParams::ChannelMixer {
-                    // Default mono mix close to Rec.709, offsets 0.
-                    matrix: [
-                        40.0, 40.0, 20.0, 0.0, // R
-                        40.0, 40.0, 20.0, 0.0, // G
-                        40.0, 40.0, 20.0, 0.0, // B
-                    ],
-                    monochrome: true,
+                    matrix,
+                    monochrome,
                 },
             );
         }
@@ -1510,6 +1574,36 @@ mod tests {
         dispatch_rgba8(KernelId::ColorBalance, &p, w, h, &src, &mut dst).unwrap();
         assert!(dst[0] > 128, "red should lift");
         assert_eq!(dst[3], 255);
+    }
+
+    #[test]
+    fn black_and_white_percent_weights() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = [255u8, 0, 0, 255];
+        let mut dst = [0u8; 4];
+        // Pure red source, red weight 100% → gray 255.
+        let p = serde_json::json!({ "red": 100.0, "green": 0.0, "blue": 0.0 });
+        dispatch_rgba8(KernelId::BlackAndWhite, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst[0], dst[1]);
+        assert_eq!(dst[1], dst[2]);
+        assert!(dst[0] > 200, "red-only BW should be bright, got {}", dst[0]);
+    }
+
+    #[test]
+    fn channel_mixer_mono_zero_is_black() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = [200u8, 100, 50, 255];
+        let mut dst = [0u8; 4];
+        let p = serde_json::json!({
+            "red": 0.0, "green": 0.0, "blue": 0.0,
+            "constant": 0.0, "monochrome": true
+        });
+        dispatch_rgba8(KernelId::ChannelMixer, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst[0], 0);
+        assert_eq!(dst[1], 0);
+        assert_eq!(dst[2], 0);
     }
 
     #[test]

@@ -6,16 +6,16 @@
 ## Resume
 
 ```
-Type preview fonts.ready + Replace Color/Photo Filter dialogs;
-P3-22 Poisson heal + multi-adjust dialogs. Exit complete: NO.
+B&W + Channel Mixer multi-dialogs; type fonts.ready; Poisson heal;
+full multi-adjust suite. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
+| **P3-19** | B&W + Channel Mixer dialogs; prior Levels/Hue/CB/RC/PF/Vibrance |
 | **P3-16/17** | Type preview waits fonts.ready + host FontFace CSS family |
-| **P3-19** | Replace Color / Photo Filter multi-dialogs; prior Levels/Hue/CB suite |
 | **P3-22** | Discrete Poisson membrane heal; harmonic spot heal |
 | **P3-20** | Smart Sharpen multi-param; prior single-param suite |
 | Deploy | https://ps.strictlynifty.xyz |

@@ -86,7 +86,9 @@ import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
+  BlackAndWhiteDialog,
   BrightnessContrastDialog,
+  ChannelMixerDialog,
   ColorBalanceDialog,
   CurvesDialog,
   ExposureDialog,
@@ -911,6 +913,8 @@ export function AppShell() {
     | 'replaceColor'
     | 'photoFilter'
     | 'vibrance'
+    | 'blackAndWhite'
+    | 'channelMixer'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1195,7 +1199,9 @@ export function AppShell() {
         kind === 'smartSharpen' ||
         kind === 'replaceColor' ||
         kind === 'photoFilter' ||
-        kind === 'vibrance'
+        kind === 'vibrance' ||
+        kind === 'blackAndWhite' ||
+        kind === 'channelMixer'
       ) {
         setAdjustKind(kind);
       }
@@ -2512,6 +2518,26 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('vibrance', 'Vibrance', extraJson);
+        }}
+      />
+      <BlackAndWhiteDialog
+        open={adjustKind === 'blackAndWhite'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter(
+            'blackAndWhite',
+            'Black & White',
+            extraJson,
+          );
+        }}
+      />
+      <ChannelMixerDialog
+        open={adjustKind === 'channelMixer'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('channelMixer', 'Channel Mixer', extraJson);
         }}
       />
 
