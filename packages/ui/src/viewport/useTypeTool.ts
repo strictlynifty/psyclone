@@ -36,6 +36,10 @@ import {
   type WarpStyle,
 } from '../tools/type/textWarp.js';
 import { applySoftTypeMaskFromRaster } from '../tools/type/typeMaskSelect.js';
+import {
+  coerceRunsForText,
+  primaryRunStyle,
+} from '../tools/type/typeStyleRuns.js';
 
 // Re-export warp types for panels.
 export type { WarpStyle };
@@ -67,6 +71,20 @@ export const typeToolSettings = {
    * (lines still separate with horizontal advance) — **P3-18**.
    */
   vertical: false,
+  /**
+   * Pending multi-style runs for next commit / live edit (**P3-15**).
+   * Module singleton — not React state (no pixels).
+   */
+  styleRuns: null as
+    | readonly {
+        readonly start: number;
+        readonly len: number;
+        readonly family: string;
+        readonly sizePx: number;
+        readonly bold?: boolean;
+        readonly italic?: boolean;
+      }[]
+    | null,
 };
 
 export type RasterizedText = {
@@ -84,10 +102,28 @@ function hexToRgba(hex: string): [number, number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
 }
 
-function fontCss(family: string, sizePx: number): string {
-  const weight = typeToolSettings.fauxBold ? '700' : '600';
-  const style = typeToolSettings.fauxItalic ? 'italic' : 'normal';
-  return `${style} ${weight} ${sizePx}px "${family}", system-ui, sans-serif`;
+function fontCss(
+  family: string,
+  sizePx: number,
+  opts?: { bold?: boolean; italic?: boolean },
+): string {
+  const w =
+    opts?.bold !== undefined
+      ? opts.bold
+        ? '700'
+        : '600'
+      : typeToolSettings.fauxBold
+        ? '700'
+        : '600';
+  const style =
+    opts?.italic !== undefined
+      ? opts.italic
+        ? 'italic'
+        : 'normal'
+      : typeToolSettings.fauxItalic
+        ? 'italic'
+        : 'normal';
+  return `${style} ${w} ${sizePx}px "${family}", system-ui, sans-serif`;
 }
 
 function applyTracking(
@@ -108,6 +144,48 @@ function applyTracking(
   for (const ch of text) {
     ctx.fillText(ch, cx, y);
     cx += ctx.measureText(ch).width + extra;
+  }
+}
+
+/** Draw a line with optional multi-style runs (UTF-16 global offsets). */
+function drawStyledLine(
+  ctx: CanvasRenderingContext2D,
+  line: string,
+  x0: number,
+  y: number,
+  trackingEm: number,
+  globalStart: number,
+  runs: readonly {
+    start: number;
+    len: number;
+    family: string;
+    sizePx: number;
+    bold?: boolean;
+    italic?: boolean;
+  }[],
+  defaultFamily: string,
+  defaultSize: number,
+): void {
+  const runAt = (gi: number) => {
+    for (const r of runs) {
+      if (gi >= r.start && gi < r.start + r.len) return r;
+    }
+    return {
+      start: 0,
+      len: 1,
+      family: defaultFamily,
+      sizePx: defaultSize,
+    };
+  };
+  let cx = x0;
+  let gi = globalStart;
+  for (const ch of line) {
+    const r = runAt(gi);
+    ctx.font = fontCss(r.family, r.sizePx, { bold: r.bold, italic: r.italic });
+    const extra = (trackingEm / 1000) * r.sizePx;
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + extra;
+    gi += ch.length; // UTF-16 code units for surrogate pairs
   }
 }
 
@@ -251,6 +329,16 @@ export function rasterizeTextRgba(
     }
   } else {
     const contentW = w - pad * 2;
+    const styleRuns = coerceRunsForText(
+      body,
+      typeToolSettings.styleRuns ?? undefined,
+      family,
+      sizePx,
+    );
+    const multi = styleRuns.length > 1;
+    // Map line starts → UTF-16 offsets in `body` (split by \n only for offset map).
+    // Word-wrap lines may not match original newlines; fall back to sequential consume.
+    let globalCursor = 0;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? '';
       const lw = measureLine(line || ' ');
@@ -258,18 +346,22 @@ export function rasterizeTextRgba(
       if (i === 0) x += indent;
       if (align === 'center') x = pad + (contentW - lw) / 2;
       else if (align === 'right') x = pad + contentW - lw;
-      // justify ≈ left for last line; others stretch tracking slightly
-      if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
-        applyTracking(
-          ctx,
-          line,
-          pad + (i === 0 ? indent : 0),
-          baseline0 + i * lineH,
-          tracking + 20,
-          sizePx,
-        );
+      const y = baseline0 + i * lineH;
+      const track =
+        align === 'justify' && i < lines.length - 1 && line.trim().length > 1
+          ? tracking + 20
+          : tracking;
+      if (multi) {
+        // Align globalCursor to first occurrence of line in remaining body.
+        const rest = body.slice(globalCursor);
+        const at = rest.indexOf(line);
+        const g0 = at >= 0 ? globalCursor + at : globalCursor;
+        drawStyledLine(ctx, line, x, y, track, g0, styleRuns, family, sizePx);
+        globalCursor = g0 + line.length;
+      } else if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
+        applyTracking(ctx, line, pad + (i === 0 ? indent : 0), y, track, sizePx);
       } else {
-        applyTracking(ctx, line, x, baseline0 + i * lineH, tracking, sizePx);
+        applyTracking(ctx, line, x, y, track, sizePx);
       }
     }
   }
@@ -354,8 +446,31 @@ export function typeReeditSessionFromMeta(
     boxH?: number;
     originX: number;
     originY: number;
+    styleRuns?: readonly {
+      readonly start: number;
+      readonly len: number;
+      readonly family: string;
+      readonly sizePx: number;
+      readonly bold?: boolean;
+      readonly italic?: boolean;
+    }[];
   },
 ): Session {
+  // Seed pending multi-style runs for Character panel apply-to-range.
+  if (meta.styleRuns && meta.styleRuns.length > 0) {
+    typeToolSettings.styleRuns = meta.styleRuns.map((r) => ({ ...r }));
+  } else {
+    typeToolSettings.styleRuns = [
+      {
+        start: 0,
+        len: meta.text.length,
+        family: meta.family,
+        sizePx: meta.sizePx,
+      },
+    ];
+  }
+  typeToolSettings.family = meta.family;
+  typeToolSettings.sizePx = meta.sizePx;
   return {
     originX: meta.originX,
     originY: meta.originY,
@@ -466,6 +581,17 @@ function restoreBasemap(canvas: HTMLCanvasElement): void {
   ctx.drawImage(basemap, 0, 0);
 }
 
+function publishTypeEditGlobals(session: Session): void {
+  const g = globalThis as unknown as {
+    __psyTypeEditText?: string;
+    __psyTypeSelStart?: number;
+    __psyTypeSelEnd?: number;
+  };
+  g.__psyTypeEditText = session.text;
+  g.__psyTypeSelStart = Math.min(session.anchor, session.caret);
+  g.__psyTypeSelEnd = Math.max(session.anchor, session.caret);
+}
+
 function paintPreview(
   canvas: HTMLCanvasElement,
   docW: number,
@@ -475,6 +601,7 @@ function paintPreview(
   panY: number,
   session: Session,
 ): void {
+  publishTypeEditGlobals(session);
   restoreBasemap(canvas);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -836,15 +963,25 @@ export function useTypeTool(): void {
                 ...L,
                 name: reeditId ? `Type: ${label}` : L.name,
                 kind: 'type',
-                typeMeta: {
-                  text,
-                  family: typeToolSettings.family,
-                  sizePx: typeToolSettings.sizePx,
-                  boxW: s.boxW,
-                  boxH: s.boxH,
-                  originX: s.originX,
-                  originY: s.originY,
-                },
+                typeMeta: (() => {
+                  const runs = coerceRunsForText(
+                    text,
+                    typeToolSettings.styleRuns ?? undefined,
+                    typeToolSettings.family,
+                    typeToolSettings.sizePx,
+                  );
+                  const primary = primaryRunStyle(runs);
+                  return {
+                    text,
+                    family: primary.family,
+                    sizePx: primary.sizePx,
+                    boxW: s.boxW,
+                    boxH: s.boxH,
+                    originX: s.originX,
+                    originY: s.originY,
+                    styleRuns: runs.length > 1 ? runs : undefined,
+                  };
+                })(),
               },
             },
             revision: d.revision + 1,

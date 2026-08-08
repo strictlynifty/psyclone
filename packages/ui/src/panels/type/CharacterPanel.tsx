@@ -3,6 +3,15 @@
  * Emits commands only; no font rasterization in React.
  */
 
+import { useSessionStore } from '@psyclone/ui-state';
+
+import {
+  applyStyleToRange,
+  coerceRunsForText,
+  singleStyleRun,
+} from '../../tools/type/typeStyleRuns.js';
+import { typeToolSettings } from '../../viewport/useTypeTool.js';
+
 export interface CharacterStyleVM {
   fontFamily: string;
   fontSize: number;
@@ -112,6 +121,55 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
       <p style={{ fontSize: 11, opacity: 0.7, margin: 0 }}>
         Type ▸ Convert to Shape / Work Path for vector handoff (P3-18).
       </p>
+      <button
+        type="button"
+        data-testid="char-apply-range"
+        style={{ marginTop: 6, fontSize: 12 }}
+        onClick={() => {
+          // Multi-style: apply Character fields to the live type selection range.
+          const g = globalThis as unknown as {
+            __psyTypeEditText?: string;
+            __psyTypeSelStart?: number;
+            __psyTypeSelEnd?: number;
+          };
+          const full = g.__psyTypeEditText || typeToolSettings.sample || 'A';
+          const base = coerceRunsForText(
+            full,
+            typeToolSettings.styleRuns ?? undefined,
+            typeToolSettings.family,
+            typeToolSettings.sizePx,
+          );
+          const a = g.__psyTypeSelStart ?? 0;
+          const b =
+            g.__psyTypeSelEnd ??
+            Math.min(full.length, Math.max(1, Math.floor(full.length / 2)));
+          const next = applyStyleToRange(full, base, a, b, {
+            family: value.fontFamily,
+            sizePx: value.fontSize,
+            bold: value.fauxBold,
+            italic: value.fauxItalic,
+          });
+          typeToolSettings.styleRuns =
+            next.length > 0
+              ? next
+              : singleStyleRun(full, value.fontFamily, value.fontSize);
+          typeToolSettings.family = value.fontFamily;
+          typeToolSettings.sizePx = value.fontSize;
+          typeToolSettings.fauxBold = value.fauxBold;
+          typeToolSettings.fauxItalic = value.fauxItalic;
+          typeToolSettings.leading = value.leading;
+          typeToolSettings.tracking = value.tracking;
+          typeToolSettings.allCaps = value.allCaps;
+          typeToolSettings.antiAlias = value.antiAlias;
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              `Character applied to range ${a}–${b} · ${next.length} style run(s)`,
+            );
+        }}
+      >
+        Apply to selection range
+      </button>
     </div>
   );
 }

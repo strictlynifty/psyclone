@@ -6,19 +6,17 @@
 ## Resume
 
 ```
-Recovery offer dialog + durable checkpoint IPC.
-Honest rasterize; Shape Properties; Image Photo Filter/Gradient Map.
-Exit product-complete: NO — #1/#6/#9 packaged kill still open.
+Multi-style type runs on live layers; SO Edit/Update Contents;
+Select amount prompts. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-26** | Boot RecoveryOfferDialog; Electron writeCheckpoint/readCheckpoint |
-| **P3-31** | Block adjustment empty-shell; confirm warnings; vector mask meta clear |
-| **P3-13** | Shape Properties right-dock panel |
-| **P3-19** | Photo Filter + Gradient Map under Image ▸ Adjustments |
+| **P3-15/17** | `typeStyleRuns` + typeMeta.styleRuns + Character apply-to-range + multi-style raster |
+| **P3-09** | Edit Contents (RestoreSmartSource) + Update Contents (snapshot+reeval) |
+| **P3-21** | Expand/Contract/Feather/Border/Smooth/Similar amount prompts |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

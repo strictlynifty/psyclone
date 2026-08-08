@@ -38,6 +38,7 @@ import {
   corePatchSelection,
   coreClearSmartSource,
   coreReevalSmartFilters,
+  coreRestoreSmartSource,
   coreSnapshotSmartSource,
   coreRedoPaint,
   coreRemoveLayer,
@@ -1824,9 +1825,83 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.editSmartContents'),
+      label: 'Edit Contents',
+      menuPath: ['Layer', 'Smart Objects'],
+      accelerator: null,
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'smartObject';
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id || !isCorePaintAvailable()) {
+          run().setStatusMessage('Edit Contents: need smart object + core');
+          return;
+        }
+        const L = run().document.layers[id];
+        if (!L || L.kind !== 'smartObject') return;
+        // Restore embedded source body (filters off) for paint edit.
+        const ok = await coreRestoreSmartSource(id);
+        presentCore(run().document.width, run().document.height);
+        // Mark layer for update path (status only — paint host holds source).
+        (globalThis as unknown as { __psySoEditId?: string }).__psySoEditId = id;
+        run().setStatusMessage(
+          ok
+            ? `Edit Contents “${L.name}” — paint source, then Layer ▸ Smart Objects ▸ Update Contents`
+            : 'Edit Contents failed (no source body — Convert for Smart Filters first)',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.updateSmartContents'),
+      label: 'Update Contents',
+      menuPath: ['Layer', 'Smart Objects'],
+      accelerator: null,
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'smartObject';
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id || !isCorePaintAvailable()) return;
+        const L = run().document.layers[id];
+        if (!L || L.kind !== 'smartObject') return;
+        const snapped = await coreSnapshotSmartSource(id);
+        const stack = (L.smartFilters ?? []).filter((f) => f.enabled);
+        let ok = snapped;
+        if (snapped && stack.length > 0) {
+          ok = await coreReevalSmartFilters(
+            id,
+            stack.map((f) => ({ filter: f.filterType, param: f.param })),
+          );
+        }
+        presentCore(run().document.width, run().document.height);
+        (globalThis as unknown as { __psySoEditId?: string }).__psySoEditId =
+          undefined;
+        run().setStatusMessage(
+          ok
+            ? `Updated Smart Object “${L.name}” · ${stack.length} filter(s) re-applied`
+            : 'Update Contents failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.newSmartObjectViaCopy'),
       label: 'New Smart Object via Copy',
-      menuPath: ['Layer'],
+      menuPath: ['Layer', 'Smart Objects'],
       isEnabled: () => {
         const id = run().document.activeLayerId;
         if (!id) return false;

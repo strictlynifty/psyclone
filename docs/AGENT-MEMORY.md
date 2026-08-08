@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (recovery dialog · honest rasterize · shape props · adj menus)
-**Tip:** `f7cfd83` � branch `main`
+**Last updated:** 2026-08-07 (multi-style type · SO Edit Contents · select amount prompts)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,33 +24,32 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### P3-26 recovery product loop
+### P3-15/17 multi-style type
 | Piece | Status |
 |-------|--------|
-| `buildRecoveryOffer` + RecoveryOfferDialog on boot | LIVE + vitest |
-| Restore → `file.journalRecover` | LIVE |
-| Electron dual-write checkpoint `.psy.bin` IPC | LIVE (desktop) |
-| `loadCheckpointPsyAsync` Electron fallback | LIVE |
+| `typeStyleRuns` apply/merge/coerce pure model | LIVE + vitest |
+| `MirrorTypeMeta.styleRuns` on commit / re-edit seed | LIVE |
+| Character “Apply to selection range” | LIVE |
+| Multi-style canvas draw when ≥2 runs | LIVE |
 
-### P3-31 honest rasterize
+### P3-09 Smart Object Edit Contents
 | Piece | Status |
 |-------|--------|
-| Adjustment layers **blocked** (no empty shell) | LIVE + vitest |
-| Confirm dialog on warnings | LIVE |
-| Vector mask clears hasLayerMask meta | LIVE |
+| `coreRestoreSmartSource` + Layer ▸ Edit Contents | LIVE |
+| Update Contents = snapshot + reeval filters | LIVE |
 
-### P3-13 / P3-19
+### P3-21 selection amounts
 | Piece | Status |
 |-------|--------|
-| Shape Properties panel (right dock) | LIVE |
-| Image ▸ Adjustments Photo Filter + Gradient Map | LIVE |
+| Expand/Contract/Feather/Border/Smooth/Similar prompt | LIVE |
+| `parseSelectAmount` | LIVE + vitest |
 
 ### Prior still true
-Soft Type Mask A8 · Vertical Type · Fade amounts · Pattern Overlay · Offset filter
+Recovery dialog · honest rasterize · Shape props · Soft Type Mask · Pattern Overlay
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS glyphs · #9 packaged GUI taskkill (dialog+FS e2e stronger)
+- #1 PS goldens · #6 3-OS glyphs · #9 packaged GUI taskkill
 
 ## Tests
-recoveryOffer + rasterizePlan + typeMaskSelect + fadeAmount vitest green
+typeStyleRuns + selectAmount + recoveryOffer + rasterizePlan vitest green

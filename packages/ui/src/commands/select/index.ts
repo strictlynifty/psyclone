@@ -24,6 +24,23 @@ export type SelectionCommandHandler = {
 };
 
 export function registerSelectCommands(h: SelectionCommandHandler): void {
+  const promptPx = (
+    label: string,
+    def: number,
+    run: (n: number) => void,
+    integer = true,
+  ): void => {
+    void import('../../tools/type/selectAmount.js').then(({ promptSelectAmount }) => {
+      const n = promptSelectAmount(label, def, {
+        min: 0,
+        max: 500,
+        integer,
+      });
+      if (n == null) return;
+      run(n);
+    });
+  };
+
   const defs: Array<{
     id: string;
     label: string;
@@ -34,13 +51,38 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
     { id: 'select.deselect', label: 'Deselect', accel: 'CmdOrCtrl+D', run: h.deselect },
     { id: 'select.reselect', label: 'Reselect', accel: 'CmdOrCtrl+Shift+D', run: h.reselect },
     { id: 'select.inverse', label: 'Inverse', accel: 'CmdOrCtrl+Shift+I', run: h.inverse },
-    { id: 'select.expand', label: 'Expand…', accel: null, run: () => h.expand(1) },
+    {
+      id: 'select.expand',
+      label: 'Expand…',
+      accel: null,
+      run: () => promptPx('Expand by', 1, (n) => h.expand(n)),
+    },
     /** Photoshop Grow ≡ morphological expand on active selection (**P3-21**). */
     { id: 'select.grow', label: 'Grow', accel: null, run: () => h.expand(1) },
-    { id: 'select.contract', label: 'Contract…', accel: null, run: () => h.contract(1) },
-    { id: 'select.feather', label: 'Feather…', accel: null, run: () => h.feather(2) },
-    { id: 'select.border', label: 'Border…', accel: null, run: () => h.border(2) },
-    { id: 'select.smooth', label: 'Smooth…', accel: null, run: () => h.smooth(2) },
+    {
+      id: 'select.contract',
+      label: 'Contract…',
+      accel: null,
+      run: () => promptPx('Contract by', 1, (n) => h.contract(n)),
+    },
+    {
+      id: 'select.feather',
+      label: 'Feather…',
+      accel: null,
+      run: () => promptPx('Feather radius', 2, (n) => h.feather(n)),
+    },
+    {
+      id: 'select.border',
+      label: 'Border…',
+      accel: null,
+      run: () => promptPx('Border width', 2, (n) => h.border(n)),
+    },
+    {
+      id: 'select.smooth',
+      label: 'Smooth…',
+      accel: null,
+      run: () => promptPx('Smooth radius', 2, (n) => h.smooth(n)),
+    },
     {
       id: 'select.colourRange',
       label: 'Color Range (FG)…',
@@ -49,9 +91,9 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
     },
     {
       id: 'select.similar',
-      label: 'Similar',
+      label: 'Similar…',
       accel: null,
-      run: () => h.similar(32),
+      run: () => promptPx('Similar fuzziness', 32, (n) => h.similar(n), true),
     },
     {
       id: 'select.loadTransparency',

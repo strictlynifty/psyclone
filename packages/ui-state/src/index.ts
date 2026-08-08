@@ -46,6 +46,7 @@ export type {
   MirrorShapeMeta,
   MirrorSmartFilter,
   MirrorTypeMeta,
+  MirrorTypeStyleRun,
 } from './session/documentMirror.js';
 export {
   mirrorFromPsdIngest,

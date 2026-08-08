@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Multi-style type + SO Edit Contents + select prompts (2026-08-07)
+
+- **P3-15/17:** Multi-style `typeStyleRuns` pure model; `MirrorTypeMeta.styleRuns` on commit; Character panel Apply to selection range; multi-style canvas draw when ≥2 runs. Not full EngineData grammar.
+- **P3-09:** Layer ▸ Smart Objects ▸ Edit Contents (`RestoreSmartSource`) and Update Contents (snapshot + reeval filters).
+- **P3-21:** Select Expand/Contract/Feather/Border/Smooth/Similar prompt for amounts.
+
 ### Recovery dialog + honest rasterize + shape props (2026-08-07)
 
 - **P3-26 / exit #9:** Boot `RecoveryOfferDialog` when dirty journal; restore runs `file.journalRecover`. Electron IPC `checkpoint-write` / `checkpoint-read` dual-writes `.psy.bin` under userData.

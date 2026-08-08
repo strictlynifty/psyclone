@@ -965,6 +965,18 @@ export async function coreClearSmartSource(
   ]);
 }
 
+/** Restore SO source body onto live tiles (**P3-09** Edit Contents). */
+export async function coreRestoreSmartSource(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  return submitPaint(`so-restore-${mirrorLayerId}`, [
+    {
+      op: 'RestoreSmartSource',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+    },
+  ]);
+}
+
 /**
  * Restore source + re-apply smart filter stack (**P3-09 / P3-10**).
  * `entries` use the same filter name tokens as ApplyPaintFilter.

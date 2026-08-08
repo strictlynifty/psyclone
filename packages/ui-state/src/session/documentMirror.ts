@@ -16,6 +16,16 @@ export interface MirrorSmartFilter {
 }
 
 /** Live type authoring metadata (glyphs still bake to tiles until rustybuzz path). */
+/** One character style range over UTF-16 indices (**P3-15** multi-style). */
+export interface MirrorTypeStyleRun {
+  readonly start: number;
+  readonly len: number;
+  readonly family: string;
+  readonly sizePx: number;
+  readonly bold?: boolean;
+  readonly italic?: boolean;
+}
+
 export interface MirrorTypeMeta {
   readonly text: string;
   readonly family: string;
@@ -24,6 +34,11 @@ export interface MirrorTypeMeta {
   readonly boxH?: number;
   readonly originX: number;
   readonly originY: number;
+  /**
+   * Multi-style runs covering `text` (optional; missing ≡ single family/sizePx).
+   * Not full EngineData grammar — Phase 4 owns that.
+   */
+  readonly styleRuns?: readonly MirrorTypeStyleRun[];
 }
 
 /** Live shape authoring metadata (geometry still bakes to tiles). */
