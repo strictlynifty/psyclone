@@ -37,8 +37,11 @@ describe('native menu command map (C03)', () => {
     expect(MENU_DOC_COMMANDS).toContain('file.openRecent');
     expect(MENU_DOC_COMMANDS).toContain('file.runScript');
     expect(MENU_DOC_COMMANDS).toContain('image.mode16Bits');
+    expect(MENU_DOC_COMMANDS).toContain('select.feather');
+    expect(MENU_DOC_COMMANDS).toContain('layer.newGroup');
+    expect(MENU_DOC_COMMANDS).toContain('image.convertToSrgb');
     // No legacy disabled-only stubs left as the only path.
-    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(50);
+    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(65);
   });
 
   it('doc list has unique ids', () => {

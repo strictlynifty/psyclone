@@ -58,4 +58,21 @@ describe('icoDecode', () => {
   it('rejects non-ico', () => {
     expect(decodeIcoRgba8(new Uint8Array([1, 2, 3, 4]))).toBeNull();
   });
+
+  it('sync path skips pure PNG-in-ICO (async handles those)', () => {
+    // ICONDIR + one entry pointing at a PNG signature payload (not BITMAP).
+    const pngSig = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+    ]);
+    const out = new Uint8Array(22 + pngSig.length);
+    out[2] = 1;
+    out[4] = 1;
+    out[6] = 16;
+    out[7] = 16;
+    out[14] = pngSig.length & 0xff;
+    out[18] = 22;
+    out.set(pngSig, 22);
+    expect(sniffIco(out)).toBe(true);
+    expect(decodeIcoRgba8(out)).toBeNull();
+  });
 });

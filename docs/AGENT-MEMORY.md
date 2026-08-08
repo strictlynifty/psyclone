@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (UI script bridge · Image Mode menu · proof status)
-**Tip:** `f1fb67c` · branch `main`
+**Last updated:** 2026-08-08 (PNG-in-ICO · Select/Layer/Edit menu depth)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,15 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-05 UI script bridge** | `createUiScriptHandler` + `runUiScriptJson`; Automate ▸ Run Script (JSON) |
-| **@psyclone/scripting** | workspace package.json; ui depends on it |
-| **Image Mode menu** | Electron Mode submenu (RGB/Gray/bits/Indexed/Bitmap) |
-| **Proof status** | Status bar `proof off` / `proof+gamut+paper` |
-| Prior | proof/filter menu · recordability 33 · Export/Automate · human-required |
+| **P6-11 PNG-in-ICO** | Host async decode via createImageBitmap; open path uses async |
+| **Native Select/Layer/Edit** | Deep menus wired to existing command ids |
+| **Script example** | `scripts/examples/visibility-comp.json` |
+| Prior | UI script bridge · Image Mode · proof status · recordability · human-required |
 
 ## Tests
 
-uiScriptBridge **3** · buildMenu · scripting smoke
+icoDecode **3** · buildMenu
 
 ## Phase map (honest)
 
@@ -52,6 +51,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Scripts are **JSON steps only** (no eval); allow-list is security boundary.
-- UI bridge best-effort: pixel paintStroke/liquify accepted as status no-ops on headless path.
-- Workspace `@psyclone/scripting` is internal (not ADR-025 third-party dep).
+- PNG-in-ICO on host uses browser PNG decoder (no ADR-025 png crate on TS path).
+- Native menus only wire ids already registered in `registerAll` / select registry.

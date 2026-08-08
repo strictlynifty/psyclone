@@ -591,11 +591,11 @@ export function registerShellFileCommands(): void {
         }
         if (result.coreDecode && result.format === 'ico') {
           try {
-            const { decodeIcoRgba8 } = await import('../../file/icoDecode.js');
-            const dec = decodeIcoRgba8(buf);
+            const { decodeIcoRgba8Async } = await import('../../file/icoDecode.js');
+            const dec = await decodeIcoRgba8Async(buf);
             if (!dec) {
               run().setStatusMessage(
-                'ICO open failed: need 32-bpp BITMAP entry (PNG-in-ICO needs wasm core)',
+                'ICO open failed: need 32-bpp BITMAP or PNG-in-ICO entry',
               );
               return;
             }

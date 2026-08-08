@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### PNG-in-ICO host + Select/Layer/Edit native menu depth (2026-08-08)
+
+- **P6-11**: host `decodeIcoRgba8Async` — BITMAP sync + PNG-in-ICO via `createImageBitmap`.
+- Electron **Select** (feather/expand/contract/grow/similar/colour range/QM…), **Layer** (group/mask/artboard/flatten), **Edit** Assign/Convert Profile.
+- Sample script `packages/scripting/scripts/examples/visibility-comp.json`.
+
 ### UI script bridge + Image Mode menu + proof status (2026-08-08)
 
 - **P6-05**: `@psyclone/scripting` workspace package; `uiScriptBridge` maps allow-listed steps to session/core.

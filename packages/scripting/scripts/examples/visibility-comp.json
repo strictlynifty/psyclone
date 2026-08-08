@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "commandId": "setLayerVisible", "params": { "visible": true } },
+    { "commandId": "newLayerComp", "params": { "name": "Script Comp" } },
+    { "commandId": "setLayerOpacity", "params": { "opacity": 200 } }
+  ]
+}
