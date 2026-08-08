@@ -73,9 +73,11 @@ describe('i18n P6-20', () => {
     expect(t('quick.blur')).toBe('Blur');
     expect(t('quick.crop')).toBe('Crop');
     expect(t('color.recentFg')).toBe('Recent foreground colours');
-    // Partial catalogs fall back to English for residual keys
     setLocale('es');
-    expect(t('tabs.new')).toBe('New document');
+    // High-traffic keys present in es stub
+    expect(t('tabs.new')).toBe('Nuevo documento');
+    expect(t('tabs.close')).toBe('Cerrar documento');
+    // Residual keys still fall back to English
     expect(t('dock.toLeft')).toBe('Dock to left');
   });
 
@@ -96,8 +98,10 @@ describe('i18n P6-20', () => {
     expect(t('tool.colorSampler')).toBe('Colour Sampler');
     expect(t('tool.backgroundEraser')).toBe('Background Eraser');
     setLocale('es');
-    // Partial es catalog: known tools translated, residual fall back to EN
     expect(t('tool.move')).toBe('Mover');
+    expect(t('tool.eraser')).toBe('Borrador');
+    expect(t('tool.marquee')).toBe('Marco');
+    // Residual tools still fall back to English
     expect(t('tool.crop')).toBe('Crop');
   });
 });

@@ -141,7 +141,7 @@ export function NavigatorPanel(): ReactNode {
   return (
     <div className="psy-nav-panel" data-testid="navigator-panel">
       <div className="psy-layers-header">
-        <span>Navigator</span>
+        <span>{t('panel.navigator')}</span>
       </div>
       <canvas
         ref={canvasRef}

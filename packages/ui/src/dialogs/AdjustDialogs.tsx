@@ -109,7 +109,7 @@ export function LevelsDialog({
       }}
     >
       <div style={panel}>
-        <strong>Levels</strong>
+        <strong>{dlgLabel('dialog.levels', 'Levels')}</strong>
         <label className="psy-prefs-row">
           Black
           <input
@@ -192,7 +192,7 @@ export function BrightnessContrastDialog({
       }}
     >
       <div style={panel}>
-        <strong>Brightness / Contrast</strong>
+        <strong>{dlgLabel('dialog.brightnessContrast', 'Brightness/Contrast')}</strong>
         <label className="psy-prefs-row">
           Brightness
           <input
@@ -267,7 +267,7 @@ export function CurvesDialog({
       }}
     >
       <div style={{ ...panel, width: 320 }}>
-        <strong>Curves</strong>
+        <strong>{dlgLabel('dialog.curves', 'Curves')}</strong>
         <CurveEditor
           width={256}
           height={256}
@@ -323,7 +323,7 @@ export function ExposureDialog({
       }}
     >
       <div style={panel}>
-        <strong>Exposure</strong>
+        <strong>{dlgLabel('dialog.exposure', 'Exposure')}</strong>
         <label className="psy-prefs-row">
           Exposure
           <input
@@ -545,7 +545,7 @@ export function HueSaturationDialog({
       }}
     >
       <div style={panel}>
-        <strong>Hue/Saturation</strong>
+        <strong>{dlgLabel('dialog.hueSat', 'Hue/Saturation')}</strong>
         <label className="psy-prefs-row">
           Hue
           <input
@@ -628,7 +628,7 @@ export function ShadowsHighlightsDialog({
       }}
     >
       <div style={panel}>
-        <strong>Shadows/Highlights</strong>
+        <strong>{dlgLabel('dialog.shadowsHighlights', 'Shadows/Highlights')}</strong>
         <label className="psy-prefs-row">
           Shadows
           <input
@@ -699,7 +699,7 @@ export function ColorBalanceDialog({
       }}
     >
       <div style={panel}>
-        <strong>Color Balance (Midtones)</strong>
+        <strong>{dlgLabel('dialog.colorBalance', 'Color Balance')}</strong>
         <label className="psy-prefs-row">
           Cyan — Red
           <input
@@ -783,7 +783,7 @@ export function SmartSharpenDialog({
       }}
     >
       <div style={panel}>
-        <strong>Smart Sharpen</strong>
+        <strong>{dlgLabel('dialog.smartSharpen', 'Smart Sharpen')}</strong>
         <label className="psy-prefs-row">
           Radius
           <input
@@ -871,7 +871,7 @@ export function ReplaceColorDialog({
       }}
     >
       <div style={panel}>
-        <strong>Replace Color</strong>
+        <strong>{dlgLabel('dialog.replaceColor', 'Replace Color')}</strong>
         <label className="psy-prefs-row">
           Fuzziness
           <input
@@ -961,7 +961,7 @@ export function PhotoFilterDialog({
       }}
     >
       <div style={panel}>
-        <strong>Photo Filter</strong>
+        <strong>{dlgLabel('dialog.photoFilter', 'Photo Filter')}</strong>
         <label className="psy-prefs-row">
           Filter color
           <input
@@ -1043,7 +1043,7 @@ export function VibranceDialog({
       }}
     >
       <div style={panel}>
-        <strong>Vibrance</strong>
+        <strong>{dlgLabel('dialog.vibrance', 'Vibrance')}</strong>
         <label className="psy-prefs-row">
           Vibrance
           <input
@@ -1115,7 +1115,7 @@ export function BlackAndWhiteDialog({
       }}
     >
       <div style={panel}>
-        <strong>Black &amp; White</strong>
+        <strong>{dlgLabel('dialog.blackWhite', 'Black and White')}</strong>
         <label className="psy-prefs-row">
           Reds
           <input
@@ -1201,7 +1201,7 @@ export function ChannelMixerDialog({
       }}
     >
       <div style={panel}>
-        <strong>Channel Mixer</strong>
+        <strong>{dlgLabel('dialog.channelMixer', 'Channel Mixer')}</strong>
         <label className="psy-prefs-row">
           <input
             type="checkbox"
@@ -1310,7 +1310,7 @@ export function SelectiveColorDialog({
       }}
     >
       <div style={panel}>
-        <strong>Selective Color (neutrals)</strong>
+        <strong>{dlgLabel('dialog.selectiveColor', 'Selective Color')}</strong>
         {(
           [
             ['Cyan', cyan, setCyan, 'sc-cyan'],
@@ -1481,7 +1481,7 @@ export function SurfaceBlurDialog({
       }}
     >
       <div style={panel}>
-        <strong>Surface Blur</strong>
+        <strong>{dlgLabel('dialog.surfaceBlur', 'Surface Blur')}</strong>
         <label className="psy-prefs-row">
           Radius
           <input
@@ -1543,7 +1543,7 @@ export function MotionBlurDialog({
       }}
     >
       <div style={panel}>
-        <strong>Motion Blur</strong>
+        <strong>{dlgLabel('dialog.motionBlur', 'Motion Blur')}</strong>
         <label className="psy-prefs-row">
           Distance
           <input
@@ -1605,7 +1605,7 @@ export function UnsharpMaskDialog({
       }}
     >
       <div style={panel}>
-        <strong>Unsharp Mask</strong>
+        <strong>{dlgLabel('dialog.unsharpMask', 'Unsharp Mask')}</strong>
         <label className="psy-prefs-row">
           Radius
           <input
@@ -1667,7 +1667,7 @@ export function OffsetFilterDialog({
       }}
     >
       <div style={panel}>
-        <strong>Offset</strong>
+        <strong>{dlgLabel('dialog.offset', 'Offset')}</strong>
         <label className="psy-prefs-row">
           Horizontal
           <input
@@ -1737,7 +1737,7 @@ export function GradientMapDialog({
       }}
     >
       <div style={panel}>
-        <strong>Gradient Map</strong>
+        <strong>{dlgLabel('dialog.gradientMap', 'Gradient Map')}</strong>
         <label className="psy-prefs-row">
           Shadows
           <input
@@ -1801,7 +1801,7 @@ export function CustomFilterDialog({
       }}
     >
       <div style={{ ...panel, width: 400 }}>
-        <strong>Custom (3×3)</strong>
+        <strong>{dlgLabel('dialog.customFilter', 'Custom Filter')}</strong>
         <div
           style={{
             display: 'grid',
@@ -1907,7 +1907,7 @@ export function AddNoiseDialog({
       }}
     >
       <div style={panel}>
-        <strong>Add Noise</strong>
+        <strong>{dlgLabel('dialog.addNoise', 'Add Noise')}</strong>
         <label className="psy-prefs-row">
           Amount
           <input
