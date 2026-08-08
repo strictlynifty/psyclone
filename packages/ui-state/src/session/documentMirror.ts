@@ -170,6 +170,12 @@ export interface DocumentMirror {
    * `untagged` | `srgb` | `displayP3` | `adobeRgb`
    */
   readonly colorSpace?: string;
+  /**
+   * Working bit depth (**P5-09**). Paint host interaction may still be U8 until
+   * full U16 tile stores land; tag drives A6 RT format selection and honesty.
+   * `8` | `16` | `32`
+   */
+  readonly bitDepth?: 8 | 16 | 32;
 }
 
 export const EMPTY_MIRROR: DocumentMirror = {
@@ -182,6 +188,7 @@ export const EMPTY_MIRROR: DocumentMirror = {
   activeLayerId: null,
   revision: 0,
   dirty: false,
+  bitDepth: 8,
 };
 
 let _seq = 1;

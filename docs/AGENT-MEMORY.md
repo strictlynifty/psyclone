@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P5-11 ICC + P6-19 soft proof)
-**Tip:** *(pin after commit)* · branch `main`
+**Last updated:** 2026-08-08 (ICC · soft proof · 16-bit mode)
+**Tip:** `5afb855`+ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,8 +27,9 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P5-11 Windows ICC** | `GetICMProfileW` + real file bytes + napi fill-buffer; macOS/Linux honest Err |
+| **P5-11 Windows ICC** | `GetICMProfileW` + real file bytes + napi fill-buffer (`5afb855`) |
 | **P6-19 Soft proof UI** | View menu + proofSession + present paper/gamut post-process |
+| **P5-09 Mode bits** | Image ▸ Mode 8/16/32 Bits/Channel tags + A6 RT honesty |
 | **P5-08 Proxy View UI** | LIVE (`bd3401c`) |
 | **P6-02 Actions depth** | resize/comps/profile (`f92281c`) |
 | **P6-16 Liquify** | Filter menu + host mesh (`61e28a5`) |
@@ -56,9 +57,9 @@ napi display_profile (3) · proofSession (3) · proxyView (16) · liquify · blu
 
 ## Next unblocked (ranked)
 
-1. **P5-09** Image ▸ Mode ▸ 16 Bits product path
-2. Part B product benches harness (not reference host)
-3. Wire core blur_gallery kernels into ApplyPaintFilter (iris/tilt/spin exact)
+1. Part B product benches harness (not reference host)
+2. Wire core blur_gallery kernels into ApplyPaintFilter (iris/tilt/spin exact)
+3. Paint-host U16 TileStore conversion (complete P5-09 storage)
 4. macOS ColorSync / Linux colord ICC bytes
 5. Pixel action play (paintStroke/filter) Action↔PaintWorkspace bridge
 

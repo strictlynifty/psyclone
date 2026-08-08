@@ -2822,6 +2822,9 @@ export function AppShell() {
         <span data-testid="status-profile" title="Colour profile">
           {doc.colorSpace ?? 'srgb'}
         </span>
+        <span data-testid="status-bit-depth" title="Bits/channel (working)">
+          {doc.bitDepth ?? 8}-bit
+        </span>
         <span data-testid="status-pointer" title="Document pointer">
           {pointerDoc
             ? `${pointerDoc.x}, ${pointerDoc.y}`

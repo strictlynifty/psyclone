@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P5-09 Image Mode bits/channel product path (2026-08-08)
+
+- **Image ▸ Mode ▸ 8 / 16 / 32 Bits/Channel** sets document `bitDepth` + A6 RT format status.
+- Honest: paint host remains U8 until U16 TileStore conversion; 8↔16 pure helpers + tests.
+- Status bar shows working bit depth.
+
 ### P5-11 real Windows ICC + P6-19 soft proof UI (2026-08-08)
 
 - **Windows `GetICMProfileW`** → read ICC file bytes (acsp magic check); fill-my-buffer napi (`display_profile_icc_byte_len` / `fill_display_profile_icc`).

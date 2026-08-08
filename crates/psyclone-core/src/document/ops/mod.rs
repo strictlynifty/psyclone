@@ -106,6 +106,17 @@ pub fn merge_down(doc: &mut Document, active: LayerId) -> PsyResult<LayerId> {
     Ok(below)
 }
 
+/// Set document working bit depth (**P5-09**). Structural tag only on DocTree;
+/// paint-host U16 stores / A6 RT formats are separate conversion work.
+pub fn set_bit_depth(doc: &mut Document, depth: crate::tiles::BitDepth) -> PsyResult<()> {
+    if doc.bit_depth == depth {
+        return Ok(());
+    }
+    doc.bit_depth = depth;
+    doc.revision = doc.revision.saturating_add(1);
+    Ok(())
+}
+
 /// Flatten visible pixel layers into the bottom-most root pixel layer; delete others.
 pub fn flatten_visible(doc: &mut Document) -> PsyResult<LayerId> {
     let roots = doc.tree.roots.clone();
@@ -202,6 +213,19 @@ mod tests {
         .unwrap();
         delete_layer(&mut doc, id).unwrap();
         assert!(doc.layers.get_by_id(id).is_none());
+    }
+
+    #[test]
+    fn set_bit_depth_tags_u16() {
+        use crate::tiles::BitDepth;
+        let mut doc = Document::with_minted_id(1, 3, 8, 8).unwrap();
+        assert_eq!(doc.bit_depth, BitDepth::U8);
+        set_bit_depth(&mut doc, BitDepth::U16).unwrap();
+        assert_eq!(doc.bit_depth, BitDepth::U16);
+        assert_eq!(
+            crate::tiles::render_target_format(doc.bit_depth),
+            "rgba32float"
+        );
     }
 }
 

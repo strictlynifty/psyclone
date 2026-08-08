@@ -951,6 +951,87 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('image.mode8Bits'),
+      label: '8 Bits/Channel',
+      menuPath: ['Image', 'Mode'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const d = run().document;
+        run().setDocument({
+          ...d,
+          bitDepth: 8,
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        // GPU A6: 8-bit doc → RGBA16F composite targets.
+        run().setStatusMessage(
+          'Image Mode: 8 Bits/Channel · composite RT rgba16float (A6) · paint host U8',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.mode16Bits'),
+      label: '16 Bits/Channel',
+      menuPath: ['Image', 'Mode'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const d = run().document;
+        run().setDocument({
+          ...d,
+          bitDepth: 16,
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        // Honesty: interactive paint tiles remain U8 until U16 TileStore conversion;
+        // document tag + A6 RT format (rgba32float) are set now (P5-09 / ADR-026).
+        const { renderTargetFormatForDepth } = await import(
+          '../../color/bitDepth.js'
+        );
+        run().setStatusMessage(
+          `Image Mode: 16 Bits/Channel · composite RT ${renderTargetFormatForDepth(16)} (A6) · paint host still U8 until U16 stores (honest partial)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.mode32Bits'),
+      label: '32 Bits/Channel',
+      menuPath: ['Image', 'Mode'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const d = run().document;
+        run().setDocument({
+          ...d,
+          bitDepth: 32,
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        const { renderTargetFormatForDepth } = await import(
+          '../../color/bitDepth.js'
+        );
+        run().setStatusMessage(
+          `Image Mode: 32 Bits/Channel · composite RT ${renderTargetFormatForDepth(32)} · linear blend (A2) · paint host U8 (Phase 6 depth residual)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.new'),
       label: 'New Layer',
       menuPath: ['Layer'],
