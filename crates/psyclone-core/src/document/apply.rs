@@ -219,6 +219,12 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::WorkPathToLayerMask { .. }
         | Command::RerasterizeVectorMask { .. }
         | Command::SelectLayerChannel { .. }
+        | Command::UpsertExtraChannel { .. }
+        | Command::DeleteExtraChannel { .. }
+        | Command::SelectionToExtraChannel { .. }
+        | Command::ExtraChannelToSelection { .. }
+        | Command::SetExtraChannelSolidity { .. }
+        | Command::PaintExtraChannelDab { .. }
         | Command::DefinePaintPattern { .. }
         | Command::FillPaintPattern { .. }
         | Command::FadeLastOp { .. } => Ok(Vec::new()),

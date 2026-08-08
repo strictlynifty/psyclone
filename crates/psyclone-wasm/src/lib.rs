@@ -1783,6 +1783,98 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::UpsertExtraChannel {
+                    id,
+                    name,
+                    kind,
+                    solidity,
+                    color_r,
+                    color_g,
+                    color_b,
+                    color_a,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.upsert_extra_channel(
+                                id,
+                                name,
+                                kind,
+                                *solidity,
+                                [*color_r, *color_g, *color_b, *color_a],
+                            )
+                            .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::DeleteExtraChannel { id } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.delete_extra_channel(id).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SelectionToExtraChannel { id, name, kind } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.selection_to_extra_channel(id, name, kind)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::ExtraChannelToSelection { id, invert } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.extra_channel_to_selection(id, *invert)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::SetExtraChannelSolidity { id, solidity } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.set_extra_channel_solidity(id, *solidity)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::PaintExtraChannelDab {
+                    id,
+                    x,
+                    y,
+                    radius,
+                    value,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.paint_extra_channel_dab(id, *x, *y, *radius, *value)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::DefinePaintPattern {
                     pattern_id,
                     name,

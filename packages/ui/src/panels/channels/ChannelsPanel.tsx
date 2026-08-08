@@ -23,6 +23,10 @@ export interface ChannelRow {
   name: string;
   kind: ChannelKind;
   visible: boolean;
+  /** Spot solidity 0..=100 (print plate). */
+  solidity?: number;
+  /** Spot overlay RGB 0..=255. */
+  colorRgb?: readonly [number, number, number];
 }
 
 export interface ChannelsPanelProps {
@@ -34,6 +38,10 @@ export interface ChannelsPanelProps {
   onSolo?: (id: string) => void;
   /** Load channel as selection (alpha / component). Second arg: invert. */
   onLoadAsSelection?: (id: string, invert?: boolean) => void;
+  /** Save current selection into this alpha/spot channel. */
+  onSaveSelection?: (id: string) => void;
+  /** Spot solidity 0..=100. */
+  onSetSolidity?: (id: string, solidity: number) => void;
   onNewAlpha?: () => void;
   onNewSpot?: () => void;
   /** Delete active alpha/spot channel. */
@@ -55,6 +63,8 @@ export function ChannelsPanel({
   onToggleVisible,
   onSolo,
   onLoadAsSelection,
+  onSaveSelection,
+  onSetSolidity,
   onNewAlpha,
   onNewSpot,
   onDelete,
@@ -68,8 +78,8 @@ export function ChannelsPanel({
   return (
     <div className="psy-channels-panel" data-testid="channels-panel">
       <p className="psy-panel-hint">
-        Eye = display visibility · click name to isolate · Load = selection ·
-        no pixel thumbnails in React.
+        Eye = display · Load = selection · Save ⧉+ on alpha/spot · Spot solidity % ·
+        no pixel buffers in React.
       </p>
       <div className="psy-channels-toolbar">
         <button type="button" className="psy-layer-blend" onClick={onShowAll} data-testid="channel-show-all">
@@ -151,8 +161,30 @@ export function ChannelsPanel({
               title="Click isolate · double-click solo"
             >
               <span className="psy-channel-name">{ch.name}</span>
-              <span className="psy-layer-meta">{ch.kind}</span>
+              <span className="psy-layer-meta">
+                {ch.kind}
+                {ch.kind === 'spot'
+                  ? ` · ${ch.solidity ?? 100}%`
+                  : ''}
+              </span>
             </button>
+            {ch.kind === 'spot' && onSetSolidity ? (
+              <input
+                type="number"
+                className="psy-channel-solidity"
+                data-testid={`channel-solidity-${ch.id}`}
+                min={0}
+                max={100}
+                value={ch.solidity ?? 100}
+                title="Spot solidity %"
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (Number.isFinite(v)) onSetSolidity(ch.id, v);
+                }}
+                onClick={(e) => e.stopPropagation()}
+                style={{ width: 44, fontSize: 11 }}
+              />
+            ) : null}
             {canLoadChannelAsSelection(ch.kind) ? (
               <button
                 type="button"
@@ -166,6 +198,17 @@ export function ChannelsPanel({
             ) : (
               <span className="psy-channel-action-spacer" />
             )}
+            {ch.kind === 'alpha' || ch.kind === 'spot' ? (
+              <button
+                type="button"
+                className="psy-channel-action"
+                data-testid={`channel-save-sel-${ch.id}`}
+                title="Save selection into this channel"
+                onClick={() => onSaveSelection?.(ch.id)}
+              >
+                ⬇
+              </button>
+            ) : null}
             {ch.kind !== 'composite' ? (
               <button
                 type="button"

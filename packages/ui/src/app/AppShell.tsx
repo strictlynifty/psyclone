@@ -900,6 +900,36 @@ export function AppShell() {
     return () => window.removeEventListener(DOCK_CHANGED_EVENT, onDockEvt);
   }, []);
 
+  // Select ▸ Save Selection creates a core plane; append Channels row.
+  useEffect(() => {
+    const onExtra = (ev: Event): void => {
+      const d = (ev as CustomEvent<{
+        id: string;
+        name: string;
+        kind: 'alpha' | 'spot';
+        action?: string;
+      }>).detail;
+      if (!d?.id || !d.name) return;
+      setChannels((prev) => {
+        if (prev.some((c) => c.id === d.id)) return prev;
+        return [
+          ...prev,
+          {
+            id: d.id,
+            name: d.name,
+            kind: d.kind === 'spot' ? 'spot' : 'alpha',
+            visible: false,
+            solidity: d.kind === 'spot' ? 100 : undefined,
+            colorRgb: d.kind === 'spot' ? ([255, 0, 255] as const) : undefined,
+          },
+        ];
+      });
+      setActiveChannelId(d.id);
+    };
+    window.addEventListener('psy:extra-channel', onExtra);
+    return () => window.removeEventListener('psy:extra-channel', onExtra);
+  }, []);
+
   const syncChannelPresent = useCallback(
     (rows: ChannelRow[], activeId: string | null) => {
       const active = rows.find((c) => c.id === activeId);
@@ -1098,6 +1128,13 @@ export function AppShell() {
                 ...prev,
                 { id, name, kind: 'alpha', visible: false },
               ];
+              void import('../viewport/corePaint.js').then(
+                async ({ coreUpsertExtraChannel, isCorePaintAvailable }) => {
+                  if (isCorePaintAvailable()) {
+                    await coreUpsertExtraChannel(id, name, 'alpha');
+                  }
+                },
+              );
               useSessionStore.getState().setStatusMessage(statusNewAlpha(name));
               return next;
             });
@@ -1108,8 +1145,24 @@ export function AppShell() {
               const id = channelIdForName(name);
               const next: ChannelRow[] = [
                 ...prev,
-                { id, name, kind: 'spot', visible: false },
+                {
+                  id,
+                  name,
+                  kind: 'spot',
+                  visible: false,
+                  solidity: 100,
+                  colorRgb: [255, 0, 255],
+                },
               ];
+              void import('../viewport/corePaint.js').then(
+                async ({ coreUpsertExtraChannel, isCorePaintAvailable }) => {
+                  if (isCorePaintAvailable()) {
+                    await coreUpsertExtraChannel(id, name, 'spot', 100, [
+                      255, 0, 255, 255,
+                    ]);
+                  }
+                },
+              );
               useSessionStore.getState().setStatusMessage(statusNewSpot(name));
               return next;
             });
@@ -1126,9 +1179,17 @@ export function AppShell() {
             }
             const name =
               channels.find((c) => c.id === activeChannelId)?.name ?? activeChannelId;
+            const delId = activeChannelId;
             setChannels(result.channels);
             setActiveChannelId('rgb');
             syncChannelPresent(result.channels, 'rgb');
+            void import('../viewport/corePaint.js').then(
+              async ({ coreDeleteExtraChannel, isCorePaintAvailable }) => {
+                if (isCorePaintAvailable()) {
+                  await coreDeleteExtraChannel(delId);
+                }
+              },
+            );
             useSessionStore
               .getState()
               .setStatusMessage(`Deleted channel “${name}”`);
@@ -1165,6 +1226,7 @@ export function AppShell() {
             void import('../viewport/corePaint.js').then(
               async ({
                 coreSelectLayerChannel,
+                coreExtraChannelToSelection,
                 coreSelectTransparency,
                 coreSelectionBounds,
                 isCorePaintAvailable,
@@ -1174,6 +1236,7 @@ export function AppShell() {
                 const layerId = d.activeLayerId;
                 if (!layerId) return;
                 // True channel plane → selection (**P3-24**). Alt = invert.
+                // Alpha/spot rows load document-level extra channel planes.
                 let ok = false;
                 if (ch.kind === 'red') {
                   ok = await coreSelectLayerChannel(layerId, 0, inv);
@@ -1181,10 +1244,14 @@ export function AppShell() {
                   ok = await coreSelectLayerChannel(layerId, 1, inv);
                 } else if (ch.kind === 'blue') {
                   ok = await coreSelectLayerChannel(layerId, 2, inv);
-                } else if (ch.kind === 'alpha') {
-                  ok = await coreSelectLayerChannel(layerId, 3, inv);
                 } else if (ch.kind === 'composite') {
                   ok = await coreSelectLayerChannel(layerId, 4, inv);
+                } else if (ch.kind === 'alpha' || ch.kind === 'spot') {
+                  ok = await coreExtraChannelToSelection(ch.id, inv);
+                  // Fallback: layer alpha plane if no extra plane yet.
+                  if (!ok && ch.kind === 'alpha') {
+                    ok = await coreSelectLayerChannel(layerId, 3, inv);
+                  }
                 } else {
                   ok = await coreSelectTransparency(layerId);
                 }
@@ -1201,6 +1268,48 @@ export function AppShell() {
                       ? `${statusLoadChannelSelection(ch.name)}${inv ? ' · invert' : ''}`
                       : `Load ${ch.name} as selection failed`,
                   );
+              },
+            );
+          }}
+          onSaveSelection={(id) => {
+            const ch = channels.find((c) => c.id === id);
+            if (!ch || (ch.kind !== 'alpha' && ch.kind !== 'spot')) return;
+            void import('../viewport/corePaint.js').then(
+              async ({
+                coreSelectionToExtraChannel,
+                isCorePaintAvailable,
+              }) => {
+                if (!isCorePaintAvailable()) return;
+                const ok = await coreSelectionToExtraChannel(
+                  ch.id,
+                  ch.name,
+                  ch.kind as 'alpha' | 'spot',
+                );
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    ok
+                      ? `Saved selection → “${ch.name}”`
+                      : `Save selection to ${ch.name} failed`,
+                  );
+              },
+            );
+          }}
+          onSetSolidity={(id, solidity) => {
+            setChannels((prev) =>
+              prev.map((c) =>
+                c.id === id && c.kind === 'spot'
+                  ? { ...c, solidity: Math.max(0, Math.min(100, Math.round(solidity))) }
+                  : c,
+              ),
+            );
+            void import('../viewport/corePaint.js').then(
+              async ({
+                coreSetExtraChannelSolidity,
+                isCorePaintAvailable,
+              }) => {
+                if (!isCorePaintAvailable()) return;
+                await coreSetExtraChannelSolidity(id, solidity);
               },
             );
           }}

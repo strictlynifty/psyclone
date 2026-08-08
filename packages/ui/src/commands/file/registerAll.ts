@@ -1805,6 +1805,90 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // Select ▸ Save / Load Selection via extra channel planes (**P3-24**).
+  try {
+    registerCommand({
+      id: asCommandId('select.saveSelection'),
+      label: 'Save Selection…',
+      menuPath: ['Select'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          coreSelectionToExtraChannel,
+          isCorePaintAvailable,
+        } = await import('../../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          run().setStatusMessage('Save Selection: paint host offline');
+          return;
+        }
+        const name =
+          window.prompt('Save selection as channel name', 'Alpha 1')?.trim() ||
+          'Alpha 1';
+        const id = `ch-a-${Date.now().toString(36)}`;
+        const ok = await coreSelectionToExtraChannel(id, name, 'alpha');
+        run().setStatusMessage(
+          ok
+            ? `Saved selection → “${name}” (use Channels panel Load)`
+            : 'Save Selection failed',
+        );
+        // Notify chrome to append row if a listener exists.
+        window.dispatchEvent(
+          new CustomEvent('psy:extra-channel', {
+            detail: { id, name, kind: 'alpha', action: 'save' },
+          }),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('select.loadSelection'),
+      label: 'Load Selection…',
+      menuPath: ['Select'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          coreExtraChannelToSelection,
+          coreSelectionBounds,
+          isCorePaintAvailable,
+        } = await import('../../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          run().setStatusMessage('Load Selection: paint host offline');
+          return;
+        }
+        const raw = window.prompt(
+          'Load selection from channel id (prefix ! to invert)',
+          '',
+        );
+        if (raw == null || !raw.trim()) return;
+        let id = raw.trim();
+        let invert = false;
+        if (id.startsWith('!')) {
+          invert = true;
+          id = id.slice(1).trim();
+        }
+        if (!id) return;
+        const ok = await coreExtraChannelToSelection(id, invert);
+        if (ok) {
+          const b = await coreSelectionBounds();
+          if (b?.has && b.bounds) {
+            run().setSelection(b.bounds);
+          }
+        }
+        run().setStatusMessage(
+          ok ? `Loaded selection from “${id}”` : `Load Selection failed (“${id}”)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // Select ▸ All Layers / Deselect Layers / Find Layers (**P3-24** / PS Select menu).
   try {
     registerCommand({

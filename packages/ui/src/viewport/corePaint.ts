@@ -528,6 +528,91 @@ export async function coreSelectLayerChannel(
   ]);
 }
 
+/** Create/update document-level alpha or spot channel plane (**P3-24**). */
+export async function coreUpsertExtraChannel(
+  id: string,
+  name: string,
+  kind: 'alpha' | 'spot',
+  solidity = 100,
+  color: readonly [number, number, number, number] = kind === 'spot'
+    ? [255, 0, 255, 255]
+    : [128, 128, 128, 255],
+): Promise<boolean> {
+  return submitPaint(`extra-up-${id}`, [
+    {
+      op: 'UpsertExtraChannel',
+      id,
+      name,
+      kind,
+      solidity,
+      color_r: color[0] ?? 0,
+      color_g: color[1] ?? 0,
+      color_b: color[2] ?? 0,
+      color_a: color[3] ?? 255,
+    },
+  ]);
+}
+
+/** Delete document-level extra channel. */
+export async function coreDeleteExtraChannel(id: string): Promise<boolean> {
+  return submitPaint(`extra-del-${id}`, [{ op: 'DeleteExtraChannel', id }]);
+}
+
+/** Save selection into alpha/spot channel plane. */
+export async function coreSelectionToExtraChannel(
+  id: string,
+  name: string,
+  kind: 'alpha' | 'spot',
+): Promise<boolean> {
+  return submitPaint(`sel-to-extra-${id}`, [
+    { op: 'SelectionToExtraChannel', id, name, kind },
+  ]);
+}
+
+/** Load extra channel plane as selection. */
+export async function coreExtraChannelToSelection(
+  id: string,
+  invert = false,
+): Promise<boolean> {
+  return submitPaint(`extra-to-sel-${id}`, [
+    { op: 'ExtraChannelToSelection', id, invert },
+  ]);
+}
+
+/** Spot solidity 0..=100. */
+export async function coreSetExtraChannelSolidity(
+  id: string,
+  solidity: number,
+): Promise<boolean> {
+  return submitPaint(`extra-sol-${id}`, [
+    {
+      op: 'SetExtraChannelSolidity',
+      id,
+      solidity: Math.max(0, Math.min(100, Math.round(solidity))),
+    },
+  ]);
+}
+
+/** Soft dab on extra channel plane (paint into channel). */
+export async function corePaintExtraChannelDab(
+  id: string,
+  x: number,
+  y: number,
+  radius: number,
+  value: number,
+): Promise<boolean> {
+  return submitPaint(`extra-dab-${id}`, [
+    {
+      op: 'PaintExtraChannelDab',
+      id,
+      x,
+      y,
+      radius,
+      value: Math.max(0, Math.min(255, Math.round(value))),
+    },
+  ]);
+}
+
 function bytesToBase64(bytes: Uint8Array): string {
   let s = '';
   const chunk = 0x8000;

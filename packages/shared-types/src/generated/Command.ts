@@ -1057,6 +1057,49 @@ export type Command =
       invert: boolean;
     }
   | {
+      op: 'UpsertExtraChannel';
+      /** Stable channel id (UI row id). */
+      id: string;
+      /** Display name. */
+      name: string;
+      /** `"alpha"` | `"spot"`. */
+      kind: string;
+      /** Spot solidity 0..=100. */
+      solidity: number;
+      color_r: number;
+      color_g: number;
+      color_b: number;
+      color_a: number;
+    }
+  | {
+      op: 'DeleteExtraChannel';
+      id: string;
+    }
+  | {
+      op: 'SelectionToExtraChannel';
+      id: string;
+      name: string;
+      kind: string;
+    }
+  | {
+      op: 'ExtraChannelToSelection';
+      id: string;
+      invert: boolean;
+    }
+  | {
+      op: 'SetExtraChannelSolidity';
+      id: string;
+      solidity: number;
+    }
+  | {
+      op: 'PaintExtraChannelDab';
+      id: string;
+      x: number;
+      y: number;
+      radius: number;
+      value: number;
+    }
+  | {
       op: 'DefinePaintPattern';
       /**
        * Pattern id (stable key).

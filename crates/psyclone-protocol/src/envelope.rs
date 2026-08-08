@@ -24,6 +24,16 @@ fn default_one_u8() -> u8 {
     1
 }
 
+#[inline]
+fn default_extra_channel_solidity() -> u8 {
+    100
+}
+
+#[inline]
+fn default_extra_channel_a() -> u8 {
+    255
+}
+
 /// Transaction semantics for a batch (`03` §6.3).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -764,6 +774,72 @@ pub enum Command {
         /// When true, invert coverage after load.
         #[serde(default)]
         invert: bool,
+    },
+    /// Create or update a document-level alpha/spot channel plane (**P3-24**).
+    UpsertExtraChannel {
+        /// Stable channel id (UI row id).
+        id: String,
+        /// Display name.
+        name: String,
+        /// `"alpha"` | `"spot"`.
+        kind: String,
+        /// Spot solidity 0..=100.
+        #[serde(default = "default_extra_channel_solidity")]
+        solidity: u8,
+        /// Spot colour R (0..=255).
+        #[serde(default)]
+        color_r: u8,
+        /// Spot colour G (0..=255).
+        #[serde(default)]
+        color_g: u8,
+        /// Spot colour B (0..=255).
+        #[serde(default)]
+        color_b: u8,
+        /// Spot colour A (0..=255).
+        #[serde(default = "default_extra_channel_a")]
+        color_a: u8,
+    },
+    /// Delete a document-level extra channel.
+    DeleteExtraChannel {
+        /// Channel id.
+        id: String,
+    },
+    /// Copy selection mask into an extra channel (Save Selection).
+    SelectionToExtraChannel {
+        /// Channel id.
+        id: String,
+        /// Display name.
+        name: String,
+        /// `"alpha"` | `"spot"`.
+        kind: String,
+    },
+    /// Load extra channel plane as selection.
+    ExtraChannelToSelection {
+        /// Channel id.
+        id: String,
+        /// Invert coverage.
+        #[serde(default)]
+        invert: bool,
+    },
+    /// Set spot solidity 0..=100.
+    SetExtraChannelSolidity {
+        /// Channel id.
+        id: String,
+        /// Solidity percent.
+        solidity: u8,
+    },
+    /// Soft dab on extra channel plane (paint into alpha/spot).
+    PaintExtraChannelDab {
+        /// Channel id.
+        id: String,
+        /// Centre x.
+        x: f32,
+        /// Centre y.
+        y: f32,
+        /// Radius in document px.
+        radius: f32,
+        /// Target value 0..=255 (high = paint in, low = erase).
+        value: u8,
     },
     /// Define a paint-host pattern tile from base64 RGBA8 (**P3-30**).
     DefinePaintPattern {

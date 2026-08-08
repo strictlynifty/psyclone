@@ -12,6 +12,7 @@ import {
   deleteChannel,
   planMergeChannels,
   planSplitChannels,
+  setSpotSolidity,
 } from '../src/panels/channels/channelOps.js';
 
 describe('channelOps P3-24', () => {
@@ -70,5 +71,16 @@ describe('channelOps P3-24', () => {
       expect(del.channels.some((c) => c.kind === 'alpha')).toBe(false);
     }
     expect(deleteChannel(ch, 'ch-rgb').ok).toBe(false);
+  });
+
+  it('spot channel has solidity and setSpotSolidity clamps', () => {
+    let ch = addSpotChannel(defaultRgbChannels(), 'PMS', 50);
+    const spot = ch.find((c) => c.kind === 'spot')!;
+    expect(spot.solidity).toBe(50);
+    expect(spot.colorRgb).toEqual([255, 0, 255]);
+    ch = setSpotSolidity(ch, spot.id, 150);
+    expect(ch.find((c) => c.id === spot.id)?.solidity).toBe(100);
+    ch = setSpotSolidity(ch, spot.id, -5);
+    expect(ch.find((c) => c.id === spot.id)?.solidity).toBe(0);
   });
 });

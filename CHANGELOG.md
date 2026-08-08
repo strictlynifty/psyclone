@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Extra channel planes (alpha/spot) + Save Selection (2026-08-08)
+
+- Paint-host **document-level A8 planes** for alpha/spot: upsert, delete, selection↔plane, solidity, soft dab.
+- Channels panel: save selection into channel, spot solidity %, load from plane (Alt invert).
+- Select ▸ Save Selection… / Load Selection…; protocol Upsert/Delete/SelectionTo/ExtraToSelection/Solidity/Paint dab.
+
 ### Layers multi-select + live workspaces (2026-08-08)
 
 - **Layers panel:** Shift-click range select · Ctrl/Cmd toggle · distinct multi-select row chrome.

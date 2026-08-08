@@ -70,6 +70,7 @@ export function addAlphaChannel(channels: readonly ChannelRow[]): ChannelRow[] {
 export function addSpotChannel(
   channels: readonly ChannelRow[],
   name = 'Spot Color',
+  solidity = 100,
 ): ChannelRow[] {
   return [
     ...channels,
@@ -78,8 +79,22 @@ export function addSpotChannel(
       name,
       kind: 'spot',
       visible: true,
+      solidity: Math.max(0, Math.min(100, Math.round(solidity))),
+      colorRgb: [255, 0, 255] as const,
     },
   ];
+}
+
+/** Update spot solidity on a row (pure). */
+export function setSpotSolidity(
+  channels: readonly ChannelRow[],
+  id: string,
+  solidity: number,
+): ChannelRow[] {
+  const sol = Math.max(0, Math.min(100, Math.round(solidity)));
+  return channels.map((c) =>
+    c.id === id && c.kind === 'spot' ? { ...c, solidity: sol } : c,
+  );
 }
 
 /**

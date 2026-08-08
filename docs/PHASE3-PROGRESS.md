@@ -6,9 +6,8 @@
 ## Resume
 
 ```
-Layers Shift-range multi-select + multi-layer Move; live workspaces
-(apply by name, persistDockModel). Prior: Select All Layers, channel
-luminance/invert, Wand Sample Size, Colour Range, Magic Eraser.
+Extra channel A8 planes (alpha/spot): Save/Load Selection, solidity,
+dab. Prior: multi-select/Move, live workspaces, channel luminance.
 Exit product-complete: NO.
 ```
 
@@ -16,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Layers** | Shift-range, multi-select chrome, multi-layer Move/nudge |
-| **Workspace** | Apply… rename list; live React dock + localStorage |
+| **Channels** | Document-level extra planes · solidity · Save/Load Selection |
+| **Layers** | Shift-range multi-select · multi-layer Move |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

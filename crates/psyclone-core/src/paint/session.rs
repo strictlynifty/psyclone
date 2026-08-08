@@ -117,11 +117,29 @@ pub struct PaintWorkspace {
     layer_vector_paths: HashMap<LayerId, PathData>,
     /// Document pattern table (**P3-30**).
     patterns: crate::document::PatternStore,
+    /// Document-level alpha / spot channel planes (**P3-24**).
+    /// Full-canvas A8; not TileStore-backed yet (structure + select/paint plane).
+    extra_channels: HashMap<String, ExtraChannelPlane>,
     /// Pre-op layer RGBA for Edit ▸ Fade (**P3-26 / Edit Fade** stand-in).
     /// Captured before destructive filters / fills on one layer.
     fade_base: Option<(LayerId, Vec<u8>)>,
     /// Document global light for layer styles (**P3-07**, PSD IR 1037).
     global_light: GlobalLight,
+}
+
+/// Document-level extra channel (named alpha or spot plate) — **P3-24**.
+#[derive(Debug, Clone)]
+pub struct ExtraChannelPlane {
+    /// Display name.
+    pub name: String,
+    /// `"alpha"` | `"spot"`.
+    pub kind: String,
+    /// Full-canvas A8 coverage (0 = empty, 255 = full).
+    pub a8: Vec<u8>,
+    /// Spot solidity 0..=100 (print plate strength); ignored for alpha.
+    pub solidity: u8,
+    /// Spot/overlay colour RGBA8 (straight).
+    pub color: [u8; 4],
 }
 
 /// User mask parameters (density multiplies mask; feather softens edges).
@@ -182,9 +200,205 @@ impl PaintWorkspace {
             layer_mask_meta: HashMap::new(),
             layer_vector_paths: HashMap::new(),
             patterns: crate::document::PatternStore::new(),
+            extra_channels: HashMap::new(),
             fade_base: None,
             global_light: GlobalLight::default(),
         })
+    }
+
+    /// Create or replace a document-level alpha/spot channel plane (**P3-24**).
+    ///
+    /// `kind`: `"alpha"` | `"spot"`. Empty plane is all zeros (hide).
+    pub fn upsert_extra_channel(
+        &mut self,
+        id: &str,
+        name: &str,
+        kind: &str,
+        solidity: u8,
+        color: [u8; 4],
+    ) -> PsyResult<()> {
+        if id.is_empty() {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "UpsertExtraChannel: empty id",
+            ));
+        }
+        let k = match kind {
+            "alpha" | "spot" => kind.to_string(),
+            _ => {
+                return Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "UpsertExtraChannel: kind must be alpha|spot",
+                ));
+            }
+        };
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        let existing = self.extra_channels.get(id).map(|e| e.a8.clone());
+        let a8 = existing.unwrap_or_else(|| vec![0u8; need]);
+        let mut a8 = a8;
+        if a8.len() != need {
+            a8.resize(need, 0);
+        }
+        self.extra_channels.insert(
+            id.to_string(),
+            ExtraChannelPlane {
+                name: name.to_string(),
+                kind: k,
+                a8,
+                solidity: solidity.min(100),
+                color,
+            },
+        );
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Delete a document-level extra channel.
+    pub fn delete_extra_channel(&mut self, id: &str) -> PsyResult<()> {
+        if self.extra_channels.remove(id).is_none() {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "DeleteExtraChannel: not found",
+            ));
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Copy current selection into an extra channel plane (creates if needed).
+    pub fn selection_to_extra_channel(
+        &mut self,
+        id: &str,
+        name: &str,
+        kind: &str,
+    ) -> PsyResult<()> {
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        let mask = match self.selection.as_ref() {
+            Some(s) if s.len() == need => s.clone(),
+            Some(s) => {
+                let mut m = vec![0u8; need];
+                let n = need.min(s.len());
+                m[..n].copy_from_slice(&s[..n]);
+                m
+            }
+            None => vec![0u8; need],
+        };
+        let color = if kind == "spot" {
+            [255, 0, 255, 255] // default magenta plate
+        } else {
+            [128, 128, 128, 255]
+        };
+        let sol = self
+            .extra_channels
+            .get(id)
+            .map(|e| e.solidity)
+            .unwrap_or(100);
+        self.extra_channels.insert(
+            id.to_string(),
+            ExtraChannelPlane {
+                name: name.to_string(),
+                kind: if kind == "spot" {
+                    "spot".into()
+                } else {
+                    "alpha".into()
+                },
+                a8: mask,
+                solidity: sol,
+                color,
+            },
+        );
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Load extra channel plane into the selection mask.
+    pub fn extra_channel_to_selection(&mut self, id: &str, invert: bool) -> PsyResult<()> {
+        let ch = self.extra_channels.get(id).ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ExtraChannelToSelection: not found",
+            )
+        })?;
+        let mut mask = ch.a8.clone();
+        if invert {
+            for v in &mut mask {
+                *v = 255u8.saturating_sub(*v);
+            }
+        }
+        self.selection = Some(mask);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Set spot solidity (0..=100). No-op kind check beyond presence.
+    pub fn set_extra_channel_solidity(&mut self, id: &str, solidity: u8) -> PsyResult<()> {
+        let ch = self.extra_channels.get_mut(id).ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetExtraChannelSolidity: not found",
+            )
+        })?;
+        ch.solidity = solidity.min(100);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Soft circular dab on an extra channel plane (paint-into-channel).
+    pub fn paint_extra_channel_dab(
+        &mut self,
+        id: &str,
+        x: f32,
+        y: f32,
+        radius: f32,
+        value: u8,
+    ) -> PsyResult<()> {
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        let ch = self.extra_channels.get_mut(id).ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "PaintExtraChannelDab: not found",
+            )
+        })?;
+        if ch.a8.len() != need {
+            ch.a8.resize(need, 0);
+        }
+        let r = radius.max(0.5);
+        let r2 = r * r;
+        let w = self.width as i32;
+        let h = self.height as i32;
+        let x0 = ((x - r).floor() as i32).max(0);
+        let y0 = ((y - r).floor() as i32).max(0);
+        let x1 = ((x + r).ceil() as i32).min(w - 1);
+        let y1 = ((y + r).ceil() as i32).min(h - 1);
+        for py in y0..=y1 {
+            for px in x0..=x1 {
+                let dx = px as f32 + 0.5 - x;
+                let dy = py as f32 + 0.5 - y;
+                let d2 = dx * dx + dy * dy;
+                if d2 > r2 {
+                    continue;
+                }
+                let t = 1.0 - (d2.sqrt() / r);
+                let cov = (t * t * f32::from(value)).round().clamp(0.0, 255.0) as u8;
+                let i = (py as usize) * (w as usize) + (px as usize);
+                if value >= 128 {
+                    ch.a8[i] = ch.a8[i].max(cov);
+                } else {
+                    // Erase toward 0 when value is low.
+                    let erase = (t * t * f32::from(255u8.saturating_sub(value)))
+                        .round()
+                        .clamp(0.0, 255.0) as u8;
+                    ch.a8[i] = ch.a8[i].saturating_sub(erase);
+                }
+            }
+        }
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Whether an extra channel id exists.
+    pub fn has_extra_channel(&self, id: &str) -> bool {
+        self.extra_channels.contains_key(id)
     }
 
     /// Document global light (angle / altitude degrees).
@@ -1248,6 +1462,7 @@ impl PaintWorkspace {
         self.layer_mask_meta.clear();
         self.layer_vector_paths.clear();
         self.patterns = crate::document::PatternStore::new();
+        self.extra_channels.clear();
         self.fade_base = None;
         self.global_light = GlobalLight::default();
         self.revision = self.revision.saturating_add(1);
@@ -5992,6 +6207,42 @@ mod tests {
         let inv = w.selection.as_ref().unwrap();
         assert!(inv[0] < 5);
         assert!(inv[1] > 250);
+    }
+
+    #[test]
+    fn extra_channel_selection_round_trip_and_dab() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        w.upsert_extra_channel("ch-a", "Alpha 1", "alpha", 100, [128, 128, 128, 255])
+            .unwrap();
+        // Seed a selection rect then save into the channel.
+        w.set_selection_rect(2, 2, 4, 4, "new").unwrap();
+        w.selection_to_extra_channel("ch-a", "Alpha 1", "alpha")
+            .unwrap();
+        w.clear_selection();
+        assert!(!w.has_selection());
+        w.extra_channel_to_selection("ch-a", false).unwrap();
+        assert!(w.has_selection());
+        let sel = w.selection.as_ref().unwrap();
+        // Interior of 2,2..5,5 should be selected.
+        assert_eq!(sel[2 * 8 + 2], 255);
+        assert_eq!(sel[0], 0);
+        // Invert load.
+        w.extra_channel_to_selection("ch-a", true).unwrap();
+        let inv = w.selection.as_ref().unwrap();
+        assert_eq!(inv[2 * 8 + 2], 0);
+        assert_eq!(inv[0], 255);
+        // Spot solidity + paint dab.
+        w.upsert_extra_channel("ch-s", "Spot", "spot", 50, [255, 0, 255, 255])
+            .unwrap();
+        w.set_extra_channel_solidity("ch-s", 75).unwrap();
+        // Dab centre at pixel centre so coverage peaks at 255.
+        w.paint_extra_channel_dab("ch-s", 4.5, 4.5, 2.5, 255)
+            .unwrap();
+        w.extra_channel_to_selection("ch-s", false).unwrap();
+        let s2 = w.selection.as_ref().unwrap();
+        assert!(s2[4 * 8 + 4] > 200);
+        w.delete_extra_channel("ch-a").unwrap();
+        assert!(!w.has_extra_channel("ch-a"));
     }
 
     #[test]
