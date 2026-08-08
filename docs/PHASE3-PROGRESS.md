@@ -6,12 +6,13 @@
 ## Resume
 
 ```
-Global Light end-to-end (P3-07). Type cat7 EngineData structural composites.
-Exit #3/#11 recorded. Kill FS e2e + Win font host tools.
-Product-complete Phase 3: NO (#1 goldens, #6 3-OS, #9 GUI kill).
-Deploy: ps.strictlynifty.xyz · tip: git log -1
+P3-29: channelMixer/photoFilter/gradientMap/selectiveColor + GdFl fill;
+multi-layer modelled write→ingest. Per-effect visibility in Layer Style.
+History multi-pin + paintSnapshots 12-cap tests. Global Light live.
+Exit #3/#11 recorded. Product-complete Phase 3: NO (#1 goldens, #6 3-OS, #9 GUI).
+Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-core global_light · typeCorpus EngineData · ui suites · wasm/web redeployed
+core: 427 · ui suites: 297 · wasm/web redeployed

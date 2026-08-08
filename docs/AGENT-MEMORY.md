@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Global Light P3-07 · EngineData cat7 composites · prior kill/font/smart)
+**Last updated:** 2026-08-07 (P3-29 modelled write depth · per-effect vis · snapshot multi-pin · prior Global Light)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -21,42 +21,45 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
-## Shipped (this continuation)
+## This batch
 
-### P3-07 Global Light
+### P3-29 modelled PSD write
 | Piece | Status |
 |-------|--------|
-| PaintWorkspace.global_light + set_global_light | LIVE |
-| Flatten uses doc light (not always default) | LIVE |
-| Command SetGlobalLight (protocol + wasm + TS) | LIVE |
-| Layer Style dialog angle/altitude + Apply | LIVE |
-| Menu Layer ▸ Layer Style ▸ Global Light default | LIVE |
+| channelMixer / photoFilter / gradientMap / selectiveColor / equalize | LIVE descriptors |
+| GdFl gradient fill tagged | LIVE |
+| Multi-layer fill+grad+shape+adj write → ingest | test green |
 
-### Exit #5 type EngineData structural
+### P3-07 per-effect visibility
 | Piece | Status |
 |-------|--------|
-| typeCorpusCat7WithEngineData composites | LIVE |
-| shouldInvalidateRendered (P4 preview) | LIVE |
+| Layer Style dialog checkboxes per tab | LIVE |
+| SetEffectVisibility command emit | LIVE |
+| OK respects tab visibility | LIVE |
 
-### Prior (still true)
-| Exit #3 ROI | 15.96 ms PASS |
-| Exit #11 style_stack | baselines recorded |
-| Exit #9 FS kill e2e | pass; GUI kill open |
-| Exit #6 Win fonts | present; 3-OS open |
-| Exit #2 smart filters | unit pass |
+### P3-26 snapshots
+| Piece | Status |
+|-------|--------|
+| multi-pin / re-pin cargo test | green |
+| paintSnapshots 12-cap + vitest | green |
+
+### Prior still true
+Exit #3 ROI 15.96ms · #11 baselines · #9 FS kill · #6 Win fonts · Global Light · EngineData cat7
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens ±2/255
-- #6 3-OS tofu glyph proof
-- #9 packaged GUI taskkill
-- #5 full EngineData grammar (composites structural only)
+- #6 3-OS glyph proof
+- #9 packaged GUI kill
+
+## Tests
+core: 427 · ui+psd-ts+desktop: 297
 
 ## Verify
 
 ```powershell
 $env:PATH = "C:\Users\CW\.cargo\bin;" + $env:PATH
-cargo test -p psyclone-core --lib global_light
-npx pnpm@10 exec vitest run --project ui packages/ui/test/typeCorpusCat7.test.ts
+cargo test -p psyclone-core --lib
+npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
 node tools/electron-kill-e2e/run.mjs
 ```

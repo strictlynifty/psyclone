@@ -71,6 +71,7 @@ export {
   writeModelledPsd,
   writePsdWithModelledLayers,
   buildAdjustmentDescriptor,
+  buildGradientFillTagged,
   buildSolidFillTagged,
   buildShapeFillStrokeTagged,
 } from './write/index.js';

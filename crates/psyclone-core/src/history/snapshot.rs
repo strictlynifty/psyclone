@@ -129,4 +129,23 @@ mod tests {
         store.unpin("s1");
         assert!(store.is_empty());
     }
+
+    #[test]
+    fn multi_pin_and_repin_same_id_updates_label() {
+        let mut log = HistoryLog::new();
+        log.push(entry(10));
+        log.push(entry(11));
+        let mut store = SnapshotStore::new();
+        store.pin_head(&log, "a", "First", 1).unwrap();
+        log.push(entry(12));
+        store.pin_head(&log, "b", "Second", 2).unwrap();
+        assert_eq!(store.len(), 2);
+        // Re-pin same id updates in place
+        store.pin_head(&log, "a", "First-renamed", 3).unwrap();
+        assert_eq!(store.len(), 2);
+        let a = store.get("a").expect("pin a");
+        assert_eq!(a.label, "First-renamed");
+        store.unpin("b");
+        assert_eq!(store.len(), 1);
+    }
 }

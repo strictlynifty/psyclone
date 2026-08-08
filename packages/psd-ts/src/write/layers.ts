@@ -22,6 +22,12 @@ export interface ModelledWriteLayer extends WriteLayer {
   readonly adjustmentKind?: string;
   readonly adjustmentParams?: Readonly<Record<string, number | boolean | string>>;
   readonly fillRgb?: readonly [number, number, number];
+  /** When set with kind fill, write GdFl gradient instead of SoCo. */
+  readonly fillGradient?: {
+    readonly angleDeg?: number;
+    readonly scale?: number;
+    readonly reverse?: boolean;
+  };
   readonly strokeRgb?: readonly [number, number, number];
   readonly strokeWidth?: number;
 }
@@ -52,20 +58,85 @@ export function buildAdjustmentDescriptor(
   params: Readonly<Record<string, number | boolean | string>>,
 ): Uint8Array {
   const items: DescItem[] = [item('enab', { t: 'bool', v: true })];
-  if (kind === 'brightnessContrast') {
+  const k = kind.replace(/[\s_-]+/g, '').toLowerCase();
+  if (k === 'brightnesscontrast') {
     items.push(item('Brgh', { t: 'long', v: Number(params.brightness ?? 0) | 0 }));
     items.push(item('Cntr', { t: 'long', v: Number(params.contrast ?? 0) | 0 }));
-  } else if (kind === 'posterize') {
+  } else if (k === 'posterize') {
     items.push(item('Lvls', { t: 'long', v: Number(params.levels ?? 4) | 0 }));
-  } else if (kind === 'threshold') {
+  } else if (k === 'threshold') {
     items.push(item('Lvl ', { t: 'long', v: Number(params.level ?? 128) | 0 }));
-  } else if (kind === 'hueSaturation') {
+  } else if (k === 'huesaturation') {
     items.push(item('H   ', { t: 'long', v: Number(params.hue ?? 0) | 0 }));
     items.push(item('Strt', { t: 'long', v: Number(params.saturation ?? 0) | 0 }));
     items.push(item('Lght', { t: 'long', v: Number(params.lightness ?? 0) | 0 }));
-  } else if (kind !== 'invert') {
+  } else if (k === 'channelmixer') {
+    // Monochrome flag + per-channel % (simplified long fields).
+    items.push(item('Mnch', { t: 'bool', v: Boolean(params.monochrome ?? false) }));
+    items.push(item('Rd  ', { t: 'long', v: Number(params.red ?? 100) | 0 }));
+    items.push(item('Grn ', { t: 'long', v: Number(params.green ?? 0) | 0 }));
+    items.push(item('Bl  ', { t: 'long', v: Number(params.blue ?? 0) | 0 }));
+    items.push(item('Cnst', { t: 'long', v: Number(params.constant ?? 0) | 0 }));
+  } else if (k === 'photofilter') {
+    items.push(item('Dnst', { t: 'long', v: Number(params.density ?? 25) | 0 }));
+    items.push(item('PrsL', { t: 'bool', v: Boolean(params.preserveLuminosity ?? true) }));
+    const r = Number(params.r ?? 236);
+    const g = Number(params.g ?? 138);
+    const b = Number(params.b ?? 0);
+    items.push(
+      item('Clr ', {
+        t: 'Objc',
+        classId: 'RGBC',
+        items: [
+          item('Rd  ', { t: 'doub', v: r }),
+          item('Grn ', { t: 'doub', v: g }),
+          item('Bl  ', { t: 'doub', v: b }),
+        ],
+      }),
+    );
+  } else if (k === 'gradientmap') {
+    items.push(item('Dthr', { t: 'bool', v: Boolean(params.dither ?? false) }));
+    items.push(item('Rvrs', { t: 'bool', v: Boolean(params.reverse ?? false) }));
+  } else if (k === 'selectivecolor') {
+    items.push(item('Mthd', { t: 'enum', type: 'Mthd', value: String(params.method ?? 'Rltv') }));
+    items.push(item('Cyn ', { t: 'long', v: Number(params.cyan ?? 0) | 0 }));
+    items.push(item('Mgnt', { t: 'long', v: Number(params.magenta ?? 0) | 0 }));
+    items.push(item('Ylw ', { t: 'long', v: Number(params.yellow ?? 0) | 0 }));
+    items.push(item('Blck', { t: 'long', v: Number(params.black ?? 0) | 0 }));
+  } else if (k === 'invert' || k === 'equalize') {
+    // enab only
+  } else {
     items.push(item('Nm  ', { t: 'str', v: kind }));
+    // Generic numeric bag for unknown Phase-3 adjustments.
+    for (const [key, val] of Object.entries(params)) {
+      if (typeof val === 'number') {
+        items.push(item(key.slice(0, 4).padEnd(4, ' '), { t: 'doub', v: val }));
+      } else if (typeof val === 'boolean') {
+        items.push(item(key.slice(0, 4).padEnd(4, ' '), { t: 'bool', v: val }));
+      }
+    }
   }
+  return withVersion16(writeDescriptor('null', items));
+}
+
+/** Gradient fill tagged block (GdFl) — **P3-29** solid-angle linear gradient. */
+export function buildGradientFillTagged(opts: {
+  angleDeg?: number;
+  scale?: number;
+  reverse?: boolean;
+  /** Stop colours 0..1 RGB. */
+  stops?: readonly { readonly loc: number; readonly rgb: readonly [number, number, number] }[];
+}): Uint8Array {
+  const angle = opts.angleDeg ?? 90;
+  const scale = opts.scale ?? 100;
+  const reverse = opts.reverse ?? false;
+  const items: DescItem[] = [
+    item('enab', { t: 'bool', v: true }),
+    item('Angl', { t: 'UntF', unit: '#Ang', v: angle }),
+    item('Scl ', { t: 'UntF', unit: '#Prc', v: scale }),
+    item('Rvrs', { t: 'bool', v: reverse }),
+    item('Type', { t: 'enum', type: 'GrdT', value: 'Lnr ' }),
+  ];
   return withVersion16(writeDescriptor('null', items));
 }
 
@@ -129,8 +200,12 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
       tags.SoCo = buildAdjustmentDescriptor(L.adjustmentKind, L.adjustmentParams ?? {});
       tags.CgEd = buildAdjustmentDescriptor(L.adjustmentKind, L.adjustmentParams ?? {});
     }
-    if (L.kind === 'fill' && L.fillRgb) {
-      tags.SoCo = buildSolidFillTagged(L.fillRgb);
+    if (L.kind === 'fill') {
+      if (L.fillGradient) {
+        tags.GdFl = buildGradientFillTagged(L.fillGradient);
+      } else if (L.fillRgb) {
+        tags.SoCo = buildSolidFillTagged(L.fillRgb);
+      }
     }
     if (L.kind === 'shape') {
       Object.assign(

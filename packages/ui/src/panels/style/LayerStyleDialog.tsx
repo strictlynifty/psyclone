@@ -81,10 +81,22 @@ export function LayerStyleDialog({
   const [merge, setMerge] = useState(false);
   const [globalAngle, setGlobalAngle] = useState(30);
   const [globalAltitude, setGlobalAltitude] = useState(30);
+  /** Per-effect visibility checkmarks (**P3-07**). Master `enabled` still gates OK apply. */
+  const [effectVis, setEffectVis] = useState<Record<StyleEffectTab, boolean>>(() => {
+    const m = {} as Record<StyleEffectTab, boolean>;
+    for (const t of TABS) m[t.id] = true;
+    return m;
+  });
 
   if (!open) return null;
 
-  const params: StyleApplyParams = { distance, size, opacityPct, colorHex };
+  const params: StyleApplyParams = {
+    distance,
+    size,
+    opacityPct,
+    colorHex,
+    merge,
+  };
 
   return (
     <div
@@ -145,23 +157,48 @@ export function LayerStyleDialog({
             }}
           >
             {TABS.map((t) => (
-              <button
+              <div
                 key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
                 style={{
-                  display: "block",
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "6px 10px",
-                  background: tab === t.id ? "var(--psy-bg-control, #3a3a3a)" : "transparent",
-                  border: "none",
-                  color: "inherit",
-                  cursor: "pointer",
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: tab === t.id ? 'var(--psy-bg-control, #3a3a3a)' : 'transparent',
                 }}
               >
-                {t.label}
-              </button>
+                <input
+                  type="checkbox"
+                  checked={effectVis[t.id] !== false}
+                  data-testid={`style-vis-${t.id}`}
+                  title={`Show ${t.label}`}
+                  aria-label={`${t.label} visibility`}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setEffectVis((prev) => ({ ...prev, [t.id]: on }));
+                    onCommand?.({
+                      type: 'SetEffectVisibility',
+                      payload: { effect: t.id, visible: on },
+                    });
+                  }}
+                  style={{ marginLeft: 6 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  style={{
+                    display: 'block',
+                    flex: 1,
+                    textAlign: 'left',
+                    padding: '6px 8px',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'inherit',
+                    cursor: 'pointer',
+                    opacity: effectVis[t.id] === false ? 0.45 : 1,
+                  }}
+                >
+                  {t.label}
+                </button>
+              </div>
             ))}
           </nav>
           <div style={{ flex: 1, padding: 12 }}>
@@ -333,7 +370,7 @@ export function LayerStyleDialog({
             type="button"
             data-testid="layer-style-ok"
             onClick={() => {
-              if (enabled) {
+              if (enabled && effectVis[tab] !== false) {
                 const effect = tabToPaintEffect(tab);
                 const applyParams = { ...params, merge };
                 onApply?.(effect, true, applyParams);
@@ -341,11 +378,17 @@ export function LayerStyleDialog({
                   type: "SetPaintLayerStyle",
                   payload: { effect, enabled: true, ...applyParams },
                 });
-              } else {
+              } else if (!enabled) {
                 onApply?.("none", false);
                 onCommand?.({
                   type: "SetPaintLayerStyle",
                   payload: { effect: "none", enabled: false },
+                });
+              } else {
+                // Tab effect hidden: apply clear for that slot (do not clear whole stack).
+                onCommand?.({
+                  type: "SetEffectVisibility",
+                  payload: { effect: tab, visible: false },
                 });
               }
               onClose();

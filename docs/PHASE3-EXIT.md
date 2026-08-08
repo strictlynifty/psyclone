@@ -3,7 +3,7 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (kill e2e tool · planRecovery · Win font host · smart-filter 12-stack)
+**Last updated:** 2026-08-07 (P3-29 modelled write depth · per-effect visibility · history multi-pin)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
@@ -19,7 +19,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Pass (recorded)** | Baselines on Ryzen 5 1600 — `crates/psyclone-bench/baselines/style_stack.json` |
 
-**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit (incl. **raw lfx2**). Channel planes use **PackBits RLE** when smaller. Mask UX dens/feath sliders + paint-on-mask. Styles: **`psyS` + shallow lfx2 import**. Multi-layer fidelity harness in `psd-ts/test/fidelityHarness.test.ts`. PS open-without-repair not yet proven in CI.
+**Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit (incl. **raw lfx2**). Channel planes use **PackBits RLE** when smaller. Mask UX dens/feath sliders + paint-on-mask. Styles: **`psyS` + shallow lfx2 import**. **P3-29 modelled write:** solid/gradient fill (`SoCo`/`GdFl`), shape fill+stroke, adjustments (posterize/threshold/BC/hueSat/channelMixer/photoFilter/gradientMap/selectiveColor/equalize). Multi-layer fidelity harness in `psd-ts`. PS open-without-repair not yet proven in CI.
 
 ## Phase 4 entry blockers (honest)
 
