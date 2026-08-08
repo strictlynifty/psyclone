@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-Extra channel A8 planes (alpha/spot): Save/Load Selection, solidity,
-dab. Prior: multi-select/Move, live workspaces, channel luminance.
-Exit product-complete: NO.
+Extra channel A8 planes: Save/Load/Dup Selection, solidity, brush
+route into plane. Multi-select/Move, live workspaces. Exit: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Channels** | Document-level extra planes · solidity · Save/Load Selection |
+| **Channels** | Extra planes · solidity · Save/Load/Dup · brush when selected |
 | **Layers** | Shift-range multi-select · multi-layer Move |
-| Deploy | https://ps.strictlynifty.xyz |
+| **Workspace** | Apply by name · live React dock + localStorage |
+| Deploy | https://ps.strictlynifty.xyz · tip `b6225b2` |
 
 ## External blockers (honest)
 
