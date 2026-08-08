@@ -190,6 +190,16 @@ describe('adjust dialogs helpers P3-19', () => {
     ).toEqual({ black: [0, 0, 40], white: [255, 220, 180] });
   });
 
+  it('addNoiseJson clamps', async () => {
+    const { addNoiseJson } = await import('../src/dialogs/AdjustDialogs.js');
+    const j = JSON.parse(addNoiseJson(2, -5)) as {
+      amount: number;
+      seed: number;
+    };
+    expect(j.amount).toBe(1);
+    expect(j.seed).toBe(1);
+  });
+
   it('customFilterJson identity and emboss preset', async () => {
     const {
       customFilterJson,

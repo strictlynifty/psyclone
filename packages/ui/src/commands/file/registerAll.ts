@@ -6977,6 +6977,12 @@ export function registerShellFileCommands(): void {
       'customFilter',
       ['Filter', 'Other'],
     ],
+    [
+      'filter.addNoiseDialog',
+      'Add Noise…',
+      'addNoise',
+      ['Filter', 'Noise'],
+    ],
   ] as const) {
     try {
       registerCommand({

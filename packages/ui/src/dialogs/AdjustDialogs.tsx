@@ -1416,6 +1416,13 @@ export function customSharpenPreset(): number[] {
   return [0, -1, 0, -1, 5, -1, 0, -1, 0];
 }
 
+export function addNoiseJson(amount: number, seed: number): string {
+  return JSON.stringify({
+    amount: Math.min(1, Math.max(0, amount)),
+    seed: Math.min(2 ** 31 - 1, Math.max(1, Math.round(seed))),
+  });
+}
+
 function DualOkFooter({
   onCancel,
   onApply,
@@ -1862,6 +1869,67 @@ export function CustomFilterDialog({
           onCancel={onCancel}
           testId="custom-apply"
           onApply={() => onApply(customFilterJson(k, scale, offset))}
+        />
+      </div>
+    </div>
+  );
+}
+
+export interface AddNoiseDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function AddNoiseDialog({
+  open,
+  onCancel,
+  onApply,
+}: AddNoiseDialogProps): ReactNode {
+  const [amount, setAmount] = useState(0.15);
+  const [seed, setSeed] = useState(1);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="add-noise-dialog"
+      role="dialog"
+      aria-label="Add Noise"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Add Noise</strong>
+        <label className="psy-prefs-row">
+          Amount
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={amount}
+            data-testid="noise-amount"
+            onChange={(e) => setAmount(Number(e.target.value))}
+          />
+          <span>{amount.toFixed(2)}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Seed
+          <input
+            type="number"
+            min={1}
+            max={999999}
+            step={1}
+            value={seed}
+            data-testid="noise-seed"
+            onChange={(e) => setSeed(Number(e.target.value))}
+          />
+        </label>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="noise-apply"
+          onApply={() => onApply(addNoiseJson(amount, seed))}
         />
       </div>
     </div>

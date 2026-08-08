@@ -86,6 +86,7 @@ import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
+  AddNoiseDialog,
   BlackAndWhiteDialog,
   BrightnessContrastDialog,
   ChannelMixerDialog,
@@ -929,6 +930,7 @@ export function AppShell() {
     | 'offsetFilter'
     | 'gradientMap'
     | 'customFilter'
+    | 'addNoise'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1222,7 +1224,8 @@ export function AppShell() {
         kind === 'unsharpMask' ||
         kind === 'offsetFilter' ||
         kind === 'gradientMap' ||
-        kind === 'customFilter'
+        kind === 'customFilter' ||
+        kind === 'addNoise'
       ) {
         setAdjustKind(kind);
       }
@@ -2619,6 +2622,14 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('custom', 'Custom Filter', extraJson);
+        }}
+      />
+      <AddNoiseDialog
+        open={adjustKind === 'addNoise'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('addNoise', 'Add Noise', extraJson);
         }}
       />
 

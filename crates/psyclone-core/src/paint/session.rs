@@ -4323,7 +4323,17 @@ impl PaintWorkspace {
             }
         };
         let params = match kernel {
-            KernelId::AddNoise => serde_json::json!({ "amount": param.clamp(0.0, 1.0), "seed": 1 }),
+            KernelId::AddNoise => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "amount": param.clamp(0.0, 1.0), "seed": 1 })
+                    }
+                } else {
+                    serde_json::json!({ "amount": param.clamp(0.0, 1.0), "seed": 1 })
+                }
+            }
             KernelId::UnsharpMask => {
                 if let Some(raw) = extra_json {
                     if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
