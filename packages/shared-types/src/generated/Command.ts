@@ -264,6 +264,17 @@ export type Command =
       color_b: number | null;
     }
   | {
+      op: 'SetGlobalLight';
+      /**
+       * Lighting angle degrees 0..360 (Photoshop convention).
+       */
+      angle_deg: number;
+      /**
+       * Altitude degrees 0..90.
+       */
+      altitude_deg: number;
+    }
+  | {
       op: 'ApplyPaintFilter';
       /**
        * Target layer.

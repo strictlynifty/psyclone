@@ -108,6 +108,8 @@ pub struct PaintWorkspace {
     layer_masks: HashMap<LayerId, Vec<u8>>,
     /// Density (0..=255) + feather px per layer mask (`04` §7 Mask Parameters).
     layer_mask_meta: HashMap<LayerId, LayerMaskMeta>,
+    /// Document global light for layer styles (**P3-07**, PSD IR 1037).
+    global_light: GlobalLight,
 }
 
 /// User mask parameters (density multiplies mask; feather softens edges).
@@ -165,7 +167,23 @@ impl PaintWorkspace {
             so_placements: HashMap::new(),
             layer_masks: HashMap::new(),
             layer_mask_meta: HashMap::new(),
+            global_light: GlobalLight::default(),
         })
+    }
+
+    /// Document global light (angle / altitude degrees).
+    #[must_use]
+    pub fn global_light(&self) -> GlobalLight {
+        self.global_light
+    }
+
+    /// Set global light for style effects that opt into it (**P3-07**).
+    pub fn set_global_light(&mut self, angle_deg: f32, altitude_deg: f32) {
+        self.global_light = GlobalLight {
+            angle_deg: angle_deg.rem_euclid(360.0),
+            altitude_deg: altitude_deg.clamp(0.0, 90.0),
+        };
+        self.revision = self.revision.saturating_add(1);
     }
 
     /// Whether the layer has a user mask.
@@ -1134,6 +1152,7 @@ impl PaintWorkspace {
         self.so_placements.clear();
         self.layer_masks.clear();
         self.layer_mask_meta.clear();
+        self.global_light = GlobalLight::default();
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -3448,7 +3467,7 @@ impl PaintWorkspace {
             if let Some(ref st) = style {
                 let w = u32::try_from(width).unwrap_or(0);
                 let h = u32::try_from(height).unwrap_or(0);
-                apply_layer_style_rgba8(&mut rgba, w, h, st, GlobalLight::default());
+                apply_layer_style_rgba8(&mut rgba, w, h, st, self.global_light);
             }
         }
         Ok((left, top, width, height, rgba))
@@ -3725,7 +3744,7 @@ impl PaintWorkspace {
             }
             // P3-07: styles on the leaf before compositing into the stack.
             if let Some(ref st) = style {
-                apply_layer_style_rgba8(&mut flat, w, h, st, GlobalLight::default());
+                apply_layer_style_rgba8(&mut flat, w, h, st, self.global_light);
             }
             // User layer mask (PSD −2): multiplies leaf alpha after styles.
             // Density scales strength; feather averages a small neighbourhood.
@@ -5080,6 +5099,22 @@ mod tests {
         w.import_layer_style_json(layer, &j).unwrap();
         let j3 = w.export_layer_style_json(layer);
         assert!(j3.is_some());
+    }
+
+    #[test]
+    fn global_light_defaults_and_updates() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let g0 = w.global_light();
+        assert!((g0.angle_deg - 30.0).abs() < 1e-3);
+        assert!((g0.altitude_deg - 30.0).abs() < 1e-3);
+        w.set_global_light(120.0, 45.0);
+        let g1 = w.global_light();
+        assert!((g1.angle_deg - 120.0).abs() < 1e-3);
+        assert!((g1.altitude_deg - 45.0).abs() < 1e-3);
+        // Wrap / clamp
+        w.set_global_light(400.0, 100.0);
+        assert!((w.global_light().angle_deg - 40.0).abs() < 1e-3);
+        assert!((w.global_light().altitude_deg - 90.0).abs() < 1e-3);
     }
 
     #[test]

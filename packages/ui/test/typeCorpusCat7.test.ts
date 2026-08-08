@@ -2,8 +2,10 @@
 
 import {
   typeCorpusCat7,
+  typeCorpusCat7WithEngineData,
   validateTypeCorpusCase,
   runsCoverText,
+  shouldInvalidateRendered,
 } from '../src/type/typeCorpusCat7.js';
 
 describe('type corpus cat 7 exit #5 structural', () => {
@@ -29,6 +31,19 @@ describe('type corpus cat 7 exit #5 structural', () => {
       expect(runsCoverText(c.text, c.styleRuns)).toBe(true);
       expect(runsCoverText(c.text, c.paragraphRuns)).toBe(true);
       expect(validateTypeCorpusCase(c)).toEqual([]);
+    }
+  });
+
+  it('EngineData composites cover Editor/StyleRun/FontSet structurally', () => {
+    const cases = typeCorpusCat7WithEngineData();
+    expect(cases.length).toBe(typeCorpusCat7().length);
+    for (const c of cases) {
+      expect(validateTypeCorpusCase(c)).toEqual([]);
+      expect(c.engineDataComposite?.Editor?.Text).toBe(c.text);
+      expect(c.engineDataComposite?.ResourceDict?.FontSet?.length).toBeGreaterThan(0);
+      if (c.kind === 'warped' || c.kind === 'on_path') {
+        expect(shouldInvalidateRendered(c.engineDataComposite)).toBe(true);
+      }
     }
   });
 

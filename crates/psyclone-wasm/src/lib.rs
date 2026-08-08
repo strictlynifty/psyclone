@@ -1004,6 +1004,19 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::SetGlobalLight {
+                    angle_deg,
+                    altitude_deg,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            ws.set_global_light(*angle_deg, *altitude_deg);
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::ApplyPaintFilter {
                     layer,
                     filter,

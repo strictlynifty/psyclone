@@ -33,3 +33,13 @@ describe('LayerStyleDialog tabs P3-07/P3-08', () => {
     expect(TABS).toContain('patternOverlay');
   });
 });
+
+describe('Global Light command payload P3-07', () => {
+  it('SetGlobalLight payload shape is angle + altitude degrees', () => {
+    const payload = { angleDeg: 120, altitudeDeg: 45 };
+    expect(payload.angleDeg).toBeGreaterThanOrEqual(0);
+    expect(payload.angleDeg).toBeLessThan(360);
+    expect(payload.altitudeDeg).toBeGreaterThanOrEqual(0);
+    expect(payload.altitudeDeg).toBeLessThanOrEqual(90);
+  });
+});

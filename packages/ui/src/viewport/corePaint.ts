@@ -1620,6 +1620,33 @@ export interface PaintLayerStyleParams {
   readonly merge?: boolean;
 }
 
+/** Document global light for layer styles (**P3-07**). */
+export async function coreSetGlobalLight(
+  angleDeg: number,
+  altitudeDeg: number,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `global-light-${angleDeg}-${altitudeDeg}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Global Light' },
+    commands: [
+      {
+        op: 'SetGlobalLight',
+        angle_deg: angleDeg,
+        altitude_deg: altitudeDeg,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,

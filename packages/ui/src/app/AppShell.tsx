@@ -46,6 +46,7 @@ import {
   coreFlattenToCanvas,
   coreSeedDemoDocument,
   coreSetPaintLayerStyle,
+  coreSetGlobalLight,
   coreSyncNewDocument,
   isCorePaintAvailable,
 } from '../viewport/corePaint.js';
@@ -1452,6 +1453,43 @@ export function AppShell() {
           );
         }}
         onCommand={(cmd) => {
+          if (cmd.type === 'SetGlobalLight') {
+            const p = cmd.payload as { angleDeg?: number; altitudeDeg?: number };
+            const angle = typeof p.angleDeg === 'number' ? p.angleDeg : 30;
+            const alt = typeof p.altitudeDeg === 'number' ? p.altitudeDeg : 30;
+            if (!isCorePaintAvailable()) {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Global Light: core paint unavailable');
+              return;
+            }
+            void coreSetGlobalLight(angle, alt).then((ok) => {
+              const d = useSessionStore.getState().document;
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              if (ok && canvas && coreDocumentHasPixels()) {
+                const v = useSessionStore.getState().view;
+                void coreFlattenToCanvas(
+                  canvas,
+                  d.width,
+                  d.height,
+                  v.zoom,
+                  v.panX,
+                  v.panY,
+                  { preferDirty: false },
+                );
+              }
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  ok
+                    ? `Global Light ${angle}° / ${alt}°`
+                    : 'Global Light failed',
+                );
+            });
+            return;
+          }
           useSessionStore
             .getState()
             .setStatusMessage(`Layer Style: ${cmd.type}`);

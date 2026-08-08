@@ -1800,6 +1800,27 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.globalLightDefault'),
+      label: 'Global Light (Default 30° / 30°)',
+      menuPath: ['Layer', 'Layer Style'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { coreSetGlobalLight } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreSetGlobalLight(30, 30);
+        if (ok) presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok ? 'Global Light 30° / 30°' : 'Global Light failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.newSmartObjectViaCopy'),
       label: 'New Smart Object via Copy',
       menuPath: ['Layer'],

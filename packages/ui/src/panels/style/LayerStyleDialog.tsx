@@ -79,6 +79,8 @@ export function LayerStyleDialog({
   const [opacityPct, setOpacityPct] = useState(75);
   const [colorHex, setColorHex] = useState('#000000');
   const [merge, setMerge] = useState(false);
+  const [globalAngle, setGlobalAngle] = useState(30);
+  const [globalAltitude, setGlobalAltitude] = useState(30);
 
   if (!open) return null;
 
@@ -254,6 +256,65 @@ export function LayerStyleDialog({
               Uncheck Enabled and OK to clear the style on the active layer.
               Menu: Layer ▸ Layer Style ▸ Copy / Paste / Clear.
             </p>
+            <div
+              data-testid="global-light-panel"
+              style={{
+                marginTop: 12,
+                paddingTop: 10,
+                borderTop: '1px solid var(--psy-border-subtle, #444)',
+              }}
+            >
+              <strong style={{ fontSize: 12 }}>Global Light</strong>
+              <label
+                className="psy-options-control"
+                style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}
+              >
+                <span className="psy-options-label" style={{ minWidth: 72 }}>
+                  Angle
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={359}
+                  value={globalAngle}
+                  data-testid="global-light-angle"
+                  onChange={(e) => setGlobalAngle(Number(e.target.value))}
+                  style={{ flex: 1 }}
+                />
+                <span className="psy-options-label">{globalAngle}°</span>
+              </label>
+              <label
+                className="psy-options-control"
+                style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
+              >
+                <span className="psy-options-label" style={{ minWidth: 72 }}>
+                  Altitude
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={90}
+                  value={globalAltitude}
+                  data-testid="global-light-altitude"
+                  onChange={(e) => setGlobalAltitude(Number(e.target.value))}
+                  style={{ flex: 1 }}
+                />
+                <span className="psy-options-label">{globalAltitude}°</span>
+              </label>
+              <button
+                type="button"
+                data-testid="global-light-apply"
+                onClick={() => {
+                  onCommand?.({
+                    type: 'SetGlobalLight',
+                    payload: { angleDeg: globalAngle, altitudeDeg: globalAltitude },
+                  });
+                }}
+                style={{ fontSize: 12, padding: '4px 10px' }}
+              >
+                Apply Global Light
+              </button>
+            </div>
           </div>
         </div>
         <footer

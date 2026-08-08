@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (kill e2e tool · planRecovery · font host win · smart-filter depth · style cargo driver)
+**Last updated:** 2026-08-07 (Global Light P3-07 · EngineData cat7 composites · prior kill/font/smart)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -21,59 +21,42 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
-## Shipped (this batch + prior cargo-free)
+## Shipped (this continuation)
 
-### Exit #9 crash recovery
+### P3-07 Global Light
 | Piece | Status |
 |-------|--------|
-| `planRecovery()` structured restore plan | LIVE in crashJournal |
-| File ▸ Recover uses planRecovery | LIVE |
-| `writeMidStrokeKillScenario` (desktop recovery.ts) | LIVE |
-| `tools/electron-kill-e2e/run.mjs` | **pass** FS mid-stroke kill |
-| Packaged GUI taskkill | still operator / open |
+| PaintWorkspace.global_light + set_global_light | LIVE |
+| Flatten uses doc light (not always default) | LIVE |
+| Command SetGlobalLight (protocol + wasm + TS) | LIVE |
+| Layer Style dialog angle/altitude + Apply | LIVE |
+| Menu Layer ▸ Layer Style ▸ Global Light default | LIVE |
 
-### Exit #6 font tofu (Windows host)
+### Exit #5 type EngineData structural
 | Piece | Status |
 |-------|--------|
-| `tools/font-tofu-host/run.mjs` | scans Fonts dir; **emoji+CJK+latin present on this PC** |
-| 3-OS proof | still open (macOS/Linux not here) |
+| typeCorpusCat7WithEngineData composites | LIVE |
+| shouldInvalidateRendered (P4 preview) | LIVE |
 
-### Exit #2 smart filters
-| Piece | Status |
-|-------|--------|
-| setSmartFilterParam / clearLast / clearStack | LIVE |
-| 12-stack reopen+toggle+shared mask tests | stronger |
-
-### Exit #1 style
-| Piece | Status |
-|-------|--------|
-| style-fidelity run.mjs invokes cargo determinism | pass |
-| PSYCLONE_STYLE_GOLDENS | still empty (no PS files) |
-
-### Exit #3 / #11 (prior)
-| ROI 60L release p50 | **15.96 ms PASS** |
-| style_stack baselines | **recorded** Ryzen 5 1600 |
+### Prior (still true)
+| Exit #3 ROI | 15.96 ms PASS |
+| Exit #11 style_stack | baselines recorded |
+| Exit #9 FS kill e2e | pass; GUI kill open |
+| Exit #6 Win fonts | present; 3-OS open |
+| Exit #2 smart filters | unit pass |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 external PS goldens ±2/255
-- #6 full 3-OS face proof (Windows host face *presence* only)
-- #9 packaged process kill (FS e2e done)
-- #5 EngineData composites
-
-## Next
-1. PS style goldens when operator provides path
-2. Packaged Electron taskkill once package runs
-3. macOS/Linux font host probes
-4. Phase 4 after remaining honesty
+- #1 PS goldens ±2/255
+- #6 3-OS tofu glyph proof
+- #9 packaged GUI taskkill
+- #5 full EngineData grammar (composites structural only)
 
 ## Verify
 
 ```powershell
 $env:PATH = "C:\Users\CW\.cargo\bin;" + $env:PATH
-cargo test -p psyclone-core --lib
+cargo test -p psyclone-core --lib global_light
+npx pnpm@10 exec vitest run --project ui packages/ui/test/typeCorpusCat7.test.ts
 node tools/electron-kill-e2e/run.mjs
-node tools/font-tofu-host/run.mjs
-node tools/style-fidelity/run.mjs
-npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
 ```

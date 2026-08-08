@@ -6,14 +6,12 @@
 ## Resume
 
 ```
-CARGO FREE. Exit #3 ROI 15.96ms + #11 baselines recorded.
-This batch: planRecovery; mid-stroke kill FS e2e tool PASS;
-Windows font host emoji+CJK present; 12-stack smart-filter depth;
-style-fidelity drives cargo determinism.
-Product-complete Phase 3: NO (#1 PS goldens, #6 3-OS, #9 GUI kill).
-Deploy: ps.strictlynifty.xyz
+Global Light end-to-end (P3-07). Type cat7 EngineData structural composites.
+Exit #3/#11 recorded. Kill FS e2e + Win font host tools.
+Product-complete Phase 3: NO (#1 goldens, #6 3-OS, #9 GUI kill).
+Deploy: ps.strictlynifty.xyz · tip: git log -1
 ```
 
 ## Tests
 
-core: 425 · ui+psd-ts+desktop: 289 · kill-e2e pass · font-host pass
+core global_light · typeCorpus EngineData · ui suites · wasm/web redeployed

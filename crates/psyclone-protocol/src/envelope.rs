@@ -250,6 +250,13 @@ pub enum Command {
         #[serde(default)]
         color_b: Option<u8>,
     },
+    /// Set document global light for styles (**P3-07**, PSD IR 1037).
+    SetGlobalLight {
+        /// Lighting angle degrees 0..360 (Photoshop convention).
+        angle_deg: f32,
+        /// Altitude degrees 0..90.
+        altitude_deg: f32,
+    },
     /// Destructive filter apply on one paint layer (**P2-13 / P3-20**).
     ///
     /// `filter`: gaussianBlur | boxBlur | motionBlur | median | emboss | findEdges |
