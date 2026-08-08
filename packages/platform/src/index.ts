@@ -4,7 +4,7 @@ export {
   migratePrefs,
   validatePrefs,
 } from './prefs/schema.js';
-export type { PrefScope, PrefsV1 } from './prefs/schema.js';
+export type { PrefScope, PrefsV1, InterfaceBrightness } from './prefs/schema.js';
 
 export {
   STANDARD_FONT_FAMILIES,

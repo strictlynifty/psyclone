@@ -397,6 +397,13 @@ export type Command =
   | { op: 'UndoPaint' }
   | { op: 'RedoPaint' }
   | {
+      op: 'SetPaintUndoMax';
+      /**
+       * Max entries kept (clamped 5..=1000).
+       */
+      max: number;
+    }
+  | {
       op: 'SetSelectionEllipse';
       /**
        * Left of bounding box.

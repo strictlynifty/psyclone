@@ -80,26 +80,37 @@ pub struct HistoryEntry {
 }
 
 /// Linear undo log with a redo branch (discarded on new push past head).
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct HistoryLog {
     entries: Vec<HistoryEntry>,
     /// Index of the current head in `entries` (exclusive end of undoable prefix).
     /// `head == entries.len()` means at tip; `head == 0` means fully undone.
     head: usize,
-    /// Soft byte budget for uniquely retained snapshot bytes (`03` Â§9.4).
+    /// Soft byte budget for uniquely retained snapshot bytes (`03` §9.4).
     budget_bytes: u64,
     /// Running sum of `retained_bytes` for live entries.
     used_bytes: u64,
+    /// Max entries (prefs `historyStates`); 0 = unlimited (byte budget only).
+    max_entries: usize,
+}
+
+impl Default for HistoryLog {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            head: 0,
+            budget_bytes: 512 * 1024 * 1024,
+            used_bytes: 0,
+            max_entries: 50,
+        }
+    }
 }
 
 impl HistoryLog {
-    /// Default budget â‰ˆ 512 MiB of retained unique tile bytes (desktop ballpark).
+    /// Default budget ≈ 512 MiB of retained unique tile bytes (desktop ballpark).
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            budget_bytes: 512 * 1024 * 1024,
-            ..Self::default()
-        }
+        Self::default()
     }
 
     #[must_use]
@@ -108,6 +119,25 @@ impl HistoryLog {
             budget_bytes,
             ..Self::default()
         }
+    }
+
+    /// Cap entry count (Photoshop-style History States). `0` = no count cap.
+    #[must_use]
+    pub fn with_max_entries(mut self, max_entries: usize) -> Self {
+        self.max_entries = max_entries;
+        self
+    }
+
+    /// Update max entries and evict oldest if over.
+    pub fn set_max_entries(&mut self, max_entries: usize) {
+        self.max_entries = max_entries;
+        self.evict_over_count();
+        self.evict_over_budget();
+    }
+
+    #[must_use]
+    pub fn max_entries(&self) -> usize {
+        self.max_entries
     }
 
     #[must_use]
@@ -160,6 +190,7 @@ impl HistoryLog {
         self.used_bytes = self.used_bytes.saturating_add(entry.retained_bytes);
         self.entries.push(entry);
         self.head = self.entries.len();
+        self.evict_over_count();
         self.evict_over_budget();
     }
 
@@ -219,6 +250,27 @@ impl HistoryLog {
     #[must_use]
     pub fn contains_entry(&self, id: HistoryEntryId) -> bool {
         self.entries.iter().any(|e| e.id == id)
+    }
+
+    fn evict_over_count(&mut self) {
+        if self.max_entries == 0 {
+            return;
+        }
+        // Keep at least the tip entry when head > 0.
+        while self.entries.len() > self.max_entries && self.head > 1 {
+            let removed = self.entries.remove(0);
+            self.used_bytes = self.used_bytes.saturating_sub(removed.retained_bytes);
+            self.head -= 1;
+        }
+        // If fully undone (head == 0) or only tip remains, still cap length by
+        // dropping oldest when over max (redo branch already discarded on push).
+        while self.entries.len() > self.max_entries && !self.entries.is_empty() {
+            let removed = self.entries.remove(0);
+            self.used_bytes = self.used_bytes.saturating_sub(removed.retained_bytes);
+            if self.head > 0 {
+                self.head -= 1;
+            }
+        }
     }
 
     fn evict_over_budget(&mut self) {
@@ -310,8 +362,22 @@ mod tests {
         log.push(entry("A", 10, None));
         log.push(entry("B", 10, None));
         log.push(entry("C", 10, None));
-        // over budget â†’ drop A
+        // over budget → drop A
         assert!(log.len() <= 2);
         assert!(log.used_bytes() <= 25);
+    }
+
+    #[test]
+    fn max_entries_evicts_oldest() {
+        let mut log = HistoryLog::new().with_max_entries(2);
+        log.push(entry("A", 1, None));
+        log.push(entry("B", 1, None));
+        log.push(entry("C", 1, None));
+        assert_eq!(log.len(), 2);
+        assert_eq!(log.entries()[0].label, "B");
+        assert_eq!(log.entries()[1].label, "C");
+        log.set_max_entries(1);
+        assert_eq!(log.len(), 1);
+        assert_eq!(log.entries()[0].label, "C");
     }
 }

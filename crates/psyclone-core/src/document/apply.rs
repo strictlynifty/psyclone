@@ -186,6 +186,7 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::FlattenPaintVisible { .. }
         | Command::UndoPaint
         | Command::RedoPaint
+        | Command::SetPaintUndoMax { .. }
         | Command::SetSelectionEllipse { .. }
         | Command::SetSelectionPolygon { .. }
         | Command::ModifySelection { .. }

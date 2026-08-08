@@ -17,4 +17,18 @@ describe('prefs P2-05', () => {
     const s2 = PrefsStore.fromJSON('user', s.toJSON());
     expect(s2.get().theme).toBe('dark');
   });
+
+  it('validates brightness and historyStates', () => {
+    const p = validatePrefs({
+      schemaVersion: 1,
+      brightness: 'lightest',
+      historyStates: 200,
+    });
+    expect(p.brightness).toBe('lightest');
+    expect(p.theme).toBe('light');
+    expect(p.historyStates).toBe(200);
+    expect(validatePrefs({ schemaVersion: 1, historyStates: 9999 }).historyStates).toBe(
+      1000,
+    );
+  });
 });

@@ -1228,6 +1228,36 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.preferences'),
+      label: 'Preferences…',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+K',
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="preferences"], [data-testid="panel-tab-preferences"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Preferences');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', {
+            detail: { id: 'preferences' },
+          }),
+        );
+        run().setStatusMessage(
+          'Preferences — open Preferences tab in the right dock',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('window.layers'),
       label: 'Layers',
       menuPath: ['Window'],

@@ -362,6 +362,11 @@ pub enum Command {
     UndoPaint,
     /// Redo paint mutation.
     RedoPaint,
+    /// Cap paint-host undo stack depth (prefs `historyStates`; byte budget still applies).
+    SetPaintUndoMax {
+        /// Max entries kept (clamped 5..=1000).
+        max: u32,
+    },
     /// Elliptical selection mask.
     SetSelectionEllipse {
         /// Left of bounding box.

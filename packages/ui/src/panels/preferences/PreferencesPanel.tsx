@@ -1,27 +1,81 @@
 /**
- * Preferences panel body — **P2-05** + Phase 5 Performance sections.
+ * Preferences panel body — **P2-05** + Phase 3 interface polish + Phase 5 Performance.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { DEFAULT_PREFS, PrefsStore, type PrefsV1 } from '@psyclone/platform';
+import {
+  DEFAULT_PREFS,
+  PrefsStore,
+  type InterfaceBrightness,
+  type PrefsV1,
+} from '@psyclone/platform';
 
+import {
+  applyChromePrefs,
+  loadPrefsJson,
+} from '../../prefs/applyChromePrefs.js';
 import { MemoryPrefs } from './memory.js';
 import { ScratchPrefs } from './scratch.js';
 
+const BRIGHTNESS: { id: InterfaceBrightness; label: string }[] = [
+  { id: 'darkest', label: 'Darkest' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
+  { id: 'lightest', label: 'Lightest' },
+];
+
 export function PreferencesPanel(): ReactNode {
-  const store = useMemo(() => new PrefsStore('user', DEFAULT_PREFS), []);
+  const store = useMemo(() => {
+    const raw = loadPrefsJson();
+    return raw
+      ? PrefsStore.fromJSON('user', raw)
+      : new PrefsStore('user', DEFAULT_PREFS);
+  }, []);
   const [prefs, setPrefs] = useState<PrefsV1>(() => store.get());
   const [budgetBytes, setBudgetBytes] = useState(1024 * 1024 * 1024);
-  const [fsyncPolicy, setFsyncPolicy] = useState<'batch' | 'everyPut' | 'never'>('batch');
+  const [fsyncPolicy, setFsyncPolicy] = useState<'batch' | 'everyPut' | 'never'>(
+    'batch',
+  );
   const [dabPrecision, setDabPrecision] = useState(3);
 
+  // Apply chrome on mount (reload restore).
+  useEffect(() => {
+    applyChromePrefs(store.get());
+  }, [store]);
+
   const update = (patch: Partial<PrefsV1>): void => {
-    setPrefs(store.set(patch));
+    const next = store.set(patch);
+    setPrefs(next);
+    applyChromePrefs(next);
+    if (patch.historyStates !== undefined) {
+      void import('../../viewport/corePaint.js').then(({ coreSetPaintUndoMax }) => {
+        void coreSetPaintUndoMax(next.historyStates);
+      });
+    }
   };
 
   return (
     <div className="psy-prefs" data-testid="preferences-panel">
+      <h3 className="psy-panel-heading">Interface</h3>
+      <label className="psy-prefs-row">
+        Brightness
+        <select
+          data-testid="prefs-brightness"
+          value={prefs.brightness}
+          onChange={(e) => {
+            update({
+              brightness: e.target.value as InterfaceBrightness,
+            });
+          }}
+        >
+          {BRIGHTNESS.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="psy-prefs-row">
         UI scale
         <input
@@ -29,6 +83,7 @@ export function PreferencesPanel(): ReactNode {
           step={0.05}
           min={0.75}
           max={2}
+          data-testid="prefs-ui-scale"
           value={prefs.uiScale}
           onChange={(e) => {
             update({ uiScale: Number(e.target.value) });
@@ -46,6 +101,20 @@ export function PreferencesPanel(): ReactNode {
         Show options bar
       </label>
       <label className="psy-prefs-row">
+        History states
+        <input
+          type="number"
+          min={5}
+          max={1000}
+          step={1}
+          data-testid="prefs-history-states"
+          value={prefs.historyStates}
+          onChange={(e) => {
+            update({ historyStates: Number(e.target.value) });
+          }}
+        />
+      </label>
+      <label className="psy-prefs-row">
         GPU backend
         <select
           value={prefs.gpuBackend}
@@ -59,6 +128,10 @@ export function PreferencesPanel(): ReactNode {
           <option value="cpu">CPU</option>
         </select>
       </label>
+      <p className="psy-panel-hint">
+        Brightness maps to dark/light chrome (mockup four rungs). Prefs persist
+        in localStorage.
+      </p>
       <hr />
       <MemoryPrefs
         budgetBytes={budgetBytes}

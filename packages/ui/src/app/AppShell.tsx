@@ -76,6 +76,7 @@ import { registerSelectCommands } from '../commands/select/index.js';
 import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { HistogramPanel } from '../panels/histogram/HistogramPanel.js';
+import { PreferencesPanel } from '../panels/preferences/PreferencesPanel.js';
 import {
   PathsPanel,
   type PathListItem,
@@ -1087,10 +1088,32 @@ export function AppShell() {
     if (canvas) blitViewOnly(canvas, doc);
   }, [view.zoom, view.panX, view.panY, doc.width, doc.height]);
 
+  // Restore chrome prefs (theme/brightness/scale) + undo depth on shell boot.
+  useEffect(() => {
+    void import('../prefs/applyChromePrefs.js').then(
+      async ({ applyChromePrefs, loadPrefsJson }) => {
+        const { PrefsStore, DEFAULT_PREFS } = await import('@psyclone/platform');
+        const raw = loadPrefsJson();
+        const store = raw
+          ? PrefsStore.fromJSON('user', raw)
+          : new PrefsStore('user', DEFAULT_PREFS);
+        const p = store.get();
+        applyChromePrefs(p);
+        const { coreSetPaintUndoMax } = await import('../viewport/corePaint.js');
+        void coreSetPaintUndoMax(p.historyStates);
+      },
+    );
+  }, []);
+
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
     { id: 'info', title: 'Info', render: () => <InfoPanel /> },
     { id: 'navigator', title: 'Navigator', render: () => <NavigatorPanel /> },
+    {
+      id: 'preferences',
+      title: 'Preferences',
+      render: () => <PreferencesPanel />,
+    },
     {
       id: 'smartFilters',
       title: 'Smart Filters',

@@ -426,6 +426,25 @@ export async function coreRedoPaint(): Promise<boolean> {
   return isOk(res) && res.value.ok;
 }
 
+/** Cap paint-host undo stack depth (prefs `historyStates`; byte budget still applies). */
+export async function coreSetPaintUndoMax(max: number): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const n = Math.round(Math.min(1000, Math.max(5, max)));
+  const batch: CommandBatch = {
+    batchId: `undo-max-${nextSeq()}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'none' },
+    commands: [{ op: 'SetPaintUndoMax', max: n }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const res = await handle.submit(batch);
+  return isOk(res) && res.value.ok;
+}
+
 export async function coreSelectionBounds(): Promise<{
   has: boolean;
   bounds: { x: number; y: number; width: number; height: number } | null;

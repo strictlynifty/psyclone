@@ -6,16 +6,17 @@
 ## Resume
 
 ```
-Colour Sampler tool (10 pins); Guides From Shape; sampler Info/overlay;
-Histogram; Heal Sample All. Exit product-complete: NO.
+Preferences brightness + historyStates→SetPaintUndoMax; Colour Sampler;
+Guides From Shape; Histogram; Heal Sample All. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Sampler** | Dedicated tool · max 10 · Alt remove |
-| **View** | Guides From Shape from active layer bounds |
+| **Prefs** | Brightness 4 rungs · scale · history states → paint undo depth |
+| **Undo** | `SetPaintUndoMax` (default 50) · HistoryLog max_entries · 96 MiB cap |
+| **Sampler/Guides** | Tool max 10 · Guides From Shape (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

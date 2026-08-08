@@ -6,6 +6,9 @@
 
 export type PrefScope = 'user' | 'machine';
 
+/** Interface brightness rungs — mockup `data-brightness` (`12` §3.1). */
+export type InterfaceBrightness = 'darkest' | 'dark' | 'light' | 'lightest';
+
 export interface PrefsV1 {
   readonly schemaVersion: 1;
   readonly uiScale: number;
@@ -13,7 +16,12 @@ export interface PrefsV1 {
   readonly optionsBarVisible: boolean;
   readonly rightDockPx: number;
   readonly gpuBackend: 'auto' | 'webgpu' | 'webgl2' | 'cpu';
+  /** High-level theme; brightness rungs are authoritative for chrome colours. */
   readonly theme: 'system' | 'dark' | 'light';
+  /** Four-level interface brightness (Photoshop-style). */
+  readonly brightness: InterfaceBrightness;
+  /** Undo/history depth target (session UI hint; core may clamp). */
+  readonly historyStates: number;
 }
 
 export const DEFAULT_PREFS: PrefsV1 = {
@@ -24,6 +32,8 @@ export const DEFAULT_PREFS: PrefsV1 = {
   rightDockPx: 320,
   gpuBackend: 'auto',
   theme: 'system',
+  brightness: 'dark',
+  historyStates: 50,
 };
 
 export function validatePrefs(raw: unknown): PrefsV1 {
@@ -33,6 +43,17 @@ export function validatePrefs(raw: unknown): PrefsV1 {
   if (version !== 1) {
     return migratePrefs(raw);
   }
+  const brightness = pick(
+    o.brightness,
+    ['darkest', 'dark', 'light', 'lightest'] as const,
+    'dark',
+  );
+  // Derive theme from brightness when theme is system or missing (mockup OQ-12-17).
+  let theme = pick(o.theme, ['system', 'dark', 'light'] as const, 'system');
+  if (theme === 'system') {
+    theme =
+      brightness === 'darkest' || brightness === 'dark' ? 'dark' : 'light';
+  }
   return {
     schemaVersion: 1,
     uiScale: clampNum(o.uiScale, 0.75, 2, 1),
@@ -40,7 +61,9 @@ export function validatePrefs(raw: unknown): PrefsV1 {
     optionsBarVisible: Boolean(o.optionsBarVisible ?? true),
     rightDockPx: clampNum(o.rightDockPx, 200, 640, 320),
     gpuBackend: pick(o.gpuBackend, ['auto', 'webgpu', 'webgl2', 'cpu'] as const, 'auto'),
-    theme: pick(o.theme, ['system', 'dark', 'light'] as const, 'system'),
+    theme,
+    brightness,
+    historyStates: Math.round(clampNum(o.historyStates, 5, 1000, 50)),
   };
 }
 

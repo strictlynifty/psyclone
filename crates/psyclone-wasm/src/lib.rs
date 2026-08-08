@@ -53,7 +53,7 @@
 
 #![allow(clippy::unused_unit)] // wasm_bindgen's generated glue trips this
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use psyclone_core::document::{
@@ -97,24 +97,42 @@ thread_local! {
     static PAINT: RefCell<Option<PaintWorkspace>> = const { RefCell::new(None) };
     /// Live DocTree for layer structure commands (P1-37 apply path on wasm).
     static DOC: RefCell<Option<Document>> = const { RefCell::new(None) };
-    /// Paint undo stack: packaged `.psy` bytes (max 12 entries, ~96 MiB cap).
+    /// Paint undo stack: packaged `.psy` bytes (depth + ~96 MiB byte cap).
     static PAINT_UNDO: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
     /// Paint redo stack.
     static PAINT_REDO: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+    /// Undo depth from prefs (`historyStates`); default 50.
+    static PAINT_UNDO_MAX: Cell<usize> = const { Cell::new(50) };
 }
 
-const PAINT_UNDO_MAX: usize = 12;
 const PAINT_UNDO_BYTES: usize = 96 * 1024 * 1024;
+
+fn paint_undo_max() -> usize {
+    PAINT_UNDO_MAX.with(|c| c.get()).clamp(5, 1000)
+}
+
+fn set_paint_undo_max(max: u32) {
+    let m = (max as usize).clamp(5, 1000);
+    PAINT_UNDO_MAX.with(|c| c.set(m));
+    // Trim existing undo stack to the new depth (oldest first).
+    PAINT_UNDO.with(|u| {
+        let mut stack = u.borrow_mut();
+        while stack.len() > m {
+            stack.remove(0);
+        }
+    });
+}
 
 /// Snapshot paint host for Undo before a destructive op.
 fn push_paint_undo(ws: &mut PaintWorkspace) {
     let Ok(bytes) = package_paint_workspace(ws) else {
         return;
     };
+    let max = paint_undo_max();
     PAINT_UNDO.with(|u| {
         let mut stack = u.borrow_mut();
         stack.push(bytes);
-        while stack.len() > PAINT_UNDO_MAX
+        while stack.len() > max
             || stack.iter().map(Vec::len).sum::<usize>() > PAINT_UNDO_BYTES
         {
             if stack.is_empty() {
@@ -1374,6 +1392,10 @@ pub fn psy_submit(batch_json: &str) -> String {
                         *slot = Some(ws);
                         Ok::<(), PsyError>(())
                     })?;
+                }
+                Command::SetPaintUndoMax { max } => {
+                    set_paint_undo_max(*max);
+                    revision = batch.seq;
                 }
                 Command::SetSelectionEllipse {
                     x,

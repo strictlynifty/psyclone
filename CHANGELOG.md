@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
+
+- **Preferences** panel in right dock; **Edit ▸ Preferences…** (⌘K).
+- Interface **brightness** (Darkest/Dark/Light/Lightest) + UI scale + history states; localStorage persist; apply on boot.
+- Token CSS brightness/theme rungs from mockup.
+- **History states** prefs wire to paint-host undo depth (`SetPaintUndoMax`, default 50, clamp 5–1000, 96 MiB byte cap retained); core `HistoryLog` max_entries.
+
 ### Colour Sampler tool (10 pins) · Guides From Shape (2026-08-08)
 
 - **Colour Sampler tool** on toolbar; max **10** pins; Alt-click removes nearest; Info + Shift-eyedropper remain.
