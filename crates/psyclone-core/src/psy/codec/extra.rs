@@ -636,6 +636,67 @@ fn rgbe_to_linear(r: u8, g: u8, b: u8, e: u8) -> (f32, f32, f32) {
     )
 }
 
+/// Pack linear RGB into Radiance RGBE (Ward mantissa/exponent).
+#[inline]
+fn linear_to_rgbe(r: f32, g: f32, b: f32) -> [u8; 4] {
+    let max_c = r.max(g).max(b);
+    if max_c < 1.0e-32 {
+        return [0, 0, 0, 0];
+    }
+    // frexp-style: mantissa in [0.5, 1) * 2^e → RGBE uses [0,255] * 2^(e-128)
+    let exp = max_c.log2().floor() as i32 + 1;
+    let e = exp + 128;
+    if e <= 0 {
+        return [0, 0, 0, 0];
+    }
+    if e >= 255 {
+        return [255, 255, 255, 255];
+    }
+    let scale = 256.0 / 2f32.powi(exp);
+    [
+        (r * scale).clamp(0.0, 255.0) as u8,
+        (g * scale).clamp(0.0, 255.0) as u8,
+        (b * scale).clamp(0.0, 255.0) as u8,
+        e as u8,
+    ]
+}
+
+/// Encode straight RGBA8 (display sRGB) as Radiance RGBE (**P6-11** write).
+///
+/// Flat (non-RLE) scanlines — widely readable; decode path accepts flat RGBE.
+/// Alpha discarded (Radiance has no alpha); sRGB→linear before pack.
+pub fn encode_hdr_rgba8(width: u32, height: u32, rgba: &[u8]) -> PsyResult<Vec<u8>> {
+    let w = width as usize;
+    let h = height as usize;
+    let n = w.saturating_mul(h);
+    if rgba.len() < n * 4 {
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "hdr encode: short rgba",
+        ));
+    }
+    if w == 0 || h == 0 || w > 16384 || h > 16384 {
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "hdr encode: bad dimensions",
+        ));
+    }
+    let header = format!(
+        "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n"
+    );
+    let mut out = header.into_bytes();
+    out.reserve(n * 4);
+    for i in 0..n {
+        let o = i * 4;
+        let r = crate::tiles::srgb_to_linear(f32::from(rgba[o]) / 255.0);
+        let g = crate::tiles::srgb_to_linear(f32::from(rgba[o + 1]) / 255.0);
+        let b = crate::tiles::srgb_to_linear(f32::from(rgba[o + 2]) / 255.0);
+        let rgbe = linear_to_rgbe(r, g, b);
+        out.extend_from_slice(&rgbe);
+    }
+    Ok(out)
+}
+
 /// Sniff AVIF (`ftyp` … `avif`).
 #[must_use]
 pub fn sniff_avif(bytes: &[u8]) -> bool {
@@ -701,8 +762,8 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
         FormatMatrixRow {
             name: "HDR",
             read: true,
-            write: false,
-            notes: "Radiance RGBE → RGBA8 (Reinhard present)",
+            write: true,
+            notes: "Radiance RGBE R/W; 8-bit present Reinhard; flat encode",
         },
         FormatMatrixRow {
             name: "AVIF",
@@ -805,6 +866,22 @@ mod tests {
     fn hdr_sniff() {
         assert!(sniff_hdr(b"#?RADIANCE\n"));
         assert!(!sniff_hdr(b"not"));
+    }
+
+    #[test]
+    fn hdr_encode_decode_roundtrip_dims() {
+        let rgba = [255u8, 128, 64, 255, 0, 0, 0, 255];
+        let enc = encode_hdr_rgba8(2, 1, &rgba).unwrap();
+        assert!(sniff_hdr(&enc));
+        let (w, h, back) = decode_hdr_rgba8(&enc).unwrap();
+        assert_eq!((w, h), (2, 1));
+        // Decode present path applies Reinhard — not bit-identical to source.
+        // Black must stay black; first pixel must be non-black with full alpha.
+        assert_eq!(back[4..8], [0, 0, 0, 255]);
+        assert!(back[0] > 0 || back[1] > 0 || back[2] > 0);
+        assert_eq!(back[3], 255);
+        let row = format_matrix().iter().find(|r| r.name == "HDR").unwrap();
+        assert!(row.read && row.write);
     }
 
     #[test]

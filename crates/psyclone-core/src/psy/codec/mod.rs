@@ -12,7 +12,7 @@ mod webp_gif;
 
 pub use extra::{
     decode_bmp_rgba8, decode_hdr_rgba8, decode_ico_rgba8, decode_tga_rgba8, encode_bmp_rgba8,
-    encode_ico_rgba8, encode_tga_rgba8, format_matrix, format_matrix_markdown,
+    encode_hdr_rgba8, encode_ico_rgba8, encode_tga_rgba8, format_matrix, format_matrix_markdown,
     sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr, sniff_ico, sniff_tga, FormatMatrixRow,
 };
 pub use jpeg::{JpegInfo, sniff_jpeg};

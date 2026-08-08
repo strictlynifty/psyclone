@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### HDR write + BMP/TGA/ICO/HDR host export (2026-08-08)
+
+- **P6-11**: `encode_hdr_rgba8` Radiance RGBE write (flat); matrix HDR write=yes.
+- Host `File ▸ Export` BMP/TGA/ICO/HDR via `extraFormats.ts` (hand-rolled, no ADR-025).
+- Format matrix regenerated.
+
 ### Artboard open seed + arena reparent (2026-08-08)
 
 - **P6-15**: PSD open dual-writes boards+membership into core via `psy_artboard_op` `seed`/`clear`.

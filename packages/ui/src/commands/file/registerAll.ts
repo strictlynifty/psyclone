@@ -8708,7 +8708,17 @@ export function registerShellFileCommands(): void {
   }
 
   async function exportFlattened(
-    format: 'png' | 'jpeg' | 'webp' | 'tiff' | 'tiffRgba' | 'gif',
+    format:
+      | 'png'
+      | 'jpeg'
+      | 'webp'
+      | 'tiff'
+      | 'tiffRgba'
+      | 'gif'
+      | 'bmp'
+      | 'tga'
+      | 'ico'
+      | 'hdr',
   ): Promise<void> {
     const d = run().document;
     if (d.width < 1 || d.height < 1) {
@@ -8755,6 +8765,45 @@ export function registerShellFileCommands(): void {
       run().setStatusMessage(
         `Exported TIFF${format === 'tiffRgba' ? ' RGBA' : ' RGB'} ${d.width}×${d.height} (${tiff.byteLength} B)`,
       );
+      return;
+    }
+    // **P6-11** hand-rolled BMP/TGA/ICO/HDR (no ADR-025 deps).
+    if (format === 'bmp' || format === 'tga' || format === 'ico' || format === 'hdr') {
+      const {
+        encodeBmpRgba8,
+        encodeTgaRgba8,
+        encodeIcoRgba8,
+        encodeHdrRgba8,
+      } = await import('../../export/extraFormats.js');
+      try {
+        if (format === 'ico' && (d.width > 256 || d.height > 256)) {
+          run().setStatusMessage('Export ICO: canvas must be ≤256×256');
+          return;
+        }
+        const bytes =
+          format === 'bmp'
+            ? encodeBmpRgba8(d.width, d.height, rgba)
+            : format === 'tga'
+              ? encodeTgaRgba8(d.width, d.height, rgba)
+              : format === 'ico'
+                ? encodeIcoRgba8(d.width, d.height, rgba)
+                : encodeHdrRgba8(d.width, d.height, rgba);
+        const ext = format === 'jpeg' ? 'jpg' : format;
+        const mime =
+          format === 'bmp'
+            ? 'image/bmp'
+            : format === 'tga'
+              ? 'image/x-targa'
+              : format === 'ico'
+                ? 'image/x-icon'
+                : 'image/vnd.radiance';
+        downloadBytes(bytes, `${name}.${ext}`, mime);
+        run().setStatusMessage(
+          `Exported ${format.toUpperCase()} ${d.width}×${d.height} (${bytes.byteLength} B)`,
+        );
+      } catch (e) {
+        run().setStatusMessage(`Export ${format.toUpperCase()} failed: ${String(e)}`);
+      }
       return;
     }
     let quality = format === 'png' ? 1 : 0.92;
@@ -8825,7 +8874,7 @@ export function registerShellFileCommands(): void {
     },
   });
 
-  // **P3-30** explicit export formats
+  // **P3-30 / P6-11** explicit export formats
   for (const [id, label, fmt] of [
     ['file.exportPng', 'Export as PNG…', 'png'],
     ['file.exportJpeg', 'Export as JPEG…', 'jpeg'],
@@ -8833,6 +8882,10 @@ export function registerShellFileCommands(): void {
     ['file.exportGif', 'Export as GIF…', 'gif'],
     ['file.exportTiff', 'Export as TIFF…', 'tiff'],
     ['file.exportTiffRgba', 'Export as TIFF (RGBA)…', 'tiffRgba'],
+    ['file.exportBmp', 'Export as BMP…', 'bmp'],
+    ['file.exportTga', 'Export as TGA…', 'tga'],
+    ['file.exportIco', 'Export as ICO…', 'ico'],
+    ['file.exportHdr', 'Export as HDR…', 'hdr'],
   ] as const) {
     try {
       registerCommand({

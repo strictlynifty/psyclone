@@ -1,6 +1,6 @@
 # Format matrix (generated)
 
-Generated: 2026-08-08T18:25:53.067Z
+Generated: 2026-08-08T18:52:11.623Z
 
 | Format | Read | Write | Notes |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Generated: 2026-08-08T18:25:53.067Z
 | BMP | yes | yes | 32bpp |
 | TGA | yes | yes | uncompressed + RLE true-color 16/24/32 |
 | ICO | yes | yes | 32bpp BITMAP + PNG-in-ICO; largest entry |
-| HDR | yes | no | Radiance RGBE → RGBA8 (Reinhard present) |
+| HDR | yes | yes | Radiance RGBE R/W; 8-bit present Reinhard; flat encode |
 | AVIF | no | no | sniff only; ADR-025 |
 | APNG | no | no | sniff acTL only |
 | EXR | no | no | deferred with 32-bit deps |

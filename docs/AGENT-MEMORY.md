@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (artboard seed/reparent + bg/prevent dual-write + panel i18n)
-**Tip:** `5b69d50` · branch `main`
+**Last updated:** 2026-08-08 (HDR write · BMP/TGA/ICO/HDR export · artboard dual-write)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -31,11 +31,12 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 | **P6-15 arena reparent** | `reparent_members_into_groups` mints top-level groups + reparents ULID members |
 | **P6-15 dual-write surface** | new/delete/rename/setBackground/setPreventNest + Move autoNest |
 | **P6-20/22 panel** | Artboards aria + bg labels via `t()` |
+| **P6-11 HDR write** | `encode_hdr_rgba8` + host export BMP/TGA/ICO/HDR |
 | Prior: membership dual-write · menu i18n · B.1 honesty GAP |
 
 ## Tests
 
-artboard core **14** · ui artboardsSession+i18n 15 · wasm compiles
+artboard core **14** · hdr encode roundtrip · ui extraFormats 5 · artboards+i18n
 
 ## Phase map (honest)
 
@@ -43,7 +44,7 @@ artboard core **14** · ui artboardsSession+i18n 15 · wasm compiles
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** (honoured) |
-| **6** | Formats · artboards seed/reparent · menu i18n · HDR; CAF OUT | EXR ADR-025 |
+| **6** | Formats (HDR R/W) · artboards seed/reparent · menu i18n; CAF OUT | EXR/AVIF/APNG ADR-025 |
 
 ## Exit honesty (Phase 3 product-complete)
 
