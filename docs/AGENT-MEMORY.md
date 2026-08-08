@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (host opacity/blend record · Layer Style · panel a11y)
-**Tip:** `9119f2d` · branch `main`
+**Last updated:** 2026-08-08 (host opacity/blend · Layer Style · Navigator/prefs)
+**Tip:** `ef513c3` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,20 +24,17 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This batch
+## This session (landed)
 
-| Piece | Status |
-|-------|--------|
-| **Host opacity/blend record** | Layers panel records when core is down (not only via coreSetLayerBlend) |
-| **Layer Style i18n** | Dialog chrome, Enabled, merge, Global Light, OK/Cancel |
-| **FilterParamDialog** | Cancel/OK via `t()` |
-| **Touch search** | Menu search placeholder localised |
-| **Panel list a11y** | Layers/Channels/Paths/Smart filters/Radial close via catalog |
+| Commit | Piece |
+|--------|--------|
+| `9119f2d` | Host-only opacity/blend record; Layer Style/FilterParam/touch/list a11y i18n |
+| `ef513c3` | Navigator, ColorPicker, Memory/Scratch prefs i18n |
 | Prior | Color Range · History · modals · rename record |
 
 ## Tests
 
-i18n **7** · layerStyleDialog **3** · filterParam **1** · layers **3** · smartFilters **6**
+i18n **7** · layerStyle **3** · filterParam **1** · layers **3** · smartFilters **6** · navigatorMath **3**
 
 ## Phase map (honest)
 
@@ -53,5 +50,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Opacity/blend recording: core path still records on successful `coreSetLayerBlend`; host-only fallback records when core is unavailable so Record stays useful without wasm.
+- Opacity/blend: core path records on successful `coreSetLayerBlend`; host-only fallback records when core is unavailable.
 - Layer Style effect **names** stay English product labels (Drop Shadow, …).
