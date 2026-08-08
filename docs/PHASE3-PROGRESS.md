@@ -6,16 +6,16 @@
 ## Resume
 
 ```
-Type advance-based wrap/box metrics; psy_shape_text;
-multi-adjust/filter dialogs; Poisson heal. Exit complete: NO.
+Type advance wrap (commit + live preview cache); psy_shape_text;
+multi-adjust/filters; Poisson heal. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-15** | wrapTextWithAdvances; estimateTypeBoxResolved; commit wrap via core advances |
-| **P3-15** | psy_shape_text wasm + resolveAdvances core path (prior) |
+| **P3-15** | Live preview advance cache + wrapTextWithAdvances; estimateTypeBoxResolved |
+| **P3-15** | psy_shape_text + resolveAdvances (prior) |
 | **P3-20/19** | Multi-param filters + multi-adjust suite |
 | **P3-22** | Poisson membrane heal |
 | Deploy | https://ps.strictlynifty.xyz |
