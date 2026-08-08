@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:33:56.785Z
+Generated: 2026-08-08T22:35:37.837Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -29,6 +29,7 @@ Generated: 2026-08-08T22:33:56.785Z
 | selectAll | yes | — |
 | deselect | yes | — |
 | selectRect | yes | — |
+| selectInverse | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

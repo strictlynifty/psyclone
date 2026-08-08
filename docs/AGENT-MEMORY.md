@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (selectAll/deselect/selectRect + toolbar flyouts)
-**Tip commit:** `8bc964c` · branch `main`
+**Last updated:** 2026-08-08 (selection Actions: all/deselect/rect/inverse)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **selectAll / deselect / selectRect** Actions record/play + mirror |
+| (this) | **selectAll / deselect / selectRect / selectInverse** record/play |
 | 6014f0e | Type flyout H/V + type-mask |
 | 61917fd | Toolbar footer + shape flyout |
 | 11887a3 | Toolbar flyouts (pen/heal/eraser…) |
@@ -36,7 +36,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ## Tests
 
-actionsSession **14** · recordability **53** · script smoke **43** · play_with_paint select **2**
+actionsSession **14** · recordability **54** · script smoke **44** · play_with_paint select **3**
 
 ## Phase map (honest)
 
@@ -53,5 +53,5 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- selectAll / deselect / selectRect: paint dual-write; session mirror; marquee uses selectRect via coreSetSelectionRect; Select All records `selectAll` (not selectRect).
+- selectAll / deselect / selectRect / selectInverse: paint dual-write; session mirror AABB is best-effort for soft invert; marquee → selectRect; Select All records `selectAll`.
 - After corePlayAction: mirror re-read store each step.

@@ -77,7 +77,8 @@ export type ScriptCommandId =
   | 'clearLayerRect'
   | 'selectAll'
   | 'deselect'
-  | 'selectRect';
+  | 'selectRect'
+  | 'selectInverse';
 
 declare const psyclone: Psyclone;
 export default psyclone;

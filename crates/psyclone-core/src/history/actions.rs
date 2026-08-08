@@ -123,7 +123,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         // Pixel ops accepted on DocTree; paint dual-write in play_action_with_paint.
         "fillLayer" | "floodFill" | "clearLayerRect" => Ok(()),
         // Selection is paint/host; accept for structural play fidelity.
-        "selectAll" | "deselect" | "selectRect" => Ok(()),
+        "selectAll" | "deselect" | "selectRect" | "selectInverse" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -827,6 +827,15 @@ pub fn play_action_with_paint(
                     continue;
                 }
                 if let Err(e) = ws.set_selection_rect(x, y, width, height, mode) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectInverse" => {
+                if let Err(e) = ws.modify_selection("invert", 0.0) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2203,6 +2212,27 @@ mod tests {
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
         assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_select_inverse() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        // Select left half, invert → right half still selected.
+        ws.set_selection_rect(0, 0, 4, 8, "new").unwrap();
+        assert!(ws.has_selection());
+        let action = Action {
+            name: "inv".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectInverse".into(),
+                params: serde_json::json!({}),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection(), "inverse of partial keeps a selection");
     }
 
     #[test]

@@ -40,6 +40,7 @@ const REGISTRY = [
   { id: 'selectAll', recordable: true, reason: null },
   { id: 'deselect', recordable: true, reason: null },
   { id: 'selectRect', recordable: true, reason: null },
+  { id: 'selectInverse', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

@@ -595,6 +595,27 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'selectInverse': {
+        // Soft masks live in paint; for AABB session chrome invert within canvas.
+        const sel = st.selection;
+        const dw = st.document.width;
+        const dh = st.document.height;
+        if (!sel || sel.width < 1 || sel.height < 1) {
+          st.setSelection({ x: 0, y: 0, width: dw, height: dh });
+        } else if (
+          sel.x <= 0 &&
+          sel.y <= 0 &&
+          sel.width >= dw &&
+          sel.height >= dh
+        ) {
+          st.setSelection(null);
+        } else {
+          // Honest partial: keep selection AABB (paint invert is source of truth).
+          st.setSelection({ ...sel });
+        }
+        n += 1;
+        break;
+      }
       case 'flipDocument':
       case 'flipLayer': {
         // Canvas size unchanged; paint dual-write owns pixels.

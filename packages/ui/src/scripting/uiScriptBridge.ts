@@ -741,6 +741,26 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'selectInverse': {
+        const {
+          coreModifySelection,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectInverse: core not ready');
+          return;
+        }
+        const ok = await coreModifySelection('invert', 0);
+        if (!ok) throw new Error('script selectInverse failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          st.setSelection(b.bounds);
+        } else {
+          st.setSelection(null);
+        }
+        return;
+      }
       case 'clearLayerRect': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('clearLayerRect: layerId required');

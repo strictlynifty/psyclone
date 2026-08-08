@@ -17,7 +17,7 @@
 | P6-09 Plugin seams | **Stronger** | Built-in inventories expanded (formats/tools/panels/filters); external still closed |
 | P6-05/06 Scripting | **Stronger** | UI bridge shared with Actions play; filter/resize real core ops; Play Current Action |
 | P6-02 Actions UI | **Stronger** | New/import/export JSON; comps/artboard/export panel+menu record hooks; select current; clear/delete |
-| P6-01 Recordability | **Stronger** | + selectAll/deselect/selectRect + clearLayerRect + flipLayer + flip/rotate + resize dual-write + fill/flood/crop/newGroup; recordability **53**; play suspends record |
+| P6-01 Recordability | **Stronger** | + selectAll/deselect/selectRect/selectInverse + clearLayerRect + flip/rotate + fill/flood/crop/newGroup; recordability **54**; play suspends record |
 | P6-19 Soft proof menu | **Stronger** | Native View â–¸ Proof Colors / Gamut / Paper White / Display Profile |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
 | P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |

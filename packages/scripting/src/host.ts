@@ -55,6 +55,7 @@ const RECORDABLE = new Set([
   'selectAll',
   'deselect',
   'selectRect',
+  'selectInverse',
 ]);
 
 const FS_COMMANDS = new Set([

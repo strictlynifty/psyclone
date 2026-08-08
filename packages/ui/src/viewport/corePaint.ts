@@ -675,12 +675,17 @@ export async function coreSetSelectionPolygon(
   return submitPaint('sel-poly', [{ op: 'SetSelectionPolygon', coords, mode }]);
 }
 
+/**
+ * Modify selection mask (invert/expand/…).
+ * Records `selectInverse` when mode is invert and Actions Record is on.
+ */
 export async function coreModifySelection(
   mode: string,
   param: number,
   atCanvasBounds = true,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`sel-${mode}`, [
+  const ok = await submitPaint(`sel-${mode}`, [
     {
       op: 'ModifySelection',
       mode,
@@ -688,6 +693,19 @@ export async function coreModifySelection(
       at_canvas_bounds: atCanvasBounds,
     },
   ]);
+  if (ok && opts?.record !== false && mode === 'invert') {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('selectInverse', 'Inverse selection', {});
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreSelectTransparency(mirrorLayerId: string): Promise<boolean> {

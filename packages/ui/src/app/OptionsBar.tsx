@@ -130,9 +130,18 @@ export function OptionsBar(): ReactNode {
   const [shapeJoin, setShapeJoin] = useState(shapeToolSettings.join);
   const [shapeAlign, setShapeAlign] = useState(shapeToolSettings.align);
 
+  const toolTitle = (() => {
+    const key = `tool.${toolId}` as const;
+    const translated = t(key);
+    // i18n falls back to raw key when missing — keep id readable.
+    return translated === key ? toolId : translated;
+  })();
+
   return (
     <div className="psy-options-bar" data-testid="options-bar" data-tool={toolId}>
-      <span className="psy-options-tool">{toolId}</span>
+      <span className="psy-options-tool" title={toolId}>
+        {toolTitle}
+      </span>
       <label className="psy-options-control" data-control="foreground">
         <span className="psy-options-label">FG</span>
         <input
