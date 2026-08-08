@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Open Recent + Image Mode + Properties + PaintUndoInfo;
-remirror; multi-doc; Apply Image. Exit product-complete: NO.
+Clone Source + Place Embedded + Show menu + status bar;
+Open Recent; Mode; Properties. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **File** | Open Recent / Clear Recent (localStorage) |
-| **Image Mode** | RGB · Grayscale partial · CMYK refuse |
-| **UI** | Properties panel · History undo depth · Window focus cmds |
+| **Clone** | Clone Source panel · offset · shared with stamp |
+| **File** | Place Embedded · Open Recent |
+| **View/UI** | Show submenu · status dirty/profile/sel · Properties |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

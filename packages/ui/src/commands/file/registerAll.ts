@@ -501,6 +501,101 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('file.place'),
+      label: 'Place Embedded…',
+      menuPath: ['File'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        // Place raster as a new layer (not SO container — P3-09 full SO is separate).
+        const file = await pickFile(
+          '.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,image/png,image/jpeg,image/webp,image/gif,image/tiff',
+        );
+        if (!file) {
+          run().setStatusMessage('Place cancelled');
+          return;
+        }
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const d = run().document;
+        let rgba: Uint8Array | null = null;
+        let w = 0;
+        let h = 0;
+        try {
+          const blob = new Blob([buf]);
+          const bmp = await createImageBitmap(blob);
+          w = bmp.width;
+          h = bmp.height;
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(bmp, 0, 0);
+            rgba = new Uint8Array(ctx.getImageData(0, 0, w, h).data);
+          }
+          bmp.close();
+        } catch {
+          const { decodeTiffRgb8 } = await import('../../export/rasterExport.js');
+          const decoded = decodeTiffRgb8(buf);
+          if (decoded) {
+            w = decoded.width;
+            h = decoded.height;
+            rgba = decoded.rgba;
+          }
+        }
+        if (!rgba || w < 1 || h < 1) {
+          run().setStatusMessage(`Place failed: ${file.name}`);
+          return;
+        }
+        // Fit into document: place top-left, clip to canvas.
+        const dw = d.width;
+        const dh = d.height;
+        const pw = Math.min(w, dw);
+        const ph = Math.min(h, dh);
+        const crop = new Uint8Array(pw * ph * 4);
+        for (let y = 0; y < ph; y++) {
+          for (let x = 0; x < pw; x++) {
+            const si = (y * w + x) * 4;
+            const di = (y * pw + x) * 4;
+            crop[di] = rgba[si]!;
+            crop[di + 1] = rgba[si + 1]!;
+            crop[di + 2] = rgba[si + 2]!;
+            crop[di + 3] = rgba[si + 3]!;
+          }
+        }
+        run().addLayer(`Place: ${file.name}`, '#88aacc');
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        await coreEnsureLayer(id, false);
+        const ok = await coreLoadLayerPixels(id, 0, 0, pw, ph, crop, {
+          sourceOver: false,
+        });
+        presentCore(dw, dh);
+        run().markDirty();
+        try {
+          const { pushRecent } = await import('../../file/recentDocuments.js');
+          pushRecent({
+            title: file.name,
+            format: 'place',
+            width: w,
+            height: h,
+          });
+        } catch {
+          /* optional */
+        }
+        run().setStatusMessage(
+          ok
+            ? `Placed “${file.name}” as layer (${pw}×${ph}${w > dw || h > dh ? ' · clipped to canvas' : ''})`
+            : `Place load failed: ${file.name}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('file.openRecent'),
       label: 'Open Recent…',
       menuPath: ['File'],
@@ -1190,6 +1285,57 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.showSelectionEdges'),
+      label: 'Selection Edges',
+      menuPath: ['View', 'Show'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        // Master Extras toggle also drives ants (useMarchingAnts).
+        run().toggleExtras();
+        run().setStatusMessage(
+          run().extrasVisible
+            ? 'Show: Selection Edges on (Extras)'
+            : 'Show: Selection Edges off (Extras)',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.showGuides'),
+      label: 'Guides',
+      menuPath: ['View', 'Show'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        run().toggleGuidesVisible();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.showGrid'),
+      label: 'Grid',
+      menuPath: ['View', 'Show'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        run().toggleGrid();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.newGuide'),
       label: 'New Guide…',
       menuPath: ['View'],
@@ -1622,6 +1768,34 @@ export function registerShellFileCommands(): void {
           new CustomEvent('psy:focus-panel', { detail: { id: 'channels' } }),
         );
         run().setStatusMessage('Channels panel — open Channels tab');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.cloneSource'),
+      label: 'Clone Source',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="cloneSource"], [data-testid="panel-tab-cloneSource"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Clone Source panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', {
+            detail: { id: 'cloneSource' },
+          }),
+        );
+        run().setStatusMessage('Clone Source panel — open tab in right dock');
       },
     });
   } catch {

@@ -21,6 +21,7 @@ import {
   selectPerfHudOpen,
   selectRightDockPx,
   selectPointerDoc,
+  selectSelection,
   selectStatusMessage,
   selectView,
   useSessionStore,
@@ -78,6 +79,7 @@ import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { HistogramPanel } from '../panels/histogram/HistogramPanel.js';
 import { PreferencesPanel } from '../panels/preferences/PreferencesPanel.js';
+import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
 import {
   PathsPanel,
   type PathListItem,
@@ -851,6 +853,7 @@ export function AppShell() {
   const tool = useSessionStore(selectActiveToolId);
   const statusMessage = useSessionStore(selectStatusMessage);
   const pointerDoc = useSessionStore(selectPointerDoc);
+  const selection = useSessionStore(selectSelection);
   const newDocument = useSessionStore((s) => s.newDocument);
   const addLayer = useSessionStore((s) => s.addLayer);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
@@ -1598,6 +1601,11 @@ export function AppShell() {
       render: () => <PropertiesPanel />,
     },
     {
+      id: 'cloneSource',
+      title: 'Clone Source',
+      render: () => <CloneSourcePanel />,
+    },
+    {
       id: 'paths',
       title: 'Paths',
       render: () => (
@@ -2201,13 +2209,22 @@ export function AppShell() {
             100%
           </button>
         </span>
-        <span data-testid="status-doc-size">
+        <span data-testid="status-doc-size" title="Document size">
           {doc.width}×{doc.height}
+          {doc.dirty ? ' •' : ''}
+        </span>
+        <span data-testid="status-profile" title="Colour profile">
+          {doc.colorSpace ?? 'srgb'}
         </span>
         <span data-testid="status-pointer" title="Document pointer">
           {pointerDoc
             ? `${pointerDoc.x}, ${pointerDoc.y}`
             : '—, —'}
+        </span>
+        <span data-testid="status-selection" title="Selection">
+          {selection && selection.width > 0
+            ? `sel ${selection.width}×${selection.height}`
+            : 'sel —'}
         </span>
         <span data-testid="status-active-layer">
           {doc.layers[doc.activeLayerId ?? '']?.name ?? '—'}

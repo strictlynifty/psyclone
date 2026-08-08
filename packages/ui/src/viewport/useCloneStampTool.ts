@@ -7,6 +7,10 @@ import { useEffect, useRef } from 'react';
 import { useSessionStore } from '@psyclone/ui-state';
 
 import {
+  getCloneSamplePoint,
+  setCloneSource,
+} from './cloneSource.js';
+import {
   coreCloneStampDabs,
   coreDocumentHasPixels,
   coreFlattenToCanvas,
@@ -33,7 +37,6 @@ export function useCloneStampTool(): void {
   const panX = useSessionStore((s) => s.view.panX);
   const panY = useSessionStore((s) => s.view.panY);
 
-  const sourceRef = useRef<{ x: number; y: number } | null>(null);
   const painting = useRef(false);
   const destOrigin = useRef<{ x: number; y: number } | null>(null);
   const sourceOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -118,7 +121,7 @@ export function useCloneStampTool(): void {
       const p = map(e);
       if (!p || !activeLayerId || !isCorePaintAvailable()) return;
       if (e.altKey) {
-        sourceRef.current = { x: p.x, y: p.y };
+        setCloneSource({ x: p.x, y: p.y });
         useSessionStore
           .getState()
           .setStatusMessage(
@@ -126,14 +129,15 @@ export function useCloneStampTool(): void {
           );
         return;
       }
-      if (!sourceRef.current) {
+      const sample = getCloneSamplePoint();
+      if (!sample) {
         useSessionStore.getState().setStatusMessage('Alt-click to set clone source');
         return;
       }
       painting.current = true;
       residual.current = 0;
       destOrigin.current = { x: p.x, y: p.y };
-      sourceOrigin.current = { x: sourceRef.current.x, y: sourceRef.current.y };
+      sourceOrigin.current = { x: sample.x, y: sample.y };
       last.current = p;
       canvas.setPointerCapture(e.pointerId);
       queueAt(p);

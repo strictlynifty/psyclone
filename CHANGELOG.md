@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### Clone Source panel · Place · status bar · Show menu (2026-08-08)
+
+- **Clone Source** panel + module: Alt-click source, offset X/Y, clear; shared with Clone Stamp.
+- **File ▸ Place Embedded…:** raster → new layer (clip to canvas).
+- **View ▸ Show:** Selection Edges / Guides / Grid.
+- **Status bar:** dirty bullet, profile, selection size.
+- Prior: Open Recent, Image Mode, Properties, PaintUndoInfo.
+
 ### Open Recent · Image Mode · Properties · PaintUndoInfo (2026-08-08)
 
 - **File ▸ Open Recent… / Clear Recent** (localStorage titles; re-pick via Open).
