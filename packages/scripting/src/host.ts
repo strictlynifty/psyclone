@@ -13,6 +13,7 @@ export type CommandHandler = (
 /** Allow-list must match `types/psyclone.d.ts` ScriptCommandId (adversarial: no plugin escape). */
 const RECORDABLE = new Set([
   'setLayerOpacity',
+  'setLayerFillOpacity',
   'setLayerVisible',
   'setLayerName',
   'deleteLayer',
@@ -110,6 +111,13 @@ export class ScriptDocumentHandle {
 
   setLayerOpacity(layerId: string, opacity: number): Promise<void> {
     return this.#host.runCommand('setLayerOpacity', { layerId, opacity });
+  }
+
+  setLayerFillOpacity(layerId: string, fillOpacity: number): Promise<void> {
+    return this.#host.runCommand('setLayerFillOpacity', {
+      layerId,
+      fillOpacity,
+    });
   }
 
   setLayerVisible(layerId: string, visible: boolean): Promise<void> {

@@ -2625,6 +2625,18 @@ export async function coreSetLayerBlend(
             opacity: opts.opacity,
           });
         }
+        // Adversarial: fill was applied to core but never recorded — Actions
+        // play could not restore pixel-scale fill (05 §12.2).
+        if (opts.fillOpacity !== undefined) {
+          recordActionStep(
+            'setLayerFillOpacity',
+            `Fill opacity ${opts.fillOpacity}`,
+            {
+              layerId: mirrorLayerId,
+              fillOpacity: opts.fillOpacity & 255,
+            },
+          );
+        }
         if (opts.blendMode !== undefined) {
           recordActionStep('setBlendMode', `Blend ${opts.blendMode}`, {
             layerId: mirrorLayerId,

@@ -58,6 +58,46 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'setLayerFillOpacity': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setLayerFillOpacity: layerId required');
+        const fillOpacity = Math.max(
+          0,
+          Math.min(255, Math.round(num('fillOpacity', 255))),
+        );
+        st.setLayerFillOpacity(id, fillOpacity);
+        let coreRecorded = false;
+        try {
+          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            coreRecorded = await coreSetLayerBlend(id, { fillOpacity });
+          }
+        } catch {
+          /* core optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep(
+                'setLayerFillOpacity',
+                `Fill opacity ${fillOpacity}`,
+                {
+                  layerId: id,
+                  fillOpacity,
+                },
+              );
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        return;
+      }
       case 'setLayerVisible': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerVisible: layerId required');

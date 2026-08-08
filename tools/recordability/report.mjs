@@ -16,6 +16,7 @@ const root = join(__dirname, '../..');
 /** Mirror of seed_command_registry — keep aligned with crates/.../history/record.rs. */
 const REGISTRY = [
   { id: 'setLayerOpacity', recordable: true, reason: null },
+  { id: 'setLayerFillOpacity', recordable: true, reason: null },
   { id: 'setLayerVisible', recordable: true, reason: null },
   { id: 'setLayerName', recordable: true, reason: null },
   { id: 'deleteLayer', recordable: true, reason: null },

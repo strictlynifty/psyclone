@@ -137,8 +137,23 @@ async function commitLayerFill(
   if (lastCommittedFill.get(layerId) === fo) return;
   lastCommittedFill.set(layerId, fo);
   if (isCorePaintAvailable()) {
+    // coreSetLayerBlend records setLayerFillOpacity when Record is on.
     const ok = await coreSetLayerBlend(layerId, { fillOpacity: fo });
     if (ok) presentActive();
+    return;
+  }
+  try {
+    const { isActionsRecording, recordActionStep } = await import(
+      '../actions/actionsSession.js'
+    );
+    if (isActionsRecording()) {
+      recordActionStep('setLayerFillOpacity', `Fill opacity ${fo}`, {
+        layerId,
+        fillOpacity: fo,
+      });
+    }
+  } catch {
+    /* optional */
   }
 }
 

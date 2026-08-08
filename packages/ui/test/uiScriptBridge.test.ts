@@ -109,6 +109,36 @@ describe('uiScriptBridge P6-05', () => {
     ).toBe(64);
   });
 
+  it('sets and records fill opacity (pixels only; styles unscaled)', async () => {
+    newBlankAction('RecFill');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    const id = useSessionStore.getState().document.activeLayerId!;
+    await h('setLayerFillOpacity', { layerId: id, fillOpacity: 51 });
+    toggleActionsRecording();
+    expect(
+      useSessionStore.getState().document.layers[id!]?.fillOpacity,
+    ).toBe(51);
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'setLayerFillOpacity')).toBe(
+      true,
+    );
+    expect(
+      steps.find((s) => s.commandId === 'setLayerFillOpacity')?.params
+        .fillOpacity,
+    ).toBe(51);
+    // Play restores fill without re-recording when Record is off
+    await h('setLayerFillOpacity', { layerId: id, fillOpacity: 200 });
+    expect(
+      useSessionStore.getState().document.layers[id!]?.fillOpacity,
+    ).toBe(200);
+  });
+
   it('rejects unhandled allow-list miss only via throw on garbage', async () => {
     const h = createUiScriptHandler();
     await expect(h('notARealCommand', {})).rejects.toThrow(/unhandled/);

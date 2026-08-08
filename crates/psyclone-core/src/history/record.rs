@@ -86,6 +86,11 @@ fn non_rec(id: &str, verb: &str, reason: &str) -> CommandDescriptor {
 pub fn seed_command_registry() -> Vec<CommandDescriptor> {
     vec![
         rec("setLayerOpacity", "SetLayerOpacity", &["layerId", "opacity"]),
+        rec(
+            "setLayerFillOpacity",
+            "SetLayerFillOpacity",
+            &["layerId", "fillOpacity"],
+        ),
         rec("setLayerVisible", "SetLayerVisible", &["layerId", "visible"]),
         rec("setLayerName", "SetLayerName", &["layerId", "name"]),
         rec("deleteLayer", "DeleteLayer", &["layerId"]),

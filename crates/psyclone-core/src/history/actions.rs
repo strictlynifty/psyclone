@@ -62,6 +62,11 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             let opacity = u8_param(p, "opacity")?;
             set_opacity(doc, id, opacity).map_err(|e| e.message.clone())
         }
+        "setLayerFillOpacity" => {
+            let id = layer_id(p, "layerId")?;
+            let fill = u8_param(p, "fillOpacity")?;
+            set_fill_opacity(doc, id, fill).map_err(|e| e.message.clone())
+        }
         "setLayerVisible" => {
             let id = layer_id(p, "layerId")?;
             let visible = bool_param(p, "visible")?;
@@ -388,6 +393,17 @@ fn set_opacity(doc: &mut Document, id: LayerId, opacity: u8) -> PsyResult<()> {
     Ok(())
 }
 
+/// Fill opacity scales pixels only; layer styles remain unscaled (`05` §12.2).
+fn set_fill_opacity(doc: &mut Document, id: LayerId, fill_opacity: u8) -> PsyResult<()> {
+    let layer = doc
+        .layers
+        .get_by_id_mut(id)
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "set_fill_opacity: missing"))?;
+    layer.blend.fill_opacity = fill_opacity;
+    doc.revision = doc.revision.saturating_add(1);
+    Ok(())
+}
+
 fn set_blend_mode(doc: &mut Document, id: LayerId, mode: &str) -> Result<(), String> {
     let layer = doc
         .layers
@@ -565,6 +581,23 @@ mod tests {
         let layer = doc.layers.get_by_id(lid(10)).unwrap();
         assert_eq!(layer.blend.opacity, 77);
         assert_eq!(layer.name, "Renamed");
+    }
+
+    #[test]
+    fn play_fill_opacity() {
+        let (mut doc, a, _b) = two_layer_doc();
+        let action = Action {
+            name: "fill".into(),
+            steps: vec![RecordedStep {
+                command_id: "setLayerFillOpacity".into(),
+                params: serde_json::json!({"layerId": a, "fillOpacity": 64}),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action(&mut doc, &action).unwrap();
+        let layer = doc.layers.get_by_id(lid(10)).unwrap();
+        assert_eq!(layer.blend.fill_opacity, 64);
     }
 
     #[test]

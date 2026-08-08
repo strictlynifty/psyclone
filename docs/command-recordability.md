@@ -1,10 +1,11 @@
 # Command recordability report
 
-Generated: 2026-08-08T19:17:17.388Z
+Generated: 2026-08-08T20:44:02.289Z
 
 | ID | Recordable | Reason |
 |---|---|---|
 | setLayerOpacity | yes | — |
+| setLayerFillOpacity | yes | — |
 | setLayerVisible | yes | — |
 | setLayerName | yes | — |
 | deleteLayer | yes | — |
