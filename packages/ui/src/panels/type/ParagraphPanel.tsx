@@ -7,6 +7,8 @@ export type ParagraphAlign = "left" | "center" | "right" | "justify";
 export interface ParagraphStyleVM {
   align: ParagraphAlign;
   firstLineIndent: number;
+  leftIndent: number;
+  rightIndent: number;
   spaceBefore: number;
   spaceAfter: number;
   hyphenate: boolean;
@@ -15,6 +17,8 @@ export interface ParagraphStyleVM {
 export const DEFAULT_PARAGRAPH: ParagraphStyleVM = {
   align: "left",
   firstLineIndent: 0,
+  leftIndent: 0,
+  rightIndent: 0,
   spaceBefore: 0,
   spaceAfter: 0,
   hyphenate: false,
@@ -52,6 +56,28 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
           data-testid="para-first-indent"
           value={value.firstLineIndent}
           onChange={(e) => onChange({ ...value, firstLineIndent: Number(e.target.value) || 0 })}
+        />
+      </label>
+      <label>
+        Left indent
+        <input
+          type="number"
+          data-testid="para-left-indent"
+          value={value.leftIndent}
+          onChange={(e) =>
+            onChange({ ...value, leftIndent: Number(e.target.value) || 0 })
+          }
+        />
+      </label>
+      <label>
+        Right indent
+        <input
+          type="number"
+          data-testid="para-right-indent"
+          value={value.rightIndent}
+          onChange={(e) =>
+            onChange({ ...value, rightIndent: Number(e.target.value) || 0 })
+          }
         />
       </label>
       <label>

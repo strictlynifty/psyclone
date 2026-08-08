@@ -1,6 +1,6 @@
 /**
- * Paths panel scaffold — **P3-14** UI half.
- * Mockup-aligned chrome (no inline hex).
+ * Paths panel — **P3-14** UI half.
+ * Grouped actions (convert / paint / library / boolean); mockup chrome only.
  */
 
 import type { ReactNode } from 'react';
@@ -15,6 +15,8 @@ export interface PathsPanelProps {
   paths: PathListItem[];
   activeId: string | null;
   onSelect: (id: string) => void;
+  /** Toggle named path visibility (eye). */
+  onToggleVisible?: (id: string) => void;
   onMakeWorkPath?: () => void;
   onPathToSelection?: () => void;
   onSelectionToPath?: () => void;
@@ -39,10 +41,42 @@ export interface PathsPanelProps {
   stashAReady?: boolean;
 }
 
+function ActionGroup(props: {
+  label: string;
+  children: ReactNode;
+}): ReactNode {
+  return (
+    <div
+      className="psy-paths-action-group"
+      data-testid={`path-group-${props.label.toLowerCase().replace(/\s+/g, '-')}`}
+      style={{ marginBottom: 8 }}
+    >
+      <div
+        style={{
+          fontSize: 10,
+          opacity: 0.65,
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em',
+          marginBottom: 4,
+        }}
+      >
+        {props.label}
+      </div>
+      <div
+        className="psy-paths-actions"
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}
+      >
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
 export function PathsPanel({
   paths,
   activeId,
   onSelect,
+  onToggleVisible,
   onMakeWorkPath,
   onPathToSelection,
   onSelectionToPath,
@@ -64,9 +98,10 @@ export function PathsPanel({
         data-testid="path-stash-status"
         style={{ fontSize: 11, opacity: 0.75, margin: '0 0 6px' }}
       >
-        Boolean: {stashAReady ? 'operand A ready' : 'stash A first'} · then close B
+        Boolean: {stashAReady ? 'operand A ready' : 'stash A first'} · real
+        Subtract/Exclude (P3-11)
       </p>
-      <div className="psy-paths-actions">
+      <ActionGroup label="Convert">
         <button type="button" onClick={onMakeWorkPath}>
           Work Path
         </button>
@@ -76,12 +111,6 @@ export function PathsPanel({
         <button type="button" onClick={onSelectionToPath}>
           Sel → Path
         </button>
-        <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
-          Stroke
-        </button>
-        <button type="button" data-testid="path-fill" onClick={onFillPath}>
-          Fill
-        </button>
         <button
           type="button"
           data-testid="path-as-layer-mask"
@@ -90,13 +119,23 @@ export function PathsPanel({
         >
           Path → Mask
         </button>
+      </ActionGroup>
+      <ActionGroup label="Paint">
+        <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
+          Stroke
+        </button>
+        <button type="button" data-testid="path-fill" onClick={onFillPath}>
+          Fill
+        </button>
+      </ActionGroup>
+      <ActionGroup label="Library">
         <button
           type="button"
           data-testid="path-save-named"
           title="Save closed path to named list"
           onClick={onSaveNamedPath}
         >
-          Save Path
+          Save
         </button>
         <button
           type="button"
@@ -114,6 +153,8 @@ export function PathsPanel({
         >
           Delete
         </button>
+      </ActionGroup>
+      <ActionGroup label="Boolean">
         <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
           Stash A
         </button>
@@ -135,6 +176,7 @@ export function PathsPanel({
         <button
           type="button"
           data-testid="path-bool-sub"
+          title="A minus B (real difference)"
           onClick={() => onPathBoolean?.('subtract')}
         >
           Subtract
@@ -149,14 +191,36 @@ export function PathsPanel({
         <button
           type="button"
           data-testid="path-bool-exclude"
+          title="Symmetric difference"
           onClick={() => onPathBoolean?.('exclude')}
         >
           Exclude
         </button>
-      </div>
+      </ActionGroup>
       <ul className="psy-paths-list" role="listbox" aria-label="Paths">
         {paths.map((p) => (
-          <li key={p.id}>
+          <li
+            key={p.id}
+            style={{ display: 'flex', alignItems: 'center', gap: 4 }}
+          >
+            <button
+              type="button"
+              data-testid={`path-vis-${p.id}`}
+              title={p.visible ? 'Hide path' : 'Show path'}
+              aria-label={p.visible ? `Hide ${p.name}` : `Show ${p.name}`}
+              aria-pressed={p.visible}
+              onClick={() => onToggleVisible?.(p.id)}
+              style={{
+                width: 22,
+                border: 'none',
+                background: 'transparent',
+                color: 'inherit',
+                opacity: p.visible ? 1 : 0.4,
+                cursor: onToggleVisible ? 'pointer' : 'default',
+              }}
+            >
+              {p.visible ? '👁' : '–'}
+            </button>
             <button
               type="button"
               className={
@@ -164,7 +228,7 @@ export function PathsPanel({
                   ? 'psy-path-row psy-path-row-active'
                   : 'psy-path-row'
               }
-              style={{ opacity: p.visible ? 1 : 0.5 }}
+              style={{ opacity: p.visible ? 1 : 0.5, flex: 1, textAlign: 'left' }}
               onClick={() => onSelect(p.id)}
             >
               {p.name}

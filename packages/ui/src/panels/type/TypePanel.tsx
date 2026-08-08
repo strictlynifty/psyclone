@@ -44,6 +44,12 @@ function syncCharFromSettings(): CharacterStyleVM {
     fauxBold: typeToolSettings.fauxBold,
     fauxItalic: typeToolSettings.fauxItalic,
     allCaps: typeToolSettings.allCaps,
+    smallCaps: typeToolSettings.smallCaps,
+    underline: typeToolSettings.underline,
+    strikethrough: typeToolSettings.strikethrough,
+    baselineShift: typeToolSettings.baselineShift,
+    scaleX: typeToolSettings.scaleX,
+    scaleY: typeToolSettings.scaleY,
     antiAlias: typeToolSettings.antiAlias,
     fill:
       typeToolSettings.fillHex ??
@@ -57,6 +63,8 @@ function syncParaFromSettings(): ParagraphStyleVM {
     ...DEFAULT_PARAGRAPH,
     align: typeToolSettings.align,
     firstLineIndent: typeToolSettings.firstLineIndent,
+    leftIndent: typeToolSettings.leftIndent,
+    rightIndent: typeToolSettings.rightIndent,
     spaceBefore: typeToolSettings.spaceBefore,
     spaceAfter: typeToolSettings.spaceAfter,
     hyphenate: typeToolSettings.hyphenate,
@@ -128,6 +136,12 @@ export function TypePanel(): ReactNode {
     typeToolSettings.fauxBold = next.fauxBold;
     typeToolSettings.fauxItalic = next.fauxItalic;
     typeToolSettings.allCaps = next.allCaps;
+    typeToolSettings.smallCaps = next.smallCaps;
+    typeToolSettings.underline = next.underline;
+    typeToolSettings.strikethrough = next.strikethrough;
+    typeToolSettings.baselineShift = next.baselineShift;
+    typeToolSettings.scaleX = next.scaleX;
+    typeToolSettings.scaleY = next.scaleY;
     typeToolSettings.antiAlias = next.antiAlias;
     typeToolSettings.fillHex = next.fill || null;
     setFamily(next.fontFamily);
@@ -138,6 +152,8 @@ export function TypePanel(): ReactNode {
     setPara(next);
     typeToolSettings.align = next.align;
     typeToolSettings.firstLineIndent = next.firstLineIndent;
+    typeToolSettings.leftIndent = next.leftIndent;
+    typeToolSettings.rightIndent = next.rightIndent;
     typeToolSettings.spaceBefore = next.spaceBefore;
     typeToolSettings.spaceAfter = next.spaceAfter;
     typeToolSettings.hyphenate = next.hyphenate;

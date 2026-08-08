@@ -23,6 +23,15 @@ export interface CharacterStyleVM {
   fauxBold: boolean;
   fauxItalic: boolean;
   allCaps: boolean;
+  smallCaps: boolean;
+  underline: boolean;
+  strikethrough: boolean;
+  /** Baseline shift px (positive = up). */
+  baselineShift: number;
+  /** Horizontal scale % (100 = normal). */
+  scaleX: number;
+  /** Vertical scale % (100 = normal). */
+  scaleY: number;
   antiAlias: "none" | "sharp" | "crisp" | "strong" | "smooth";
   fill: string;
 }
@@ -35,6 +44,12 @@ export const DEFAULT_CHARACTER: CharacterStyleVM = {
   fauxBold: false,
   fauxItalic: false,
   allCaps: false,
+  smallCaps: false,
+  underline: false,
+  strikethrough: false,
+  baselineShift: 0,
+  scaleX: 100,
+  scaleY: 100,
   antiAlias: "smooth",
   fill: "#000000",
 };
@@ -127,10 +142,86 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
       <label>
         <input
           type="checkbox"
+          data-testid="char-all-caps"
           checked={value.allCaps}
           onChange={(e) => onChange({ ...value, allCaps: e.target.checked })}
         />
         All Caps
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          data-testid="char-small-caps"
+          checked={value.smallCaps}
+          onChange={(e) => onChange({ ...value, smallCaps: e.target.checked })}
+        />
+        Small Caps
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          data-testid="char-underline"
+          checked={value.underline}
+          onChange={(e) => onChange({ ...value, underline: e.target.checked })}
+        />
+        Underline
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          data-testid="char-strikethrough"
+          checked={value.strikethrough}
+          onChange={(e) =>
+            onChange({ ...value, strikethrough: e.target.checked })
+          }
+        />
+        Strikethrough
+      </label>
+      <label>
+        Baseline shift
+        <input
+          type="number"
+          data-testid="char-baseline-shift"
+          value={value.baselineShift}
+          onChange={(e) =>
+            onChange({
+              ...value,
+              baselineShift: Number(e.target.value) || 0,
+            })
+          }
+        />
+      </label>
+      <label>
+        H scale %
+        <input
+          type="number"
+          data-testid="char-scale-x"
+          min={1}
+          max={400}
+          value={value.scaleX}
+          onChange={(e) =>
+            onChange({
+              ...value,
+              scaleX: Math.max(1, Number(e.target.value) || 100),
+            })
+          }
+        />
+      </label>
+      <label>
+        V scale %
+        <input
+          type="number"
+          data-testid="char-scale-y"
+          min={1}
+          max={400}
+          value={value.scaleY}
+          onChange={(e) =>
+            onChange({
+              ...value,
+              scaleY: Math.max(1, Number(e.target.value) || 100),
+            })
+          }
+        />
       </label>
       <label>
         Anti-alias
@@ -202,6 +293,12 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           typeToolSettings.leading = value.leading;
           typeToolSettings.tracking = value.tracking;
           typeToolSettings.allCaps = value.allCaps;
+          typeToolSettings.smallCaps = value.smallCaps;
+          typeToolSettings.underline = value.underline;
+          typeToolSettings.strikethrough = value.strikethrough;
+          typeToolSettings.baselineShift = value.baselineShift;
+          typeToolSettings.scaleX = value.scaleX;
+          typeToolSettings.scaleY = value.scaleY;
           typeToolSettings.antiAlias = value.antiAlias;
           useSessionStore
             .getState()

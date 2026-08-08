@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-18 type chrome depth + P3-14 Paths panel (2026-08-08)
+
+- **Character:** Small Caps, Underline, Strikethrough, baseline shift, H/V scale % — wired into bake + typeMeta re-edit.
+- **Paragraph:** left/right indent (with first-line) on wrap/align.
+- **Properties** type row shows baseline/scale/indent/decor.
+- **Paths panel:** grouped Convert / Paint / Library / Boolean actions; visibility eye toggle.
+
 ### P3-11 path boolean difference (2026-08-08)
 
 - **Subtract** is no longer an AABB “return A” stub: axis-aligned rects use exact multi-strip difference; general polygons use Greiner–Hormann.

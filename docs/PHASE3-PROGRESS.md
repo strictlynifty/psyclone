@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-11 path Subtract/Exclude real; P3-07 style depth; P3-25 dock LIVE.
+P3-18 type chrome depth LIVE; P3-11 path difference LIVE; dock/style prior.
 Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
@@ -14,9 +14,10 @@ Exit complete: NO — blocked on external #1/#6/#9.
 
 | Area | Detail |
 |------|--------|
-| **P3-11** | path_boolean Subtract no longer stub; AABB exact + GH general |
-| **Prior** | style spread/choke · dock ghosts · Character fonts |
-| Tip | `1f488b0` · deploy https://ps.strictlynifty.xyz |
+| **P3-18** | small caps · underline/strike · baseline · H/V scale · L/R indent |
+| **P3-14** | Paths panel groups + visibility |
+| **P3-11** | real Subtract/Exclude |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 

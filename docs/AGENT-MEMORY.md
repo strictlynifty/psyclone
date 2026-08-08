@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P3-11 real path subtract/exclude)
-**Tip:** `1f488b0` · branch `main`
+**Last updated:** 2026-08-08 (P3-18 type chrome depth · Paths panel polish)
+**Tip:** *(pending)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-11 path** | real Subtract (AABB strips + Greiner–Hormann) · Exclude XOR |
-| **Prior** | style spread/choke · drop ghosts · Character fonts · dock depth |
+| **P3-18 type** | small caps · U/S · baseline · H/V scale · L/R indent LIVE |
+| **P3-14 paths** | grouped actions · visibility eye · real subtract note |
+| **Prior** | path Subtract · style spread · dock depth · Character fonts |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-path:: subtract corner/cover/no-overlap · difference area · 10k boolean NaN · 8 path tests
+typeReedit chrome · paragraph left/right indent · typeTool
 
 ## Exit honesty
 
@@ -45,4 +46,4 @@ Product-complete Phase 3: **NO** — remaining blockers are **external**:
 
 ## Next unblocked
 
-external **#1/#6/#9** for product-complete; optional deeper type chrome L
+external **#1/#6/#9** for product-complete

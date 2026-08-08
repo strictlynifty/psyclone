@@ -85,12 +85,36 @@ export function PropertiesPanel(): ReactNode {
             </dd>
             <dt>Tracking</dt>
             <dd data-testid="props-type-tracking">{tm.tracking ?? 0}</dd>
+            <dt>Baseline</dt>
+            <dd data-testid="props-type-baseline">{tm.baselineShift ?? 0}px</dd>
+            <dt>Scale</dt>
+            <dd data-testid="props-type-scale">
+              {tm.scaleX ?? 100}% / {tm.scaleY ?? 100}%
+            </dd>
             <dt>Color</dt>
             <dd data-testid="props-type-color">{tm.fillHex ?? '—'}</dd>
             <dt>Align</dt>
             <dd data-testid="props-type-align">{tm.align ?? 'left'}</dd>
+            <dt>Indent L/R</dt>
+            <dd data-testid="props-type-indent">
+              {tm.leftIndent ?? 0} / {tm.rightIndent ?? 0}
+            </dd>
             <dt>AA</dt>
             <dd data-testid="props-type-aa">{tm.antiAlias ?? 'smooth'}</dd>
+            {(tm.underline || tm.strikethrough || tm.smallCaps) && (
+              <>
+                <dt>Decor</dt>
+                <dd data-testid="props-type-decor">
+                  {[
+                    tm.smallCaps ? 'SC' : null,
+                    tm.underline ? 'U' : null,
+                    tm.strikethrough ? 'S' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </dd>
+              </>
+            )}
             {tm.warpStyle && tm.warpStyle !== 'none' ? (
               <>
                 <dt>Warp</dt>

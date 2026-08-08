@@ -1922,6 +1922,13 @@ export function AppShell() {
           paths={paths}
           activeId={activePathId}
           onSelect={setActivePathId}
+          onToggleVisible={(id) => {
+            setPaths((prev) =>
+              prev.map((p) =>
+                p.id === id ? { ...p, visible: !p.visible } : p,
+              ),
+            );
+          }}
           onMakeWorkPath={() => {
             const d = useSessionStore.getState().document;
             const margin = Math.max(8, Math.floor(Math.min(d.width, d.height) * 0.1));

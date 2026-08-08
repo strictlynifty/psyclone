@@ -86,16 +86,26 @@ export const typeToolSettings = {
   sample: 'Psyclone',
   /** When true, commit seeds text from sample if user typed nothing. */
   seedFromSample: true,
-  /** Character (**P3-18**). */
+  /** Character (**P3-18** / `02` §4 Character). */
   leading: 0,
   tracking: 0,
   fauxBold: false,
   fauxItalic: false,
   allCaps: false,
+  smallCaps: false,
+  underline: false,
+  strikethrough: false,
+  /** Baseline shift in document px (positive = up). */
+  baselineShift: 0,
+  /** Horizontal / vertical scale percent (100 = 1:1). */
+  scaleX: 100,
+  scaleY: 100,
   antiAlias: 'smooth' as 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth',
-  /** Paragraph (**P3-18**). */
+  /** Paragraph (**P3-18** / `02` §4 Paragraph). */
   align: 'left' as 'left' | 'center' | 'right' | 'justify',
   firstLineIndent: 0,
+  leftIndent: 0,
+  rightIndent: 0,
   spaceBefore: 0,
   spaceAfter: 0,
   /** Soft-hyphen / opportunity breaks only (no dictionary) — **P3-18**. */
@@ -278,19 +288,37 @@ export function rasterizeTextRgba(
   wrapAdvances?: readonly number[] | null,
 ): RasterizedText | null {
   if (!text) return null;
-  let body = typeToolSettings.allCaps ? text.toUpperCase() : text;
+  // Caps / small-caps (host bake approximation — full OT Small Caps is FreeType/Phase 4).
+  let body = text;
+  if (typeToolSettings.allCaps || typeToolSettings.smallCaps) {
+    body = text.toUpperCase();
+  }
   const measure = document.createElement('canvas');
   const mctx = measure.getContext('2d');
   if (!mctx) return null;
   const useFamily = cssFamily || family;
-  const font = fontCss(useFamily, sizePx);
+  const scaleX = Math.max(1, typeToolSettings.scaleX) / 100;
+  const scaleY = Math.max(1, typeToolSettings.scaleY) / 100;
+  // Small Caps: slightly reduced size vs full caps (honest host approximation).
+  const sizeEff =
+    typeToolSettings.smallCaps && !typeToolSettings.allCaps
+      ? sizePx * 0.88
+      : sizePx;
+  const font = fontCss(useFamily, sizeEff);
   mctx.font = font;
+  const leftInd = Math.max(0, typeToolSettings.leftIndent);
+  const rightInd = Math.max(0, typeToolSettings.rightIndent);
+  const firstInd = Math.max(0, typeToolSettings.firstLineIndent);
+  const wrapW =
+    maxWidth !== undefined && maxWidth > 0
+      ? Math.max(8, maxWidth - leftInd - rightInd)
+      : undefined;
   let lines: string[];
-  if (maxWidth !== undefined && maxWidth > 0) {
+  if (wrapW !== undefined) {
     if (wrapAdvances && wrapAdvances.length === [...body].length) {
-      lines = wrapTextWithAdvances(body, wrapAdvances, maxWidth);
+      lines = wrapTextWithAdvances(body, wrapAdvances, wrapW);
     } else {
-      lines = wrapTextLines(body, useFamily, sizePx, maxWidth);
+      lines = wrapTextLines(body, useFamily, sizeEff, wrapW);
     }
   } else {
     lines = body.split('\n');
@@ -298,39 +326,40 @@ export function rasterizeTextRgba(
   const lead =
     typeToolSettings.leading > 0
       ? typeToolSettings.leading
-      : sizePx * 1.25;
-  const lineH = Math.ceil(lead);
+      : sizeEff * 1.25;
+  const lineH = Math.ceil(lead * scaleY);
   const spaceBefore = Math.max(0, typeToolSettings.spaceBefore);
   const spaceAfter = Math.max(0, typeToolSettings.spaceAfter);
   const tracking = typeToolSettings.tracking;
   const vertical = typeToolSettings.vertical;
+  const baselineShift = typeToolSettings.baselineShift;
   const measureLine = (line: string): number => {
-    if (!tracking) return mctx.measureText(line || ' ').width;
+    if (!tracking) return mctx.measureText(line || ' ').width * scaleX;
     let w = 0;
     for (const ch of line || ' ') {
-      w += mctx.measureText(ch).width + (tracking / 1000) * sizePx;
+      w += mctx.measureText(ch).width + (tracking / 1000) * sizeEff;
     }
-    return w;
+    return w * scaleX;
   };
-  const pad = Math.ceil(sizePx * 0.25);
-  const indent = Math.max(0, typeToolSettings.firstLineIndent);
+  const pad = Math.ceil(sizeEff * 0.25);
+  const indent = leftInd + firstInd;
   let w: number;
   let h: number;
   let baseline0: number;
   if (vertical) {
     // Each "line" is a vertical column of characters; columns advance by lineH.
     let maxChars = 1;
-    let maxCharW = sizePx;
+    let maxCharW = sizeEff;
     for (const line of lines) {
       maxChars = Math.max(maxChars, [...(line || ' ')].length);
       for (const ch of line || ' ') {
         maxCharW = Math.max(maxCharW, mctx.measureText(ch).width);
       }
     }
-    const colW = Math.ceil(maxCharW + (tracking / 1000) * sizePx + pad);
+    const colW = Math.ceil(maxCharW + (tracking / 1000) * sizeEff + pad);
     w = Math.max(1, colW * lines.length + pad * 2 + indent);
     h = Math.max(1, Math.ceil(lineH * maxChars) + pad * 2);
-    baseline0 = pad + sizePx;
+    baseline0 = pad + sizeEff;
   } else {
     let maxW = 0;
     for (const line of lines) {
@@ -340,14 +369,22 @@ export function rasterizeTextRgba(
     if (maxWidth !== undefined && maxWidth > 0) {
       maxW = Math.max(maxW, maxWidth);
     }
-    maxW = Math.max(maxW, maxW + indent);
+    maxW = Math.max(maxW, maxW + indent + rightInd);
     w = Math.max(1, Math.ceil(maxW) + pad * 2);
     // Paragraph space before/after is applied once (block spacing), not per line.
+    // Extra pad for underline / baseline shift.
+    const decoPad = typeToolSettings.underline ? Math.ceil(sizeEff * 0.25) : 0;
+    const shiftPad = Math.ceil(Math.abs(baselineShift));
     h = Math.max(
       1,
-      lineH * lines.length + pad * 2 + spaceBefore + spaceAfter,
+      lineH * lines.length +
+        pad * 2 +
+        spaceBefore +
+        spaceAfter +
+        decoPad +
+        shiftPad,
     );
-    baseline0 = pad + sizePx + spaceBefore;
+    baseline0 = pad + sizeEff + spaceBefore + Math.max(0, -baselineShift);
   }
   const c = document.createElement('canvas');
   c.width = w;
@@ -360,7 +397,26 @@ export function rasterizeTextRgba(
   // Anti-alias hint via imageSmoothing (CSS canvas always AA glyphs except none).
   ctx.imageSmoothingEnabled = typeToolSettings.antiAlias !== 'none';
   ctx.fillStyle = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3]! / 255})`;
+  ctx.strokeStyle = ctx.fillStyle;
   const align = typeToolSettings.align;
+  const drawDecor = (x0: number, yBase: number, lineW: number): void => {
+    if (typeToolSettings.underline) {
+      const uy = yBase + Math.max(1, sizeEff * 0.12);
+      ctx.lineWidth = Math.max(1, sizeEff * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(x0, uy);
+      ctx.lineTo(x0 + lineW, uy);
+      ctx.stroke();
+    }
+    if (typeToolSettings.strikethrough) {
+      const sy = yBase - sizeEff * 0.35;
+      ctx.lineWidth = Math.max(1, sizeEff * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(x0, sy);
+      ctx.lineTo(x0 + lineW, sy);
+      ctx.stroke();
+    }
+  };
   if (vertical) {
     const colW = Math.floor((w - pad * 2 - indent) / Math.max(1, lines.length));
     for (let i = 0; i < lines.length; i++) {
@@ -372,17 +428,17 @@ export function rasterizeTextRgba(
       }
       for (let cIdx = 0; cIdx < chars.length; cIdx++) {
         const ch = chars[cIdx]!;
-        const y = baseline0 + cIdx * lineH;
+        const y = baseline0 + cIdx * lineH - baselineShift;
         ctx.fillText(ch, colX - mctx.measureText(ch).width * 0.5, y);
       }
     }
   } else {
-    const contentW = w - pad * 2;
+    const contentW = w - pad * 2 - leftInd - rightInd;
     const styleRuns = coerceRunsForText(
       body,
       typeToolSettings.styleRuns ?? undefined,
       useFamily,
-      sizePx,
+      sizeEff,
     );
     const multi = styleRuns.length > 1;
     // Map line starts → UTF-16 offsets in `body` (split by \n only for offset map).
@@ -391,29 +447,38 @@ export function rasterizeTextRgba(
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? '';
       const lw = measureLine(line || ' ');
-      let x = pad;
-      if (i === 0) x += indent;
-      if (align === 'center') x = pad + (contentW - lw) / 2;
-      else if (align === 'right') x = pad + contentW - lw;
-      const y = baseline0 + i * lineH;
+      let x = pad + leftInd;
+      if (i === 0) x += firstInd;
+      if (align === 'center') x = pad + leftInd + (contentW - lw) / 2;
+      else if (align === 'right') x = pad + leftInd + contentW - lw;
+      const y = baseline0 + i * lineH - baselineShift;
       const justifyLine =
         align === 'justify' &&
         i < lines.length - 1 &&
         line.trim().length > 1 &&
-        maxWidth !== undefined &&
-        maxWidth > 0;
+        wrapW !== undefined;
+      ctx.save();
+      if (scaleX !== 1 || scaleY !== 1) {
+        // Scale around baseline origin of this line.
+        ctx.translate(x, y);
+        ctx.scale(scaleX, scaleY);
+        ctx.translate(-x, -y);
+      }
       if (justifyLine && !multi) {
         // Real word-gap justify (`06` §4.12), not tracking bump.
         const words = line.trim().split(/\s+/);
         if (words.length > 1) {
-          const letterSp = (tracking / 1000) * sizePx;
+          const letterSp = (tracking / 1000) * sizeEff;
           const widths = words.map((wd) => mctx.measureText(wd).width);
-          const target = contentW - (i === 0 ? indent : 0);
+          const target =
+            contentW / Math.max(0.01, scaleX) - (i === 0 ? firstInd : 0);
           const xs = justifiedWordPositions(words, widths, target, letterSp);
-          const baseX = pad + (i === 0 ? indent : 0);
+          const baseX = pad + leftInd + (i === 0 ? firstInd : 0);
           for (let wi = 0; wi < words.length; wi++) {
             ctx.fillText(words[wi]!, baseX + (xs[wi] ?? 0), y);
           }
+          ctx.restore();
+          drawDecor(baseX * scaleX + x * (1 - scaleX), y, lw);
           continue;
         }
       }
@@ -422,11 +487,13 @@ export function rasterizeTextRgba(
         const rest = body.slice(globalCursor);
         const at = rest.indexOf(line);
         const g0 = at >= 0 ? globalCursor + at : globalCursor;
-        drawStyledLine(ctx, line, x, y, tracking, g0, styleRuns, useFamily, sizePx);
+        drawStyledLine(ctx, line, x, y, tracking, g0, styleRuns, useFamily, sizeEff);
         globalCursor = g0 + line.length;
       } else {
-        applyTracking(ctx, line, x, y, tracking, sizePx);
+        applyTracking(ctx, line, x, y, tracking, sizeEff);
       }
+      ctx.restore();
+      drawDecor(x, y, lw);
     }
   }
   const img = ctx.getImageData(0, 0, w, h);
@@ -549,10 +616,18 @@ export function typeReeditSessionFromMeta(
     tracking?: number;
     align?: 'left' | 'center' | 'right' | 'justify';
     firstLineIndent?: number;
+    leftIndent?: number;
+    rightIndent?: number;
     spaceBefore?: number;
     spaceAfter?: number;
     antiAlias?: 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth';
     allCaps?: boolean;
+    smallCaps?: boolean;
+    underline?: boolean;
+    strikethrough?: boolean;
+    baselineShift?: number;
+    scaleX?: number;
+    scaleY?: number;
     fauxBold?: boolean;
     fauxItalic?: boolean;
     vertical?: boolean;
@@ -585,6 +660,10 @@ export function typeReeditSessionFromMeta(
   if (meta.firstLineIndent !== undefined) {
     typeToolSettings.firstLineIndent = meta.firstLineIndent;
   }
+  if (meta.leftIndent !== undefined) typeToolSettings.leftIndent = meta.leftIndent;
+  if (meta.rightIndent !== undefined) {
+    typeToolSettings.rightIndent = meta.rightIndent;
+  }
   if (meta.spaceBefore !== undefined) {
     typeToolSettings.spaceBefore = meta.spaceBefore;
   }
@@ -593,6 +672,16 @@ export function typeReeditSessionFromMeta(
   }
   if (meta.antiAlias !== undefined) typeToolSettings.antiAlias = meta.antiAlias;
   if (meta.allCaps !== undefined) typeToolSettings.allCaps = meta.allCaps;
+  if (meta.smallCaps !== undefined) typeToolSettings.smallCaps = meta.smallCaps;
+  if (meta.underline !== undefined) typeToolSettings.underline = meta.underline;
+  if (meta.strikethrough !== undefined) {
+    typeToolSettings.strikethrough = meta.strikethrough;
+  }
+  if (meta.baselineShift !== undefined) {
+    typeToolSettings.baselineShift = meta.baselineShift;
+  }
+  if (meta.scaleX !== undefined) typeToolSettings.scaleX = meta.scaleX;
+  if (meta.scaleY !== undefined) typeToolSettings.scaleY = meta.scaleY;
   if (meta.fauxBold !== undefined) typeToolSettings.fauxBold = meta.fauxBold;
   if (meta.fauxItalic !== undefined) typeToolSettings.fauxItalic = meta.fauxItalic;
   if (meta.vertical !== undefined) typeToolSettings.vertical = meta.vertical;
@@ -1308,10 +1397,18 @@ export function useTypeTool(): void {
                     tracking: typeToolSettings.tracking,
                     align: typeToolSettings.align,
                     firstLineIndent: typeToolSettings.firstLineIndent,
+                    leftIndent: typeToolSettings.leftIndent,
+                    rightIndent: typeToolSettings.rightIndent,
                     spaceBefore: typeToolSettings.spaceBefore,
                     spaceAfter: typeToolSettings.spaceAfter,
                     antiAlias: typeToolSettings.antiAlias,
                     allCaps: typeToolSettings.allCaps,
+                    smallCaps: typeToolSettings.smallCaps,
+                    underline: typeToolSettings.underline,
+                    strikethrough: typeToolSettings.strikethrough,
+                    baselineShift: typeToolSettings.baselineShift,
+                    scaleX: typeToolSettings.scaleX,
+                    scaleY: typeToolSettings.scaleY,
                     fauxBold: typeToolSettings.fauxBold,
                     fauxItalic: typeToolSettings.fauxItalic,
                     vertical: typeToolSettings.vertical,

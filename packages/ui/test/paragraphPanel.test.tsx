@@ -37,4 +37,20 @@ describe('ParagraphPanel P3-18', () => {
       true,
     );
   });
+
+  it('exposes left/right indent', () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByTestId('para-left-indent'), {
+      target: { value: '16' },
+    });
+    fireEvent.change(screen.getByTestId('para-right-indent'), {
+      target: { value: '24' },
+    });
+    expect((screen.getByTestId('para-left-indent') as HTMLInputElement).value).toBe(
+      '16',
+    );
+    expect((screen.getByTestId('para-right-indent') as HTMLInputElement).value).toBe(
+      '24',
+    );
+  });
 });

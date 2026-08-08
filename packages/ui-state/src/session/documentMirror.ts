@@ -48,6 +48,14 @@ export interface MirrorTypeMeta {
   readonly spaceAfter?: number;
   readonly antiAlias?: 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth';
   readonly allCaps?: boolean;
+  readonly smallCaps?: boolean;
+  readonly underline?: boolean;
+  readonly strikethrough?: boolean;
+  readonly baselineShift?: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  readonly leftIndent?: number;
+  readonly rightIndent?: number;
   readonly fauxBold?: boolean;
   readonly fauxItalic?: boolean;
   readonly vertical?: boolean;

@@ -54,6 +54,35 @@ describe('type re-edit seed P3-17', () => {
     expect(typeToolSettings.warpStyle).toBe('arc');
     expect(typeToolSettings.warpBend).toBe(40);
   });
+
+  it('restores extended character chrome (scale, underline, indents)', async () => {
+    const { typeToolSettings, typeReeditSessionFromMeta: seed } = await import(
+      '../src/viewport/useTypeTool.js'
+    );
+    seed('L3', {
+      text: 'X',
+      family: 'Segoe UI',
+      sizePx: 24,
+      originX: 0,
+      originY: 0,
+      smallCaps: true,
+      underline: true,
+      strikethrough: true,
+      baselineShift: 4,
+      scaleX: 120,
+      scaleY: 90,
+      leftIndent: 10,
+      rightIndent: 8,
+    });
+    expect(typeToolSettings.smallCaps).toBe(true);
+    expect(typeToolSettings.underline).toBe(true);
+    expect(typeToolSettings.strikethrough).toBe(true);
+    expect(typeToolSettings.baselineShift).toBe(4);
+    expect(typeToolSettings.scaleX).toBe(120);
+    expect(typeToolSettings.scaleY).toBe(90);
+    expect(typeToolSettings.leftIndent).toBe(10);
+    expect(typeToolSettings.rightIndent).toBe(8);
+  });
 });
 
 describe('justify word positions P3-18', () => {
