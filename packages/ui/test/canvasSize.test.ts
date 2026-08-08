@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   canvasContentOffset,
   canvasShrinkCrop,
+  clampDocRect,
   parseCanvasAnchor,
+  unionDocRects,
 } from '../src/layers/canvasSize.js';
 
 describe('canvasSize geometry', () => {
@@ -51,5 +53,30 @@ describe('canvasSize geometry', () => {
 
   it('returns null when expand needed', () => {
     expect(canvasShrinkCrop(100, 100, 200, 100, 'c')).toBeNull();
+  });
+
+  it('unions content rects for Trim', () => {
+    // y: 20..60 and 50..55 → 20..60 (height 40); x: 5..40 (width 35)
+    expect(
+      unionDocRects([
+        { x: 10, y: 20, width: 30, height: 40 },
+        { x: 5, y: 50, width: 10, height: 5 },
+      ]),
+    ).toEqual({ x: 5, y: 20, width: 35, height: 40 });
+  });
+
+  it('clamps trim rect to document', () => {
+    expect(clampDocRect({ x: -5, y: 0, width: 20, height: 10 }, 100, 50)).toEqual({
+      x: 0,
+      y: 0,
+      width: 15,
+      height: 10,
+    });
+    expect(clampDocRect({ x: 90, y: 0, width: 20, height: 10 }, 100, 50)).toEqual({
+      x: 90,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
   });
 });

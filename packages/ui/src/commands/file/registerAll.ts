@@ -2462,6 +2462,108 @@ export function registerShellFileCommands(): void {
     }
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('image.trim'),
+      label: 'Trim…',
+      menuPath: ['Image'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        // Crop canvas to union of visible layer content bounds (Photoshop Trim).
+        const d = run().document;
+        const { unionDocRects, clampDocRect } = await import(
+          '../../layers/canvasSize.js'
+        );
+        const rects: { x: number; y: number; width: number; height: number }[] =
+          [];
+        for (const id of collectMirrorPixelIds(d)) {
+          const L = d.layers[id];
+          if (L && L.visible === false) continue;
+          const b = await coreLayerContentBounds(id);
+          if (b) rects.push(b);
+        }
+        const union = unionDocRects(rects);
+        if (!union) {
+          run().setStatusMessage('Trim: no opaque content');
+          return;
+        }
+        const crop = clampDocRect(union, d.width, d.height);
+        if (!crop) {
+          run().setStatusMessage('Trim: empty after clamp');
+          return;
+        }
+        if (crop.width === d.width && crop.height === d.height && crop.x === 0 && crop.y === 0) {
+          run().setStatusMessage('Trim: already tight');
+          return;
+        }
+        const ok = await coreCropWorkspace(crop.x, crop.y, crop.width, crop.height);
+        if (ok) {
+          run().setDocument({
+            ...d,
+            width: crop.width,
+            height: crop.height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+          presentCore(crop.width, crop.height);
+          run().setStatusMessage(
+            `Trimmed to ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`,
+          );
+        } else {
+          run().setStatusMessage('Trim failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.trimActiveLayer'),
+      label: 'Trim to Active Layer',
+      menuPath: ['Image'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const { clampDocRect } = await import('../../layers/canvasSize.js');
+        const b = await coreLayerContentBounds(id);
+        if (!b) {
+          run().setStatusMessage('Trim Active: no content');
+          return;
+        }
+        const crop = clampDocRect(b, d.width, d.height);
+        if (!crop) {
+          run().setStatusMessage('Trim Active: empty');
+          return;
+        }
+        const ok = await coreCropWorkspace(crop.x, crop.y, crop.width, crop.height);
+        if (ok) {
+          run().setDocument({
+            ...d,
+            width: crop.width,
+            height: crop.height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+          presentCore(crop.width, crop.height);
+          run().setStatusMessage(
+            `Trimmed to active layer ${crop.width}×${crop.height}`,
+          );
+        } else {
+          run().setStatusMessage('Trim Active failed');
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   for (const [id, label, burn] of [
     ['edit.dodge', 'Dodge (selection)', false],
     ['edit.burn', 'Burn (selection)', true],

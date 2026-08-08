@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (stamp/merge visible · canvas size · paste into · FG/BG · clipboard)
-**Tip:** `b092ad8` · branch `main`
+**Last updated:** 2026-08-07 (Trim · stamp/merge · canvas size · clipboard · FG/BG)
+**Tip:** pending (trim wave on `main`)
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).

@@ -84,3 +84,49 @@ export function canvasShrinkCrop(
     height: newH,
   };
 }
+
+export interface DocRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Union of axis-aligned rects; null if empty list. */
+export function unionDocRects(rects: readonly DocRect[]): DocRect | null {
+  if (rects.length === 0) return null;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const r of rects) {
+    if (r.width < 1 || r.height < 1) continue;
+    x0 = Math.min(x0, r.x);
+    y0 = Math.min(y0, r.y);
+    x1 = Math.max(x1, r.x + r.width);
+    y1 = Math.max(y1, r.y + r.height);
+  }
+  if (!Number.isFinite(x0) || x1 <= x0 || y1 <= y0) return null;
+  return {
+    x: Math.floor(x0),
+    y: Math.floor(y0),
+    width: Math.floor(x1 - x0),
+    height: Math.floor(y1 - y0),
+  };
+}
+
+/** Clamp a rect into the document, returning null if empty. */
+export function clampDocRect(
+  r: DocRect,
+  docW: number,
+  docH: number,
+): DocRect | null {
+  const x0 = Math.max(0, Math.floor(r.x));
+  const y0 = Math.max(0, Math.floor(r.y));
+  const x1 = Math.min(docW, Math.floor(r.x + r.width));
+  const y1 = Math.min(docH, Math.floor(r.y + r.height));
+  const w = x1 - x0;
+  const h = y1 - y0;
+  if (w < 1 || h < 1) return null;
+  return { x: x0, y: y0, width: w, height: h };
+}

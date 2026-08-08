@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Image Trim (2026-08-07)
+
+- **Image:** Trim… crops canvas to the union of visible layer content bounds; Trim to Active Layer uses one layer’s tight AABB.
+
 ### Stamp/Merge Visible, Canvas Size, Paste Into (2026-08-07)
 
 - **Layers:** Stamp Visible (new flattened snapshot layer); Merge Visible (flatten into bottom visible, drop others).
