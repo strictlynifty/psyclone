@@ -1938,6 +1938,18 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::LoadExtraChannelA8 { id, a8_b64 } => {
+                    let a8 = b64_decode(a8_b64).map_err(cmd_err)?;
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.set_extra_channel_a8(id, &a8).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::DefinePaintPattern {
                     pattern_id,
                     name,

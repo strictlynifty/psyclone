@@ -85,6 +85,7 @@ export {
   buildSolidFillTagged,
   buildShapeFillStrokeTagged,
   encodeAlphaChannelNames,
+  decodeAlphaChannelNames,
   encodeImageResource,
 } from './write/index.js';
 export type {

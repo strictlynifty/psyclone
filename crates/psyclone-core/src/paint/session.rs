@@ -437,6 +437,23 @@ impl PaintWorkspace {
             .collect()
     }
 
+    /// Replace A8 plane for an existing extra channel (PSD open path).
+    pub fn set_extra_channel_a8(&mut self, id: &str, a8: &[u8]) -> PsyResult<()> {
+        let need = (self.width as usize).saturating_mul(self.height as usize);
+        let ch = self.extra_channels.get_mut(id).ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SetExtraChannelA8: not found",
+            )
+        })?;
+        let mut plane = vec![0u8; need];
+        let n = need.min(a8.len());
+        plane[..n].copy_from_slice(&a8[..n]);
+        ch.a8 = plane;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Document global light (angle / altitude degrees).
     #[must_use]
     pub fn global_light(&self) -> GlobalLight {

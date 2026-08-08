@@ -225,6 +225,7 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::ExtraChannelToSelection { .. }
         | Command::SetExtraChannelSolidity { .. }
         | Command::PaintExtraChannelDab { .. }
+        | Command::LoadExtraChannelA8 { .. }
         | Command::DefinePaintPattern { .. }
         | Command::FillPaintPattern { .. }
         | Command::FadeLastOp { .. } => Ok(Vec::new()),

@@ -62,6 +62,13 @@ export interface IngestedGroup {
 
 export type IngestedNode = IngestedPixelLayer | IngestedGroup;
 
+/** Document-level alpha/spot from composite (**P3-24**). */
+export interface IngestedExtraChannel {
+  readonly name: string;
+  readonly kind: 'alpha' | 'spot';
+  readonly a8: Uint8Array;
+}
+
 export interface IngestedDocument {
   readonly width: number;
   readonly height: number;
@@ -78,6 +85,8 @@ export interface IngestedDocument {
   readonly preserve: PreserveBag;
   /** Count of opaque blocks (diagnostics). */
   readonly preserveCount: number;
+  /** Document-level alpha/spot planes from composite + IR 1006. */
+  readonly extraChannels?: readonly IngestedExtraChannel[];
 }
 
 /**
@@ -165,6 +174,9 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   if (lfxPreserve > 0) {
     notes.push(`preserve lfx raw: ${lfxPreserve}`);
   }
+  if (r.extraChannels.length > 0) {
+    notes.push(`extra channels: ${r.extraChannels.length}`);
+  }
   return {
     width: dw,
     height: dh,
@@ -176,6 +188,11 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
     notes,
     preserve: bag,
     preserveCount: pc,
+    extraChannels: r.extraChannels.map((c) => ({
+      name: c.name,
+      kind: c.kind,
+      a8: c.a8,
+    })),
   };
 }
 

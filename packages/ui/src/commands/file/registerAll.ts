@@ -337,8 +337,11 @@ export function registerShellFileCommands(): void {
             result.psd.preserveCount > 0
               ? `; preserve ${result.psd.preserveCount} opaque`
               : '';
+          const extraN = result.psd.extraChannels?.length ?? 0;
+          const extraNote =
+            extraN > 0 ? `; ${extraN} alpha/spot plane(s)` : '';
           run().setStatusMessage(
-            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}${preserveNote}; groups in panel)`,
+            `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}${preserveNote}${extraNote}; groups in panel)`,
           );
           try {
             const { journalOpen, loadJournal, clearJournalStorage } = await import(

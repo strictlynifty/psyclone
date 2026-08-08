@@ -409,6 +409,14 @@ describe('PSD write Tier 2 P2-32', () => {
     expect(view.getUint32(26 + 4)).toBeGreaterThan(0);
     // File large enough for RGB + 2 A8 raw planes
     expect(buf.byteLength).toBeGreaterThan(26 + 8 + w * h * 5);
+
+    // Round-trip via our reader: extra planes + names.
+    const r = readPsdTier2(buf);
+    expect(r.extraChannels.length).toBe(2);
+    expect(r.extraChannels[0]?.name).toBe('Alpha 1');
+    expect(r.extraChannels[0]?.a8[0]).toBe(200);
+    expect(r.extraChannels[1]?.kind).toBe('spot');
+    expect(r.extraChannels[1]?.a8[0]).toBe(100);
   });
 
   it('writes group markers (lsct) and rebuilds a group tree', () => {

@@ -1100,6 +1100,11 @@ export type Command =
       value: number;
     }
   | {
+      op: 'LoadExtraChannelA8';
+      id: string;
+      a8_b64: string;
+    }
+  | {
       op: 'DefinePaintPattern';
       /**
        * Pattern id (stable key).

@@ -21,7 +21,9 @@ import {
   toU8,
 } from './binary.js';
 import { PsdReadError } from './errors.js';
+import { readImageResources } from './resources.js';
 import { type PsdHeader, planarToRgba8, readPsdHeader } from './tier1.js';
+import { decodeAlphaChannelNames } from '../write/tier2.js';
 
 /** One channel slot on a layer record. */
 export interface PsdChannelInfo {
@@ -66,6 +68,14 @@ export interface PsdLayerRecord {
   readonly taggedBlocks: Readonly<Record<string, Uint8Array>>;
 }
 
+/** Document-level alpha/spot plane from composite channels 3+ (**P3-24**). */
+export interface PsdExtraChannel {
+  readonly name: string;
+  /** `"alpha"` unless name ends with `(spot)`. */
+  readonly kind: 'alpha' | 'spot';
+  readonly a8: Uint8Array;
+}
+
 export interface PsdTier2Result {
   readonly header: PsdHeader;
   readonly layers: readonly PsdLayerRecord[];
@@ -74,6 +84,8 @@ export interface PsdTier2Result {
   readonly hasRealMergedData: boolean | null;
   /** Section-5 composite when present and 8-bit RGB/Gray; may be null if skipped. */
   readonly compositeRgba: Uint8ClampedArray | null;
+  /** Extra composite planes beyond RGB (document alpha/spot). */
+  readonly extraChannels: readonly PsdExtraChannel[];
   readonly notes: readonly string[];
 }
 
@@ -93,6 +105,21 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
   if (off + 4 > u8.length) throw new PsdReadError('truncated', 'cut off before image resources');
   const resLen = readU32(view, off);
   off += 4;
+  let alphaNames: string[] = [];
+  if (resLen > 0 && off + resLen <= u8.length) {
+    try {
+      const resources = readImageResources(u8, off, resLen);
+      for (const r of resources) {
+        if (r.id === 1006) {
+          alphaNames = decodeAlphaChannelNames(r.data);
+        }
+      }
+    } catch (e) {
+      notes.push(
+        `image resources: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+  }
   const resStart = off;
   const resEnd = off + resLen;
   let hasRealMergedData: boolean | null = null;
@@ -203,6 +230,7 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
 
   // Composite image data
   let compositeRgba: Uint8ClampedArray | null = null;
+  const extraChannels: PsdExtraChannel[] = [];
   if (off + 2 <= u8.length && header.depth === 8) {
     try {
       const compression = readU16(view, off);
@@ -222,6 +250,35 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
           planes = decodeCompositeRle(u8, off, header, view);
         }
         compositeRgba = planarToRgba8(planes, header.width, header.height, header.colorMode);
+        // Document alpha/spot planes: channels after RGB (or after gray+alpha).
+        const baseCh = header.colorMode === 'grayscale' ? 1 : 3;
+        // When globalAlpha, plane[baseCh] is often merged transparency — still
+        // expose remaining extras. Start after RGB; skip one if only global alpha.
+        let start = baseCh;
+        if (globalAlpha && ch === baseCh + 1 && alphaNames.length === 0) {
+          // Sole extra is merged alpha — not a named document channel.
+          start = ch;
+        }
+        for (let c = start; c < planes.length; c++) {
+          const name =
+            alphaNames[c - baseCh] ??
+            alphaNames[c - start] ??
+            `Alpha ${c - baseCh + 1}`;
+          const kind: 'alpha' | 'spot' = /\(spot\)\s*$/i.test(name)
+            ? 'spot'
+            : 'alpha';
+          const src = planes[c]!;
+          const a8 = new Uint8Array(plane);
+          a8.set(src.subarray(0, Math.min(src.length, plane)));
+          extraChannels.push({
+            name: name.replace(/\s*\(spot\)\s*$/i, '').trim() || name,
+            kind,
+            a8,
+          });
+        }
+        if (extraChannels.length > 0) {
+          notes.push(`document channels: ${extraChannels.length}`);
+        }
       }
     } catch (e) {
       notes.push(`composite: ${e instanceof Error ? e.message : String(e)}`);
@@ -238,6 +295,7 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
     globalAlpha,
     hasRealMergedData,
     compositeRgba,
+    extraChannels,
     notes,
   };
 }

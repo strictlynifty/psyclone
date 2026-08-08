@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-PSD multi-layer export writes document alpha/spot planes (IR 1006).
+PSD alpha/spot write+open round-trip (IR 1006 + composite planes).
 Extra channel UI/core + overlay. Multi-select/Move, workspaces.
 Exit product-complete: NO.
 ```
@@ -15,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **PSD** | Extra A8 planes + channel names in multi-layer write |
-| **Channels** | ExtraChannelList · overlay · Save/Load/Dup · brush |
+| **PSD** | Extra A8 write + open → paint-host · IR 1006 names |
+| **Channels** | ExtraChannelList · LoadA8 · overlay · brush |
 | **Select** | Feather Shift+F6 |
 | Deploy | https://ps.strictlynifty.xyz |
 

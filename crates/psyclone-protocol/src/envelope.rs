@@ -841,6 +841,13 @@ pub enum Command {
         /// Target value 0..=255 (high = paint in, low = erase).
         value: u8,
     },
+    /// Load full-canvas A8 into an existing extra channel (**P3-24** PSD open).
+    LoadExtraChannelA8 {
+        /// Channel id.
+        id: String,
+        /// Standard base64 of width×height A8.
+        a8_b64: String,
+    },
     /// Define a paint-host pattern tile from base64 RGBA8 (**P3-30**).
     DefinePaintPattern {
         /// Pattern id (stable key).

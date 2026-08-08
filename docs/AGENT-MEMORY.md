@@ -26,8 +26,8 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| PSD export alpha/spot A8 + IR 1006 | LIVE + vitest |
-| ExtraChannelList query · multi-layer export path | LIVE |
+| PSD export/open alpha/spot A8 + IR 1006 | LIVE + vitest |
+| ExtraChannelList · LoadExtraChannelA8 | LIVE |
 | Channel overlay · Save/Load/Dup · brush | LIVE (prior) |
 | Feather Shift+F6 | LIVE |
 
@@ -39,7 +39,7 @@ Product-complete Phase 3: **NO**
 extra_channel* · write.test (extras) · channelOps · selectLayers
 
 ## Next unblocked
-- PSD read of document alpha names → paint-host planes
 - DisplayInfo 1007 true spot colour plates
 - Remaining P3-21/22 polish (heal/patch depth)
 - Channel overlay dirty-rect
+- Sync Channels panel rows on open when AppShell not yet listening

@@ -2543,6 +2543,37 @@ export async function coreLoadIngestedDocument(
     if (ok) loaded = 1;
     else failed += 1;
   }
+  // Document-level alpha/spot planes (**P3-24**).
+  const extras = psd.extraChannels ?? [];
+  const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  for (let i = 0; i < extras.length; i++) {
+    const ch = extras[i]!;
+    const id = `ch-open-${stamp}-${i}`;
+    const kind = ch.kind === 'spot' ? 'spot' : 'alpha';
+    const up = await coreUpsertExtraChannel(id, ch.name, kind);
+    if (!up) continue;
+    await submitPaint(`extra-load-${id}`, [
+      {
+        op: 'LoadExtraChannelA8',
+        id,
+        a8_b64: bytesToBase64(
+          ch.a8 instanceof Uint8Array
+            ? ch.a8
+            : new Uint8Array(ch.a8.buffer, ch.a8.byteOffset, ch.a8.byteLength),
+        ),
+      },
+    ]);
+    // Notify Channels panel to append rows.
+    try {
+      window.dispatchEvent(
+        new CustomEvent('psy:extra-channel', {
+          detail: { id, name: ch.name, kind, action: 'open' },
+        }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }
   return { loaded, failed };
 }
 

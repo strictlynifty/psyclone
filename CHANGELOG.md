@@ -1,11 +1,12 @@
 
 ## Unreleased
 
-### PSD document alpha/spot channel write (2026-08-08)
+### PSD document alpha/spot channel write + open (2026-08-08)
 
 - Multi-layer PSD export includes paint-host **extra channel A8 planes** (header channels = 3+N).
 - Image resource **1006** alpha names; spot plates export as named alphas (DisplayInfo 1007 deferred).
 - `Query::ExtraChannelList` + export path pulls planes from core.
+- **Open:** composite planes + IR 1006 → paint-host extras + Channels panel rows.
 - Select ▸ Feather… accelerator **Shift+F6** (PS parity).
 
 ### Extra channel planes (alpha/spot) + Save Selection (2026-08-08)

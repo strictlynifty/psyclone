@@ -7,6 +7,7 @@ export type {
 } from './tier2.js';
 export {
   encodeAlphaChannelNames,
+  decodeAlphaChannelNames,
   encodeImageResource,
 } from './tier2.js';
 export {

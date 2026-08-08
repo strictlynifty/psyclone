@@ -287,6 +287,22 @@ export function encodeAlphaChannelNames(
   return cat(parts);
 }
 
+/** Decode IR 1006 Pascal-string list (best-effort; stops on overrun). */
+export function decodeAlphaChannelNames(data: Uint8Array): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < data.length) {
+    const len = data[i] ?? 0;
+    i += 1;
+    if (i + len > data.length) break;
+    let s = '';
+    for (let j = 0; j < len; j++) s += String.fromCharCode(data[i + j]!);
+    i += len;
+    out.push(s);
+  }
+  return out;
+}
+
 /** One 8BIM image resource block (even-padded data). */
 export function encodeImageResource(
   id: number,
