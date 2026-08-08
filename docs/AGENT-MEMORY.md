@@ -1,8 +1,8 @@
-# Agent memory — durable handoff (read first every session)
+# Agent memory â€” durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (wand/lasso combine · channels delete · prior)
-**Tip:** _(pin after push)_ · branch `main`
-**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
+**Last updated:** 2026-08-08 (wand/lasso combine Â· channels delete Â· prior)
+**Tip:** `6d3e667` Â· branch `main`
+**Contract:** README Â· _SPINE Â· CLAUDE.md Â· mockup/ Â· task IDs from docs/09 Â§4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
 
@@ -11,14 +11,14 @@
 ## Session rule
 
 Never FlattenRgba on pan. **Never bless style goldens from self.**
-Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
+Undo: paint tiles only â€” never openDocument/mirrorFromCoreLayers.
 
 ---
 
 ## Deploy
 
-**https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
-Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
+**https://ps.strictlynifty.xyz** Â· `github.com/strictlynifty/psyclone` `main`
+Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs`
 
 ---
 
@@ -29,14 +29,14 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | Wand combine modes (Shift/Alt) | LIVE |
 | Lasso freehand/polygonal combine | LIVE |
 | Channels Delete alpha/spot | LIVE + vitest |
-| Marquee combine · Colour Range multi/presets · Bucket Contiguous | LIVE (prior) |
+| Marquee combine Â· Colour Range multi/presets Â· Bucket Contiguous | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
+- #1 PS goldens Â· #6 3-OS glyphs Â· #9 packagedGuiKill OPEN
 
 ## Tests
-channelOps (delete) · selectionCombine · magic_wand · selection_combine · colour_range*
+channelOps (delete) Â· selectionCombine Â· magic_wand Â· selection_combine Â· colour_range*
 
 ## Next unblocked
 - Colour Range localized clusters
