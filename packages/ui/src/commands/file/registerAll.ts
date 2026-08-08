@@ -1801,6 +1801,32 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.patterns'),
+      label: 'Patterns',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="patterns"], [data-testid="panel-tab-patterns"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Patterns panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'patterns' } }),
+        );
+        run().setStatusMessage('Patterns panel — open Patterns tab');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('window.layers'),
       label: 'Layers',
       menuPath: ['Window'],
@@ -3761,84 +3787,304 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  try {
-    registerCommand({
-      id: asCommandId('filter.addNoise'),
-      label: 'Add Noise (active layer)',
-      menuPath: ['Filter'],
-      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        await applyFilterOnActive('addNoise', 0.15, 'Add Noise');
-      },
-    });
-  } catch {
-    /* already */
-  }
-
-  try {
-    registerCommand({
-      id: asCommandId('filter.unsharpMask'),
-      label: 'Unsharp Mask (active layer)',
-      menuPath: ['Filter'],
-      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        await applyFilterOnActive('unsharpMask', 1.5, 'Unsharp Mask');
-      },
-    });
-  } catch {
-    /* already */
-  }
-
-  try {
-    registerCommand({
-      id: asCommandId('filter.highPass'),
-      label: 'High Pass (active layer)',
-      menuPath: ['Filter'],
-      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        await applyFilterOnActive('highPass', 3, 'High Pass');
-      },
-    });
-  } catch {
-    /* already */
-  }
-
-  const moreFilters: Array<{ id: string; label: string; filter: PaintFilterName; param: number }> =
-    [
-      { id: 'filter.motionBlur', label: 'Motion Blur', filter: 'motionBlur', param: 8 },
-      { id: 'filter.median', label: 'Median', filter: 'median', param: 1 },
-      { id: 'filter.emboss', label: 'Emboss', filter: 'emboss', param: 1 },
-      { id: 'filter.findEdges', label: 'Find Edges', filter: 'findEdges', param: 1 },
-      { id: 'filter.solarize', label: 'Solarize', filter: 'solarize', param: 1 },
-      { id: 'filter.mosaic', label: 'Mosaic', filter: 'mosaic', param: 8 },
-      { id: 'filter.equalize', label: 'Equalize', filter: 'equalize', param: 1 },
-      { id: 'filter.photoFilter', label: 'Photo Filter', filter: 'photoFilter', param: 25 },
-      { id: 'filter.gradientMap', label: 'Gradient Map', filter: 'gradientMap', param: 1 },
-      { id: 'filter.blackAndWhite', label: 'Black & White', filter: 'blackAndWhite', param: 1 },
-      { id: 'filter.vibrance', label: 'Vibrance', filter: 'vibrance', param: 35 },
-      { id: 'filter.hueSaturation', label: 'Hue/Saturation', filter: 'hueSaturation', param: 25 },
-      { id: 'filter.maximum', label: 'Maximum', filter: 'maximum', param: 1 },
-      { id: 'filter.minimum', label: 'Minimum', filter: 'minimum', param: 1 },
-      { id: 'filter.reduceNoise', label: 'Reduce Noise', filter: 'reduceNoise', param: 1 },
-      { id: 'filter.clouds', label: 'Clouds', filter: 'clouds', param: 1 },
-      { id: 'filter.surfaceBlur', label: 'Surface Blur', filter: 'surfaceBlur', param: 2 },
-      { id: 'filter.radialBlur', label: 'Radial Blur', filter: 'radialBlur', param: 12 },
-      { id: 'filter.dustAndScratches', label: 'Dust & Scratches', filter: 'dustAndScratches', param: 1 },
-      { id: 'filter.custom', label: 'Custom… (identity 3×3)', filter: 'custom', param: 1 },
-      { id: 'filter.smartSharpen', label: 'Smart Sharpen', filter: 'smartSharpen', param: 1.5 },
-      { id: 'filter.posterize', label: 'Posterize', filter: 'posterize', param: 4 },
-      { id: 'filter.threshold', label: 'Threshold', filter: 'threshold', param: 128 },
-      { id: 'filter.invert', label: 'Invert', filter: 'invert', param: 1 },
-      { id: 'filter.channelMixer', label: 'Channel Mixer', filter: 'channelMixer', param: 1 },
-      { id: 'filter.offset', label: 'Offset', filter: 'offset', param: 16 },
-    ];
-  for (const f of moreFilters) {
+  /** Filters with a meaningful numeric param → dialog; others apply immediately. */
+  type ParamFilter = {
+    id: string;
+    label: string;
+    filter: PaintFilterName;
+    menu: string[];
+    paramLabel: string;
+    initial: number;
+    min: number;
+    max: number;
+    step: number;
+  };
+  const paramFilters: ParamFilter[] = [
+    {
+      id: 'filter.addNoise',
+      label: 'Add Noise…',
+      filter: 'addNoise',
+      menu: ['Filter', 'Noise'],
+      paramLabel: 'Amount',
+      initial: 15,
+      min: 1,
+      max: 100,
+      step: 1,
+    },
+    {
+      id: 'filter.unsharpMask',
+      label: 'Unsharp Mask…',
+      filter: 'unsharpMask',
+      menu: ['Filter', 'Sharpen'],
+      paramLabel: 'Amount',
+      initial: 1.5,
+      min: 0.1,
+      max: 10,
+      step: 0.1,
+    },
+    {
+      id: 'filter.highPass',
+      label: 'High Pass…',
+      filter: 'highPass',
+      menu: ['Filter', 'Other'],
+      paramLabel: 'Radius',
+      initial: 3,
+      min: 0.1,
+      max: 100,
+      step: 0.1,
+    },
+    {
+      id: 'filter.motionBlur',
+      label: 'Motion Blur…',
+      filter: 'motionBlur',
+      menu: ['Filter', 'Blur'],
+      paramLabel: 'Distance',
+      initial: 8,
+      min: 1,
+      max: 200,
+      step: 1,
+    },
+    {
+      id: 'filter.median',
+      label: 'Median…',
+      filter: 'median',
+      menu: ['Filter', 'Noise'],
+      paramLabel: 'Radius',
+      initial: 1,
+      min: 1,
+      max: 20,
+      step: 1,
+    },
+    {
+      id: 'filter.mosaic',
+      label: 'Mosaic…',
+      filter: 'mosaic',
+      menu: ['Filter', 'Pixelate'],
+      paramLabel: 'Cell size',
+      initial: 8,
+      min: 2,
+      max: 200,
+      step: 1,
+    },
+    {
+      id: 'filter.photoFilter',
+      label: 'Photo Filter…',
+      filter: 'photoFilter',
+      menu: ['Filter'],
+      paramLabel: 'Density',
+      initial: 25,
+      min: 1,
+      max: 100,
+      step: 1,
+    },
+    {
+      id: 'filter.vibrance',
+      label: 'Vibrance…',
+      filter: 'vibrance',
+      menu: ['Filter'],
+      paramLabel: 'Vibrance',
+      initial: 35,
+      min: -100,
+      max: 100,
+      step: 1,
+    },
+    {
+      id: 'filter.hueSaturation',
+      label: 'Hue/Saturation…',
+      filter: 'hueSaturation',
+      menu: ['Filter'],
+      paramLabel: 'Hue shift',
+      initial: 25,
+      min: -180,
+      max: 180,
+      step: 1,
+    },
+    {
+      id: 'filter.maximum',
+      label: 'Maximum…',
+      filter: 'maximum',
+      menu: ['Filter', 'Other'],
+      paramLabel: 'Radius',
+      initial: 1,
+      min: 1,
+      max: 20,
+      step: 1,
+    },
+    {
+      id: 'filter.minimum',
+      label: 'Minimum…',
+      filter: 'minimum',
+      menu: ['Filter', 'Other'],
+      paramLabel: 'Radius',
+      initial: 1,
+      min: 1,
+      max: 20,
+      step: 1,
+    },
+    {
+      id: 'filter.surfaceBlur',
+      label: 'Surface Blur…',
+      filter: 'surfaceBlur',
+      menu: ['Filter', 'Blur'],
+      paramLabel: 'Radius',
+      initial: 2,
+      min: 1,
+      max: 50,
+      step: 1,
+    },
+    {
+      id: 'filter.radialBlur',
+      label: 'Radial Blur…',
+      filter: 'radialBlur',
+      menu: ['Filter', 'Blur'],
+      paramLabel: 'Amount',
+      initial: 12,
+      min: 1,
+      max: 100,
+      step: 1,
+    },
+    {
+      id: 'filter.dustAndScratches',
+      label: 'Dust & Scratches…',
+      filter: 'dustAndScratches',
+      menu: ['Filter', 'Noise'],
+      paramLabel: 'Radius',
+      initial: 1,
+      min: 1,
+      max: 20,
+      step: 1,
+    },
+    {
+      id: 'filter.smartSharpen',
+      label: 'Smart Sharpen…',
+      filter: 'smartSharpen',
+      menu: ['Filter', 'Sharpen'],
+      paramLabel: 'Amount',
+      initial: 1.5,
+      min: 0.1,
+      max: 10,
+      step: 0.1,
+    },
+    {
+      id: 'filter.posterize',
+      label: 'Posterize…',
+      filter: 'posterize',
+      menu: ['Image', 'Adjustments'],
+      paramLabel: 'Levels',
+      initial: 4,
+      min: 2,
+      max: 255,
+      step: 1,
+    },
+    {
+      id: 'filter.threshold',
+      label: 'Threshold…',
+      filter: 'threshold',
+      menu: ['Image', 'Adjustments'],
+      paramLabel: 'Level',
+      initial: 128,
+      min: 1,
+      max: 255,
+      step: 1,
+    },
+    {
+      id: 'filter.offset',
+      label: 'Offset…',
+      filter: 'offset',
+      menu: ['Filter', 'Other'],
+      paramLabel: 'Horizontal',
+      initial: 16,
+      min: -500,
+      max: 500,
+      step: 1,
+    },
+    {
+      id: 'filter.reduceNoise',
+      label: 'Reduce Noise…',
+      filter: 'reduceNoise',
+      menu: ['Filter', 'Noise'],
+      paramLabel: 'Strength',
+      initial: 1,
+      min: 1,
+      max: 10,
+      step: 1,
+    },
+  ];
+  for (const f of paramFilters) {
     try {
       registerCommand({
         id: asCommandId(f.id),
-        label: `${f.label} (active layer)`,
-        menuPath: ['Filter'],
-        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+        label: f.label,
+        menuPath: f.menu,
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: () => {
+          globalThis.dispatchEvent(
+            new CustomEvent('psy:open-filter-param', {
+              detail: {
+                filter: f.filter,
+                title: f.label.replace(/…$/, ''),
+                paramLabel: f.paramLabel,
+                initial: f.initial,
+                min: f.min,
+                max: f.max,
+                step: f.step,
+              },
+            }),
+          );
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  const instantFilters: Array<{
+    id: string;
+    label: string;
+    filter: PaintFilterName;
+    param: number;
+    menu?: string[];
+  }> = [
+    { id: 'filter.emboss', label: 'Emboss', filter: 'emboss', param: 1 },
+    { id: 'filter.findEdges', label: 'Find Edges', filter: 'findEdges', param: 1 },
+    { id: 'filter.solarize', label: 'Solarize', filter: 'solarize', param: 1 },
+    { id: 'filter.equalize', label: 'Equalize', filter: 'equalize', param: 1 },
+    {
+      id: 'filter.gradientMap',
+      label: 'Gradient Map',
+      filter: 'gradientMap',
+      param: 1,
+    },
+    {
+      id: 'filter.blackAndWhite',
+      label: 'Black & White',
+      filter: 'blackAndWhite',
+      param: 1,
+    },
+    { id: 'filter.clouds', label: 'Clouds', filter: 'clouds', param: 1 },
+    {
+      id: 'filter.custom',
+      label: 'Custom… (identity 3×3)',
+      filter: 'custom',
+      param: 1,
+    },
+    { id: 'filter.invert', label: 'Invert', filter: 'invert', param: 1 },
+    {
+      id: 'filter.channelMixer',
+      label: 'Channel Mixer',
+      filter: 'channelMixer',
+      param: 1,
+    },
+  ];
+  for (const f of instantFilters) {
+    try {
+      registerCommand({
+        id: asCommandId(f.id),
+        label: f.label,
+        menuPath: f.menu ?? ['Filter'],
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
           await applyFilterOnActive(f.filter, f.param, f.label);
         },
@@ -7587,16 +7833,19 @@ export function registerShellFileCommands(): void {
         const {
           listPatterns,
           getPatternPixels,
-          hasPatternPixels,
+          resolveFillPatternId,
         } = await import('../../patterns/patternStore.js');
         const {
           coreDefinePaintPattern,
           coreFillPaintPattern,
           coreLoadLayerPixels,
         } = await import('../../viewport/corePaint.js');
+        const patId = resolveFillPatternId();
         const list = listPatterns();
-        const last = list[list.length - 1];
-        if (!last || !hasPatternPixels(last.id)) {
+        const last = patId
+          ? list.find((p) => p.id === patId) ?? list[list.length - 1]
+          : list[list.length - 1];
+        if (!last || !patId) {
           run().setStatusMessage(
             'Fill Pattern: define a pattern with pixels first (Edit ▸ Define Pattern)',
           );

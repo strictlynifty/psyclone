@@ -24,6 +24,7 @@ export type PanelId =
   | 'actions'
   | 'comps'
   | 'cloneSource'
+  | 'patterns'
   | 'histogram'
   | 'info'
   | 'navigator'

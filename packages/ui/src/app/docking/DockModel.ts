@@ -42,9 +42,10 @@ const ALL_RIGHT: DockPanelState[] = [
   { id: "properties", zone: "right", order: 7, width: 280 },
   { id: "cloneSource", zone: "right", order: 8, width: 280 },
   { id: "color", zone: "right", order: 9, width: 280 },
-  { id: "preferences", zone: "right", order: 10, width: 280 },
-  { id: "info", zone: "right", order: 11, width: 280 },
-  { id: "navigator", zone: "right", order: 12, width: 280 },
+  { id: "patterns", zone: "right", order: 10, width: 280 },
+  { id: "preferences", zone: "right", order: 11, width: 280 },
+  { id: "info", zone: "right", order: 12, width: 280 },
+  { id: "navigator", zone: "right", order: 13, width: 280 },
 ];
 
 function layoutFromIds(

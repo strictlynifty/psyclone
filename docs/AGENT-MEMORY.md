@@ -1,10 +1,10 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (workspaces · blur dialog · Color · Filter Gallery)
-**Tip:** `54d9616` · branch `main`
+**Last updated:** 2026-08-08 (filter dialogs · patterns · type host face · workspaces)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
-**Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
+**Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
 
 ---
 
@@ -22,23 +22,24 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
-## This batch (large ×2)
+## This batch (large)
 
 | Piece | Status |
 |-------|--------|
-| Built-in workspaces Essentials/Painting/Typography + Reset | LIVE + vitest |
-| Gaussian/Box Blur parameter dialogs | LIVE + vitest |
-| Color/Swatches · Filter Gallery · History labels | LIVE + vitest |
-| kill-e2e checklist helpers | LIVE (GUI kill OPEN) |
+| ~20 filter/adjust param dialogs (USM, motion, posterize, …) | LIVE |
+| Patterns library panel + last-used fill | LIVE + vitest |
+| Type commit: host FontFace register before rasterize | LIVE |
+| Builtin workspaces · Color · Filter Gallery (prior) | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-swatches · paintUndoLabels · filterGallery · gifEncode · electron-kill-e2e
+patternStore · dockWorkspaces · filterParam · swatches · filterGallery · paintUndoLabels
 
-## Next unblocked
-- #1 needs external PSYCLONE_STYLE_GOLDENS (never self-bless)
-- #9 needs display + packaged GUI taskkill automation
-- #6 needs macOS/Linux glyph proof
+## Next unblocked (large)
+- Type: core rustybuzz→raster path (still canvas bake interactive)
+- Adjustment layers UI; Levels/Curves real dialogs
+- Healing Poisson depth
+- #1/#6/#9 external

@@ -80,6 +80,7 @@ import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { HistogramPanel } from '../panels/histogram/HistogramPanel.js';
 import { PreferencesPanel } from '../panels/preferences/PreferencesPanel.js';
 import { ColorSwatchesPanel } from '../panels/color/ColorSwatchesPanel.js';
+import { PatternsPanel } from '../panels/patterns/PatternsPanel.js';
 import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
@@ -1160,6 +1161,11 @@ export function AppShell() {
       id: 'color',
       title: 'Color',
       render: () => <ColorSwatchesPanel />,
+    },
+    {
+      id: 'patterns',
+      title: 'Patterns',
+      render: () => <PatternsPanel />,
     },
     {
       id: 'preferences',

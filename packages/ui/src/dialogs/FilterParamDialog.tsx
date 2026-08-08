@@ -3,7 +3,7 @@
  * Live radius control; Apply / Cancel. No pixels in React.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 export interface FilterParamDialogProps {
   readonly open: boolean;
@@ -29,6 +29,9 @@ export function FilterParamDialog({
   onApply,
 }: FilterParamDialogProps): ReactNode {
   const [value, setValue] = useState(initial);
+  useEffect(() => {
+    if (open) setValue(initial);
+  }, [open, initial, title]);
   if (!open) return null;
 
   return (

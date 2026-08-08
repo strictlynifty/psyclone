@@ -55,6 +55,27 @@ export function hasPatternPixels(id: string): boolean {
   return pixelTiles.has(id);
 }
 
+/** Last-used pattern id for Fill (panel selection). */
+let lastUsedId: string | null = null;
+
+export function setLastPatternId(id: string | null): void {
+  lastUsedId = id;
+}
+
+export function getLastPatternId(): string | null {
+  return lastUsedId;
+}
+
+/** Prefer last-used with pixels; else most recent with pixels. */
+export function resolveFillPatternId(): string | null {
+  if (lastUsedId && pixelTiles.has(lastUsedId)) return lastUsedId;
+  for (let i = patterns.length - 1; i >= 0; i--) {
+    const id = patterns[i]!.id;
+    if (pixelTiles.has(id)) return id;
+  }
+  return null;
+}
+
 /**
  * Tile a pattern into a destination buffer (straight RGBA).
  * Returns false when no pixel tile is cached.

@@ -6,19 +6,18 @@
 ## Resume
 
 ```
-Builtin workspaces + Blur param dialogs + Color/Swatches + Filter Gallery
-+ History labels. Exit product-complete: NO (#1/#6/#9).
+Filter param dialogs (×20) + Patterns panel + type host-face commit;
+builtin workspaces; Color/Swatches; Filter Gallery. Exit complete: NO.
 ```
 
-## Latest wave (large batches)
+## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-25** | Essentials / Painting / Typography built-ins + Reset |
-| **P3-20** | Gaussian/Box Blur radius dialogs · Filter Gallery |
-| **Color** | Swatches panel + persist |
-| **History** | Undo label list |
-| **#9** | kill-e2e checklist (GUI kill OPEN) |
+| **P3-20** | Param dialogs for USM, motion, high pass, mosaic, posterize, threshold, … |
+| **P3-30** | Patterns dock panel; resolveFillPatternId |
+| **P3-16/17** | Type commit awaits host FontFace registration |
+| **P3-25** | Builtin workspaces (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

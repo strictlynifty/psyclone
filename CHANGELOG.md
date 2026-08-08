@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Filter param dialogs · Patterns panel · type host face (2026-08-08)
+
+- **~20 filters/adjustments** open radius/amount dialogs (USM, motion, posterize, threshold, mosaic, …).
+- **Patterns** dock panel: list tiles, Define, Fill last-used.
+- **Type commit:** ensureHostFontRegistered + document.fonts.ready before canvas bake; status notes host vs css face.
+- Prior: builtin workspaces, Color/Swatches, Filter Gallery, History labels.
+
 ### Builtin workspaces · Blur dialogs · Color · Filter Gallery (2026-08-08)
 
 - **Window ▸ Workspace:** Essentials / Painting / Typography built-ins + Reset Essentials.

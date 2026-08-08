@@ -3,9 +3,10 @@
  *
  * Click canvas → modal session with live caret preview (basemap + overlay).
  * Type characters; Enter = newline; Ctrl+Enter / Esc cancel; Backspace edits.
- * Commit stamps CSS-rasterized multi-line text onto a **new** paint layer
- * (empty underlay so LoadLayerPixels replace does not wipe strokes).
- * Not a live type layer yet — glyphs bake into pixels (P3-15 shaping is core-side).
+ * Commit stamps host-face-aware canvas raster onto a paint layer (LoadLayerPixels).
+ * Prefers Local Font Access face registration so measureText/fillText match OS
+ * metrics (**P3-16**); falls back to CSS family stack. Core rustybuzz owns
+ * offline shaping when a font blob is supplied — canvas bake is the interactive path.
  */
 
 import { useEffect, useRef } from 'react';
@@ -233,6 +234,7 @@ export function wrapTextLines(
  * Rasterize multi-line text (\n) to a tight RGBA buffer (straight alpha).
  * When `maxWidth` is set, word-wraps paragraphs to that box width.
  * Honours Character/Paragraph settings on `typeToolSettings` (**P3-18**).
+ * `cssFamily` — optional FontFace-registered name from ensureHostFontRegistered.
  */
 export function rasterizeTextRgba(
   text: string,
@@ -240,17 +242,19 @@ export function rasterizeTextRgba(
   sizePx: number,
   rgba: [number, number, number, number],
   maxWidth?: number,
+  cssFamily?: string | null,
 ): RasterizedText | null {
   if (!text) return null;
   let body = typeToolSettings.allCaps ? text.toUpperCase() : text;
   const measure = document.createElement('canvas');
   const mctx = measure.getContext('2d');
   if (!mctx) return null;
-  const font = fontCss(family, sizePx);
+  const useFamily = cssFamily || family;
+  const font = fontCss(useFamily, sizePx);
   mctx.font = font;
   const lines =
     maxWidth !== undefined && maxWidth > 0
-      ? wrapTextLines(body, family, sizePx, maxWidth)
+      ? wrapTextLines(body, useFamily, sizePx, maxWidth)
       : body.split('\n');
   const lead =
     typeToolSettings.leading > 0
@@ -332,7 +336,7 @@ export function rasterizeTextRgba(
     const styleRuns = coerceRunsForText(
       body,
       typeToolSettings.styleRuns ?? undefined,
-      family,
+      useFamily,
       sizePx,
     );
     const multi = styleRuns.length > 1;
@@ -356,7 +360,7 @@ export function rasterizeTextRgba(
         const rest = body.slice(globalCursor);
         const at = rest.indexOf(line);
         const g0 = at >= 0 ? globalCursor + at : globalCursor;
-        drawStyledLine(ctx, line, x, y, track, g0, styleRuns, family, sizePx);
+        drawStyledLine(ctx, line, x, y, track, g0, styleRuns, useFamily, sizePx);
         globalCursor = g0 + line.length;
       } else if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
         applyTracking(ctx, line, pad + (i === 0 ? indent : 0), y, track, sizePx);
@@ -836,12 +840,30 @@ export function useTypeTool(): void {
       modal = commitModal(modal);
       const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
       const color = hexToRgba(fg);
+      // Prefer host face registration so canvas metrics match OS (**P3-16**).
+      let cssFamily: string | null = null;
+      let faceSource: 'host' | 'css' = 'css';
+      try {
+        const { ensureHostFontRegistered, canLoadHostFontData } = await import(
+          '@psyclone/platform'
+        );
+        if (canLoadHostFontData()) {
+          cssFamily = await ensureHostFontRegistered(typeToolSettings.family);
+          if (cssFamily) faceSource = 'host';
+        }
+        if (typeof document !== 'undefined' && document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+      } catch {
+        /* platform / fonts API */
+      }
       const baked = rasterizeTextRgba(
         text,
         typeToolSettings.family,
         typeToolSettings.sizePx,
         color,
         s.boxW,
+        cssFamily,
       );
       if (!baked) {
         committing.current = false;
@@ -999,11 +1021,12 @@ export function useTypeTool(): void {
           typeToolSettings.warpStyle !== 'none'
             ? ` · warp ${typeToolSettings.warpStyle}`
             : '';
-        const mode = reeditId ? 're-edit' : 'live type layer';
+        const mode = reeditId ? 're-edit' : 'type layer';
+        const faceNote = faceSource === 'host' ? ' · host face' : ' · css face';
         useSessionStore
           .getState()
           .setStatusMessage(
-            `Type: committed “${label}” at ${x},${y} (${mode})${warpNote}`,
+            `Type: committed “${label}” at ${x},${y} (${mode})${faceNote}${warpNote}`,
           );
         try {
           const { journalCommit, loadJournal } = await import('../history/crashJournal.js');
