@@ -1951,7 +1951,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => run().document.width > 0,
       run: () => {
         void (async () => {
-          const { newArtboard, listArtboards } = await import(
+          const { newArtboard, listArtboards, getArtboards } = await import(
             '../../panels/artboards/artboardsSession.js'
           );
           const d = run().document;
@@ -1963,6 +1963,25 @@ export function registerShellFileCommands(): void {
             y: 0,
           });
           const row = listArtboards().find((b) => b.id === id);
+          const full = getArtboards().find((b) => b.id === id);
+          if (full) {
+            try {
+              const { coreArtboardOp } = await import(
+                '../../viewport/corePaint.js'
+              );
+              await coreArtboardOp({
+                op: 'new',
+                artboardId: id,
+                name: full.name,
+                x: full.x,
+                y: full.y,
+                width: full.width,
+                height: full.height,
+              });
+            } catch {
+              /* optional */
+            }
+          }
           try {
             const { isActionsRecording, recordActionStep } = await import(
               '../../panels/actions/actionsSession.js'
@@ -2006,12 +2025,31 @@ export function registerShellFileCommands(): void {
       isEnabled: () => run().document.width > 0,
       run: () => {
         void (async () => {
-          const { newArtboard, ARTBOARD_PRESETS } = await import(
+          const { newArtboard, ARTBOARD_PRESETS, getArtboards } = await import(
             '../../panels/artboards/artboardsSession.js'
           );
           // Default to first web preset (dialog residual = panel preset select).
           const preset = ARTBOARD_PRESETS[0];
           const id = newArtboard({ presetName: preset, name: preset });
+          const full = getArtboards().find((b) => b.id === id);
+          if (full) {
+            try {
+              const { coreArtboardOp } = await import(
+                '../../viewport/corePaint.js'
+              );
+              await coreArtboardOp({
+                op: 'new',
+                artboardId: id,
+                name: full.name,
+                x: full.x,
+                y: full.y,
+                width: full.width,
+                height: full.height,
+              });
+            } catch {
+              /* optional */
+            }
+          }
           try {
             const { isActionsRecording, recordActionStep } = await import(
               '../../panels/actions/actionsSession.js'

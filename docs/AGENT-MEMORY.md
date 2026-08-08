@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (galleryFilter + membership record + Actions i18n)
-**Tip:** `60ab2a2` · branch `main`
+**Last updated:** 2026-08-08 (menu artboard dual-write + Variables i18n)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,15 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **galleryFilter record** | Filter Gallery + script `galleryFilter` seed id (not always applyFilter) |
-| **setArtboardMembership** | Move auto-nest records only on change; script dual-writes core |
-| **script newArtboard** | Dual-write core DocTree via `coreArtboardOp` |
-| **Actions i18n (P6-20)** | Panel chrome via `t()`; es/fr/de/ja stubs for action keys |
-| Prior | open/close/layer ops/comps/export record · play suspends record |
+| **Menu artboard dual-write** | Layer ▸ New Artboard / Preset → `coreArtboardOp` |
+| **Variables i18n** | Value column + remove-binding aria localised |
+| Prior (`60ab2a2`) | galleryFilter record · membership on nest · Actions i18n · script artboard dual-write |
 
 ## Tests
 
-i18n **7** · actionsSession **4** · uiScriptBridge **7** · artboardsSession **9**
+i18n **7** · variables **3**
 
 ## Phase map (honest)
 

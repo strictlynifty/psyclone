@@ -73,6 +73,8 @@ const en: MessageCatalog = {
   'variables.apply': 'Apply',
   'variables.exportLayers': 'Export Layers to Files…',
   'variables.bindings': 'Bindings',
+  'variables.value': 'Value',
+  'variables.removeBinding': 'Remove binding',
   'a11y.mainNav': 'Application menu',
   'a11y.layersPanel': 'Layers',
   'a11y.optionsBar': 'Tool options',
@@ -258,6 +260,8 @@ const es: MessageCatalog = {
   'actions.delete': 'Eliminar',
   'actions.current': 'actual',
   'actions.noSteps': 'Sin pasos',
+  'variables.value': 'Valor',
+  'variables.removeBinding': 'Quitar enlace',
 };
 
 /** French stub. */
@@ -291,6 +295,8 @@ const fr: MessageCatalog = {
   'actions.delete': 'Supprimer',
   'actions.current': 'actuelle',
   'actions.noSteps': 'Aucune étape',
+  'variables.value': 'Valeur',
+  'variables.removeBinding': 'Supprimer la liaison',
 };
 
 /** German stub. */
@@ -322,6 +328,8 @@ const de: MessageCatalog = {
   'actions.delete': 'Löschen',
   'actions.current': 'aktuell',
   'actions.noSteps': 'Keine Schritte',
+  'variables.value': 'Wert',
+  'variables.removeBinding': 'Bindung entfernen',
 };
 
 /** Japanese stub. */
@@ -353,6 +361,8 @@ const ja: MessageCatalog = {
   'actions.delete': '削除',
   'actions.current': '現在',
   'actions.noSteps': 'ステップなし',
+  'variables.value': '値',
+  'variables.removeBinding': 'バインディングを削除',
 };
 
 const catalogs: Readonly<Record<LocaleId, MessageCatalog>> = {

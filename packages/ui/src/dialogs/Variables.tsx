@@ -73,7 +73,7 @@ export function VariablesDialog({
           <thead>
             <tr>
               <th scope="col">{t('common.name')}</th>
-              <th scope="col">Value</th>
+              <th scope="col">{t('variables.value')}</th>
             </tr>
           </thead>
           <tbody>
@@ -81,7 +81,7 @@ export function VariablesDialog({
               <tr key={r.name + i}>
                 <td>
                   <input
-                    aria-label={`Variable name ${i}`}
+                    aria-label={`${t('common.name')} ${i + 1}`}
                     value={r.name}
                     onChange={(e) => {
                       const next = rows.slice();
@@ -92,7 +92,7 @@ export function VariablesDialog({
                 </td>
                 <td>
                   <input
-                    aria-label={`Variable value ${i}`}
+                    aria-label={`${t('variables.value')} ${i + 1}`}
                     value={r.value}
                     onChange={(e) => {
                       const next = rows.slice();
@@ -122,7 +122,7 @@ export function VariablesDialog({
               {b.variable} → {b.target} on {b.layerId}
               <button
                 type="button"
-                aria-label={`Remove binding ${i}`}
+                aria-label={`${t('variables.removeBinding')} ${i + 1}`}
                 onClick={() =>
                   onBindingsChange(bindings.filter((_, j) => j !== i))
                 }
