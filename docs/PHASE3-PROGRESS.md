@@ -6,13 +6,13 @@
 ## Resume
 
 ```
-P3-29: channelMixer/photoFilter/gradientMap/selectiveColor + GdFl fill;
-multi-layer modelled write→ingest. Per-effect visibility in Layer Style.
-History multi-pin + paintSnapshots 12-cap tests. Global Light live.
-Exit #3/#11 recorded. Product-complete Phase 3: NO (#1 goldens, #6 3-OS, #9 GUI).
+P3-18: Convert to Shape/Work Path + anti-alias kernel.
+P3-24: channel split/merge structure UI.
+Style suite fingerprint self-regression; KEY_OSTYPE growth.
+Exit #3/#11 recorded. Product-complete Phase 3: NO.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-core: 427 · ui suites: 297 · wasm/web redeployed
+core: 428 · ui suites: 305 · wasm/web redeployed

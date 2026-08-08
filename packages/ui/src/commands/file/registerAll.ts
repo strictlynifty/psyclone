@@ -2378,6 +2378,126 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P3-18** Convert type → shape / work path (structure; outline bake is host-side).
+  try {
+    registerCommand({
+      id: asCommandId('type.convertToShape'),
+      label: 'Convert to Shape',
+      menuPath: ['Type'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'type';
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L || L.kind !== 'type') {
+          run().setStatusMessage('Convert to Shape: active layer must be type');
+          return;
+        }
+        const { convertTypeToShape } = await import(
+          '../../tools/type/typeConvert.js'
+        );
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const meta = L.typeMeta as { text?: string } | undefined;
+        const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
+        const result = convertTypeToShape({
+          layerId: id,
+          text,
+          fontFamily: typeToolSettings.family,
+          fontSize: typeToolSettings.sizePx,
+          point: true,
+        });
+        const { estimateTypeBounds } = await import(
+          '../../tools/type/typeConvert.js'
+        );
+        const b = estimateTypeBounds(text, typeToolSettings.sizePx, {
+          x: (L.typeMeta as { originX?: number } | undefined)?.originX ?? 0,
+          y: (L.typeMeta as { originY?: number } | undefined)?.originY ?? 0,
+        });
+        // Mirror: mark as shape with live meta (raster bake stays paint-host).
+        const d = run().document;
+        run().setDocument({
+          ...d,
+          layers: {
+            ...d.layers,
+            [id]: {
+              ...L,
+              kind: 'shape',
+              name: result.name,
+              shapeMeta: {
+                shapeKind: 'fromType',
+                x: b.x,
+                y: b.y,
+                width: b.width,
+                height: b.height,
+                fill: true,
+                stroke: false,
+              },
+              typeMeta: undefined,
+            },
+          },
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        run().setStatusMessage(`${result.note} · “${result.name}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.convertToWorkPath'),
+      label: 'Convert to Work Path',
+      menuPath: ['Type'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        const k = run().document.layers[id]?.kind;
+        return k === 'type' || k === 'shape';
+      },
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        const { convertTypeToWorkPath, estimateTypeBounds } = await import(
+          '../../tools/type/typeConvert.js'
+        );
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const { coreSetWorkPathRect } = await import('../../viewport/corePaint.js');
+        const meta = L.typeMeta as { text?: string } | undefined;
+        const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
+        const src = {
+          layerId: id,
+          text,
+          fontFamily: typeToolSettings.family,
+          fontSize: typeToolSettings.sizePx,
+          point: true,
+          bounds: estimateTypeBounds(text, typeToolSettings.sizePx),
+        };
+        const result = convertTypeToWorkPath(src);
+        if (isCorePaintAvailable()) {
+          await coreSetWorkPathRect(
+            result.rect.x,
+            result.rect.y,
+            result.rect.width,
+            result.rect.height,
+          );
+        }
+        run().setStatusMessage(
+          `Work path ${result.rect.width}×${result.rect.height} · ${result.note}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // Image ▸ Adjustments — P3-19 full-res destructive via ApplyPaintFilter kernels.
   try {
     registerCommand({

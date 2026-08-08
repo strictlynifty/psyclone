@@ -60,6 +60,31 @@ export const KEY_OSTYPE_TABLE: Readonly<Record<string, string>> = {
   Algn: 'bool',
   Scl : 'UntF',
   Ofst: 'Objc',
+  // P3-29 adjustment growth (channel mixer / selective / posterize / threshold / photo)
+  Mnch: 'bool',
+  Cnst: 'long',
+  Lvls: 'long',
+  'Lvl ': 'long',
+  Mthd: 'enum',
+  'Cyn ': 'long',
+  Mgnt: 'long',
+  'Ylw ': 'long',
+  Blck: 'long',
+  Angl: 'UntF',
+  Dthr: 'bool',
+  Wdth: 'UntF',
+  'Nm  ': 'str',
+  Inpr: 'UntF',
+  ShdN: 'UntF',
+  // Global light / bevel
+  Lald: 'UntF',
+  bvlS: 'enum',
+  srgR: 'UntF',
+  Sftn: 'UntF',
+  hglC: 'Objc',
+  hglO: 'UntF',
+  sdwC: 'Objc',
+  sdwO: 'UntF',
 };
 
 export interface WriteOptions {

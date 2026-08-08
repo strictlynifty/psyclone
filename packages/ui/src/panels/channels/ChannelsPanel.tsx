@@ -37,6 +37,12 @@ export interface ChannelsPanelProps {
   onNewAlpha?: () => void;
   onNewSpot?: () => void;
   onShowAll?: () => void;
+  /** Split RGB → plan three mono docs (structure). */
+  onSplit?: () => void;
+  /** Merge three mono → RGB row set (structure). */
+  onMerge?: () => void;
+  splitEnabled?: boolean;
+  mergeEnabled?: boolean;
 }
 
 export function ChannelsPanel({
@@ -49,6 +55,10 @@ export function ChannelsPanel({
   onNewAlpha,
   onNewSpot,
   onShowAll,
+  onSplit,
+  onMerge,
+  splitEnabled = false,
+  mergeEnabled = false,
 }: ChannelsPanelProps): ReactNode {
   return (
     <div className="psy-channels-panel" data-testid="channels-panel">
@@ -65,6 +75,34 @@ export function ChannelsPanel({
         </button>
         <button type="button" className="psy-layer-blend" onClick={onNewSpot} data-testid="channel-new-spot">
           + Spot
+        </button>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onSplit}
+          disabled={!splitEnabled}
+          data-testid="channel-split"
+          title={
+            splitEnabled
+              ? 'Split RGB into three grayscale document plans'
+              : 'Need composite + R/G/B channels'
+          }
+        >
+          Split
+        </button>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onMerge}
+          disabled={!mergeEnabled}
+          data-testid="channel-merge"
+          title={
+            mergeEnabled
+              ? 'Merge red/green/blue sources into RGB'
+              : 'Merge needs three mono sources (structure)'
+          }
+        >
+          Merge
         </button>
       </div>
       <ul className="psy-channels-list" role="listbox" aria-label="Channels">
@@ -126,7 +164,7 @@ export function ChannelsPanel({
         ))}
       </ul>
       <p className="psy-panel-hint psy-channels-footer">
-        Split/Merge Channels: deferred until core multi-channel docs (structure only).
+        Split/Merge: structure plans only — full multi-channel paint-host docs later.
       </p>
     </div>
   );

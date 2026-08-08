@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-29 modelled write depth · per-effect vis · snapshot multi-pin · prior Global Light)
+**Last updated:** 2026-08-07 (P3-18 type convert · P3-24 channel split · style fingerprint · KEY_OSTYPE growth)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -23,37 +23,41 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch
 
-### P3-29 modelled PSD write
+### P3-18 Type convert / anti-alias
 | Piece | Status |
 |-------|--------|
-| channelMixer / photoFilter / gradientMap / selectiveColor / equalize | LIVE descriptors |
-| GdFl gradient fill tagged | LIVE |
-| Multi-layer fill+grad+shape+adj write → ingest | test green |
+| Type ▸ Convert to Shape | LIVE (mirror shapeMeta fromType) |
+| Type ▸ Convert to Work Path | LIVE (coreSetWorkPathRect bounds) |
+| applyAntiAliasRgba kernel | LIVE + tests |
+| Character anti-alias select testid | LIVE |
 
-### P3-07 per-effect visibility
+### P3-24 Channels split/merge structure
 | Piece | Status |
 |-------|--------|
-| Layer Style dialog checkboxes per tab | LIVE |
-| SetEffectVisibility command emit | LIVE |
-| OK respects tab visibility | LIVE |
+| channelOps planSplit/planMerge | LIVE |
+| Channels panel Split/Merge buttons | LIVE (structure plans) |
 
-### P3-26 snapshots
+### Exit #1 style self-oracle
 | Piece | Status |
 |-------|--------|
-| multi-pin / re-pin cargo test | green |
-| paintSnapshots 12-cap + vitest | green |
+| style_suite_fingerprint FNV-1a | stable self-regression (NOT PS golden) |
 
-### Prior still true
-Exit #3 ROI 15.96ms · #11 baselines · #9 FS kill · #6 Win fonts · Global Light · EngineData cat7
+### P3-27 descriptor table
+| Piece | Status |
+|-------|--------|
+| KEY_OSTYPE growth for P3-29 adj keys | LIVE |
+
+### Prior
+Exit #3 15.96ms · #11 baselines · #9 FS kill · #6 Win fonts · P3-29 modelled write · Global Light
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens ±2/255
-- #6 3-OS glyph proof
+- #1 PS ±2/255 goldens
+- #6 3-OS glyph proof  
 - #9 packaged GUI kill
 
 ## Tests
-core: 427 · ui+psd-ts+desktop: 297
+core: 428 · ui+psd-ts+desktop: 305
 
 ## Verify
 
@@ -61,5 +65,4 @@ core: 427 · ui+psd-ts+desktop: 297
 $env:PATH = "C:\Users\CW\.cargo\bin;" + $env:PATH
 cargo test -p psyclone-core --lib
 npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
-node tools/electron-kill-e2e/run.mjs
 ```

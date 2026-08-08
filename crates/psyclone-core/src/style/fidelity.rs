@@ -319,6 +319,26 @@ pub fn run_style_fidelity_suite(w: u32, h: u32) -> (usize, Vec<String>) {
     (fails.len(), fails)
 }
 
+/// Deterministic FNV-1a style fingerprint of all 40 cases at given size.
+/// **Not** a Photoshop golden — self-regression only (Spine: do not bless as PS).
+#[must_use]
+pub fn style_suite_fingerprint(w: u32, h: u32) -> u64 {
+    let light = GlobalLight::default();
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    const PRIME: u64 = 0x100_0000_01b3;
+    for case in style_fidelity_cases() {
+        let mut rgba = disc_rgba(w, h);
+        apply_layer_style_rgba8(&mut rgba, w, h, &case.style, light);
+        for &b in &rgba {
+            hash ^= u64::from(b);
+            hash = hash.wrapping_mul(PRIME);
+        }
+        hash ^= u64::from(case.id);
+        hash = hash.wrapping_mul(PRIME);
+    }
+    hash
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
@@ -333,6 +353,18 @@ mod tests {
     fn forty_cases_deterministic_on_disc() {
         let (nfail, fails) = run_style_fidelity_suite(64, 64);
         assert_eq!(nfail, 0, "failures: {fails:?}");
+    }
+
+    #[test]
+    fn suite_fingerprint_is_stable_self_regression() {
+        // Self-oracle only — never promote this hash to a PS golden (Spine trap).
+        let a = style_suite_fingerprint(32, 32);
+        let b = style_suite_fingerprint(32, 32);
+        assert_eq!(a, b);
+        assert_ne!(a, 0);
+        // Different size must differ (adversarial: hash covers pixels).
+        let c = style_suite_fingerprint(48, 48);
+        assert_ne!(a, c);
     }
 
     #[test]

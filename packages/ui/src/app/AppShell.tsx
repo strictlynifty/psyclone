@@ -31,6 +31,7 @@ import {
   ChannelsPanel,
   type ChannelRow,
 } from '../panels/channels/ChannelsPanel.js';
+import { canSplitChannels } from '../panels/channels/channelOps.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
 import { useMagneticLassoTool } from '../viewport/useMagneticLassoTool.js';
@@ -869,6 +870,31 @@ export function AppShell() {
               useSessionStore.getState().setStatusMessage(statusNewSpot(name));
               return next;
             });
+          }}
+          splitEnabled={canSplitChannels(channels)}
+          mergeEnabled={false}
+          onSplit={() => {
+            void import('../panels/channels/channelOps.js').then(
+              ({ planSplitChannels }) => {
+                const plan = planSplitChannels(channels);
+                if (!plan.ok) {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(`Split Channels: ${plan.reason}`);
+                  return;
+                }
+                useSessionStore.getState().setStatusMessage(
+                  `Split plan: ${plan.documents.map((d) => d.name).join(', ')} (structure — multi-doc paint host later)`,
+                );
+              },
+            );
+          }}
+          onMerge={() => {
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                'Merge Channels: need three mono document tabs (structure deferred)',
+              );
           }}
           onLoadAsSelection={(id) => {
             const ch = channels.find((c) => c.id === id);

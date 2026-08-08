@@ -1,0 +1,83 @@
+﻿/**
+ * Channel split / merge structure — **P3-24**.
+ * No pixels: produces channel row models and merge eligibility.
+ * Real multi-document split waits multi-channel paint-host docs.
+ */
+
+import type { ChannelKind, ChannelRow } from '../../panels/channels/ChannelsPanel.js';
+
+export function defaultRgbChannels(): ChannelRow[] {
+  return [
+    { id: 'ch-rgb', name: 'RGB', kind: 'composite', visible: true },
+    { id: 'ch-r', name: 'Red', kind: 'red', visible: true },
+    { id: 'ch-g', name: 'Green', kind: 'green', visible: true },
+    { id: 'ch-b', name: 'Blue', kind: 'blue', visible: true },
+  ];
+}
+
+export function canSplitChannels(channels: readonly ChannelRow[]): boolean {
+  const hasComp = channels.some((c) => c.kind === 'composite');
+  const hasRgb =
+    channels.some((c) => c.kind === 'red') &&
+    channels.some((c) => c.kind === 'green') &&
+    channels.some((c) => c.kind === 'blue');
+  return hasComp && hasRgb;
+}
+
+/**
+ * Split RGB → three grayscale document descriptors (structure only).
+ * Adversarial: fails if not a standard RGB set.
+ */
+export function planSplitChannels(channels: readonly ChannelRow[]): {
+  ok: true;
+  documents: readonly { name: string; fromKind: ChannelKind }[];
+} | { ok: false; reason: string } {
+  if (!canSplitChannels(channels)) {
+    return { ok: false, reason: 'need composite + R/G/B channels' };
+  }
+  return {
+    ok: true,
+    documents: [
+      { name: 'Red', fromKind: 'red' },
+      { name: 'Green', fromKind: 'green' },
+      { name: 'Blue', fromKind: 'blue' },
+    ],
+  };
+}
+
+/**
+ * Merge three grayscale channel docs into RGB row set.
+ * Structure: all three must be present as mono kinds mapped to r/g/b.
+ */
+export function planMergeChannels(
+  sources: readonly { name: string; role: 'red' | 'green' | 'blue' }[],
+): { ok: true; channels: ChannelRow[] } | { ok: false; reason: string } {
+  const roles = new Set(sources.map((s) => s.role));
+  if (roles.size !== 3 || !roles.has('red') || !roles.has('green') || !roles.has('blue')) {
+    return { ok: false, reason: 'merge needs red+green+blue sources' };
+  }
+  return { ok: true, channels: defaultRgbChannels() };
+}
+
+export function addAlphaChannel(channels: readonly ChannelRow[]): ChannelRow[] {
+  if (channels.some((c) => c.kind === 'alpha')) return [...channels];
+  return [
+    ...channels,
+    { id: `ch-a-${Date.now().toString(36)}`, name: 'Alpha 1', kind: 'alpha', visible: true },
+  ];
+}
+
+export function addSpotChannel(
+  channels: readonly ChannelRow[],
+  name = 'Spot Color',
+): ChannelRow[] {
+  return [
+    ...channels,
+    {
+      id: `ch-spot-${Date.now().toString(36)}`,
+      name,
+      kind: 'spot',
+      visible: true,
+    },
+  ];
+}

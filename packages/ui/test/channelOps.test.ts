@@ -1,0 +1,58 @@
+﻿/**
+ * Channel split/merge structure — P3-24.
+ */
+import { describe, expect, it } from 'vitest';
+
+import {
+  addAlphaChannel,
+  addSpotChannel,
+  canSplitChannels,
+  defaultRgbChannels,
+  planMergeChannels,
+  planSplitChannels,
+} from '../src/panels/channels/channelOps.js';
+
+describe('channelOps P3-24', () => {
+  it('default RGB can split', () => {
+    const ch = defaultRgbChannels();
+    expect(canSplitChannels(ch)).toBe(true);
+    const plan = planSplitChannels(ch);
+    expect(plan.ok).toBe(true);
+    if (plan.ok) {
+      expect(plan.documents).toHaveLength(3);
+      expect(plan.documents.map((d) => d.fromKind)).toEqual(['red', 'green', 'blue']);
+    }
+  });
+
+  it('adversarial: missing blue cannot split', () => {
+    const ch = defaultRgbChannels().filter((c) => c.kind !== 'blue');
+    expect(canSplitChannels(ch)).toBe(false);
+    expect(planSplitChannels(ch).ok).toBe(false);
+  });
+
+  it('merge requires r+g+b roles', () => {
+    expect(
+      planMergeChannels([
+        { name: 'R', role: 'red' },
+        { name: 'G', role: 'green' },
+      ]).ok,
+    ).toBe(false);
+    const ok = planMergeChannels([
+      { name: 'R', role: 'red' },
+      { name: 'G', role: 'green' },
+      { name: 'B', role: 'blue' },
+    ]);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.channels.some((c) => c.kind === 'composite')).toBe(true);
+  });
+
+  it('add alpha and spot are idempotent for alpha', () => {
+    let ch = defaultRgbChannels();
+    ch = addAlphaChannel(ch);
+    const n = ch.length;
+    ch = addAlphaChannel(ch);
+    expect(ch.length).toBe(n);
+    ch = addSpotChannel(ch, 'Pantone X');
+    expect(ch.some((c) => c.kind === 'spot' && c.name === 'Pantone X')).toBe(true);
+  });
+});

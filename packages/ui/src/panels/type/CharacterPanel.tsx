@@ -93,6 +93,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
       <label>
         Anti-alias
         <select
+          data-testid="char-antialias"
           value={value.antiAlias}
           onChange={(e) =>
             onChange({
@@ -108,6 +109,9 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           <option value="smooth">Smooth</option>
         </select>
       </label>
+      <p style={{ fontSize: 11, opacity: 0.7, margin: 0 }}>
+        Type ▸ Convert to Shape / Work Path for vector handoff (P3-18).
+      </p>
     </div>
   );
 }
