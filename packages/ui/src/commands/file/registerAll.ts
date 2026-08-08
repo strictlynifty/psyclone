@@ -1121,6 +1121,70 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.guidesFromSelection'),
+      label: 'Guides From Selection',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => !run().guidesLocked && isCorePaintAvailable(),
+      run: async () => {
+        if (run().guidesLocked) {
+          run().setStatusMessage('Guides From Selection: unlock guides first');
+          return;
+        }
+        const {
+          guidesFromBounds,
+          mergeGuides,
+        } = await import('../../viewport/guidesFromBounds.js');
+        // Prefer core selection bounds (ellipse/lasso); fall back to marquee rect.
+        const { coreSelectionBounds } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const coreB = await coreSelectionBounds();
+        let rect: { x: number; y: number; width: number; height: number } | null =
+          null;
+        if (coreB?.has && coreB.bounds) {
+          rect = coreB.bounds;
+        } else {
+          const sel = run().selection;
+          if (sel && sel.width > 0 && sel.height > 0) {
+            rect = {
+              x: sel.x,
+              y: sel.y,
+              width: sel.width,
+              height: sel.height,
+            };
+          }
+        }
+        const specs = guidesFromBounds(rect);
+        if (specs.length === 0) {
+          run().setStatusMessage('Guides From Selection: no selection');
+          return;
+        }
+        const existing = run().guides.map((g) => ({
+          orientation: g.orientation as 'v' | 'h',
+          position: g.position,
+        }));
+        const before = existing.length;
+        const merged = mergeGuides(existing, specs);
+        for (const s of specs) {
+          const dup = existing.some(
+            (e) =>
+              e.orientation === s.orientation && e.position === s.position,
+          );
+          if (!dup) run().addGuide(s.orientation, s.position);
+        }
+        if (!run().guidesVisible) run().toggleGuidesVisible();
+        run().setStatusMessage(
+          `Guides From Selection: +${merged.length - before}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.lockGuides'),
       label: 'Lock Guides',
       menuPath: ['View'],

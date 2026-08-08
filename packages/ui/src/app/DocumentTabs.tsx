@@ -50,6 +50,8 @@ export async function stashActiveTabPaint(): Promise<void> {
 
 /**
  * Enter a tab: import cached paint if present; else reset blank workspace.
+ * Reconciles mirror roots with host layer ids (preserves names/blends on match).
+ * Never used on Undo — only tab restore / duplicate.
  */
 export async function restoreTabPaint(tabId: string): Promise<void> {
   const {
@@ -62,32 +64,29 @@ export async function restoreTabPaint(tabId: string): Promise<void> {
   if (cached && cached.byteLength >= 8) {
     const info = await coreImportPsy(cached);
     if (info) {
-      // Size only when paint host dimensions differ — structure stays on tab mirror.
-      if (
-        info.width !== useSessionStore.getState().document.width ||
-        info.height !== useSessionStore.getState().document.height
-      ) {
-        useSessionStore.setState((s) => {
-          const tabs = s.tabs.map((t) =>
-            t.id === tabId
-              ? {
-                  ...t,
-                  document: {
-                    ...t.document,
-                    width: info.width,
-                    height: info.height,
-                    revision: t.document.revision + 1,
-                  },
-                }
-              : t,
-          );
-          const tab = tabs.find((t) => t.id === tabId);
-          return {
-            tabs,
-            document: tab?.document ?? s.document,
-          };
+      const { reconcileMirrorWithHost } = await import(
+        '../viewport/reconcileMirrorHost.js'
+      );
+      useSessionStore.setState((s) => {
+        const tab = s.tabs.find((t) => t.id === tabId);
+        if (!tab) return s;
+        const nextDoc = reconcileMirrorWithHost(tab.document, {
+          width: info.width,
+          height: info.height,
+          layerIds: info.layerIds,
         });
-      }
+        if (nextDoc === tab.document) return s;
+        const tabs = s.tabs.map((t) =>
+          t.id === tabId ? { ...t, document: nextDoc } : t,
+        );
+        return {
+          tabs,
+          document: nextDoc,
+          selectedLayerIds: nextDoc.activeLayerId
+            ? [nextDoc.activeLayerId]
+            : [],
+        };
+      });
       return;
     }
   }

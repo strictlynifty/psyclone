@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (multi-doc paint · Apply Image · density)
-**Tip:** `8527ffb` · branch `main`
+**Last updated:** 2026-08-08 (remirror · guides from sel)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,18 +26,17 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Multi-doc tab paint swap (`.psy` cache) + Image ▸ Duplicate | LIVE + vitest |
-| Image ▸ Apply Image + Calculations | LIVE + vitest |
-| UI density + SetPaintUndoMax + Split/Merge Channels | LIVE (prior) |
+| Tab restore reconcileMirrorWithHost | LIVE + vitest |
+| View ▸ Guides From Selection | LIVE |
+| Multi-doc `.psy` swap · Apply Image · density · Split/Merge | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-applyImage · channelOps · applyChromePrefs · prefs · history max_entries
+reconcileMirrorHost · tabPaintCache · applyImage · channelOps · prefs
 
 ## Next unblocked
-- Phase 3 exit external blockers (#1 PS goldens, #6 3-OS glyphs, #9 packagedGuiKill)
-- Multi-doc: re-mirror layer structure after ImportPsy if host ids diverge
-- Remaining inventory polish (P3-20 filters depth, full multi-doc guide isolation)
+- Phase 3 exit external blockers (#1/#6/#9)
+- Remaining inventory polish

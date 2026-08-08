@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Multi-doc paint swap + Image Duplicate; Apply Image/Calculations;
-density; Split/Merge Channels; prefs. Exit product-complete: NO.
+Tab remirror + Guides From Selection; multi-doc paint swap;
+Apply Image; density; Split/Merge. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Multi-doc** | Tab switch stash/restore `.psy` · Image ▸ Duplicate |
-| **Apply Image** | Apply Image + Calculations channel math |
-| **Density / prefs** | 20/24/28 rows · dock width · SetPaintUndoMax |
+| **Multi-doc** | reconcileMirrorWithHost on tab restore · `.psy` swap |
+| **Guides** | Guides From Selection (core bounds / marquee) |
+| **Prior** | Apply Image · density · Split/Merge · SetPaintUndoMax |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

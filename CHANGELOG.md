@@ -1,12 +1,11 @@
 
 ## Unreleased
 
-### Multi-doc paint swap + Apply Image + density (2026-08-08)
+### Multi-doc remirror + Guides From Selection (2026-08-08)
 
-- **Document tabs:** stash/restore paint via `.psy` cache on switch/new/close.
-- **Image ▸ Duplicate…:** clone mirror + paint into a new tab.
-- **Image ▸ Apply Image… / Calculations…:** channel math (prior).
-- **UI density** + dock width prefs; Split/Merge Channels (prior).
+- **Tab restore:** reconcile mirror with host layer ids (preserve names/blends; add/drop as needed).
+- **View ▸ Guides From Selection:** four guides from core/marquee selection bounds.
+- Prior: multi-doc `.psy` swap, Image Duplicate/Apply Image, density, Split/Merge.
 
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
 
