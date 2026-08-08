@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Channels Split/Merge grayscale layers; Preferences brightness +
+UI density + Channels Split/Merge; Preferences brightness +
 SetPaintUndoMax; Sampler; Guides; Histogram; Heal. Exit complete: NO.
 ```
 
@@ -14,9 +14,9 @@ SetPaintUndoMax; Sampler; Guides; Histogram; Heal. Exit complete: NO.
 
 | Area | Detail |
 |------|--------|
+| **Density** | compact/default/comfortable · data-density · row heights 20/24/28 |
 | **Channels** | Split → Red/Green/Blue layers · Merge by name → RGB (Merged) |
-| **Prefs** | Brightness 4 rungs · scale · history states → paint undo depth |
-| **Undo** | `SetPaintUndoMax` (default 50) · HistoryLog max_entries · 96 MiB cap |
+| **Prefs** | Brightness · scale · history states → paint undo · options bar |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

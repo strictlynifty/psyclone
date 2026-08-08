@@ -156,6 +156,33 @@
   --psy-dim-toolbar: var(--dim-toolbar-single);
   --psy-dim-statusbar: var(--dim-statusbar);
   --psy-dim-tabstrip: var(--dim-tabstrip);
+  /* List/panel row height — density tiers (`02` §12.3) */
+  --psy-row-height: 24px;
+  --row-height: var(--psy-row-height);
+}
+
+/* ---- Density tiers (data-density; 02 §12.3 / 12 §5.2) ---- */
+:root[data-density='compact'] {
+  --psy-row-height: 20px;
+  --row-height: 20px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --psy-space-1: 2px;
+  --psy-space-2: 4px;
+}
+
+:root[data-density='default'] {
+  --psy-row-height: 24px;
+  --row-height: 24px;
+}
+
+:root[data-density='comfortable'] {
+  --psy-row-height: 28px;
+  --row-height: 28px;
+  --space-1: 6px;
+  --space-2: 10px;
+  --psy-space-1: 6px;
+  --psy-space-2: 10px;
 }
 
 /* ---- Brightness rungs (mockup data-brightness; 12 §3.1) ---- */

@@ -1100,6 +1100,7 @@ export function AppShell() {
           : new PrefsStore('user', DEFAULT_PREFS);
         const p = store.get();
         applyChromePrefs(p);
+        useSessionStore.getState().setOptionsBarVisible(p.optionsBarVisible);
         const { coreSetPaintUndoMax } = await import('../viewport/corePaint.js');
         void coreSetPaintUndoMax(p.historyStates);
       },

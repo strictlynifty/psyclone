@@ -9,7 +9,9 @@ import {
   PrefsStore,
   type InterfaceBrightness,
   type PrefsV1,
+  type UiDensity,
 } from '@psyclone/platform';
+import { useSessionStore } from '@psyclone/ui-state';
 
 import {
   applyChromePrefs,
@@ -23,6 +25,12 @@ const BRIGHTNESS: { id: InterfaceBrightness; label: string }[] = [
   { id: 'dark', label: 'Dark' },
   { id: 'light', label: 'Light' },
   { id: 'lightest', label: 'Lightest' },
+];
+
+const DENSITY: { id: UiDensity; label: string }[] = [
+  { id: 'compact', label: 'Compact (20px)' },
+  { id: 'default', label: 'Default (24px)' },
+  { id: 'comfortable', label: 'Comfortable (28px)' },
 ];
 
 export function PreferencesPanel(): ReactNode {
@@ -48,6 +56,9 @@ export function PreferencesPanel(): ReactNode {
     const next = store.set(patch);
     setPrefs(next);
     applyChromePrefs(next);
+    if (patch.optionsBarVisible !== undefined) {
+      useSessionStore.getState().setOptionsBarVisible(next.optionsBarVisible);
+    }
     if (patch.historyStates !== undefined) {
       void import('../../viewport/corePaint.js').then(({ coreSetPaintUndoMax }) => {
         void coreSetPaintUndoMax(next.historyStates);
@@ -89,6 +100,22 @@ export function PreferencesPanel(): ReactNode {
             update({ uiScale: Number(e.target.value) });
           }}
         />
+      </label>
+      <label className="psy-prefs-row">
+        UI density
+        <select
+          data-testid="prefs-density"
+          value={prefs.density}
+          onChange={(e) => {
+            update({ density: e.target.value as UiDensity });
+          }}
+        >
+          {DENSITY.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.label}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="psy-prefs-row">
         <input

@@ -31,4 +31,14 @@ describe('prefs P2-05', () => {
       1000,
     );
   });
+
+  it('validates density tiers', () => {
+    expect(validatePrefs({ schemaVersion: 1, density: 'compact' }).density).toBe(
+      'compact',
+    );
+    expect(validatePrefs({ schemaVersion: 1, density: 'nope' }).density).toBe(
+      'default',
+    );
+    expect(DEFAULT_PREFS.density).toBe('default');
+  });
 });

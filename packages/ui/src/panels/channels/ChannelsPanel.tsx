@@ -243,7 +243,7 @@ export function ChannelsPanel({
         ))}
       </ul>
       <p className="psy-panel-hint psy-channels-footer">
-        Alpha/spot: paint-host A8 planes · Split/Merge still structure-only multi-doc.
+        Alpha/spot: paint-host A8 planes · Split → R/G/B layers · Merge by name.
       </p>
     </div>
   );

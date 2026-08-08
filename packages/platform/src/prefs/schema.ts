@@ -9,6 +9,9 @@ export type PrefScope = 'user' | 'machine';
 /** Interface brightness rungs — mockup `data-brightness` (`12` §3.1). */
 export type InterfaceBrightness = 'darkest' | 'dark' | 'light' | 'lightest';
 
+/** UI density tiers — `02` §12.3 / `12` §5.2 row heights. */
+export type UiDensity = 'compact' | 'default' | 'comfortable';
+
 export interface PrefsV1 {
   readonly schemaVersion: 1;
   readonly uiScale: number;
@@ -22,6 +25,8 @@ export interface PrefsV1 {
   readonly brightness: InterfaceBrightness;
   /** Undo/history depth target (session UI hint; core may clamp). */
   readonly historyStates: number;
+  /** Panel/list row density (does not change type size). */
+  readonly density: UiDensity;
 }
 
 export const DEFAULT_PREFS: PrefsV1 = {
@@ -34,6 +39,7 @@ export const DEFAULT_PREFS: PrefsV1 = {
   theme: 'system',
   brightness: 'dark',
   historyStates: 50,
+  density: 'default',
 };
 
 export function validatePrefs(raw: unknown): PrefsV1 {
@@ -64,6 +70,7 @@ export function validatePrefs(raw: unknown): PrefsV1 {
     theme,
     brightness,
     historyStates: Math.round(clampNum(o.historyStates, 5, 1000, 50)),
+    density: pick(o.density, ['compact', 'default', 'comfortable'] as const, 'default'),
   };
 }
 

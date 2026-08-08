@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (channels split/merge · prefs)
-**Tip:** `1267aea` · branch `main`
+**Last updated:** 2026-08-08 (density · split/merge · prefs)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,8 +26,9 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
+| UI density compact/default/comfortable | LIVE + vitest |
 | Split/Merge Channels → grayscale layers | LIVE + vitest |
-| Preferences dock + brightness + SetPaintUndoMax | LIVE (prior tip `b165645`) |
+| Preferences brightness + SetPaintUndoMax | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**

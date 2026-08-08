@@ -3,7 +3,7 @@
  * Pure helpers + DOM side-effect boundary (no pixels).
  */
 
-import type { InterfaceBrightness, PrefsV1 } from '@psyclone/platform';
+import type { InterfaceBrightness, PrefsV1, UiDensity } from '@psyclone/platform';
 
 export const PREFS_STORAGE_KEY = 'psy.prefs.v1';
 
@@ -14,22 +14,34 @@ export function themeFromBrightness(
   return b === 'darkest' || b === 'dark' ? 'dark' : 'light';
 }
 
+/** Row height px for density tier (`02` §12.3). */
+export function rowHeightForDensity(d: UiDensity): number {
+  if (d === 'compact') return 20;
+  if (d === 'comfortable') return 28;
+  return 24;
+}
+
 /** Attributes + scale style derived from prefs (testable without DOM). */
 export function chromeAttrsFromPrefs(prefs: PrefsV1): {
   theme: 'dark' | 'light';
   brightness: InterfaceBrightness;
+  density: UiDensity;
   uiScale: string;
+  rowHeightPx: number;
 } {
   const brightness = prefs.brightness;
+  const density = prefs.density ?? 'default';
   return {
     theme: themeFromBrightness(brightness),
     brightness,
+    density,
     uiScale: String(prefs.uiScale),
+    rowHeightPx: rowHeightForDensity(density),
   };
 }
 
 /**
- * Apply theme/brightness/uiScale to `root` (defaults to documentElement).
+ * Apply theme/brightness/density/uiScale to `root` (defaults to documentElement).
  * Also persists JSON when `storage` is provided.
  */
 export function applyChromePrefs(
@@ -45,7 +57,9 @@ export function applyChromePrefs(
   if (root) {
     root.setAttribute('data-theme', a.theme);
     root.setAttribute('data-brightness', a.brightness);
+    root.setAttribute('data-density', a.density);
     root.style.setProperty('--psy-ui-scale', a.uiScale);
+    root.style.setProperty('--psy-row-height', `${a.rowHeightPx}px`);
     // Scale the whole shell via font-size root trick (layout tokens in px stay).
     root.style.fontSize = `${Math.round(12 * prefs.uiScale * 10) / 10}px`;
   }
