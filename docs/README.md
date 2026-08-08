@@ -12,6 +12,17 @@ Psyclone is a professional, non-destructive raster image editor whose market wed
 
 ---
 
+## Live trackers (agents + humans)
+
+| Doc | Owns |
+|---|---|
+| [`AGENT-MEMORY.md`](AGENT-MEMORY.md) | Durable handoff tip, phase honesty, last batch |
+| [`human-required.md`](human-required.md) | **Human-only gates:** style goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad |
+| [`PHASE3-EXIT.md`](PHASE3-EXIT.md) | Phase 3 exit criteria status board |
+| [`PHASE6-PROGRESS.md`](PHASE6-PROGRESS.md) | Phase 6 residual / exit hardening |
+
+---
+
 ## Document register
 
 | Doc | Lines | Owns | Read it when |

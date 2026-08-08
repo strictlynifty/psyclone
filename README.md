@@ -17,7 +17,12 @@ Two files are mandatory before writing any code:
 
 ## Status
 
-**Phase 0 — foundations.** See [`docs/09-Implementation-Roadmap.md`](docs/09-Implementation-Roadmap.md) §4.
+**Phases 0–6 code surface largely landed** (CAF OUT; residual polish ongoing).  
+**Phase 3 is not product-complete** until human gates in [`docs/human-required.md`](docs/human-required.md) (style goldens, 3-OS glyphs, packaged kill recovery).
+
+Live web build: **https://ps.strictlynifty.xyz** · Agent handoff: [`docs/AGENT-MEMORY.md`](docs/AGENT-MEMORY.md).
+
+Roadmap: [`docs/09-Implementation-Roadmap.md`](docs/09-Implementation-Roadmap.md) §4.
 
 **Phase 0 is complete as of 2026-08-06.** All **31** items (P0-01…P0-31) have an
 implementation that something in the tree runs, and **12 of the 14 exit criteria pass**

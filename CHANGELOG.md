@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Human-required checklist + registry honesty (2026-08-08)
+
+- **`docs/human-required.md`**: concise human gates (style goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad).
+- README / docs index / PHASE3-EXIT / AGENT-MEMORY link the checklist.
+- **P6-09**: expanded built-in format/tool/panel/filter registry mirrors; About shows inventory; external still closed.
+
 ### Layer comps V/P/A fix + Variables wire + CLI 500 (2026-08-08)
 
 - **P6-14**: Fix seed `capturedInfo=0` never forced V-on; V/P/A toggle buttons; i18n labels.

@@ -128,9 +128,11 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: () => {
-        run().setStatusMessage(
-          'Psyclone — professional raster editor · ps.strictlynifty.xyz',
-        );
+        void import('../../registry/index.js').then(({ registrySummary }) => {
+          run().setStatusMessage(
+            `Psyclone — raster editor · ps.strictlynifty.xyz · ${registrySummary()}`,
+          );
+        });
       },
     });
   } catch {
@@ -145,7 +147,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: () => {
         run().setStatusMessage(
-          'Help: File/Edit/Image/Layer menus · paint in viewport · https://ps.strictlynifty.xyz',
+          'Help: menus · paint · Export · Automate · human gates: docs/human-required.md · https://ps.strictlynifty.xyz',
         );
       },
     });

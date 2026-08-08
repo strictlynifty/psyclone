@@ -3,7 +3,8 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-08 (Pattern Overlay pattern_id · multi-script font fallback)
+**Last updated:** 2026-08-08  
+**Human gates (goldens / 3-OS / packaged kill):** [`human-required.md`](human-required.md)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|

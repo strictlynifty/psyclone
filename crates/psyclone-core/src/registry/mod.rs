@@ -72,19 +72,49 @@ impl Registries {
                     label: "PNG".into(),
                 },
                 RegistryEntry {
-                    id: "hdr".into(),
+                    id: "tiff".into(),
                     kind: RegistryKind::Format,
-                    label: "Radiance HDR".into(),
+                    label: "TIFF".into(),
                 },
                 RegistryEntry {
                     id: "bmp".into(),
                     kind: RegistryKind::Format,
                     label: "BMP".into(),
                 },
+                RegistryEntry {
+                    id: "tga".into(),
+                    kind: RegistryKind::Format,
+                    label: "TGA".into(),
+                },
+                RegistryEntry {
+                    id: "ico".into(),
+                    kind: RegistryKind::Format,
+                    label: "ICO".into(),
+                },
+                RegistryEntry {
+                    id: "hdr".into(),
+                    kind: RegistryKind::Format,
+                    label: "Radiance HDR".into(),
+                },
+                RegistryEntry {
+                    id: "svg".into(),
+                    kind: RegistryKind::Format,
+                    label: "SVG (paths)".into(),
+                },
             ],
-            // Additional built-in filters (still closed to external plugins).
-            // tools/panels already seeded above; extend filter list for gallery seeds.
+            // External plugins remain closed (`try_register_external`).
         }
+    }
+
+    /// Counts for diagnostics / About (built-in only).
+    #[must_use]
+    pub fn counts(&self) -> (usize, usize, usize, usize) {
+        (
+            self.tools.len(),
+            self.panels.len(),
+            self.filters.len(),
+            self.formats.len(),
+        )
     }
 
     /// External registration is **closed**. Always returns false.
@@ -112,5 +142,15 @@ mod tests {
         let r = Registries::builtins();
         assert!(r.formats.iter().any(|e| e.id == "hdr"));
         assert!(r.filters.iter().any(|e| e.id == "hdrToning"));
+    }
+
+    #[test]
+    fn builtins_include_svg_and_tga() {
+        let r = Registries::builtins();
+        assert!(r.formats.iter().any(|e| e.id == "svg"));
+        assert!(r.formats.iter().any(|e| e.id == "tga"));
+        assert!(r.formats.iter().any(|e| e.id == "ico"));
+        let (t, p, f, fmt) = r.counts();
+        assert!(t >= 1 && p >= 1 && f >= 2 && fmt >= 8);
     }
 }

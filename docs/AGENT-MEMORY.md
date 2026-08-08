@@ -1,8 +1,9 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (comps V/P/A · Variables · CLI 500)
-**Tip:** `b75433e` · branch `main`
-**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
+**Last updated:** 2026-08-08 (human-required.md · registry expand)
+**Tip:** *(pin after commit)* · branch `main`
+**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
+**Human blockers:** [`docs/human-required.md`](human-required.md) — goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
 
@@ -27,11 +28,9 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-14 comps** | Fixed `capturedInfo=0` seed (`visibility \|\| true` bug); V/P/A toggles + i18n |
-| **P6-08 Variables** | `File ▸ Automate ▸ Variables…` + host apply bindings |
-| **P6-07 CLI 500** | `REQUIRE_CLI_500=1` → 500 ok/0 crash; cycle-expand + PNG stubs |
-| **P6-03/04 Batch/IP** | Automate ▸ Batch / Image Processor dialogs (web plan-mode) |
-| Prior | SVG path I/O · artboard dual-write · HDR write · a11y |
+| **`docs/human-required.md`** | Human-only gates A–H (goldens, 3-OS, kill, B.1, ADR-025, PS, iPad) |
+| **P6-09 registry** | Built-ins expanded (svg/tga/ico/…); About status inventory |
+| Prior | Comps V/P/A · Variables · CLI 500 · Batch/IP · SVG · artboards |
 
 ## Tests
 
