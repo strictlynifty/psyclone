@@ -19,6 +19,10 @@ import {
 import { typeToolSettings } from '../viewport/useTypeTool.js';
 import { shapeToolSettings } from '../viewport/useShapeTool.js';
 import type { ShapeKind } from '../tools/shape/shapeRaster.js';
+import {
+  listRecentColors,
+  pushRecentColor,
+} from '../color/recentColors.js';
 
 export function OptionsBar(): ReactNode {
   const toolId = useSessionStore(selectActiveToolId);
@@ -32,6 +36,10 @@ export function OptionsBar(): ReactNode {
   const setBackgroundHex = useSessionStore((s) => s.setBackgroundHex);
   const swapFgBg = useSessionStore((s) => s.swapForegroundBackground);
   const resetColors = useSessionStore((s) => s.resetDefaultColors);
+  // Local tick so recent swatches re-render after push.
+  const [recentTick, setRecentTick] = useState(0);
+  const recent = listRecentColors();
+  void recentTick;
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -60,6 +68,8 @@ export function OptionsBar(): ReactNode {
           data-testid="foreground-color"
           onChange={(e) => {
             setForegroundHex(e.target.value);
+            pushRecentColor(e.target.value);
+            setRecentTick((n) => n + 1);
           }}
         />
       </label>
@@ -99,6 +109,42 @@ export function OptionsBar(): ReactNode {
       >
         D
       </button>
+      {recent.length > 0 ? (
+        <span
+          className="psy-options-control"
+          data-testid="recent-colors"
+          title="Recent foreground colours"
+          style={{ display: 'inline-flex', gap: 3, alignItems: 'center' }}
+        >
+          {recent.slice(0, 8).map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={`FG ${c}`}
+              data-testid={`recent-color-${c.slice(1)}`}
+              onClick={() => {
+                setForegroundHex(c);
+                pushRecentColor(c);
+                setRecentTick((n) => n + 1);
+              }}
+              style={{
+                width: 14,
+                height: 14,
+                padding: 0,
+                border: c === fg ? '2px solid var(--psy-accent, #00cae3)' : '1px solid #555',
+                borderRadius: 2,
+                background: c,
+                cursor: 'pointer',
+              }}
+            />
+          ))}
+        </span>
+      ) : null}
+      {(toolId === 'brush' || toolId === 'pencil' || toolId === 'eraser') && (
+        <span className="psy-options-hint" data-testid="brush-line-hint" style={{ fontSize: 10, opacity: 0.75 }}>
+          Shift+click line
+        </span>
+      )}
       {toolId === 'brush' ||
       toolId === 'eraser' ||
       toolId === 'pencil' ||

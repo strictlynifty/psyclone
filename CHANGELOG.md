@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Brush Shift+click line + recent FG swatches (2026-08-07)
+
+- **Brush/Pencil/Eraser:** Shift+click draws a straight line from the last stroke end (same layer).
+- **Recent colours** strip on the options bar (module singleton hex list, Rule 2).
+
 ### Crop tool + Navigator + History focus (2026-08-07)
 
 - **Crop tool** (C): drag rect, dim outside, Enter commits workspace crop, Esc cancels.

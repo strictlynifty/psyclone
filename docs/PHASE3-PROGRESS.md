@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Crop tool (C); Navigator; History ⌥F10; Info F8; Space Hand;
-tool keyboard; snap-to-layer; guides suite.
+Brush Shift+click line; recent FG swatches; Crop; Navigator;
+Info/History; tool keyboard; guides suite.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Tools** | Crop (C) drag · Enter commit · Esc |
-| **Panels** | Navigator · History · Info · Layers |
+| **Paint** | Shift+click straight line from last stroke end |
+| **UI** | Recent foreground colour chips on options bar |
+| **Tools** | Crop (C) · Navigator · Info · Space Hand |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

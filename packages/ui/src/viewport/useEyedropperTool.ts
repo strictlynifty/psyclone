@@ -9,6 +9,7 @@ import { useSessionStore } from '@psyclone/ui-state';
 
 import { coreSamplePixel, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import { pushRecentColor } from '../color/recentColors.js';
 
 function toHex(r: number, g: number, b: number): string {
   const h = (n: number) => n.toString(16).padStart(2, '0');
@@ -67,7 +68,10 @@ export function useEyedropperTool(): void {
         const hex = toHex(rgba[0], rgba[1], rgba[2]);
         const st = useSessionStore.getState();
         if (toBg) st.setBackgroundHex(hex);
-        else st.setForegroundHex(hex);
+        else {
+          st.setForegroundHex(hex);
+          pushRecentColor(hex);
+        }
         st.setStatusMessage(
           `Sampled ${toBg ? 'BG' : 'FG'} ${hex} @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
         );

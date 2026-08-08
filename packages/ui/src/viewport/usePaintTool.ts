@@ -31,6 +31,8 @@ import {
   stampDab,
   type LayerSurface,
 } from './paintSurface.js';
+import { sampleLine } from '../tools/strokeLine.js';
+import { pushRecentColor } from '../color/recentColors.js';
 
 function hexToRgba(
   hex: string | undefined,
@@ -78,6 +80,8 @@ let commitChain: Promise<void> = Promise.resolve();
 let maskStroke = false;
 let maskErase = false;
 let maskResidual = 0;
+/** Shift+click straight-line anchor (end of last stroke on this layer). */
+let lastStrokeEnd: { x: number; y: number; layerId: string } | null = null;
 
 function scheduleFlush(): void {
   if (flushTimer !== null) return;
@@ -284,6 +288,88 @@ export function usePaintTool(): void {
       // Drop any in-flight FlattenRgba so it cannot paint over our basemap.
       invalidatePresent();
 
+      const erase = tool === 'eraser';
+      const opts = useSessionStore.getState().brush;
+      const liveOpts =
+        tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
+      const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
+      pushRecentColor(fg);
+      const rgb = hexToRgba(fg);
+      strokeColor = hexToRgba(fg, Math.round((liveOpts.opacity / 100) * 255));
+      previewErase = erase;
+      previewHardness = liveOpts.hardness / 100;
+      previewFlow = liveOpts.flow / 100;
+      previewSize = liveOpts.sizePx;
+      useCore = isCorePaintAvailable();
+      maskStroke = useCore && getPaintTarget() === 'mask';
+      maskErase = erase;
+
+      // Shift+click: straight line from last stroke end (same layer).
+      if (
+        e.shiftKey &&
+        lastStrokeEnd &&
+        lastStrokeEnd.layerId === activeLayerId &&
+        !maskStroke
+      ) {
+        e.preventDefault();
+        const spacing = Math.max(0.5, liveOpts.sizePx * 0.25);
+        const pts = sampleLine(
+          lastStrokeEnd.x,
+          lastStrokeEnd.y,
+          p.x,
+          p.y,
+          spacing,
+        );
+        void (async () => {
+          if (useCore) {
+            const brushSpec = brushSpecFromOptions(
+              liveOpts,
+              [rgb[0], rgb[1], rgb[2]],
+              erase,
+            );
+            const seed = (performance.now() * 1000) % 1_000_000_000;
+            const ok = await coreBeginStroke(activeLayerId, brushSpec, seed);
+            if (ok) {
+              for (const q of pts) {
+                coreQueueSample(q.x, q.y, 1);
+              }
+              await coreFlushSamples();
+              await coreEndStroke();
+              await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+                uploadGpu: true,
+              });
+            }
+          } else {
+            const surf = ensureLayerSurface(activeLayerId, width, height);
+            for (const q of pts) {
+              stampDab(
+                surf,
+                q.x,
+                q.y,
+                liveOpts.sizePx,
+                liveOpts.hardness / 100,
+                strokeColor,
+                liveOpts.flow / 100,
+                erase,
+              );
+            }
+            // Local composite path (core unavailable).
+            const d = useSessionStore.getState().document;
+            const visible = d.roots.filter(
+              (id) => d.layers[id]?.visible !== false,
+            );
+            compositeToCanvas(canvas, visible, width, height, zoom, panX, panY);
+          }
+          const from = lastStrokeEnd!;
+          lastStrokeEnd = { x: p.x, y: p.y, layerId: activeLayerId };
+          const len = Math.round(Math.hypot(p.x - from.x, p.y - from.y));
+          useSessionStore
+            .getState()
+            .setStatusMessage(`Line ${pts.length} dabs · ${len}px`);
+        })();
+        return;
+      }
+
       canvas.setPointerCapture(e.pointerId);
       painting = true;
       residual = 0;
@@ -291,20 +377,6 @@ export function usePaintTool(): void {
       last = p;
       strokeReady = false;
       pendingSamples = [];
-      useCore = isCorePaintAvailable();
-      const erase = tool === 'eraser';
-      const opts = useSessionStore.getState().brush;
-      const liveOpts =
-        tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
-      const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
-      const rgb = hexToRgba(fg);
-      strokeColor = hexToRgba(fg, Math.round((liveOpts.opacity / 100) * 255));
-      previewErase = erase;
-      previewHardness = liveOpts.hardness / 100;
-      previewFlow = liveOpts.flow / 100;
-      previewSize = liveOpts.sizePx;
-      maskStroke = useCore && getPaintTarget() === 'mask';
-      maskErase = erase;
 
       if (maskStroke) {
         // Mask paint: dabs only — no pixel BeginStroke.
@@ -506,6 +578,10 @@ export function usePaintTool(): void {
       painting = false;
       residual = 0;
       maskResidual = 0;
+      // Anchor for next Shift+click straight line.
+      if (last && activeLayerId && !maskStroke) {
+        lastStrokeEnd = { x: last.x, y: last.y, layerId: activeLayerId };
+      }
       last = null;
       strokeReady = false;
       pendingSamples = [];
