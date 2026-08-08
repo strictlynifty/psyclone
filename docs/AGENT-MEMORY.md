@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (colorLabel + smartPlacement + newLayer)
-**fb13871:** fb13871 · branch `main`
+**Last updated:** 2026-08-08 (fillLayer / floodFill / cropDocument / newGroup)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
+| (this) | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
 | fb13871 | **newLayer** record/play (fixed layerId) |
 | `e0bfa2b` | setLayerColorLabel + setSmartPlacement; mirror re-getState per step |
 | Prior | translate, flatten, lock, reorder |
 
 ## Tests
 
-actionsSession **23** · recordability **42** · smoke **32**
+actionsSession **11** (suite file) · recordability **46** · play_with_paint **13** · uiScriptBridge **14**
 
 ## Phase map (honest)
 
@@ -52,4 +53,7 @@ See **`docs/human-required.md`**.
 
 - After corePlayAction: applyActionStepsToSessionMirror + present (**re-read store each step**).
 - newLayer {layerId, name, previewColor?} — fixed id for re-play + paint ensure.
+- newGroup {groupId, name} — fixed id; DocTree host-driven; structural Ok on play.
+- fillLayer / floodFill: coreFillLayer / coreFloodFill auto-record; paint play dual-write.
+- cropDocument: coreCropWorkspace records; DocTree resize_document_canvas + paint crop_to_rect; session width/height + clear selection.
 - setLayerColorLabel 0–7 host chrome; setSmartPlacement paint SO + session.

@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T21:29:54.346Z
+Generated: 2026-08-08T21:35:24.257Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -18,6 +18,10 @@ Generated: 2026-08-08T21:29:54.346Z
 | setLayerColorLabel | yes | — |
 | setSmartPlacement | yes | — |
 | newLayer | yes | — |
+| newGroup | yes | — |
+| fillLayer | yes | — |
+| floodFill | yes | — |
+| cropDocument | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

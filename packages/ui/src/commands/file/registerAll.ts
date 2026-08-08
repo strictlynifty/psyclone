@@ -1683,7 +1683,25 @@ export function registerShellFileCommands(): void {
         const n = Object.values(run().document.layers).filter(
           (L) => L.kind === 'group',
         ).length;
-        run().addGroup(`Group ${n + 1}`);
+        const name = `Group ${n + 1}`;
+        run().addGroup(name);
+        const id = run().document.activeLayerId;
+        if (id) {
+          try {
+            void import('../../panels/actions/actionsSession.js').then(
+              ({ isActionsRecording, recordActionStep }) => {
+                if (isActionsRecording()) {
+                  recordActionStep('newGroup', `New Group “${name}”`, {
+                    groupId: id,
+                    name,
+                  });
+                }
+              },
+            );
+          } catch {
+            /* optional */
+          }
+        }
       },
     });
   } catch {

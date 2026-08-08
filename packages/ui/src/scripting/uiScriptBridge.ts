@@ -460,6 +460,184 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'newGroup': {
+        const name = str('name') || 'Group';
+        const fixedId = str('groupId') || str('layerId') || undefined;
+        if (fixedId && st.document.layers[fixedId]) {
+          st.setActiveLayer(fixedId);
+        } else if (fixedId) {
+          st.setDocument({
+            ...st.document,
+            roots: [...st.document.roots, fixedId],
+            layers: {
+              ...st.document.layers,
+              [fixedId]: {
+                id: fixedId,
+                name,
+                visible: true,
+                locked: false,
+                kind: 'group',
+                opacity: 255,
+                blendMode: 'pass',
+                clipping: false,
+                parent: null,
+                colorLabel: 0,
+                children: [],
+              },
+            },
+            activeLayerId: fixedId,
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+        } else {
+          st.addGroup(name);
+        }
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          const id = useSessionStore.getState().document.activeLayerId;
+          if (isActionsRecording() && id) {
+            recordActionStep('newGroup', `New Group “${name}”`, {
+              groupId: id,
+              name,
+            });
+          }
+        } catch {
+          /* optional */
+        }
+        return;
+      }
+      case 'fillLayer': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('fillLayer: layerId required');
+        const r = Math.round(num('r', 0)) & 255;
+        const g = Math.round(num('g', 0)) & 255;
+        const b = Math.round(num('b', 0)) & 255;
+        const a = Math.round(num('a', 255)) & 255;
+        const {
+          coreFillLayer,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script fillLayer: core not ready');
+          return;
+        }
+        const ok = await coreFillLayer(id, r, g, b, a);
+        if (!ok) throw new Error('script fillLayer failed');
+        const doc = useSessionStore.getState().document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = useSessionStore.getState().view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        st.markDirty();
+        return;
+      }
+      case 'floodFill': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('floodFill: layerId required');
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const r = Math.round(num('r', 0)) & 255;
+        const g = Math.round(num('g', 0)) & 255;
+        const b = Math.round(num('b', 0)) & 255;
+        const a = Math.round(num('a', 255)) & 255;
+        const tolerance = Math.round(num('tolerance', 32));
+        const contiguous =
+          params.contiguous === undefined ? true : Boolean(params.contiguous);
+        const sampleAllLayers = Boolean(params.sampleAllLayers);
+        const sampleSize = Math.round(num('sampleSize', 1));
+        const {
+          coreFloodFill,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script floodFill: core not ready');
+          return;
+        }
+        const ok = await coreFloodFill(
+          id,
+          x,
+          y,
+          r,
+          g,
+          b,
+          a,
+          tolerance,
+          contiguous,
+          sampleAllLayers,
+          sampleSize,
+        );
+        if (!ok) throw new Error('script floodFill failed');
+        const doc = useSessionStore.getState().document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = useSessionStore.getState().view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        st.markDirty();
+        return;
+      }
+      case 'cropDocument': {
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(1, Math.floor(num('width', d.width)));
+        const height = Math.max(1, Math.floor(num('height', d.height)));
+        const {
+          coreCropWorkspace,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (isCorePaintAvailable()) {
+          const ok = await coreCropWorkspace(x, y, width, height);
+          if (!ok) throw new Error('script cropDocument failed');
+        }
+        st.setDocument({
+          ...useSessionStore.getState().document,
+          width,
+          height,
+          revision: useSessionStore.getState().document.revision + 1,
+          dirty: true,
+        });
+        st.setSelection(null);
+        const doc = useSessionStore.getState().document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && isCorePaintAvailable()) {
+          const v = useSessionStore.getState().view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        return;
+      }
       case 'setSmartPlacement': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setSmartPlacement: layerId required');

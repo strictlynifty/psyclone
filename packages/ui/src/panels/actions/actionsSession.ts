@@ -517,6 +517,59 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'newGroup': {
+        const id = str('groupId') || str('layerId');
+        const name = str('name') || 'Group';
+        if (id && st.document.layers[id]) {
+          st.setActiveLayer(id);
+          n += 1;
+          break;
+        }
+        if (id) {
+          const layer = {
+            id,
+            name,
+            visible: true,
+            locked: false,
+            kind: 'group' as const,
+            opacity: 255,
+            blendMode: 'pass',
+            clipping: false,
+            parent: null,
+            colorLabel: 0,
+            children: [] as string[],
+          };
+          st.setDocument({
+            ...st.document,
+            roots: [...st.document.roots, id],
+            layers: { ...st.document.layers, [id]: layer },
+            activeLayerId: id,
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+        } else {
+          st.addGroup(name);
+        }
+        n += 1;
+        break;
+      }
+      case 'cropDocument': {
+        const width = Math.max(1, Math.round(num('width', st.document.width)));
+        const height = Math.max(
+          1,
+          Math.round(num('height', st.document.height)),
+        );
+        st.setDocument({
+          ...st.document,
+          width,
+          height,
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
+        st.setSelection(null);
+        n += 1;
+        break;
+      }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
         const height = Math.max(

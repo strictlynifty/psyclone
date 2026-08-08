@@ -127,6 +127,22 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             &["layerId", "x", "y", "width", "height"],
         ),
         rec("newLayer", "NewLayer", &["layerId", "name"]),
+        rec("newGroup", "NewGroup", &["groupId", "name"]),
+        rec(
+            "fillLayer",
+            "FillLayer",
+            &["layerId", "r", "g", "b", "a"],
+        ),
+        rec(
+            "floodFill",
+            "FloodFill",
+            &["layerId", "x", "y", "r", "g", "b", "a", "tolerance"],
+        ),
+        rec(
+            "cropDocument",
+            "CropDocument",
+            &["x", "y", "width", "height"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

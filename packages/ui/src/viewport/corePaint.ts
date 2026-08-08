@@ -213,16 +213,24 @@ export async function coreClearLayerRect(
   return coreLoadLayerPixels(mirrorLayerId, x, y, width, height, rgba);
 }
 
-/** Fill paint layer (respects core selection mask when set). */
+/**
+ * Fill paint layer (respects core selection mask when set).
+ * Records `fillLayer` when Actions Record is on.
+ */
 export async function coreFillLayer(
   mirrorLayerId: string,
   r: number,
   g: number,
   b: number,
   a = 255,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const rr = r & 255;
+  const gg = g & 255;
+  const bb = b & 255;
+  const aa = a & 255;
   const batch: CommandBatch = {
     batchId: `fill-${mirrorLayerId}`,
     documentId: docId,
@@ -233,21 +241,37 @@ export async function coreFillLayer(
       {
         op: 'FillPaintLayer',
         layer: layerIdFromMirrorKey(mirrorLayerId),
-        r: r & 255,
-        g: g & 255,
-        b: b & 255,
-        a: a & 255,
+        r: rr,
+        g: gg,
+        b: bb,
+        a: aa,
       },
     ],
     deadlineMs: null,
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  if (isOk(res) && res.value.ok) {
+  const ok = isOk(res) && res.value.ok;
+  if (ok) {
     coreHasPixels = true;
-    return true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep(
+            'fillLayer',
+            `Fill layer rgba(${rr},${gg},${bb},${aa})`,
+            { layerId: mirrorLayerId, r: rr, g: gg, b: bb, a: aa },
+          );
+        }
+      } catch {
+        /* optional */
+      }
+    }
   }
-  return false;
+  return ok;
 }
 
 export async function coreSetSelectionRect(
@@ -1466,7 +1490,10 @@ export async function coreSmudgeSegment(
   ]);
 }
 
-/** Paint-bucket flood fill at document (x,y). */
+/**
+ * Paint-bucket flood fill at document (x,y).
+ * Records `floodFill` when Actions Record is on.
+ */
 export async function coreFloodFill(
   mirrorLayerId: string,
   x: number,
@@ -1479,12 +1506,20 @@ export async function coreFloodFill(
   contiguous = true,
   sampleAllLayers = false,
   sampleSize: number = 1,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const sz = [1, 3, 5, 11, 31, 51, 101].includes(sampleSize) ? sampleSize : 1;
+  const fx = Math.floor(x);
+  const fy = Math.floor(y);
+  const rr = r & 255;
+  const gg = g & 255;
+  const bb = b & 255;
+  const aa = a & 255;
+  const tol = Math.max(0, Math.min(255, Math.floor(tolerance)));
   const batch: CommandBatch = {
-    batchId: `flood-${mirrorLayerId}-${x},${y}`,
+    batchId: `flood-${mirrorLayerId}-${fx},${fy}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
@@ -1493,13 +1528,13 @@ export async function coreFloodFill(
       {
         op: 'FloodFillPaint',
         layer: layerIdFromMirrorKey(mirrorLayerId),
-        x: Math.floor(x),
-        y: Math.floor(y),
-        r: r & 255,
-        g: g & 255,
-        b: b & 255,
-        a: a & 255,
-        tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
+        x: fx,
+        y: fy,
+        r: rr,
+        g: gg,
+        b: bb,
+        a: aa,
+        tolerance: tol,
         contiguous,
         sample_all_layers: sampleAllLayers,
         sample_size: sz,
@@ -1509,11 +1544,39 @@ export async function coreFloodFill(
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  if (isOk(res) && res.value.ok) {
+  const ok = isOk(res) && res.value.ok;
+  if (ok) {
     coreHasPixels = true;
-    return true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep(
+            'floodFill',
+            `Flood fill @ ${fx},${fy} tol ${tol}`,
+            {
+              layerId: mirrorLayerId,
+              x: fx,
+              y: fy,
+              r: rr,
+              g: gg,
+              b: bb,
+              a: aa,
+              tolerance: tol,
+              contiguous,
+              sampleAllLayers,
+              sampleSize: sz,
+            },
+          );
+        }
+      } catch {
+        /* optional */
+      }
+    }
   }
-  return false;
+  return ok;
 }
 
 /** Duplicate paint tiles into a new LayerId (client-minted dest). */
@@ -1601,18 +1664,26 @@ export async function coreReorderLayer(
   return ok;
 }
 
-/** Crop paint workspace to a document-space rect (**P2-29**). */
+/**
+ * Crop paint workspace to a document-space rect (**P2-29**).
+ * Records `cropDocument` when Actions Record is on.
+ */
 export async function coreCropWorkspace(
   x: number,
   y: number,
   width: number,
   height: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   if (width < 1 || height < 1) return false;
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  const cw = Math.floor(width);
+  const ch = Math.floor(height);
   const batch: CommandBatch = {
-    batchId: `crop-${x},${y},${width}x${height}`,
+    batchId: `crop-${cx},${cy},${cw}x${ch}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
@@ -1620,21 +1691,37 @@ export async function coreCropWorkspace(
     commands: [
       {
         op: 'CropPaintWorkspace',
-        x: Math.floor(x),
-        y: Math.floor(y),
-        width: Math.floor(width),
-        height: Math.floor(height),
+        x: cx,
+        y: cy,
+        width: cw,
+        height: ch,
       },
     ],
     deadlineMs: null,
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  if (isOk(res) && res.value.ok) {
+  const ok = isOk(res) && res.value.ok;
+  if (ok) {
     coreHasPixels = true;
-    return true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep(
+            'cropDocument',
+            `Crop ${cw}×${ch} @ (${cx},${cy})`,
+            { x: cx, y: cy, width: cw, height: ch },
+          );
+        }
+      } catch {
+        /* optional */
+      }
+    }
   }
-  return false;
+  return ok;
 }
 
 /** Downscaled layer thumbnail from core (P2-02). Imperative only — Rule 2. */

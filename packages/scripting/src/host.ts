@@ -44,6 +44,10 @@ const RECORDABLE = new Set([
   'setLayerColorLabel',
   'setSmartPlacement',
   'newLayer',
+  'newGroup',
+  'fillLayer',
+  'floodFill',
+  'cropDocument',
 ]);
 
 const FS_COMMANDS = new Set([

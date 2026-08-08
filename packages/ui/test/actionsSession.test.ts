@@ -294,6 +294,68 @@ describe('actionsSession P6-02', () => {
     ).toBeUndefined();
   });
 
+  it('session mirror newGroup with fixed groupId is idempotent', () => {
+    useSessionStore.getState().newDocument(32, 32, 'NewG');
+    const n1 = applyActionStepsToSessionMirror([
+      {
+        id: 'g1',
+        label: 'group',
+        enabled: true,
+        modal: false,
+        commandId: 'newGroup',
+        params: { groupId: 'G-fixed', name: 'Recorded Group' },
+      },
+    ]);
+    expect(n1).toBe(1);
+    expect(useSessionStore.getState().document.layers['G-fixed']?.kind).toBe(
+      'group',
+    );
+    expect(useSessionStore.getState().document.layers['G-fixed']?.name).toBe(
+      'Recorded Group',
+    );
+    const n2 = applyActionStepsToSessionMirror([
+      {
+        id: 'g2',
+        label: 'group again',
+        enabled: true,
+        modal: false,
+        commandId: 'newGroup',
+        params: { groupId: 'G-fixed', name: 'Recorded Group' },
+      },
+    ]);
+    expect(n2).toBe(1);
+    expect(
+      Object.keys(useSessionStore.getState().document.layers).filter(
+        (k) => k === 'G-fixed',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('session mirror cropDocument resizes canvas and clears selection', () => {
+    useSessionStore.getState().newDocument(64, 48, 'CropPlay');
+    useSessionStore.getState().setSelection({
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
+    const n = applyActionStepsToSessionMirror([
+      {
+        id: 'c1',
+        label: 'crop',
+        enabled: true,
+        modal: false,
+        commandId: 'cropDocument',
+        params: { x: 8, y: 4, width: 20, height: 16 },
+      },
+    ]);
+    expect(n).toBe(1);
+    const d = useSessionStore.getState().document;
+    expect(d.width).toBe(20);
+    expect(d.height).toBe(16);
+    expect(useSessionStore.getState().selection).toBeNull();
+  });
+
   it('play does not re-record even when Record is on', async () => {
     const cur = getCurrentActionNames();
     clearActionSteps(cur.setName, cur.actionName);

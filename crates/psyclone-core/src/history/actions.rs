@@ -119,6 +119,15 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         "setSmartPlacement" => Ok(()),
         // newLayer: DocTree insert is host-driven; paint ensure on dual-write path.
         "newLayer" => Ok(()),
+        "newGroup" => Ok(()),
+        // Pixel ops accepted on DocTree; paint dual-write in play_action_with_paint.
+        "fillLayer" | "floodFill" => Ok(()),
+        "cropDocument" => {
+            let width = i32_param(p, "width")?;
+            let height = i32_param(p, "height")?;
+            // Structural canvas size only (crop origin is paint-side).
+            crate::document::resize_document_canvas(doc, width, height)
+        }
         "resizeDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -641,6 +650,93 @@ pub fn play_action_with_paint(
                     Err(_) => continue,
                 };
                 let _ = ws.ensure_layer(layer, false);
+            }
+            "fillLayer" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let r = u8_param(p, "r").unwrap_or(0);
+                let g = u8_param(p, "g").unwrap_or(0);
+                let b = u8_param(p, "b").unwrap_or(0);
+                let a = u8_param(p, "a").unwrap_or(255);
+                if let Err(e) = ws.fill_layer_solid(layer, r, g, b, a) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "floodFill" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let r = u8_param(p, "r").unwrap_or(0);
+                let g = u8_param(p, "g").unwrap_or(0);
+                let b = u8_param(p, "b").unwrap_or(0);
+                let a = u8_param(p, "a").unwrap_or(255);
+                let tolerance = u8_param(p, "tolerance").unwrap_or(32);
+                let contiguous = p
+                    .get("contiguous")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let sample_all = p
+                    .get("sampleAllLayers")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let sample_size = p
+                    .get("sampleSize")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(1)
+                    .min(255) as u8;
+                if let Err(e) = ws.flood_fill(
+                    layer,
+                    x,
+                    y,
+                    r,
+                    g,
+                    b,
+                    a,
+                    tolerance,
+                    contiguous,
+                    sample_all,
+                    sample_size,
+                ) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "cropDocument" => {
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(1).max(1);
+                let height = i32_param(p, "height").unwrap_or(1).max(1);
+                if let Err(e) = ws.crop_to_rect(x, y, width, height) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
             }
             "duplicateLayer" => {
                 // Prefer destLayerId when recorded; else mint a deterministic sibling id.
@@ -1723,5 +1819,139 @@ mod tests {
         )
         .unwrap();
         assert_eq!(doc.layers.iter().count(), 1);
+    }
+
+    #[test]
+    fn play_with_paint_fill_layer_solid() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let action = Action {
+            name: "fill".into(),
+            steps: vec![RecordedStep {
+                command_id: "fillLayer".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "r": 10,
+                    "g": 20,
+                    "b": 30,
+                    "a": 255
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert_eq!(flat[0], 10);
+        assert_eq!(flat[1], 20);
+        assert_eq!(flat[2], 30);
+        assert_eq!(flat[3], 255);
+    }
+
+    #[test]
+    fn play_with_paint_flood_fill() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, true).unwrap(); // white canvas
+        // Seed a black pixel, flood from it with red.
+        let mut rgba = vec![255u8; 8 * 8 * 4];
+        let o = (2 * 8 + 2) * 4;
+        rgba[o] = 0;
+        rgba[o + 1] = 0;
+        rgba[o + 2] = 0;
+        rgba[o + 3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        let action = Action {
+            name: "flood".into(),
+            steps: vec![RecordedStep {
+                command_id: "floodFill".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x": 2,
+                    "y": 2,
+                    "r": 255,
+                    "g": 0,
+                    "b": 0,
+                    "a": 255,
+                    "tolerance": 0,
+                    "contiguous": true
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert_eq!(flat[o], 255, "flood seed becomes red");
+        assert_eq!(flat[o + 1], 0);
+        assert_eq!(flat[o + 2], 0);
+    }
+
+    #[test]
+    fn play_with_paint_crop_document() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 200, 100, 50, 255).unwrap();
+        let action = Action {
+            name: "crop".into(),
+            steps: vec![RecordedStep {
+                command_id: "cropDocument".into(),
+                params: serde_json::json!({
+                    "x": 4,
+                    "y": 4,
+                    "width": 12,
+                    "height": 10
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert_eq!(ws.width(), 12);
+        assert_eq!(ws.height(), 10);
+        assert_eq!(doc.canvas.width, 12);
+        assert_eq!(doc.canvas.height, 10);
+    }
+
+    #[test]
+    fn play_new_group_structural_is_ok() {
+        let (mut doc, _, _) = two_layer_doc();
+        play_action(
+            &mut doc,
+            &Action {
+                name: "g".into(),
+                steps: vec![RecordedStep {
+                    command_id: "newGroup".into(),
+                    params: serde_json::json!({"groupId": "G1", "name": "Group 1"}),
+                    enabled: true,
+                    modal: false,
+                }],
+            },
+        )
+        .unwrap();
+        // DocTree insert is host-driven; structural accept must not fail play.
+        assert_eq!(doc.layers.iter().count(), 2);
     }
 }

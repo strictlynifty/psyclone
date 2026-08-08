@@ -66,7 +66,11 @@ export type ScriptCommandId =
   | 'translateLayer'
   | 'setLayerColorLabel'
   | 'setSmartPlacement'
-  | 'newLayer';
+  | 'newLayer'
+  | 'newGroup'
+  | 'fillLayer'
+  | 'floodFill'
+  | 'cropDocument';
 
 declare const psyclone: Psyclone;
 export default psyclone;
