@@ -15,7 +15,7 @@ Exit complete: NO (#1/#6/#9).
 | Area | Detail |
 |------|--------|
 | **P3-25** | stacks · group-edge · seam height resize (`stackWeights`) |
-| Prior tip | `04232e2` · deploy https://ps.strictlynifty.xyz |
+| Tip | `618b0a5` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
