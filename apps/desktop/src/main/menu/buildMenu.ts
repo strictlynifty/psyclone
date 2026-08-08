@@ -45,6 +45,8 @@ export const MENU_COMMANDS = {
 export const MENU_DOC_COMMANDS = [
   'file.new',
   'file.open',
+  'file.openRecent',
+  'file.clearRecent',
   'file.save',
   'file.saveAs',
   'file.exportAs',
@@ -92,9 +94,13 @@ export const MENU_DOC_COMMANDS = [
   'select.inverse',
   'filter.gaussianBlur',
   'filter.unsharpMask',
+  'filter.liquify',
+  'filter.blurGallery',
+  'filter.gallery',
   'view.zoomIn',
   'view.zoomOut',
   'view.fit',
+  'view.actualPixels',
   'view.rulers',
   'view.extras',
   'view.guides',
@@ -104,6 +110,10 @@ export const MENU_DOC_COMMANDS = [
   'view.newGuideLayout',
   'view.lockGuides',
   'view.clearGuides',
+  'view.proofColors',
+  'view.gamutWarning',
+  'view.simulatePaperWhite',
+  'view.displayProfileStatus',
   'window.info',
   'window.layers',
   'window.navigator',
@@ -177,6 +187,8 @@ export function buildApplicationMenu(
       submenu: [
         live(ml('cmd.file.new', 'New…'), 'file.new', 'CommandOrControl+N'),
         live(ml('cmd.file.open', 'Open…'), 'file.open', 'CommandOrControl+O'),
+        live('Open Recent…', 'file.openRecent'),
+        live('Clear Recent', 'file.clearRecent'),
         { type: 'separator' },
         live(ml('cmd.file.save', 'Save'), 'file.save', 'CommandOrControl+S'),
         live(ml('cmd.file.saveAs', 'Save As…'), 'file.saveAs', 'CommandOrControl+Shift+S'),
@@ -277,6 +289,10 @@ export function buildApplicationMenu(
       submenu: [
         live(ml('cmd.filter.gaussianBlur', 'Gaussian Blur…'), 'filter.gaussianBlur'),
         live(ml('cmd.filter.unsharpMask', 'Unsharp Mask…'), 'filter.unsharpMask'),
+        { type: 'separator' },
+        live('Filter Gallery…', 'filter.gallery'),
+        live('Blur Gallery…', 'filter.blurGallery'),
+        live('Liquify…', 'filter.liquify'),
       ],
     },
     {
@@ -285,6 +301,7 @@ export function buildApplicationMenu(
         live(ml('cmd.view.zoomIn', 'Zoom In'), 'view.zoomIn', 'CommandOrControl+='),
         live(ml('cmd.view.zoomOut', 'Zoom Out'), 'view.zoomOut', 'CommandOrControl+-'),
         live(ml('cmd.view.fit', 'Fit on Screen'), 'view.fit', 'CommandOrControl+0'),
+        live('100%', 'view.actualPixels', 'CommandOrControl+1'),
         live(ml('cmd.view.rulers', 'Rulers'), 'view.rulers', 'CommandOrControl+R'),
         live(ml('cmd.view.extras', 'Extras'), 'view.extras', 'CommandOrControl+H'),
         live(ml('cmd.view.guides', 'Guides'), 'view.guides', 'CommandOrControl+;'),
@@ -294,6 +311,11 @@ export function buildApplicationMenu(
         live(ml('cmd.view.newGuideLayout', 'New Guide Layout…'), 'view.newGuideLayout'),
         live(ml('cmd.view.lockGuides', 'Lock Guides'), 'view.lockGuides', 'CommandOrControl+Alt+;'),
         live(ml('cmd.view.clearGuides', 'Clear Guides'), 'view.clearGuides'),
+        { type: 'separator' },
+        live('Proof Colors', 'view.proofColors'),
+        live('Gamut Warning', 'view.gamutWarning'),
+        live('Simulate Paper White', 'view.simulatePaperWhite'),
+        live('Display Profile Status', 'view.displayProfileStatus'),
         { type: 'separator' },
         {
           id: MENU_COMMANDS.togglePerfHud,
@@ -360,8 +382,14 @@ export function applyMenuState(state: { readonly hasDocument: boolean }): void {
   const alwaysOn = [
     'file.new',
     'file.open',
+    'file.openRecent',
+    'file.clearRecent',
     'file.batch',
     'file.imageProcessor',
+    'view.proofColors',
+    'view.gamutWarning',
+    'view.simulatePaperWhite',
+    'view.displayProfileStatus',
   ] as const;
   for (const id of alwaysOn) {
     const item = liveMenu.getMenuItemById(id);

@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '../..');
 
-/** Mirror of seed_command_registry — keep aligned with Rust. */
+/** Mirror of seed_command_registry — keep aligned with crates/.../history/record.rs. */
 const REGISTRY = [
   { id: 'setLayerOpacity', recordable: true, reason: null },
   { id: 'setLayerVisible', recordable: true, reason: null },
@@ -31,13 +31,63 @@ const REGISTRY = [
   { id: 'liquifyCommit', recordable: true, reason: null },
   { id: 'galleryFilter', recordable: true, reason: null },
   { id: 'exportPng', recordable: true, reason: null },
+  { id: 'exportJpeg', recordable: true, reason: null },
+  { id: 'exportTiff', recordable: true, reason: null },
   { id: 'openDocument', recordable: true, reason: null },
   { id: 'closeDocument', recordable: true, reason: null },
-  { id: 'viewPan', recordable: false, reason: 'viewport navigation is session UI' },
-  { id: 'viewZoom', recordable: false, reason: 'viewport zoom is session UI' },
-  { id: 'toolSwitch', recordable: false, reason: 'tool selection is UI chrome' },
-  { id: 'openPreferences', recordable: false, reason: 'preferences is app chrome' },
-  { id: 'toggleHud', recordable: false, reason: 'HUD is developer chrome' },
+  { id: 'duplicateLayer', recordable: true, reason: null },
+  { id: 'newArtboard', recordable: true, reason: null },
+  { id: 'setArtboardMembership', recordable: true, reason: null },
+  {
+    id: 'viewPan',
+    recordable: false,
+    reason: 'viewport navigation is session UI, not document state',
+  },
+  {
+    id: 'viewZoom',
+    recordable: false,
+    reason: 'viewport zoom is session UI, not document state',
+  },
+  {
+    id: 'toolSwitch',
+    recordable: false,
+    reason: 'tool selection is UI chrome, not a document command',
+  },
+  {
+    id: 'openPreferences',
+    recordable: false,
+    reason: 'preferences dialog is app chrome',
+  },
+  {
+    id: 'toggleHud',
+    recordable: false,
+    reason: 'performance HUD is developer chrome',
+  },
+  {
+    id: 'viewProofColors',
+    recordable: false,
+    reason: 'soft-proof toggle is display chrome (P6-19), not document history',
+  },
+  {
+    id: 'viewGamutWarning',
+    recordable: false,
+    reason: 'gamut warning is display chrome (P6-19)',
+  },
+  {
+    id: 'viewSimulatePaperWhite',
+    recordable: false,
+    reason: 'paper white simulation is display chrome (P6-19)',
+  },
+  {
+    id: 'openBatchDialog',
+    recordable: false,
+    reason: 'Batch dialog is automate chrome; file ops record separately',
+  },
+  {
+    id: 'openVariablesDialog',
+    recordable: false,
+    reason: 'Variables dialog is automate chrome',
+  },
 ];
 
 const errs = [];

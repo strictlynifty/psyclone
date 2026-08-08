@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-07T13:07:43.314Z
+Generated: 2026-08-08T19:17:17.388Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -20,10 +20,20 @@ Generated: 2026-08-07T13:07:43.314Z
 | liquifyCommit | yes | — |
 | galleryFilter | yes | — |
 | exportPng | yes | — |
+| exportJpeg | yes | — |
+| exportTiff | yes | — |
 | openDocument | yes | — |
 | closeDocument | yes | — |
-| viewPan | no | viewport navigation is session UI |
-| viewZoom | no | viewport zoom is session UI |
-| toolSwitch | no | tool selection is UI chrome |
-| openPreferences | no | preferences is app chrome |
-| toggleHud | no | HUD is developer chrome |
+| duplicateLayer | yes | — |
+| newArtboard | yes | — |
+| setArtboardMembership | yes | — |
+| viewPan | no | viewport navigation is session UI, not document state |
+| viewZoom | no | viewport zoom is session UI, not document state |
+| toolSwitch | no | tool selection is UI chrome, not a document command |
+| openPreferences | no | preferences dialog is app chrome |
+| toggleHud | no | performance HUD is developer chrome |
+| viewProofColors | no | soft-proof toggle is display chrome (P6-19), not document history |
+| viewGamutWarning | no | gamut warning is display chrome (P6-19) |
+| viewSimulatePaperWhite | no | paper white simulation is display chrome (P6-19) |
+| openBatchDialog | no | Batch dialog is automate chrome; file ops record separately |
+| openVariablesDialog | no | Variables dialog is automate chrome |

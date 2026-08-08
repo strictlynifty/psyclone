@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (script API · Window menu · dialog a11y)
-**Tip:** `afeeab1` · branch `main`
+**Last updated:** 2026-08-08 (proof/filter menu · recordability 33)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-05/06 script API** | Expanded RECORDABLE + DocumentHandle facade; smoke 23 cmds |
-| **Window menu** | Actions, Comps, Artboards, Properties, Color, Channels + `window.artboards` cmd |
-| **P6-22 dialog a11y** | AdjustDialogs + Batch/IP keys via `t()` |
-| Prior | Electron Export/Automate · human-required · SVG · CLI 500 |
+| **P6-19 View menu** | Proof Colors / Gamut / Paper White / Display Profile on native menu |
+| **P6-16/17 Filter menu** | Liquify + Blur Gallery + Filter Gallery on native menu |
+| **File Recent** | Open Recent + Clear Recent on native menu |
+| **P6-01 recordability** | Rust seed + TS report + md (33 cmds); proof/batch chrome reasoned non-recordable |
+| Prior | Script DocumentHandle · Window panels · Export/Automate · human-required |
 
 ## Tests
 
-script smoke · buildMenu · i18n
+history::record · recordability report · buildMenu
 
 ## Phase map (honest)
 
@@ -47,10 +48,10 @@ script smoke · buildMenu · i18n
 
 ## Blocked
 
-See **`docs/human-required.md`**. Continue unblocked residual only.
+See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Script allow-list is the security boundary (not eval of arbitrary commands).
-- DocumentHandle is a thin facade over ScriptHost.runCommand (Rule 3 batch).
-- Window.artboards focuses panel via psy:focus-panel same as other panels.
+- Soft-proof toggles are **non-recordable** display chrome (P6-19), not history steps.
+- Recordability TS report must stay byte-aligned in spirit with `history/record.rs` seed.
+- Proof/recent menu items stay enabled without an open document where chrome-only.

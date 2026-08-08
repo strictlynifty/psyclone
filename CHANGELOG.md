@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Soft proof / filter native menu + recordability sync (2026-08-08)
+
+- Electron **View**: Proof Colors, Gamut Warning, Paper White, Display Profile, 100%.
+- Electron **Filter**: Gallery, Blur Gallery, Liquify.
+- Electron **File**: Open Recent / Clear Recent.
+- **P6-01**: seed_command_registry + report.mjs aligned (export/artboard recordable; proof/batch chrome non-recordable with reasons); regenerated `docs/command-recordability.md` (33 cmds).
+
 ### Script API depth + Window panels + dialog a11y (2026-08-08)
 
 - **P6-05/06**: expanded recordable command set; `ScriptDocumentHandle`; smoke tests network deny + open facade.

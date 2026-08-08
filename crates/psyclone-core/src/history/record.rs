@@ -101,8 +101,17 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
         rec("liquifyCommit", "LiquifyCommit", &["layerId", "mesh"]),
         rec("galleryFilter", "GalleryFilter", &["layerId", "filter", "amount"]),
         rec("exportPng", "ExportPng", &["path"]),
+        rec("exportJpeg", "ExportJpeg", &["path", "quality"]),
+        rec("exportTiff", "ExportTiff", &["path"]),
         rec("openDocument", "OpenDocument", &["path"]),
         rec("closeDocument", "CloseDocument", &["documentId"]),
+        rec("duplicateLayer", "DuplicateLayer", &["layerId"]),
+        rec("newArtboard", "NewArtboard", &["id", "name", "bounds"]),
+        rec(
+            "setArtboardMembership",
+            "SetArtboardMembership",
+            &["layerId", "artboardId"],
+        ),
         non_rec(
             "viewPan",
             "ViewPan",
@@ -127,6 +136,31 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "toggleHud",
             "ToggleHud",
             "performance HUD is developer chrome",
+        ),
+        non_rec(
+            "viewProofColors",
+            "ViewProofColors",
+            "soft-proof toggle is display chrome (P6-19), not document history",
+        ),
+        non_rec(
+            "viewGamutWarning",
+            "ViewGamutWarning",
+            "gamut warning is display chrome (P6-19)",
+        ),
+        non_rec(
+            "viewSimulatePaperWhite",
+            "ViewSimulatePaperWhite",
+            "paper white simulation is display chrome (P6-19)",
+        ),
+        non_rec(
+            "openBatchDialog",
+            "OpenBatchDialog",
+            "Batch dialog is automate chrome; file ops record separately",
+        ),
+        non_rec(
+            "openVariablesDialog",
+            "OpenVariablesDialog",
+            "Variables dialog is automate chrome",
         ),
     ]
 }
