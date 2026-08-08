@@ -5518,6 +5518,7 @@ export function registerShellFileCommands(): void {
   // Tool accelerators (V/B/H/…) — live toolbar tools only.
   for (const [id, toolId, label, accel] of [
     ['tool.move', 'move', 'Move Tool', 'V'],
+    ['tool.crop', 'crop', 'Crop Tool', 'C'],
     ['tool.hand', 'hand', 'Hand Tool', 'H'],
     ['tool.zoom', 'zoom', 'Zoom Tool', 'Z'],
     ['tool.brush', 'brush', 'Brush Tool', 'B'],

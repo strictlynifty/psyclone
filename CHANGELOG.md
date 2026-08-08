@@ -1,9 +1,10 @@
 
 ## Unreleased
 
-### Navigator panel + History focus + eyedropper BG (2026-08-07)
+### Crop tool + Navigator + History focus (2026-08-07)
 
-- **Window ▸ Navigator**: overview blit from document canvas, red view rect, click/drag pan, zoom % −/+.
+- **Crop tool** (C): drag rect, dim outside, Enter commits workspace crop, Esc cancels.
+- **Window ▸ Navigator**: overview + red view rect pan/zoom.
 - **Window ▸ History** (⌥F10); eyedropper **Alt+click** samples background.
 
 ### Info panel + Space Hand + F7 Layers + double-click rename (2026-08-07)

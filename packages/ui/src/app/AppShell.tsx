@@ -94,6 +94,7 @@ import { useToolKeyboard } from './useToolKeyboard.js';
 import { useSpaceHand } from './useSpaceHand.js';
 import { InfoPanel } from '../panels/info/InfoPanel.js';
 import { NavigatorPanel } from '../panels/navigator/NavigatorPanel.js';
+import { useCropTool } from '../viewport/useCropTool.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
@@ -748,6 +749,7 @@ export function AppShell() {
   usePointerDocStatus();
   useToolKeyboard();
   useSpaceHand();
+  useCropTool();
   useFreeTransformTool();
   useTransformSelectionTool();
   useMarqueeTool();

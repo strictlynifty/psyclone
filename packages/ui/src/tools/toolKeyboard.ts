@@ -35,9 +35,7 @@ export const TOOL_LETTER_MAP: Readonly<Record<string, string>> = {
   h: 'hand',
   z: 'zoom',
   y: 'pencil',
-  c: 'crop', // may be inactive — still select if present
-  r: 'rotate', // optional
-  o: 'dodge', // optional
+  c: 'crop',
 };
 
 /**

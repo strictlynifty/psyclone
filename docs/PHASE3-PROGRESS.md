@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Navigator panel; History ⌥F10; Info F8; Space Hand;
+Crop tool (C); Navigator; History ⌥F10; Info F8; Space Hand;
 tool keyboard; snap-to-layer; guides suite.
 Exit product-complete: NO.
 ```
@@ -15,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Panels** | Navigator (overview + red view rect) · History focus · Info |
-| **Tools** | Eyedropper Alt+click → BG |
+| **Tools** | Crop (C) drag · Enter commit · Esc |
+| **Panels** | Navigator · History · Info · Layers |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

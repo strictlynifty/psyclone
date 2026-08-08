@@ -496,6 +496,10 @@ export function OptionsBar(): ReactNode {
             }}
           />
         </label>
+      ) : toolId === 'crop' ? (
+        <span className="psy-options-hint" data-testid="crop-hint">
+          Drag crop · Enter commit · Esc cancel
+        </span>
       ) : toolId === 'eyedropper' ? (
         <span className="psy-options-hint" data-testid="eyedropper-hint">
           Click = FG · Alt+click = BG

@@ -20,6 +20,7 @@ import { coreSetLayerBlend, isCorePaintAvailable } from '../viewport/corePaint.j
 
 const LIVE_TOOL_IDS = new Set([
   'move',
+  'crop',
   'brush',
   'pencil',
   'eraser',
