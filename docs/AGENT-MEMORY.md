@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (opacity commit-once · hist/clone/shape i18n)
-**Tip:** `4d672b8` · branch `main`
+**Last updated:** 2026-08-08 (Character/Paragraph/Paths/SF i18n)
+**Tip:** `635d53d` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,17 +24,18 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This session (landed)
+## This batch
 
-| Commit | Piece |
-|--------|--------|
-| `abe04ad` | Opacity/fill commit-once (pointerup/blur/keyup + lastCommitted dedupe); menu opacity host record; Histogram/Patterns/Clone i18n |
-| `4d672b8` | Shape properties panel chrome i18n |
-| Prior | scrub record:false · script fallbacks · Info |
+| Piece | Status |
+|-------|--------|
+| **Character / Paragraph** | Type panel labels via `t()` |
+| **Paths panel** | Convert/Paint/Library/Boolean groups localised |
+| **Smart Filters** | Mask chrome + empty state via `t()` |
+| Prior | opacity commit-once · Histogram/Patterns/Clone/Shape |
 
 ## Tests
 
-layers · histogramBins · cloneSource · patternStore · shapeReedit · i18n
+paragraphPanel **2** · smartFilters **6** · i18n **7** · pathSession **4**
 
 ## Phase map (honest)
 
@@ -50,5 +51,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Opacity/fill Actions steps commit on pointerup **or** blur/keyboard, but **once per value** (`lastCommittedOpacity` / `lastCommittedFill`).
-- Live scrub still uses `coreSetLayerBlend({ record: false })`.
+- Opacity/fill Actions: pointerup/blur/keyup commit once per value (`lastCommitted*`).
+- Live scrub uses `coreSetLayerBlend({ record: false })`.

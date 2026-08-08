@@ -24,7 +24,7 @@
 | P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus + **command palette** (`02` Ctrl/⌘+P) |
 | P6-11 Formats TGA/ICO/HDR | **Stronger** | TGA + ICO (BITMAP + **PNG-in-ICO host async**) + BMP + HDR R/W; EXR/AVIF/APNG ADR-025 |
 | P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host open→shape layers + export; core parser expanded |
-| P6-20 Localisation | **Stronger** | + Histogram/Patterns/Clone/Info/Props; Layer Style/modals/Artboards/Actions/Batch; stub es/fr/de/ja |
+| P6-20 Localisation | **Stronger** | + Character/Paragraph/Paths/SmartFilters; Histogram/Clone/Shape/Info; Layer Style/modals; stub es/fr/de/ja |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds ? field/iris/tilt/path/spin paint filters ? `blur_gallery` |
 | P6-19 Soft proof | **DONE (UI+present)** | View menu Proof Colors / Gamut Warning / Paper White; proofSession + present post-process; Chromium ICC honesty (R4) |
