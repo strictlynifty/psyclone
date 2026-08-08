@@ -903,6 +903,7 @@ export function registerShellFileCommands(): void {
       { id: 'filter.threshold', label: 'Threshold', filter: 'threshold', param: 128 },
       { id: 'filter.invert', label: 'Invert', filter: 'invert', param: 1 },
       { id: 'filter.channelMixer', label: 'Channel Mixer', filter: 'channelMixer', param: 1 },
+      { id: 'filter.offset', label: 'Offset', filter: 'offset', param: 16 },
     ];
   for (const f of moreFilters) {
     try {
@@ -2567,6 +2568,27 @@ export function registerShellFileCommands(): void {
         syncWarpGlobals(typeToolSettings.warpStyle, typeToolSettings.warpBend);
         run().setStatusMessage(
           optionsWarpLabel(typeToolSettings.warpStyle, typeToolSettings.warpBend),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.verticalMode'),
+      label: 'Vertical Type',
+      menuPath: ['Type'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        typeToolSettings.vertical = !typeToolSettings.vertical;
+        run().setStatusMessage(
+          typeToolSettings.vertical
+            ? 'Vertical Type ON (columns of characters)'
+            : 'Vertical Type OFF',
         );
       },
     });

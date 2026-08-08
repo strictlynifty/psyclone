@@ -4,6 +4,8 @@
 ### Soft Type Mask A8 + Fade Amount + pattern list (2026-08-07)
 
 - **P3-18:** Type Mask uses temp paint layer + `SelectLayerTransparency` for **soft A8** selection (not hard AABB). Type tool + Type on Path. Rust unit: soft edge + selection survives layer remove.
+- **P3-18:** Vertical Type (options bar + Type menu) stacks characters into columns.
+- **P3-20:** Filter ▸ Offset menu wired.
 - **Edit Fade:** `Fade Amount…` prompt with `parseFadeAmount` clamp 0–100.
 - **P3-30:** Edit ▸ List Patterns / Delete Last Pattern.
 

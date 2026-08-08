@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (soft type-mask A8 · Fade custom · pattern list/delete)
-**Tip:** `da7690b` � branch `main`
+**Tip:** `da7690b` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,12 +24,14 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### P3-18 soft Type Mask (A8)
+### P3-18 soft Type Mask (A8) + vertical
 | Piece | Status |
 |-------|--------|
 | `applySoftTypeMaskFromRaster` temp layer + SelectLayerTransparency | LIVE + vitest mock |
 | Type tool + Type on Path use soft A8 (AABB fallback) | LIVE |
 | Rust: select_layer_transparency soft edge + survives remove_layer | green |
+| Vertical Type (options + Type ▸ Vertical Type) | LIVE |
+| Filter ▸ Offset | LIVE |
 
 ### P3-18 type on path (prior + still true)
 | Piece | Status |

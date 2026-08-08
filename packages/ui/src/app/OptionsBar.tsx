@@ -32,6 +32,7 @@ export function OptionsBar(): ReactNode {
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
   const [typeSample, setTypeSample] = useState(typeToolSettings.sample);
   const [typeMask, setTypeMask] = useState(typeToolSettings.typeMask);
+  const [typeVertical, setTypeVertical] = useState(typeToolSettings.vertical);
   const [typeWarp, setTypeWarp] = useState(typeToolSettings.warpStyle);
   const [shapeKind, setShapeKind] = useState<ShapeKind>(shapeToolSettings.kind);
   const [shapeFill, setShapeFill] = useState(shapeToolSettings.fill);
@@ -192,6 +193,20 @@ export function OptionsBar(): ReactNode {
                 }}
               />{' '}
               Mask
+            </span>
+          </label>
+          <label className="psy-options-control" data-control="type-vertical">
+            <span className="psy-options-label">
+              <input
+                type="checkbox"
+                checked={typeVertical}
+                data-testid="options-type-vertical"
+                onChange={(e) => {
+                  setTypeVertical(e.target.checked);
+                  typeToolSettings.vertical = e.target.checked;
+                }}
+              />{' '}
+              Vertical
             </span>
           </label>
           <label className="psy-options-control" data-control="type-warp">

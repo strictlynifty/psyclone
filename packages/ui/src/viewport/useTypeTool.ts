@@ -62,6 +62,11 @@ export const typeToolSettings = {
   warpBend: 50,
   /** Type Mask: commit glyph alpha → selection, no new layer (**P3-18**). */
   typeMask: false,
+  /**
+   * Vertical type: stack characters top→bottom within each line
+   * (lines still separate with horizontal advance) — **P3-18**.
+   */
+  vertical: false,
 };
 
 export type RasterizedText = {
@@ -175,6 +180,7 @@ export function rasterizeTextRgba(
       : sizePx * 1.25;
   const lineH = Math.ceil(lead);
   const tracking = typeToolSettings.tracking;
+  const vertical = typeToolSettings.vertical;
   const measureLine = (line: string): number => {
     if (!tracking) return mctx.measureText(line || ' ').width;
     let w = 0;
@@ -183,19 +189,39 @@ export function rasterizeTextRgba(
     }
     return w;
   };
-  let maxW = 0;
-  for (const line of lines) {
-    const lw = measureLine(line || ' ');
-    if (lw > maxW) maxW = lw;
-  }
-  if (maxWidth !== undefined && maxWidth > 0) {
-    maxW = Math.max(maxW, maxWidth);
-  }
-  const indent = Math.max(0, typeToolSettings.firstLineIndent);
-  maxW = Math.max(maxW, maxW + indent);
   const pad = Math.ceil(sizePx * 0.25);
-  const w = Math.max(1, Math.ceil(maxW) + pad * 2);
-  const h = Math.max(1, lineH * lines.length + pad * 2);
+  const indent = Math.max(0, typeToolSettings.firstLineIndent);
+  let w: number;
+  let h: number;
+  let baseline0: number;
+  if (vertical) {
+    // Each "line" is a vertical column of characters; columns advance by lineH.
+    let maxChars = 1;
+    let maxCharW = sizePx;
+    for (const line of lines) {
+      maxChars = Math.max(maxChars, [...(line || ' ')].length);
+      for (const ch of line || ' ') {
+        maxCharW = Math.max(maxCharW, mctx.measureText(ch).width);
+      }
+    }
+    const colW = Math.ceil(maxCharW + (tracking / 1000) * sizePx + pad);
+    w = Math.max(1, colW * lines.length + pad * 2 + indent);
+    h = Math.max(1, Math.ceil(lineH * maxChars) + pad * 2);
+    baseline0 = pad + sizePx;
+  } else {
+    let maxW = 0;
+    for (const line of lines) {
+      const lw = measureLine(line || ' ');
+      if (lw > maxW) maxW = lw;
+    }
+    if (maxWidth !== undefined && maxWidth > 0) {
+      maxW = Math.max(maxW, maxWidth);
+    }
+    maxW = Math.max(maxW, maxW + indent);
+    w = Math.max(1, Math.ceil(maxW) + pad * 2);
+    h = Math.max(1, lineH * lines.length + pad * 2);
+    baseline0 = pad + sizePx;
+  }
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -207,21 +233,44 @@ export function rasterizeTextRgba(
   // Anti-alias hint via imageSmoothing (CSS canvas always AA glyphs except none).
   ctx.imageSmoothingEnabled = typeToolSettings.antiAlias !== 'none';
   ctx.fillStyle = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3]! / 255})`;
-  const baseline0 = pad + sizePx;
   const align = typeToolSettings.align;
-  const contentW = w - pad * 2;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? '';
-    const lw = measureLine(line || ' ');
-    let x = pad;
-    if (i === 0) x += indent;
-    if (align === 'center') x = pad + (contentW - lw) / 2;
-    else if (align === 'right') x = pad + contentW - lw;
-    // justify ≈ left for last line; others stretch tracking slightly
-    if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
-      applyTracking(ctx, line, pad + (i === 0 ? indent : 0), baseline0 + i * lineH, tracking + 20, sizePx);
-    } else {
-      applyTracking(ctx, line, x, baseline0 + i * lineH, tracking, sizePx);
+  if (vertical) {
+    const colW = Math.floor((w - pad * 2 - indent) / Math.max(1, lines.length));
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? '';
+      const chars = [...(line || ' ')];
+      let colX = pad + indent + i * colW + colW * 0.5;
+      if (align === 'right') {
+        colX = pad + (lines.length - 1 - i) * colW + colW * 0.5;
+      }
+      for (let cIdx = 0; cIdx < chars.length; cIdx++) {
+        const ch = chars[cIdx]!;
+        const y = baseline0 + cIdx * lineH;
+        ctx.fillText(ch, colX - mctx.measureText(ch).width * 0.5, y);
+      }
+    }
+  } else {
+    const contentW = w - pad * 2;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? '';
+      const lw = measureLine(line || ' ');
+      let x = pad;
+      if (i === 0) x += indent;
+      if (align === 'center') x = pad + (contentW - lw) / 2;
+      else if (align === 'right') x = pad + contentW - lw;
+      // justify ≈ left for last line; others stretch tracking slightly
+      if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
+        applyTracking(
+          ctx,
+          line,
+          pad + (i === 0 ? indent : 0),
+          baseline0 + i * lineH,
+          tracking + 20,
+          sizePx,
+        );
+      } else {
+        applyTracking(ctx, line, x, baseline0 + i * lineH, tracking, sizePx);
+      }
     }
   }
   const img = ctx.getImageData(0, 0, w, h);
