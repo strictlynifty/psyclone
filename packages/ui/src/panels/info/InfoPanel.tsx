@@ -16,6 +16,7 @@ import {
 
 import {
   COLOR_SAMPLERS_CHANGED,
+  addColorSampler,
   clearColorSamplers,
   listColorSamplers,
   MAX_COLOR_SAMPLERS,
@@ -156,6 +157,32 @@ export function InfoPanel(): ReactNode {
         <p className="psy-panel-hint">
           Eyedropper + Shift-click to place · max {MAX_COLOR_SAMPLERS}
         </p>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          data-testid="info-sampler-add-pointer"
+          disabled={!pointer || !isCorePaintAvailable()}
+          onClick={() => {
+            if (!pointer || !isCorePaintAvailable()) return;
+            void coreSamplePixel(pointer.x, pointer.y).then((px) => {
+              if (!px) return;
+              addColorSampler(pointer.x, pointer.y, [
+                px[0],
+                px[1],
+                px[2],
+                px[3],
+              ]);
+              setSamplers([...listColorSamplers()]);
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Colour Sampler @ (${pointer.x},${pointer.y})`,
+                );
+            });
+          }}
+        >
+          Add at pointer
+        </button>
         {samplers.length === 0 ? (
           <p className="psy-panel-hint">No samplers</p>
         ) : (
