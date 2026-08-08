@@ -56,6 +56,18 @@ const en: MessageCatalog = {
   'comps.flag.appearance': 'Capture appearance',
   'comps.note':
     'Export writes image resource 1065 and per-layer cmls together; one without the other is a defect.',
+  'actions.record': 'Record',
+  'actions.stop': 'Stop',
+  'actions.play': 'Play',
+  'actions.new': 'New Action',
+  'actions.import': 'Import JSON…',
+  'actions.export': 'Export JSON',
+  'actions.clearSteps': 'Clear steps',
+  'actions.delete': 'Delete',
+  'actions.current': 'current',
+  'actions.noSteps': 'No steps',
+  'actions.note':
+    'Record captures paint/filter/visibility/opacity/blend (and more). Play uses the same allow-list as Automate ▸ Run Script.',
   'variables.title': 'Variables',
   'variables.add': 'Add variable',
   'variables.apply': 'Apply',
@@ -236,6 +248,16 @@ const es: MessageCatalog = {
   'common.ok': 'Aceptar',
   'common.delete': 'Eliminar',
   'common.name': 'Nombre',
+  'actions.record': 'Grabar',
+  'actions.stop': 'Detener',
+  'actions.play': 'Reproducir',
+  'actions.new': 'Nueva acción',
+  'actions.import': 'Importar JSON…',
+  'actions.export': 'Exportar JSON',
+  'actions.clearSteps': 'Borrar pasos',
+  'actions.delete': 'Eliminar',
+  'actions.current': 'actual',
+  'actions.noSteps': 'Sin pasos',
 };
 
 /** French stub. */
@@ -259,6 +281,16 @@ const fr: MessageCatalog = {
   'common.ok': 'OK',
   'common.delete': 'Supprimer',
   'common.name': 'Nom',
+  'actions.record': 'Enregistrer',
+  'actions.stop': 'Arrêter',
+  'actions.play': 'Lire',
+  'actions.new': 'Nouvelle action',
+  'actions.import': 'Importer JSON…',
+  'actions.export': 'Exporter JSON',
+  'actions.clearSteps': 'Effacer les étapes',
+  'actions.delete': 'Supprimer',
+  'actions.current': 'actuelle',
+  'actions.noSteps': 'Aucune étape',
 };
 
 /** German stub. */
@@ -280,6 +312,16 @@ const de: MessageCatalog = {
   'common.ok': 'OK',
   'common.delete': 'Löschen',
   'common.name': 'Name',
+  'actions.record': 'Aufzeichnen',
+  'actions.stop': 'Stopp',
+  'actions.play': 'Wiedergeben',
+  'actions.new': 'Neue Aktion',
+  'actions.import': 'JSON importieren…',
+  'actions.export': 'JSON exportieren',
+  'actions.clearSteps': 'Schritte löschen',
+  'actions.delete': 'Löschen',
+  'actions.current': 'aktuell',
+  'actions.noSteps': 'Keine Schritte',
 };
 
 /** Japanese stub. */
@@ -301,6 +343,16 @@ const ja: MessageCatalog = {
   'common.ok': 'OK',
   'common.delete': '削除',
   'common.name': '名前',
+  'actions.record': '記録',
+  'actions.stop': '停止',
+  'actions.play': '再生',
+  'actions.new': '新規アクション',
+  'actions.import': 'JSONを読み込み…',
+  'actions.export': 'JSONを書き出し',
+  'actions.clearSteps': 'ステップをクリア',
+  'actions.delete': '削除',
+  'actions.current': '現在',
+  'actions.noSteps': 'ステップなし',
 };
 
 const catalogs: Readonly<Record<LocaleId, MessageCatalog>> = {

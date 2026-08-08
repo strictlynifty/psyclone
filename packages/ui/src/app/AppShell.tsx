@@ -4105,6 +4105,8 @@ export function AppShell() {
               id,
               item.filter as import('../viewport/corePaint.js').PaintFilterName,
               param,
+              null,
+              'galleryFilter',
             );
             const d = useSessionStore.getState().document;
             const v = useSessionStore.getState().view;

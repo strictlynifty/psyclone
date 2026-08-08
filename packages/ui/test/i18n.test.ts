@@ -52,4 +52,14 @@ describe('i18n P6-20', () => {
     expect(catalogCoverage('es')).toBeGreaterThan(0);
     expect(catalogCoverage('es')).toBeLessThan(1);
   });
+
+  it('localises Actions panel chrome keys', () => {
+    expect(t('actions.record')).toBe('Record');
+    expect(t('actions.play')).toBe('Play');
+    setLocale('es');
+    expect(t('actions.record')).toBe('Grabar');
+    expect(t('actions.play')).toBe('Reproducir');
+    setLocale('ja');
+    expect(t('actions.record')).toBe('記録');
+  });
 });

@@ -58,13 +58,13 @@ export function ActionsPanel({
           aria-pressed={recording}
           onClick={onToggleRecord}
         >
-          {recording ? 'Stop' : 'Record'}
+          {recording ? t('actions.stop') : t('actions.record')}
         </button>
         <button type="button" data-testid="actions-new" onClick={onNewAction}>
-          New Action
+          {t('actions.new')}
         </button>
         <button type="button" data-testid="actions-import" onClick={onImportAction}>
-          Import JSON…
+          {t('actions.import')}
         </button>
       </header>
       {sets.map((s) => (
@@ -97,24 +97,24 @@ export function ActionsPanel({
                     style={{ fontWeight: selected ? 600 : 400 }}
                   >
                     {a.name}
-                    {selected ? ' · current' : ''}
+                    {selected ? ` · ${t('actions.current')}` : ''}
                   </button>
                   <button type="button" onClick={() => onPlay(s.name, a.name)}>
-                    Play
+                    {t('actions.play')}
                   </button>
                   <button type="button" onClick={() => onExportAction(s.name, a.name)}>
-                    Export JSON
+                    {t('actions.export')}
                   </button>
                   <button type="button" onClick={() => onClearSteps(s.name, a.name)}>
-                    Clear steps
+                    {t('actions.clearSteps')}
                   </button>
                   <button type="button" onClick={() => onDeleteAction(s.name, a.name)}>
-                    Delete
+                    {t('actions.delete')}
                   </button>
                 </div>
                 <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                   {a.steps.length === 0 ? (
-                    <li style={{ opacity: 0.65, fontSize: 12 }}>No steps</li>
+                    <li style={{ opacity: 0.65, fontSize: 12 }}>{t('actions.noSteps')}</li>
                   ) : (
                     a.steps.map((st) => (
                       <li key={st.id}>
@@ -135,8 +135,7 @@ export function ActionsPanel({
         </section>
       ))}
       <p role="note" style={{ fontSize: 11, opacity: 0.7, marginTop: 8 }}>
-        Record captures paint/filter/visibility/opacity/blend (and more). Play uses the same
-        allow-list as Automate ▸ Run Script.
+        {t('actions.note')}
       </p>
     </div>
   );

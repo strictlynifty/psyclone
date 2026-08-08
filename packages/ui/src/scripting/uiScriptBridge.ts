@@ -162,6 +162,8 @@ export function createUiScriptHandler(): CommandHandler {
           id,
           filter as import('../viewport/corePaint.js').PaintFilterName,
           amount,
+          null,
+          commandId === 'galleryFilter' ? 'galleryFilter' : 'applyFilter',
         );
         if (!ok) throw new Error(`script ${commandId}: filter ${filter} failed`);
         const doc = st.document;
@@ -353,11 +355,31 @@ export function createUiScriptHandler(): CommandHandler {
         return;
       }
       case 'newArtboard': {
-        const { newArtboard } = await import('../panels/artboards/artboardsSession.js');
+        const { newArtboard, getArtboards } = await import(
+          '../panels/artboards/artboardsSession.js'
+        );
         const name = str('name') || undefined;
         const width = num('width', 800) || undefined;
         const height = num('height', 600) || undefined;
         const id = newArtboard({ name, width, height });
+        const full = getArtboards().find((b) => b.id === id);
+        // Dual-write core DocTree when wasm is up (**P6-15**).
+        if (full) {
+          try {
+            const { coreArtboardOp } = await import('../viewport/corePaint.js');
+            await coreArtboardOp({
+              op: 'new',
+              artboardId: id,
+              name: full.name,
+              x: full.x,
+              y: full.y,
+              width: full.width,
+              height: full.height,
+            });
+          } catch {
+            /* optional */
+          }
+        }
         st.setStatusMessage(`script newArtboard ${id}`);
         globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
         try {
@@ -385,6 +407,17 @@ export function createUiScriptHandler(): CommandHandler {
         if (!lid) throw new Error('setArtboardMembership: layerId required');
         const bid = str('artboardId');
         setLayerArtboardMembership(lid, bid || null);
+        try {
+          const { coreArtboardOp } = await import('../viewport/corePaint.js');
+          // Empty string / omit clears (wasm filters empty → None).
+          await coreArtboardOp({
+            op: 'setMembership',
+            layerId: lid,
+            artboardId: bid || '',
+          });
+        } catch {
+          /* optional */
+        }
         st.setStatusMessage(
           `script membership ${lid} → ${bid || '(clear)'}`,
         );

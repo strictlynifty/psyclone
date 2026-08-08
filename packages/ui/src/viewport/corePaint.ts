@@ -2110,6 +2110,11 @@ export async function coreApplyPaintFilter(
   param: number,
   /** Optional JSON extras (e.g. Color Lookup `{ cubeText }`). */
   extraJson?: string | null,
+  /**
+   * Seed command id for Actions recording (**P6-01**).
+   * Filter Gallery UI / scripts use `galleryFilter`; other paths use `applyFilter`.
+   */
+  recordCommandId: 'applyFilter' | 'galleryFilter' = 'applyFilter',
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2141,7 +2146,9 @@ export async function coreApplyPaintFilter(
         '../panels/actions/actionsSession.js'
       );
       if (isActionsRecording()) {
-        recordActionStep('applyFilter', `Filter ${filter}`, {
+        const cmd =
+          recordCommandId === 'galleryFilter' ? 'galleryFilter' : 'applyFilter';
+        recordActionStep(cmd, `Filter ${filter}`, {
           layerId: mirrorLayerId,
           filterId: filter,
           params: { radius: param, amount: param },

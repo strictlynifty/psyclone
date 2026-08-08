@@ -17,14 +17,14 @@
 | P6-09 Plugin seams | **Stronger** | Built-in inventories expanded (formats/tools/panels/filters); external still closed |
 | P6-05/06 Scripting | **Stronger** | UI bridge shared with Actions play; filter/resize real core ops; Play Current Action |
 | P6-02 Actions UI | **Stronger** | New/import/export JSON; comps/artboard/export panel+menu record hooks; select current; clear/delete |
-| P6-01 Recordability | **Stronger** | seed hooks for comps/artboards/export/layer ops/open/close/convertProfile; play suspends record; proof/batch chrome non-rec |
+| P6-01 Recordability | **Stronger** | + galleryFilter vs applyFilter; setArtboardMembership on nest change; seed hooks for comps/export/layer ops/open/close; play suspends record |
 | P6-19 Soft proof menu | **Stronger** | Native View ▸ Proof Colors / Gamut / Paper White / Display Profile |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
 | P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |
 | P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus + **command palette** (`02` Ctrl/⌘+P) |
 | P6-11 Formats TGA/ICO/HDR | **Stronger** | TGA + ICO (BITMAP + **PNG-in-ICO host async**) + BMP + HDR R/W; EXR/AVIF/APNG ADR-025 |
 | P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host open→shape layers + export; core parser expanded |
-| P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards panel uses `t()` |
+| P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards + **Actions panel** use `t()` |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds ? field/iris/tilt/path/spin paint filters ? `blur_gallery` |
 | P6-19 Soft proof | **DONE (UI+present)** | View menu Proof Colors / Gamut Warning / Paper White; proofSession + present post-process; Chromium ICC honesty (R4) |

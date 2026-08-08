@@ -547,13 +547,13 @@ export function useMoveTool(): void {
           let nestNote = '';
           // P6-15: host membership + dual-write core Document.artboards when up.
           try {
-            const { autoNestLayer, getArtboards } = await import(
-              '../panels/artboards/artboardsSession.js'
-            );
+            const { autoNestLayer, getArtboards, getLayerArtboard } =
+              await import('../panels/artboards/artboardsSession.js');
             const b = await coreLayerContentBounds(id);
             if (b && b.width > 0) {
               const cx = Math.round(b.x + b.width / 2);
               const cy = Math.round(b.y + b.height / 2);
+              const prevBoard = getLayerArtboard(id);
               const boardId = autoNestLayer(id, cx, cy);
               // Best-effort core sync (no-op when wasm lacks psy_artboard_op).
               try {
@@ -561,6 +561,25 @@ export function useMoveTool(): void {
                 await coreArtboardAutoNest(id, cx, cy);
               } catch {
                 /* optional */
+              }
+              // P6-01: record membership change only (not every move).
+              if ((prevBoard ?? null) !== (boardId ?? null)) {
+                try {
+                  const { isActionsRecording, recordActionStep } = await import(
+                    '../panels/actions/actionsSession.js'
+                  );
+                  if (isActionsRecording()) {
+                    recordActionStep(
+                      'setArtboardMembership',
+                      boardId
+                        ? `Artboard membership → ${boardId}`
+                        : 'Artboard membership clear',
+                      { layerId: id, artboardId: boardId },
+                    );
+                  }
+                } catch {
+                  /* optional */
+                }
               }
               if (boardId) {
                 const name =

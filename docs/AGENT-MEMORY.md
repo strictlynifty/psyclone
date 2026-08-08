@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (open/close Document Actions record)
-**Tip:** `589169d` · branch `main`
+**Last updated:** 2026-08-08 (galleryFilter + membership record + Actions i18n)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,35 +24,34 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This session (landed on main)
+## This batch
 
-| Commit | Piece |
-|--------|--------|
-| `f77ef1b` | Layer Comps/artboards/export Actions record; applyLayerComp core dual-write |
-| `151e878` | Layer duplicate/delete/merge/flatten record; **play suspends recording** |
-| `8562285` | convertProfile script tags WorkingSpace + menu record |
-| `5150dd7` | openDocument / closeDocument record on File Open/Close |
+| Piece | Status |
+|-------|--------|
+| **galleryFilter record** | Filter Gallery + script `galleryFilter` seed id (not always applyFilter) |
+| **setArtboardMembership** | Move auto-nest records only on change; script dual-writes core |
+| **script newArtboard** | Dual-write core DocTree via `coreArtboardOp` |
+| **Actions i18n (P6-20)** | Panel chrome via `t()`; es/fr/de/ja stubs for action keys |
+| Prior | open/close/layer ops/comps/export record · play suspends record |
 
 ## Tests
 
-actionsSession **4** · uiScriptBridge **7** · full `@psyclone/ui` was green earlier this session
+i18n **7** · actionsSession **4** · uiScriptBridge **7** · artboardsSession **9**
 
 ## Phase map (honest)
 
 | Phase | Product-complete |
 |-------|------------------|
-| **3** | **NO** — human-required A–C (style goldens, 3-OS glyphs, packaged kill) |
+| **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 codecs · residual polish continues |
+| **6** | CAF OUT · ADR-025 codecs · residual polish |
 
-## Blocked (agent cannot finish alone)
+## Blocked
 
-See **`docs/human-required.md`** gates A–H.
+See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Action JSON export uses the same step shape as Run Script for round-trip.
-- Recording only while Record is on; **`playNamedAction` forces recording off for the play duration and restores the prior flag**.
-- Panel Apply Comp records **before** async core dual-write so a failed flatten still leaves a step.
-- Export WebP/GIF/BMP/TGA/ICO/HDR remain UI-only (not on P6-01 script seed) — only png/jpeg/tiff map to recordable ids.
-- Script `convertProfile` is **assign/tag** on the host path; full pixel matrix convert is Edit ▸ Convert to Profile.
+- Filter Gallery records as **`galleryFilter`**; other filter menus as **`applyFilter`**.
+- Auto-nest membership is recorded only when the board assignment **changes** (not every move).
+- `playNamedAction` still suspends recording for the play duration.
