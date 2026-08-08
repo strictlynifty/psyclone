@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Tab remirror + Guides From Selection; multi-doc paint swap;
-Apply Image; density; Split/Merge. Exit product-complete: NO.
+Open Recent + Image Mode + Properties + PaintUndoInfo;
+remirror; multi-doc; Apply Image. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Multi-doc** | reconcileMirrorWithHost on tab restore · `.psy` swap |
-| **Guides** | Guides From Selection (core bounds / marquee) |
-| **Prior** | Apply Image · density · Split/Merge · SetPaintUndoMax |
+| **File** | Open Recent / Clear Recent (localStorage) |
+| **Image Mode** | RGB · Grayscale partial · CMYK refuse |
+| **UI** | Properties panel · History undo depth query |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

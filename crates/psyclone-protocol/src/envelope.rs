@@ -1135,6 +1135,8 @@ pub enum Query {
     },
     /// List all document-level extra channel ids (**P3-24** PSD export).
     ExtraChannelList,
+    /// Paint-host undo/redo stack depths (wasm snapshot stack).
+    PaintUndoInfo,
 }
 
 /// The answer to a [`Query`].
@@ -1320,6 +1322,18 @@ pub enum QueryResult {
         color_gs: Vec<u8>,
         /// Spot colour B per entry.
         color_bs: Vec<u8>,
+    },
+    /// Answer to [`Query::PaintUndoInfo`].
+    PaintUndoInfo {
+        /// Entries on the undo stack.
+        undo_depth: u32,
+        /// Entries on the redo stack.
+        redo_depth: u32,
+        /// Max undo entries from prefs (`SetPaintUndoMax`).
+        max_depth: u32,
+        /// Approximate total undo payload bytes.
+        #[ts(type = "number")]
+        undo_bytes: u64,
     },
 }
 

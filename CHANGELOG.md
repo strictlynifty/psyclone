@@ -1,12 +1,13 @@
 
 ## Unreleased
 
-### Multi-doc remirror + Guides From Selection + Info (2026-08-08)
+### Open Recent · Image Mode · Properties · PaintUndoInfo (2026-08-08)
 
-- **Tab restore:** reconcile mirror with host layer ids (preserve names/blends; add/drop as needed).
-- **View ▸ Guides From Selection:** four guides from core/marquee selection bounds.
-- **Info panel:** mode/profile/layer count/active layer readouts.
-- Prior: multi-doc `.psy` swap, Image Duplicate/Apply Image, density, Split/Merge.
+- **File ▸ Open Recent… / Clear Recent** (localStorage titles; re-pick via Open).
+- **Image ▸ Mode:** RGB · Grayscale (layer desaturate) · CMYK honest refuse.
+- **Properties panel:** active layer chrome (+ shape props when kind=shape).
+- **History:** `Query::PaintUndoInfo` shows undo/redo depth + byte size.
+- Prior: remirror, Guides From Selection, multi-doc, Apply Image, density.
 
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
 

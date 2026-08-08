@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (remirror · guides from sel)
-**Tip:** `2a3fef1` · branch `main`
+**Last updated:** 2026-08-08 (Open Recent · Mode · PaintUndoInfo)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,16 +26,17 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Tab restore reconcileMirrorWithHost | LIVE + vitest |
-| View ▸ Guides From Selection | LIVE |
-| Multi-doc `.psy` swap · Apply Image · density · Split/Merge | LIVE (prior) |
+| Open Recent + Clear Recent | LIVE + vitest |
+| Image Mode RGB/Gray/CMYK (honest) | LIVE |
+| Properties panel + History PaintUndoInfo | LIVE |
+| Remirror · Guides From Selection · multi-doc (prior) | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-reconcileMirrorHost · tabPaintCache · applyImage · channelOps · prefs
+recentDocuments · reconcileMirrorHost · tabPaintCache · prefs
 
 ## Next unblocked
 - Phase 3 exit external blockers (#1/#6/#9)

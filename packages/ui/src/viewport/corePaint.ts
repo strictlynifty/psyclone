@@ -426,6 +426,34 @@ export async function coreRedoPaint(): Promise<boolean> {
   return isOk(res) && res.value.ok;
 }
 
+export interface PaintUndoInfo {
+  readonly undoDepth: number;
+  readonly redoDepth: number;
+  readonly maxDepth: number;
+  readonly undoBytes: number;
+}
+
+/** Paint-host undo/redo stack depths (wasm snapshot stack). */
+export async function corePaintUndoInfo(): Promise<PaintUndoInfo | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({ kind: 'PaintUndoInfo' });
+  if (!isOk(r) || r.value.kind !== 'PaintUndoInfo') return null;
+  const v = r.value as {
+    kind: 'PaintUndoInfo';
+    undo_depth: number;
+    redo_depth: number;
+    max_depth: number;
+    undo_bytes: number;
+  };
+  return {
+    undoDepth: v.undo_depth,
+    redoDepth: v.redo_depth,
+    maxDepth: v.max_depth,
+    undoBytes: v.undo_bytes,
+  };
+}
+
 /** Cap paint-host undo stack depth (prefs `historyStates`; byte budget still applies). */
 export async function coreSetPaintUndoMax(max: number): Promise<boolean> {
   const handle = coreHandle();

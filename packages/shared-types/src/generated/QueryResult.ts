@@ -255,4 +255,23 @@ export type QueryResult =
        * True when no coverage ≥ 50% (`02` §7 warning).
        */
       empty_warning: boolean;
+    }
+  | {
+      kind: 'PaintUndoInfo';
+      /**
+       * Entries on the undo stack.
+       */
+      undo_depth: number;
+      /**
+       * Entries on the redo stack.
+       */
+      redo_depth: number;
+      /**
+       * Max undo entries from prefs (`SetPaintUndoMax`).
+       */
+      max_depth: number;
+      /**
+       * Approximate total undo payload bytes.
+       */
+      undo_bytes: number;
     };

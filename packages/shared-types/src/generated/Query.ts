@@ -87,4 +87,5 @@ export type Query =
     }
   | {
       kind: 'ExtraChannelList';
-    };
+    }
+  | { kind: 'PaintUndoInfo' };

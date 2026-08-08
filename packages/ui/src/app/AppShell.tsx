@@ -49,7 +49,7 @@ import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
 import { buildRecoveryOffer, type RecoveryOffer } from '../history/recoveryOffer.js';
-import { ShapePropertiesPanel } from '../panels/shape/ShapePropertiesPanel.js';
+import { PropertiesPanel } from '../panels/properties/PropertiesPanel.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
@@ -1594,8 +1594,8 @@ export function AppShell() {
     { id: 'type', title: 'Type', render: () => <TypePanel /> },
     {
       id: 'properties',
-      title: 'Shape',
-      render: () => <ShapePropertiesPanel />,
+      title: 'Properties',
+      render: () => <PropertiesPanel />,
     },
     {
       id: 'paths',

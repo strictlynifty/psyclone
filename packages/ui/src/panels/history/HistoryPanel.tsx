@@ -4,7 +4,7 @@
  * Undo still never rewrites document structure (AGENT-MEMORY undo rules).
  */
 
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { asCommandId, runCommand, useSessionStore } from '@psyclone/ui-state';
 
@@ -24,18 +24,36 @@ import {
   coreExportPsy,
   coreFlattenToCanvas,
   coreImportPsy,
+  corePaintUndoInfo,
   isCorePaintAvailable,
+  type PaintUndoInfo,
 } from '../../viewport/corePaint.js';
 
 export function HistoryPanel(): ReactNode {
   const msg = useSessionStore((s) => s.statusMessage);
+  const revision = useSessionStore((s) => s.document.revision);
   const [pins, setPins] = useState<readonly PaintSnapshotMeta[]>(() =>
     listPaintSnapshots(),
   );
+  const [undoInfo, setUndoInfo] = useState<PaintUndoInfo | null>(null);
   const journalInfo = journalSummary(loadJournal());
   const refresh = useCallback(() => {
     setPins(listPaintSnapshots());
   }, []);
+
+  useEffect(() => {
+    if (!isCorePaintAvailable()) {
+      setUndoInfo(null);
+      return;
+    }
+    let cancelled = false;
+    void corePaintUndoInfo().then((info) => {
+      if (!cancelled) setUndoInfo(info);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [revision, msg]);
 
   const makeSnapshot = useCallback(async () => {
     if (!isCorePaintAvailable()) {
@@ -117,6 +135,13 @@ export function HistoryPanel(): ReactNode {
       <div data-testid="history-status" className="psy-history-status">
         {msg || '—'}
       </div>
+      <p className="psy-panel-hint" data-testid="history-undo-depth">
+        Paint undo: {undoInfo ? undoInfo.undoDepth : '—'} / max{' '}
+        {undoInfo ? undoInfo.maxDepth : '—'}
+        {undoInfo
+          ? ` · redo ${undoInfo.redoDepth} · ~${formatSnapshotSize(undoInfo.undoBytes)}`
+          : ''}
+      </p>
       <div className="psy-history-actions">
         <button
           type="button"

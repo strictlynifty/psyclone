@@ -340,6 +340,17 @@ export function registerShellFileCommands(): void {
           const extraN = result.psd.extraChannels?.length ?? 0;
           const extraNote =
             extraN > 0 ? `; ${extraN} alpha/spot plane(s)` : '';
+          try {
+            const { pushRecent } = await import('../../file/recentDocuments.js');
+            pushRecent({
+              title: file.name,
+              format: 'psd',
+              width: result.psd.width || doc.width,
+              height: result.psd.height || doc.height,
+            });
+          } catch {
+            /* optional */
+          }
           run().setStatusMessage(
             `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}${preserveNote}${extraNote}; groups in panel)`,
           );
@@ -392,6 +403,19 @@ export function registerShellFileCommands(): void {
                   img.data,
                 );
                 presentCore(doc.width, doc.height);
+                try {
+                  const { pushRecent } = await import(
+                    '../../file/recentDocuments.js'
+                  );
+                  pushRecent({
+                    title: file.name,
+                    format: result.format,
+                    width: bmp.width,
+                    height: bmp.height,
+                  });
+                } catch {
+                  /* optional */
+                }
                 run().setStatusMessage(
                   ok
                     ? `Opened ${result.format.toUpperCase()} → core tiles: ${file.name} (${bmp.width}×${bmp.height})`
@@ -400,6 +424,19 @@ export function registerShellFileCommands(): void {
                 bmp.close();
                 return;
               }
+            }
+            try {
+              const { pushRecent } = await import(
+                '../../file/recentDocuments.js'
+              );
+              pushRecent({
+                title: file.name,
+                format: result.format,
+                width: bmp.width,
+                height: bmp.height,
+              });
+            } catch {
+              /* optional */
             }
             run().setStatusMessage(
               `Opened ${result.format.toUpperCase()}: ${file.name} (${bmp.width}×${bmp.height})`,
@@ -456,6 +493,147 @@ export function registerShellFileCommands(): void {
           }
         }
         run().setStatusMessage(result.error ?? 'Could not open file');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.openRecent'),
+      label: 'Open Recent…',
+      menuPath: ['File'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { loadRecent, clearRecent } = await import(
+          '../../file/recentDocuments.js'
+        );
+        const list = loadRecent();
+        if (list.length === 0) {
+          run().setStatusMessage('Open Recent: empty (open a file first)');
+          return;
+        }
+        const lines = list
+          .map(
+            (e, i) =>
+              `${i + 1}. ${e.title} (${e.format} ${e.width}×${e.height})`,
+          )
+          .join('\n');
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                `Recent documents (re-pick via File ▸ Open):\n${lines}\n\nEnter number to highlight, or “clear” to empty list`,
+                '1',
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Open Recent cancelled');
+          return;
+        }
+        if (raw.trim().toLowerCase() === 'clear') {
+          clearRecent();
+          run().setStatusMessage('Open Recent cleared');
+          return;
+        }
+        const n = Number(raw.trim());
+        const pick = list[n - 1];
+        if (!pick || !Number.isFinite(n)) {
+          run().setStatusMessage('Open Recent: invalid index');
+          return;
+        }
+        // Web cannot reopen by path — prompt File ▸ Open with name hint.
+        run().setStatusMessage(
+          `Open Recent: re-select “${pick.title}” via File ▸ Open… (${pick.format} ${pick.width}×${pick.height})`,
+        );
+        await runCommand(asCommandId('file.open'));
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.clearRecent'),
+      label: 'Clear Recent',
+      menuPath: ['File'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { clearRecent } = await import('../../file/recentDocuments.js');
+        clearRecent();
+        run().setStatusMessage('Recent documents cleared');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.modeRgb'),
+      label: 'RGB Color',
+      menuPath: ['Image', 'Mode'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const d = run().document;
+        run().setDocument({
+          ...d,
+          colorSpace: d.colorSpace ?? 'srgb',
+          revision: d.revision + 1,
+        });
+        run().setStatusMessage('Image Mode: RGB Color (working space)');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.modeGrayscale'),
+      label: 'Grayscale',
+      menuPath: ['Image', 'Mode'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        // Honest partial: desaturate active layer + tag mode (not multi-channel gray doc).
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) {
+          run().setStatusMessage('Grayscale: no active layer');
+          return;
+        }
+        await applyFilterOnActive('blackAndWhite', 1, 'Grayscale (layer)');
+        run().setDocument({
+          ...run().document,
+          colorSpace: 'gray',
+          revision: run().document.revision + 1,
+        });
+        run().setStatusMessage(
+          'Image Mode: Grayscale (desaturated active layer · not multi-channel gray)',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.modeCmyk'),
+      label: 'CMYK Color',
+      menuPath: ['Image', 'Mode'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        run().setStatusMessage(
+          'Image Mode: CMYK not available in this build (RGB working space only · Phase 4 colour)',
+        );
       },
     });
   } catch {

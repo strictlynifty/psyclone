@@ -784,6 +784,20 @@ pub fn psy_query(request_json: &str) -> String {
                     empty_warning,
                 })
             }),
+            Query::PaintUndoInfo => {
+                let undo_depth = PAINT_UNDO.with(|u| u.borrow().len());
+                let redo_depth = PAINT_REDO.with(|r| r.borrow().len());
+                let undo_bytes = PAINT_UNDO.with(|u| {
+                    u.borrow().iter().map(Vec::len).sum::<usize>() as u64
+                });
+                let max_depth = paint_undo_max() as u32;
+                Ok(QueryResult::PaintUndoInfo {
+                    undo_depth: undo_depth as u32,
+                    redo_depth: redo_depth as u32,
+                    max_depth,
+                    undo_bytes,
+                })
+            }
             // `Query` is #[non_exhaustive]; a future minor may add kinds this build
             // does not know (03 §6.7). That is an error value, not a panic.
             #[allow(unreachable_patterns)]
