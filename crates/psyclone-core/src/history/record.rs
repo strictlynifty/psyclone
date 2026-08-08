@@ -100,6 +100,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
         rec("setLayerName", "SetLayerName", &["layerId", "name"]),
         rec("deleteLayer", "DeleteLayer", &["layerId"]),
         rec("mergeDown", "MergeDown", &["layerId"]),
+        rec(
+            "reorderLayer",
+            "ReorderLayer",
+            &["layerId", "towardTop"],
+        ),
         rec("flattenVisible", "FlattenVisible", &[]),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),

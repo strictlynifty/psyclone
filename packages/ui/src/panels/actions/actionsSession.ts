@@ -388,6 +388,14 @@ export function applyActionStepsToSessionMirror(
         if (st.duplicateLayerStructure(src, dest || undefined)) n += 1;
         break;
       }
+      case 'reorderLayer': {
+        const id = layerId();
+        if (!id) break;
+        const towardTop =
+          p.towardTop === undefined ? true : Boolean(p.towardTop);
+        if (st.reorderLayer(id, towardTop)) n += 1;
+        break;
+      }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
         const height = Math.max(

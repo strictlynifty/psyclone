@@ -282,6 +282,41 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'reorderLayer': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('reorderLayer: layerId required');
+        const towardTop =
+          params.towardTop === undefined ? true : Boolean(params.towardTop);
+        st.reorderLayer(id, towardTop);
+        let coreRecorded = false;
+        try {
+          const { coreReorderLayer, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            coreRecorded = await coreReorderLayer(id, towardTop);
+          }
+        } catch {
+          /* optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep(
+                'reorderLayer',
+                towardTop ? 'Bring layer forward' : 'Send layer backward',
+                { layerId: id, towardTop },
+              );
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        return;
+      }
       case 'deleteLayer': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('deleteLayer: layerId required');

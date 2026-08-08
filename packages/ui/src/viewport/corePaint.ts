@@ -1515,10 +1515,14 @@ export interface LayerThumbPixels {
   readonly pixels: Uint8ClampedArray;
 }
 
-/** Move a paint layer one step in stack order. */
+/**
+ * Move a paint layer one step in stack order.
+ * Records `reorderLayer` when Actions Record is on (unless `record: false`).
+ */
 export async function coreReorderLayer(
   mirrorLayerId: string,
   towardTop: boolean,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -1539,7 +1543,24 @@ export async function coreReorderLayer(
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  return isOk(res) && res.value.ok;
+  const ok = isOk(res) && res.value.ok;
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'reorderLayer',
+          towardTop ? 'Bring layer forward' : 'Send layer backward',
+          { layerId: mirrorLayerId, towardTop },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Crop paint workspace to a document-space rect (**P2-29**). */

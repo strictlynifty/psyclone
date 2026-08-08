@@ -800,6 +800,7 @@ export function LayersPanel(): ReactNode {
               id ? useSessionStore.getState().document.layers[id]?.name : null;
             moveActiveLayer('up');
             if (id && isCorePaintAvailable()) {
+              // coreReorderLayer records reorderLayer when Record is on.
               void coreReorderLayer(id, true).then((ok) => {
                 presentActive();
                 useSessionStore
@@ -811,6 +812,18 @@ export function LayersPanel(): ReactNode {
                   );
               });
             } else {
+              if (id) {
+                void import('../actions/actionsSession.js').then(
+                  ({ isActionsRecording, recordActionStep }) => {
+                    if (isActionsRecording()) {
+                      recordActionStep('reorderLayer', 'Bring layer forward', {
+                        layerId: id,
+                        towardTop: true,
+                      });
+                    }
+                  },
+                );
+              }
               presentActive();
             }
           }}
@@ -838,6 +851,18 @@ export function LayersPanel(): ReactNode {
                   );
               });
             } else {
+              if (id) {
+                void import('../actions/actionsSession.js').then(
+                  ({ isActionsRecording, recordActionStep }) => {
+                    if (isActionsRecording()) {
+                      recordActionStep('reorderLayer', 'Send layer backward', {
+                        layerId: id,
+                        towardTop: false,
+                      });
+                    }
+                  },
+                );
+              }
               presentActive();
             }
           }}

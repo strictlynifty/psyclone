@@ -17,6 +17,7 @@ import {
   newDocumentMirror,
   removeLayerById,
   renameLayer,
+  reorderLayerInRoots,
   setLayerColorLabel,
   setLayerLocked,
   showAllLayers,
@@ -199,6 +200,8 @@ export interface SessionState {
    * Structure-only duplicate with optional fixed dest id (Action destLayerId).
    */
   duplicateLayerStructure: (srcId: string, destId?: string) => string | null;
+  /** Reorder any root layer one step (Action play session mirror). */
+  reorderLayer: (layerId: string, towardTop: boolean) => boolean;
   moveActiveLayer: (dir: 'up' | 'down') => void;
   setView: (view: ViewState) => void;
   setRightDockPx: (px: number) => void;
@@ -612,31 +615,24 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     });
     return newId;
   },
-  moveActiveLayer: (dir) => {
+  reorderLayer: (layerId, towardTop) => {
+    let ok = false;
     set((s) => {
-      const id = s.document.activeLayerId;
-      if (!id) return s;
+      const next = reorderLayerInRoots(s.document, layerId, towardTop);
+      if (!next) return s;
+      ok = true;
       return {
-        ...updateActiveDoc(s, (d) => {
-          const roots = [...d.roots];
-          const i = roots.indexOf(id);
-          if (i < 0) return d;
-          // UI list is reversed (top first); "up" means toward end of roots (top of stack).
-          const j = dir === 'up' ? i + 1 : i - 1;
-          if (j < 0 || j >= roots.length) return d;
-          const tmp = roots[i]!;
-          roots[i] = roots[j]!;
-          roots[j] = tmp;
-          return {
-            ...d,
-            roots,
-            revision: d.revision + 1,
-            dirty: true,
-          };
-        }),
-        statusMessage: dir === 'up' ? 'Layer moved up' : 'Layer moved down',
+        ...updateActiveDoc(s, () => next),
+        statusMessage: towardTop ? 'Layer moved up' : 'Layer moved down',
       };
     });
+    return ok;
+  },
+  moveActiveLayer: (dir) => {
+    const id = get().document.activeLayerId;
+    if (!id) return;
+    // UI "up" = toward top of stack = towardTop true.
+    get().reorderLayer(id, dir === 'up');
   },
   setView: (view) => {
     set((s) => {
@@ -1060,6 +1056,7 @@ export {
   removeLayerById,
   mergeDownLayerDoc as mergeDownLayer,
   duplicateLayerStructureDoc as duplicateLayerStructure,
+  reorderLayerInRoots,
   ungroupActiveLayer,
   setLayerLocked,
   setLayerColorLabel,

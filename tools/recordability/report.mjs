@@ -22,6 +22,7 @@ const REGISTRY = [
   { id: 'setLayerName', recordable: true, reason: null },
   { id: 'deleteLayer', recordable: true, reason: null },
   { id: 'mergeDown', recordable: true, reason: null },
+  { id: 'reorderLayer', recordable: true, reason: null },
   { id: 'flattenVisible', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },

@@ -405,6 +405,32 @@ export function mergeDownLayer(
 }
 
 /**
+ * Swap roots order one step for Action play (`towardTop` = higher in stack =
+ * later in roots array, matching moveActiveLayer 'up').
+ */
+export function reorderLayerInRoots(
+  doc: DocumentMirror,
+  layerId: string,
+  towardTop: boolean,
+): DocumentMirror | null {
+  const roots = [...doc.roots];
+  const i = roots.indexOf(layerId);
+  if (i < 0) return null;
+  const j = towardTop ? i + 1 : i - 1;
+  if (j < 0 || j >= roots.length) return null;
+  const tmp = roots[i]!;
+  roots[i] = roots[j]!;
+  roots[j] = tmp;
+  return {
+    ...doc,
+    roots,
+    activeLayerId: layerId,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/**
  * Structure-only duplicate with optional fixed dest id (Action play destLayerId).
  */
 export function duplicateLayerStructure(

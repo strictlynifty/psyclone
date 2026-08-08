@@ -18,6 +18,7 @@ import {
   newDocumentMirror,
   registerCommand,
   removeLayerById,
+  reorderLayerInRoots,
   resetCommandRegistry,
   resetSessionStore,
   runCommand,
@@ -321,6 +322,19 @@ describe('Document mirror structure ops (Action play P6-02)', () => {
     expect(next).not.toBeNull();
     expect(next!.layers[upper]).toBeUndefined();
     expect(next!.layers[lower]?.name).toBe('Lower+Upper');
+  });
+
+  it('reorderLayerInRoots swaps adjacent roots', () => {
+    let doc = newDocumentMirror(16, 16, 'T');
+    doc = addPixelLayer(doc, 'A', '#111');
+    doc = addPixelLayer(doc, 'B', '#222');
+    const a = doc.roots[doc.roots.length - 2]!;
+    const b = doc.roots[doc.roots.length - 1]!;
+    const next = reorderLayerInRoots(doc, a, true);
+    expect(next).not.toBeNull();
+    const ia = next!.roots.indexOf(a);
+    const ib = next!.roots.indexOf(b);
+    expect(ia).toBeGreaterThan(ib);
   });
 
   it('store removeLayer works for non-active ids', () => {

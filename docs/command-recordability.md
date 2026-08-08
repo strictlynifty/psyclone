@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T20:55:38.993Z
+Generated: 2026-08-08T21:18:49.348Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -11,6 +11,7 @@ Generated: 2026-08-08T20:55:38.993Z
 | setLayerName | yes | — |
 | deleteLayer | yes | — |
 | mergeDown | yes | — |
+| reorderLayer | yes | — |
 | flattenVisible | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |

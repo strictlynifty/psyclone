@@ -60,7 +60,8 @@ export type ScriptCommandId =
   | 'duplicateLayer'
   | 'newArtboard'
   | 'setArtboardMembership'
-  | 'setLayerMaskParams';
+  | 'setLayerMaskParams'
+  | 'reorderLayer';
 
 declare const psyclone: Psyclone;
 export default psyclone;

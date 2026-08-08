@@ -46,6 +46,7 @@ export {
   removeLayerById,
   mergeDownLayer,
   duplicateLayerStructure,
+  reorderLayerInRoots,
   ungroupActiveLayer,
   setLayerLocked,
   setLayerColorLabel,

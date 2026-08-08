@@ -139,6 +139,33 @@ describe('uiScriptBridge P6-05', () => {
     ).toBe(200);
   });
 
+  it('sets and records reorderLayer while Actions recording without core', async () => {
+    newBlankAction('RecReorder');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    // Need two layers
+    const { addPixelLayer, newDocumentMirror } = await import(
+      '@psyclone/ui-state'
+    );
+    let doc = newDocumentMirror(32, 32, 'R');
+    doc = addPixelLayer(doc, 'A', '#111');
+    doc = addPixelLayer(doc, 'B', '#222');
+    const upper = doc.roots[doc.roots.length - 1]!;
+    useSessionStore.getState().openDocument(doc);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    await h('reorderLayer', { layerId: upper, towardTop: false });
+    toggleActionsRecording();
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'reorderLayer')).toBe(true);
+    expect(
+      steps.find((s) => s.commandId === 'reorderLayer')?.params.towardTop,
+    ).toBe(false);
+  });
+
   it('sets and records layer mask density/feather', async () => {
     newBlankAction('RecMask');
     const cur = getCurrentActionNames();

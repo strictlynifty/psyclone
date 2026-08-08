@@ -172,6 +172,52 @@ fn sibling_ids(doc: &Document, id: LayerId) -> PsyResult<Vec<LayerId>> {
     Ok(sibs.into_iter().map(|(_, id)| id).collect())
 }
 
+/// Move `id` one step among siblings (`toward_top` = higher z / later frac).
+///
+/// Swaps fractional keys with the adjacent sibling so INV-39 uniqueness holds.
+/// No-op (Ok) when already at the edge.
+pub fn reorder_layer(doc: &mut Document, id: LayerId, toward_top: bool) -> PsyResult<()> {
+    let sibs = sibling_ids(doc, id)?;
+    let idx = sibs
+        .iter()
+        .position(|s| *s == id)
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "reorder_layer: not found"))?;
+    let j = if toward_top {
+        idx.checked_add(1)
+    } else {
+        idx.checked_sub(1)
+    };
+    let Some(j) = j else {
+        return Ok(());
+    };
+    if j >= sibs.len() {
+        return Ok(());
+    }
+    let other = *sibs.get(j).ok_or_else(|| {
+        PsyError::new(PsyErrorCode::InvalidDocument, "reorder_layer: sibling missing")
+    })?;
+    // Swap fracs (clone first to avoid double-borrow).
+    let frac_id = doc
+        .layers
+        .get_by_id(id)
+        .map(|l| l.position.frac.clone())
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "reorder_layer: id gone"))?;
+    let frac_other = doc
+        .layers
+        .get_by_id(other)
+        .map(|l| l.position.frac.clone())
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "reorder_layer: other gone"))?;
+    if let Some(l) = doc.layers.get_by_id_mut(id) {
+        l.position.frac = frac_other;
+    }
+    if let Some(l) = doc.layers.get_by_id_mut(other) {
+        l.position.frac = frac_id;
+    }
+    doc.rebuild_tree();
+    doc.revision = doc.revision.saturating_add(1);
+    Ok(())
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 mod tests {
@@ -226,6 +272,38 @@ mod tests {
             crate::tiles::render_target_format(doc.bit_depth),
             "rgba32float"
         );
+    }
+
+    #[test]
+    fn reorder_swaps_sibling_frac_order() {
+        use psyclone_protocol::FracIndex;
+        let mut doc = Document::with_minted_id(1, 4, 8, 8).unwrap();
+        let a = lid(10);
+        let b = lid(11);
+        let f0 = first_frac().unwrap();
+        let f1 = FracIndex::between(Some(&f0), None).unwrap();
+        doc.insert_layer(Layer::pixel(
+            a,
+            LayerPosition::new(None, f0.clone()),
+            "A",
+            TileStoreId(1),
+        ))
+        .unwrap();
+        doc.insert_layer(Layer::pixel(
+            b,
+            LayerPosition::new(None, f1.clone()),
+            "B",
+            TileStoreId(2),
+        ))
+        .unwrap();
+        let before = sibling_ids(&doc, a).unwrap();
+        assert_eq!(before, vec![a, b]);
+        reorder_layer(&mut doc, a, true).unwrap();
+        let after = sibling_ids(&doc, a).unwrap();
+        assert_eq!(after, vec![b, a]);
+        // Edge no-op
+        reorder_layer(&mut doc, a, true).unwrap();
+        assert_eq!(sibling_ids(&doc, a).unwrap(), vec![b, a]);
     }
 }
 
