@@ -457,3 +457,46 @@ export function rasterizeStrokeRgba(
   const img = ctx.getImageData(0, 0, w, h);
   return { x: x0, y: y0, width: w, height: h, pixels: img.data };
 }
+
+/**
+ * Rasterize a filled closed polyline to tight RGBA (**P3-14** Path ▸ Fill).
+ * Open paths are closed for fill. Returns null when 2d unavailable or <2 points.
+ */
+export function rasterizeFillRgba(
+  coords: number[],
+  rgba: [number, number, number, number],
+): { x: number; y: number; width: number; height: number; pixels: Uint8ClampedArray } | null {
+  if (coords.length < 4) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < coords.length; i += 2) {
+    minX = Math.min(minX, coords[i]!);
+    minY = Math.min(minY, coords[i + 1]!);
+    maxX = Math.max(maxX, coords[i]!);
+    maxY = Math.max(maxY, coords[i + 1]!);
+  }
+  const pad = 2;
+  const x0 = Math.floor(minX - pad);
+  const y0 = Math.floor(minY - pad);
+  const w = Math.max(1, Math.ceil(maxX - minX + pad * 2));
+  const h = Math.max(1, Math.ceil(maxY - minY + pad * 2));
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3]! / 255})`;
+  ctx.beginPath();
+  ctx.moveTo(coords[0]! - x0, coords[1]! - y0);
+  for (let i = 2; i < coords.length; i += 2) {
+    ctx.lineTo(coords[i]! - x0, coords[i + 1]! - y0);
+  }
+  ctx.closePath();
+  ctx.fill();
+  const img = ctx.getImageData(0, 0, w, h);
+  return { x: x0, y: y0, width: w, height: h, pixels: img.data };
+}

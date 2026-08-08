@@ -19,6 +19,8 @@ export interface PathsPanelProps {
   onPathToSelection?: () => void;
   onSelectionToPath?: () => void;
   onStrokePath?: () => void;
+  /** Fill closed work path with FG on active layer. */
+  onFillPath?: () => void;
   /** P3-14: work path → active layer user mask. */
   onWorkPathAsLayerMask?: () => void;
   /** Save committed path into named library. */
@@ -43,6 +45,7 @@ export function PathsPanel({
   onPathToSelection,
   onSelectionToPath,
   onStrokePath,
+  onFillPath,
   onWorkPathAsLayerMask,
   onSaveNamedPath,
   onStashPathA,
@@ -72,6 +75,9 @@ export function PathsPanel({
         </button>
         <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
           Stroke
+        </button>
+        <button type="button" data-testid="path-fill" onClick={onFillPath}>
+          Fill
         </button>
         <button
           type="button"

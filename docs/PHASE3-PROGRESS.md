@@ -6,19 +6,19 @@
 ## Resume
 
 ```
-Path Named→A booleans; shape re-bake; solid fill layer;
-Color Range fuzz + smart-filter param edit. Exit product-complete: NO.
+Path Fill; Gradient Fill layer; New Group; TIFF RGBA export;
+Glyph ink probe; Quick Mask flag. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-14** | `stashNamedPathAsOperandA`, Paths Load / Named→A, stash status |
-| **P3-13** | Shape Properties Apply re-bakes paint tiles |
-| **P3-29** | New Solid Fill layer (FG) |
-| **P3-10** | Smart filter ⋯ param re-edit |
-| **P3-21** | Color Range fuzziness prompt |
+| **P3-14** | Paths ▸ Fill (`rasterizeFillRgba` + load tiles) |
+| **P3-29** | New Gradient Fill layer; New Group |
+| **P3-30** | TIFF RGBA encode + export menu |
+| **#6 partial** | Glyph ink suite + Type menu probe |
+| **P3-21** | Quick Mask Mode toggle (Q) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

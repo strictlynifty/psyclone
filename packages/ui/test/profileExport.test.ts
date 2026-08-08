@@ -10,6 +10,7 @@ import {
 import {
   decodeTiffRgb8,
   encodeTiffRgb8,
+  encodeTiffRgba8,
   sniffTiff,
 } from '../src/export/rasterExport.js';
 import {
@@ -66,6 +67,19 @@ describe('tiff codec P3-30', () => {
     expect(back!.rgba[0]).toBe(255);
     expect(back!.rgba[4]).toBe(0);
     expect(back!.rgba[5]).toBe(255);
+  });
+
+  it('round-trips LE RGBA TIFF with alpha', () => {
+    const w = 2;
+    const h = 1;
+    const rgba = new Uint8ClampedArray([10, 20, 30, 128, 40, 50, 60, 200]);
+    const tiff = encodeTiffRgba8(w, h, rgba);
+    expect(sniffTiff(tiff)).toBe(true);
+    const back = decodeTiffRgb8(tiff);
+    expect(back).not.toBeNull();
+    expect(back!.rgba[3]).toBe(128);
+    expect(back!.rgba[7]).toBe(200);
+    expect(back!.rgba[0]).toBe(10);
   });
 });
 

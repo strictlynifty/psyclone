@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (path named→A · shape re-bake · solid fill · CR fuzz · SF param)
-**Tip:** `c914fcd` � branch `main`
+**Last updated:** 2026-08-07 (path fill · gradient fill · groups · TIFF RGBA · glyph ink · Q-mask)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,34 +24,38 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### P3-14 path library depth
+### P3-14 path fill
 | Piece | Status |
 |-------|--------|
-| `stashNamedPathAsOperandA` + Paths Load / Named→A | LIVE + vitest |
-| Boolean stash A status line | LIVE |
+| `rasterizeFillRgba` + Paths ▸ Fill | LIVE |
 
-### P3-13 shape re-bake
+### P3-29 fills + groups
 | Piece | Status |
 |-------|--------|
-| Shape Properties Apply re-rasterizes tiles | LIVE |
+| New Gradient Fill layer (FG→dark) | LIVE + vitest |
+| Layer ▸ New Group (`addGroupLayer`) | LIVE |
 
-### P3-29 / fills
+### P3-30 TIFF RGBA
 | Piece | Status |
 |-------|--------|
-| Layer ▸ New Fill Layer (Solid) FG | LIVE |
+| `encodeTiffRgba8` + Export TIFF RGBA | LIVE + round-trip test |
 
-### P3-10 / P3-21 polish
+### Exit #6 partial
 | Piece | Status |
 |-------|--------|
-| Smart filter param re-edit (⋯) | LIVE |
-| Color Range fuzziness prompt | LIVE |
+| `glyphInk` / Type ▸ Glyph Ink Probe | LIVE (host canvas; jsdom may blank) |
+
+### P3-21
+| Piece | Status |
+|-------|--------|
+| Select ▸ Quick Mask Mode (Q) | LIVE (flag + status; ruby overlay later) |
 
 ### Prior still true
-Multi-style type · SO Edit Contents · recovery dialog · Fade · Pattern Overlay
+Path Named→A · shape re-bake · solid fill · multi-style · recovery dialog
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS glyphs · #9 packaged GUI taskkill
+- #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-pathSessionLibrary + typeStyleRuns + selectAmount + recoveryOffer green
+gradientFill + glyphInk + profileExport TIFF RGBA + pathSession green

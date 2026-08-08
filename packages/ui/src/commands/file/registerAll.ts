@@ -473,6 +473,119 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.newGradientFill'),
+      label: 'New Fill Layer (Gradient)…',
+      menuPath: ['Layer', 'New Fill Layer'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { fillLinearGradientRgba, hexToRgbaTuple } = await import(
+          '../../fills/gradientFill.js'
+        );
+        const fg = run().foregroundHex ?? '#00cae3';
+        const bg = '#1a1a1a';
+        const d = run().document;
+        run().addLayer('Gradient Fill 1', fg);
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        await coreEnsureLayer(id, false);
+        const buf = fillLinearGradientRgba(
+          d.width,
+          d.height,
+          hexToRgbaTuple(fg),
+          hexToRgbaTuple(bg),
+          0,
+        );
+        const ok = await coreLoadLayerPixels(id, 0, 0, d.width, d.height, buf);
+        const cur = run().document;
+        const L = cur.layers[id];
+        if (L) {
+          run().setDocument({
+            ...cur,
+            layers: {
+              ...cur.layers,
+              [id]: {
+                ...L,
+                kind: 'fill',
+                name: 'Gradient Fill',
+              },
+            },
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+        }
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Gradient fill layer ${d.width}×${d.height} FG→dark`
+            : 'Gradient fill load failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.newGroup'),
+      label: 'New Group',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const n = Object.values(run().document.layers).filter(
+          (L) => L.kind === 'group',
+        ).length;
+        run().addGroup(`Group ${n + 1}`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('select.quickMask'),
+      label: 'Quick Mask Mode',
+      menuPath: ['Select'],
+      accelerator: 'Q',
+      isEnabled: () => true,
+      run: async () => {
+        const { toggleQuickMask, quickMaskStatus } = await import(
+          '../../viewport/quickMask.js'
+        );
+        const on = toggleQuickMask();
+        run().setStatusMessage(quickMaskStatus(on));
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.glyphInkProbe'),
+      label: 'Glyph Ink Probe (exit #6 smoke)',
+      menuPath: ['Type'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { glyphInkSuite } = await import('../../tools/type/glyphInk.js');
+        const s = glyphInkSuite();
+        run().setStatusMessage(
+          `Glyph ink · L ${s.latin.ok ? s.latin.opaquePixels : '—'} · CJK ${
+            s.cjk.ok ? s.cjk.opaquePixels : '—'
+          } · emoji ${s.emoji.ok ? s.emoji.opaquePixels : '—'} · all=${s.allHaveInk}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.duplicate'),
       label: 'Duplicate Layer',
       menuPath: ['Layer'],
@@ -3360,7 +3473,7 @@ export function registerShellFileCommands(): void {
   }
 
   async function exportFlattened(
-    format: 'png' | 'jpeg' | 'webp' | 'tiff',
+    format: 'png' | 'jpeg' | 'webp' | 'tiff' | 'tiffRgba',
   ): Promise<void> {
     const d = run().document;
     if (d.width < 1 || d.height < 1) {
@@ -3376,6 +3489,7 @@ export function registerShellFileCommands(): void {
       baseName,
       downloadBytes,
       encodeTiffRgb8,
+      encodeTiffRgba8,
       exportRgbaViaCanvas,
     } = await import('../../export/rasterExport.js');
     const rgba = await coreFlattenRgbaBytes(d.width, d.height);
@@ -3384,10 +3498,15 @@ export function registerShellFileCommands(): void {
       return;
     }
     const name = baseName(d.title);
-    if (format === 'tiff') {
-      const tiff = encodeTiffRgb8(d.width, d.height, rgba);
+    if (format === 'tiff' || format === 'tiffRgba') {
+      const tiff =
+        format === 'tiffRgba'
+          ? encodeTiffRgba8(d.width, d.height, rgba)
+          : encodeTiffRgb8(d.width, d.height, rgba);
       downloadBytes(tiff, `${name}.tif`, 'image/tiff');
-      run().setStatusMessage(`Exported TIFF ${d.width}×${d.height} (${tiff.byteLength} B)`);
+      run().setStatusMessage(
+        `Exported TIFF${format === 'tiffRgba' ? ' RGBA' : ' RGB'} ${d.width}×${d.height} (${tiff.byteLength} B)`,
+      );
       return;
     }
     const blob = await exportRgbaViaCanvas(
@@ -3451,12 +3570,14 @@ export function registerShellFileCommands(): void {
     ['file.exportJpeg', 'Export as JPEG…', 'jpeg'],
     ['file.exportWebp', 'Export as WebP…', 'webp'],
     ['file.exportTiff', 'Export as TIFF…', 'tiff'],
+    ['file.exportTiffRgba', 'Export as TIFF (RGBA)…', 'tiffRgba'],
   ] as const) {
     try {
       registerCommand({
         id: asCommandId(id),
         label,
         menuPath: ['File', 'Export'],
+        accelerator: null,
         isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
         run: async () => {
           await exportFlattened(fmt);

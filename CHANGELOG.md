@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### Path fill, gradient fill, groups, TIFF RGBA, glyph ink (2026-08-07)
+
+- **P3-14:** Paths ▸ Fill closed work path with FG.
+- **P3-29:** New Gradient Fill layer; Layer ▸ New Group.
+- **P3-30:** `encodeTiffRgba8` + File ▸ Export TIFF (RGBA).
+- **Exit #6:** `glyphInk` measure suite + Type ▸ Glyph Ink Probe.
+- **P3-21:** Select ▸ Quick Mask Mode (Q) flag.
+
 ### Path Named→A, shape re-bake, solid fill, SF param (2026-08-07)
 
 - **P3-14:** Stash named path as boolean operand A; Paths panel Load / Named→A + stash status.

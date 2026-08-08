@@ -1101,6 +1101,44 @@ export function AppShell() {
               },
             );
           }}
+          onFillPath={() => {
+            void import('../viewport/usePathSelectTool.js').then(
+              async ({ fillCommittedPath }) => {
+                const {
+                  coreFlattenToCanvas,
+                  isCorePaintAvailable,
+                } = await import('../viewport/corePaint.js');
+                if (!isCorePaintAvailable()) {
+                  useSessionStore.getState().setStatusMessage('Fill: core not ready');
+                  return;
+                }
+                const ok = await fillCommittedPath();
+                const d = useSessionStore.getState().document;
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                  '[data-testid="document-canvas"]',
+                );
+                const v = useSessionStore.getState().view;
+                if (ok && canvas) {
+                  await coreFlattenToCanvas(
+                    canvas,
+                    d.width,
+                    d.height,
+                    v.zoom,
+                    v.panX,
+                    v.panY,
+                  );
+                  useSessionStore.getState().markDirty();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Path fill (FG) on active layer');
+                } else {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Fill failed — close a Pen path first');
+                }
+              },
+            );
+          }}
           onWorkPathAsLayerMask={() => {
             void runCommand(asCommandId('layer.workPathToLayerMask'));
           }}

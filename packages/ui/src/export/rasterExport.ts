@@ -60,7 +60,59 @@ export function encodeTiffRgb8(
   return out;
 }
 
-/** Decode our own LE uncompressed RGB TIFF → RGBA8. */
+/**
+ * Encode straight RGBA8 → little-endian uncompressed RGBA TIFF (**P3-30** alpha path).
+ * Extra Samples tag 338 = 2 (unassociated alpha).
+ */
+export function encodeTiffRgba8(
+  width: number,
+  height: number,
+  rgba: Uint8ClampedArray | Uint8Array,
+): Uint8Array {
+  if (width < 1 || height < 1) throw new Error('empty tiff');
+  const nPix = width * height;
+  const plane = new Uint8Array(nPix * 4);
+  plane.set(rgba.subarray(0, plane.length));
+  const entryCount = 10;
+  const ifdSize = 2 + 12 * entryCount + 4;
+  const bpsArrayOff = 8 + ifdSize;
+  const extraOff = bpsArrayOff + 8; // 4×u16 bps
+  const dataOff = extraOff + 2;
+  const stripBytes = plane.length;
+  const out = new Uint8Array(dataOff + stripBytes);
+  const view = new DataView(out.buffer);
+  out[0] = 0x49;
+  out[1] = 0x49;
+  view.setUint16(2, 42, true);
+  view.setUint32(4, 8, true);
+  let o = 8;
+  view.setUint16(o, entryCount, true);
+  o += 2;
+  const writeEntry = (tag: number, typ: number, count: number, value: number): void => {
+    view.setUint16(o, tag, true);
+    view.setUint16(o + 2, typ, true);
+    view.setUint32(o + 4, count, true);
+    view.setUint32(o + 8, value, true);
+    o += 12;
+  };
+  writeEntry(256, 3, 1, width);
+  writeEntry(257, 3, 1, height);
+  writeEntry(258, 3, 4, bpsArrayOff);
+  writeEntry(259, 3, 1, 1);
+  writeEntry(262, 3, 1, 2);
+  writeEntry(273, 4, 1, dataOff);
+  writeEntry(277, 3, 1, 4);
+  writeEntry(278, 3, 1, height);
+  writeEntry(279, 4, 1, stripBytes);
+  writeEntry(338, 3, 1, 2); // ExtraSamples unassociated alpha
+  view.setUint32(o, 0, true);
+  for (let i = 0; i < 4; i++) view.setUint16(bpsArrayOff + i * 2, 8, true);
+  view.setUint16(extraOff, 2, true);
+  out.set(plane, dataOff);
+  return out;
+}
+
+/** Decode our own LE uncompressed RGB/RGBA TIFF → RGBA8. */
 export function decodeTiffRgb8(
   bytes: Uint8Array,
 ): { width: number; height: number; rgba: Uint8ClampedArray } | null {
@@ -102,7 +154,7 @@ export function decodeTiffRgb8(
     rgba[di] = bytes[si] ?? 0;
     rgba[di + 1] = bytes[si + 1] ?? 0;
     rgba[di + 2] = bytes[si + 2] ?? 0;
-    rgba[di + 3] = 255;
+    rgba[di + 3] = spp >= 4 ? (bytes[si + 3] ?? 255) : 255;
   }
   return { width, height, rgba };
 }

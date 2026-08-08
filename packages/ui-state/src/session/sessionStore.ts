@@ -8,6 +8,7 @@ import { create } from 'zustand';
 
 import {
   EMPTY_MIRROR,
+  addGroupLayer,
   addPixelLayer,
   demoMirror,
   newDocumentMirror,
@@ -148,6 +149,8 @@ export interface SessionState {
   closeActiveDocument: () => void;
   setActiveTab: (tabId: string) => void;
   addLayer: (name?: string, color?: string) => void;
+  /** Empty group folder (mirror structure only — **P3**). */
+  addGroup: (name?: string) => void;
   /** Structure-only duplicate of active pixel layer (mirror); caller syncs core. */
   duplicateActiveLayer: () => string | null;
   markDirty: () => void;
@@ -536,6 +539,15 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
     });
   },
+  addGroup: (name = 'Group') => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => addGroupLayer(d, name));
+      return {
+        ...updated,
+        statusMessage: `Added group “${name}”`,
+      };
+    });
+  },
   duplicateActiveLayer: () => {
     let newId: string | null = null;
     set((s) => {
@@ -636,4 +648,4 @@ export function resetSessionStore(): void {
   });
 }
 
-export { EMPTY_MIRROR, demoMirror, newDocumentMirror, addPixelLayer };
+export { EMPTY_MIRROR, demoMirror, newDocumentMirror, addPixelLayer, addGroupLayer };

@@ -30,6 +30,7 @@ export {
   demoMirror,
   newDocumentMirror,
   addPixelLayer,
+  addGroupLayer,
 } from './session/sessionStore.js';
 export type {
   BrushToolOptions,

@@ -26,6 +26,7 @@ import {
   getCommittedPath,
   hitTestAnchor,
   insertAnchorOnClosestSegment,
+  rasterizeFillRgba,
   rasterizeStrokeRgba,
   updateCommittedAnchor,
 } from './pathSession.js';
@@ -125,6 +126,54 @@ export async function strokeCommittedPath(
   const x = Math.max(0, baked.x);
   const y = Math.max(0, baked.y);
   // If baked.x negative, crop - simplify: skip if fully outside
+  if (x >= d.width || y >= d.height) return false;
+  let tw = baked.width;
+  let th = baked.height;
+  let px = baked.pixels;
+  let sx = 0;
+  let sy = 0;
+  if (baked.x < 0) {
+    sx = -baked.x;
+    tw -= sx;
+  }
+  if (baked.y < 0) {
+    sy = -baked.y;
+    th -= sy;
+  }
+  tw = Math.min(tw, d.width - x);
+  th = Math.min(th, d.height - y);
+  if (tw < 1 || th < 1) return false;
+  if (sx !== 0 || sy !== 0 || tw !== baked.width || th !== baked.height) {
+    const cropped = new Uint8ClampedArray(tw * th * 4);
+    for (let row = 0; row < th; row++) {
+      for (let col = 0; col < tw; col++) {
+        const si = ((row + sy) * baked.width + (col + sx)) * 4;
+        const di = (row * tw + col) * 4;
+        cropped[di] = baked.pixels[si]!;
+        cropped[di + 1] = baked.pixels[si + 1]!;
+        cropped[di + 2] = baked.pixels[si + 2]!;
+        cropped[di + 3] = baked.pixels[si + 3]!;
+      }
+    }
+    px = cropped;
+  }
+  return coreLoadLayerPixels(layerId, x, y, tw, th, px, { sourceOver: true });
+}
+
+/** Fill committed closed path onto active layer (source-over). */
+export async function fillCommittedPath(): Promise<boolean> {
+  const path = getCommittedPath();
+  if (!path || path.anchors.length < 2 || !isCorePaintAvailable()) return false;
+  const d = useSessionStore.getState().document;
+  const layerId = d.activeLayerId;
+  if (!layerId) return false;
+  const coords = flattenPenAnchors(path.anchors, true, 0.75);
+  const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
+  const color = hexToRgba(fg);
+  const baked = rasterizeFillRgba(coords, color);
+  if (!baked) return false;
+  const x = Math.max(0, baked.x);
+  const y = Math.max(0, baked.y);
   if (x >= d.width || y >= d.height) return false;
   let tw = baked.width;
   let th = baked.height;

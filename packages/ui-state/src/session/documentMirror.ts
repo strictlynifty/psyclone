@@ -285,6 +285,38 @@ export function addPixelLayer(
   };
 }
 
+/**
+ * Empty folder group in the mirror tree (**P3** layer structure).
+ * Paint host does not store groups — UI structure only until merge.
+ */
+export function addGroupLayer(
+  doc: DocumentMirror,
+  name = 'Group',
+): DocumentMirror {
+  const id = nextId('G');
+  const layer: MirrorLayer = {
+    id,
+    name,
+    visible: true,
+    locked: false,
+    kind: 'group',
+    opacity: 255,
+    blendMode: 'pass',
+    clipping: false,
+    parent: null,
+    colorLabel: 0,
+    children: [],
+  };
+  return {
+    ...doc,
+    roots: [...doc.roots, id],
+    layers: { ...doc.layers, [id]: layer },
+    activeLayerId: id,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
 /** One structure-only layer row when opening a PSD (preserves blend/opacity/visible). */
 export interface MirrorIngestLayer {
   readonly name: string;
