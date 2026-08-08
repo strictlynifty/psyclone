@@ -550,9 +550,19 @@ export function createUiScriptHandler(): CommandHandler {
         const name = str('name') || undefined;
         const width = num('width', 800) || undefined;
         const height = num('height', 600) || undefined;
-        const id = newArtboard({ name, width, height });
+        // Prefer recorded artboardId/id so Action play is idempotent with core.
+        const fixedId = str('artboardId') || str('id') || undefined;
+        const id = newArtboard({
+          id: fixedId,
+          name,
+          width,
+          height,
+          x: num('x', 0) || undefined,
+          y: num('y', 0) || undefined,
+        });
         const full = getArtboards().find((b) => b.id === id);
         // Dual-write core DocTree when wasm is up (**P6-15**).
+        // When core already played this step, artboardOp new is best-effort.
         if (full) {
           try {
             const { coreArtboardOp } = await import('../viewport/corePaint.js');

@@ -9,6 +9,7 @@ import {
   clearArtboardsSession,
   deleteArtboard,
   listArtboards,
+  ensureArtboard,
   newArtboard,
   seedArtboardsFromIngest,
   setArtboardBounds,
@@ -35,6 +36,27 @@ describe('artboardsSession P6-15', () => {
     expect(listArtboards()).toHaveLength(1);
     expect(listArtboards()[0]!.name).toBe('Main');
     expect(activeArtboardId()).toBe(id);
+  });
+
+  it('ensureArtboard is idempotent for Action play dual-write', () => {
+    const id = ensureArtboard({
+      id: 'board-play-1',
+      name: 'FromPlay',
+      width: 200,
+      height: 100,
+    });
+    expect(id).toBe('board-play-1');
+    expect(listArtboards()).toHaveLength(1);
+    const again = ensureArtboard({
+      id: 'board-play-1',
+      name: 'Renamed',
+      width: 220,
+      height: 110,
+    });
+    expect(again).toBe('board-play-1');
+    expect(listArtboards()).toHaveLength(1);
+    expect(listArtboards()[0]!.name).toBe('Renamed');
+    expect(listArtboards()[0]!.width).toBe(220);
   });
 
   it('preset sizes', () => {

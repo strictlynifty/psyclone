@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { useSessionStore } from '@psyclone/ui-state';
+
 import {
+  applyActionStepsToSessionMirror,
   clearActionSteps,
   deleteAction,
   exportActionJson,
@@ -69,6 +72,52 @@ describe('actionsSession P6-02', () => {
     setCurrentAction('Default', 'Doomed');
     expect(deleteAction('Default', 'Doomed')).toBe(true);
     expect(deleteAction('Default', 'Doomed')).toBe(false);
+  });
+
+  it('applyActionStepsToSessionMirror updates layer chrome after core play', () => {
+    useSessionStore.getState().newDocument(64, 64, 'MirrorPlay');
+    const id = useSessionStore.getState().document.activeLayerId!;
+    useSessionStore.getState().setLayerVisible(id, true);
+    useSessionStore.getState().setLayerOpacity(id, 255);
+    const n = applyActionStepsToSessionMirror([
+      {
+        id: 's1',
+        label: 'hide',
+        enabled: true,
+        modal: false,
+        commandId: 'setLayerVisible',
+        params: { layerId: id, visible: false },
+      },
+      {
+        id: 's2',
+        label: 'op',
+        enabled: true,
+        modal: false,
+        commandId: 'setLayerOpacity',
+        params: { layerId: id, opacity: 77 },
+      },
+      {
+        id: 's3',
+        label: 'fill',
+        enabled: true,
+        modal: false,
+        commandId: 'setLayerFillOpacity',
+        params: { layerId: id, fillOpacity: 40 },
+      },
+      {
+        id: 's4',
+        label: 'disabled',
+        enabled: false,
+        modal: false,
+        commandId: 'setLayerVisible',
+        params: { layerId: id, visible: true },
+      },
+    ]);
+    expect(n).toBe(3);
+    const L = useSessionStore.getState().document.layers[id!]!;
+    expect(L.visible).toBe(false);
+    expect(L.opacity).toBe(77);
+    expect(L.fillOpacity).toBe(40);
   });
 
   it('play does not re-record even when Record is on', async () => {

@@ -7,6 +7,8 @@
  * the UI path maps a subset onto existing shell/core commands.
  */
 
+import { useSessionStore } from '@psyclone/ui-state';
+
 import type { ActionSet, ActionStep } from './ActionsPanel.js';
 
 export interface RecordedActionStep extends ActionStep {
@@ -270,6 +272,162 @@ export function clearActionSteps(setName: string, actionName: string): boolean {
   return true;
 }
 
+/**
+ * Apply structural Action steps to the React session mirror only.
+ *
+ * Adversarial: `corePlayAction` mutates wasm DocTree + paint but never touches
+ * Zustand — Layers panel and status chrome stayed stale after Play. Call this
+ * after a successful core play (does not re-hit core; does not re-record).
+ */
+export function applyActionStepsToSessionMirror(
+  steps: readonly RecordedActionStep[],
+): number {
+  const st = useSessionStore.getState();
+  let n = 0;
+  for (const step of steps) {
+    if (!step.enabled) continue;
+    const p = step.params;
+    const str = (k: string): string => String(p[k] ?? '');
+    const num = (k: string, fallback = 0): number => {
+      const v = Number(p[k]);
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const layerId = (): string | null =>
+      str('layerId') || st.document.activeLayerId;
+
+    switch (step.commandId) {
+      case 'setLayerVisible': {
+        const id = layerId();
+        if (!id) break;
+        const visible =
+          p.visible === undefined ? true : Boolean(p.visible);
+        st.setLayerVisible(id, visible);
+        n += 1;
+        break;
+      }
+      case 'setLayerOpacity': {
+        const id = layerId();
+        if (!id) break;
+        st.setLayerOpacity(
+          id,
+          Math.max(0, Math.min(255, Math.round(num('opacity', 255)))),
+        );
+        n += 1;
+        break;
+      }
+      case 'setLayerFillOpacity': {
+        const id = layerId();
+        if (!id) break;
+        st.setLayerFillOpacity(
+          id,
+          Math.max(0, Math.min(255, Math.round(num('fillOpacity', 255)))),
+        );
+        n += 1;
+        break;
+      }
+      case 'setBlendMode': {
+        const id = layerId();
+        if (!id) break;
+        const mode = (str('blendMode') || 'norm').padEnd(4, ' ').slice(0, 4);
+        st.setLayerBlendMode(id, mode);
+        n += 1;
+        break;
+      }
+      case 'setLayerClipping': {
+        const id = layerId();
+        if (!id) break;
+        const clipping =
+          p.clipping === undefined ? true : Boolean(p.clipping);
+        st.setLayerClipping(id, clipping);
+        n += 1;
+        break;
+      }
+      case 'setLayerMaskParams': {
+        const id = layerId();
+        if (!id) break;
+        const density =
+          p.density === undefined
+            ? undefined
+            : Math.max(0, Math.min(255, Math.round(num('density', 255))));
+        const feather =
+          p.feather === undefined ? undefined : num('feather', 0);
+        if (density === undefined && feather === undefined) break;
+        const L = st.document.layers[id];
+        st.setLayerMaskMeta(id, {
+          hasLayerMask: true,
+          maskDensity: density ?? L?.maskDensity ?? 255,
+          maskFeather: feather ?? L?.maskFeather ?? 0,
+        });
+        n += 1;
+        break;
+      }
+      case 'setLayerName': {
+        const id = layerId();
+        if (!id) break;
+        const name = str('name') || 'Layer';
+        st.renameLayer(id, name);
+        n += 1;
+        break;
+      }
+      case 'resizeDocument': {
+        const width = Math.max(1, Math.round(num('width', st.document.width)));
+        const height = Math.max(
+          1,
+          Math.round(num('height', st.document.height)),
+        );
+        st.setDocument({
+          ...st.document,
+          width,
+          height,
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
+        n += 1;
+        break;
+      }
+      case 'convertProfile': {
+        const profileId = str('profileId') || 'srgb';
+        const space =
+          /display.?p3|p3/i.test(profileId)
+            ? 'displayP3'
+            : /adobe/i.test(profileId)
+              ? 'adobeRgb'
+              : 'srgb';
+        st.setDocument({
+          ...st.document,
+          colorSpace: space,
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
+        n += 1;
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return n;
+}
+
+/** Present paint after core Action play (viewport canvas). */
+async function presentAfterCorePlay(): Promise<void> {
+  try {
+    const { coreDocumentHasPixels, coreFlattenToCanvas } = await import(
+      '../../viewport/corePaint.js'
+    );
+    if (!coreDocumentHasPixels()) return;
+    const d = useSessionStore.getState().document;
+    const canvas = globalThis.document?.querySelector?.<HTMLCanvasElement>(
+      '[data-testid="document-canvas"]',
+    );
+    if (!canvas) return;
+    const v = useSessionStore.getState().view;
+    await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
+  } catch {
+    /* optional present */
+  }
+}
+
 export async function playNamedAction(
   setName: string,
   actionName: string,
@@ -299,6 +457,22 @@ export async function playNamedAction(
           })),
         });
         if (ok) {
+          // Sync Layers/chrome mirror + viewport (core does not touch Zustand).
+          applyActionStepsToSessionMirror(action.steps);
+          await presentAfterCorePlay();
+          // Host session residual (comps / artboards chrome) without re-applying
+          // core-owned pixel/structural steps (those would double-mutate paint).
+          if (playHandler) {
+            for (const st of action.steps) {
+              if (!st.enabled) continue;
+              if (!needsHostSessionAfterCore(st.commandId)) continue;
+              try {
+                await playHandler(st.commandId, st.params);
+              } catch {
+                /* host residual best-effort */
+              }
+            }
+          }
           const n = action.steps.filter((s) => s.enabled).length;
           return { ok: true, message: `Played ${n} step(s) via core` };
         }
@@ -323,5 +497,22 @@ export async function playNamedAction(
     return { ok: true, message: `Played ${n} step(s)` };
   } finally {
     recording = wasRecording;
+  }
+}
+
+/**
+ * Host chrome sessions that core DocTree play does not drive (UI comps/artboards).
+ * Must not re-run core-owned blend/visibility/paint steps after core play.
+ */
+function needsHostSessionAfterCore(commandId: string): boolean {
+  // Comps remain host-primary; artboards dual-write via ensureArtboard (idempotent id).
+  switch (commandId) {
+    case 'newLayerComp':
+    case 'applyLayerComp':
+    case 'newArtboard':
+    case 'setArtboardMembership':
+      return true;
+    default:
+      return false;
   }
 }

@@ -179,7 +179,12 @@ export const ARTBOARD_PRESETS = [
   'Letter @ 72ppi',
 ] as const;
 
-export function newArtboard(opts?: {
+/**
+ * Ensure an artboard exists with a stable id (Action play / core dual-write).
+ * Idempotent: returns existing id without minting a second board.
+ */
+export function ensureArtboard(opts: {
+  id: string;
   name?: string;
   x?: number;
   y?: number;
@@ -188,6 +193,69 @@ export function newArtboard(opts?: {
   presetName?: string;
   background?: ArtboardBackground;
 }): string {
+  const id = opts.id.trim();
+  if (!id) return newArtboard(opts);
+  const existing = boards.find((b) => b.id === id);
+  if (existing) {
+    if (opts.name) existing.name = opts.name;
+    if (opts.width != null) existing.width = Math.max(1, opts.width | 0);
+    if (opts.height != null) existing.height = Math.max(1, opts.height | 0);
+    if (opts.x != null) existing.x = opts.x | 0;
+    if (opts.y != null) existing.y = opts.y | 0;
+    activeId = id;
+    return id;
+  }
+  let w = opts.width ?? 800;
+  let h = opts.height ?? 600;
+  if (opts.presetName) {
+    const p = artboardPresetBounds(opts.presetName);
+    if (p) {
+      w = p.width;
+      h = p.height;
+    }
+  }
+  const m = /^ab-(\d+)$/.exec(id);
+  if (m) nextSerial = Math.max(nextSerial, Number(m[1]) + 1);
+  boards.push({
+    id,
+    name: opts.name || 'Artboard',
+    x: opts.x ?? 0,
+    y: opts.y ?? 0,
+    width: Math.max(1, w | 0),
+    height: Math.max(1, h | 0),
+    background: opts.background ?? 'white',
+    backgroundRgba: [255, 255, 255, 255],
+    rulerOriginX: 0,
+    rulerOriginY: 0,
+    presetName: opts.presetName,
+    preventAutoNest: false,
+  });
+  activeId = id;
+  return id;
+}
+
+export function newArtboard(opts?: {
+  id?: string;
+  name?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  presetName?: string;
+  background?: ArtboardBackground;
+}): string {
+  if (opts?.id?.trim()) {
+    return ensureArtboard({
+      id: opts.id.trim(),
+      name: opts.name,
+      x: opts.x,
+      y: opts.y,
+      width: opts.width,
+      height: opts.height,
+      presetName: opts.presetName,
+      background: opts.background,
+    });
+  }
   const id = `ab-${nextSerial++}`;
   let w = opts?.width ?? 800;
   let h = opts?.height ?? 600;
