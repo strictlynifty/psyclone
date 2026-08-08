@@ -210,7 +210,7 @@ export function ChannelsPanel({
                 type="button"
                 className="psy-channel-action"
                 data-testid={channelLoadSelTestId(ch.id)}
-                title="Load as selection · Alt = invert"
+                title={t('channels.loadSel')}
                 onClick={(e) => onLoadAsSelection?.(ch.id, e.altKey)}
               >
                 ⧉
@@ -223,7 +223,7 @@ export function ChannelsPanel({
                 type="button"
                 className="psy-channel-action"
                 data-testid={`channel-save-sel-${ch.id}`}
-                title="Save selection into this channel"
+                title={t('channels.saveSel')}
                 onClick={() => onSaveSelection?.(ch.id)}
               >
                 ⬇
@@ -234,7 +234,7 @@ export function ChannelsPanel({
                 type="button"
                 className="psy-channel-action"
                 data-testid={channelSoloTestId(ch.id)}
-                title="Solo"
+                title={t('channels.solo')}
                 onClick={() => onSolo?.(ch.id)}
               >
                 S

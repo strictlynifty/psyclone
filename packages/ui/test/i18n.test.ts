@@ -78,4 +78,14 @@ describe('i18n P6-20', () => {
     expect(t('tabs.new')).toBe('New document');
     expect(t('dock.toLeft')).toBe('Dock to left');
   });
+
+  it('localises layers footer, shape stroke, SF, channels titles', () => {
+    expect(t('layers.bringForward')).toMatch(/forward/i);
+    expect(t('layers.fillOpacity')).toMatch(/fill/i);
+    expect(t('shape.strokeCap')).toBe('Stroke cap');
+    expect(t('shape.capButt')).toBe('Butt');
+    expect(t('sf.editParam')).toBe('Edit parameter');
+    expect(t('channels.loadSel')).toMatch(/selection/i);
+    expect(t('info.removeSampler')).toBe('Remove sampler');
+  });
 });

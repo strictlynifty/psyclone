@@ -381,18 +381,18 @@ function LayerRow({
           <span
             className="psy-layer-mask-params"
             data-testid={`layer-mask-params-${layer.id}`}
-            title="Mask density / feather"
+            title={t('layers.maskDensityFeather')}
             onClick={(e) => e.stopPropagation()}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 4 }}
           >
-            <label style={{ fontSize: 10, opacity: 0.8 }} title="Mask density %">
+            <label style={{ fontSize: 10, opacity: 0.8 }} title={t('layers.maskDensity')}>
               D
               <input
                 type="range"
                 min={0}
                 max={100}
                 value={Math.round(((layer.maskDensity ?? 255) / 255) * 100)}
-                aria-label={`Mask density ${layer.name}`}
+                aria-label={`${t('layers.maskDensity')} ${layer.name}`}
                 data-testid={`layer-mask-density-${layer.id}`}
                 style={{ width: 40, verticalAlign: 'middle' }}
                 onChange={(e) => {
@@ -413,7 +413,7 @@ function LayerRow({
                 }}
               />
             </label>
-            <label style={{ fontSize: 10, opacity: 0.8 }} title="Mask feather px">
+            <label style={{ fontSize: 10, opacity: 0.8 }} title={t('layers.maskFeather')}>
               F
               <input
                 type="range"
@@ -421,7 +421,7 @@ function LayerRow({
                 max={16}
                 step={0.5}
                 value={layer.maskFeather ?? 0}
-                aria-label={`Mask feather ${layer.name}`}
+                aria-label={`${t('layers.maskFeather')} ${layer.name}`}
                 data-testid={`layer-mask-feather-${layer.id}`}
                 style={{ width: 36, verticalAlign: 'middle' }}
                 onChange={(e) => {
@@ -447,10 +447,10 @@ function LayerRow({
           <>
             <select
               className="psy-layer-blend"
-              aria-label={`Blend ${layer.name}`}
+              aria-label={`${t('layers.blendMode')} ${layer.name}`}
               data-testid={`layer-blend-${layer.id}`}
               value={blendKey}
-              title="Blend mode"
+              title={t('layers.blendMode')}
               onClick={(e) => {
                 e.stopPropagation();
               }}
@@ -496,7 +496,7 @@ function LayerRow({
             </select>
             <label
               className="psy-layer-opacity"
-              title="Layer opacity"
+              title={t('layers.opacity')}
               onClick={(e) => {
                 e.stopPropagation();
               }}
@@ -509,7 +509,7 @@ function LayerRow({
                 min={0}
                 max={100}
                 value={opacityPct}
-                aria-label={`Opacity ${layer.name}`}
+                aria-label={`${t('layers.opacity')} ${layer.name}`}
                 data-testid={`layer-opacity-${layer.id}`}
                 style={{ width: 40 }}
                 onChange={(e) => {
@@ -553,7 +553,7 @@ function LayerRow({
             </label>
             <label
               className="psy-layer-opacity"
-              title="Fill opacity (pixels only; styles unscaled)"
+              title={t('layers.fillOpacity')}
               onClick={(e) => {
                 e.stopPropagation();
               }}
@@ -566,7 +566,7 @@ function LayerRow({
                 min={0}
                 max={100}
                 value={fillPct}
-                aria-label={`Fill opacity ${layer.name}`}
+                aria-label={`${t('layers.fillOpacity')} ${layer.name}`}
                 data-testid={`layer-fill-${layer.id}`}
                 style={{ width: 40 }}
                 onChange={(e) => {
@@ -610,7 +610,7 @@ function LayerRow({
             <button
               type="button"
               className="psy-layer-clip"
-              title={layer.clipping ? 'Unclip from below' : 'Clip to layer below'}
+              title={layer.clipping ? t('layers.unclip') : t('layers.clip')}
               aria-pressed={layer.clipping}
               data-testid={`layer-clip-${layer.id}`}
               onClick={(e) => {
@@ -653,7 +653,7 @@ export function LayersPanel(): ReactNode {
   return (
     <div className="psy-layers-panel" data-testid="layers-panel">
       <div className="psy-layers-header">
-        <span>Layers</span>
+        <span>{t('panel.layers')}</span>
         <span className="psy-layers-doc">{doc.title}</span>
       </div>
       <div className="psy-layers-list" role="listbox" aria-label={t('a11y.layersList')}>
@@ -665,7 +665,7 @@ export function LayersPanel(): ReactNode {
       <div className="psy-layers-footer" data-testid="layers-footer">
         <button
           type="button"
-          title="Reveal All layer mask (Alt: Hide All)"
+          title={t('layers.addMask')}
           data-testid="layer-add-mask"
           onClick={(e) => {
             void runCommand(
@@ -673,21 +673,21 @@ export function LayersPanel(): ReactNode {
             );
           }}
         >
-          <MockupIcon id="layers" size={14} label="Add layer mask" />
+          <MockupIcon id="layers" size={14} label={t('layers.addMask')} />
         </button>
         <button
           type="button"
-          title="Paint on layer mask (toggle)"
+          title={t('layers.maskPaint')}
           data-testid="layer-mask-paint"
           onClick={() => {
             void runCommand(asCommandId('layer.toggleMaskPaint'));
           }}
         >
-          <span className="psy-layer-foot-label">Msk</span>
+          <span className="psy-layer-foot-label">{t('layers.msk')}</span>
         </button>
         <button
           type="button"
-          title="Bring forward (toward top of stack)"
+          title={t('layers.bringForward')}
           data-testid="layer-move-up"
           onClick={() => {
             const id = useSessionStore.getState().document.activeLayerId;
@@ -710,11 +710,11 @@ export function LayersPanel(): ReactNode {
             }
           }}
         >
-          <span className="psy-layer-foot-label">Fwd</span>
+          <span className="psy-layer-foot-label">{t('layers.fwd')}</span>
         </button>
         <button
           type="button"
-          title="Send backward (toward bottom of stack)"
+          title={t('layers.sendBackward')}
           data-testid="layer-move-down"
           onClick={() => {
             const id = useSessionStore.getState().document.activeLayerId;
@@ -737,11 +737,11 @@ export function LayersPanel(): ReactNode {
             }
           }}
         >
-          <span className="psy-layer-foot-label">Back</span>
+          <span className="psy-layer-foot-label">{t('layers.back')}</span>
         </button>
         <button
           type="button"
-          title="Delete active layer"
+          title={t('layers.delete')}
           data-testid="layer-delete"
           onClick={() => {
             const id = removeActiveLayer();
@@ -752,7 +752,7 @@ export function LayersPanel(): ReactNode {
             }
           }}
         >
-          <MockupIcon id="close" size={14} label="Delete layer" />
+          <MockupIcon id="close" size={14} label={t('layers.delete')} />
         </button>
       </div>
     </div>

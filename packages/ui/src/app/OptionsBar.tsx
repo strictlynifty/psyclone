@@ -1112,10 +1112,10 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.dash = e.target.checked;
               }}
             />
-            <span className="psy-options-label">Dash</span>
+            <span className="psy-options-label">{t('shape.dash')}</span>
           </label>
-          <label className="psy-options-control" title="Stroke cap">
-            <span className="psy-options-label">Cap</span>
+          <label className="psy-options-control" title={t('shape.strokeCap')}>
+            <span className="psy-options-label">{t('shape.cap')}</span>
             <select
               data-testid="shape-stroke-cap"
               className="psy-options-number"
@@ -1126,13 +1126,13 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.cap = v;
               }}
             >
-              <option value="butt">Butt</option>
-              <option value="round">Round</option>
-              <option value="square">Square</option>
+              <option value="butt">{t('shape.capButt')}</option>
+              <option value="round">{t('shape.capRound')}</option>
+              <option value="square">{t('shape.capSquare')}</option>
             </select>
           </label>
-          <label className="psy-options-control" title="Stroke join">
-            <span className="psy-options-label">Join</span>
+          <label className="psy-options-control" title={t('shape.strokeJoin')}>
+            <span className="psy-options-label">{t('shape.join')}</span>
             <select
               data-testid="shape-stroke-join"
               className="psy-options-number"
@@ -1143,13 +1143,13 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.join = v;
               }}
             >
-              <option value="miter">Miter</option>
-              <option value="round">Round</option>
-              <option value="bevel">Bevel</option>
+              <option value="miter">{t('shape.joinMiter')}</option>
+              <option value="round">{t('shape.joinRound')}</option>
+              <option value="bevel">{t('shape.joinBevel')}</option>
             </select>
           </label>
-          <label className="psy-options-control" title="Stroke alignment">
-            <span className="psy-options-label">Align</span>
+          <label className="psy-options-control" title={t('shape.strokeAlign')}>
+            <span className="psy-options-label">{t('shape.align')}</span>
             <select
               data-testid="shape-stroke-align"
               className="psy-options-number"
@@ -1160,9 +1160,9 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.align = v;
               }}
             >
-              <option value="center">Center</option>
-              <option value="inside">Inside</option>
-              <option value="outside">Outside</option>
+              <option value="center">{t('shape.alignCenter')}</option>
+              <option value="inside">{t('shape.alignInside')}</option>
+              <option value="outside">{t('shape.alignOutside')}</option>
             </select>
           </label>
         </>

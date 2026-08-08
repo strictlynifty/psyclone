@@ -209,7 +209,7 @@ export function SmartFiltersPanel(): ReactNode {
               <button
                 type="button"
                 className="psy-btn"
-                title="Edit parameter"
+                title={t('sf.editParam')}
                 data-testid={`sf-param-${f.id}`}
                 onClick={() => {
                   void import('../../tools/type/selectAmount.js').then(
@@ -230,7 +230,7 @@ export function SmartFiltersPanel(): ReactNode {
               <button
                 type="button"
                 className="psy-btn"
-                title="Move up"
+                title={t('sf.moveUp')}
                 disabled={i === 0}
                 onClick={() => {
                   void updateStack(reorderSmartFilter(stack, i, i - 1));
@@ -241,7 +241,7 @@ export function SmartFiltersPanel(): ReactNode {
               <button
                 type="button"
                 className="psy-btn"
-                title="Move down"
+                title={t('sf.moveDown')}
                 disabled={i >= stack.length - 1}
                 onClick={() => {
                   void updateStack(reorderSmartFilter(stack, i, i + 1));
@@ -252,7 +252,7 @@ export function SmartFiltersPanel(): ReactNode {
               <button
                 type="button"
                 className="psy-btn"
-                title="Remove"
+                title={t('sf.remove')}
                 data-testid={`sf-remove-${f.id}`}
                 onClick={() => {
                   void updateStack(stack.filter((x) => x.id !== f.id));

@@ -232,7 +232,7 @@ export function InfoPanel(): ReactNode {
                     removeColorSampler(s.id);
                     setSamplers([...listColorSamplers()]);
                   }}
-                  title="Remove sampler"
+                  title={t('info.removeSampler')}
                 >
                   ×
                 </button>
