@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (layers/shape/toolbar i18n · shell chrome)
-**Tip:** `d6c6fd2` · branch `main` (toolbar batch pending tip pin)
+**Last updated:** 2026-08-08 (full toolbar tool i18n)
+**Tip:** 86591c5 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| `d6c6fd2` | Layers footer/mask/blend/opacity; shape stroke cap/join/align; SF reorder; channels load/save/solo; info sampler |
-| `6696255` | Shell chrome: DocumentTabs, PanelHost, DockColumn, AppShell status/quick, Options FG/BG |
+| 86591c5 | **Full toolbar** tool.* labels (no null fallbacks) |
+| `d6c6fd2` | Layers footer/mask; shape stroke; SF reorder; channels; info sampler |
+| `6696255` | Shell chrome: tabs/dock/status/quick; Options FG/BG |
 | `63765eb` | Options move/marquee; artboard dual-write+record; fix es dup keys |
-| *(pending)* | Full toolbar tool labels via `tool.*` catalog (no English fallbacks) |
 
 ## Tests
 
-i18n **10** · layers **3** · channelOps **12** · AppShell/dock
+i18n **10** · layers · channelOps · AppShell/dock
 
 ## Phase map (honest)
 
