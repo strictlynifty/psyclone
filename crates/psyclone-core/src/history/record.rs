@@ -202,6 +202,16 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "ApplyGradient",
             &["layerId", "x0", "y0", "x1", "y1"],
         ),
+        rec(
+            "strokeSelection",
+            "StrokeSelection",
+            &["layerId", "x", "y", "width", "height", "strokeWidth", "r", "g", "b"],
+        ),
+        rec(
+            "transformLayer",
+            "TransformLayer",
+            &["layerId", "x", "y", "width", "height"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

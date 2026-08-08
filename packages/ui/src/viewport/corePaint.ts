@@ -1217,7 +1217,10 @@ export async function coreWorkPathBoolean(
   ]);
 }
 
-/** Free Transform commit: scale/place/rotate layer (**P2-27**). */
+/**
+ * Free Transform commit: scale/place/rotate layer (**P2-27**).
+ * Records `transformLayer` when Actions Record is on.
+ */
 export async function coreTransformLayer(
   mirrorLayerId: string,
   x: number,
@@ -1225,10 +1228,16 @@ export async function coreTransformLayer(
   width: number,
   height: number,
   rotationDeg = 0,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   if (width < 1 || height < 1) return false;
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  const cw = Math.floor(width);
+  const ch = Math.floor(height);
+  const rot = Number.isFinite(rotationDeg) ? rotationDeg : 0;
   const batch: CommandBatch = {
     batchId: `xform-${mirrorLayerId}`,
     documentId: docId,
@@ -1239,11 +1248,11 @@ export async function coreTransformLayer(
       {
         op: 'TransformPaintLayer',
         layer: layerIdFromMirrorKey(mirrorLayerId),
-        x: Math.floor(x),
-        y: Math.floor(y),
-        width: Math.floor(width),
-        height: Math.floor(height),
-        rotation_deg: rotationDeg,
+        x: cx,
+        y: cy,
+        width: cw,
+        height: ch,
+        rotation_deg: rot,
       },
     ],
     deadlineMs: null,
@@ -1252,6 +1261,29 @@ export async function coreTransformLayer(
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep(
+            'transformLayer',
+            `Transform ${cw}×${ch} @ (${cx},${cy})`,
+            {
+              layerId: mirrorLayerId,
+              x: cx,
+              y: cy,
+              width: cw,
+              height: ch,
+              rotationDeg: rot,
+            },
+          );
+        }
+      } catch {
+        /* optional */
+      }
+    }
     return true;
   }
   return false;

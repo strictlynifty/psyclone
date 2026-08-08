@@ -138,7 +138,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "hideAllLayerMask"
         | "applyLayerMask"
         | "deleteLayerMask" => Ok(()),
-        "applyGradient" => Ok(()),
+        "applyGradient" | "strokeSelection" | "transformLayer" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1133,6 +1133,99 @@ pub fn play_action_with_paint(
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
                 if let Err(e) = ws.apply_gradient(layer, x0, y0, x1, y1, c0, c1, radial) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "strokeSelection" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(0).max(0);
+                let height = i32_param(p, "height").unwrap_or(0).max(0);
+                let stroke_w = i32_param(p, "strokeWidth")
+                    .or_else(|_| i32_param(p, "stroke_width"))
+                    .unwrap_or(1)
+                    .max(1);
+                let r = u8_param(p, "r").unwrap_or(0);
+                let g = u8_param(p, "g").unwrap_or(0);
+                let b = u8_param(p, "b").unwrap_or(0);
+                let a = u8_param(p, "a").unwrap_or(255);
+                if width < 1 || height < 1 {
+                    continue;
+                }
+                let wu = width as usize;
+                let hu = height as usize;
+                let sw = (stroke_w as usize)
+                    .min(wu / 2)
+                    .min(hu / 2)
+                    .max(1);
+                let mut rgba = vec![0u8; wu * hu * 4];
+                let mut paint_band = |x0: usize, y0: usize, x1: usize, y1: usize| {
+                    for yy in y0..y1.min(hu) {
+                        for xx in x0..x1.min(wu) {
+                            let i = (yy * wu + xx) * 4;
+                            rgba[i] = r;
+                            rgba[i + 1] = g;
+                            rgba[i + 2] = b;
+                            rgba[i + 3] = a;
+                        }
+                    }
+                };
+                paint_band(0, 0, wu, sw);
+                paint_band(0, hu.saturating_sub(sw), wu, hu);
+                paint_band(0, sw, sw, hu.saturating_sub(sw));
+                paint_band(wu.saturating_sub(sw), sw, wu, hu.saturating_sub(sw));
+                if let Err(e) = ws.ensure_layer(layer, false) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+                if let Err(e) =
+                    ws.load_layer_rgba_ex(layer, x, y, width, height, &rgba, true)
+                {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "transformLayer" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(1).max(1);
+                let height = i32_param(p, "height").unwrap_or(1).max(1);
+                let rot = p
+                    .get("rotationDeg")
+                    .or_else(|| p.get("rotation_deg"))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                if let Err(e) = ws.transform_layer_affine(layer, x, y, width, height, rot) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2703,6 +2796,79 @@ mod tests {
             .unwrap();
         // Left side red-ish
         assert!(flat[0] > 200, "gradient start red");
+    }
+
+    #[test]
+    fn play_with_paint_stroke_selection() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let action = Action {
+            name: "stroke".into(),
+            steps: vec![RecordedStep {
+                command_id: "strokeSelection".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x": 2,
+                    "y": 2,
+                    "width": 8,
+                    "height": 8,
+                    "strokeWidth": 1,
+                    "r": 0,
+                    "g": 255,
+                    "b": 0,
+                    "a": 255
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        // Top edge of stroke at (2,2)
+        let i = (2 * 16 + 2) * 4;
+        assert_eq!(flat[i + 1], 255, "green stroke edge");
+    }
+
+    #[test]
+    fn play_with_paint_transform_layer() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        ws.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        let action = Action {
+            name: "xf".into(),
+            steps: vec![RecordedStep {
+                command_id: "transformLayer".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x": 4,
+                    "y": 4,
+                    "width": 12,
+                    "height": 12,
+                    "rotationDeg": 0.0
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
     }
 
     #[test]

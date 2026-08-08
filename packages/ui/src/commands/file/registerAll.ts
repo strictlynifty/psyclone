@@ -4664,6 +4664,34 @@ export function registerShellFileCommands(): void {
         const ok = await coreLoadLayerPixels(id, sx, sy, w, h, frame, {
           sourceOver: true,
         });
+        if (ok) {
+          try {
+            void import('../../panels/actions/actionsSession.js').then(
+              ({ isActionsRecording, recordActionStep }) => {
+                if (isActionsRecording()) {
+                  recordActionStep(
+                    'strokeSelection',
+                    `Stroke ${sw}px #${hex}`,
+                    {
+                      layerId: id,
+                      x: sx,
+                      y: sy,
+                      width: w,
+                      height: h,
+                      strokeWidth: sw,
+                      r,
+                      g,
+                      b,
+                      a: 255,
+                    },
+                  );
+                }
+              },
+            );
+          } catch {
+            /* optional */
+          }
+        }
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok

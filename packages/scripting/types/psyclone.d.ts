@@ -89,7 +89,9 @@ export type ScriptCommandId =
   | 'hideAllLayerMask'
   | 'applyLayerMask'
   | 'deleteLayerMask'
-  | 'applyGradient';
+  | 'applyGradient'
+  | 'strokeSelection'
+  | 'transformLayer';
 
 declare const psyclone: Psyclone;
 export default psyclone;

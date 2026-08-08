@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:48:32.717Z
+Generated: 2026-08-08T22:52:15.992Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -41,6 +41,8 @@ Generated: 2026-08-08T22:48:32.717Z
 | applyLayerMask | yes | — |
 | deleteLayerMask | yes | — |
 | applyGradient | yes | — |
+| strokeSelection | yes | — |
+| transformLayer | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

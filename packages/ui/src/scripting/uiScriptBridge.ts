@@ -948,6 +948,124 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'strokeSelection': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('strokeSelection: layerId required');
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(1, Math.floor(num('width', 1)));
+        const height = Math.max(1, Math.floor(num('height', 1)));
+        const strokeWidth = Math.max(1, Math.floor(num('strokeWidth', 1)));
+        const r = Math.round(num('r', 0)) & 255;
+        const g = Math.round(num('g', 0)) & 255;
+        const b = Math.round(num('b', 0)) & 255;
+        const a = Math.round(num('a', 255)) & 255;
+        const { strokeSelectionRgba } = await import(
+          '../clipboard/pixelClipboard.js'
+        );
+        const frame = strokeSelectionRgba(width, height, strokeWidth, r, g, b, a);
+        const {
+          coreEnsureLayer,
+          coreLoadLayerPixels,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script strokeSelection: core not ready');
+          return;
+        }
+        await coreEnsureLayer(id, false);
+        const ok = await coreLoadLayerPixels(id, x, y, width, height, frame, {
+          sourceOver: true,
+        });
+        if (!ok) throw new Error('script strokeSelection failed');
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('strokeSelection', `Stroke ${strokeWidth}px`, {
+              layerId: id,
+              x,
+              y,
+              width,
+              height,
+              strokeWidth,
+              r,
+              g,
+              b,
+              a,
+            });
+          }
+        } catch {
+          /* optional */
+        }
+        st.markDirty();
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
+      case 'transformLayer': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('transformLayer: layerId required');
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(1, Math.floor(num('width', 1)));
+        const height = Math.max(1, Math.floor(num('height', 1)));
+        const rotationDeg = num('rotationDeg', 0);
+        const {
+          coreTransformLayer,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script transformLayer: core not ready');
+          return;
+        }
+        const ok = await coreTransformLayer(
+          id,
+          x,
+          y,
+          width,
+          height,
+          rotationDeg,
+        );
+        if (!ok) throw new Error('script transformLayer failed');
+        st.markDirty();
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
       case 'addLayerMask':
       case 'revealAllLayerMask':
       case 'hideAllLayerMask':

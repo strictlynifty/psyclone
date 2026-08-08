@@ -67,6 +67,8 @@ const RECORDABLE = new Set([
   'applyLayerMask',
   'deleteLayerMask',
   'applyGradient',
+  'strokeSelection',
+  'transformLayer',
 ]);
 
 const FS_COMMANDS = new Set([
