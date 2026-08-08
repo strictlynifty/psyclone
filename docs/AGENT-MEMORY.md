@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (clone/heal/spot + rasterize/channels/style + prior)
-**Tip commit:** `bd931c1` · branch `main`
+**Last updated:** 2026-08-08 (smudge/redEye/bgEraser + clone/heal + style/channels)
+**Tip commit:** `5f89356` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **cloneStamp**, **healBrush**, **spotHeal** |
+| 5f89356 | **smudge**, **redEye**, **backgroundEraser** |
+| bd931c1 | **cloneStamp**, **healBrush**, **spotHeal** |
 | c8806a0 | rasterizeLayerStyle + extra channels |
 | cac9e03 | setLayerStyle |
 | 9fe74ba | selectLayerChannel / patch / globalLight / fillPaintPattern |
@@ -36,7 +37,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ## Tests
 
-recordability **86** · script smoke **76** · clone/spot-heal play green
+recordability **89** · script smoke **79** · smudge/redEye/clone play green
 
 ## Phase map (honest)
 
@@ -59,5 +60,6 @@ See **`docs/human-required.md`**.
 - fillPaintPattern optional inline define (`tileWidth`/`tileHeight`/`rgbaB64`) for self-contained Actions.
 - setLayerStyle paints style stack on play; optional pattern inline for patternOverlay.
 - rasterizeLayerStyle best-effort when no style; extraChannelToSelection best-effort if missing.
-- cloneStamp / healBrush / spotHeal record dab arrays per stroke batch; play best-effort per dab.
+- cloneStamp / healBrush / spotHeal / redEye / backgroundEraser record dab arrays per stroke batch.
+- smudge records segment endpoints; play best-effort per dab/segment.
 - After corePlayAction: mirror re-read store each step.
