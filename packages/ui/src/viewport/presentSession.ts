@@ -58,11 +58,16 @@ let lastStats: PresentStats = {
 let lastLabel = 'cpu composite';
 /** P5-09 / A6: document working bit depth for composite RT labels + graph targets. */
 let docBitDepth: DocBitDepth = 8;
+/** Live composite RT allocated at A6 format for the active GPU backend. */
+let compositeRt: TextureHandle | null = null;
+let compositeRtKey = '';
 /** P2-09: display LUT kind bound to GPU TEXTURE1 (CPU flatten is separate). */
 let lutKind: DisplayLutKind = 'none';
 let lutParam = 0;
 let displayLut: TextureHandle | null = null;
 let lutKey = '';
+
+const COMPOSITE_RT_SIZE = 256;
 
 function compositeFormatFor(kindNow: PresentBackendKind, depth: DocBitDepth): string {
   if (kindNow === 'webgpu') return webgpuFormats(depth).composite;
@@ -82,14 +87,62 @@ function refreshPresentLabel(): void {
 }
 
 /**
+ * Ensure a colour attachment exists at the A6 composite format for the current
+ * document depth. Recreates when bit depth or backend kind changes.
+ */
+function ensureCompositeRt(): TextureHandle | null {
+  if (!pipeline || kind === 'cpu') return null;
+  const format = compositeFormatFor(kind, docBitDepth);
+  const key = `${kind}:${format}:${COMPOSITE_RT_SIZE}`;
+  if (compositeRt && compositeRtKey === key) return compositeRt;
+  if (compositeRt) {
+    try {
+      pipeline.backend.destroyTexture(compositeRt);
+    } catch {
+      // lost / already destroyed
+    }
+    compositeRt = null;
+  }
+  try {
+    compositeRt = pipeline.backend.createTexture({
+      width: COMPOSITE_RT_SIZE,
+      height: COMPOSITE_RT_SIZE,
+      format,
+      usage: TextureUsage.RenderAttachment | TextureUsage.TextureBinding | TextureUsage.CopySrc,
+      label: `a6-composite-${docBitDepth}`,
+    });
+    compositeRtKey = key;
+    return compositeRt;
+  } catch {
+    compositeRt = null;
+    compositeRtKey = '';
+    return null;
+  }
+}
+
+function destroyCompositeRt(): void {
+  if (compositeRt && pipeline) {
+    try {
+      pipeline.backend.destroyTexture(compositeRt);
+    } catch {
+      // ignore
+    }
+  }
+  compositeRt = null;
+  compositeRtKey = '';
+}
+
+/**
  * Document bit depth for Spine A6 composite RT selection (**P5-09**).
- * Call when Image ▸ Mode bits/channel changes. Does not re-create the GPU
- * device; labels + clear-graph target format track the depth.
+ * Call when Image ▸ Mode bits/channel changes. Recreates composite RT on next
+ * frame; labels track immediately.
  */
 export function setPresentDocBitDepth(depth: DocBitDepth): void {
   if (depth !== 8 && depth !== 16 && depth !== 32) return;
   if (docBitDepth === depth) return;
   docBitDepth = depth;
+  // Force RT recreate on next ensure (format may change).
+  compositeRtKey = '';
   refreshPresentLabel();
 }
 
@@ -161,14 +214,21 @@ function ensureDisplayLut(): TextureHandle | null {
 }
 
 function clearGraph(): RenderGraph {
-  // A6: clear target format tracks document depth (composite RT precision).
+  // A6: clear a real composite RT allocated at depth-dependent format.
   // Document pixel storage is never *-srgb (C8). Display LUT stays rgba8unorm.
+  const rt = ensureCompositeRt();
   const format = compositeFormatFor(kind, docBitDepth);
+  const target: TextureHandle = rt ?? {
+    id: 0,
+    width: COMPOSITE_RT_SIZE,
+    height: COMPOSITE_RT_SIZE,
+    format,
+  };
   return {
     ops: [
       {
         kind: 'clear',
-        target: { id: 0, width: 256, height: 256, format },
+        target,
         color: [0.12, 0.12, 0.14, 1],
       },
     ],
@@ -324,6 +384,7 @@ export function stopPresentSession(): void {
     clearTimeout(idleTimer);
     idleTimer = 0;
   }
+  destroyCompositeRt();
   destroyDisplayLut();
   lutKind = 'none';
   lutParam = 0;

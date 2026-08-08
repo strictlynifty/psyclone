@@ -1,4 +1,4 @@
-﻿# Phase 5 progress — Performance & iPad
+# Phase 5 progress — Performance & iPad
 
 **Last updated:** 2026-08-08  
 **Tip:** `git log -1`
@@ -13,7 +13,7 @@
 | P5-06 Scratch hardening + UI | **DONE** | checksum, free-hint Full, fsync policy, `scratch.tsx` |
 | P5-07 Memory budget + MemoryBroker | **DONE** | active bias 1.5×, `memory.tsx` + live HUD wire |
 | P5-08 Proxy Mode / View | **DONE (UI+core)** | `proxy.rs` + TS evaluate + non-dismissable badge + full-res action + reduced blit; core TileCache still preferred over host estimate |
-| P5-09 16-bit pipeline | **DONE (paint host U16)** | 8↔16 tile convert + depth/load depth-aware; Image Mode converts paint; present still RGBA8; F32 paint refused |
+| P5-09 16-bit pipeline | **DONE (paint host U16 + A6 RT)** | 8↔16 tile convert + depth/load depth-aware; Image Mode converts paint; present allocates A6 composite RT; flatten still RGBA8; F32 paint refused; .psy persists working_depth |
 | P5-10 Lr16/Lr32 ZIP prediction | **DONE** | `psd-ts/src/read/deep.ts` |
 | P5-11 Display ICC napi | **DONE (Win+macOS+Linux)** | Windows ICM; macOS CGColorSpaceCopyICCData; Linux X11 `_ICC_PROFILE` dlopen; pure Wayland honest unavailable |
 | P5-12 Crash recovery | **DONE** | journal force-kill test + `recovery.ts` |

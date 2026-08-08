@@ -51,10 +51,15 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
             tile_size,
             tiles: BTreeMap::new(),
         };
+        let depth_u8 = match store.depth() {
+            crate::tiles::BitDepth::U8 => 8,
+            crate::tiles::BitDepth::U16 => 16,
+            crate::tiles::BitDepth::F32 => 32,
+        };
         let mut store_entry = PsyStoreEntry {
             id: store_id,
             tile_size,
-            depth: 8,
+            depth: depth_u8,
             tiles: BTreeMap::new(),
         };
 
@@ -94,6 +99,11 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
         stores.push(store_entry);
     }
 
+    let man_depth = match ws.working_depth() {
+        crate::tiles::BitDepth::U8 => 8,
+        crate::tiles::BitDepth::U16 => 16,
+        crate::tiles::BitDepth::F32 => 32,
+    };
     arch.manifest = Some(PsyManifest {
         format_version: PSY_MANIFEST_VERSION,
         document_id: "paint-workspace".into(),
@@ -105,7 +115,7 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
             height: ws.height(),
         },
         color_mode: "Rgb".into(),
-        bit_depth: 8,
+        bit_depth: man_depth,
         color_space: "Srgb".into(),
         title: "Psyclone".into(),
         resolution_ppi: 72.0,
@@ -124,10 +134,26 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
     let man = parse_manifest(man_str)
         .map_err(|e| PsyError::new(PsyErrorCode::CodecError, e.to_string()))?;
 
-    let mut ws = PaintWorkspace::new(man.canvas.width, man.canvas.height, 128)?;
-    // Prefer store tile_size from first store entry if present.
-    if let Some(s) = man.stores.first() {
-        ws = PaintWorkspace::new(man.canvas.width, man.canvas.height, s.tile_size)?;
+    let tile_size = man
+        .stores
+        .first()
+        .map(|s| s.tile_size)
+        .unwrap_or(128);
+    let mut ws = PaintWorkspace::new(man.canvas.width, man.canvas.height, tile_size)?;
+    // Restore working depth from manifest (prefer store entry depth when present).
+    // F32 interactive paint is still refused — fall back to U16 when depth is 32.
+    let depth_u8 = man
+        .stores
+        .first()
+        .map(|s| s.depth)
+        .unwrap_or(man.bit_depth);
+    let want = match depth_u8 {
+        16 => crate::tiles::BitDepth::U16,
+        32 => crate::tiles::BitDepth::U16, // Phase 6 residual: F32 paint host refused
+        _ => crate::tiles::BitDepth::U8,
+    };
+    if want != crate::tiles::BitDepth::U8 {
+        ws.convert_working_depth(want)?;
     }
 
     for layer in &man.layers {
@@ -272,5 +298,56 @@ mod tests {
         let zip = package_paint_workspace(&mut ws).unwrap();
         let restored = import_paint_workspace(&zip).unwrap();
         assert_eq!(restored.width(), 16);
+    }
+
+    #[test]
+    fn paint_workspace_preserves_u16_working_depth() {
+        use crate::tiles::BitDepth;
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(7);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.convert_working_depth(BitDepth::U16).unwrap();
+        assert_eq!(ws.working_depth(), BitDepth::U16);
+        {
+            let store = ws.store_mut(layer).unwrap();
+            stamp_dab(
+                store,
+                10.0,
+                10.0,
+                BrushTip {
+                    diameter_px: 6.0,
+                    hardness: 1.0,
+                },
+                PaintColor {
+                    r: 10,
+                    g: 200,
+                    b: 10,
+                    a: 255,
+                },
+                1.0,
+                false,
+            )
+            .unwrap();
+        }
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let man_bytes = crate::psy::read_zip_entry(&zip, "manifest.json").unwrap();
+        let man_str = std::str::from_utf8(&man_bytes).unwrap();
+        assert!(
+            man_str.contains("\"bitDepth\": 16") || man_str.contains("\"bitDepth\":16"),
+            "manifest should record 16-bit: {man_str}"
+        );
+        let mut restored = import_paint_workspace(&zip).unwrap();
+        assert_eq!(restored.working_depth(), BitDepth::U16);
+        let flat = restored
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let i = ((10 * 32 + 10) * 4) as usize;
+        assert_eq!(flat[i + 1], 200);
+        assert_eq!(flat[i + 3], 255);
     }
 }

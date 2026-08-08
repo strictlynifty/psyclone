@@ -150,15 +150,18 @@ export class WebGl2Backend implements GpuBackend {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    // A6 / ADR-026: composite RTs are depth-dependent (RGBA16F / RGBA32F).
+    // Storage/display LUT stays RGBA8. Never *-srgb for document pixels (C8).
+    const fmt = glFormatFor(gl, d.format);
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.RGBA8,
+      fmt.internal,
       d.width,
       d.height,
       0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
+      fmt.format,
+      fmt.type,
       null,
     );
     this.#textures.set(id, { tex, desc: d });
@@ -355,4 +358,30 @@ export class WebGl2Backend implements GpuBackend {
     this.#buffers.clear();
     this.#pipelines.clear();
   }
+}
+
+/** Map WebGPU-style format names to WebGL2 internal/format/type triples (A6). */
+function glFormatFor(
+  gl: WebGL2RenderingContext,
+  format: string,
+): { internal: number; format: number; type: number } {
+  const f = format.toLowerCase();
+  // Accept both WebGPU names and GLSL-style enums from webgl2Formats().
+  if (f === 'rgba16float' || f === 'rgba16f') {
+    return { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT };
+  }
+  if (f === 'rgba32float' || f === 'rgba32f') {
+    return { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT };
+  }
+  if (f === 'r8unorm' || f === 'r8') {
+    return { internal: gl.R8, format: gl.RED, type: gl.UNSIGNED_BYTE };
+  }
+  if (f === 'r16float' || f === 'r16f') {
+    return { internal: gl.R16F, format: gl.RED, type: gl.HALF_FLOAT };
+  }
+  if (f === 'r32float' || f === 'r32f') {
+    return { internal: gl.R32F, format: gl.RED, type: gl.FLOAT };
+  }
+  // Default: 8-bit storage / display LUT (never *-srgb for document pixels).
+  return { internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE };
 }

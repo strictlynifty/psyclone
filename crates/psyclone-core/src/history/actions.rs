@@ -141,11 +141,11 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
 
 /// Play an action with optional paint-host pixel execution (**P6-02 honesty**).
 ///
-/// Structural commands still mutate `doc`. When `paint` is `Some`, `applyFilter`
-/// and `galleryFilter` run on the active paint layer (if `layerId` resolves and
-/// the filter name is known). `paintStroke` remains structural-only until dab
-/// arrays are wired through the protocol (params may list dabs but stroke replay
-/// needs the full BrushSpec path).
+/// Structural commands still mutate `doc`. When `paint` is `Some`:
+/// - `applyFilter` / `galleryFilter` run on the paint layer when `layerId` resolves
+/// - `paintStroke` stamps dab centres from `params.dabs` (optional brush fields)
+///
+/// `liquifyCommit` remains structural-only (mesh wire residual).
 pub fn play_action_with_paint(
     doc: &mut Document,
     paint: Option<&mut crate::paint::PaintWorkspace>,
@@ -192,13 +192,113 @@ pub fn play_action_with_paint(
                     });
                 }
             }
-            "paintStroke" | "liquifyCommit" => {
-                // Structural play already returned Ok; pixel stroke needs dab wire-up.
+            "paintStroke" => {
+                if let Err(e) = play_paint_stroke(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "liquifyCommit" => {
+                // Mesh wire residual — structural play already Ok.
             }
             _ => {}
         }
     }
     Ok(())
+}
+
+/// Stamp recorded dab centres onto the paint workspace.
+///
+/// Expected params (camelCase):
+/// - `layerId` (required)
+/// - `dabs`: `[[x,y], …]` or `[{x,y,size?}, …]` (empty → no-op)
+/// - optional brush: `diameterPx`, `hardness`, `flow`, `color` `[r,g,b,a]`, `erase`
+fn play_paint_stroke(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let dabs = parse_dab_centres(p.get("dabs"));
+    if dabs.is_empty() {
+        return Ok(());
+    }
+    let diameter = p
+        .get("diameterPx")
+        .or_else(|| p.get("diameter"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(24.0) as f32;
+    let hardness = p
+        .get("hardness")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.6) as f32;
+    let flow = p.get("flow").and_then(|v| v.as_f64()).unwrap_or(0.85) as f32;
+    let erase = p.get("erase").and_then(|v| v.as_bool()).unwrap_or(false);
+    let color = parse_paint_color(p.get("color"));
+    if let Err(e) = ws.ensure_layer(layer, false) {
+        return Err(e.message.clone());
+    }
+    let store = ws
+        .store_mut(layer)
+        .ok_or_else(|| "paintStroke: layer store missing".to_string())?;
+    let tip = crate::paint::tip::BrushTip {
+        diameter_px: diameter.max(1.0),
+        hardness: hardness.clamp(0.0, 1.0),
+    };
+    crate::paint::stamp_dabs(store, &dabs, tip, color, flow.clamp(0.0, 1.0), erase)
+        .map_err(|e| e.message.clone())?;
+    Ok(())
+}
+
+fn parse_dab_centres(v: Option<&JsonValue>) -> Vec<(f32, f32)> {
+    let Some(arr) = v.and_then(|x| x.as_array()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(arr.len());
+    for item in arr {
+        if let Some(pair) = item.as_array() {
+            if let (Some(x), Some(y)) = (
+                pair.first().and_then(|n| n.as_f64()),
+                pair.get(1).and_then(|n| n.as_f64()),
+            ) {
+                out.push((x as f32, y as f32));
+                continue;
+            }
+        }
+        if let (Some(x), Some(y)) = (
+            item.get("x").and_then(|n| n.as_f64()),
+            item.get("y").and_then(|n| n.as_f64()),
+        ) {
+            out.push((x as f32, y as f32));
+        }
+    }
+    out
+}
+
+fn parse_paint_color(v: Option<&JsonValue>) -> crate::paint::PaintColor {
+    let default = crate::paint::PaintColor {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    let Some(arr) = v.and_then(|x| x.as_array()) else {
+        return default;
+    };
+    let ch = |i: usize, d: u8| -> u8 {
+        arr.get(i)
+            .and_then(|n| n.as_u64().or_else(|| n.as_f64().map(|f| f as u64)))
+            .map(|n| n.min(255) as u8)
+            .unwrap_or(d)
+    };
+    crate::paint::PaintColor {
+        r: ch(0, 0),
+        g: ch(1, 0),
+        b: ch(2, 0),
+        a: ch(3, 255),
+    }
 }
 
 fn i32_param(p: &JsonValue, key: &str) -> Result<i32, String> {
@@ -571,6 +671,44 @@ mod tests {
             })
             .unwrap();
         assert_eq!(flat.len(), 32 * 32 * 4);
+    }
+
+    #[test]
+    fn play_with_paint_stamps_stroke_dabs() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let action = Action {
+            name: "stroke".into(),
+            steps: vec![RecordedStep {
+                command_id: "paintStroke".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "dabs": [[16.0, 16.0], [18.0, 16.0]],
+                    "diameterPx": 8.0,
+                    "hardness": 1.0,
+                    "flow": 1.0,
+                    "color": [0, 255, 0, 255],
+                    "erase": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let i = ((16 * 32 + 16) * 4) as usize;
+        assert_eq!(flat[i + 1], 255, "green dab at centre");
+        assert_eq!(flat[i + 3], 255, "opaque dab");
     }
 
     #[test]

@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### A6 composite RT + .psy depth + paintStroke dab play (2026-08-08)
+
+- **Present session** allocates a live A6 composite RT (`rgba16float`/`rgba32float`) and recreates on Image Mode bit-depth change.
+- **WebGL2 createTexture** maps A6 formats to `RGBA16F`/`RGBA32F` (no longer hard-coded RGBA8).
+- **`.psy` paint export/import** persists `working_depth` / store `depth` (U16 round-trip).
+- **`play_action_with_paint`**: `paintStroke` stamps `params.dabs` with optional brush fields.
+
 ### A6 present bit-depth + multi-OS ICC + paint action play (2026-08-08)
 
 - **Present session** tracks document bit depth; labels + clear-graph format follow A6 (`setPresentDocBitDepth`); Image Mode bits/channel syncs present.
