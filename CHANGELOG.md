@@ -7,6 +7,7 @@
 - **File ▸ Place Embedded…:** raster → new layer (clip to canvas).
 - **View ▸ Show:** Selection Edges / Guides / Grid.
 - **Status bar:** dirty bullet, profile, selection size.
+- **Overlay:** cyan clone sample + magenta heal source crosshairs on ants canvas.
 - Prior: Open Recent, Image Mode, Properties, PaintUndoInfo.
 
 ### Open Recent · Image Mode · Properties · PaintUndoInfo (2026-08-08)

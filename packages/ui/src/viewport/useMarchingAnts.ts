@@ -12,12 +12,17 @@ import { useSessionStore } from '@psyclone/ui-state';
 
 import { listColorSamplers } from '../color/colorSamplers.js';
 import {
+  getCloneSamplePoint,
+  getCloneShowOverlay,
+} from './cloneSource.js';
+import {
   coreExtraChannel,
   coreSelectionContour,
   getExtraChannelPaintId,
   getPaintTarget,
   isCorePaintAvailable,
 } from './corePaint.js';
+import { getHealSource } from './healSource.js';
 import { drawAnts, type AntSegment } from './overlay/ants.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { isQuickMaskOn } from './quickMask.js';
@@ -293,6 +298,43 @@ export function useMarchingAnts(): void {
           ctx.font = `${10 * dpr}px sans-serif`;
           ctx.fillText(String(i + 1), vx + r + 2 * dpr, vy + 3 * dpr);
         }
+        ctx.restore();
+      }
+
+      // Clone Stamp sample crosshair (cyan) when overlay enabled.
+      if (getCloneShowOverlay()) {
+        const cs = getCloneSamplePoint();
+        if (cs) {
+          const vx = ox + cs.x * scale;
+          const vy = oy + cs.y * scale;
+          const arm = 8 * dpr;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0, 220, 255, 0.95)';
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(vx - arm, vy);
+          ctx.lineTo(vx + arm, vy);
+          ctx.moveTo(vx, vy - arm);
+          ctx.lineTo(vx, vy + arm);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      // Heal source crosshair (magenta).
+      const hs = getHealSource();
+      if (hs) {
+        const vx = ox + hs.x * scale;
+        const vy = oy + hs.y * scale;
+        const arm = 8 * dpr;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 80, 220, 0.95)';
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(vx - arm, vy);
+        ctx.lineTo(vx + arm, vy);
+        ctx.moveTo(vx, vy - arm);
+        ctx.lineTo(vx, vy + arm);
+        ctx.stroke();
         ctx.restore();
       }
 
