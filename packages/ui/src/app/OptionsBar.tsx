@@ -420,7 +420,7 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : toolId === 'lasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Click points · Enter/double-click close · Esc cancel
+          Drag freehand · click polygonal · Enter close · Backspace undo · Esc
         </span>
       ) : toolId === 'magneticLasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

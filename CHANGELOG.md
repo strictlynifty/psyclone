@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Freehand + polygonal Lasso (2026-08-08)
+
+- **Lasso (L):** drag freehand (release closes polygon); click adds polygonal points (Enter/dbl-click close); Backspace undoes last poly point.
+
 ### Eyedropper sample size (2026-08-08)
 
 - **Eyedropper (I):** Sample Size option — Point / 3×3 / 5×5 / 11×11 / 31×31 average of opaque pixels over FlattenRgba ROI (`averageOpaqueRgb` pure helper + `coreSampleAverage`).

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (eyedropper sample size · marquee · zoom · colour-range · Move)
-**Tip:** `1337908` · branch `main`
+**Last updated:** 2026-08-08 (freehand lasso · eyedropper sample · marquee · zoom · colour-range · Move)
+**Tip:** _(update after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -27,6 +27,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
+| Lasso freehand drag + polygonal click + Backspace | LIVE |
 | Eyedropper Sample Size 1/3/5/11/31 average | LIVE + vitest |
 | Marquee/Ellipse Shift 1:1 + Alt from centre | LIVE + vitest |
 | Zoom marquee drag + dbl-click Fit (Hand/Zoom) | LIVE + vitest |
@@ -42,5 +43,5 @@ sampleAverage · marqueeRect · viewCommands · hitTestLayer · colour_range*
 
 ## Next unblocked UI depth (candidates)
 - Colour Range multi-sample +/− / presets (P3-21 deepen)
-- Lasso polish
+- Wand Contiguous toggle (if missing UI)
 - Channels panel polish (P3-24)
