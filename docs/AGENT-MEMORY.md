@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (P3-12 add/delete/convert anchor · type align · font-tofu multi-OS)
-**Tip:** `git log -1` · branch `main`
+**Tip:** `9016763` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -54,4 +54,4 @@ Product-complete Phase 3: **NO**
 - #1 PS goldens · #9 packaged kill · #6 glyph proof on 3 OS
 
 ## Tests
-core: **448** · ui path tests green
+core: **448** · ui: **328**
