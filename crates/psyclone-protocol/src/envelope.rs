@@ -556,6 +556,12 @@ pub enum Command {
         /// Diffusion 1..=7; 0 = default 5.
         #[serde(default)]
         diffusion: u8,
+        /// When true, sample `g` from a defined paint pattern (Source: Pattern).
+        #[serde(default)]
+        use_pattern: bool,
+        /// Pattern id when `use_pattern` (from DefinePaintPattern).
+        #[serde(default)]
+        pattern_id: String,
     },
     /// Red-eye correction dab (**P3-22**).
     RedEyeDab {
@@ -593,6 +599,9 @@ pub enum Command {
         /// Diffusion 1..=7; 0 = default 5 (widens heal edge band).
         #[serde(default)]
         diffusion: u8,
+        /// When true, skip writing where source alpha is 0 (Transparent).
+        #[serde(default)]
+        transparent: bool,
     },
     /// Snapshot live tiles as smart-object source body (**P3-09**).
     SnapshotSmartSource {

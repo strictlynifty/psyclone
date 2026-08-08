@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-P3-18 Type Convert → real Moore contour (host alpha, no FreeType);
-P3-26 journal all paints; Diffusion; Grow/Feather un-alias.
+Heal Source Pattern + Patch Transparent + Split Channels multi-tabs;
+prior: type contour, journal, diffusion, Grow/Feather.
 Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
@@ -15,9 +15,9 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
-| **P3-18 Type contour** | Convert to Work Path/Shape: canvas bake → soft mask → selection_to_path |
-| **P3-26 journal** | submitPaint → recordPaintMutation; everyN=4; visibility checkpoint |
-| **P3-22 Diffusion** | Protocol + BC smooth + OptionsBar 1–7 |
+| **P3-22 Heal Pattern** | Source Sampled/Pattern; core tiles pattern plane as `g` |
+| **P3-22 Patch Transparent** | Skip zero-alpha source pixels |
+| **P3-24 Channels** | Split → three document tabs + restore source |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

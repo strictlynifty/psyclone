@@ -712,6 +712,14 @@ export type Command =
        * Diffusion 1..=7; 0 = default 5.
        */
       diffusion: number;
+      /**
+       * When true, sample `g` from a defined paint pattern (Source: Pattern).
+       */
+      use_pattern: boolean;
+      /**
+       * Pattern id when `use_pattern` (from DefinePaintPattern).
+       */
+      pattern_id: string;
     }
   | {
       op: 'RedEyeDab';
@@ -771,6 +779,10 @@ export type Command =
        * Diffusion 1..=7; 0 = default 5 (widens heal edge band).
        */
       diffusion: number;
+      /**
+       * When true, skip writing where source alpha is 0 (Transparent).
+       */
+      transparent: boolean;
     }
   | {
       op: 'SnapshotSmartSource';

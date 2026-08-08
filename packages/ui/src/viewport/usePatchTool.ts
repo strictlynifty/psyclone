@@ -23,6 +23,7 @@ import {
   getPatchHeal,
   getPatchMode,
   getPatchSampleAll,
+  getPatchTransparent,
   patchOffsetFromDrag,
   patchStatusLabel,
 } from './patchTool.js';
@@ -178,6 +179,7 @@ export function usePatchTool(): void {
       const feather = getPatchFeather();
       const destination = getPatchMode() === 'destination';
       const diffusion = getPatchDiffusion();
+      const transparent = getPatchTransparent();
       void corePatchSelection(
         activeLayerId,
         offX,
@@ -187,6 +189,7 @@ export function usePatchTool(): void {
         sampleAll,
         destination,
         diffusion,
+        transparent,
       ).then((ok) => {
         present();
         useSessionStore.getState().setStatusMessage(

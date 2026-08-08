@@ -561,6 +561,66 @@ export function OptionsBar(): ReactNode {
         </>
       ) : toolId === 'heal' ? (
         <>
+          <label className="psy-options-control" data-control="heal-source-mode">
+            <span className="psy-options-label">Source</span>
+            <select
+              className="psy-options-select"
+              defaultValue="sampled"
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  async ({ setHealSourceMode, setHealPatternId }) => {
+                    const mode =
+                      e.target.value === 'pattern' ? 'pattern' : 'sampled';
+                    setHealSourceMode(mode);
+                    if (mode === 'pattern') {
+                      const {
+                        resolveFillPatternId,
+                        getPatternPixels,
+                        listPatterns,
+                      } = await import('../patterns/patternStore.js');
+                      const { coreDefinePaintPattern, isCorePaintAvailable } =
+                        await import('../viewport/corePaint.js');
+                      const pid = resolveFillPatternId();
+                      if (!pid) {
+                        useSessionStore
+                          .getState()
+                          .setStatusMessage(
+                            'Heal Source Pattern: define a pattern first (Edit ▸ Define Pattern)',
+                          );
+                        setHealSourceMode('sampled');
+                        e.target.value = 'sampled';
+                        return;
+                      }
+                      setHealPatternId(pid);
+                      const px = getPatternPixels(pid);
+                      const meta = listPatterns().find((p) => p.id === pid);
+                      if (
+                        px &&
+                        meta &&
+                        isCorePaintAvailable() &&
+                        meta.width > 0 &&
+                        meta.height > 0
+                      ) {
+                        await coreDefinePaintPattern(
+                          pid,
+                          meta.name,
+                          meta.width,
+                          meta.height,
+                          px,
+                        );
+                      }
+                      useSessionStore
+                        .getState()
+                        .setStatusMessage(`Heal Source: Pattern “${meta?.name ?? pid}”`);
+                    }
+                  },
+                );
+              }}
+            >
+              <option value="sampled">Sampled</option>
+              <option value="pattern">Pattern</option>
+            </select>
+          </label>
           <label className="psy-options-control" data-control="heal-aligned">
             <input
               type="checkbox"
@@ -606,7 +666,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
-            Alt-click source (cyan crosshair) · drag seamless heal
+            Alt-click source · or Pattern · drag seamless heal
           </span>
         </>
       ) : toolId === 'patch' ? (
@@ -691,6 +751,20 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
+          </label>
+          <label className="psy-options-control" data-control="patch-transparent">
+            <input
+              type="checkbox"
+              defaultChecked={false}
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchTransparent }) => {
+                    setPatchTransparent(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Transparent</span>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Select · drag to source (or dest) · Normal heal blend

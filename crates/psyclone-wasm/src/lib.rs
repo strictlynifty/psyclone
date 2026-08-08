@@ -1677,6 +1677,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                     radius,
                     sample_all_layers,
                     diffusion,
+                    use_pattern,
+                    pattern_id,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1690,6 +1692,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *radius,
                                 *sample_all_layers,
                                 *diffusion,
+                                *use_pattern,
+                                pattern_id.as_str(),
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
@@ -1723,6 +1727,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     sample_all_layers,
                     destination,
                     diffusion,
+                    transparent,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1737,6 +1742,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *sample_all_layers,
                                 *destination,
                                 *diffusion,
+                                *transparent,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

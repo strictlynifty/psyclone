@@ -96,3 +96,27 @@ export function getHealDiffusion(): number {
 export function setHealDiffusion(d: number): void {
   healDiffusion = Math.max(1, Math.min(7, Math.round(d)));
 }
+
+/** Healing Brush Source: Sampled | Pattern (`06` §4.4). */
+export type HealSourceMode = 'sampled' | 'pattern';
+
+let healSourceMode: HealSourceMode = 'sampled';
+
+export function getHealSourceMode(): HealSourceMode {
+  return healSourceMode;
+}
+
+export function setHealSourceMode(m: HealSourceMode): void {
+  healSourceMode = m;
+}
+
+/** Pattern id for Heal Source: Pattern (must exist in core + host store). */
+let healPatternId: string | null = null;
+
+export function getHealPatternId(): string | null {
+  return healPatternId;
+}
+
+export function setHealPatternId(id: string | null): void {
+  healPatternId = id;
+}

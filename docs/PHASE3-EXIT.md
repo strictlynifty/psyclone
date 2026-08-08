@@ -3,7 +3,7 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-08 (Diffusion · Grow/Feather un-alias · Patch tool)
+**Last updated:** 2026-08-08 (Heal Pattern · Patch Transparent · channel tabs)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|

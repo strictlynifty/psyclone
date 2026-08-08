@@ -18,8 +18,10 @@ import {
   getHealAligned,
   getHealDiffusion,
   getHealLockedDelta,
+  getHealPatternId,
   getHealSampleAll,
   getHealSource,
+  getHealSourceMode,
   setHealLockedDelta,
   setHealSource,
 } from './healSource.js';
@@ -131,11 +133,15 @@ export function useHealTool(): void {
       const batch = pending.current;
       pending.current = [];
       if (!activeLayerId || batch.length === 0) return;
+      const usePattern = getHealSourceMode() === 'pattern';
+      const patternId = getHealPatternId() ?? '';
       void coreHealDabs(
         activeLayerId,
         batch,
         getHealSampleAll(),
         getHealDiffusion(),
+        usePattern,
+        patternId,
       ).then((ok) => {
         if (ok) present();
       });

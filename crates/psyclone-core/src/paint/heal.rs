@@ -535,6 +535,32 @@ pub fn patch_ex_rgba8_diff(
     sel_a8: Option<&[u8]>,
     diffusion: u8,
 ) {
+    patch_ex_rgba8_full(
+        rgba, source, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, heal,
+        sel_a8, diffusion, false,
+    );
+}
+
+/// Full patch control including Transparent (**P3-22**).
+#[allow(clippy::too_many_arguments)]
+pub fn patch_ex_rgba8_full(
+    rgba: &mut [u8],
+    source: Option<&[u8]>,
+    width: u32,
+    height: u32,
+    src_x: i32,
+    src_y: i32,
+    dst_x: i32,
+    dst_y: i32,
+    pw: i32,
+    ph: i32,
+    feather: i32,
+    heal: bool,
+    sel_a8: Option<&[u8]>,
+    diffusion: u8,
+    // When true, skip pixels whose source alpha is 0.
+    transparent: bool,
+) {
     if width == 0 || height == 0 || pw <= 0 || ph <= 0 {
         return;
     }
@@ -602,6 +628,11 @@ pub fn patch_ex_rgba8_diff(
             if dx < 0 || dy < 0 || dx >= w || dy >= h {
                 continue;
             }
+            let so = ((y * pw + x) * 4) as usize;
+            // Transparent mode: skip empty source (PS Patch Transparent).
+            if transparent && src_buf[so + 3] == 0 {
+                continue;
+            }
             let cov = if let Some(mask) = sel_a8 {
                 let mi = (dy as usize) * (w as usize) + (dx as usize);
                 f32::from(mask.get(mi).copied().unwrap_or(0)) / 255.0
@@ -619,7 +650,6 @@ pub fn patch_ex_rgba8_diff(
                 (ex.min(ey) / f).clamp(0.0, 1.0)
             };
             let t = edge * cov;
-            let so = ((y * pw + x) * 4) as usize;
             let di = ((dy * w + dx) * 4) as usize;
             for c in 0..3 {
                 let s = (i16::from(src_buf[so + c]) + bias[c]).clamp(0, 255) as u8;
@@ -1370,6 +1400,47 @@ mod tests {
         assert_eq!(clamp_diffusion(1), 1);
         assert_eq!(clamp_diffusion(7), 7);
         assert_eq!(clamp_diffusion(99), 7);
+    }
+
+    #[test]
+    fn patch_transparent_skips_zero_alpha_source() {
+        let w = 8u32;
+        let h = 8u32;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        // Dest is mid gray opaque.
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 100;
+            px[1] = 100;
+            px[2] = 100;
+            px[3] = 255;
+        }
+        // Source top-left: red opaque + transparent neighbor in patch.
+        rgba[0] = 255;
+        rgba[1] = 0;
+        rgba[2] = 0;
+        rgba[3] = 255;
+        // (1,0) source is transparent (already 0 alpha).
+        patch_ex_rgba8_full(
+            &mut rgba,
+            None,
+            w,
+            h,
+            0,
+            0,
+            4,
+            4,
+            2,
+            1,
+            0,
+            false,
+            None,
+            5,
+            true,
+        );
+        let solid = ((4 * w + 4) * 4) as usize;
+        let skip = ((4 * w + 5) * 4) as usize;
+        assert_eq!(rgba[solid], 255, "opaque source should copy");
+        assert_eq!(rgba[skip], 100, "transparent source should skip");
     }
 
     #[test]

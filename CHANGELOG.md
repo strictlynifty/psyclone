@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Heal Source Pattern · Patch Transparent · Channel split tabs (2026-08-08)
+
+- **Healing Brush Source: Sampled | Pattern** — pattern tiled via `DefinePaintPattern` + `use_pattern`/`pattern_id` on `HealDab`.
+- **Patch Transparent** — skip source α=0 (`transparent` wire field).
+- **Split Channels** creates Red/Green/Blue *document tabs* (multi-doc) and restores the source tab.
+- Tests: pattern heal session; transparent patch kernel + session.
+
 ### P3-18 Type Convert → work path contour (no FreeType) (2026-08-08)
 
 - **Convert to Work Path / Shape:** host canvas glyph bake → soft A8 selection → core `SelectionToWorkPath` (Moore contours).

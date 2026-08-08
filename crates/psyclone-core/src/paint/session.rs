@@ -3727,6 +3727,8 @@ impl PaintWorkspace {
     ///
     /// When `sample_all_layers`, source colour is taken from the visible composite
     /// while destination writes stay on the active layer.
+    /// When `use_pattern` + `pattern_id`, `g` is tiled from a defined pattern
+    /// (Source: Pattern — `06` §4.4).
     /// `diffusion` 1..=7 (0 → default 5).
     pub fn heal_dab(
         &mut self,
@@ -3738,19 +3740,44 @@ impl PaintWorkspace {
         radius: f32,
         sample_all_layers: bool,
         diffusion: u8,
+        use_pattern: bool,
+        pattern_id: &str,
     ) -> PsyResult<()> {
+        let r = radius.max(0.5).ceil() as i32;
+        let dxi = dx.round() as i32;
+        let dyi = dy.round() as i32;
+        let sxi = sx.round() as i32;
+        let syi = sy.round() as i32;
+        // Pattern source wins over sample-all when both set (PS Source: Pattern).
+        if use_pattern && !pattern_id.is_empty() {
+            let pattern_plane = self.tile_pattern_plane(pattern_id)?;
+            return self.heal_family_dab(id, |buf, w, h| {
+                crate::paint::heal::heal_dab_rgba8_ex(
+                    buf,
+                    Some(pattern_plane.as_slice()),
+                    w,
+                    h,
+                    dxi,
+                    dyi,
+                    sxi,
+                    syi,
+                    r,
+                    diffusion,
+                );
+                (dx, dy, r)
+            });
+        }
         if !sample_all_layers {
             return self.heal_family_dab(id, |buf, w, h| {
-                let r = radius.max(0.5).ceil() as i32;
                 crate::paint::heal::heal_dab_rgba8_ex(
                     buf,
                     None,
                     w,
                     h,
-                    dx.round() as i32,
-                    dy.round() as i32,
-                    sx.round() as i32,
-                    sy.round() as i32,
+                    dxi,
+                    dyi,
+                    sxi,
+                    syi,
                     r,
                     diffusion,
                 );
@@ -3766,21 +3793,49 @@ impl PaintWorkspace {
         };
         let composite = self.flatten_rgba(roi)?;
         self.heal_family_dab(id, |buf, w, h| {
-            let r = radius.max(0.5).ceil() as i32;
             crate::paint::heal::heal_dab_rgba8_ex(
                 buf,
                 Some(composite.as_slice()),
                 w,
                 h,
-                dx.round() as i32,
-                dy.round() as i32,
-                sx.round() as i32,
-                sy.round() as i32,
+                dxi,
+                dyi,
+                sxi,
+                syi,
                 r,
                 diffusion,
             );
             (dx, dy, r)
         })
+    }
+
+    /// Tile a defined pattern across the full canvas as an RGBA plane (heal Source: Pattern).
+    fn tile_pattern_plane(&self, pattern_id: &str) -> PsyResult<Vec<u8>> {
+        let def = self.patterns.get(pattern_id).cloned().ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                format!("HealPattern: unknown pattern {pattern_id}"),
+            )
+        })?;
+        let w = self.width.max(1) as usize;
+        let h = self.height.max(1) as usize;
+        let mut plane = vec![0u8; w * h * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let c = crate::document::sample_pattern_rgba(
+                    &def,
+                    x as f32,
+                    y as f32,
+                    1.0,
+                );
+                let o = (y * w + x) * 4;
+                plane[o] = c[0];
+                plane[o + 1] = c[1];
+                plane[o + 2] = c[2];
+                plane[o + 3] = c[3];
+            }
+        }
+        Ok(plane)
     }
 
     /// Red-eye correction at a point (**P3-22**).
@@ -3816,6 +3871,7 @@ impl PaintWorkspace {
     /// Honours soft selection coverage when present (Source mode only —
     /// Destination applies feather at the dest rect).
     /// `diffusion` 1..=7 widens heal edge band (0 → 5).
+    /// `transparent` skips source-alpha-zero pixels.
     pub fn patch_selection(
         &mut self,
         id: LayerId,
@@ -3826,6 +3882,7 @@ impl PaintWorkspace {
         sample_all_layers: bool,
         destination: bool,
         diffusion: u8,
+        transparent: bool,
     ) -> PsyResult<()> {
         let b = self.selection_bounds().ok_or_else(|| {
             PsyError::new(
@@ -3864,7 +3921,7 @@ impl PaintWorkspace {
         } else {
             (b.x + off_x, b.y + off_y, b.x, b.y)
         };
-        crate::paint::heal::patch_ex_rgba8_diff(
+        crate::paint::heal::patch_ex_rgba8_full(
             &mut buf,
             composite.as_deref(),
             w,
@@ -3879,6 +3936,7 @@ impl PaintWorkspace {
             heal,
             sel,
             diffusion,
+            transparent,
         );
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
@@ -6337,7 +6395,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Source is selection origin + (-10,-10) → (2,2)
-        w.patch_selection(id, -10, -10, 0, false, false, false, 5)
+        w.patch_selection(id, -10, -10, 0, false, false, false, 5, false)
             .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
@@ -6375,7 +6433,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(2, 2, 4, 4, "new").unwrap();
         // Destination: place source at (2+12, 2+8) = (14,10)
-        w.patch_selection(id, 12, 8, 0, false, false, true, 5)
+        w.patch_selection(id, 12, 8, 0, false, false, true, 5, false)
             .unwrap();
         let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
         let o = (10 * 32 + 14) * 4;
@@ -6412,7 +6470,7 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
-        w.patch_selection(id, -10, -10, 0, true, false, false, 5)
+        w.patch_selection(id, -10, -10, 0, true, false, false, 5, false)
             .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
@@ -6464,7 +6522,7 @@ mod tests {
         w.load_layer_rgba(top, 0, 0, 32, 32, &top_rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Without sample-all, source would be transparent top → no green write.
-        w.patch_selection(top, -10, -10, 0, false, true, false, 5)
+        w.patch_selection(top, -10, -10, 0, false, true, false, 5, false)
             .unwrap();
         let (_l, _t, ew, _eh, store) = w.export_layer_rgba(top, false).unwrap();
         assert_eq!(ew, 32);
@@ -6507,10 +6565,72 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         let rev0 = w.revision();
-        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0, false, 5).unwrap();
+        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0, false, 5, false, "")
+            .unwrap();
         assert!(w.revision() > rev0);
         assert!(w.last_dirty.is_some());
         // Kernel coverage asserted in paint::heal unit tests; session path must not error.
+    }
+
+    #[test]
+    fn heal_dab_pattern_source_uses_defined_pattern() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(99);
+        w.ensure_layer(id, false).unwrap();
+        // Dest dark.
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        // 2×1 pattern: green | blue
+        let tile = [0u8, 200, 0, 255, 0u8, 0, 200, 255];
+        w.define_pattern_rgba("hp", "g-b", 2, 1, &tile).unwrap();
+        // Source at (0,0) samples pattern; dest at (16,16).
+        w.heal_dab(id, 16.0, 16.0, 0.0, 0.0, 4.0, false, 5, true, "hp")
+            .unwrap();
+        let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
+        let o = (16 * 32 + 16) * 4;
+        // Should have pulled green or blue channel energy from pattern.
+        assert!(
+            flat[o + 1] > 50 || flat[o + 2] > 50,
+            "pattern heal should tint dest {:?}",
+            &flat[o..o + 4]
+        );
+    }
+
+    #[test]
+    fn patch_transparent_skips_empty_source_alpha() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let id = lid(100);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 80;
+            px[1] = 80;
+            px[2] = 80;
+            px[3] = 255;
+        }
+        // Source square at (1,1) 4×4: left half red opaque, right half transparent.
+        for y in 1..5 {
+            for x in 1..3 {
+                let o = (y * 16 + x) * 4;
+                rgba[o] = 220;
+                rgba[o + 1] = 0;
+                rgba[o + 2] = 0;
+                rgba[o + 3] = 255;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 16, 16, &rgba).unwrap();
+        w.set_selection_rect(8, 8, 4, 4, "new").unwrap();
+        // Source origin = (1,1) → off = (1-8, 1-8) = (-7,-7)
+        w.patch_selection(id, -7, -7, 0, false, false, false, 5, true)
+            .unwrap();
+        let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
+        let red = (8 * 16 + 8) * 4;
+        let kept = (8 * 16 + 10) * 4; // maps to transparent source half
+        assert!(flat[red] > 150, "opaque source half copies");
+        assert_eq!(flat[kept], 80, "transparent source half skipped");
     }
 
     #[test]

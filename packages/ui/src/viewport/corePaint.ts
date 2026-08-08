@@ -1176,6 +1176,8 @@ export async function coreHealDabs(
   }>,
   sampleAllLayers = false,
   diffusion = 5,
+  usePattern = false,
+  patternId = '',
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1189,6 +1191,8 @@ export async function coreHealDabs(
     radius: d.radius,
     sample_all_layers: sampleAllLayers,
     diffusion,
+    use_pattern: usePattern,
+    pattern_id: patternId,
   }));
   return submitPaint(`heal-${dabs.length}`, commands);
 }
@@ -1221,6 +1225,7 @@ export async function corePatchSelection(
   sampleAllLayers = false,
   destination = false,
   diffusion = 5,
+  transparent = false,
 ): Promise<boolean> {
   return submitPaint(`patch-${mirrorLayerId}`, [
     {
@@ -1233,6 +1238,7 @@ export async function corePatchSelection(
       sample_all_layers: sampleAllLayers,
       destination,
       diffusion,
+      transparent,
     },
   ]);
 }

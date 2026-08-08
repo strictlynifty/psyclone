@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (type contour convert · journal · diffusion)
-**Tip:** `dd6c036` · branch `main`
+**Last updated:** 2026-08-08 (Heal Source Pattern · Patch Transparent · channel tabs)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,24 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-18 Type → Work Path/Shape contour** | LIVE: host canvas alpha → soft mask → `SelectionToWorkPath` |
-| **P3-26 journal all paints** | LIVE submitPaint + visibility checkpoint |
-| **P3-22 Diffusion 1–7** | LIVE Spot/Heal/Patch |
-| **P3-21 Grow/Feather un-alias** | LIVE |
+| **P3-22 Heal Source: Pattern** | LIVE options + core tile plane from DefinePaintPattern |
+| **P3-22 Patch Transparent** | LIVE skip source α=0 |
+| **P3-24 Split Channels → multi-tabs** | LIVE Red/Green/Blue docs + restore source tab |
+| Type contour / Diffusion / Grow / journal | LIVE (prior) |
 
 ## Tests
 
-typeConvert (4) · crashJournal · heal · select advanced · patch
+heal pattern · patch transparent · paint::* (107) · typeConvert
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO**
-- #1 PS style goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
+- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill
+- Pattern Stamp = **Phase 6** (do not build)
+- FreeType outline = ADR-025 · Content-Aware = Phase 6
 
 ## Next unblocked
 
-- Pattern Stamp / Heal Source Pattern
-- Channels multi-tab split
-- FreeType outline (ADR-025) · Content-Aware Phase 6 · #1/#6/#9 external
+- Channels merge multi-tab reverse polish
+- EDT Expand/Contract (P3-21 depth)
+- #1/#6/#9 external

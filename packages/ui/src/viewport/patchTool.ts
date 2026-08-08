@@ -10,6 +10,7 @@ let sampleAll = false;
 let feather = 4;
 let mode: PatchMode = 'source';
 let diffusion = 5;
+let transparent = false;
 
 export function getPatchHeal(): boolean {
   return heal;
@@ -49,6 +50,14 @@ export function getPatchDiffusion(): number {
 
 export function setPatchDiffusion(d: number): void {
   diffusion = Math.max(1, Math.min(7, Math.round(d)));
+}
+
+export function getPatchTransparent(): boolean {
+  return transparent;
+}
+
+export function setPatchTransparent(v: boolean): void {
+  transparent = v;
 }
 
 /**

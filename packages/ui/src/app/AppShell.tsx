@@ -1529,19 +1529,45 @@ export function AppShell() {
                   .setStatusMessage('Split Channels: flatten failed');
                 return;
               }
-              // Paint-host: three grayscale layers (multi-tab docs deferred).
+              // P3-24: three grayscale *document tabs* + restore source tab.
+              const { stashActiveTabPaint, restoreTabPaint } = await import(
+                './DocumentTabs.js',
+              );
+              const { coreSyncNewDocument, coreExportPsy } = await import(
+                '../viewport/corePaint.js',
+              );
+              const { storeTabPaint } = await import(
+                '../viewport/tabPaintCache.js',
+              );
+              await stashActiveTabPaint();
+              const sourceTabId = useSessionStore.getState().activeTabId;
               const names = ['Red', 'Green', 'Blue'] as const;
               const idxs = [0, 1, 2] as const;
               for (let i = 0; i < 3; i++) {
                 const name = names[i]!;
                 const idx = idxs[i]!;
                 const gray = extractChannelGrayscaleRgba(flat, w, h, idx);
-                useSessionStore.getState().addLayer(name, '#888888');
-                const d = useSessionStore.getState().document;
-                const id = d.activeLayerId;
-                if (!id) continue;
-                await coreEnsureLayer(id, false);
-                await coreLoadLayerPixels(id, 0, 0, w, h, gray);
+                useSessionStore.getState().newDocument(w, h, name);
+                const dNew = useSessionStore.getState().document;
+                const tabId = useSessionStore.getState().activeTabId;
+                const bgId =
+                  dNew.roots[0] ?? dNew.activeLayerId ?? `bg-${name}`;
+                await coreSyncNewDocument(
+                  dNew.documentId ?? tabId,
+                  w,
+                  h,
+                  bgId,
+                );
+                // Load grayscale into the background layer of the new tab.
+                await coreLoadLayerPixels(bgId, 0, 0, w, h, gray);
+                if (tabId) {
+                  const psy = await coreExportPsy();
+                  if (psy && psy.byteLength >= 8) storeTabPaint(tabId, psy);
+                }
+              }
+              if (sourceTabId) {
+                useSessionStore.getState().setActiveTab(sourceTabId);
+                await restoreTabPaint(sourceTabId);
               }
               const canvas = document.querySelector<HTMLCanvasElement>(
                 '[data-testid="document-canvas"]',
@@ -1557,7 +1583,7 @@ export function AppShell() {
               useSessionStore
                 .getState()
                 .setStatusMessage(
-                  'Split Channels → layers Red / Green / Blue (grayscale · paint-host)',
+                  'Split Channels → tabs Red / Green / Blue (grayscale · multi-doc)',
                 );
             })();
           }}
