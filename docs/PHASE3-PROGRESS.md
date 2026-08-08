@@ -6,15 +6,15 @@
 ## Resume
 
 ```
-P3-25 tab-insert reorder + dock body drop LIVE.
-Exit complete: NO (#1/#6/#9). Group-edge/stack-seam still open.
+P3-25 accordion stacks + group-edge split LIVE.
+Exit complete: NO (#1/#6/#9).
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-25** | placePanelAt, tab strip insert, body append, insert mark, collectDockGeometry |
+| **P3-25** | stack field, multi-group column, placePanelInNewStack, 28% edge split |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -22,10 +22,13 @@ import {
   ICON_RAIL_PX,
   isRailCollapsed,
   panelsForRail,
+  panelsInStack,
   panelsInZone,
   placePanelAt,
+  placePanelInNewStack,
   setPanelCollapsed,
   setRailCollapsed,
+  stacksInZone,
 } from './DockModel.js';
 import {
   collectDockGeometry,
@@ -142,8 +145,13 @@ export function DockColumn(props: DockColumnProps): ReactNode {
   } | null>(null);
   const [insertMark, setInsertMark] = useState<{
     zone: string;
+    stack: number;
     index: number;
   } | null>(null);
+  /** Per-stack active tab id. */
+  const [activeByStack, setActiveByStack] = useState<Record<number, string>>(
+    {},
+  );
 
   const endDrag = useCallback(() => {
     dragRef.current = null;
@@ -163,14 +171,35 @@ export function DockColumn(props: DockColumnProps): ReactNode {
   const applyDrop = useCallback(
     (panelId: string, target: DockDropTarget) => {
       if (target.kind === 'tab-insert') {
-        onDockChange(placePanelAt(dock, panelId, target.zone, target.index));
+        onDockChange(
+          placePanelAt(
+            dock,
+            panelId,
+            target.zone,
+            target.index,
+            target.stack,
+          ),
+        );
+        return;
+      }
+      if (target.kind === 'stack-split') {
+        onDockChange(
+          placePanelInNewStack(
+            dock,
+            panelId,
+            target.zone,
+            target.insertBeforeStack,
+          ),
+        );
         return;
       }
       if (target.kind === 'zone') {
-        // Append as last tab in that zone.
-        const n = panelsInZone(dock, target.zone).filter((p) => p.id !== panelId)
-          .length;
-        onDockChange(placePanelAt(dock, panelId, target.zone, n));
+        const n = panelsInStack(dock, target.zone, target.stack).filter(
+          (p) => p.id !== panelId,
+        ).length;
+        onDockChange(
+          placePanelAt(dock, panelId, target.zone, n, target.stack),
+        );
         return;
       }
       onFloat(panelId, target.x, target.y);
@@ -215,7 +244,11 @@ export function DockColumn(props: DockColumnProps): ReactNode {
         target,
       });
       if (target.kind === 'tab-insert') {
-        setInsertMark({ zone: target.zone, index: target.index });
+        setInsertMark({
+          zone: target.zone,
+          stack: target.stack,
+          index: target.index,
+        });
       } else {
         setInsertMark(null);
       }
@@ -242,7 +275,6 @@ export function DockColumn(props: DockColumnProps): ReactNode {
   // Nothing assigned to this zone at all → hide column.
   if (railPanels.length === 0) return null;
 
-  const current = docked.find((p) => p.id === active) ?? docked[0];
   const isBottom = zone === 'bottom';
   const baseClass =
     className ??
@@ -313,12 +345,12 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     );
   }
 
-  // Expanded: need at least one non-collapsed panel body, else rail only was empty path.
+  // Expanded: need at least one non-collapsed panel body.
   if (docked.length === 0) {
-    // All individually collapsed but zone has panels — show expand via rail.
     return null;
   }
 
+  const stackIds = stacksInZone(dock, zone);
   const sizeStyle = isBottom
     ? { height: sizePx, width: '100%' as const }
     : { width: sizePx };
@@ -345,94 +377,138 @@ export function DockColumn(props: DockColumnProps): ReactNode {
           {zone === 'left' ? '«' : zone === 'right' ? '»' : '⌄'}
         </button>
       </div>
-      <div
-        className={
-          isBottom ? 'psy-panel-tabs psy-panel-tabs-bottom' : 'psy-panel-tabs'
-        }
-        role="tablist"
-        data-dock-tabstrip=""
-      >
-        {docked.map((p, tabIndex) => (
-          <div key={p.id} className="psy-panel-tab-wrap">
-            {insertMark?.zone === zone && insertMark.index === tabIndex ? (
-              <span
-                className="psy-dock-insert-mark"
-                data-testid={`dock-insert-${zone}-${tabIndex}`}
-                aria-hidden
-              />
-            ) : null}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={p.id === current?.id}
-              className={
-                p.id === current?.id
-                  ? 'psy-panel-tab psy-panel-tab-active'
-                  : 'psy-panel-tab'
-              }
-              data-dock-tab-id={p.id}
-              data-testid={
-                zone === 'right' ? `panel-tab-${p.id}` : `panel-tab-${zone}-${p.id}`
-              }
-              onClick={() => {
-                setActive(p.id);
-                try {
-                  sessionStorage.setItem('psy.dock.lastPanel', p.id);
-                } catch {
-                  /* private mode */
+      <div className="psy-dock-stacks">
+        {stackIds.map((stackId, stackPos) => {
+          const stackPanels = panelsInStack(dock, zone, stackId)
+            .map((st) => byId.get(st.id))
+            .filter((p): p is PanelDescriptor => p !== undefined);
+          if (stackPanels.length === 0) return null;
+          const stackActiveId =
+            activeByStack[stackId] &&
+            stackPanels.some((p) => p.id === activeByStack[stackId])
+              ? activeByStack[stackId]
+              : stackPanels[0]!.id;
+          const stackCurrent =
+            stackPanels.find((p) => p.id === stackActiveId) ?? stackPanels[0]!;
+          return (
+            <div
+              key={`stack-${stackId}`}
+              className="psy-dock-stack"
+              data-dock-stack={stackId}
+              data-testid={`dock-stack-${zone}-${stackId}`}
+            >
+              {stackPos > 0 ? (
+                <div
+                  className="psy-dock-stack-seam"
+                  data-testid={`dock-seam-${zone}-${stackId}`}
+                  aria-hidden
+                />
+              ) : null}
+              <div
+                className={
+                  isBottom
+                    ? 'psy-panel-tabs psy-panel-tabs-bottom'
+                    : 'psy-panel-tabs'
                 }
-              }}
-              onDoubleClick={() => {
-                onFloat(p.id);
-              }}
-              onPointerDown={(e) => {
-                onTabPointerDown(e, p.id);
-              }}
-              onPointerMove={onTabPointerMove}
-              onPointerUp={onTabPointerUp}
-              onPointerCancel={endDrag}
-              title={
-                locked
-                  ? 'Workspace locked — drag disabled'
-                  : 'Drag to reorder / dock edge / float · double-click to float'
-              }
-            >
-              {p.title}
-            </button>
-            <button
-              type="button"
-              className="psy-panel-float-btn"
-              title={locked ? 'Workspace locked' : 'Float panel'}
-              aria-label={`Float ${p.title}`}
-              data-testid={
-                zone === 'right'
-                  ? `panel-float-${p.id}`
-                  : `panel-float-${zone}-${p.id}`
-              }
-              disabled={locked}
-              onClick={() => {
-                onFloat(p.id);
-              }}
-            >
-              ⧉
-            </button>
-          </div>
-        ))}
-        {insertMark?.zone === zone && insertMark.index === docked.length ? (
-          <span
-            className="psy-dock-insert-mark"
-            data-testid={`dock-insert-${zone}-end`}
-            aria-hidden
-          />
-        ) : null}
-      </div>
-      <div
-        className="psy-panel-body"
-        role="tabpanel"
-        data-dock-body=""
-        data-testid={zone === 'right' ? 'panel-body' : `panel-body-${zone}`}
-      >
-        {current?.render() ?? null}
+                role="tablist"
+                data-dock-tabstrip=""
+              >
+                {stackPanels.map((p, tabIndex) => (
+                  <div key={p.id} className="psy-panel-tab-wrap">
+                    {insertMark?.zone === zone &&
+                    insertMark.stack === stackId &&
+                    insertMark.index === tabIndex ? (
+                      <span
+                        className="psy-dock-insert-mark"
+                        data-testid={`dock-insert-${zone}-${stackId}-${tabIndex}`}
+                        aria-hidden
+                      />
+                    ) : null}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={p.id === stackCurrent.id}
+                      className={
+                        p.id === stackCurrent.id
+                          ? 'psy-panel-tab psy-panel-tab-active'
+                          : 'psy-panel-tab'
+                      }
+                      data-dock-tab-id={p.id}
+                      data-testid={
+                        zone === 'right' && stackId === 0
+                          ? `panel-tab-${p.id}`
+                          : `panel-tab-${zone}-s${stackId}-${p.id}`
+                      }
+                      onClick={() => {
+                        setActive(p.id);
+                        setActiveByStack((m) => ({ ...m, [stackId]: p.id }));
+                        try {
+                          sessionStorage.setItem('psy.dock.lastPanel', p.id);
+                        } catch {
+                          /* private mode */
+                        }
+                      }}
+                      onDoubleClick={() => {
+                        onFloat(p.id);
+                      }}
+                      onPointerDown={(e) => {
+                        onTabPointerDown(e, p.id);
+                      }}
+                      onPointerMove={onTabPointerMove}
+                      onPointerUp={onTabPointerUp}
+                      onPointerCancel={endDrag}
+                      title={
+                        locked
+                          ? 'Workspace locked — drag disabled'
+                          : 'Drag to reorder / split stack / float'
+                      }
+                    >
+                      {p.title}
+                    </button>
+                    <button
+                      type="button"
+                      className="psy-panel-float-btn"
+                      title={locked ? 'Workspace locked' : 'Float panel'}
+                      aria-label={`Float ${p.title}`}
+                      data-testid={
+                        zone === 'right' && stackId === 0
+                          ? `panel-float-${p.id}`
+                          : `panel-float-${zone}-s${stackId}-${p.id}`
+                      }
+                      disabled={locked}
+                      onClick={() => {
+                        onFloat(p.id);
+                      }}
+                    >
+                      ⧉
+                    </button>
+                  </div>
+                ))}
+                {insertMark?.zone === zone &&
+                insertMark.stack === stackId &&
+                insertMark.index === stackPanels.length ? (
+                  <span
+                    className="psy-dock-insert-mark"
+                    data-testid={`dock-insert-${zone}-s${stackId}-end`}
+                    aria-hidden
+                  />
+                ) : null}
+              </div>
+              <div
+                className="psy-panel-body"
+                role="tabpanel"
+                data-dock-body=""
+                data-testid={
+                  zone === 'right' && stackId === 0
+                    ? 'panel-body'
+                    : `panel-body-${zone}-s${stackId}`
+                }
+              >
+                {stackCurrent.render()}
+              </div>
+            </div>
+          );
+        })}
       </div>
       {dragProxy ? (
         <div

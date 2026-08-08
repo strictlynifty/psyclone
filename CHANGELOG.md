@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### P3-25 accordion stacks + group-edge split (2026-08-08)
+
+- **Stack model:** panels carry optional `stack` index; column renders accordion groups with seams.
+- **Group-edge drop** (outer 28% of body) opens a new stack via `placePanelInNewStack`; center still appends.
+- Tab-insert is stack-aware; pure `classifyStackBodyHit` coverage.
+- Layers row click uses static select helpers (sync active state; fixes flaky layers test).
+- Boundary manifest includes `psy_resolve_fallback` (codegen:types).
+
 ### P3-25 tab-insert reorder + dock body drop (2026-08-08)
 
 - **Tab-insert** (`02` §3.3 priority 1): drag over tab strip reorders / moves panels; insert accent mark.

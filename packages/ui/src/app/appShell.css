@@ -687,6 +687,36 @@ body {
   margin: 0 1px;
 }
 
+/* Accordion stacks within a dock column (`02` §3.3 group-edge). */
+.psy-dock-stacks {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.psy-dock-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 48px;
+  overflow: hidden;
+}
+
+.psy-dock-stack-seam {
+  height: 3px;
+  flex: 0 0 3px;
+  background: var(--psy-border-subtle);
+  cursor: row-resize;
+}
+
+.psy-dock-stack .psy-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 .psy-panel-tabs {
   display: flex;
   flex-wrap: wrap;

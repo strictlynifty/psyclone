@@ -15,6 +15,11 @@ export interface DockPanelState {
   floatX?: number;
   floatY?: number;
   collapsed?: boolean;
+  /**
+   * Accordion stack index within the zone (0 = top).
+   * Multiple stacks in one column = group-edge split (`02` §3.3 p3–4).
+   */
+  stack?: number;
 }
 
 export interface WorkspaceLayout {
@@ -162,10 +167,41 @@ export const DEFAULT_DOCK: DockModel = {
   activeWorkspaceId: "ws-builtin-essentials",
 };
 
-/** Ordered panel ids for a zone (stable sort by `order`). */
+/** Stack index for a panel (default 0). */
+export function panelStack(p: DockPanelState): number {
+  return p.stack ?? 0;
+}
+
+/** Ordered panel ids for a zone (stable sort by stack then `order`). */
 export function panelsInZone(model: DockModel, zone: DockZone): DockPanelState[] {
   return model.panels
     .filter((p) => p.zone === zone && !p.collapsed)
+    .sort((a, b) => {
+      const ds = panelStack(a) - panelStack(b);
+      return ds !== 0 ? ds : a.order - b.order;
+    });
+}
+
+/** Unique stack indices present in a zone (ascending). */
+export function stacksInZone(
+  model: DockModel,
+  zone: Exclude<DockZone, 'float'>,
+): number[] {
+  const set = new Set<number>();
+  for (const p of model.panels) {
+    if (p.zone === zone) set.add(panelStack(p));
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+/** Visible panels in one accordion stack within a zone. */
+export function panelsInStack(
+  model: DockModel,
+  zone: Exclude<DockZone, 'float'>,
+  stack: number,
+): DockPanelState[] {
+  return model.panels
+    .filter((p) => p.zone === zone && !p.collapsed && panelStack(p) === stack)
     .sort((a, b) => a.order - b.order);
 }
 
@@ -366,7 +402,7 @@ export function redockPanel(
 }
 
 /**
- * Place `panelId` into `zone` at 0-based tab index among panels in that zone
+ * Place `panelId` into `zone`/`stack` at 0-based tab index among that stack
  * (**P3-25** tab-insert / reorder — `02` §3.3 priority 1).
  */
 export function placePanelAt(
@@ -374,9 +410,12 @@ export function placePanelAt(
   panelId: string,
   zone: Exclude<DockZone, "float">,
   insertIndex: number,
+  stack = 0,
 ): DockModel {
   const others = model.panels
-    .filter((p) => p.id !== panelId && p.zone === zone)
+    .filter(
+      (p) => p.id !== panelId && p.zone === zone && panelStack(p) === stack,
+    )
     .sort((a, b) => a.order - b.order);
   const clamped = Math.max(0, Math.min(Math.floor(insertIndex), others.length));
   const orderById = new Map<string, number>();
@@ -400,18 +439,63 @@ export function placePanelAt(
       return {
         ...p,
         zone,
+        stack,
         order: orderById.get(panelId) ?? clamped,
         collapsed: false,
         floatX: undefined,
         floatY: undefined,
       };
     }
-    if (p.zone === zone && orderById.has(p.id)) {
+    if (p.zone === zone && panelStack(p) === stack && orderById.has(p.id)) {
       return { ...p, order: orderById.get(p.id)! };
     }
     return p;
   });
   return { ...model, panels };
+}
+
+/**
+ * Open a new accordion stack and place the panel there
+ * (`02` §3.3 group-edge split).
+ * @param insertBeforeStack — new stack index is this value; higher stacks shift up.
+ */
+export function placePanelInNewStack(
+  model: DockModel,
+  panelId: string,
+  zone: Exclude<DockZone, "float">,
+  insertBeforeStack: number,
+): DockModel {
+  const before = Math.max(0, Math.floor(insertBeforeStack));
+  // Shift stacks >= before up by 1 (except the moving panel).
+  const shifted = model.panels.map((p) => {
+    if (p.id === panelId) return p;
+    if (p.zone !== zone) return p;
+    const s = panelStack(p);
+    if (s >= before) return { ...p, stack: s + 1 };
+    return p;
+  });
+  const withShift: DockModel = { ...model, panels: shifted };
+  return placePanelAt(withShift, panelId, zone, 0, before);
+}
+
+/** Normalize stack indices in a zone to 0..n-1 dense. */
+export function compactStacks(
+  model: DockModel,
+  zone: Exclude<DockZone, "float">,
+): DockModel {
+  const present = stacksInZone(model, zone);
+  if (present.length === 0) return model;
+  const map = new Map<number, number>();
+  present.forEach((s, i) => map.set(s, i));
+  return {
+    ...model,
+    panels: model.panels.map((p) => {
+      if (p.zone !== zone) return p;
+      const s = panelStack(p);
+      const n = map.get(s);
+      return n === undefined || n === s ? p : { ...p, stack: n };
+    }),
+  };
 }
 
 /** True when the model has any non-collapsed panels in `zone`. */

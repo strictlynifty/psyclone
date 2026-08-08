@@ -45,6 +45,10 @@ import {
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
+import {
+  collectSelectableLayerIds,
+  rangeSelectLayerIds,
+} from '../../layers/selectLayers.js';
 import { MockupIcon } from '../../icons/toolIcons.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
@@ -147,30 +151,27 @@ function LayerRow({
         onClick={(e) => {
           if (isGroup) return;
           // Shift-range / Ctrl-toggle multi-select (**P3-24** Layers panel).
-          void import('../../layers/selectLayers.js').then(
-            ({ collectSelectableLayerIds, rangeSelectLayerIds }) => {
-              const st = useSessionStore.getState();
-              const d = st.document;
-              const ordered = collectSelectableLayerIds(d.roots, d.layers);
-              if (e.shiftKey) {
-                const anchor = st.selectedLayerIds[st.selectedLayerIds.length - 1] ?? activeId;
-                const next = rangeSelectLayerIds(
-                  ordered,
-                  anchor,
-                  layer.id,
-                  st.selectedLayerIds,
-                  e.ctrlKey || e.metaKey,
-                );
-                st.setSelectedLayerIds(next);
-                return;
-              }
-              if (e.ctrlKey || e.metaKey) {
-                toggleLayerSelected(layer.id);
-                return;
-              }
-              setActiveLayer(layer.id);
-            },
-          );
+          // Static import keeps the plain-click path synchronous (tests + no flash).
+          const st = useSessionStore.getState();
+          const d = st.document;
+          if (e.shiftKey) {
+            const ordered = collectSelectableLayerIds(d.roots, d.layers);
+            const anchor = st.selectedLayerIds[st.selectedLayerIds.length - 1] ?? activeId;
+            const next = rangeSelectLayerIds(
+              ordered,
+              anchor,
+              layer.id,
+              st.selectedLayerIds,
+              e.ctrlKey || e.metaKey,
+            );
+            st.setSelectedLayerIds(next);
+            return;
+          }
+          if (e.ctrlKey || e.metaKey) {
+            toggleLayerSelected(layer.id);
+            return;
+          }
+          setActiveLayer(layer.id);
         }}
         onDoubleClick={(e) => {
           if (isGroup) return;

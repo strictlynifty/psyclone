@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  classifyStackBodyHit,
   DOCK_EDGE_PX,
   dropTargetHint,
   hitTestDockDrop,
@@ -11,28 +12,31 @@ import {
   DEFAULT_DOCK,
   isRailCollapsed,
   placePanelAt,
+  placePanelInNewStack,
   setLockDocking,
   setRailCollapsed,
   panelsForRail,
   panelsInZone,
+  panelsInStack,
+  stacksInZone,
 } from '../src/app/docking/DockModel.js';
 
-describe('dockDrop P3-25 edge hit-test', () => {
+describe('dockDrop P3-25 hit-test', () => {
   const shell = { left: 0, top: 0, width: 1000, height: 800 };
 
-  it('left edge band → left zone', () => {
+  it('left edge band → left zone stack 0', () => {
     const t = hitTestDockDrop(DOCK_EDGE_PX - 1, 400, shell, false);
-    expect(t).toEqual({ kind: 'zone', zone: 'left' });
+    expect(t).toEqual({ kind: 'zone', zone: 'left', stack: 0 });
   });
 
   it('right edge band → right zone', () => {
     const t = hitTestDockDrop(1000 - DOCK_EDGE_PX + 1, 400, shell, false);
-    expect(t).toEqual({ kind: 'zone', zone: 'right' });
+    expect(t).toEqual({ kind: 'zone', zone: 'right', stack: 0 });
   });
 
   it('bottom edge band → bottom zone', () => {
     const t = hitTestDockDrop(500, 800 - 2, shell, false);
-    expect(t).toEqual({ kind: 'zone', zone: 'bottom' });
+    expect(t).toEqual({ kind: 'zone', zone: 'bottom', stack: 0 });
   });
 
   it('center → float tear-off', () => {
@@ -60,6 +64,7 @@ describe('dockDrop P3-25 edge hit-test', () => {
     const strips = [
       {
         zone: 'right' as const,
+        stack: 0,
         top: 10,
         bottom: 40,
         tabs: [
@@ -68,32 +73,78 @@ describe('dockDrop P3-25 edge hit-test', () => {
         ],
       },
     ];
-    // Near right edge but on strip → tab-insert
     const t = hitTestDockDrop(920, 25, shell, false, strips, []);
     expect(t.kind).toBe('tab-insert');
     if (t.kind === 'tab-insert') {
       expect(t.zone).toBe('right');
+      expect(t.stack).toBe(0);
       expect(t.index).toBe(1);
     }
   });
 
-  it('dock body hit → zone append', () => {
+  it('dock body center → zone append on stack', () => {
     const bodies = [
-      { zone: 'left' as const, left: 40, top: 50, right: 280, bottom: 700 },
+      {
+        zone: 'left' as const,
+        stack: 0,
+        left: 40,
+        top: 50,
+        right: 280,
+        bottom: 700,
+      },
     ];
-    const t = hitTestDockDrop(100, 300, shell, false, [], bodies);
-    expect(t).toEqual({ kind: 'zone', zone: 'left' });
+    // mid of body
+    const t = hitTestDockDrop(100, 375, shell, false, [], bodies);
+    expect(t).toEqual({ kind: 'zone', zone: 'left', stack: 0 });
+  });
+
+  it('dock body top edge → stack-split before', () => {
+    const bodies = [
+      {
+        zone: 'right' as const,
+        stack: 1,
+        left: 700,
+        top: 100,
+        right: 980,
+        bottom: 500,
+      },
+    ];
+    // 10% from top of body
+    const t = hitTestDockDrop(800, 120, shell, false, [], bodies);
+    expect(t.kind).toBe('stack-split');
+    if (t.kind === 'stack-split') {
+      expect(t.insertBeforeStack).toBe(1);
+    }
+  });
+
+  it('classifyStackBodyHit pure bands', () => {
+    expect(classifyStackBodyHit(105, 100, 200, 0)).toEqual({
+      kind: 'stack-split',
+      insertBeforeStack: 0,
+    });
+    expect(classifyStackBodyHit(150, 100, 200, 0)).toEqual({ kind: 'center' });
+    expect(classifyStackBodyHit(195, 100, 200, 2)).toEqual({
+      kind: 'stack-split',
+      insertBeforeStack: 3,
+    });
   });
 
   it('dropTargetHint covers kinds', () => {
     expect(dropTargetHint({ kind: 'float', x: 1, y: 2 })).toMatch(/Float/i);
     expect(
-      dropTargetHint({ kind: 'tab-insert', zone: 'right', index: 2 }),
+      dropTargetHint({ kind: 'tab-insert', zone: 'right', index: 2, stack: 0 }),
     ).toMatch(/Insert/);
+    expect(
+      dropTargetHint({
+        kind: 'stack-split',
+        zone: 'left',
+        insertBeforeStack: 1,
+      }),
+    ).toMatch(/stack/i);
   });
 });
 
-describe('DockModel rail + lock + placePanelAt P3-25', () => {
+describe('DockModel stacks + placePanelAt P3-25', () => {
   it('setRailCollapsed toggles icon rail flag', () => {
     let m = setRailCollapsed(DEFAULT_DOCK, 'right', true);
     expect(isRailCollapsed(m, 'right')).toBe(true);
@@ -122,21 +173,30 @@ describe('DockModel rail + lock + placePanelAt P3-25', () => {
     );
   });
 
-  it('placePanelAt reorders within zone', () => {
+  it('placePanelAt reorders within zone stack 0', () => {
     let m = DEFAULT_DOCK;
     const right = panelsInZone(m, 'right');
     const first = right[0]!.id;
     const second = right[1]!.id;
-    // Move first to index 1 → second becomes first
-    m = placePanelAt(m, first, 'right', 1);
-    const next = panelsInZone(m, 'right');
+    m = placePanelAt(m, first, 'right', 1, 0);
+    const next = panelsInStack(m, 'right', 0);
     expect(next[0]?.id).toBe(second);
     expect(next[1]?.id).toBe(first);
   });
 
   it('placePanelAt moves across zones', () => {
-    let m = placePanelAt(DEFAULT_DOCK, 'info', 'left', 0);
+    let m = placePanelAt(DEFAULT_DOCK, 'info', 'left', 0, 0);
     expect(m.panels.find((p) => p.id === 'info')?.zone).toBe('left');
     expect(panelsInZone(m, 'left').some((p) => p.id === 'info')).toBe(true);
+  });
+
+  it('placePanelInNewStack creates second accordion stack', () => {
+    let m = placePanelInNewStack(DEFAULT_DOCK, 'info', 'right', 1);
+    expect(stacksInZone(m, 'right').length).toBeGreaterThanOrEqual(2);
+    const info = m.panels.find((p) => p.id === 'info');
+    expect(info?.stack).toBe(1);
+    expect(panelsInStack(m, 'right', 1).some((p) => p.id === 'info')).toBe(
+      true,
+    );
   });
 });

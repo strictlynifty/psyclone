@@ -2,14 +2,13 @@
  * Pointer dock drop hit-test — **P3-25** / `02` §3.3.
  * Not HTML5 DnD — fixed proxy + client coordinates (spec).
  *
- * Priority (this slice):
- * 1. tab-insert within a dock tab strip
- * 2. dock body (group center) → append as tab
- * 6. dock edge (32 px) when no strip/body hit
+ * Priority:
+ * 1. tab-insert within a dock tab strip (optional stack)
+ * 2. group-edge split (outer 28% of stack body) → new stack
+ * 2b. group center (inner body) → append as tab in that stack
+ * 6. dock edge (32 px)
  * 8. tear-off float
  * + Ctrl/⌘ force tear-off
- *
- * Group-edge split / stack-seam remain future work.
  */
 
 import type { DockZone } from './DockModel.js';
@@ -24,8 +23,14 @@ export type ShellRect = {
 export type DockEdgeZone = Exclude<DockZone, 'float'>;
 
 export type DockDropTarget =
-  | { kind: 'tab-insert'; zone: DockEdgeZone; index: number }
-  | { kind: 'zone'; zone: DockEdgeZone }
+  | { kind: 'tab-insert'; zone: DockEdgeZone; index: number; stack: number }
+  | { kind: 'zone'; zone: DockEdgeZone; stack: number }
+  | {
+      kind: 'stack-split';
+      zone: DockEdgeZone;
+      /** Insert new stack at this index (existing stacks at ≥ shift up). */
+      insertBeforeStack: number;
+    }
   | { kind: 'float'; x: number; y: number };
 
 /** Edge band in CSS px (`02` §3.3 dock edge = 32 px). */
@@ -36,6 +41,9 @@ export const DOCK_DRAG_THRESHOLD_PX = 4;
 
 /** Tab strip vertical slop for insert hit (`02` §3.3 ±12 px). */
 export const TAB_STRIP_SLOP_PX = 12;
+
+/** Outer band of group body for edge split (`02` §3.3 28%). */
+export const GROUP_EDGE_FRAC = 0.28;
 
 /**
  * Compute insert index among tabs: insert before first tab whose midX > clientX.
@@ -51,8 +59,33 @@ export function tabInsertIndexFromMids(
   return tabMidXs.length;
 }
 
+/**
+ * Classify pointer within a stack body: edge split or center append.
+ * Pure geometry for tests.
+ */
+export function classifyStackBodyHit(
+  clientY: number,
+  bodyTop: number,
+  bodyBottom: number,
+  stackIndex: number,
+):
+  | { kind: 'stack-split'; insertBeforeStack: number }
+  | { kind: 'center' } {
+  const h = bodyBottom - bodyTop;
+  if (h <= 0) return { kind: 'center' };
+  const rel = (clientY - bodyTop) / h;
+  if (rel < GROUP_EDGE_FRAC) {
+    return { kind: 'stack-split', insertBeforeStack: stackIndex };
+  }
+  if (rel > 1 - GROUP_EDGE_FRAC) {
+    return { kind: 'stack-split', insertBeforeStack: stackIndex + 1 };
+  }
+  return { kind: 'center' };
+}
+
 export type TabStripHit = {
   readonly zone: DockEdgeZone;
+  readonly stack: number;
   /** Top/bottom of the tab strip (client coords). */
   readonly top: number;
   readonly bottom: number;
@@ -60,11 +93,18 @@ export type TabStripHit = {
   readonly tabs: readonly { readonly id: string; readonly midX: number }[];
 };
 
+export type StackBodyHit = {
+  readonly zone: DockEdgeZone;
+  readonly stack: number;
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+};
+
 /**
  * Hit-test drop target for a panel tab drag.
  * @param forceTearOff when true (Ctrl/⌘), always tear-off float.
- * @param strips optional tab-strip geometry (priority 1).
- * @param zoneBodies optional dock body rects for append (priority 2).
  */
 export function hitTestDockDrop(
   clientX: number,
@@ -72,13 +112,7 @@ export function hitTestDockDrop(
   shell: ShellRect,
   forceTearOff = false,
   strips: readonly TabStripHit[] = [],
-  zoneBodies: readonly {
-    zone: DockEdgeZone;
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-  }[] = [],
+  stackBodies: readonly StackBodyHit[] = [],
 ): DockDropTarget {
   const x = clientX - shell.left;
   const y = clientY - shell.top;
@@ -100,19 +134,37 @@ export function hitTestDockDrop(
     ) {
       const mids = strip.tabs.map((t) => t.midX);
       const index = tabInsertIndexFromMids(clientX, mids);
-      return { kind: 'tab-insert', zone: strip.zone, index };
+      return {
+        kind: 'tab-insert',
+        zone: strip.zone,
+        index,
+        stack: strip.stack,
+      };
     }
   }
 
-  // 2. Dock body (group center) → append as last tab.
-  for (const body of zoneBodies) {
+  // 2–3. Stack body: outer 28% = split, center = append.
+  for (const body of stackBodies) {
     if (
       clientX >= body.left &&
       clientX <= body.right &&
       clientY >= body.top &&
       clientY <= body.bottom
     ) {
-      return { kind: 'zone', zone: body.zone };
+      const hit = classifyStackBodyHit(
+        clientY,
+        body.top,
+        body.bottom,
+        body.stack,
+      );
+      if (hit.kind === 'stack-split') {
+        return {
+          kind: 'stack-split',
+          zone: body.zone,
+          insertBeforeStack: hit.insertBeforeStack,
+        };
+      }
+      return { kind: 'zone', zone: body.zone, stack: body.stack };
     }
   }
 
@@ -121,79 +173,70 @@ export function hitTestDockDrop(
     return floatAt();
   }
 
-  // 6. Dock edges.
+  // 6. Dock edges (empty-dock create → stack 0).
   if (y >= shell.height - DOCK_EDGE_PX) {
-    return { kind: 'zone', zone: 'bottom' };
+    return { kind: 'zone', zone: 'bottom', stack: 0 };
   }
   if (x <= DOCK_EDGE_PX) {
-    return { kind: 'zone', zone: 'left' };
+    return { kind: 'zone', zone: 'left', stack: 0 };
   }
   if (x >= shell.width - DOCK_EDGE_PX) {
-    return { kind: 'zone', zone: 'right' };
+    return { kind: 'zone', zone: 'right', stack: 0 };
   }
   return floatAt();
 }
 
 /**
- * Collect tab strips + dock bodies from the live DOM for hit-testing.
- * Pure regarding React — may read document only.
+ * Collect tab strips + stack bodies from the live DOM for hit-testing.
  */
 export function collectDockGeometry(
   root: ParentNode | null = typeof document !== 'undefined' ? document : null,
 ): {
   strips: TabStripHit[];
-  bodies: {
-    zone: DockEdgeZone;
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-  }[];
+  bodies: StackBodyHit[];
 } {
   const strips: TabStripHit[] = [];
-  const bodies: {
-    zone: DockEdgeZone;
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-  }[] = [];
+  const bodies: StackBodyHit[] = [];
   if (!root) return { strips, bodies };
 
   const zones: DockEdgeZone[] = ['left', 'right', 'bottom'];
   for (const zone of zones) {
     const host = root.querySelector(`[data-dock-zone="${zone}"]`);
     if (!host) continue;
-    const stripEl = host.querySelector('[data-dock-tabstrip]');
-    if (stripEl) {
-      const sr = stripEl.getBoundingClientRect();
-      const tabs: { id: string; midX: number }[] = [];
-      stripEl.querySelectorAll('[data-dock-tab-id]').forEach((el) => {
-        const id = el.getAttribute('data-dock-tab-id');
-        if (!id) return;
-        const r = el.getBoundingClientRect();
-        tabs.push({ id, midX: r.left + r.width / 2 });
-      });
-      // left-to-right order
-      tabs.sort((a, b) => a.midX - b.midX);
-      strips.push({
-        zone,
-        top: sr.top,
-        bottom: sr.bottom,
-        tabs,
-      });
-    }
-    const bodyEl = host.querySelector('[data-dock-body]');
-    if (bodyEl) {
-      const br = bodyEl.getBoundingClientRect();
-      bodies.push({
-        zone,
-        left: br.left,
-        top: br.top,
-        right: br.right,
-        bottom: br.bottom,
-      });
-    }
+    host.querySelectorAll('[data-dock-stack]').forEach((stackEl) => {
+      const stack = Number(stackEl.getAttribute('data-dock-stack') ?? '0');
+      const stripEl = stackEl.querySelector('[data-dock-tabstrip]');
+      if (stripEl) {
+        const sr = stripEl.getBoundingClientRect();
+        const tabs: { id: string; midX: number }[] = [];
+        stripEl.querySelectorAll('[data-dock-tab-id]').forEach((el) => {
+          const id = el.getAttribute('data-dock-tab-id');
+          if (!id) return;
+          const r = el.getBoundingClientRect();
+          tabs.push({ id, midX: r.left + r.width / 2 });
+        });
+        tabs.sort((a, b) => a.midX - b.midX);
+        strips.push({
+          zone,
+          stack: Number.isFinite(stack) ? stack : 0,
+          top: sr.top,
+          bottom: sr.bottom,
+          tabs,
+        });
+      }
+      const bodyEl = stackEl.querySelector('[data-dock-body]');
+      if (bodyEl) {
+        const br = bodyEl.getBoundingClientRect();
+        bodies.push({
+          zone,
+          stack: Number.isFinite(stack) ? stack : 0,
+          left: br.left,
+          top: br.top,
+          right: br.right,
+          bottom: br.bottom,
+        });
+      }
+    });
   }
   return { strips, bodies };
 }
@@ -231,7 +274,12 @@ export function measureShellRect(
 
 /** Human hint for drag proxy. */
 export function dropTargetHint(t: DockDropTarget): string {
-  if (t.kind === 'tab-insert') return `Insert in ${t.zone} (#${t.index})`;
-  if (t.kind === 'zone') return `Dock ${t.zone}`;
+  if (t.kind === 'tab-insert') {
+    return `Insert in ${t.zone} s${t.stack} (#${t.index})`;
+  }
+  if (t.kind === 'zone') return `Dock ${t.zone} s${t.stack}`;
+  if (t.kind === 'stack-split') {
+    return `New stack in ${t.zone} @${t.insertBeforeStack}`;
+  }
   return 'Float';
 }
