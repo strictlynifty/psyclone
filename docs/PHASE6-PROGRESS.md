@@ -7,7 +7,7 @@
 |---|---|---|
 | P6-01..22 | **DONE** (CAF OUT) | See prior depth pass |
 | **Exit: Actions fidelity** | **DONE (structural)** | 30-step + resize/comps/profile play identical; **pixel** paint/filter/liquify/gallery remain param-accepted no-ops on DocTree (pixels: PaintWorkspace) |
-| P6-02 play depth | **Stronger** | Actions UI + wasm play + F32 paint host + GPU clear/blit IR |
+| P6-02 play depth | **Stronger** | Actions UI + wasm play + F32 paint host + GPU clear/blit IR; **paint dual-write opacity/fill/blend/clip on play** |
 | P6-10 HDR / A2 | **Stronger** | F32 host + linear flatten + 32-bit preview + HDR Toning filter |
 | P6-14 Layer Comps | **Stronger** | UI + 1065+cmls R/W + open seed; **V/P/A capture flags** (fixed bit0 never forced); Adobe progressive |
 | P6-08 Variables | **Stronger** | Dialog wired (Automate â–¸ Variables); bindings â†’ name/vis/typeText; Export Layers link |

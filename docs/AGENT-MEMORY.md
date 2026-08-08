@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (fill/clipping + menu host record fallbacks)
-**872379f:** 872379f · branch `main`
+**Last updated:** 2026-08-08 (Actions play paint dual-write blend)
+**e141dc3:** e141dc3 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 872379f | **setLayerClipping** record+play |
-| `a542591` | **setLayerFillOpacity** record+play (was core-applied, never recorded) |
-| Prior | P6-20 chrome i18n batch |
+| e141dc3 | **play_action_with_paint** dual-writes opacity/fill/blend/clip to paint |
+| `872379f` | Menu fill opacity + cycle blend host record fallbacks |
+| `21d2349` | setLayerClipping record+play |
+| `a542591` | setLayerFillOpacity record+play |
 
 ## Tests
 
-history play_clipping · play_fill_opacity · uiScriptBridge **10** · recordability 35 cmds · script smoke 25
+play_with_paint_dual_writes_blend_params · play_fill · play_clip · uiScriptBridge · script smoke 25
 
 ## Phase map (honest)
 
@@ -42,7 +43,7 @@ history play_clipping · play_fill_opacity · uiScriptBridge **10** · recordabi
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · residual (P6-01 fill+clip closed) |
+| **6** | CAF OUT · residual P6-01/02 stronger |
 
 ## Blocked
 
@@ -50,7 +51,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Opacity/fill Actions: pointerup/blur/keyup commit once (`lastCommitted*`).
-- **Fill opacity** `setLayerFillOpacity` {layerId, fillOpacity 0–255}.
-- **Clipping** `setLayerClipping` {layerId, clipping:bool} — record on toggle + core blend path.
-- Spanish stubs must not re-declare es keys.
+- Fill opacity + clipping are recordable and playable.
+- Actions paint play dual-writes blend params to PaintWorkspace (flatten fidelity).
+- Opacity/fill scrub: pointerup/blur/keyup once (`lastCommitted*`).
