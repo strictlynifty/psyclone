@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Type preview host face · Replace Color / Photo Filter dialogs (2026-08-08)
+
+- **Type preview:** `document.fonts.ready` + `fonts.load` after host face register; preview uses host CSS family.
+- **Replace Color** and **Photo Filter** multi-control dialogs (color + density/fuzziness).
+- PhotoFilter kernel accepts `r/g/b` + `preserveLuminosity` from `extra_json`.
+
 ### P3-22 Healing Poisson depth (2026-08-08)
 
 - **Healing Brush:** discrete Poisson membrane (Pérez-style) per dab; high ring-variance falls back to mean-bias clone.

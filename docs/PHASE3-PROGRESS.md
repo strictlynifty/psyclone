@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-P3-22 Poisson heal + Hue/Sat·CB·SH dialogs + Levels/Curves wave;
-filter param dialogs; Patterns; type host face. Exit complete: NO.
+Type preview fonts.ready + Replace Color/Photo Filter dialogs;
+P3-22 Poisson heal + multi-adjust dialogs. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-22** | Discrete Poisson membrane heal; harmonic spot heal; sample-all BC |
-| **P3-19** | Levels/Curves/BC/Exposure + Hue/Sat (HSL) + Color Balance dialogs |
-| **P3-20** | Shadows/Highlights + Smart Sharpen multi-param; prior single-param suite |
-| **Core** | ColorBalance kernel; Hue/Sat full HSL; LUT kernels for Levels etc. |
+| **P3-16/17** | Type preview waits fonts.ready + host FontFace CSS family |
+| **P3-19** | Replace Color / Photo Filter multi-dialogs; prior Levels/Hue/CB suite |
+| **P3-22** | Discrete Poisson membrane heal; harmonic spot heal |
+| **P3-20** | Smart Sharpen multi-param; prior single-param suite |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

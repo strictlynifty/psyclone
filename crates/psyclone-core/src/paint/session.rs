@@ -4337,7 +4337,23 @@ impl PaintWorkspace {
             KernelId::Mosaic => serde_json::json!({ "cellSize": param.max(2.0) }),
             KernelId::Clouds => serde_json::json!({ "seed": 1 }),
             KernelId::PhotoFilter => {
-                serde_json::json!({ "density": param.clamp(1.0, 100.0) })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "density": param.clamp(1.0, 100.0),
+                            "r": 236, "g": 138, "b": 0,
+                            "preserveLuminosity": true
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "density": param.clamp(1.0, 100.0),
+                        "r": 236, "g": 138, "b": 0,
+                        "preserveLuminosity": true
+                    })
+                }
             }
             KernelId::Vibrance => {
                 serde_json::json!({ "amount": param.clamp(-100.0, 100.0) })
@@ -4415,12 +4431,24 @@ impl PaintWorkspace {
                 }
             }
             KernelId::ReplaceColor => {
-                // Default: replace pure red-ish with green (demo-friendly).
-                serde_json::json!({
-                    "targetR": 255, "targetG": 0, "targetB": 0,
-                    "repR": 0, "repG": 255, "repB": 0,
-                    "fuzziness": param.max(10.0)
-                })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "targetR": 255, "targetG": 0, "targetB": 0,
+                            "repR": 0, "repG": 255, "repB": 0,
+                            "fuzziness": param.max(10.0)
+                        })
+                    }
+                } else {
+                    // Default: replace pure red-ish with green (demo-friendly).
+                    serde_json::json!({
+                        "targetR": 255, "targetG": 0, "targetB": 0,
+                        "repR": 0, "repG": 255, "repB": 0,
+                        "fuzziness": param.max(10.0)
+                    })
+                }
             }
             KernelId::ColorLookup => {
                 // Optional extra: `{ "cubeText": "..." }` or `{ "lut": "warm" }`.

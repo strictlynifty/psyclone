@@ -92,4 +92,26 @@ describe('adjust dialogs helpers P3-19', () => {
     expect(j.amount).toBe(0);
     expect(j.threshold).toBe(255);
   });
+
+  it('replaceColorJson and photoFilterJson', async () => {
+    const { replaceColorJson, photoFilterJson } = await import(
+      '../src/dialogs/AdjustDialogs.js'
+    );
+    const rc = JSON.parse(replaceColorJson(999, -1, 300, 0, 0, 0, 0)) as {
+      fuzziness: number;
+      targetR: number;
+    };
+    expect(rc.fuzziness).toBe(200);
+    expect(rc.targetR).toBe(0);
+    const pf = JSON.parse(photoFilterJson(200, 300, -1, 50, false)) as {
+      density: number;
+      r: number;
+      g: number;
+      preserveLuminosity: boolean;
+    };
+    expect(pf.density).toBe(100);
+    expect(pf.r).toBe(255);
+    expect(pf.g).toBe(0);
+    expect(pf.preserveLuminosity).toBe(false);
+  });
 });

@@ -171,15 +171,38 @@ pub fn dispatch_rgba8(
                 .get("density")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(25.0) as f32;
+            let r = params
+                .get("r")
+                .or_else(|| params.get("colorR"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(236.0)
+                .clamp(0.0, 255.0) as u8;
+            let g = params
+                .get("g")
+                .or_else(|| params.get("colorG"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(138.0)
+                .clamp(0.0, 255.0) as u8;
+            let b = params
+                .get("b")
+                .or_else(|| params.get("colorB"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)
+                .clamp(0.0, 255.0) as u8;
+            let preserve = params
+                .get("preserveLuminosity")
+                .or_else(|| params.get("preserve_luminosity"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
             apply_params_rgba8(
                 width,
                 height,
                 src,
                 dst,
                 &crate::document::AdjustmentParams::PhotoFilter {
-                    color: [236, 138, 0],
+                    color: [r, g, b],
                     density: density.clamp(0.0, 100.0),
-                    preserve_luminosity: true,
+                    preserve_luminosity: preserve,
                 },
             );
         }

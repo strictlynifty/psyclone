@@ -421,6 +421,43 @@ export function smartSharpenJson(
   });
 }
 
+export function replaceColorJson(
+  fuzziness: number,
+  targetR: number,
+  targetG: number,
+  targetB: number,
+  repR: number,
+  repG: number,
+  repB: number,
+): string {
+  const c = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+  return JSON.stringify({
+    fuzziness: Math.min(200, Math.max(1, fuzziness)),
+    targetR: c(targetR),
+    targetG: c(targetG),
+    targetB: c(targetB),
+    repR: c(repR),
+    repG: c(repG),
+    repB: c(repB),
+  });
+}
+
+export function photoFilterJson(
+  density: number,
+  r: number,
+  g: number,
+  b: number,
+  preserveLuminosity: boolean,
+): string {
+  return JSON.stringify({
+    density: Math.min(100, Math.max(1, density)),
+    r: Math.min(255, Math.max(0, Math.round(r))),
+    g: Math.min(255, Math.max(0, Math.round(g))),
+    b: Math.min(255, Math.max(0, Math.round(b))),
+    preserveLuminosity,
+  });
+}
+
 export interface HueSaturationDialogProps {
   readonly open: boolean;
   readonly onCancel: () => void;
@@ -734,6 +771,183 @@ export function SmartSharpenDialog({
             className="psy-layer-blend"
             data-testid="ss-apply"
             onClick={() => onApply(smartSharpenJson(radius, amount, threshold))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface ReplaceColorDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function ReplaceColorDialog({
+  open,
+  onCancel,
+  onApply,
+}: ReplaceColorDialogProps): ReactNode {
+  const [fuzz, setFuzz] = useState(40);
+  const [tR, setTR] = useState(255);
+  const [tG, setTG] = useState(0);
+  const [tB, setTB] = useState(0);
+  const [rR, setRR] = useState(0);
+  const [rG, setRG] = useState(255);
+  const [rB, setRB] = useState(0);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="replace-color-dialog"
+      role="dialog"
+      aria-label="Replace Color"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Replace Color</strong>
+        <label className="psy-prefs-row">
+          Fuzziness
+          <input
+            type="range"
+            min={1}
+            max={200}
+            step={1}
+            value={fuzz}
+            data-testid="rc-fuzz"
+            onChange={(e) => setFuzz(Number(e.target.value))}
+          />
+          <span>{fuzz}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Target
+          <input
+            type="color"
+            value={`#${[tR, tG, tB].map((v) => v.toString(16).padStart(2, '0')).join('')}`}
+            data-testid="rc-target"
+            onChange={(e) => {
+              const hex = e.target.value.slice(1);
+              setTR(parseInt(hex.slice(0, 2), 16));
+              setTG(parseInt(hex.slice(2, 4), 16));
+              setTB(parseInt(hex.slice(4, 6), 16));
+            }}
+          />
+        </label>
+        <label className="psy-prefs-row">
+          Replacement
+          <input
+            type="color"
+            value={`#${[rR, rG, rB].map((v) => v.toString(16).padStart(2, '0')).join('')}`}
+            data-testid="rc-rep"
+            onChange={(e) => {
+              const hex = e.target.value.slice(1);
+              setRR(parseInt(hex.slice(0, 2), 16));
+              setRG(parseInt(hex.slice(2, 4), 16));
+              setRB(parseInt(hex.slice(4, 6), 16));
+            }}
+          />
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="rc-apply"
+            onClick={() =>
+              onApply(replaceColorJson(fuzz, tR, tG, tB, rR, rG, rB))
+            }
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface PhotoFilterDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function PhotoFilterDialog({
+  open,
+  onCancel,
+  onApply,
+}: PhotoFilterDialogProps): ReactNode {
+  const [density, setDensity] = useState(25);
+  const [r, setR] = useState(236);
+  const [g, setG] = useState(138);
+  const [b, setB] = useState(0);
+  const [preserve, setPreserve] = useState(true);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="photo-filter-dialog"
+      role="dialog"
+      aria-label="Photo Filter"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Photo Filter</strong>
+        <label className="psy-prefs-row">
+          Filter color
+          <input
+            type="color"
+            value={`#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`}
+            data-testid="pf-color"
+            onChange={(e) => {
+              const hex = e.target.value.slice(1);
+              setR(parseInt(hex.slice(0, 2), 16));
+              setG(parseInt(hex.slice(2, 4), 16));
+              setB(parseInt(hex.slice(4, 6), 16));
+            }}
+          />
+        </label>
+        <label className="psy-prefs-row">
+          Density
+          <input
+            type="range"
+            min={1}
+            max={100}
+            step={1}
+            value={density}
+            data-testid="pf-density"
+            onChange={(e) => setDensity(Number(e.target.value))}
+          />
+          <span>{density}</span>
+        </label>
+        <label className="psy-prefs-row">
+          <input
+            type="checkbox"
+            checked={preserve}
+            data-testid="pf-preserve"
+            onChange={(e) => setPreserve(e.target.checked)}
+          />
+          Preserve Luminosity
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="pf-apply"
+            onClick={() =>
+              onApply(photoFilterJson(density, r, g, b, preserve))
+            }
           >
             OK
           </button>

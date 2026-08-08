@@ -6905,6 +6905,18 @@ export function registerShellFileCommands(): void {
       'smartSharpen',
       ['Filter', 'Sharpen'],
     ],
+    [
+      'image.replaceColorDialog',
+      'Replace Color…',
+      'replaceColor',
+      ['Image', 'Adjustments'],
+    ],
+    [
+      'image.photoFilterDialog',
+      'Photo Filter…',
+      'photoFilter',
+      ['Image', 'Adjustments'],
+    ],
   ] as const) {
     try {
       registerCommand({

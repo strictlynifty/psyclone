@@ -92,6 +92,8 @@ import {
   ExposureDialog,
   HueSaturationDialog,
   LevelsDialog,
+  PhotoFilterDialog,
+  ReplaceColorDialog,
   ShadowsHighlightsDialog,
   SmartSharpenDialog,
 } from '../dialogs/AdjustDialogs.js';
@@ -905,6 +907,8 @@ export function AppShell() {
     | 'shadowsHighlights'
     | 'colorBalance'
     | 'smartSharpen'
+    | 'replaceColor'
+    | 'photoFilter'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1186,7 +1190,9 @@ export function AppShell() {
         kind === 'hueSaturation' ||
         kind === 'shadowsHighlights' ||
         kind === 'colorBalance' ||
-        kind === 'smartSharpen'
+        kind === 'smartSharpen' ||
+        kind === 'replaceColor' ||
+        kind === 'photoFilter'
       ) {
         setAdjustKind(kind);
       }
@@ -2479,6 +2485,22 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('smartSharpen', 'Smart Sharpen', extraJson);
+        }}
+      />
+      <ReplaceColorDialog
+        open={adjustKind === 'replaceColor'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('replaceColor', 'Replace Color', extraJson);
+        }}
+      />
+      <PhotoFilterDialog
+        open={adjustKind === 'photoFilter'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('photoFilter', 'Photo Filter', extraJson);
         }}
       />
 

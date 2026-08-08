@@ -439,6 +439,17 @@ type Session = {
 /** Pending re-edit seed consumed when Type tool mounts. */
 let pendingReedit: Session | null = null;
 
+/**
+ * Host FontFace CSS family for live type preview (**P3-16**).
+ * Set after `ensureHostFontRegistered` + `document.fonts.ready`.
+ */
+let previewCssFamily: string | null = null;
+
+/** Test/export: current preview face (host CSS name or null). */
+export function getTypePreviewCssFamily(): string | null {
+  return previewCssFamily;
+}
+
 /** Pure seed builder for re-edit (unit-tested). */
 export function typeReeditSessionFromMeta(
   layerId: string,
@@ -622,7 +633,7 @@ function paintPreview(
     panY,
   );
   const size = typeToolSettings.sizePx;
-  const family = typeToolSettings.family;
+  const family = previewCssFamily || typeToolSettings.family;
   const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
   let displayText =
     session.composing.length > 0
@@ -640,7 +651,7 @@ function paintPreview(
     typeToolSettings.leading > 0 ? typeToolSettings.leading : size * 1.25;
   ctx.save();
   ctx.textBaseline = 'alphabetic';
-  // Scale font for device: measure in device px
+  // Scale font for device: measure in device px (prefer host FontFace name).
   ctx.font = fontCss(family, Math.max(8, size * scale));
   // Paragraph box outline
   if (boxW !== undefined && boxW > 0) {
@@ -774,12 +785,41 @@ export function useTypeTool(): void {
           'Type: click point type · drag paragraph box · Ctrl+Enter commit · Esc · dbl-click type layer to re-edit',
         );
     }
-    // Best-effort host face registration for accurate canvas metrics (**P3-16**).
-    void import('@psyclone/platform').then(({ ensureHostFontRegistered, canLoadHostFontData }) => {
-      if (!canLoadHostFontData()) return;
-      void ensureHostFontRegistered(typeToolSettings.family).then((css) => {
+    // Host face registration + fonts.ready so preview metrics match commit (**P3-16**).
+    previewCssFamily = null;
+    void (async () => {
+      try {
+        const { ensureHostFontRegistered, canLoadHostFontData } = await import(
+          '@psyclone/platform'
+        );
+        if (!canLoadHostFontData()) return;
+        const css = await ensureHostFontRegistered(typeToolSettings.family);
         if (css) {
-          // Soft status only when re-edit seed not active.
+          if (typeof document !== 'undefined' && document.fonts?.ready) {
+            await document.fonts.ready;
+          }
+          // load() the face if available so measureText sees it immediately.
+          try {
+            if (typeof document !== 'undefined' && document.fonts?.load) {
+              await document.fonts.load(
+                fontCss(css, typeToolSettings.sizePx),
+              );
+            }
+          } catch {
+            /* fonts.load optional */
+          }
+          previewCssFamily = css;
+          if (sessionRef.current) {
+            paintPreview(
+              canvas,
+              width,
+              height,
+              zoom,
+              panX,
+              panY,
+              sessionRef.current,
+            );
+          }
           if (!seed) {
             useSessionStore
               .getState()
@@ -788,8 +828,10 @@ export function useTypeTool(): void {
               );
           }
         }
-      });
-    });
+      } catch {
+        /* platform / fonts API */
+      }
+    })();
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
       if (width <= 0 || height <= 0) return null;
