@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P6-14 1065+cmls export pairing)
-**Tip:** `230ca34` · branch `main`
+**Last updated:** 2026-08-08 (P6-13 palette editor + P6-14 1065+cmls)
+**Tip:** (update after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-14 Layer Comps 1065+cmls write** | `layerComps.ts` encode IR 1065 + per-layer `cmls` in `shmd`; export path writes both or neither; preserve bag does not clobber our `shmd` |
-| **Boundary codegen** | Regenerated `boundary.ts` so `psy_play_action` is in `BOUNDARY_SITES` (08 §B.4.5) |
-| **Prior UI** | Comps panel + session; Indexed/Bitmap + FS dither (`515f783`) |
+| **P6-13 palette editor** | Indexed Color dialog (adaptive/gray/custom, FS dither); Bitmap threshold + Bayer; `indexedHost.ts` |
+| **P6-14 Layer Comps 1065+cmls write** | `230ca34` encode IR 1065 + per-layer `cmls`/`shmd` together or neither |
+| **Boundary codegen** | `psy_play_action` in `BOUNDARY_SITES` |
 
 ## Tests
 
-layerComps (4) · crossings (after codegen) · compsSession
+indexedHost (9) · layerComps (4) · crossings
 
 ## Phase map (honest)
 
@@ -41,7 +41,7 @@ layerComps (4) · crossings (after codegen) · compsSession
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · comps UI+export · Indexed/Bitmap · HDR; CAF OUT | No public PS corpus; Adobe field-for-field 1065 progressive |
+| **6** | Actions · comps export · Indexed palette editor · HDR; CAF OUT | No public PS corpus; full Indexed *mode* (not just destructive quantize) residual |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -49,9 +49,10 @@ layerComps (4) · crossings (after codegen) · compsSession
 
 ## Next unblocked
 
-1. Palette editor UI for Indexed (P6-13 residual)
-2. B.1 on B.4.6 reference host; EXR (ADR-025)
+1. B.1 on B.4.6 reference host (perf honesty)
+2. EXR (ADR-025 tier — escalate if new dep)
 3. Optional: comps read path + Adobe open smoke when PS available
+4. Halftone screen residual for Bitmap (classical screen angles)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
@@ -59,3 +60,4 @@ external **#1/#6/#9**; iPad packaging (human/macOS)
 
 - Host ULID layer ids map to synthetic PSD `LyrI` = 1..n export order (not ULID hash) so cmls stays stable across re-export of same write order.
 - Pairing rule absolute: incomplete pair → skip both halves and status-note; never write 1065 alone.
+- Indexed remains **destructive layer quantize** (not a full document color-mode switch + non-destructive palette editor in the model) — honest residual vs Photoshop Mode.

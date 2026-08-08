@@ -138,6 +138,10 @@ import {
 } from '../modal/blurgallery/BlurGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
+  BitmapDialog,
+  IndexedColorDialog,
+} from '../dialogs/IndexedColorDialog.js';
+import {
   AddNoiseDialog,
   BlackAndWhiteDialog,
   BrightnessContrastDialog,
@@ -1030,6 +1034,9 @@ export function AppShell() {
     max: number;
     step: number;
   } | null>(null);
+  /** P6-13 Indexed Color / Bitmap dialogs. */
+  const [indexedOpen, setIndexedOpen] = useState(false);
+  const [bitmapOpen, setBitmapOpen] = useState(false);
   /** P3-19 multi-control adjustments. */
   const [adjustKind, setAdjustKind] = useState<
     | 'levels'
@@ -1559,6 +1566,18 @@ export function AppShell() {
     globalThis.addEventListener('psy:open-adjust-dialog', open);
     return () =>
       globalThis.removeEventListener('psy:open-adjust-dialog', open);
+  }, []);
+
+  // P6-13: Indexed Color / Bitmap mode dialogs.
+  useEffect(() => {
+    const openIndexed = (): void => setIndexedOpen(true);
+    const openBitmap = (): void => setBitmapOpen(true);
+    globalThis.addEventListener('psy:open-indexed-dialog', openIndexed);
+    globalThis.addEventListener('psy:open-bitmap-dialog', openBitmap);
+    return () => {
+      globalThis.removeEventListener('psy:open-indexed-dialog', openIndexed);
+      globalThis.removeEventListener('psy:open-bitmap-dialog', openBitmap);
+    };
   }, []);
 
   const panels: PanelDescriptor[] = [
@@ -3262,6 +3281,187 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('addNoise', 'Add Noise', extraJson);
+        }}
+      />
+
+      <IndexedColorDialog
+        open={indexedOpen}
+        onCancel={() => setIndexedOpen(false)}
+        onApply={(opts) => {
+          setIndexedOpen(false);
+          void (async () => {
+            const {
+              applyIndexed,
+              setLastIndexedOptions,
+            } = await import('../color/indexedHost.js');
+            setLastIndexedOptions(opts);
+            const id = useSessionStore.getState().document.activeLayerId;
+            if (!id) return;
+            try {
+              const {
+                coreLayerRgba,
+                coreLoadLayerPixels,
+                isCorePaintAvailable: online,
+              } = await import('../viewport/corePaint.js');
+              if (!online()) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Indexed Color: core offline');
+                return;
+              }
+              const exp = await coreLayerRgba(id, false);
+              if (!exp || exp.width < 1) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Indexed Color: empty layer');
+                return;
+              }
+              try {
+                const { notePaintUndoLabel } = await import(
+                  '../history/paintUndoLabels.js'
+                );
+                notePaintUndoLabel(
+                  `Indexed Color ${opts.colors} ${opts.dither}`,
+                );
+              } catch {
+                /* */
+              }
+              const { rgba: out, colors } = applyIndexed(
+                exp.rgba,
+                exp.width,
+                exp.height,
+                opts,
+              );
+              await coreLoadLayerPixels(
+                id,
+                exp.left,
+                exp.top,
+                exp.width,
+                exp.height,
+                out,
+              );
+              const d = useSessionStore.getState().document;
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              if (canvas) {
+                const { coreFlattenToCanvas } = await import(
+                  '../viewport/corePaint.js'
+                );
+                const v = useSessionStore.getState().view;
+                await coreFlattenToCanvas(
+                  canvas,
+                  d.width,
+                  d.height,
+                  v.zoom,
+                  v.panX,
+                  v.panY,
+                  { preferDirty: false },
+                );
+              }
+              useSessionStore.getState().markDirty();
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Image Mode: Indexed Color (${colors} colors · ${opts.source} · ${opts.dither})`,
+                );
+            } catch (e) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Indexed Color failed: ${e instanceof Error ? e.message : String(e)}`,
+                );
+            }
+          })();
+        }}
+      />
+
+      <BitmapDialog
+        open={bitmapOpen}
+        onCancel={() => setBitmapOpen(false)}
+        onApply={(opts) => {
+          setBitmapOpen(false);
+          void (async () => {
+            const { applyBitmap, setLastBitmapOptions } = await import(
+              '../color/indexedHost.js'
+            );
+            setLastBitmapOptions(opts);
+            const id = useSessionStore.getState().document.activeLayerId;
+            if (!id) return;
+            try {
+              const {
+                coreLayerRgba,
+                coreLoadLayerPixels,
+                isCorePaintAvailable: online,
+              } = await import('../viewport/corePaint.js');
+              if (!online()) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Bitmap: core offline');
+                return;
+              }
+              const exp = await coreLayerRgba(id, false);
+              if (!exp || exp.width < 1) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Bitmap: empty layer');
+                return;
+              }
+              try {
+                const { notePaintUndoLabel } = await import(
+                  '../history/paintUndoLabels.js'
+                );
+                notePaintUndoLabel(`Bitmap ${opts.method} ${opts.threshold}`);
+              } catch {
+                /* */
+              }
+              const out = applyBitmap(
+                exp.rgba,
+                exp.width,
+                exp.height,
+                opts,
+              );
+              await coreLoadLayerPixels(
+                id,
+                exp.left,
+                exp.top,
+                exp.width,
+                exp.height,
+                out,
+              );
+              const d = useSessionStore.getState().document;
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              if (canvas) {
+                const { coreFlattenToCanvas } = await import(
+                  '../viewport/corePaint.js'
+                );
+                const v = useSessionStore.getState().view;
+                await coreFlattenToCanvas(
+                  canvas,
+                  d.width,
+                  d.height,
+                  v.zoom,
+                  v.panX,
+                  v.panY,
+                  { preferDirty: false },
+                );
+              }
+              useSessionStore.getState().markDirty();
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Image Mode: Bitmap (${opts.method} · thr ${opts.threshold})`,
+                );
+            } catch (e) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Bitmap failed: ${e instanceof Error ? e.message : String(e)}`,
+                );
+            }
+          })();
         }}
       />
 

@@ -1149,52 +1149,10 @@ export function registerShellFileCommands(): void {
       menuPath: ['Image', 'Mode'],
       accelerator: null,
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        // P6-13: destructive palette quantize on active layer (nearest, 16-entry gray ramp).
-        // Full palette editor residual; core quantize_nearest / floyd_steinberg ready.
-        const id = run().document.activeLayerId;
-        if (!id) return;
-        const d = run().document;
-        try {
-          const {
-            coreLayerRgba,
-            coreLoadLayerPixels,
-            isCorePaintAvailable,
-          } = await import('../../viewport/corePaint.js');
-          if (!isCorePaintAvailable()) {
-            run().setStatusMessage('Indexed Color: core offline');
-            return;
-          }
-          const exp = await coreLayerRgba(id, false);
-          if (!exp || exp.width < 1) {
-            run().setStatusMessage('Indexed Color: empty layer');
-            return;
-          }
-          // Host quantize (mirror of core indexed helpers) — 16-level gray palette.
-          const n = exp.width * exp.height;
-          const rgba = exp.rgba;
-          const out = new Uint8Array(n * 4);
-          for (let i = 0; i < n; i++) {
-            const o = i * 4;
-            const y = Math.round(
-              0.299 * rgba[o]! + 0.587 * rgba[o + 1]! + 0.114 * rgba[o + 2]!,
-            );
-            const q = Math.min(15, Math.floor(y / 16)) * 17;
-            out[o] = q;
-            out[o + 1] = q;
-            out[o + 2] = q;
-            out[o + 3] = rgba[o + 3]!;
-          }
-          await coreLoadLayerPixels(id, exp.left, exp.top, exp.width, exp.height, out);
-          presentCore(d.width, d.height);
-          run().setStatusMessage(
-            'Image Mode: Indexed Color (16-level gray quantize · palette editor residual)',
-          );
-        } catch (e) {
-          run().setStatusMessage(
-            `Indexed Color failed: ${e instanceof Error ? e.message : String(e)}`,
-          );
-        }
+      run: () => {
+        // P6-13: open palette editor dialog (AppShell listens).
+        globalThis.dispatchEvent(new CustomEvent('psy:open-indexed-dialog'));
+        run().setStatusMessage('Indexed Color…');
       },
     });
   } catch {
@@ -1208,46 +1166,10 @@ export function registerShellFileCommands(): void {
       menuPath: ['Image', 'Mode'],
       accelerator: null,
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        // P6-13: 1-bit threshold on active layer (mid-gray).
-        const id = run().document.activeLayerId;
-        if (!id) return;
-        const d = run().document;
-        try {
-          const { coreLayerRgba, coreLoadLayerPixels, isCorePaintAvailable } =
-            await import('../../viewport/corePaint.js');
-          if (!isCorePaintAvailable()) {
-            run().setStatusMessage('Bitmap: core offline');
-            return;
-          }
-          const exp = await coreLayerRgba(id, false);
-          if (!exp || exp.width < 1) {
-            run().setStatusMessage('Bitmap: empty layer');
-            return;
-          }
-          const n = exp.width * exp.height;
-          const rgba = exp.rgba;
-          const out = new Uint8Array(n * 4);
-          for (let i = 0; i < n; i++) {
-            const o = i * 4;
-            const y =
-              0.299 * rgba[o]! + 0.587 * rgba[o + 1]! + 0.114 * rgba[o + 2]!;
-            const v = y >= 128 ? 255 : 0;
-            out[o] = v;
-            out[o + 1] = v;
-            out[o + 2] = v;
-            out[o + 3] = 255;
-          }
-          await coreLoadLayerPixels(id, exp.left, exp.top, exp.width, exp.height, out);
-          presentCore(d.width, d.height);
-          run().setStatusMessage(
-            'Image Mode: Bitmap (1-bit threshold 128 · halftone residual)',
-          );
-        } catch (e) {
-          run().setStatusMessage(
-            `Bitmap failed: ${e instanceof Error ? e.message : String(e)}`,
-          );
-        }
+      run: () => {
+        // P6-13: open Bitmap options dialog (threshold / Bayer).
+        globalThis.dispatchEvent(new CustomEvent('psy:open-bitmap-dialog'));
+        run().setStatusMessage('Bitmap…');
       },
     });
   } catch {

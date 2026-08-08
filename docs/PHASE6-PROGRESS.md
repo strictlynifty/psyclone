@@ -10,7 +10,7 @@
 | P6-02 play depth | **Stronger** | Actions UI + wasm play + F32 paint host + GPU clear/blit IR |
 | P6-10 HDR / A2 | **Stronger** | F32 host + linear flatten + 32-bit preview + HDR Toning filter |
 | P6-14 Layer Comps | **Stronger** | UI panel + host session + update/delete core; **1065+cmls write pairing on Export PSD** (self-round-trip; Adobe field-for-field progressive) |
-| P6-13 Indexed/Bitmap | **Stronger** | FS dither core + Mode menu quantize/threshold |
+| P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds ? field/iris/tilt/path/spin paint filters ? `blur_gallery` |
 | P6-19 Soft proof | **DONE (UI+present)** | View menu Proof Colors / Gamut Warning / Paper White; proofSession + present post-process; Chromium ICC honesty (R4) |

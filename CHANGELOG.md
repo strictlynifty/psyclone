@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Indexed Color palette editor + Bitmap options (2026-08-08)
+
+- **P6-13**: Image ▸ Mode ▸ Indexed Color opens a palette editor (adaptive/gray/custom table, 2–256 colours, nearest or Floyd–Steinberg).
+- **Bitmap** dialog: threshold + Bayer 4×4 ordered dither; host quantise mirrors core `indexed.rs`.
+
 ### Layer Comps 1065+cmls export pairing (2026-08-08)
 
 - **P6-14**: Export as PSD writes image resource **1065** and per-layer **`cmls` inside `shmd` together or neither** (Photoshop pairing rule).
