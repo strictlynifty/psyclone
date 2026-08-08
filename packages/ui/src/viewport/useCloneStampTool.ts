@@ -6,8 +6,12 @@ import { useEffect, useRef } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { sourceOriginForStroke } from './alignedStamp.js';
 import {
+  getCloneAligned,
+  getCloneLockedDelta,
   getCloneSamplePoint,
+  setCloneLockedDelta,
   setCloneSource,
 } from './cloneSource.js';
 import {
@@ -137,7 +141,14 @@ export function useCloneStampTool(): void {
       painting.current = true;
       residual.current = 0;
       destOrigin.current = { x: p.x, y: p.y };
-      sourceOrigin.current = { x: sample.x, y: sample.y };
+      const { sourceOrigin: so, nextLocked } = sourceOriginForStroke(
+        { x: p.x, y: p.y },
+        sample,
+        getCloneAligned(),
+        getCloneLockedDelta(),
+      );
+      sourceOrigin.current = so;
+      setCloneLockedDelta(nextLocked);
       last.current = p;
       canvas.setPointerCapture(e.pointerId);
       queueAt(p);

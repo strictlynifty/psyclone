@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Clone / Heal Aligned option (2026-08-08)
+
+- **Aligned** checkbox on Clone Stamp and Healing Brush (default on; `06` §4.4–4.5).
+- Locked Δ across strokes; Alt-set source clears lock; pure `alignedStamp` unit tests.
+
 ### Type advance-based wrap and box metrics (2026-08-08)
 
 - **wrapTextWithAdvances** / **estimateTypeBoxResolved**: pure index-based wrap from core/host advances.

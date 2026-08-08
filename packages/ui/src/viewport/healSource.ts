@@ -7,10 +7,6 @@ export type HealSourcePoint = { readonly x: number; readonly y: number };
 
 let healSource: HealSourcePoint | null = null;
 
-export function setHealSource(p: HealSourcePoint | null): void {
-  healSource = p;
-}
-
 export function getHealSource(): HealSourcePoint | null {
   return healSource;
 }
@@ -35,4 +31,32 @@ export function getHealSampleAll(): boolean {
 
 export function setHealSampleAll(v: boolean): void {
   healSampleAll = v;
+}
+
+/** Healing Brush Aligned — keep source Δ across strokes (`06` §4.4). Default on. */
+let healAligned = true;
+let healLockedDelta: { x: number; y: number } | null = null;
+
+export function getHealAligned(): boolean {
+  return healAligned;
+}
+
+export function setHealAligned(v: boolean): void {
+  healAligned = v;
+  if (!v) healLockedDelta = null;
+}
+
+export function getHealLockedDelta(): { x: number; y: number } | null {
+  return healLockedDelta;
+}
+
+export function setHealLockedDelta(
+  d: { x: number; y: number } | null,
+): void {
+  healLockedDelta = d;
+}
+
+export function setHealSource(p: HealSourcePoint | null): void {
+  healSource = p;
+  healLockedDelta = null;
 }

@@ -487,15 +487,45 @@ export function OptionsBar(): ReactNode {
           Drag · Shift 1:1 · Alt centre · start+Shift add · Alt sub
         </span>
       ) : toolId === 'clone' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Alt-click source · drag to paint clone
-        </span>
+        <>
+          <label className="psy-options-control" data-control="clone-aligned">
+            <input
+              type="checkbox"
+              defaultChecked={true}
+              onChange={(e) => {
+                void import('../viewport/cloneSource.js').then(
+                  ({ setCloneAligned }) => {
+                    setCloneAligned(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Aligned</span>
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Alt-click source · drag to paint clone
+          </span>
+        </>
       ) : toolId === 'spotHeal' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag to heal · proximity match · size from brush
         </span>
       ) : toolId === 'heal' ? (
         <>
+          <label className="psy-options-control" data-control="heal-aligned">
+            <input
+              type="checkbox"
+              defaultChecked={true}
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setHealAligned }) => {
+                    setHealAligned(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Aligned</span>
+          </label>
           <label className="psy-options-control" data-control="heal-sample-all">
             <input
               type="checkbox"

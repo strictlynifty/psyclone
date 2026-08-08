@@ -11,6 +11,10 @@ let source: CloneSourcePoint | null = null;
 let showOverlay = true;
 let offsetX = 0;
 let offsetY = 0;
+/** Photoshop Aligned — keep source Δ across strokes (`06` §4.5). Default on. */
+let aligned = true;
+/** Locked Δ = firstStrokeDest − sample when aligned. Cleared on Alt-set source. */
+let lockedDelta: { x: number; y: number } | null = null;
 
 function emit(): void {
   if (typeof window === 'undefined') return;
@@ -23,7 +27,28 @@ export function setCloneSource(p: CloneSourcePoint | null): void {
     offsetX = 0;
     offsetY = 0;
   }
+  lockedDelta = null;
   emit();
+}
+
+export function getCloneAligned(): boolean {
+  return aligned;
+}
+
+export function setCloneAligned(v: boolean): void {
+  aligned = v;
+  if (!v) lockedDelta = null;
+  emit();
+}
+
+export function getCloneLockedDelta(): { x: number; y: number } | null {
+  return lockedDelta;
+}
+
+export function setCloneLockedDelta(
+  d: { x: number; y: number } | null,
+): void {
+  lockedDelta = d;
 }
 
 export function getCloneSource(): CloneSourcePoint | null {
@@ -59,5 +84,6 @@ export function clearCloneSource(): void {
   source = null;
   offsetX = 0;
   offsetY = 0;
+  lockedDelta = null;
   emit();
 }

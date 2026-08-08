@@ -13,9 +13,13 @@ import {
   coreHealDabs,
   isCorePaintAvailable,
 } from './corePaint.js';
+import { sourceOriginForStroke } from './alignedStamp.js';
 import {
+  getHealAligned,
+  getHealLockedDelta,
   getHealSampleAll,
   getHealSource,
+  setHealLockedDelta,
   setHealSource,
 } from './healSource.js';
 import { fitDocumentScale } from './paintSurface.js';
@@ -174,7 +178,14 @@ export function useHealTool(): void {
       painting.current = true;
       residual.current = 0;
       destOrigin.current = { x: p.x, y: p.y };
-      sourceOrigin.current = { x: src.x, y: src.y };
+      const { sourceOrigin: so, nextLocked } = sourceOriginForStroke(
+        { x: p.x, y: p.y },
+        src,
+        getHealAligned(),
+        getHealLockedDelta(),
+      );
+      sourceOrigin.current = so;
+      setHealLockedDelta(nextLocked);
       last.current = p;
       canvas.setPointerCapture(e.pointerId);
       queueAt(p);
