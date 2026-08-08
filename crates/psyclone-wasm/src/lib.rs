@@ -1432,10 +1432,11 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let depth = match *bits {
                             8 => psyclone_core::tiles::BitDepth::U8,
                             16 => psyclone_core::tiles::BitDepth::U16,
+                            32 => psyclone_core::tiles::BitDepth::F32,
                             _ => {
                                 return Err(cmd_err(PsyError::new(
                                     PsyErrorCode::UnsupportedFeature,
-                                    "ConvertPaintBitDepth: only 8 or 16",
+                                    "ConvertPaintBitDepth: only 8, 16, or 32",
                                 )));
                             }
                         };

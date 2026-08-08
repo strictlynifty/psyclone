@@ -385,8 +385,8 @@ pub enum Command {
         /// Max entries kept (clamped 5..=1000).
         max: u32,
     },
-    /// Convert paint-host tile stores between 8 and 16 bits (**P5-09**).
-    /// `bits` must be 8 or 16 (32 refused on interactive host).
+    /// Convert paint-host tile stores between 8 / 16 / 32 bits (**P5-09**).
+    /// `bits` must be 8, 16, or 32 (F32 interactive host stores 0..=1 LE floats).
     ConvertPaintBitDepth {
         /// Target bits per channel.
         bits: u32,

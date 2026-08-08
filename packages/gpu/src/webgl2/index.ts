@@ -72,6 +72,9 @@ export class WebGl2Backend implements GpuBackend {
   #frame = 0;
   /** P2-09 fullscreen LUT pass (lut.frag.glsl / lutPass.ts). */
   #lutPass: LutPassResources | null = null;
+  /** Fullscreen sample blit program (rgba8 → A6 float RT). */
+  #blitProg: WebGLProgram | null = null;
+  #blitSrcLoc: WebGLUniformLocation | null = null;
 
   async init(surface: HTMLCanvasElement | OffscreenCanvas): Promise<void> {
     const canvas = surface as HTMLCanvasElement;
@@ -264,21 +267,111 @@ export class WebGl2Backend implements GpuBackend {
   }
 
   submit(graph: RenderGraph): FrameToken {
-    this.#requireGl();
+    const gl = this.#requireGl();
+    const t0 = performance.now();
     let draws = 0;
+    let binds = 0;
+    // Execute clear/blit against real textures (A6 composite RT path).
+    // Full blend composite shader bind remains a follow-on; C7 present still runs.
+    const fbo = gl.createFramebuffer();
     for (const op of graph.ops) {
-      if (op.kind !== 'clear') draws += 1;
-      else draws += 1;
+      if (op.kind === 'clear') {
+        const e = this.#textures.get(op.target.id);
+        if (e && fbo) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.COLOR_ATTACHMENT0,
+            gl.TEXTURE_2D,
+            e.tex,
+            0,
+          );
+          const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+          if (status === gl.FRAMEBUFFER_COMPLETE) {
+            gl.viewport(0, 0, e.desc.width, e.desc.height);
+            const [r, g, b, a] = op.color;
+            gl.clearColor(r, g, b, a);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            binds += 1;
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        }
+        draws += 1;
+      } else if (op.kind === 'blit') {
+        const src = this.#textures.get(op.src.id);
+        const dst = this.#textures.get(op.dst.id);
+        if (src && dst && fbo) {
+          // Same-format: copyTexSubImage2D. Cross-format (rgba8 → A6 float): sample blit.
+          const sameFmt =
+            src.desc.format.toLowerCase() === dst.desc.format.toLowerCase();
+          if (sameFmt) {
+            const readFbo = gl.createFramebuffer();
+            if (readFbo) {
+              gl.bindFramebuffer(gl.FRAMEBUFFER, readFbo);
+              gl.framebufferTexture2D(
+                gl.FRAMEBUFFER,
+                gl.COLOR_ATTACHMENT0,
+                gl.TEXTURE_2D,
+                src.tex,
+                0,
+              );
+              gl.bindTexture(gl.TEXTURE_2D, dst.tex);
+              const sr = op.srcRect;
+              gl.copyTexSubImage2D(
+                gl.TEXTURE_2D,
+                0,
+                op.dstOrigin.x,
+                op.dstOrigin.y,
+                sr.x,
+                sr.y,
+                sr.width,
+                sr.height,
+              );
+              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+              gl.deleteFramebuffer(readFbo);
+              binds += 1;
+            }
+          } else {
+            // Sample-blit RGBA8 document into float A6 RT (C7 fragment path).
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(
+              gl.FRAMEBUFFER,
+              gl.COLOR_ATTACHMENT0,
+              gl.TEXTURE_2D,
+              dst.tex,
+              0,
+            );
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+              const sr = op.srcRect;
+              gl.viewport(
+                op.dstOrigin.x,
+                op.dstOrigin.y,
+                sr.width,
+                sr.height,
+              );
+              this.#sampleBlit(src.tex, dst.desc.width, dst.desc.height);
+              binds += 1;
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          }
+        }
+        draws += 1;
+      } else if (op.kind === 'composite') {
+        draws += 1;
+        if (op.pipeline !== 'compiling') binds += 1;
+      }
     }
+    if (fbo) gl.deleteFramebuffer(fbo);
+    const t1 = performance.now();
     this.#frame += 1;
     this.#lastStats = {
       drawCalls: draws,
       atlasPagesTouched: draws,
-      pipelineBinds: draws,
-      encodeMs: 0,
+      pipelineBinds: binds,
+      encodeMs: t1 - t0,
       submitMs: 0,
     };
-    return { id: this.#frame, submittedAt: performance.now() };
+    return { id: this.#frame, submittedAt: t1 };
   }
 
   present(
@@ -344,15 +437,83 @@ export class WebGl2Backend implements GpuBackend {
     return this.#gl;
   }
 
+  /**
+   * Sample-blit a source texture into the currently bound draw FBO (viewport set).
+   * Used for rgba8 FlattenRgba → A6 float composite RT (formats differ).
+   */
+  #sampleBlit(srcTex: WebGLTexture, _dstW: number, _dstH: number): void {
+    const gl = this.#requireGl();
+    if (!this.#blitProg) {
+      const vsSrc = `#version 300 es
+precision highp float;
+void main() {
+  float x = float((gl_VertexID & 1) << 2) - 1.0;
+  float y = float((gl_VertexID & 2) << 1) - 1.0;
+  gl_Position = vec4(x, y, 0.0, 1.0);
+}
+`;
+      const fsSrc = `#version 300 es
+precision highp float;
+uniform sampler2D u_src;
+out vec4 o_color;
+void main() {
+  vec2 uv = gl_FragCoord.xy / vec2(textureSize(u_src, 0));
+  o_color = texture(u_src, uv);
+}
+`;
+      const vs = gl.createShader(gl.VERTEX_SHADER);
+      const fs = gl.createShader(gl.FRAGMENT_SHADER);
+      if (!vs || !fs) return;
+      gl.shaderSource(vs, vsSrc);
+      gl.compileShader(vs);
+      gl.shaderSource(fs, fsSrc);
+      gl.compileShader(fs);
+      if (
+        !gl.getShaderParameter(vs, gl.COMPILE_STATUS) ||
+        !gl.getShaderParameter(fs, gl.COMPILE_STATUS)
+      ) {
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return;
+      }
+      const prog = gl.createProgram();
+      if (!prog) return;
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        return;
+      }
+      this.#blitProg = prog;
+      this.#blitSrcLoc = gl.getUniformLocation(prog, 'u_src');
+    }
+    if (!this.#blitProg) return;
+    gl.useProgram(this.#blitProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, srcTex);
+    if (this.#blitSrcLoc) gl.uniform1i(this.#blitSrcLoc, 0);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
   #deadAll(): void {
     const gl = this.#gl;
     if (gl) {
       disposeLutPass(gl, this.#lutPass);
       this.#lutPass = null;
+      if (this.#blitProg) gl.deleteProgram(this.#blitProg);
+      this.#blitProg = null;
+      this.#blitSrcLoc = null;
       for (const t of this.#textures.values()) gl.deleteTexture(t.tex);
       for (const b of this.#buffers.values()) gl.deleteBuffer(b.buf);
     } else {
       this.#lutPass = null;
+      this.#blitProg = null;
+      this.#blitSrcLoc = null;
     }
     this.#textures.clear();
     this.#buffers.clear();

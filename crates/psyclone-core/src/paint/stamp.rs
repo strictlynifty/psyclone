@@ -43,13 +43,21 @@ pub(crate) fn read_rgba_u8(buf: &[u8], pixel_index: usize, depth: BitDepth) -> [
             out
         }
         BitDepth::F32 => {
-            // Interactive paint host does not stamp F32 yet — treat as transparent.
-            [0; 4]
+            // Quantize linear float 0..=1 (or wider) to display u8 for stamp math / present.
+            let mut out = [0u8; 4];
+            for c in 0..4 {
+                let o = i + c * 4;
+                if o + 3 < buf.len() {
+                    let v = f32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]);
+                    out[c] = (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+                }
+            }
+            out
         }
     }
 }
 
-/// Write one straight RGBA pixel from 0..255 u8 (expands to U16).
+/// Write one straight RGBA pixel from 0..255 u8 (expands to U16 / F32).
 #[inline]
 pub(crate) fn write_rgba_u8(buf: &mut [u8], pixel_index: usize, depth: BitDepth, rgba: [u8; 4]) {
     let stride = rgba_stride(depth);
@@ -74,7 +82,20 @@ pub(crate) fn write_rgba_u8(buf: &mut [u8], pixel_index: usize, depth: BitDepth,
                 }
             }
         }
-        BitDepth::F32 => { /* not stamped */ }
+        BitDepth::F32 => {
+            // Store as 0..=1 f32 LE (paint-host interactive path; present still RGBA8).
+            for c in 0..4 {
+                let o = i + c * 4;
+                if o + 3 < buf.len() {
+                    let f = f32::from(rgba[c]) / 255.0;
+                    let le = f.to_le_bytes();
+                    buf[o] = le[0];
+                    buf[o + 1] = le[1];
+                    buf[o + 2] = le[2];
+                    buf[o + 3] = le[3];
+                }
+            }
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (paintStroke auto-record + wasm playAction)
-**Tip:** `c333eb6` · branch `main`
+**Last updated:** 2026-08-08 (GPU clear/blit IR + F32 paint host)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,20 +27,21 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **paintStroke auto-record** | EndStroke records sparse dab centres + brush when Actions recording |
-| **Prior** | `3c23e30` wasm playAction · auto-record vis/filter/liquify |
+| **GPU clear/blit IR** | WebGL2/WebGPU real clear; WebGL2 sample-blit rgba8→A6 float RT |
+| **F32 paint host** | convert/stamp/load + Image Mode 32 + wasm bits=32 |
+| **Prior** | `c333eb6` paintStroke auto-record · Actions · wasm play |
 
 ## Tests
 
-play_with_paint_* · actionsSession · wasm build green
+convert_working_depth (incl F32) · paint_workspace_preserves_u16 · presentBitDepth · gpu backend
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | Desktop + Proxy + multi-OS ICC + U16 paint + A6 RT alloc | B.1 hard **GAP** |
-| **6** | Actions UI+wasm play · filter/stroke/liquify · Liquify/Blur/soft-proof; CAF OUT | No public PS corpus |
+| **5** | A6 RT clear/blit + U16/F32 paint + multi-OS ICC | B.1 hard **GAP** |
+| **6** | Actions UI+wasm · filter/stroke/liquify · F32 host; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -48,8 +49,8 @@ play_with_paint_* · actionsSession · wasm build green
 
 ## Next unblocked
 
-1. Full GPU composite IR (blend passes into A6 RT; still clear-only exercise)
-2. Auto-record paintStroke dab arrays from live strokes
-3. F32 paint host (Phase 6 residual)
+1. Full blend-mode composite shader encode into A6 RT (WebGPU sample path)
+2. B.1 product_profiles hard budget measurements
+3. F32 linear blend fidelity vectors on paint flatten (A2 honesty)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

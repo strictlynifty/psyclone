@@ -455,9 +455,9 @@ export async function corePaintUndoInfo(): Promise<PaintUndoInfo | null> {
 }
 
 /** Cap paint-host undo stack depth (prefs `historyStates`; byte budget still applies). */
-/** Convert paint-host tiles between 8 and 16 bpc (**P5-09**). */
+/** Convert paint-host tiles between 8 / 16 / 32 bpc (**P5-09** F32 host). */
 export async function coreConvertPaintBitDepth(
-  bits: 8 | 16,
+  bits: 8 | 16 | 32,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;

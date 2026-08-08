@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### GPU clear/blit IR + F32 paint host (2026-08-08)
+
+- **WebGL2/WebGPU submit** execute real clear into A6 composite RTs; WebGL2 sample-blits rgba8 document → float RT.
+- **Present session** uploads FlattenRgba as document source and builds clear+blit graph.
+- **F32 paint host**: convert/stamp/load U8↔U16↔F32; Image Mode 32 converts paint; wasm ConvertPaintBitDepth 32.
+
 ### Actions panel + liquifyCommit mesh play + wasm play (2026-08-08)
 
 - **Window ▸ Actions** panel with record/play host (`actionsSession`); demo hide/show action.

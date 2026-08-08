@@ -183,36 +183,49 @@ fn fill_white_rgba(buf: &mut [u8], depth: BitDepth) {
                 }
             }
         }
-        BitDepth::F32 => { /* unsupported in paint host */ }
+        BitDepth::F32 => {
+            // Opaque white as 1.0 f32 LE per channel.
+            for px in buf.chunks_exact_mut(16) {
+                for c in 0..4 {
+                    let le = 1.0f32.to_le_bytes();
+                    px[c * 4] = le[0];
+                    px[c * 4 + 1] = le[1];
+                    px[c * 4 + 2] = le[2];
+                    px[c * 4 + 3] = le[3];
+                }
+            }
+        }
     }
 }
 
-/// Convert tile payload between U8 and U16 RGBA (same pixel count).
+/// Convert tile payload between U8 / U16 / F32 RGBA (same pixel count).
 fn convert_tile_bytes(src: &[u8], dst: &mut [u8], from: BitDepth, to: BitDepth) {
     if from == to {
         let n = src.len().min(dst.len());
         dst[..n].copy_from_slice(&src[..n]);
         return;
     }
-    match (from, to) {
-        (BitDepth::U8, BitDepth::U16) => {
-            let n = src.len() / 4;
-            let out_n = dst.len() / 8;
-            let count = n.min(out_n);
-            for i in 0..count {
-                for c in 0..4 {
-                    let v = crate::tiles::expand_u8_channel(src[i * 4 + c]);
-                    let le = v.to_le_bytes();
-                    dst[i * 8 + c * 2] = le[0];
-                    dst[i * 8 + c * 2 + 1] = le[1];
+    let n_px = match from {
+        BitDepth::U8 => src.len() / 4,
+        BitDepth::U16 => src.len() / 8,
+        BitDepth::F32 => src.len() / 16,
+    };
+    let out_px = match to {
+        BitDepth::U8 => dst.len() / 4,
+        BitDepth::U16 => dst.len() / 8,
+        BitDepth::F32 => dst.len() / 16,
+    };
+    let count = n_px.min(out_px);
+    for i in 0..count {
+        let mut rgba = [0u8; 4];
+        match from {
+            BitDepth::U8 => {
+                let b = i * 4;
+                if b + 3 < src.len() {
+                    rgba = [src[b], src[b + 1], src[b + 2], src[b + 3]];
                 }
             }
-        }
-        (BitDepth::U16, BitDepth::U8) => {
-            let n = src.len() / 8;
-            let out_n = dst.len() / 4;
-            let count = n.min(out_n);
-            for i in 0..count {
+            BitDepth::U16 => {
                 for c in 0..4 {
                     let o = i * 8 + c * 2;
                     let v = if o + 1 < src.len() {
@@ -220,13 +233,58 @@ fn convert_tile_bytes(src: &[u8], dst: &mut [u8], from: BitDepth, to: BitDepth) 
                     } else {
                         0
                     };
-                    dst[i * 4 + c] = crate::tiles::quantize_u16_channel(v);
+                    rgba[c] = crate::tiles::quantize_u16_channel(v);
+                }
+            }
+            BitDepth::F32 => {
+                for c in 0..4 {
+                    let o = i * 16 + c * 4;
+                    if o + 3 < src.len() {
+                        let f = f32::from_le_bytes([
+                            src[o],
+                            src[o + 1],
+                            src[o + 2],
+                            src[o + 3],
+                        ]);
+                        rgba[c] = (f.clamp(0.0, 1.0) * 255.0).round() as u8;
+                    }
                 }
             }
         }
-        _ => {
-            // F32 paths: leave transparent.
-            dst.fill(0);
+        match to {
+            BitDepth::U8 => {
+                let b = i * 4;
+                if b + 3 < dst.len() {
+                    dst[b] = rgba[0];
+                    dst[b + 1] = rgba[1];
+                    dst[b + 2] = rgba[2];
+                    dst[b + 3] = rgba[3];
+                }
+            }
+            BitDepth::U16 => {
+                for c in 0..4 {
+                    let o = i * 8 + c * 2;
+                    if o + 1 < dst.len() {
+                        let v = crate::tiles::expand_u8_channel(rgba[c]);
+                        let le = v.to_le_bytes();
+                        dst[o] = le[0];
+                        dst[o + 1] = le[1];
+                    }
+                }
+            }
+            BitDepth::F32 => {
+                for c in 0..4 {
+                    let o = i * 16 + c * 4;
+                    if o + 3 < dst.len() {
+                        let f = f32::from(rgba[c]) / 255.0;
+                        let le = f.to_le_bytes();
+                        dst[o] = le[0];
+                        dst[o + 1] = le[1];
+                        dst[o + 2] = le[2];
+                        dst[o + 3] = le[3];
+                    }
+                }
+            }
         }
     }
 }
@@ -2379,18 +2437,11 @@ impl PaintWorkspace {
         self.working_depth
     }
 
-    /// Convert all layer tile stores to `depth` (U8 ↔ U16). Present path stays RGBA8.
+    /// Convert all layer tile stores to `depth` (U8 ↔ U16 ↔ F32). Present path stays RGBA8.
     ///
-    /// # Errors
-    ///
-    /// F32 is refused on the interactive paint host (Phase 6 residual).
+    /// F32 stores samples as 0..=1 LE floats (interactive host; full linear blend
+    /// compositing still follows document A2 on the composite path).
     pub fn convert_working_depth(&mut self, depth: BitDepth) -> PsyResult<()> {
-        if matches!(depth, BitDepth::F32) {
-            return Err(PsyError::new(
-                PsyErrorCode::UnsupportedFeature,
-                "PaintWorkspace: F32 interactive storage is Phase 6 residual",
-            ));
-        }
         if self.working_depth == depth {
             return Ok(());
         }
@@ -5870,6 +5921,41 @@ mod tests {
             .unwrap();
         // Green dab from U8 epoch should still be present after round-trip.
         let i = ((16 * 32 + 16) * 4) as usize;
+        assert!(
+            after[i + 1] > 100,
+            "green channel after U8 round-trip",
+        );
+        // F32 interactive paint host round-trip.
+        w.convert_working_depth(BitDepth::F32).unwrap();
+        assert_eq!(w.working_depth(), BitDepth::F32);
+        w.begin_stroke(
+            layer,
+            BrushSpec {
+                diameter_px: 6.0,
+                hardness: 1.0,
+                spacing: 0.25,
+                flow: 1.0,
+                color: [255, 0, 0, 255],
+                erase: false,
+            },
+            5,
+        )
+        .unwrap();
+        w.stroke_samples(&[8.0, 8.0, 1.0, 0.0, 0.0, 0.0])
+            .unwrap();
+        w.end_stroke().unwrap();
+        let f32_flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let j = ((8 * 32 + 8) * 4) as usize;
+        assert_eq!(f32_flat[j], 255, "F32 stamp red at centre");
+        w.convert_working_depth(BitDepth::U8).unwrap();
+        assert_eq!(w.working_depth(), BitDepth::U8);
         assert!(
             after[i + 1] > 100 || before[i + 1] > 100,
             "green ink survived depth convert {:?}",

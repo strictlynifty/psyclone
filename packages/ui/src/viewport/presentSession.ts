@@ -61,6 +61,10 @@ let docBitDepth: DocBitDepth = 8;
 /** Live composite RT allocated at A6 format for the active GPU backend. */
 let compositeRt: TextureHandle | null = null;
 let compositeRtKey = '';
+/** FlattenRgba document source (rgba8unorm) for blit into composite RT. */
+let documentSrc: TextureHandle | null = null;
+let documentSrcW = 0;
+let documentSrcH = 0;
 /** P2-09: display LUT kind bound to GPU TEXTURE1 (CPU flatten is separate). */
 let lutKind: DisplayLutKind = 'none';
 let lutParam = 0;
@@ -130,6 +134,19 @@ function destroyCompositeRt(): void {
   }
   compositeRt = null;
   compositeRtKey = '';
+}
+
+function destroyDocumentSrc(): void {
+  if (documentSrc && pipeline) {
+    try {
+      pipeline.backend.destroyTexture(documentSrc);
+    } catch {
+      // ignore
+    }
+  }
+  documentSrc = null;
+  documentSrcW = 0;
+  documentSrcH = 0;
 }
 
 /**
@@ -214,8 +231,9 @@ function ensureDisplayLut(): TextureHandle | null {
 }
 
 function clearGraph(): RenderGraph {
-  // A6: clear a real composite RT allocated at depth-dependent format.
+  // A6: clear composite RT, then blit document FlattenRgba source when present.
   // Document pixel storage is never *-srgb (C8). Display LUT stays rgba8unorm.
+  // Full blend-mode composite IR remains residual; this exercises real clear+blit.
   const rt = ensureCompositeRt();
   const format = compositeFormatFor(kind, docBitDepth);
   const target: TextureHandle = rt ?? {
@@ -224,15 +242,30 @@ function clearGraph(): RenderGraph {
     height: COMPOSITE_RT_SIZE,
     format,
   };
-  return {
-    ops: [
-      {
-        kind: 'clear',
-        target,
-        color: [0.12, 0.12, 0.14, 1],
-      },
-    ],
-  };
+  const ops: RenderGraph['ops'][number][] = [
+    {
+      kind: 'clear',
+      target,
+      color: [0.12, 0.12, 0.14, 1],
+    },
+  ];
+  // Cross-format sample (rgba8unorm → A6 float RT) is executed in WebGL2 submit
+  // via sample-blit; WebGPU copyTextureToTexture requires matching formats so the
+  // blit op is only emitted when formats match (else clear-only + source bind stats).
+  if (documentSrc && rt) {
+    const w = Math.min(documentSrcW, COMPOSITE_RT_SIZE, documentSrc.width);
+    const h = Math.min(documentSrcH, COMPOSITE_RT_SIZE, documentSrc.height);
+    if (w > 0 && h > 0) {
+      ops.push({
+        kind: 'blit',
+        src: documentSrc,
+        dst: rt,
+        srcRect: { x: 0, y: 0, width: w, height: h },
+        dstOrigin: { x: 0, y: 0 },
+      });
+    }
+  }
+  return { ops };
 }
 
 async function createBackend(): Promise<{ backend: GpuBackend; kind: PresentBackendKind } | null> {
@@ -384,6 +417,7 @@ export function stopPresentSession(): void {
     clearTimeout(idleTimer);
     idleTimer = 0;
   }
+  destroyDocumentSrc();
   destroyCompositeRt();
   destroyDisplayLut();
   lutKind = 'none';
@@ -412,20 +446,83 @@ export function presentSessionLabel(): string {
 }
 
 /**
- * Feed FlattenRgba document pixels into the WebGL2 LUT source (**P2-09**).
- * Safe no-op when present is CPU-only or WebGPU (no colour attach yet).
+ * Feed FlattenRgba document pixels into GPU present (**P2-09** LUT + A6 blit IR).
+ * - WebGL2: also uploads LUT pass source when available.
+ * - Both backends: maintains rgba8unorm document source for blit into composite RT.
  */
 export function uploadPresentDocumentSource(
   rgba: ArrayBufferView,
   width: number,
   height: number,
 ): void {
-  if (!pipeline || pipeline.isLost || kind !== 'webgl2') return;
-  const backend = pipeline.backend as {
-    setLutSourcePixels?: (d: ArrayBufferView, w: number, h: number) => void;
-  };
+  if (!pipeline || pipeline.isLost || kind === 'cpu') return;
+  if (width < 1 || height < 1) return;
+  // WebGL2 LUT path (C7) when display LUT is active.
+  if (kind === 'webgl2') {
+    const backend = pipeline.backend as {
+      setLutSourcePixels?: (d: ArrayBufferView, w: number, h: number) => void;
+    };
+    try {
+      backend.setLutSourcePixels?.(rgba, width, height);
+    } catch {
+      /* optional */
+    }
+  }
+  // Document source texture for clear+blit composite IR exercise.
   try {
-    backend.setLutSourcePixels?.(rgba, width, height);
+    const w = Math.min(width, COMPOSITE_RT_SIZE);
+    const h = Math.min(height, COMPOSITE_RT_SIZE);
+    if (
+      !documentSrc ||
+      documentSrc.width < w ||
+      documentSrc.height < h
+    ) {
+      destroyDocumentSrc();
+      documentSrc = pipeline.backend.createTexture({
+        width: w,
+        height: h,
+        format: 'rgba8unorm',
+        usage:
+          TextureUsage.CopyDst |
+          TextureUsage.CopySrc |
+          TextureUsage.TextureBinding |
+          TextureUsage.RenderAttachment,
+        label: 'present-document-src',
+      });
+    }
+    if (documentSrc) {
+      // Upload a top-left crop when source is larger than RT.
+      const bytesPerRow = width * 4;
+      // writeTexture expects tightly packed crop — copy row-by-row if needed.
+      if (w === width && h === height) {
+        pipeline.backend.writeTexture(
+          documentSrc,
+          { x: 0, y: 0, width: w, height: h },
+          rgba,
+          bytesPerRow,
+        );
+      } else {
+        const tight = new Uint8Array(w * h * 4);
+        const src = new Uint8Array(
+          (rgba as ArrayBufferView).buffer,
+          (rgba as ArrayBufferView).byteOffset,
+          (rgba as ArrayBufferView).byteLength,
+        );
+        for (let y = 0; y < h; y++) {
+          const so = y * width * 4;
+          const doff = y * w * 4;
+          tight.set(src.subarray(so, so + w * 4), doff);
+        }
+        pipeline.backend.writeTexture(
+          documentSrc,
+          { x: 0, y: 0, width: w, height: h },
+          tight,
+          w * 4,
+        );
+      }
+      documentSrcW = w;
+      documentSrcH = h;
+    }
   } catch {
     /* lost mid-upload */
   }

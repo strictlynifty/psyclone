@@ -149,7 +149,7 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
         .unwrap_or(man.bit_depth);
     let want = match depth_u8 {
         16 => crate::tiles::BitDepth::U16,
-        32 => crate::tiles::BitDepth::U16, // Phase 6 residual: F32 paint host refused
+        32 => crate::tiles::BitDepth::F32,
         _ => crate::tiles::BitDepth::U8,
     };
     if want != crate::tiles::BitDepth::U8 {

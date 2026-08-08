@@ -1055,9 +1055,22 @@ export function registerShellFileCommands(): void {
           '../../viewport/presentSession.js'
         );
         setPresentDocBitDepth(32);
-        run().setStatusMessage(
-          `Image Mode: 32 Bits/Channel · composite RT ${renderTargetFormatForDepth(32)} · linear blend (A2) · paint host U8 (Phase 6 depth residual)`,
-        );
+        try {
+          const { coreConvertPaintBitDepth } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const ok = await coreConvertPaintBitDepth(32);
+          presentCore(run().document.width, run().document.height);
+          run().setStatusMessage(
+            ok
+              ? `Image Mode: 32 Bits/Channel · paint host F32 tiles · present still RGBA8 · composite RT ${renderTargetFormatForDepth(32)} (A6/A2)`
+              : `Image Mode: 32 Bits/Channel · composite RT ${renderTargetFormatForDepth(32)} · paint convert deferred (core offline)`,
+          );
+        } catch {
+          run().setStatusMessage(
+            `Image Mode: 32 Bits/Channel · composite RT ${renderTargetFormatForDepth(32)} · linear blend (A2)`,
+          );
+        }
       },
     });
   } catch {
