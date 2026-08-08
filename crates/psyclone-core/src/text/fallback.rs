@@ -96,24 +96,71 @@ pub struct FallbackMetrics {
     pub hits_by_face: std::collections::BTreeMap<String, u32>,
 }
 
-/// Default Latin + emoji + CJK placeholder ranges (hosts replace with real faces).
+/// Default multi-script policy ranges (hosts replace with real faces).
+///
+/// Expanded for exit #6 honesty: Latin, Greek/Cyrillic, Hebrew, Arabic, Hangul,
+/// Thai, CJK, emoji. Host still must supply faces per OS for zero-tofu *render*.
 #[must_use]
 pub fn default_policy_faces() -> Vec<FontFaceInfo> {
     vec![
         FontFaceInfo {
             id: "latin".into(),
             family: "sans-serif".into(),
-            ranges: vec![(0x0000, 0x024F), (0x2000, 0x206F)],
+            ranges: vec![
+                (0x0000, 0x024F), // Basic Latin + Latin Extended
+                (0x1E00, 0x1EFF), // Latin Extended Additional
+                (0x2000, 0x206F), // General Punctuation
+            ],
+        },
+        FontFaceInfo {
+            id: "cyrillic".into(),
+            family: "sans-cyrillic".into(),
+            ranges: vec![(0x0400, 0x04FF), (0x0500, 0x052F)],
+        },
+        FontFaceInfo {
+            id: "greek".into(),
+            family: "sans-greek".into(),
+            ranges: vec![(0x0370, 0x03FF)],
+        },
+        FontFaceInfo {
+            id: "hebrew".into(),
+            family: "sans-hebrew".into(),
+            ranges: vec![(0x0590, 0x05FF)],
+        },
+        FontFaceInfo {
+            id: "arabic".into(),
+            family: "sans-arabic".into(),
+            ranges: vec![(0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF)],
+        },
+        FontFaceInfo {
+            id: "hangul".into(),
+            family: "sans-hangul".into(),
+            ranges: vec![(0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F)],
+        },
+        FontFaceInfo {
+            id: "thai".into(),
+            family: "sans-thai".into(),
+            ranges: vec![(0x0E00, 0x0E7F)],
         },
         FontFaceInfo {
             id: "emoji".into(),
             family: "emoji".into(),
-            ranges: vec![(0x1F300, 0x1FAFF), (0x2600, 0x27BF)],
+            ranges: vec![
+                (0x1F300, 0x1FAFF),
+                (0x2600, 0x27BF),
+                (0xFE00, 0xFE0F), // variation selectors
+            ],
         },
         FontFaceInfo {
             id: "cjk".into(),
             family: "sans-cjk".into(),
-            ranges: vec![(0x4E00, 0x9FFF), (0x3400, 0x4DBF), (0x3000, 0x303F)],
+            ranges: vec![
+                (0x4E00, 0x9FFF),
+                (0x3400, 0x4DBF),
+                (0x3000, 0x303F),
+                (0x3040, 0x30FF), // Hiragana + Katakana
+                (0xFF00, 0xFFEF), // Halfwidth/Fullwidth
+            ],
         },
     ]
 }
@@ -151,7 +198,11 @@ mod tests {
             "日本語かな",
             "emoji 😀🎉",
             "mix A中😀",
-            "RTL עברית", // Hebrew not in default policy → may tofu
+            "RTL עברית",
+            "Привет",
+            "한국어",
+            "العربية",
+            "ภาษาไทย",
         ];
         let m0 = chain.metrics(samples[0]);
         assert!(m0.zero_tofu);
@@ -164,9 +215,15 @@ mod tests {
         assert!(m4.hits_by_face.contains_key("latin"));
         assert!(m4.hits_by_face.contains_key("cjk"));
         assert!(m4.hits_by_face.contains_key("emoji"));
-        // Hebrew is outside default policy — adversarial honesty for exit #6 gap
-        let mh = chain.metrics(samples[5]);
-        assert!(mh.tofu_count > 0, "default policy does not cover Hebrew");
+        // Expanded policy covers Hebrew/Cyrillic/Hangul/Arabic/Thai at the *policy* layer.
+        assert!(chain.metrics(samples[5]).zero_tofu, "hebrew policy");
+        assert!(chain.metrics(samples[6]).zero_tofu, "cyrillic policy");
+        assert!(chain.metrics(samples[7]).zero_tofu, "hangul policy");
+        assert!(chain.metrics(samples[8]).zero_tofu, "arabic policy");
+        assert!(chain.metrics(samples[9]).zero_tofu, "thai policy");
+        // Still may tofu: rare scripts (e.g. Cherokee) remain outside policy.
+        let m_cherokee = chain.metrics("ᏣᎳᎩ");
+        assert!(m_cherokee.tofu_count > 0, "Cherokee remains out of policy");
     }
 
     #[test]

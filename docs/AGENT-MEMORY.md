@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (canvas-bounds Expand · Patch Use Pattern · kill heal labels)
-**Tip:** `69d9bb1` · branch `main`
+**Last updated:** 2026-08-08 (Pattern Overlay pattern_id · multi-script font fallback)
+**Tip:** *(pending commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,14 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-21 Apply at canvas bounds** | LIVE `at_canvas_bounds` on ModifySelection; open full-canvas contract |
-| **P3-22 Patch Use Pattern** | LIVE options + protocol pattern fill into selection |
-| **Exit #9 kill e2e** | Mid-stroke journal includes heal/patch labels (FS suite green) |
-| EDT Expand disc / multi-tab merge | LIVE (prior) |
+| **P3-05/30 Pattern Overlay id** | LIVE `SetPaintLayerStyle.pattern_id` + UI resolve; explicit ≠ last |
+| **P3-16 multi-script fallback** | Core policy + host CSS stacks + typePreviewFontStack on type/glyphInk |
+| **P3-02 style dirty** | Full-canvas dirty on style apply for exterior effects |
+| Deploy | https://ps.strictlynifty.xyz (this wave) |
 
 ## Tests
 
-select::advanced (27) · kill-e2e hasHealPath · canvas bounds contract
+pattern_overlay_binds_explicit · exit6 policy · platform fonts · typeTool · glyphInk suite shape
 
 ## Exit honesty
 

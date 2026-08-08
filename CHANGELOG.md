@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Pattern Overlay pattern_id · multi-script font fallback (2026-08-08)
+
+- **SetPaintLayerStyle.pattern_id** wires Pattern Overlay to an explicit `DefinePaintPattern` id (not only last-defined).
+- Style apply marks full-canvas dirty for exterior effects (P3-02 present coverage).
+- **Font fallback policy** expanded: Latin/Greek/Cyrillic/Hebrew/Arabic/Hangul/Thai/CJK/emoji ranges in core; host `SCRIPT_FALLBACK_FAMILIES` + `typePreviewFontStack` on type commit + glyph ink probe.
+- Adversarial test: two patterns → explicit id binds first, not last.
+
 ### Canvas-bounds Expand/Contract · Patch Use Pattern · kill heal labels (2026-08-08)
 
 - **Apply at canvas bounds** (`06` §3.10): protocol `ModifySelection.at_canvas_bounds` (default true); OFF keeps full-canvas edges under Contract.

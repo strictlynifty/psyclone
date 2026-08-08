@@ -2541,7 +2541,9 @@ export function registerShellFileCommands(): void {
         run().setStatusMessage(
           `Glyph ink · L ${s.latin.ok ? s.latin.opaquePixels : '—'} · CJK ${
             s.cjk.ok ? s.cjk.opaquePixels : '—'
-          } · emoji ${s.emoji.ok ? s.emoji.opaquePixels : '—'} · all=${s.allHaveInk}`,
+          } · emoji ${s.emoji.ok ? s.emoji.opaquePixels : '—'} · Ko ${
+            s.hangul.ok ? s.hangul.opaquePixels : '—'
+          } · Cyr ${s.cyrillic.ok ? s.cyrillic.opaquePixels : '—'} · core=${s.coreHaveInk} all=${s.allHaveInk}`,
         );
       },
     });

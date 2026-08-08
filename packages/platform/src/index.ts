@@ -13,10 +13,13 @@ export type {
 
 export {
   STANDARD_FONT_FAMILIES,
+  SCRIPT_FALLBACK_FAMILIES,
   canLoadHostFontData,
+  cssStackForScript,
   ensureHostFontRegistered,
   listHostFontFamilies,
   loadHostFontData,
   measureHostAdvances,
+  typePreviewFontStack,
 } from './fonts/enumerate.js';
 export type { HostFontFamily } from './fonts/enumerate.js';

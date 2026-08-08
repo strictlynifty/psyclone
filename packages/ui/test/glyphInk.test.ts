@@ -14,11 +14,14 @@ describe('glyphInk exit #6 partial', () => {
     }
   });
 
-  it('suite reports per-script ink', () => {
+  it('suite reports per-script ink including hangul/cyrillic', () => {
     const s = glyphInkSuite();
     expect(s.latin).toBeDefined();
     expect(s.cjk).toBeDefined();
     expect(s.emoji).toBeDefined();
+    expect(s.hangul).toBeDefined();
+    expect(s.cyrillic).toBeDefined();
+    expect(typeof s.coreHaveInk).toBe('boolean');
     // Do not assert allHaveInk — host/jsdom dependent; document for operator
   });
 });

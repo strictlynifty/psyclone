@@ -269,6 +269,9 @@ pub enum Command {
         /// Optional blue channel tint 0..=255.
         #[serde(default)]
         color_b: Option<u8>,
+        /// Pattern Overlay: paint-host pattern id (from DefinePaintPattern).
+        #[serde(default)]
+        pattern_id: Option<String>,
     },
     /// Set document global light for styles (**P3-07**, PSD IR 1037).
     SetGlobalLight {

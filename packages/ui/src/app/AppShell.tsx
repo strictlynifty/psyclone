@@ -2993,7 +2993,15 @@ export function AppShell() {
               layerId,
               effect,
               enabled,
-              styleParams,
+              {
+                ...styleParams,
+                patternId:
+                  effect === 'patternOverlay'
+                    ? params?.patternId ??
+                      (await import('../patterns/patternStore.js')).resolveFillPatternId() ??
+                      undefined
+                    : styleParams?.patternId,
+              },
             );
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',

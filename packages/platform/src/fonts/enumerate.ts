@@ -103,6 +103,74 @@ export async function loadHostFontData(
   }
 }
 
+/**
+ * OS-common family names for multi-script fallback (**P3-16 / exit #6**).
+ * Used by Type panel CSS stack and host→policy mapping — not a guarantee of ink.
+ */
+export const SCRIPT_FALLBACK_FAMILIES: Readonly<
+  Record<string, readonly string[]>
+> = {
+  latin: ['Segoe UI', 'Arial', 'Helvetica', 'system-ui', 'sans-serif'],
+  cyrillic: ['Segoe UI', 'Arial', 'DejaVu Sans', 'Noto Sans', 'sans-serif'],
+  greek: ['Segoe UI', 'Arial', 'Noto Sans', 'sans-serif'],
+  hebrew: ['Segoe UI', 'Arial Hebrew', 'Noto Sans Hebrew', 'Tahoma', 'sans-serif'],
+  arabic: ['Segoe UI', 'Tahoma', 'Noto Sans Arabic', 'Arial', 'sans-serif'],
+  hangul: [
+    'Malgun Gothic',
+    'Apple SD Gothic Neo',
+    'Noto Sans KR',
+    'NanumGothic',
+    'sans-serif',
+  ],
+  thai: ['Tahoma', 'Leelawadee UI', 'Noto Sans Thai', 'sans-serif'],
+  cjk: [
+    'Microsoft YaHei',
+    'PingFang SC',
+    'Noto Sans CJK SC',
+    'Hiragino Sans',
+    'Yu Gothic',
+    'sans-serif',
+  ],
+  emoji: [
+    'Segoe UI Emoji',
+    'Apple Color Emoji',
+    'Noto Color Emoji',
+    'Segoe UI Symbol',
+    'emoji',
+  ],
+} as const;
+
+/** CSS font-family stack for a script role (Type commit / preview). */
+export function cssStackForScript(script: keyof typeof SCRIPT_FALLBACK_FAMILIES): string {
+  const list = SCRIPT_FALLBACK_FAMILIES[script] ?? SCRIPT_FALLBACK_FAMILIES.latin;
+  const parts = list.map((f) => (f.includes(' ') ? `"${f}"` : f));
+  // Always terminate with a generic family so CSS never falls through empty.
+  if (!parts.some((p) => p === 'sans-serif' || p === 'serif' || p === 'monospace' || p === 'emoji')) {
+    parts.push('sans-serif');
+  } else if (script === 'emoji' && !parts.includes('sans-serif')) {
+    parts.push('sans-serif');
+  }
+  return parts.join(', ');
+}
+
+/**
+ * Build a multi-script CSS family stack for type preview/commit.
+ * Prefer the user family first, then emoji + CJK + generic.
+ */
+export function typePreviewFontStack(userFamily: string): string {
+  const user = userFamily.trim() || 'sans-serif';
+  const quoted = user.includes(' ') ? `"${user}"` : user;
+  return [
+    quoted,
+    ...SCRIPT_FALLBACK_FAMILIES.emoji,
+    ...SCRIPT_FALLBACK_FAMILIES.cjk.slice(0, 3),
+    ...SCRIPT_FALLBACK_FAMILIES.hangul.slice(0, 2),
+    'sans-serif',
+  ]
+    .map((f) => (f.includes(' ') && !f.startsWith('"') ? `"${f}"` : f))
+    .join(', ');
+}
+
 /** True when the host can load face blobs (not just names). */
 export function canLoadHostFontData(): boolean {
   return getQueryLocalFonts() !== null;

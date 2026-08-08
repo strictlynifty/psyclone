@@ -2136,6 +2136,8 @@ export interface PaintLayerStyleParams {
   readonly color?: readonly [number, number, number];
   /** When true, add this effect to the existing stack (multi-effect). */
   readonly merge?: boolean;
+  /** Pattern Overlay — paint-host pattern id after DefinePaintPattern. */
+  readonly patternId?: string;
 }
 
 /** Document global light for layer styles (**P3-07**). */
@@ -2196,6 +2198,7 @@ export async function coreSetPaintLayerStyle(
         color_r: params?.color?.[0] ?? null,
         color_g: params?.color?.[1] ?? null,
         color_b: params?.color?.[2] ?? null,
+        pattern_id: params?.patternId ?? null,
       },
     ],
     deadlineMs: null,

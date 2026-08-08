@@ -1,7 +1,9 @@
 /**
  * Glyph ink probe — exit #6 partial (render proof on hosts with canvas 2d).
- * Does not load fonts from disk; relies on system font fallback for emoji/CJK.
+ * Does not load fonts from disk; relies on system font fallback for multi-script.
  */
+
+import { typePreviewFontStack } from '@psyclone/platform';
 
 export type GlyphInkResult = {
   readonly ok: boolean;
@@ -33,7 +35,8 @@ export function measureGlyphInk(
     return { ok: false, opaquePixels: 0, width: w, height: h, reason: 'no 2d' };
   }
   ctx.clearRect(0, 0, w, h);
-  ctx.font = `600 ${sizePx}px "${family}", "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", "Segoe UI", sans-serif`;
+  // Multi-script CSS stack (emoji/CJK/Hangul) — same policy as type commit preview.
+  ctx.font = `600 ${sizePx}px ${typePreviewFontStack(family)}`;
   ctx.fillStyle = '#000';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -52,20 +55,30 @@ export function measureGlyphInk(
   };
 }
 
-/** Exit #6 smoke: Latin + CJK + emoji should each produce ink on a good host. */
+/** Exit #6 smoke: multi-script samples should produce ink on a good host. */
 export function glyphInkSuite(): {
   latin: GlyphInkResult;
   cjk: GlyphInkResult;
   emoji: GlyphInkResult;
+  hangul: GlyphInkResult;
+  cyrillic: GlyphInkResult;
   allHaveInk: boolean;
+  /** Core Latin+CJK+emoji gate (historical). */
+  coreHaveInk: boolean;
 } {
   const latin = measureGlyphInk('Ag', 'Segoe UI', 40);
   const cjk = measureGlyphInk('汉字', 'Microsoft YaHei', 40);
   const emoji = measureGlyphInk('😀', 'Segoe UI Emoji', 40);
+  const hangul = measureGlyphInk('한글', 'Malgun Gothic', 40);
+  const cyrillic = measureGlyphInk('Привет', 'Segoe UI', 40);
+  const coreHaveInk = latin.ok && cjk.ok && emoji.ok;
   return {
     latin,
     cjk,
     emoji,
-    allHaveInk: latin.ok && cjk.ok && emoji.ok,
+    hangul,
+    cyrillic,
+    coreHaveInk,
+    allHaveInk: coreHaveInk && hangul.ok && cyrillic.ok,
   };
 }

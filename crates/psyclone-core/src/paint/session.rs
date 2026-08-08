@@ -1281,10 +1281,12 @@ impl PaintWorkspace {
         effect: &str,
         enabled: bool,
     ) -> PsyResult<()> {
-        self.set_layer_style_preset_params(id, effect, enabled, None, None, None, None, false)
+        self.set_layer_style_preset_params(
+            id, effect, enabled, None, None, None, None, false, None,
+        )
     }
 
-    /// Style preset with optional param overrides (distance/size/opacity/colour).
+    /// Style preset with optional param overrides (distance/size/opacity/colour/pattern).
     ///
     /// When `merge` is true, new effect fields are **added** to any existing style
     /// (multi-effect stack). When false, the style is replaced (default).
@@ -1298,6 +1300,7 @@ impl PaintWorkspace {
         opacity: Option<u8>,
         color: Option<[u8; 3]>,
         merge: bool,
+        pattern_id: Option<&str>,
     ) -> PsyResult<()> {
         let effect = effect.trim().to_ascii_lowercase();
         if !enabled || effect == "none" || effect.is_empty() {
@@ -1464,8 +1467,15 @@ impl PaintWorkspace {
                     // size → scale percent
                     p.scale = s.clamp(1.0, 1000.0);
                 }
-                // Bind last defined paint-host pattern when available (**P3-30**).
-                if let Some(last) = self.patterns.patterns.last() {
+                // Prefer explicit id from UI; else last defined paint-host pattern (**P3-30**).
+                if let Some(pid) = pattern_id.filter(|s| !s.is_empty()) {
+                    p.pattern_id = pid.to_string();
+                    p.pattern_name = self
+                        .patterns
+                        .get(pid)
+                        .map(|d| d.id.name.clone())
+                        .unwrap_or_else(|| pid.to_string());
+                } else if let Some(last) = self.patterns.patterns.last() {
                     p.pattern_id = last.id.id.clone();
                     p.pattern_name = last.id.name.clone();
                 } else {
@@ -1481,7 +1491,17 @@ impl PaintWorkspace {
                 ));
             }
         }
+        // P3-02: exterior effects expand dirty coverage for incremental present.
+        let exp = crate::style::expand::layer_style_expand(&style).write_radius();
         self.styles.insert(id, style);
+        self.last_dirty = Some(DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        });
+        // Keep expand on the field for future ROI paths (full canvas for style apply).
+        let _ = exp;
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -6148,6 +6168,7 @@ mod tests {
             Some(100),
             Some([10, 20, 30]),
             false,
+            None,
         )
         .unwrap();
         let st = w.styles.get(&id).expect("style set");
@@ -6163,9 +6184,9 @@ mod tests {
         let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
         let id = lid(33);
         w.ensure_layer(id, false).unwrap();
-        w.set_layer_style_preset_params(id, "dropShadow", true, None, None, None, None, false)
+        w.set_layer_style_preset_params(id, "dropShadow", true, None, None, None, None, false, None)
             .unwrap();
-        w.set_layer_style_preset_params(id, "stroke", true, None, Some(2.0), None, None, true)
+        w.set_layer_style_preset_params(id, "stroke", true, None, Some(2.0), None, None, true, None)
             .unwrap();
         let st = w.styles.get(&id).expect("style");
         assert!(!st.drop_shadow.is_empty());
@@ -6869,6 +6890,7 @@ mod tests {
             Some(255),
             None,
             false,
+            None,
         )
         .unwrap();
         let st = w.styles.get(&id).expect("style");
@@ -6885,6 +6907,54 @@ mod tests {
         // x=0 samples red tile; x=1 samples green
         assert!(flat[0] > 200 && flat[1] < 50, "x0 red: {:?}", &flat[0..4]);
         assert!(flat[4 + 1] > 200 && flat[4] < 50, "x1 green: {:?}", &flat[4..8]);
+    }
+
+    #[test]
+    fn pattern_overlay_binds_explicit_pattern_id_not_last() {
+        // Two defined patterns; UI must pin the first by id, not silently last.
+        let mut w = PaintWorkspace::new(4, 2, 64).unwrap();
+        let id = lid(192);
+        let mut white = vec![0u8; 4 * 2 * 4];
+        for px in white.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[1] = 255;
+            px[2] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 4, 2, &white).unwrap();
+        let a = vec![255u8, 0, 0, 255, 255, 0, 0, 255]; // solid red 2×1
+        let b = vec![0u8, 0, 255, 255, 0, 0, 255, 255]; // solid blue 2×1
+        w.define_pattern_rgba("pat-a", "red", 2, 1, &a).unwrap();
+        w.define_pattern_rgba("pat-b", "blue", 2, 1, &b).unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "patternOverlay",
+            true,
+            None,
+            Some(100.0),
+            Some(255),
+            None,
+            false,
+            Some("pat-a"),
+        )
+        .unwrap();
+        let st = w.styles.get(&id).expect("style");
+        let po = st.pattern_overlay.as_ref().expect("pattern overlay");
+        assert_eq!(po.pattern_id, "pat-a");
+        assert_ne!(po.pattern_id, "pat-b");
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 2,
+            })
+            .unwrap();
+        assert!(
+            flat[0] > 200 && flat[2] < 50,
+            "explicit pat-a must sample red not blue: {:?}",
+            &flat[0..4]
+        );
     }
 
     #[test]

@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Apply-at-canvas-bounds Expand/Contract LIVE; Patch Use Pattern LIVE;
-kill e2e asserts heal/patch mid-stroke labels. Exit complete: NO.
+Pattern Overlay pattern_id LIVE; multi-script font fallback policy + host CSS stacks;
+type/glyphInk use typePreviewFontStack. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-21 canvas bounds** | `ModifySelection.at_canvas_bounds`; open full-canvas contract keeps edge |
-| **P3-22 Use Pattern** | Patch fills from DefinePaintPattern tile |
-| **Exit #9** | FS kill suite + heal/patch journal labels |
+| **P3-05/30 Pattern Overlay** | Explicit `pattern_id` on SetPaintLayerStyle; adversarial two-pattern bind |
+| **P3-16 fallback** | Core ranges + SCRIPT_FALLBACK_FAMILIES + typePreviewFontStack |
+| **P3-02 dirty** | Style apply → full-canvas last_dirty |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

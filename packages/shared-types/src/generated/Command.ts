@@ -262,6 +262,10 @@ export type Command =
        * Optional blue channel tint 0..=255.
        */
       color_b: number | null;
+      /**
+       * Pattern Overlay: paint-host pattern id (from DefinePaintPattern).
+       */
+      pattern_id: string | null;
     }
   | {
       op: 'SetGlobalLight';

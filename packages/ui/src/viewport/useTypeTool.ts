@@ -11,6 +11,7 @@
 
 import { useEffect, useRef } from 'react';
 
+import { typePreviewFontStack } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
 import {
@@ -125,7 +126,9 @@ function fontCss(
       : typeToolSettings.fauxItalic
         ? 'italic'
         : 'normal';
-  return `${style} ${w} ${sizePx}px "${family}", system-ui, sans-serif`;
+  // Multi-script CSS stack (emoji/CJK/Hangul) for host canvas preview/commit.
+  // Core policy faces remain separate; this only affects browser fillText.
+  return `${style} ${w} ${sizePx}px ${typePreviewFontStack(family)}`;
 }
 
 function applyTracking(

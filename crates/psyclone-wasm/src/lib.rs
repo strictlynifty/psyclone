@@ -1103,6 +1103,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     color_r,
                     color_g,
                     color_b,
+                    pattern_id,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1120,6 +1121,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *opacity,
                                 color,
                                 *merge,
+                                pattern_id.as_deref(),
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
