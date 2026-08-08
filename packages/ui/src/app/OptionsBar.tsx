@@ -91,7 +91,7 @@ export function OptionsBar(): ReactNode {
           setSampleAllLayers(v);
         }}
       />
-      <span className="psy-options-label">Sample All Layers</span>
+      <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
     </label>
   );
   // Local mirrors for type settings (module singleton is not React state).
@@ -201,7 +201,7 @@ export function OptionsBar(): ReactNode {
       ) : null}
       {(toolId === 'brush' || toolId === 'pencil' || toolId === 'eraser') && (
         <span className="psy-options-hint" data-testid="brush-line-hint" style={{ fontSize: 10, opacity: 0.75 }}>
-          Shift+click line
+          {t('options.shiftClickLine')}
         </span>
       )}
       {toolId === 'brush' ||
@@ -217,7 +217,7 @@ export function OptionsBar(): ReactNode {
       toolId === 'smudge' ? (
         <>
           <label className="psy-options-control" data-control="size">
-            <span className="psy-options-label">Size</span>
+            <span className="psy-options-label">{t('a11y.brushSize')}</span>
             <input
               type="number"
               min={1}
@@ -232,7 +232,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="hardness">
-            <span className="psy-options-label">Hardness</span>
+            <span className="psy-options-label">{t('a11y.brushHardness')}</span>
             <input
               type="number"
               min={0}
@@ -247,7 +247,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="opacity">
-            <span className="psy-options-label">Opacity</span>
+            <span className="psy-options-label">{t('a11y.opacity')}</span>
             <input
               type="number"
               min={0}
@@ -262,7 +262,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="flow">
-            <span className="psy-options-label">Flow</span>
+            <span className="psy-options-label">{t('a11y.flow')}</span>
             <input
               type="number"
               min={1}
@@ -280,7 +280,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'type' ? (
         <>
           <label className="psy-options-control" data-control="type-family">
-            <span className="psy-options-label">Family</span>
+            <span className="psy-options-label">{t('a11y.typeFamily')}</span>
             <input
               type="text"
               value={typeFamily}
@@ -296,7 +296,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="type-size">
-            <span className="psy-options-label">Size</span>
+            <span className="psy-options-label">{t('a11y.typeSize')}</span>
             <input
               type="number"
               min={4}
@@ -313,7 +313,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="type-sample">
-            <span className="psy-options-label">Seed</span>
+            <span className="psy-options-label">{t('options.seed')}</span>
             <input
               type="text"
               value={typeSample}
@@ -357,7 +357,7 @@ export function OptionsBar(): ReactNode {
             </span>
           </label>
           <label className="psy-options-control" data-control="type-warp">
-            <span className="psy-options-label">Warp</span>
+            <span className="psy-options-label">{t('options.warp')}</span>
             <select
               className="psy-layer-blend"
               data-testid="options-type-warp"
@@ -401,7 +401,7 @@ export function OptionsBar(): ReactNode {
             </select>
           </label>
           <label className="psy-options-control" data-control="type-warp-bend">
-            <span className="psy-options-label">Bend</span>
+            <span className="psy-options-label">{t('options.bend')}</span>
             <input
               type="number"
               className="psy-options-number"
@@ -577,7 +577,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'bucket' ? (
         <>
           <label className="psy-options-control" data-control="tolerance">
-            <span className="psy-options-label">Tolerance</span>
+            <span className="psy-options-label">{t('a11y.tolerance')}</span>
             <input
               type="number"
               min={0}
@@ -607,14 +607,14 @@ export function OptionsBar(): ReactNode {
                 setBucketContiguous(v);
               }}
             />
-            <span className="psy-options-label">Contiguous</span>
+            <span className="psy-options-label">{t('a11y.contiguous')}</span>
           </label>
           {sampleAllCheckbox}
         </>
       ) : toolId === 'marquee' ? (
         <>
           <label className="psy-options-control" data-control="marquee-style">
-            <span className="psy-options-label">Style</span>
+            <span className="psy-options-label">{t('options.style')}</span>
             <select
               className="psy-layer-blend"
               data-testid="marquee-style"
@@ -626,9 +626,9 @@ export function OptionsBar(): ReactNode {
                 setMarqueeStyle(v);
               }}
             >
-              <option value="rect">Normal</option>
-              <option value="singleRow">Single Row</option>
-              <option value="singleColumn">Single Column</option>
+              <option value="rect">{t('options.marqueeNormal')}</option>
+              <option value="singleRow">{t('options.singleRow')}</option>
+              <option value="singleColumn">{t('options.singleColumn')}</option>
             </select>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
@@ -657,7 +657,7 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Aligned</span>
+            <span className="psy-options-label">{t('options.aligned')}</span>
           </label>
           <label className="psy-options-control" data-control="clone-sample-all">
             <input
@@ -671,7 +671,7 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Sample All Layers</span>
+            <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Alt-click source · drag to paint clone
@@ -680,7 +680,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'spotHeal' ? (
         <>
           <label className="psy-options-control" data-control="spot-heal-type">
-            <span className="psy-options-label">Type</span>
+            <span className="psy-options-label">{t('options.type')}</span>
             <select
               className="psy-options-select"
               defaultValue="proximity"
@@ -692,12 +692,12 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             >
-              <option value="proximity">Proximity Match</option>
-              <option value="texture">Create Texture</option>
+              <option value="proximity">{t('options.proximityMatch')}</option>
+              <option value="texture">{t('options.createTexture')}</option>
             </select>
           </label>
           <label className="psy-options-control" data-control="spot-heal-diffusion">
-            <span className="psy-options-label">Diffusion</span>
+            <span className="psy-options-label">{t('options.diffusion')}</span>
             <input
               type="range"
               min={1}
@@ -719,7 +719,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'heal' ? (
         <>
           <label className="psy-options-control" data-control="heal-source-mode">
-            <span className="psy-options-label">Source</span>
+            <span className="psy-options-label">{t('options.source')}</span>
             <select
               className="psy-options-select"
               defaultValue="sampled"
@@ -774,8 +774,8 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             >
-              <option value="sampled">Sampled</option>
-              <option value="pattern">Pattern</option>
+              <option value="sampled">{t('options.sampled')}</option>
+              <option value="pattern">{t('options.pattern')}</option>
             </select>
           </label>
           <label className="psy-options-control" data-control="heal-aligned">
@@ -790,7 +790,7 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Aligned</span>
+            <span className="psy-options-label">{t('options.aligned')}</span>
           </label>
           <label className="psy-options-control" data-control="heal-sample-all">
             <input
@@ -804,10 +804,10 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Sample All Layers</span>
+            <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
           </label>
           <label className="psy-options-control" data-control="heal-diffusion">
-            <span className="psy-options-label">Diffusion</span>
+            <span className="psy-options-label">{t('options.diffusion')}</span>
             <input
               type="range"
               min={1}
@@ -829,7 +829,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'patch' ? (
         <>
           <label className="psy-options-control" data-control="patch-mode">
-            <span className="psy-options-label">Patch</span>
+            <span className="psy-options-label">{t('options.patch')}</span>
             <select
               className="psy-options-select"
               defaultValue="source"
@@ -845,8 +845,8 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             >
-              <option value="source">Source</option>
-              <option value="destination">Destination</option>
+              <option value="source">{t('options.source')}</option>
+              <option value="destination">{t('options.destination')}</option>
             </select>
           </label>
           <label className="psy-options-control" data-control="patch-heal">
@@ -861,7 +861,7 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Heal</span>
+            <span className="psy-options-label">{t('options.heal')}</span>
           </label>
           <label className="psy-options-control" data-control="patch-sample-all">
             <input
@@ -875,10 +875,10 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Sample All Layers</span>
+            <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
           </label>
           <label className="psy-options-control" data-control="patch-feather">
-            <span className="psy-options-label">Feather</span>
+            <span className="psy-options-label">{t('options.feather')}</span>
             <input
               type="range"
               min={0}
@@ -894,7 +894,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="patch-diffusion">
-            <span className="psy-options-label">Diffusion</span>
+            <span className="psy-options-label">{t('options.diffusion')}</span>
             <input
               type="range"
               min={1}
@@ -921,7 +921,7 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Transparent</span>
+            <span className="psy-options-label">{t('options.transparent')}</span>
           </label>
           <label className="psy-options-control" data-control="patch-use-pattern">
             <input
@@ -935,7 +935,7 @@ export function OptionsBar(): ReactNode {
                 );
               }}
             />
-            <span className="psy-options-label">Use Pattern</span>
+            <span className="psy-options-label">{t('options.usePattern')}</span>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Select · drag to source (or dest) · Normal heal blend
@@ -944,7 +944,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'redEye' ? (
         <>
           <label className="psy-options-control" data-control="redeye-pupil">
-            <span className="psy-options-label">Pupil Size</span>
+            <span className="psy-options-label">{t('options.pupilSize')}</span>
             <input
               type="range"
               min={50}
@@ -960,7 +960,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <label className="psy-options-control" data-control="redeye-strength">
-            <span className="psy-options-label">Darken</span>
+            <span className="psy-options-label">{t('options.darken')}</span>
             <input
               type="range"
               min={5}
@@ -1010,7 +1010,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'magicEraser' ? (
         <>
           <label className="psy-options-control" data-control="tolerance">
-            <span className="psy-options-label">Tolerance</span>
+            <span className="psy-options-label">{t('a11y.tolerance')}</span>
             <input
               type="number"
               min={0}
@@ -1039,7 +1039,7 @@ export function OptionsBar(): ReactNode {
                 setBucketContiguous(v);
               }}
             />
-            <span className="psy-options-label">Contiguous</span>
+            <span className="psy-options-label">{t('a11y.contiguous')}</span>
           </label>
           {sampleAllCheckbox}
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
@@ -1049,7 +1049,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'shape' ? (
         <>
           <label className="psy-options-control">
-            <span className="psy-options-label">Kind</span>
+            <span className="psy-options-label">{t('options.kind')}</span>
             <select
               className="psy-layer-blend"
               value={shapeKind}
@@ -1060,10 +1060,10 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.kind = k;
               }}
             >
-              <option value="rect">Rectangle</option>
-              <option value="ellipse">Ellipse</option>
-              <option value="polygon">Polygon (6)</option>
-              <option value="line">Line</option>
+              <option value="rect">{t('shape.rect')}</option>
+              <option value="ellipse">{t('shape.ellipse')}</option>
+              <option value="polygon">{t('shape.polygon')}</option>
+              <option value="line">{t('shape.line')}</option>
             </select>
           </label>
           <label className="psy-options-control">
@@ -1075,7 +1075,7 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.fill = e.target.checked;
               }}
             />
-            <span className="psy-options-label">Fill</span>
+            <span className="psy-options-label">{t('shape.fill')}</span>
           </label>
           <label className="psy-options-control">
             <input
@@ -1086,7 +1086,7 @@ export function OptionsBar(): ReactNode {
                 shapeToolSettings.stroke = e.target.checked;
               }}
             />
-            <span className="psy-options-label">Stroke</span>
+            <span className="psy-options-label">{t('shape.stroke')}</span>
           </label>
           <label className="psy-options-control">
             <span className="psy-options-label">W</span>
@@ -1169,7 +1169,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'wand' ? (
         <>
           <label className="psy-options-control" data-control="tolerance">
-            <span className="psy-options-label">Tolerance</span>
+            <span className="psy-options-label">{t('a11y.tolerance')}</span>
             <input
               type="number"
               min={0}
@@ -1199,7 +1199,7 @@ export function OptionsBar(): ReactNode {
                 setWandContiguous(v);
               }}
             />
-            <span className="psy-options-label">Contiguous</span>
+            <span className="psy-options-label">{t('a11y.contiguous')}</span>
           </label>
           <label
             className="psy-options-control"
@@ -1216,10 +1216,10 @@ export function OptionsBar(): ReactNode {
                 setWandAntiAlias(v);
               }}
             />
-            <span className="psy-options-label">Anti-alias</span>
+            <span className="psy-options-label">{t('a11y.antiAlias')}</span>
           </label>
           <label className="psy-options-control" data-control="wand-sample-size">
-            <span className="psy-options-label">Sample Size</span>
+            <span className="psy-options-label">{t('options.sampleSize')}</span>
             <select
               className="psy-layer-blend"
               data-testid="wand-sample-size"
@@ -1255,7 +1255,7 @@ export function OptionsBar(): ReactNode {
       ) : toolId === 'eyedropper' ? (
         <>
           <label className="psy-options-control" data-control="sample-size">
-            <span className="psy-options-label">Sample Size</span>
+            <span className="psy-options-label">{t('options.sampleSize')}</span>
             <select
               className="psy-layer-blend"
               data-testid="eyedropper-sample-size"
