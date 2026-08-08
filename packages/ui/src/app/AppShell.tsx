@@ -36,6 +36,7 @@ import {
   canDeleteChannel,
   canSplitChannels,
   deleteChannel,
+  pickMergeLayerIds,
 } from '../panels/channels/channelOps.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
@@ -1317,29 +1318,178 @@ export function AppShell() {
               .setStatusMessage(`Deleted channel “${name}”`);
           }}
           splitEnabled={canSplitChannels(channels)}
-          mergeEnabled={false}
+          mergeEnabled={(() => {
+            const list = doc.roots
+              .map((id) => doc.layers[id])
+              .filter((L): L is NonNullable<typeof L> => Boolean(L))
+              .map((L) => ({ id: L.id, name: L.name }));
+            return pickMergeLayerIds(list) != null;
+          })()}
           onSplit={() => {
-            void import('../panels/channels/channelOps.js').then(
-              ({ planSplitChannels }) => {
-                const plan = planSplitChannels(channels);
-                if (!plan.ok) {
-                  useSessionStore
-                    .getState()
-                    .setStatusMessage(`Split Channels: ${plan.reason}`);
-                  return;
-                }
-                useSessionStore.getState().setStatusMessage(
-                  `Split plan: ${plan.documents.map((d) => d.name).join(', ')} (structure — multi-doc paint host later)`,
+            void (async () => {
+              const {
+                planSplitChannels,
+                extractChannelGrayscaleRgba,
+              } = await import('../panels/channels/channelOps.js');
+              const plan = planSplitChannels(channels);
+              if (!plan.ok) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(`Split Channels: ${plan.reason}`);
+                return;
+              }
+              const {
+                coreFlattenRgbaBytes,
+                coreEnsureLayer,
+                coreLoadLayerPixels,
+                coreFlattenToCanvas,
+                isCorePaintAvailable,
+              } = await import('../viewport/corePaint.js');
+              if (!isCorePaintAvailable()) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Split Channels: core not ready');
+                return;
+              }
+              const d0 = useSessionStore.getState().document;
+              const w = d0.width;
+              const h = d0.height;
+              const flat = await coreFlattenRgbaBytes(w, h);
+              if (!flat || flat.length < w * h * 4) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Split Channels: flatten failed');
+                return;
+              }
+              // Paint-host: three grayscale layers (multi-tab docs deferred).
+              const names = ['Red', 'Green', 'Blue'] as const;
+              const idxs = [0, 1, 2] as const;
+              for (let i = 0; i < 3; i++) {
+                const name = names[i]!;
+                const idx = idxs[i]!;
+                const gray = extractChannelGrayscaleRgba(flat, w, h, idx);
+                useSessionStore.getState().addLayer(name, '#888888');
+                const d = useSessionStore.getState().document;
+                const id = d.activeLayerId;
+                if (!id) continue;
+                await coreEnsureLayer(id, false);
+                await coreLoadLayerPixels(id, 0, 0, w, h, gray);
+              }
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              const d = useSessionStore.getState().document;
+              const v = useSessionStore.getState().view;
+              if (canvas) {
+                await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                  preferDirty: false,
+                });
+              }
+              useSessionStore.getState().markDirty();
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  'Split Channels → layers Red / Green / Blue (grayscale · paint-host)',
                 );
-              },
-            );
+            })();
           }}
           onMerge={() => {
-            useSessionStore
-              .getState()
-              .setStatusMessage(
-                'Merge Channels: need three mono document tabs (structure deferred)',
+            void (async () => {
+              const {
+                pickMergeLayerIds,
+                mergeGrayscalePlanesRgba,
+              } = await import('../panels/channels/channelOps.js');
+              const {
+                coreLayerRgba,
+                coreEnsureLayer,
+                coreLoadLayerPixels,
+                coreFlattenToCanvas,
+                isCorePaintAvailable,
+              } = await import('../viewport/corePaint.js');
+              if (!isCorePaintAvailable()) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Merge Channels: core not ready');
+                return;
+              }
+              const d0 = useSessionStore.getState().document;
+              const list = d0.roots
+                .map((id) => d0.layers[id])
+                .filter((L): L is NonNullable<typeof L> => Boolean(L))
+                .map((L) => ({ id: L.id, name: L.name }));
+              const ids = pickMergeLayerIds(list);
+              if (!ids) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    'Merge Channels: need layers named Red, Green, and Blue',
+                  );
+                return;
+              }
+              const w = d0.width;
+              const h = d0.height;
+              const need = w * h * 4;
+              const redExp = await coreLayerRgba(ids.red, false);
+              const greenExp = await coreLayerRgba(ids.green, false);
+              const blueExp = await coreLayerRgba(ids.blue, false);
+              // Always pad to canvas (tight/offset bounds are common).
+              const pad = (
+                exp: Awaited<ReturnType<typeof coreLayerRgba>>,
+              ): Uint8Array => {
+                const full = new Uint8Array(need);
+                if (!exp || exp.width < 1 || exp.height < 1) return full;
+                for (let y = 0; y < exp.height; y++) {
+                  for (let x = 0; x < exp.width; x++) {
+                    const dx = exp.left + x;
+                    const dy = exp.top + y;
+                    if (dx < 0 || dy < 0 || dx >= w || dy >= h) continue;
+                    const si = (y * exp.width + x) * 4;
+                    const di = (dy * w + dx) * 4;
+                    full[di] = exp.rgba[si]!;
+                    full[di + 1] = exp.rgba[si + 1]!;
+                    full[di + 2] = exp.rgba[si + 2]!;
+                    full[di + 3] = exp.rgba[si + 3]!;
+                  }
+                }
+                return full;
+              };
+              const merged = mergeGrayscalePlanesRgba(
+                pad(redExp),
+                pad(greenExp),
+                pad(blueExp),
+                w,
+                h,
               );
+              if (merged.length < need) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage('Merge Channels: empty planes');
+                return;
+              }
+              useSessionStore.getState().addLayer('RGB (Merged)', '#cccccc');
+              const d1 = useSessionStore.getState().document;
+              const id = d1.activeLayerId;
+              if (id) {
+                await coreEnsureLayer(id, false);
+                await coreLoadLayerPixels(id, 0, 0, w, h, merged);
+              }
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              const d = useSessionStore.getState().document;
+              const v = useSessionStore.getState().view;
+              if (canvas) {
+                await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                  preferDirty: false,
+                });
+              }
+              useSessionStore.getState().markDirty();
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  'Merge Channels → layer “RGB (Merged)” from Red/Green/Blue',
+                );
+            })();
           }}
           onLoadAsSelection={(id, invert) => {
             const ch = channels.find((c) => c.id === id);

@@ -12,6 +12,10 @@ import {
   defaultRgbChannels,
   deleteChannel,
   duplicateExtraChannel,
+  extractChannelGrayscaleRgba,
+  mergeGrayscalePlanesRgba,
+  mergeRoleFromLayerName,
+  pickMergeLayerIds,
   planMergeChannels,
   planSplitChannels,
   setSpotSolidity,
@@ -109,5 +113,38 @@ describe('channelOps P3-24', () => {
       expect(row?.name.endsWith(' copy')).toBe(true);
     }
     expect(duplicateExtraChannel(ch, 'ch-rgb').ok).toBe(false);
+  });
+
+  it('extractChannelGrayscaleRgba isolates components', () => {
+    // One pixel: R=10 G=20 B=30 A=255
+    const rgba = new Uint8Array([10, 20, 30, 255]);
+    const r = extractChannelGrayscaleRgba(rgba, 1, 1, 0);
+    expect([...r]).toEqual([10, 10, 10, 255]);
+    const g = extractChannelGrayscaleRgba(rgba, 1, 1, 1);
+    expect([...g]).toEqual([20, 20, 20, 255]);
+    const b = extractChannelGrayscaleRgba(rgba, 1, 1, 2);
+    expect([...b]).toEqual([30, 30, 30, 255]);
+    // Adversarial: short buffer
+    expect(extractChannelGrayscaleRgba(new Uint8Array(2), 1, 1, 0).length).toBe(0);
+  });
+
+  it('mergeGrayscalePlanesRgba rebuilds RGB', () => {
+    const red = new Uint8Array([10, 10, 10, 255]);
+    const green = new Uint8Array([20, 20, 20, 255]);
+    const blue = new Uint8Array([30, 30, 30, 200]);
+    const m = mergeGrayscalePlanesRgba(red, green, blue, 1, 1);
+    expect([...m]).toEqual([10, 20, 30, 255]); // A from red plane
+  });
+
+  it('pickMergeLayerIds finds Red/Green/Blue names', () => {
+    expect(
+      pickMergeLayerIds([
+        { id: '1', name: 'Red' },
+        { id: '2', name: 'Green' },
+        { id: '3', name: 'Blue' },
+      ]),
+    ).toEqual({ red: '1', green: '2', blue: '3' });
+    expect(pickMergeLayerIds([{ id: '1', name: 'Red' }])).toBeNull();
+    expect(mergeRoleFromLayerName('blue copy')).toBe('blue');
   });
 });

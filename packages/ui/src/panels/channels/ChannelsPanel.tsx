@@ -4,7 +4,7 @@
  * Structure + isolate/visibility/load-as-selection chrome.
  * Display isolation is applied on the present path (viewPresent / flatten
  * filters) — React never holds channel pixel buffers (Spine Rule 2).
- * Split/Merge remain disabled until core multi-channel documents land.
+ * Split → Red/Green/Blue grayscale layers; Merge when those layer names exist.
  */
 
 import type { ReactNode } from 'react';
@@ -130,7 +130,7 @@ export function ChannelsPanel({
           data-testid="channel-split"
           title={
             splitEnabled
-              ? 'Split RGB into three grayscale document plans'
+              ? 'Split composite into Red/Green/Blue grayscale layers'
               : 'Need composite + R/G/B channels'
           }
         >
@@ -144,8 +144,8 @@ export function ChannelsPanel({
           data-testid="channel-merge"
           title={
             mergeEnabled
-              ? 'Merge red/green/blue sources into RGB'
-              : 'Merge needs three mono sources (structure)'
+              ? 'Merge layers named Red, Green, Blue into RGB (Merged)'
+              : 'Need layers named Red, Green, and Blue'
           }
         >
           Merge

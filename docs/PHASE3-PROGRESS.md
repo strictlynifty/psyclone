@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Preferences brightness + historyStates→SetPaintUndoMax; Colour Sampler;
-Guides From Shape; Histogram; Heal Sample All. Exit product-complete: NO.
+Channels Split/Merge grayscale layers; Preferences brightness +
+SetPaintUndoMax; Sampler; Guides; Histogram; Heal. Exit complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
+| **Channels** | Split → Red/Green/Blue layers · Merge by name → RGB (Merged) |
 | **Prefs** | Brightness 4 rungs · scale · history states → paint undo depth |
 | **Undo** | `SetPaintUndoMax` (default 50) · HistoryLog max_entries · 96 MiB cap |
-| **Sampler/Guides** | Tool max 10 · Guides From Shape (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

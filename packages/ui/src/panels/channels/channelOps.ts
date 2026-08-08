@@ -82,6 +82,98 @@ export function planSplitChannels(channels: readonly ChannelRow[]): {
 }
 
 /**
+ * Extract one RGB component as grayscale straight RGBA (R=G=B=component, A preserved).
+ * `channelIndex`: 0=R, 1=G, 2=B. Length must be w*h*4.
+ */
+export function extractChannelGrayscaleRgba(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+  channelIndex: 0 | 1 | 2,
+): Uint8Array {
+  const n = width * height;
+  const need = n * 4;
+  if (width < 1 || height < 1 || rgba.length < need) {
+    return new Uint8Array(0);
+  }
+  const out = new Uint8Array(need);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    const v = rgba[o + channelIndex]!;
+    const a = rgba[o + 3]!;
+    out[o] = v;
+    out[o + 1] = v;
+    out[o + 2] = v;
+    out[o + 3] = a;
+  }
+  return out;
+}
+
+/**
+ * Merge three grayscale RGBA planes into RGB (takes R from red plane, etc.; A from red).
+ * Planes may be true grayscale (R=G=B) or full colour — component 0 is used for each.
+ */
+export function mergeGrayscalePlanesRgba(
+  red: Uint8Array,
+  green: Uint8Array,
+  blue: Uint8Array,
+  width: number,
+  height: number,
+): Uint8Array {
+  const n = width * height;
+  const need = n * 4;
+  if (
+    width < 1 ||
+    height < 1 ||
+    red.length < need ||
+    green.length < need ||
+    blue.length < need
+  ) {
+    return new Uint8Array(0);
+  }
+  const out = new Uint8Array(need);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    out[o] = red[o]!;
+    out[o + 1] = green[o]!;
+    out[o + 2] = blue[o]!;
+    out[o + 3] = red[o + 3]!;
+  }
+  return out;
+}
+
+/** Map layer name → merge role (Photoshop Split naming). */
+export function mergeRoleFromLayerName(
+  name: string,
+): 'red' | 'green' | 'blue' | null {
+  const n = name.trim().toLowerCase();
+  if (n === 'red' || n === 'r' || n.startsWith('red ')) return 'red';
+  if (n === 'green' || n === 'g' || n.startsWith('green ')) return 'green';
+  if (n === 'blue' || n === 'b' || n.startsWith('blue ')) return 'blue';
+  return null;
+}
+
+/**
+ * Pick three layer ids for Merge Channels from open layer names.
+ * Prefers exact role names; returns null if any role missing.
+ */
+export function pickMergeLayerIds(
+  layers: readonly { id: string; name: string }[],
+): { red: string; green: string; blue: string } | null {
+  let red: string | null = null;
+  let green: string | null = null;
+  let blue: string | null = null;
+  for (const L of layers) {
+    const role = mergeRoleFromLayerName(L.name);
+    if (role === 'red' && !red) red = L.id;
+    if (role === 'green' && !green) green = L.id;
+    if (role === 'blue' && !blue) blue = L.id;
+  }
+  if (red && green && blue) return { red, green, blue };
+  return null;
+}
+
+/**
  * Merge three grayscale channel docs into RGB row set.
  * Structure: all three must be present as mono kinds mapped to r/g/b.
  */

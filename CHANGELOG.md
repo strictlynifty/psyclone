@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Channels Split/Merge as grayscale layers (2026-08-08)
+
+- **Split Channels:** composite → three grayscale layers named Red/Green/Blue (paint-host; multi-tab docs deferred).
+- **Merge Channels:** layers named Red/Green/Blue → new “RGB (Merged)” layer; pure extract/merge helpers + vitest.
+
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
 
 - **Preferences** panel in right dock; **Edit ▸ Preferences…** (⌘K).
