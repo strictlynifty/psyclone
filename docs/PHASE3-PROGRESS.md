@@ -14,7 +14,7 @@ Exit complete: NO (#1/#6/#9).
 
 | Area | Detail |
 |------|--------|
-| **P3-17/18** | AA · typeMeta chrome · para space · justify · preview=bake · overset clip |
+| **P3-17/18** | AA · meta · para · justify · preview=bake · overset · fillHex · Properties type row |
 | **P3-25** | stacks · group-edge · seam height resize |
 | Deploy | https://ps.strictlynifty.xyz |
 

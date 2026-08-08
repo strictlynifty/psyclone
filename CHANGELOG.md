@@ -9,6 +9,7 @@
 - **Justify** uses real word-gap distribution (`justifiedWordPositions`), not tracking+20.
 - **Live preview** uses the same `rasterizeTextRgba` bake as commit (tracking/warp/AA/align).
 - **Paragraph overset**: `clipTypeBakeToBoxH` on commit + red box/+ mark in preview.
+- **Character fill** color (`typeToolSettings.fillHex`) drives bake/preview; Properties panel shows type meta row.
 
 ### P3-25 stack height drag resize (2026-08-08)
 

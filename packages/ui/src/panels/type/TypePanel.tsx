@@ -45,7 +45,10 @@ function syncCharFromSettings(): CharacterStyleVM {
     fauxItalic: typeToolSettings.fauxItalic,
     allCaps: typeToolSettings.allCaps,
     antiAlias: typeToolSettings.antiAlias,
-    fill: useSessionStore.getState().foregroundHex ?? '#000000',
+    fill:
+      typeToolSettings.fillHex ??
+      useSessionStore.getState().foregroundHex ??
+      '#000000',
   };
 }
 
@@ -124,6 +127,7 @@ export function TypePanel(): ReactNode {
     typeToolSettings.fauxItalic = next.fauxItalic;
     typeToolSettings.allCaps = next.allCaps;
     typeToolSettings.antiAlias = next.antiAlias;
+    typeToolSettings.fillHex = next.fill || null;
     setFamily(next.fontFamily);
     setSize(next.fontSize);
   };

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P3-17/18 type honesty + P3-25 resize)
-**Tip:** `1135ad3` · branch `main`
+**Last updated:** 2026-08-08 (P3-17/18 type honesty wave + P3-25 docking)
+**Tip:** *(pending fill+props)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,7 +27,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-17/18 type** | AA · typeMeta chrome · para space · justify · **preview=commit bake** · overset |
+| **P3-17/18 type** | AA · meta chrome · para · justify · preview=bake · overset · **fill** · **Properties type** |
 | **P3-25 stacks** | accordion + group-edge + height resize LIVE |
 | **Prior** | tab-insert · body · rail · lock · edges |
 | Deploy | https://ps.strictlynifty.xyz |
@@ -41,8 +41,8 @@ typeTool clip/justify · typeConvert AA · typeReedit chrome · dockDrop (22)
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 - Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025
-- Dock `02` §3.1–3.3 largely covered
+- Dock `02` §3.1–3.3 largely covered; type honesty largely closed for unblocked work
 
 ## Next unblocked
 
-Properties type row · Character fill color · external #1/#6/#9
+Optional: Convert paths honour full settings · MissingFonts surface · external **#1/#6/#9**

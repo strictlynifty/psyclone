@@ -97,6 +97,11 @@ export const typeToolSettings = {
   spaceAfter: 0,
   /** Soft-hyphen / opportunity breaks only (no dictionary) — **P3-18**. */
   hyphenate: false,
+  /**
+   * Character fill colour (hex). When null, use session foreground
+   * (`02` §4 Character · **P3-18**).
+   */
+  fillHex: null as string | null,
   /** Warp Text (**P3-18**). */
   warpStyle: 'none' as WarpStyle,
   warpBend: 50,
@@ -597,6 +602,9 @@ export function typeReeditSessionFromMeta(
     typeToolSettings.warpStyle = meta.warpStyle as WarpStyle;
   }
   if (meta.warpBend !== undefined) typeToolSettings.warpBend = meta.warpBend;
+  if (meta.fillHex !== undefined) {
+    typeToolSettings.fillHex = meta.fillHex ?? null;
+  }
   return {
     originX: meta.originX,
     originY: meta.originY,
@@ -783,7 +791,10 @@ function paintPreview(
   );
   const size = typeToolSettings.sizePx;
   const family = previewCssFamily || typeToolSettings.family;
-  const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
+  const fg =
+    typeToolSettings.fillHex ??
+    useSessionStore.getState().foregroundHex ??
+    '#00cae3';
   let displayText =
     session.composing.length > 0
       ? session.text.slice(0, session.caret) +
@@ -1087,7 +1098,10 @@ export function useTypeTool(): void {
       }
       committing.current = true;
       modal = commitModal(modal);
-      const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
+      const fg =
+        typeToolSettings.fillHex ??
+        useSessionStore.getState().foregroundHex ??
+        '#00cae3';
       const color = hexToRgba(fg);
       // Prefer host face registration so canvas metrics match OS (**P3-16**).
       let cssFamily: string | null = null;
@@ -1299,8 +1313,7 @@ export function useTypeTool(): void {
                     vertical: typeToolSettings.vertical,
                     warpStyle: typeToolSettings.warpStyle,
                     warpBend: typeToolSettings.warpBend,
-                    fillHex:
-                      useSessionStore.getState().foregroundHex ?? undefined,
+                    fillHex: fg,
                   };
                 })(),
               },

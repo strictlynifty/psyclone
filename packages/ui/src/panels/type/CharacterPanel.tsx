@@ -118,6 +118,15 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           <option value="smooth">Smooth</option>
         </select>
       </label>
+      <label>
+        Fill
+        <input
+          type="color"
+          data-testid="char-fill"
+          value={value.fill?.startsWith('#') ? value.fill.slice(0, 7) : '#000000'}
+          onChange={(e) => onChange({ ...value, fill: e.target.value })}
+        />
+      </label>
       <p style={{ fontSize: 11, opacity: 0.7, margin: 0 }}>
         Type ▸ Convert to Shape / Work Path for vector handoff (P3-18).
       </p>

@@ -26,6 +26,8 @@ export function PropertiesPanel(): ReactNode {
   }
 
   const isShape = layer.kind === 'shape';
+  const isType = layer.kind === 'type';
+  const tm = layer.typeMeta;
 
   return (
     <div className="psy-props-panel" data-testid="properties-panel">
@@ -68,16 +70,57 @@ export function PropertiesPanel(): ReactNode {
           </>
         ) : null}
       </dl>
+      {isType && tm ? (
+        <>
+          <hr />
+          <h3 className="psy-panel-heading">Type</h3>
+          <dl className="psy-info-grid" data-testid="props-type-meta">
+            <dt>Family</dt>
+            <dd data-testid="props-type-family">{tm.family}</dd>
+            <dt>Size</dt>
+            <dd data-testid="props-type-size">{tm.sizePx}px</dd>
+            <dt>Leading</dt>
+            <dd data-testid="props-type-leading">
+              {tm.leading && tm.leading > 0 ? `${tm.leading}px` : 'auto'}
+            </dd>
+            <dt>Tracking</dt>
+            <dd data-testid="props-type-tracking">{tm.tracking ?? 0}</dd>
+            <dt>Color</dt>
+            <dd data-testid="props-type-color">{tm.fillHex ?? '—'}</dd>
+            <dt>Align</dt>
+            <dd data-testid="props-type-align">{tm.align ?? 'left'}</dd>
+            <dt>AA</dt>
+            <dd data-testid="props-type-aa">{tm.antiAlias ?? 'smooth'}</dd>
+            {tm.warpStyle && tm.warpStyle !== 'none' ? (
+              <>
+                <dt>Warp</dt>
+                <dd data-testid="props-type-warp">
+                  {tm.warpStyle} {tm.warpBend ?? 50}%
+                </dd>
+              </>
+            ) : null}
+            <dt>Text</dt>
+            <dd data-testid="props-type-text">
+              {(tm.text ?? '').slice(0, 48)}
+              {(tm.text?.length ?? 0) > 48 ? '…' : ''}
+            </dd>
+          </dl>
+          <p className="psy-panel-hint">
+            Double-click the type layer to re-edit · Character/Paragraph panels
+            edit chrome for the next commit.
+          </p>
+        </>
+      ) : null}
       {isShape ? (
         <>
           <hr />
           <ShapePropertiesPanel />
         </>
-      ) : (
+      ) : !isType ? (
         <p className="psy-panel-hint">
-          Select a shape layer for live shape stroke/fill controls.
+          Select a shape or type layer for live controls.
         </p>
-      )}
+      ) : null}
     </div>
   );
 }
