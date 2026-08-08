@@ -2167,6 +2167,29 @@ export async function coreSetGlobalLight(
   return isOk(r) && r.value.ok;
 }
 
+/**
+ * Bake paint-host layer styles into pixels and clear the style stack (**P3-31**).
+ * Uses LayerRgba (styles already applied) → LoadLayerPixels → SetPaintLayerStyle none.
+ */
+export async function coreRasterizeLayerStyle(
+  mirrorLayerId: string,
+): Promise<boolean> {
+  const styleJson = await coreLayerStyleJson(mirrorLayerId);
+  if (!styleJson) return false;
+  const exp = await coreLayerRgba(mirrorLayerId, false);
+  if (!exp || exp.width <= 0 || exp.height <= 0) return false;
+  const okLoad = await coreLoadLayerPixels(
+    mirrorLayerId,
+    exp.left,
+    exp.top,
+    exp.width,
+    exp.height,
+    exp.rgba,
+  );
+  if (!okLoad) return false;
+  return coreSetPaintLayerStyle(mirrorLayerId, 'none', false);
+}
+
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,
@@ -2948,7 +2971,19 @@ export async function coreFlattenToCanvas(
       const dirty = (info.value as { dirty?: { x: number; y: number; width: number; height: number } | null })
         .dirty;
       if (dirty && dirty.width > 0 && dirty.height > 0) {
-        const pad = 48; // style exterior / antialias fringe
+        // Core already expands last_dirty by layer-style write radius (P3-02).
+        // Pad is residual AA + style_expand_pad when dirty was set before expand.
+        const stylePad =
+          typeof (info.value as { style_expand_pad?: number }).style_expand_pad ===
+          'number'
+            ? Math.max(
+                0,
+                (info.value as { style_expand_pad?: number }).style_expand_pad ?? 0,
+              )
+            : 0;
+        // Dirty from core is style-expanded; keep a small AA fringe only.
+        // When style_expand_pad is large but dirty looks unexpanded (legacy), pad more.
+        const pad = Math.max(2, Math.min(8, Math.ceil(stylePad * 0.05) || 2));
         const roi = expandDirtyRoi(dirty, docW, docH, pad);
         const area = roi.width * roi.height;
         const full = docW * docH;

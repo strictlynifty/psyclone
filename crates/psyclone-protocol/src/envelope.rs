@@ -1240,8 +1240,12 @@ pub enum QueryResult {
         /// Display invert LUT active (P2-09).
         invert: bool,
         /// Last paint dirty rect (stroke/load/filter), for ROI present.
+        /// Already expanded by layer-style write radius when set from paint (**P3-02**).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         dirty: Option<DocRect>,
+        /// Max style write-expand across layers (document px) — present pad fallback.
+        #[serde(default)]
+        style_expand_pad: i32,
     },
     /// Answer to [`Query::LayerThumb`].
     LayerThumb {

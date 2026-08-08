@@ -561,6 +561,7 @@ pub fn psy_query(request_json: &str) -> String {
                         .collect(),
                     invert: ws.invert_active(),
                     dirty: ws.last_dirty(),
+                    style_expand_pad: ws.max_style_write_expand(),
                 })
             }),
             Query::LayerThumb { layer, max_edge } => PAINT.with(|p| {

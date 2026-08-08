@@ -77,6 +77,23 @@ describe('rasterizePlan P3-31', () => {
     expect(formatRasterizeWarnings(p).length).toBeGreaterThan(5);
   });
 
+  it('layer style without style blocked', () => {
+    const p = planMirrorRasterize(
+      { id: 'p', name: 'P', kind: 'pixel', hasLayerStyle: false },
+      'layerStyle',
+    );
+    expect(p.canProceed).toBe(false);
+  });
+
+  it('layer style with style can proceed and warns bake', () => {
+    const p = planMirrorRasterize(
+      { id: 'p', name: 'P', kind: 'pixel', hasLayerStyle: true },
+      'layerStyle',
+    );
+    expect(p.canProceed).toBe(true);
+    expect(p.warnings.join(' ')).toMatch(/bake|cleared|style/i);
+  });
+
   it('blocks adjustment layers (no empty-shell success)', () => {
     const p = planMirrorRasterize(
       { id: 'a', name: 'Curves', kind: 'adjustment' },

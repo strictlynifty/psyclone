@@ -81,8 +81,13 @@ export type QueryResult =
       invert: boolean;
       /**
        * Last paint dirty rect (stroke/load/filter), for ROI present.
+       * Already expanded by layer-style write radius when set from paint (**P3-02**).
        */
       dirty: DocRect | null;
+      /**
+       * Max style write-expand across layers (document px) — present pad fallback.
+       */
+      style_expand_pad: number;
     }
   | {
       kind: 'LayerThumb';

@@ -13,6 +13,7 @@ export type MirrorRasterizeKind =
   | 'group'
   | 'adjustment'
   | 'vectorMask'
+  | 'layerStyle'
   | 'all';
 
 export type MirrorLayerLike = {
@@ -23,6 +24,8 @@ export type MirrorLayerLike = {
   readonly typeMeta?: unknown;
   readonly shapeMeta?: unknown;
   readonly smartFilters?: readonly unknown[];
+  /** Paint-host layer style present (drop shadow, etc.). */
+  readonly hasLayerStyle?: boolean;
 };
 
 export type RasterizePlanUI = {
@@ -54,6 +57,26 @@ export function planMirrorRasterize(
       canProceed: false,
       warnings: ['Cannot rasterize a group; rasterize members or merge first.'],
       summary: 'Rasterize blocked: group',
+    };
+  }
+
+  if (target === 'layerStyle') {
+    if (!layer.hasLayerStyle) {
+      return {
+        target,
+        canProceed: false,
+        warnings: [`“${layer.name}” has no layer style to rasterize.`],
+        summary: 'No layer style',
+      };
+    }
+    warnings.push(
+      'Flattening layer style bakes effects into pixels; style parameters will be cleared.',
+    );
+    return {
+      target,
+      canProceed: true,
+      warnings,
+      summary: 'OK: bake layer style',
     };
   }
 

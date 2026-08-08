@@ -6,17 +6,16 @@
 ## Resume
 
 ```
-Gradient Overlay angle/scale LIVE; Pattern Overlay full sample + pattern_id LIVE;
-multi-script font fallback LIVE. Exit complete: NO.
+P3-02 style dirty expand LIVE in paint path; P3-31 Rasterize Layer Style LIVE.
+Exit complete: NO (#1/#6/#9).
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-05 Gradient Overlay** | Distance→angle°, Size→scale% |
-| **P3-05 Pattern Overlay** | scale/angle/offset/α + explicit pattern_id |
-| **P3-16 fallback** | Multi-script policy + host CSS + typePreviewFontStack |
+| **P3-02** | mark_dirty_with_style on stroke/load/heal; expand_rect_effect + bias; style_expand_pad |
+| **P3-31** | Rasterize Layer Style menu + bake/clear |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
@@ -25,7 +24,8 @@ multi-script font fallback LIVE. Exit complete: NO.
 2. Packaged Electron taskkill — packagedGuiKill OPEN
 3. Glyph render proof on macOS/Linux
 
-## Unblocked residual
+## Next unblocked (scout ranking)
 
-Micro polish only. Product-complete needs external #1/#6/#9.
-WebP/GIF **decode** still ADR-025 codec admission (sniff + refuse is intentional).
+1. P3-16 cluster fallback algorithm (M–L) — 3-OS proof still external
+2. P3-18 warp residual (M)
+3. P3-25 docking vs 02 §3 (L, chrome / demotable)

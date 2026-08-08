@@ -37,7 +37,10 @@ pub use flatten::{FlattenLayer, flatten_layers_rgba8};
 pub use knockout::{KnockoutBackdrop, apply_knockout_shape, knockout_backdrop};
 pub use blendif::{evaluate_blend_if, range_factor};
 pub use flags::{BlendingFlags, ShapeSource, isolate_interior_effects, resolve_mask_hides_effects, shape_source};
-pub use dirty::{DirtySet, expand_rect, intersect_rect, snap_to_tiles, union_rect};
+pub use dirty::{
+    DirtySet, clamp_rect_to_canvas, expand_rect, expand_rect_effect, intersect_rect, snap_to_tiles,
+    union_rect,
+};
 pub use proxy::{
     DEFAULT_PROXY_VIEW_THRESHOLD, ProxyMode, ProxyViewState, evaluate_proxy_view,
     full_resolution_action_label, proxy_view_badge_text, suggest_proxy_mode,

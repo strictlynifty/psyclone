@@ -61,13 +61,12 @@ impl DirtySet {
     }
 
     /// Expand one layer's dirty rect using style write-expand (05 section 8.4 / P3-02).
+    ///
+    /// Uses isotropic write radius **and** directional shadow bias so drop-shadow
+    /// footprints are not clipped on the offset side.
     pub fn expand_layer_style(&mut self, layer: LayerId, style: &crate::style::LayerStyle) {
-        let radius = crate::style::write_expand_px(style);
-        if radius <= 0 {
-            return;
-        }
         if let Some(r) = self.rects.get_mut(&layer) {
-            *r = expand_rect(*r, radius);
+            *r = expand_rect_effect(*r, crate::style::layer_style_expand(style));
         }
     }
 
@@ -151,6 +150,59 @@ pub fn expand_rect(r: DocRect, radius: i32) -> DocRect {
     }
 }
 
+/// Expand dirty for layer styles: isotropic write + directional bias (**P3-02** / `05` §8.4).
+///
+/// Bias shifts extra pad along the shadow offset so exterior effects are not clipped
+/// when the paint dab dirty is only the ink footprint.
+#[must_use]
+pub fn expand_rect_effect(r: DocRect, e: crate::style::EffectExpand) -> DocRect {
+    let write = e.write.max(0);
+    if write == 0 && e.bias_x == 0 && e.bias_y == 0 {
+        return r;
+    }
+    let left = write + (-e.bias_x).max(0);
+    let right = write + e.bias_x.max(0);
+    let top = write + (-e.bias_y).max(0);
+    let bottom = write + e.bias_y.max(0);
+    DocRect {
+        x: r.x - left,
+        y: r.y - top,
+        width: r.width + left + right,
+        height: r.height + top + bottom,
+    }
+}
+
+/// Clamp a dirty rect to the document canvas. Empty if fully outside.
+#[must_use]
+pub fn clamp_rect_to_canvas(r: DocRect, canvas_w: i32, canvas_h: i32) -> DocRect {
+    if canvas_w <= 0 || canvas_h <= 0 || r.width <= 0 || r.height <= 0 {
+        return DocRect {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+        };
+    }
+    let x0 = r.x.max(0);
+    let y0 = r.y.max(0);
+    let x1 = (r.x + r.width).min(canvas_w);
+    let y1 = (r.y + r.height).min(canvas_h);
+    if x1 <= x0 || y1 <= y0 {
+        return DocRect {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+        };
+    }
+    DocRect {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
+    }
+}
+
 /// Snap a rect outward to `tile_size` grid (for atlas upload).
 #[must_use]
 pub fn snap_to_tiles(r: DocRect, tile_size: i32) -> DocRect {
@@ -205,5 +257,40 @@ mod tests {
         assert_eq!(s.y, 0);
         assert_eq!(s.width, 128);
         assert_eq!(s.height, 128);
+    }
+
+    #[test]
+    fn expand_rect_effect_bias_extends_offset_side() {
+        let r = DocRect {
+            x: 50,
+            y: 50,
+            width: 10,
+            height: 10,
+        };
+        let e = crate::style::EffectExpand {
+            write: 5,
+            read: 0,
+            bias_x: 20,
+            bias_y: 0,
+        };
+        let out = expand_rect_effect(r, e);
+        assert_eq!(out.x, 45);
+        assert_eq!(out.width, 40);
+        assert!(out.x + out.width >= 50 + 10 + 20);
+    }
+
+    #[test]
+    fn clamp_rect_to_canvas_clips() {
+        let r = DocRect {
+            x: -10,
+            y: -5,
+            width: 30,
+            height: 20,
+        };
+        let c = clamp_rect_to_canvas(r, 100, 100);
+        assert_eq!(c.x, 0);
+        assert_eq!(c.y, 0);
+        assert_eq!(c.width, 20);
+        assert_eq!(c.height, 15);
     }
 }

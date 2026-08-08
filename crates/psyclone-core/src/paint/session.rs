@@ -477,6 +477,42 @@ impl PaintWorkspace {
         self.layer_masks.contains_key(&id)
     }
 
+    /// Bake layer styles into pixels and remove the style stack (**P3-31**).
+    ///
+    /// Exterior effects (drop shadow, etc.) become leaf ink; subsequent Flatten
+    /// no longer re-applies the style.
+    pub fn rasterize_layer_style(&mut self, id: LayerId) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "RasterizeLayerStyle: missing layer",
+            ));
+        }
+        if !self.styles.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "RasterizeLayerStyle: no style on layer",
+            ));
+        }
+        let (_l, _t, w, h, rgba) = self.export_layer_rgba(id, false)?;
+        if w != self.width || h != self.height || rgba.len() < (self.width as usize) * (self.height as usize) * 4 {
+            return Err(PsyError::new(
+                PsyErrorCode::Internal,
+                "RasterizeLayerStyle: unexpected export size",
+            ));
+        }
+        self.reload_layer_rgba(id, &rgba)?;
+        self.styles.remove(&id);
+        self.last_dirty = Some(DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        });
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Serialize paint-host layer style to JSON for PSD `psyS` snapshot export.
     /// Returns `None` when no style is stored or style is empty/disabled with no effects.
     pub fn export_layer_style_json(&self, id: LayerId) -> Option<String> {
@@ -725,7 +761,8 @@ impl PaintWorkspace {
             }
         }
         let _ = hu;
-        self.last_dirty = Some(DocRect {
+        // Mask dabs can affect style exteriors when mask hides effects — pad globally.
+        self.mark_dirty_global_style(DocRect {
             x: x0 as i32,
             y: y0 as i32,
             width: (x1 - x0) as i32,
@@ -1198,6 +1235,56 @@ impl PaintWorkspace {
     #[must_use]
     pub fn last_dirty(&self) -> Option<DocRect> {
         self.last_dirty
+    }
+
+    /// Max write-expand across all layer styles (**P3-02** / `05` §8.4).
+    #[must_use]
+    pub fn max_style_write_expand(&self) -> i32 {
+        self.styles
+            .values()
+            .map(crate::style::write_expand_px)
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// Write-expand for one layer's style (0 if none).
+    #[must_use]
+    pub fn style_write_expand_for(&self, id: LayerId) -> i32 {
+        self.styles
+            .get(&id)
+            .map(crate::style::write_expand_px)
+            .unwrap_or(0)
+    }
+
+    /// Expand `r` by the layer's style footprint + 1px AA, clamp to canvas, union into `last_dirty`.
+    fn mark_dirty_with_style(&mut self, r: DocRect, layer: LayerId) {
+        let exp = self
+            .styles
+            .get(&layer)
+            .map(crate::style::layer_style_expand)
+            .unwrap_or_default();
+        let mut e = crate::composite::expand_rect_effect(r, exp);
+        // 1px fringe for bilinear / antialias on exterior edges.
+        e = crate::composite::expand_rect(e, 1);
+        e = crate::composite::clamp_rect_to_canvas(e, self.width, self.height);
+        self.last_dirty = Some(match self.last_dirty {
+            None => e,
+            Some(u) => crate::composite::union_rect(u, e),
+        });
+    }
+
+    /// Expand `r` by max style write-expand (when layer unknown / multi-layer ops).
+    fn mark_dirty_global_style(&mut self, r: DocRect) {
+        let pad = self.max_style_write_expand().max(1);
+        let e = crate::composite::clamp_rect_to_canvas(
+            crate::composite::expand_rect(r, pad),
+            self.width,
+            self.height,
+        );
+        self.last_dirty = Some(match self.last_dirty {
+            None => e,
+            Some(u) => crate::composite::union_rect(u, e),
+        });
     }
 
     /// Bottom-first layer order for flatten / export.
@@ -1698,10 +1785,8 @@ impl PaintWorkspace {
             width,
             height,
         };
-        self.last_dirty = Some(match self.last_dirty {
-            None => dirty,
-            Some(u) => crate::composite::union_rect(u, dirty),
-        });
+        // P3-02: exterior styles expand the present dirty beyond ink.
+        self.mark_dirty_with_style(dirty, id);
         self.revision = self.revision.saturating_add(1);
         Ok(dirty)
     }
@@ -2316,10 +2401,8 @@ impl PaintWorkspace {
             }
         }
         if let Some(d) = union {
-            self.last_dirty = Some(match self.last_dirty {
-                None => d,
-                Some(u) => crate::composite::union_rect(u, d),
-            });
+            // P3-02: expand dab dirty by exterior effects (drop shadow / outer glow / stroke).
+            self.mark_dirty_with_style(d, layer);
         }
         Ok(union)
     }
@@ -3724,12 +3807,15 @@ impl PaintWorkspace {
         self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
-        self.last_dirty = Some(DocRect {
-            x: (cx - r - 1).max(0),
-            y: (cy - r - 1).max(0),
-            width: (r * 2 + 2).min(self.width),
-            height: (r * 2 + 2).min(self.height),
-        });
+        self.mark_dirty_with_style(
+            DocRect {
+                x: (cx - r - 1).max(0),
+                y: (cy - r - 1).max(0),
+                width: (r * 2 + 2).min(self.width),
+                height: (r * 2 + 2).min(self.height),
+            },
+            id,
+        );
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -4004,7 +4090,7 @@ impl PaintWorkspace {
         self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
-        self.last_dirty = Some(if destination {
+        let d = if destination {
             DocRect {
                 x: dst_x,
                 y: dst_y,
@@ -4013,7 +4099,8 @@ impl PaintWorkspace {
             }
         } else {
             b
-        });
+        };
+        self.mark_dirty_with_style(d, id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -4048,12 +4135,18 @@ impl PaintWorkspace {
         self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
-        self.last_dirty = Some(DocRect {
-            x: (cx as i32 - r - 2).max(0),
-            y: (cy as i32 - r - 2).max(0),
-            width: (r * 2 + 4).min(self.width),
-            height: (r * 2 + 4).min(self.height),
-        });
+        // load_layer_rgba already expanded full-canvas dirty; re-mark the dab ROI
+        // so ROI present stays tight but still includes exterior styles.
+        self.last_dirty = None;
+        self.mark_dirty_with_style(
+            DocRect {
+                x: (cx as i32 - r - 2).max(0),
+                y: (cy as i32 - r - 2).max(0),
+                width: (r * 2 + 4).min(self.width),
+                height: (r * 2 + 4).min(self.height),
+            },
+            id,
+        );
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -6787,6 +6880,95 @@ mod tests {
         let o_new = ((2 + 3) * 16 + (2 + 4)) * 4;
         assert_eq!(flat[o_new], 200);
         assert_eq!(flat[o_new + 3], 255);
+    }
+
+    #[test]
+    fn rasterize_layer_style_bakes_and_clears() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let id = lid(303);
+        // Opaque white leaf so colour overlay is visible.
+        let mut white = vec![255u8; 8 * 8 * 4];
+        for px in white.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 8, 8, &white).unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "colorOverlay",
+            true,
+            None,
+            None,
+            Some(255),
+            Some([0, 0, 255]),
+            false,
+            None,
+        )
+        .unwrap();
+        assert!(w.styles.contains_key(&id));
+        w.rasterize_layer_style(id).unwrap();
+        assert!(!w.styles.contains_key(&id), "style cleared after bake");
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        // Blue overlay baked into pixels.
+        assert!(flat[2] > 200 && flat[0] < 50, "baked blue {:?}", &flat[0..4]);
+    }
+
+    #[test]
+    fn last_dirty_expands_for_drop_shadow_style() {
+        // Paint a small rect under a large drop shadow → dirty must cover shadow footprint.
+        let mut w = PaintWorkspace::new(128, 128, 64).unwrap();
+        let id = lid(301);
+        w.ensure_layer(id, false).unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "dropShadow",
+            true,
+            Some(20.0), // distance
+            Some(8.0),  // size/blur
+            Some(255),
+            None,
+            false,
+            None,
+        )
+        .unwrap();
+        // Style apply dirties full canvas — clear and load a 4×4 dab at (40,40).
+        w.last_dirty = None;
+        let mut rgba = vec![0u8; 4 * 4 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 40, 40, 4, 4, &rgba).unwrap();
+        let d = w.last_dirty().expect("dirty after load");
+        let exp = w.style_write_expand_for(id);
+        assert!(exp >= 20, "drop shadow write expand {exp}");
+        // Dirty must extend at least ~expand px past the ink (clamped to canvas).
+        assert!(
+            d.width >= 4 + exp || d.x + d.width >= 44 + exp.min(20),
+            "dirty {:?} must grow for style expand {exp}",
+            d
+        );
+        assert!(
+            d.x <= 40 - 1,
+            "dirty x should pad left of ink: {:?}",
+            d
+        );
+    }
+
+    #[test]
+    fn max_style_write_expand_tracks_styles() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        assert_eq!(w.max_style_write_expand(), 0);
+        let id = lid(302);
+        w.ensure_layer(id, false).unwrap();
+        w.set_layer_style_preset(id, "outerGlow", true).unwrap();
+        assert!(w.max_style_write_expand() > 0);
     }
 
     #[test]

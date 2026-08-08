@@ -1,6 +1,17 @@
 
 ## Unreleased
 
+### P3-31 Rasterize Layer Style + P3-02 dirty expand (2026-08-08)
+
+- **Layer ▸ Rasterize ▸ Rasterize Layer Style**: bake paint-host effects into pixels and clear style (`coreRasterizeLayerStyle` / `rasterize_layer_style`).
+- Photopea-style plan warnings; unit coverage for bake+clear colour overlay.
+
+### P3-02 style dirty expand wired into paint path (2026-08-08)
+
+- **last_dirty** expands by layer-style write radius + directional shadow bias (`05` §8.4) on stroke, load, heal/patch, mask dabs.
+- `WorkspaceInfo.style_expand_pad` exposes max write-expand; present ROI drops hardcoded 48px pad.
+- `expand_rect_effect` + DirtySet bias-aware expand; adversarial drop-shadow dirty growth test.
+
 ### Gradient Overlay angle/scale from style dialog (2026-08-08)
 
 - **P3-05** Gradient Overlay maps Distance→angle°, Size→scale% (same dialog reuse as Pattern Overlay).

@@ -33,6 +33,8 @@ import {
   coreLoadLayerPixels,
   coreLayerContentBounds,
   coreLayerRgba,
+  coreLayerStyleJson,
+  coreRasterizeLayerStyle,
   coreClearLayerRect,
   coreApplyPaintFilter,
   coreMergeDown,
@@ -6158,6 +6160,75 @@ export function registerShellFileCommands(): void {
       },
       run: async () => {
         await rasterizeActiveToPixel('layer mask', 'vectorMask');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeLayerStyle'),
+      label: 'Rasterize Layer Style',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id || !isCorePaintAvailable()) return;
+        const styleJson = await coreLayerStyleJson(id);
+        const { planMirrorRasterize, formatRasterizeWarnings } = await import(
+          '../../layers/rasterizePlan.js'
+        );
+        const layer = run().document.layers[id];
+        const plan = planMirrorRasterize(
+          {
+            id,
+            name: layer?.name ?? id,
+            kind: layer?.kind ?? 'pixel',
+            hasLayerStyle: Boolean(styleJson),
+          },
+          'layerStyle',
+        );
+        if (!plan.canProceed) {
+          run().setStatusMessage(formatRasterizeWarnings(plan));
+          return;
+        }
+        if (typeof window !== 'undefined') {
+          const ok = window.confirm(
+            `Rasterize Layer Style on “${layer?.name ?? id}”?\n\n${plan.warnings.join('\n')}`,
+          );
+          if (!ok) {
+            run().setStatusMessage('Rasterize Layer Style cancelled');
+            return;
+          }
+        }
+        const baked = await coreRasterizeLayerStyle(id);
+        if (!baked) {
+          run().setStatusMessage('Rasterize Layer Style failed');
+          return;
+        }
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const { coreFlattenToCanvas } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const d = run().document;
+          await coreFlattenToCanvas(
+            canvas,
+            d.width,
+            d.height,
+            d.view.zoom,
+            d.view.panX,
+            d.view.panY,
+            { preferDirty: false },
+          );
+        }
+        run().setStatusMessage(
+          `Rasterized layer style on “${layer?.name ?? id}” · effects baked, style cleared`,
+        );
       },
     });
   } catch {
