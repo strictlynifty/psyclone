@@ -3152,6 +3152,23 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('filter.liquify'),
+      label: 'Liquify…',
+      menuPath: ['Filter'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: () => {
+        globalThis.dispatchEvent(new CustomEvent('psy:open-liquify'));
+        run().setStatusMessage('Liquify');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('edit.fillForeground'),
       label: 'Fill with Foreground…',
       menuPath: ['Edit'],

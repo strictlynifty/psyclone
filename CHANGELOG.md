@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P6-16 Liquify UI wire (2026-08-08)
+
+- **Filter ▸ Liquify…** opens `LiquifyWorkspace` (tools, size/density/pressure, dab pad).
+- Host **WarpMesh** mirrors Rust dab modes; commit via `coreApplyLiquifyMesh` (LayerRgba → warp → LoadLayerPixels).
+- No Face tool; mesh session module keeps pixels out of React (Rule 2).
+
 ### P6-02 Actions play depth (2026-08-08)
 
 - **resizeDocument** mutates canvas size; **newLayerComp / applyLayerComp** capture and restore visibility on `Document.layer_comps`.

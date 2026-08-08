@@ -2200,6 +2200,49 @@ export async function coreRasterizeLayerStyle(
   return coreSetPaintLayerStyle(mirrorLayerId, 'none', false);
 }
 
+/**
+ * Commit a Liquify warp onto a paint layer — **P6-16**.
+ * Reads LayerRgba (no React pixels), warps in host pure-TS mesh sample, writes back.
+ */
+export async function coreApplyLiquifyMesh(
+  mirrorLayerId: string,
+  mesh: {
+    readonly cols: number;
+    readonly rows: number;
+    readonly dx: Float32Array;
+    readonly dy: Float32Array;
+  },
+): Promise<boolean> {
+  const exp = await coreLayerRgba(mirrorLayerId, false);
+  if (!exp || exp.width <= 0 || exp.height <= 0) return false;
+  const { sampleWarpedRgba8, meshHasDisplacement } = await import(
+    '../modal/liquify/warpMesh.js'
+  );
+  if (!meshHasDisplacement(mesh as import('../modal/liquify/warpMesh.js').WarpMesh)) {
+    return true;
+  }
+  const src = exp.rgba;
+  const dst = new Uint8ClampedArray(src.length);
+  sampleWarpedRgba8(src, dst, exp.width, exp.height, mesh as import('../modal/liquify/warpMesh.js').WarpMesh);
+  const ok = await coreLoadLayerPixels(
+    mirrorLayerId,
+    exp.left,
+    exp.top,
+    exp.width,
+    exp.height,
+    new Uint8Array(dst.buffer, dst.byteOffset, dst.byteLength),
+  );
+  if (ok) {
+    try {
+      const { recordPaintMutation } = await import('../history/crashJournal.js');
+      void recordPaintMutation('Liquify');
+    } catch {
+      /* optional history */
+    }
+  }
+  return ok;
+}
+
 /** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,

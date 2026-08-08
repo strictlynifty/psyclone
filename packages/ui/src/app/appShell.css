@@ -1157,6 +1157,50 @@ body {
   display: block;
 }
 
+/* P6-16 Liquify workspace (tool chrome; dab pad is hit target only). */
+.psy-liquify-workspace {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--psy-bg-panel, #2a2a2e) 94%, #000);
+  color: var(--psy-text-primary, #eee);
+  overflow: auto;
+}
+.psy-liquify-workspace header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+.psy-liquify-workspace nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.psy-liquify-pad {
+  width: min(100%, 480px);
+  height: 240px;
+  border: 1px dashed var(--psy-accent, #5b9bd5);
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    45deg,
+    #1a1a1e,
+    #1a1a1e 8px,
+    #222228 8px,
+    #222228 16px
+  );
+  cursor: crosshair;
+  touch-action: none;
+}
+.psy-liquify-workspace footer {
+  display: flex;
+  gap: 12px;
+}
+
 /* P5-08 Proxy View — non-dismissable badge (`08` §B.2.3 gate 4). */
 .psy-proxy-view-badge {
   position: absolute;

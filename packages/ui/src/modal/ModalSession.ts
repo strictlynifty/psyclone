@@ -6,7 +6,7 @@
  * Panels stay live (not app-modal).
  */
 
-export type ModalKind = 'transform' | 'crop' | 'type' | 'none';
+export type ModalKind = 'transform' | 'crop' | 'type' | 'liquify' | 'none';
 
 export type ModalPhase = 'idle' | 'active' | 'committing' | 'cancelling';
 
@@ -50,6 +50,15 @@ export function beginType(): ModalSession {
     kind: 'type',
     phase: 'active',
     blockedCommands: [...TRANSFORM_BLOCKS, 'file.close'],
+  };
+}
+
+/** Liquify modal — **P6-16**. */
+export function beginLiquify(): ModalSession {
+  return {
+    kind: 'liquify',
+    phase: 'active',
+    blockedCommands: [...TRANSFORM_BLOCKS, 'file.close', 'filter.gallery'],
   };
 }
 

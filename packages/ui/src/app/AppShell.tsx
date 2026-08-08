@@ -100,6 +100,19 @@ import { PatternsPanel } from '../panels/patterns/PatternsPanel.js';
 import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
+import { LiquifyWorkspace, type LiquifyTool } from '../modal/liquify/Liquify.js';
+import {
+  beginLiquifySession,
+  endLiquifySession,
+  getLiquifySession,
+  liquifyDabAtDoc,
+  liquifyReconstructAll,
+  setLiquifyDensity,
+  setLiquifyPressure,
+  setLiquifySize,
+  setLiquifyTool,
+  takeLiquifyMesh,
+} from '../modal/liquify/liquifySession.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
   AddNoiseDialog,
@@ -970,6 +983,9 @@ export function AppShell() {
   );
   /** P3-20 Filter Gallery dialog. */
   const [filterGalleryOpen, setFilterGalleryOpen] = useState(false);
+  /** P6-16 Liquify modal (mesh in session module). */
+  const [liquifyOpen, setLiquifyOpen] = useState(false);
+  const [liquifyUi, setLiquifyUi] = useState(() => getLiquifySession());
   /** P3-20 single-param filter dialog (e.g. Gaussian Blur radius). */
   const [filterParam, setFilterParam] = useState<{
     filter: string;
@@ -1336,6 +1352,18 @@ export function AppShell() {
     globalThis.addEventListener('psy:open-filter-gallery', open);
     return () =>
       globalThis.removeEventListener('psy:open-filter-gallery', open);
+  }, []);
+
+  // P6-16 Liquify modal.
+  useEffect(() => {
+    const open = (): void => {
+      const d = useSessionStore.getState().document;
+      beginLiquifySession(d.width, d.height);
+      setLiquifyUi(getLiquifySession());
+      setLiquifyOpen(true);
+    };
+    globalThis.addEventListener('psy:open-liquify', open);
+    return () => globalThis.removeEventListener('psy:open-liquify', open);
   }, []);
 
   useEffect(() => {
@@ -3044,6 +3072,86 @@ export function AppShell() {
                   ? `${spec.title}: ${param}`
                   : `${spec.title} failed`,
               );
+          })();
+        }}
+      />
+
+      <LiquifyWorkspace
+        open={liquifyOpen}
+        tool={liquifyUi.tool}
+        size={liquifyUi.size}
+        density={liquifyUi.density}
+        pressure={liquifyUi.pressure}
+        docW={doc.width}
+        docH={doc.height}
+        hasDisplacement={liquifyUi.hasDisplacement}
+        onTool={(t: LiquifyTool) => {
+          setLiquifyTool(t);
+          setLiquifyUi(getLiquifySession());
+        }}
+        onSize={(n) => {
+          setLiquifySize(n);
+          setLiquifyUi(getLiquifySession());
+        }}
+        onDensity={(n) => {
+          setLiquifyDensity(n);
+          setLiquifyUi(getLiquifySession());
+        }}
+        onPressure={(n) => {
+          setLiquifyPressure(n);
+          setLiquifyUi(getLiquifySession());
+        }}
+        onDab={(x, y) => {
+          liquifyDabAtDoc(x, y, 0);
+          setLiquifyUi(getLiquifySession());
+        }}
+        onReconstructAll={() => {
+          liquifyReconstructAll();
+          setLiquifyUi(getLiquifySession());
+        }}
+        onCancel={() => {
+          endLiquifySession();
+          setLiquifyOpen(false);
+          setLiquifyUi(getLiquifySession());
+          useSessionStore.getState().setStatusMessage('Liquify cancelled');
+        }}
+        onOk={() => {
+          void (async () => {
+            const id = useSessionStore.getState().document.activeLayerId;
+            const mesh = takeLiquifyMesh();
+            endLiquifySession();
+            setLiquifyOpen(false);
+            setLiquifyUi(getLiquifySession());
+            if (!id || !mesh || !isCorePaintAvailable()) {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Liquify: need active layer + core');
+              return;
+            }
+            const { coreApplyLiquifyMesh, coreFlattenToCanvas } = await import(
+              '../viewport/corePaint.js'
+            );
+            const ok = await coreApplyLiquifyMesh(id, mesh);
+            const d = useSessionStore.getState().document;
+            const v = useSessionStore.getState().view;
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvas) {
+              await coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                v.zoom,
+                v.panX,
+                v.panY,
+                { preferDirty: false },
+              );
+            }
+            useSessionStore.getState().markDirty();
+            useSessionStore
+              .getState()
+              .setStatusMessage(ok ? 'Liquify applied' : 'Liquify failed');
           })();
         }}
       />
