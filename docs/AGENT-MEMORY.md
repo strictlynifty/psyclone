@@ -38,5 +38,6 @@ Product-complete Phase 3: **NO**
 applyImage · channelOps · applyChromePrefs · prefs · history max_entries
 
 ## Next unblocked
-- Phase 3 exit external blockers (#1/#6/#9)
-- Remaining inventory polish
+- Phase 3 exit external blockers (#1 PS goldens, #6 3-OS glyphs, #9 packagedGuiKill)
+- Multi-doc: re-mirror layer structure after ImportPsy if host ids diverge
+- Remaining inventory polish (P3-20 filters depth, full multi-doc guide isolation)
