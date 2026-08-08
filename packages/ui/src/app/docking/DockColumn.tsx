@@ -19,6 +19,7 @@ import {
   type DockModel,
   type DockZone,
   floatPanel,
+  getStackWeight,
   ICON_RAIL_PX,
   isRailCollapsed,
   panelsForRail,
@@ -26,6 +27,7 @@ import {
   panelsInZone,
   placePanelAt,
   placePanelInNewStack,
+  resizeAdjacentStacks,
   setPanelCollapsed,
   setRailCollapsed,
   stacksInZone,
@@ -153,10 +155,79 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     {},
   );
 
+  /** Live accordion seam resize (`02` §3.1 4 px splitters). */
+  const seamRef = useRef<{
+    upperStack: number;
+    lowerStack: number;
+    lastY: number;
+    pairSpanPx: number;
+  } | null>(null);
+  /** Mutable model so rapid pointer moves do not drop weight deltas. */
+  const seamModelRef = useRef(dock);
+  seamModelRef.current = dock;
+  const stacksHostRef = useRef<HTMLDivElement | null>(null);
+
   const endDrag = useCallback(() => {
     dragRef.current = null;
     setDragProxy(null);
     setInsertMark(null);
+  }, []);
+
+  const onSeamPointerDown = useCallback(
+    (e: ReactPointerEvent, upperStack: number, lowerStack: number) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const host = stacksHostRef.current;
+      const upperEl = host?.querySelector(
+        `[data-dock-stack="${upperStack}"]`,
+      ) as HTMLElement | null;
+      const lowerEl = host?.querySelector(
+        `[data-dock-stack="${lowerStack}"]`,
+      ) as HTMLElement | null;
+      const pairSpanPx =
+        (upperEl?.getBoundingClientRect().height ?? 0) +
+        (lowerEl?.getBoundingClientRect().height ?? 0);
+      if (!(pairSpanPx > 0)) return;
+      seamRef.current = {
+        upperStack,
+        lowerStack,
+        lastY: e.clientY,
+        pairSpanPx,
+      };
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    },
+    [],
+  );
+
+  const onSeamPointerMove = useCallback(
+    (e: ReactPointerEvent) => {
+      const s = seamRef.current;
+      if (!s) return;
+      const dy = e.clientY - s.lastY;
+      if (dy === 0) return;
+      s.lastY = e.clientY;
+      const next = resizeAdjacentStacks(
+        seamModelRef.current,
+        zone,
+        s.upperStack,
+        s.lowerStack,
+        dy,
+        s.pairSpanPx,
+      );
+      seamModelRef.current = next;
+      onDockChange(next);
+    },
+    [onDockChange, zone],
+  );
+
+  const onSeamPointerUp = useCallback((e: ReactPointerEvent) => {
+    if (!seamRef.current) return;
+    seamRef.current = null;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
   }, []);
 
   const resolveTarget = useCallback(
@@ -377,7 +448,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
           {zone === 'left' ? '«' : zone === 'right' ? '»' : '⌄'}
         </button>
       </div>
-      <div className="psy-dock-stacks">
+      <div className="psy-dock-stacks" ref={stacksHostRef}>
         {stackIds.map((stackId, stackPos) => {
           const stackPanels = panelsInStack(dock, zone, stackId)
             .map((st) => byId.get(st.id))
@@ -390,18 +461,30 @@ export function DockColumn(props: DockColumnProps): ReactNode {
               : stackPanels[0]!.id;
           const stackCurrent =
             stackPanels.find((p) => p.id === stackActiveId) ?? stackPanels[0]!;
+          const weight = getStackWeight(dock, zone, stackId);
+          const prevStackId = stackPos > 0 ? stackIds[stackPos - 1]! : null;
           return (
             <div
               key={`stack-${stackId}`}
               className="psy-dock-stack"
               data-dock-stack={stackId}
               data-testid={`dock-stack-${zone}-${stackId}`}
+              style={{ flex: `${weight} 1 0` }}
             >
-              {stackPos > 0 ? (
+              {prevStackId !== null ? (
                 <div
                   className="psy-dock-stack-seam"
                   data-testid={`dock-seam-${zone}-${stackId}`}
-                  aria-hidden
+                  role="separator"
+                  aria-orientation="horizontal"
+                  aria-label="Resize panel groups"
+                  title="Drag to resize stack heights"
+                  onPointerDown={(e) => {
+                    onSeamPointerDown(e, prevStackId, stackId);
+                  }}
+                  onPointerMove={onSeamPointerMove}
+                  onPointerUp={onSeamPointerUp}
+                  onPointerCancel={onSeamPointerUp}
                 />
               ) : null}
               <div

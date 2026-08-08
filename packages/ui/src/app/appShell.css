@@ -705,10 +705,20 @@ body {
 }
 
 .psy-dock-stack-seam {
-  height: 3px;
-  flex: 0 0 3px;
+  height: 4px;
+  flex: 0 0 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
   background: var(--psy-border-subtle);
   cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.psy-dock-stack-seam:hover,
+.psy-dock-stack-seam:active {
+  background: var(--psy-accent, #4a9eff);
 }
 
 .psy-dock-stack .psy-panel-body {

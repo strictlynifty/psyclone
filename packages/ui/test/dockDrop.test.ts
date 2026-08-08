@@ -10,15 +10,18 @@ import {
 } from '../src/app/docking/dockDrop.js';
 import {
   DEFAULT_DOCK,
+  getStackWeight,
   isRailCollapsed,
   placePanelAt,
   placePanelInNewStack,
+  resizeAdjacentStacks,
   setLockDocking,
   setRailCollapsed,
   panelsForRail,
   panelsInZone,
   panelsInStack,
   stacksInZone,
+  transferStackWeight,
 } from '../src/app/docking/DockModel.js';
 
 describe('dockDrop P3-25 hit-test', () => {
@@ -198,5 +201,29 @@ describe('DockModel stacks + placePanelAt P3-25', () => {
     expect(panelsInStack(m, 'right', 1).some((p) => p.id === 'info')).toBe(
       true,
     );
+  });
+
+  it('transferStackWeight grows upper on positive frac', () => {
+    const r = transferStackWeight(1, 1, 0.25, 0.15);
+    expect(r.upper).toBeGreaterThan(1);
+    expect(r.lower).toBeLessThan(1);
+    expect(r.upper + r.lower).toBeCloseTo(2, 5);
+  });
+
+  it('transferStackWeight clamps to minWeight', () => {
+    const r = transferStackWeight(1, 1, 0.9, 0.15);
+    expect(r.lower).toBeGreaterThanOrEqual(0.15 - 1e-9);
+    expect(r.upper).toBeGreaterThan(r.lower);
+  });
+
+  it('resizeAdjacentStacks persists pair weights on model', () => {
+    let m = placePanelInNewStack(DEFAULT_DOCK, 'info', 'right', 1);
+    expect(getStackWeight(m, 'right', 0)).toBe(1);
+    m = resizeAdjacentStacks(m, 'right', 0, 1, 40, 200);
+    expect(getStackWeight(m, 'right', 0)).toBeGreaterThan(1);
+    expect(getStackWeight(m, 'right', 1)).toBeLessThan(1);
+    const sum =
+      getStackWeight(m, 'right', 0) + getStackWeight(m, 'right', 1);
+    expect(sum).toBeCloseTo(2, 5);
   });
 });

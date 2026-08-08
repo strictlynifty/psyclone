@@ -34,6 +34,14 @@ export type RailCollapsed = Partial<
   Record<'left' | 'right' | 'bottom', boolean>
 >;
 
+/**
+ * Flex weights for accordion stacks in a zone (`02` §3.1).
+ * Keys are stack indices as decimal strings; missing → weight 1.
+ */
+export type ZoneStackWeights = Partial<
+  Record<"left" | "right" | "bottom", Readonly<Record<string, number>>>
+>;
+
 export interface DockModel {
   panels: DockPanelState[];
   workspaces: WorkspaceLayout[];
@@ -42,6 +50,8 @@ export interface DockModel {
   lockDocking?: boolean;
   /** Per-edge column collapse → icon rail. */
   railCollapsed?: RailCollapsed;
+  /** Accordion stack flex weights (vertical height share). */
+  stackWeights?: ZoneStackWeights;
 }
 
 /** Right-dock panel catalogue for built-in workspaces (**P3-25** / `02` §3.4). */
@@ -245,10 +255,101 @@ export function deserializeDock(json: string): DockModel | null {
       railCollapsed: v.railCollapsed && typeof v.railCollapsed === 'object'
         ? { ...v.railCollapsed }
         : undefined,
+      stackWeights:
+        v.stackWeights && typeof v.stackWeights === "object"
+          ? { ...v.stackWeights }
+          : undefined,
     };
   } catch {
     return null;
   }
+}
+
+/** Default flex weight for a stack with no stored value. */
+export const DEFAULT_STACK_WEIGHT = 1;
+
+/** Read flex weight for one stack in a zone (`02` §3.1 flexible height). */
+export function getStackWeight(
+  model: DockModel,
+  zone: Exclude<DockZone, "float">,
+  stack: number,
+): number {
+  const w = model.stackWeights?.[zone]?.[String(stack)];
+  if (typeof w === "number" && Number.isFinite(w) && w > 0) return w;
+  return DEFAULT_STACK_WEIGHT;
+}
+
+/**
+ * Pure weight transfer for a seam drag (`02` §3.1 4 px splitters).
+ * Positive `fracOfPair` grows the upper stack and shrinks the lower
+ * (pointer moved toward lower along the main axis).
+ * Weights stay positive and sum is preserved; each side ≥ `minWeight`.
+ */
+export function transferStackWeight(
+  upper: number,
+  lower: number,
+  fracOfPair: number,
+  minWeight = 0.15,
+): { upper: number; lower: number } {
+  const u0 = upper > 0 && Number.isFinite(upper) ? upper : DEFAULT_STACK_WEIGHT;
+  const l0 = lower > 0 && Number.isFinite(lower) ? lower : DEFAULT_STACK_WEIGHT;
+  const sum = u0 + l0;
+  if (!(sum > 0) || !Number.isFinite(fracOfPair)) {
+    return { upper: DEFAULT_STACK_WEIGHT, lower: DEFAULT_STACK_WEIGHT };
+  }
+  let u = u0 + fracOfPair * sum;
+  let l = l0 - fracOfPair * sum;
+  if (u < minWeight) {
+    l += u - minWeight;
+    u = minWeight;
+  }
+  if (l < minWeight) {
+    u += l - minWeight;
+    l = minWeight;
+  }
+  // Keep sum so other stacks' relative share is unchanged when only pair is edited.
+  const s2 = u + l;
+  if (!(s2 > 0)) return { upper: u0, lower: l0 };
+  return { upper: (u / s2) * sum, lower: (l / s2) * sum };
+}
+
+/**
+ * Apply a seam drag between two adjacent stacks.
+ * `deltaPx` positive = pointer moved toward lower stack (down for left/right).
+ * `pairSpanPx` is the sum of the two stack sizes along the main axis.
+ */
+export function resizeAdjacentStacks(
+  model: DockModel,
+  zone: Exclude<DockZone, "float">,
+  upperStack: number,
+  lowerStack: number,
+  deltaPx: number,
+  pairSpanPx: number,
+  minWeight = 0.15,
+): DockModel {
+  if (!(pairSpanPx > 0) || !Number.isFinite(deltaPx) || deltaPx === 0) {
+    return model;
+  }
+  const u0 = getStackWeight(model, zone, upperStack);
+  const l0 = getStackWeight(model, zone, lowerStack);
+  const { upper, lower } = transferStackWeight(
+    u0,
+    l0,
+    deltaPx / pairSpanPx,
+    minWeight,
+  );
+  const zoneMap: Record<string, number> = {
+    ...(model.stackWeights?.[zone] ?? {}),
+    [String(upperStack)]: upper,
+    [String(lowerStack)]: lower,
+  };
+  return {
+    ...model,
+    stackWeights: {
+      ...model.stackWeights,
+      [zone]: zoneMap,
+    },
+  };
 }
 
 /** Toggle Lock Workspace — disables drag-dock while locked. */

@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### P3-25 stack height drag resize (2026-08-08)
+
+- **Seam splitters** (4 px, `02` §3.1): drag transfers flex weight between adjacent accordion stacks.
+- Pure `transferStackWeight` / `resizeAdjacentStacks`; weights persist on `DockModel.stackWeights`.
+
 ### P3-25 accordion stacks + group-edge split (2026-08-08)
 
 - **Stack model:** panels carry optional `stack` index; column renders accordion groups with seams.
