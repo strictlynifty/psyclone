@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Command palette + Actions opacity/blend recording (2026-08-08)
+
+- **`02` command palette**: searchable `allCommands()` UI; `Ctrl/⌘+P` + Edit menu.
+- **P6-02**: `coreSetLayerBlend` records opacity/blend steps while Actions recording.
+- Disabled commands shown dimmed; Enter runs enabled selection only.
+
 ### Actions play = script bridge; real filter/resize script ops (2026-08-08)
 
 - **P6-02/05**: Actions panel play uses `createUiScriptHandler` (same as Run Script JSON).

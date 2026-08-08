@@ -2599,7 +2599,31 @@ export async function coreSetLayerBlend(
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        if (opts.opacity !== undefined) {
+          recordActionStep('setLayerOpacity', `Opacity ${opts.opacity}`, {
+            layerId: mirrorLayerId,
+            opacity: opts.opacity,
+          });
+        }
+        if (opts.blendMode !== undefined) {
+          recordActionStep('setBlendMode', `Blend ${opts.blendMode}`, {
+            layerId: mirrorLayerId,
+            blendMode: opts.blendMode,
+          });
+        }
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

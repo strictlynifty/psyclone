@@ -80,6 +80,7 @@ const en: MessageCatalog = {
   'cmd.file.exportPsd': 'Export as PSD…',
   'cmd.file.exit': 'Exit',
   'help.humanRequired': 'Human-required gates…',
+  'cmd.palette': 'Command Palette…',
   'cmd.edit.undo': 'Undo',
   'cmd.edit.redo': 'Redo',
   'cmd.edit.cut': 'Cut',

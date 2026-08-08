@@ -182,6 +182,22 @@ export function registerShellFileCommands(): void {
   } catch {
     /* already */
   }
+
+  // **02 § keyboard-first** command palette (`Ctrl/⌘+P`).
+  try {
+    registerOrReplaceCommand({
+      id: asCommandId('edit.commandPalette'),
+      label: 'Command Palette…',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+P',
+      isEnabled: () => true,
+      run: () => {
+        globalThis.dispatchEvent(new CustomEvent('psy:open-command-palette'));
+      },
+    });
+  } catch {
+    /* already */
+  }
   try {
     registerOrReplaceCommand({
       id: asCommandId('TogglePerformanceHud'),

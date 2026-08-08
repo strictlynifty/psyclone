@@ -45,6 +45,7 @@ describe('native menu command map (C03)', () => {
     expect(MENU_DOC_COMMANDS).toContain('select.saveSelection');
     expect(MENU_DOC_COMMANDS).toContain('window.preferences');
     expect(MENU_DOC_COMMANDS).toContain('help.humanRequired');
+    expect(MENU_DOC_COMMANDS).toContain('edit.commandPalette');
     // No legacy disabled-only stubs left as the only path.
     expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(75);
   });

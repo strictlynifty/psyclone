@@ -20,7 +20,7 @@
 | P6-19 Soft proof menu | **Stronger** | Native View ▸ Proof Colors / Gamut / Paper White / Display Profile |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
 | P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |
-| P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus (fills, select ops, prefs, human-required Help) |
+| P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus + **command palette** (`02` Ctrl/⌘+P) |
 | P6-11 Formats TGA/ICO/HDR | **Stronger** | TGA + ICO (BITMAP + **PNG-in-ICO host async**) + BMP + HDR R/W; EXR/AVIF/APNG ADR-025 |
 | P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host open→shape layers + export; core parser expanded |
 | P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards panel uses `t()` |

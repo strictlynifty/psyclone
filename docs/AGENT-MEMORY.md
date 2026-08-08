@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (actions↔script bridge · filter/resize script ops)
-**Tip:** `d1e50a1` · branch `main`
+**Last updated:** 2026-08-08 (command palette · actions blend record)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Actions play** | Unified with `createUiScriptHandler` (no duplicate partial handler) |
-| **Script filter/resize** | Real core paint filter + workspace resize |
-| **Play Current Action** | Automate menu + current selection APIs |
-| Prior | fill menus · PNG-in-ICO · human-required · script JSON |
+| **Command palette** | `edit.commandPalette` · Ctrl/⌘+P · Edit menu · fuzzy list from registry |
+| **Actions record** | opacity/blend via `coreSetLayerBlend` when recording |
+| Prior | Actions↔script bridge · filter/resize · fill menus · human-required |
 
 ## Tests
 
-uiScriptBridge **4** · buildMenu
+commandPalette **2** · buildMenu
 
 ## Phase map (honest)
 
@@ -47,9 +46,9 @@ uiScriptBridge **4** · buildMenu
 
 ## Blocked
 
-See **`docs/human-required.md`**.
+See **`docs/human-required.md`**. Product-complete remains human-gated; agent continues discoverability + play/record fidelity.
 
 ## Decisions
 
-- One play path for Actions + JSON scripts reduces drift (adversarial: single allow-list).
-- paintStroke/liquify still honesty-only without dab arrays / mesh commit.
+- Palette uses `allCommands()` only (no second registry).
+- Ctrl/⌘+P matches `02` keyboard table (preventDefault so browser print does not steal).

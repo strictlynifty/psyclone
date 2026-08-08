@@ -59,6 +59,7 @@ import { PropertiesPanel } from '../panels/properties/PropertiesPanel.js';
 import { VariablesDialogHost } from '../variables/VariablesDialogHost.js';
 import { BatchDialog } from '../dialogs/Batch.js';
 import { ImageProcessorDialog } from '../dialogs/ImageProcessor.js';
+import { CommandPalette } from '../commands/CommandPalette.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
@@ -639,6 +640,16 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('view.grid'));
       }
+      // Command palette — `02` maps Ctrl/⌘+P (Shift+P also accepted to avoid print habits).
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === 'p' &&
+        !e.altKey
+      ) {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.commandPalette'));
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         void runCommand(asCommandId('edit.undo'));
@@ -1060,6 +1071,8 @@ export function AppShell() {
   const [variablesOpen, setVariablesOpen] = useState(false);
   const [variablesTick, setVariablesTick] = useState(0);
   void variablesTick;
+  /** `02` command palette. */
+  const [paletteOpen, setPaletteOpen] = useState(false);
   /** P6-03 Batch / P6-04 Image Processor. */
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchSource, setBatchSource] = useState('');
@@ -1591,6 +1604,14 @@ export function AppShell() {
     };
     globalThis.addEventListener('psy:open-variables', open);
     return () => globalThis.removeEventListener('psy:open-variables', open);
+  }, []);
+
+  // Command palette (`02` Ctrl/⌘+P).
+  useEffect(() => {
+    const open = (): void => setPaletteOpen(true);
+    globalThis.addEventListener('psy:open-command-palette', open);
+    return () =>
+      globalThis.removeEventListener('psy:open-command-palette', open);
   }, []);
 
   // P6-19: re-render status when soft-proof toggles (chrome only).
@@ -3287,6 +3308,8 @@ export function AppShell() {
           }}
         />
       ) : null}
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
       <VariablesDialogHost
         open={variablesOpen}
