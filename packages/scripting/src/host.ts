@@ -74,6 +74,9 @@ const RECORDABLE = new Set([
   'setWorkPathRect',
   'setWorkPathPolyline',
   'fadeLastOp',
+  'selectQuick',
+  'selectColourRange',
+  'workPathBoolean',
 ]);
 
 const FS_COMMANDS = new Set([

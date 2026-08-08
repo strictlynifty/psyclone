@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:56:05.965Z
+Generated: 2026-08-08T22:58:45.262Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -48,6 +48,9 @@ Generated: 2026-08-08T22:56:05.965Z
 | setWorkPathRect | yes | — |
 | setWorkPathPolyline | yes | — |
 | fadeLastOp | yes | — |
+| selectQuick | yes | — |
+| selectColourRange | yes | — |
+| workPathBoolean | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

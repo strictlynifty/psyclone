@@ -1172,6 +1172,90 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script setWorkPathPolyline failed');
         return;
       }
+      case 'workPathBoolean': {
+        const raw = params.otherCoords ?? params.coords;
+        const coords = Array.isArray(raw)
+          ? raw.map((v) => Number(v)).filter((n) => Number.isFinite(n))
+          : [];
+        if (coords.length < 6) {
+          throw new Error('workPathBoolean: need ≥3 other points');
+        }
+        const otherClosed =
+          params.otherClosed === undefined
+            ? true
+            : Boolean(params.otherClosed);
+        const booleanOp = String(
+          params.booleanOp ?? params.op ?? 'combine',
+        ) as 'combine' | 'subtract' | 'intersect' | 'exclude';
+        const { coreWorkPathBoolean, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script workPathBoolean: core not ready');
+          return;
+        }
+        const ok = await coreWorkPathBoolean(coords, otherClosed, booleanOp);
+        if (!ok) throw new Error('script workPathBoolean failed');
+        return;
+      }
+      case 'selectQuick': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('selectQuick: layerId required');
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const fuzziness = num('fuzziness', 32);
+        const radius = Math.max(1, Math.floor(num('radius', 16)));
+        const mode = str('mode') || 'add';
+        const sampleAllLayers = Boolean(params.sampleAllLayers);
+        const {
+          coreQuickSelect,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectQuick: core not ready');
+          return;
+        }
+        const ok = await coreQuickSelect(
+          id,
+          x,
+          y,
+          fuzziness,
+          radius,
+          mode,
+          sampleAllLayers,
+        );
+        if (!ok) throw new Error('script selectQuick failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) st.setSelection(b.bounds);
+        return;
+      }
+      case 'selectColourRange': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('selectColourRange: layerId required');
+        const r = Math.round(num('r', 0)) & 255;
+        const g = Math.round(num('g', 0)) & 255;
+        const b = Math.round(num('b', 0)) & 255;
+        const fuzziness = num('fuzziness', 40);
+        const {
+          coreColourRange,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectColourRange: core not ready');
+          return;
+        }
+        const ok = await coreColourRange(id, r, g, b, fuzziness, {
+          invert: Boolean(params.invert),
+          preset: str('preset') || undefined,
+          localizedRange: num('localizedRange', 0),
+        });
+        if (!ok) throw new Error('script selectColourRange failed');
+        const bounds = await coreSelectionBounds();
+        if (bounds?.has && bounds.bounds) st.setSelection(bounds.bounds);
+        return;
+      }
       case 'addLayerMask':
       case 'revealAllLayerMask':
       case 'hideAllLayerMask':

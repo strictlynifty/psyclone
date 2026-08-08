@@ -1134,6 +1134,9 @@ export async function coreFadeLastOp(
   return ok;
 }
 
+/**
+ * Colour Range selection. Records `selectColourRange` when Actions Record is on.
+ */
 export async function coreColourRange(
   mirrorLayerId: string,
   r: number,
@@ -1146,16 +1149,21 @@ export async function coreColourRange(
     readonly preset?: string;
     readonly sampleXy?: readonly number[];
     readonly localizedRange?: number;
+    readonly record?: boolean;
   },
 ): Promise<boolean> {
-  return submitPaint(`sel-cr-${mirrorLayerId}`, [
+  const rr = r & 255;
+  const gg = g & 255;
+  const bb = b & 255;
+  const fuzz = Number.isFinite(fuzziness) ? fuzziness : 40;
+  const ok = await submitPaint(`sel-cr-${mirrorLayerId}`, [
     {
       op: 'ColourRangeSelect',
       layer: layerIdFromMirrorKey(mirrorLayerId),
-      r: r & 255,
-      g: g & 255,
-      b: b & 255,
-      fuzziness,
+      r: rr,
+      g: gg,
+      b: bb,
+      fuzziness: fuzz,
       extra_rgb: opts?.extraRgb ? Array.from(opts.extraRgb) : [],
       invert: opts?.invert ?? false,
       preset: opts?.preset ?? '',
@@ -1163,9 +1171,40 @@ export async function coreColourRange(
       localized_range: opts?.localizedRange ?? 0,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectColourRange',
+          `Colour Range rgb(${rr},${gg},${bb}) fuzz ${fuzz}`,
+          {
+            layerId: mirrorLayerId,
+            r: rr,
+            g: gg,
+            b: bb,
+            fuzziness: fuzz,
+            extraRgb: opts?.extraRgb ? Array.from(opts.extraRgb) : [],
+            invert: opts?.invert ?? false,
+            preset: opts?.preset ?? '',
+            sampleXy: opts?.sampleXy ? Array.from(opts.sampleXy) : [],
+            localizedRange: opts?.localizedRange ?? 0,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Quick Selection brush dab (**P3-21**). mode: add|subtract|new. */
+/**
+ * Quick Selection brush dab (**P3-21**). mode: add|subtract|new.
+ * Records `selectQuick` when Actions Record is on.
+ */
 export async function coreQuickSelect(
   mirrorLayerId: string,
   x: number,
@@ -1174,19 +1213,49 @@ export async function coreQuickSelect(
   radius: number,
   mode: string = 'add',
   sampleAllLayers = false,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`qs-${mirrorLayerId}-${x},${y}`, [
+  const fx = Math.floor(x);
+  const fy = Math.floor(y);
+  const rad = Math.max(1, Math.floor(radius));
+  const fuzz = Number.isFinite(fuzziness) ? fuzziness : 32;
+  const ok = await submitPaint(`qs-${mirrorLayerId}-${fx},${fy}`, [
     {
       op: 'QuickSelect',
       layer: layerIdFromMirrorKey(mirrorLayerId),
-      x: Math.floor(x),
-      y: Math.floor(y),
-      fuzziness,
-      radius: Math.max(1, Math.floor(radius)),
+      x: fx,
+      y: fy,
+      fuzziness: fuzz,
+      radius: rad,
       mode,
       sample_all_layers: sampleAllLayers,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectQuick',
+          `Quick Select @ ${fx},${fy} r ${rad}`,
+          {
+            layerId: mirrorLayerId,
+            x: fx,
+            y: fy,
+            fuzziness: fuzz,
+            radius: rad,
+            mode,
+            sampleAllLayers,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**
@@ -1313,21 +1382,47 @@ export async function coreSetWorkPathPolyline(
   return ok;
 }
 
-/** Boolean work path with another polyline (**P3-11**). */
+/**
+ * Boolean work path with another polyline (**P3-11**).
+ * Records `workPathBoolean` when Actions Record is on.
+ */
 export async function coreWorkPathBoolean(
   otherCoords: number[],
   otherClosed: boolean,
   booleanOp: 'combine' | 'subtract' | 'intersect' | 'exclude',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (otherCoords.length < 6) return false;
-  return submitPaint(`path-bool-${booleanOp}`, [
+  const flat = otherCoords.map((n) => Number(n));
+  const ok = await submitPaint(`path-bool-${booleanOp}`, [
     {
       op: 'WorkPathBoolean',
-      other_coords: otherCoords,
+      other_coords: flat,
       other_closed: otherClosed,
       boolean_op: booleanOp,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'workPathBoolean',
+          `Work Path ${booleanOp}`,
+          {
+            otherCoords: flat,
+            otherClosed,
+            booleanOp,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

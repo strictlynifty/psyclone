@@ -143,7 +143,10 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "workPathToSelection"
         | "setWorkPathRect"
         | "setWorkPathPolyline"
-        | "fadeLastOp" => Ok(()),
+        | "workPathBoolean"
+        | "fadeLastOp"
+        | "selectQuick"
+        | "selectColourRange" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1306,6 +1309,149 @@ pub fn play_action_with_paint(
                     continue;
                 }
                 if let Err(e) = ws.set_work_path_polyline(&coords, closed) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "workPathBoolean" => {
+                let coords: Vec<f32> = p
+                    .get("otherCoords")
+                    .or_else(|| p.get("other_coords"))
+                    .or_else(|| p.get("coords"))
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|n| n.as_f64())
+                            .map(|n| n as f32)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let other_closed = p
+                    .get("otherClosed")
+                    .or_else(|| p.get("other_closed"))
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let op = p
+                    .get("booleanOp")
+                    .or_else(|| p.get("boolean_op"))
+                    .or_else(|| p.get("op"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("combine");
+                if coords.len() < 6 {
+                    continue;
+                }
+                if let Err(e) = ws.work_path_boolean(&coords, other_closed, op) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectQuick" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let fuzziness = p
+                    .get("fuzziness")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(32.0) as f32;
+                let radius = i32_param(p, "radius").unwrap_or(16).max(1);
+                let mode = p
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("add");
+                let sample_all = p
+                    .get("sampleAllLayers")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if let Err(e) =
+                    ws.quick_select(layer, x, y, fuzziness, radius, mode, sample_all)
+                {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectColourRange" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let r = u8_param(p, "r").unwrap_or(0);
+                let g = u8_param(p, "g").unwrap_or(0);
+                let b = u8_param(p, "b").unwrap_or(0);
+                let fuzziness = p
+                    .get("fuzziness")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(40.0) as f32;
+                let extra: Vec<u8> = p
+                    .get("extraRgb")
+                    .or_else(|| p.get("extra_rgb"))
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|n| n.as_u64())
+                            .map(|n| n.min(255) as u8)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let invert = p
+                    .get("invert")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let preset = p
+                    .get("preset")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let sample_xy: Vec<f32> = p
+                    .get("sampleXy")
+                    .or_else(|| p.get("sample_xy"))
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|n| n.as_f64())
+                            .map(|n| n as f32)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let localized = p
+                    .get("localizedRange")
+                    .or_else(|| p.get("localized_range"))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                if let Err(e) = ws.colour_range_select(
+                    layer,
+                    r,
+                    g,
+                    b,
+                    fuzziness,
+                    &extra,
+                    invert,
+                    preset,
+                    &sample_xy,
+                    localized,
+                ) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2995,6 +3141,103 @@ mod tests {
             steps: vec![RecordedStep {
                 command_id: "fadeLastOp".into(),
                 params: serde_json::json!({ "amount": 40.0 }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_select_quick() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, true).unwrap();
+        // Black blob at centre for quick select seed.
+        let mut rgba = vec![255u8; 32 * 32 * 4];
+        for y in 12..20 {
+            for x in 12..20 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 0;
+                rgba[o + 1] = 0;
+                rgba[o + 2] = 0;
+                rgba[o + 3] = 255;
+            }
+        }
+        ws.load_layer_rgba(layer, 0, 0, 32, 32, &rgba).unwrap();
+        let action = Action {
+            name: "qs".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectQuick".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x": 16,
+                    "y": 16,
+                    "fuzziness": 40.0,
+                    "radius": 8,
+                    "mode": "new"
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_select_colour_range() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        // Red region
+        for y in 0..8 {
+            for x in 0..8 {
+                let o = (y * 16 + x) * 4;
+                rgba[o] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        ws.load_layer_rgba(layer, 0, 0, 16, 16, &rgba).unwrap();
+        let action = Action {
+            name: "cr".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectColourRange".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "r": 255,
+                    "g": 0,
+                    "b": 0,
+                    "fuzziness": 40.0
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_work_path_boolean() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        ws.set_work_path_rect(2.0, 2.0, 12.0, 12.0).unwrap();
+        let action = Action {
+            name: "bool".into(),
+            steps: vec![RecordedStep {
+                command_id: "workPathBoolean".into(),
+                params: serde_json::json!({
+                    "otherCoords": [8.0, 8.0, 20.0, 8.0, 20.0, 20.0, 8.0, 20.0],
+                    "otherClosed": true,
+                    "booleanOp": "combine"
+                }),
                 enabled: true,
                 modal: false,
             }],

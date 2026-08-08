@@ -229,6 +229,21 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             &["coords"],
         ),
         rec("fadeLastOp", "FadeLastOp", &["amount"]),
+        rec(
+            "selectQuick",
+            "SelectQuick",
+            &["layerId", "x", "y", "fuzziness", "radius"],
+        ),
+        rec(
+            "selectColourRange",
+            "SelectColourRange",
+            &["layerId", "r", "g", "b", "fuzziness"],
+        ),
+        rec(
+            "workPathBoolean",
+            "WorkPathBoolean",
+            &["otherCoords", "booleanOp"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

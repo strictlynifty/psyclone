@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (path convert + fade + work path set + prior)
-**Tip commit:** `6f44eea` · branch `main`
+**Last updated:** 2026-08-08 (selectQuick/colourRange/workPathBoolean + prior)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,15 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **selectionToWorkPath / workPathToSelection / setWorkPath* / fadeLastOp** |
+| (this) | **selectQuick**, **selectColourRange**, **workPathBoolean** |
+| 6f44eea | path convert/set + fadeLastOp |
 | 62cc658 | strokeSelection + transformLayer |
-| 2978ba5 | applyGradient |
-| be79e71 | ellipse/polygon + layer masks |
-| Prior | selection suite + toolbar flyouts |
+| Prior | gradient/masks/selection suite + toolbar flyouts |
 
 ## Tests
 
-recordability **72** · script smoke **62** · path/fade play green
+recordability **75** · script smoke **65** · quick/colour/path-bool play green
 
 ## Phase map (honest)
 
@@ -53,7 +52,7 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- Selection + mask + gradient + stroke + transform Actions (prior).
-- Path: selectionToWorkPath, workPathToSelection, setWorkPathRect, setWorkPathPolyline.
-- fadeLastOp: best-effort on play (no fade base → skip, do not abort Action).
+- Selection suite + masks + gradient + stroke + transform + paths + fade (prior).
+- selectQuick / selectColourRange / workPathBoolean paint dual-write; Colour Range records full sample params.
+- fadeLastOp best-effort on play; workPathBoolean needs existing work path.
 - After corePlayAction: mirror re-read store each step.

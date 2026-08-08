@@ -96,7 +96,10 @@ export type ScriptCommandId =
   | 'workPathToSelection'
   | 'setWorkPathRect'
   | 'setWorkPathPolyline'
-  | 'fadeLastOp';
+  | 'fadeLastOp'
+  | 'selectQuick'
+  | 'selectColourRange'
+  | 'workPathBoolean';
 
 declare const psyclone: Psyclone;
 export default psyclone;
