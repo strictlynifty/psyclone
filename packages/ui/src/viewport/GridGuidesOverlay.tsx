@@ -95,6 +95,34 @@ export function GridGuidesOverlay(): ReactNode {
       }
     }
 
+    // Pixel grid at ≥ 600 % zoom (`02` §6.4) — 1 device px lines, 25% alpha.
+    if (view.zoom >= 6) {
+      const dprLocal = window.devicePixelRatio || 1;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1 / dprLocal;
+      const x0 = Math.max(0, Math.floor(-ox / scale));
+      const y0 = Math.max(0, Math.floor(-oy / scale));
+      const x1 = Math.min(doc.width, Math.ceil((rect.width - ox) / scale));
+      const y1 = Math.min(doc.height, Math.ceil((rect.height - oy) / scale));
+      // Cap density so huge zooms still paint.
+      if ((x1 - x0) * (y1 - y0) < 250_000) {
+        for (let x = x0; x <= x1; x++) {
+          const cx = ox + x * scale;
+          ctx.beginPath();
+          ctx.moveTo(cx, oy + y0 * scale);
+          ctx.lineTo(cx, oy + y1 * scale);
+          ctx.stroke();
+        }
+        for (let y = y0; y <= y1; y++) {
+          const cy = oy + y * scale;
+          ctx.beginPath();
+          ctx.moveTo(ox + x0 * scale, cy);
+          ctx.lineTo(ox + x1 * scale, cy);
+          ctx.stroke();
+        }
+      }
+    }
+
     if (guidesOn) {
       ctx.strokeStyle = 'rgba(0, 220, 255, 0.85)';
       ctx.lineWidth = 1;

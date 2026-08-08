@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (grid · guides · snap · rulers · export layers · rotate)
-**Tip:** `f06b61d` � branch `main`
+**Tip:** `f06b61d` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -27,6 +27,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | Piece | Status |
 |-------|--------|
 | View Grid / Guides / Snap / New Guide / Clear | LIVE + vitest |
+| Drag-from-ruler guides · pixel grid ≥600% | LIVE |
 | Move snap to guides/grid/bounds (Ctrl suspends) | LIVE |
 | Rulers · Export Layers · Rotate/nudge · Flip · Fill · clipboard | LIVE |
 

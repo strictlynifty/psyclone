@@ -1,6 +1,7 @@
 /**
  * Document rulers — View ▸ Rulers (`02` §6.4).
  * Chrome-only (no document pixels). Imperative tick paint on 2d canvases.
+ * Drag from a ruler into the canvas to place a guide.
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -103,6 +104,7 @@ export function RulersOverlay(): ReactNode {
   const visible = useSessionStore(selectRulersVisible);
   const doc = useSessionStore(selectDocument);
   const view = useSessionStore(selectView);
+  const addGuide = useSessionStore((s) => s.addGuide);
   const topRef = useRef<HTMLCanvasElement>(null);
   const leftRef = useRef<HTMLCanvasElement>(null);
 
@@ -127,11 +129,94 @@ export function RulersOverlay(): ReactNode {
     paintVertical(leftRef.current, oy, scale, doc.height);
   }, [visible, doc.width, doc.height, view.zoom, view.panX, view.panY]);
 
+  // Drag from top ruler → horizontal guide; left ruler → vertical guide.
+  useEffect(() => {
+    if (!visible) return;
+    const top = topRef.current;
+    const left = leftRef.current;
+    if (!top || !left) return;
+
+    const placeFromEvent = (
+      orientation: 'h' | 'v',
+      e: PointerEvent,
+    ): void => {
+      const docCanvas = document.querySelector<HTMLCanvasElement>(
+        '[data-testid="document-canvas"]',
+      );
+      if (!docCanvas) return;
+      const rect = docCanvas.getBoundingClientRect();
+      const { scale, ox, oy } = fitDocumentScale(
+        rect.width,
+        rect.height,
+        doc.width,
+        doc.height,
+        view.zoom,
+        24,
+        view.panX,
+        view.panY,
+      );
+      if (scale <= 0) return;
+      if (orientation === 'h') {
+        const y = (e.clientY - rect.top - oy) / scale;
+        if (y < -4 || y > doc.height + 4) return; // drag back to ruler = discard
+        addGuide('h', Math.max(0, Math.min(doc.height, Math.round(y))));
+      } else {
+        const x = (e.clientX - rect.left - ox) / scale;
+        if (x < -4 || x > doc.width + 4) return;
+        addGuide('v', Math.max(0, Math.min(doc.width, Math.round(x))));
+      }
+    };
+
+    const bind = (
+      el: HTMLCanvasElement,
+      orientation: 'h' | 'v',
+    ): (() => void) => {
+      let dragging = false;
+      const onDown = (e: PointerEvent): void => {
+        dragging = true;
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        e.preventDefault();
+      };
+      const onUp = (e: PointerEvent): void => {
+        if (!dragging) return;
+        dragging = false;
+        placeFromEvent(orientation, e);
+      };
+      el.addEventListener('pointerdown', onDown);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
+      return () => {
+        el.removeEventListener('pointerdown', onDown);
+        el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+      };
+    };
+
+    const u1 = bind(top, 'h');
+    const u2 = bind(left, 'v');
+    return () => {
+      u1();
+      u2();
+    };
+  }, [
+    visible,
+    doc.width,
+    doc.height,
+    view.zoom,
+    view.panX,
+    view.panY,
+    addGuide,
+  ]);
+
   if (!visible) return null;
 
   const s = RULER_SIZE_PX;
   return (
-    <div className="psy-rulers" data-testid="rulers" aria-hidden>
+    <div className="psy-rulers" data-testid="rulers">
       <div
         className="psy-ruler-corner"
         data-testid="ruler-corner"
@@ -141,13 +226,15 @@ export function RulersOverlay(): ReactNode {
         ref={topRef}
         className="psy-ruler-top"
         data-testid="ruler-top"
-        style={{ height: s, left: s }}
+        title="Drag down to place a horizontal guide"
+        style={{ height: s, left: s, pointerEvents: 'auto', cursor: 'ns-resize' }}
       />
       <canvas
         ref={leftRef}
         className="psy-ruler-left"
         data-testid="ruler-left"
-        style={{ width: s, top: s }}
+        title="Drag right to place a vertical guide"
+        style={{ width: s, top: s, pointerEvents: 'auto', cursor: 'ew-resize' }}
       />
     </div>
   );

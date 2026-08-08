@@ -5,6 +5,7 @@
 
 - **View ▸ Grid** (⌘'), **Guides** (⌘;), **Snap** (⇧⌘;), New Guide…, Clear Guides.
 - Per-document guides on tabs; global grid; snap Move commits to guides/grid/document bounds (Ctrl suspends).
+- Drag from rulers to place guides; **pixel grid auto at ≥600% zoom**.
 - Overlay chrome only; pure snap/guide math unit-tested.
 
 ### View ▸ Rulers (2026-08-07)
