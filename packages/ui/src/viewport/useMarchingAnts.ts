@@ -121,16 +121,24 @@ export function useMarchingAnts(): void {
         panX,
         panY,
       );
-      // Quick Mask: ruby fill of selection AABB (**P3-21**).
+      // Quick Mask: full-frame ruby with selection AABB cut out (**P3-21**).
+      // Approximates PS ruby-mask (outside protected); soft mask still uses ants.
       const sel = useSessionStore.getState().selection;
-      if (isQuickMaskOn() && sel && sel.width > 0 && sel.height > 0) {
-        ctx.fillStyle = 'rgba(255, 0, 64, 0.38)';
-        ctx.fillRect(
-          ox + sel.x * scale,
-          oy + sel.y * scale,
-          sel.width * scale,
-          sel.height * scale,
-        );
+      if (isQuickMaskOn()) {
+        const vx = ox;
+        const vy = oy;
+        const vw = width * scale;
+        const vh = height * scale;
+        ctx.fillStyle = 'rgba(255, 0, 64, 0.42)';
+        ctx.fillRect(vx, vy, vw, vh);
+        if (sel && sel.width > 0 && sel.height > 0) {
+          ctx.clearRect(
+            ox + sel.x * scale,
+            oy + sel.y * scale,
+            sel.width * scale,
+            sel.height * scale,
+          );
+        }
       }
       if (segsRef.current.length === 0) return;
 

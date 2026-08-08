@@ -6,6 +6,7 @@ import {
   clearStashedOperandA,
   commitPath,
   corner,
+  deleteNamedPath,
   getStashedOperandA,
   hasStashedOperandA,
   listNamedPaths,
@@ -37,5 +38,13 @@ describe('pathSession named library P3-14', () => {
     expect(stashNamedPathAsOperandA(e!.id)).toBe(true);
     expect(hasStashedOperandA()).toBe(true);
     expect(getStashedOperandA()?.anchors).toHaveLength(3);
+  });
+
+  it('deletes named path', () => {
+    commitPath([corner(0, 0), corner(1, 1)], false);
+    const e = saveCommittedAsNamedPath('Z');
+    expect(deleteNamedPath(e!.id)).toBe(true);
+    expect(namedPathCount()).toBe(0);
+    expect(deleteNamedPath('nope')).toBe(false);
   });
 });

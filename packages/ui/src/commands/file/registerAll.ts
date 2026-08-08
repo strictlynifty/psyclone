@@ -564,6 +564,79 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.ungroup'),
+      label: 'Ungroup Layers',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+Shift+G',
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'group';
+      },
+      run: () => {
+        run().ungroupActive();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.toggleLock'),
+      label: 'Lock / Unlock Layers',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        run().setLayerLocked(id, !L.locked);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.colorLabel'),
+      label: 'Colour Label…',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'Colour label 0–7 (0=none, 1=red … 7=gray)',
+                String(L.colorLabel ?? 0),
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Colour label cancelled');
+          return;
+        }
+        const n = Number.parseInt(raw, 10);
+        if (!Number.isFinite(n)) {
+          run().setStatusMessage('Colour label: invalid');
+          return;
+        }
+        run().setLayerColorLabel(id, n);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.rename'),
       label: 'Rename Layer…',
       menuPath: ['Layer'],

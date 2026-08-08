@@ -229,6 +229,31 @@ function LayerRow({
                   ? `◇ ${layer.name}`
                   : layer.name}
           {layer.clipping ? ' ⤵' : ''}
+          {layer.locked ? ' 🔒' : ''}
+          {layer.colorLabel > 0 ? (
+            <span
+              title={`Colour label ${layer.colorLabel}`}
+              data-testid={`layer-color-label-${layer.id}`}
+              style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: 2,
+                marginLeft: 4,
+                verticalAlign: 'middle',
+                background: [
+                  'transparent',
+                  '#e74c3c',
+                  '#e67e22',
+                  '#f1c40f',
+                  '#2ecc71',
+                  '#3498db',
+                  '#9b59b6',
+                  '#95a5a6',
+                ][layer.colorLabel] ?? '#95a5a6',
+              }}
+            />
+          ) : null}
           {isSmart && (layer.smartFilters?.length ?? 0) > 0
             ? ` · fx${layer.smartFilters!.length}`
             : ''}

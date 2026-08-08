@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Quick Mask ruby overlay; Group from Layers; Rename; Pattern Fill;
-Path stroke width prompt. Exit product-complete: NO.
+Ungroup; lock; colour label; delete named path;
+Quick Mask full-frame cut-out. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-21** | Quick Mask ruby AABB + dim ants |
-| **Layers** | Group from Layers, Rename Layer…, New Pattern Fill |
-| **P3-14** | Stroke width prompt |
+| **Layers** | Ungroup, Lock/Unlock, Colour Label 0–7 + swatch |
+| **P3-14** | Paths ▸ Delete named path |
+| **P3-21** | Quick Mask ruby outside selection (cut-out) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

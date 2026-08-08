@@ -402,6 +402,106 @@ export function renameLayer(
   };
 }
 
+/**
+ * Ungroup: lift children of an active group to the group's parent/roots.
+ * Empty groups are removed. Adversarial: no-op if active is not a group.
+ */
+export function ungroupActiveLayer(doc: DocumentMirror): DocumentMirror {
+  const gid = doc.activeLayerId;
+  if (!gid) return doc;
+  const group = doc.layers[gid];
+  if (!group || group.kind !== 'group') return doc;
+  const kids = [...(group.children ?? [])];
+  const parentId = group.parent;
+  const layers: Record<string, MirrorLayer> = { ...doc.layers };
+  delete layers[gid];
+
+  for (const cid of kids) {
+    const c = layers[cid];
+    if (!c) continue;
+    layers[cid] = { ...c, parent: parentId };
+  }
+
+  let roots = doc.roots.filter((r) => r !== gid);
+  if (parentId === null) {
+    const at = doc.roots.indexOf(gid);
+    if (at >= 0) {
+      roots = [
+        ...doc.roots.slice(0, at),
+        ...kids,
+        ...doc.roots.slice(at + 1),
+      ];
+    } else {
+      roots = [...roots, ...kids];
+    }
+  } else {
+    const par = layers[parentId];
+    if (par?.kind === 'group') {
+      const oldKids = par.children ?? [];
+      const nextKids: string[] = [];
+      for (const c of oldKids) {
+        if (c === gid) nextKids.push(...kids);
+        else nextKids.push(c);
+      }
+      layers[parentId] = { ...par, children: nextKids };
+    }
+  }
+
+  const activeLayerId =
+    kids[kids.length - 1] ?? parentId ?? roots[roots.length - 1] ?? null;
+  return {
+    ...doc,
+    roots,
+    layers,
+    activeLayerId,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/** Toggle or set layer lock (structure). Locked layers skip remove. */
+export function setLayerLocked(
+  doc: DocumentMirror,
+  id: string,
+  locked: boolean,
+): DocumentMirror {
+  const L = doc.layers[id];
+  if (!L || L.locked === locked) return doc;
+  return {
+    ...doc,
+    layers: {
+      ...doc.layers,
+      [id]: { ...L, locked },
+    },
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/**
+ * PSD-style colour label 0–7 (0 = none).
+ * Pure structure; UI paints swatch from label.
+ */
+export function setLayerColorLabel(
+  doc: DocumentMirror,
+  id: string,
+  colorLabel: number,
+): DocumentMirror {
+  const L = doc.layers[id];
+  if (!L) return doc;
+  const label = Math.max(0, Math.min(7, Math.round(colorLabel)));
+  if (L.colorLabel === label) return doc;
+  return {
+    ...doc,
+    layers: {
+      ...doc.layers,
+      [id]: { ...L, colorLabel: label },
+    },
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
 /** One structure-only layer row when opening a PSD (preserves blend/opacity/visible). */
 export interface MirrorIngestLayer {
   readonly name: string;

@@ -31,6 +31,8 @@ export interface PathsPanelProps {
   onStashNamedAsA?: () => void;
   /** Load selected named path as work path. */
   onLoadNamedPath?: () => void;
+  /** Delete selected named path from library. */
+  onDeleteNamedPath?: () => void;
   /** Boolean op: combine | subtract | intersect | exclude with stashed A vs current. */
   onPathBoolean?: (op: 'combine' | 'subtract' | 'intersect' | 'exclude') => void;
   /** Status line for stash A readiness. */
@@ -51,6 +53,7 @@ export function PathsPanel({
   onStashPathA,
   onStashNamedAsA,
   onLoadNamedPath,
+  onDeleteNamedPath,
   onPathBoolean,
   stashAReady = false,
 }: PathsPanelProps): ReactNode {
@@ -102,6 +105,14 @@ export function PathsPanel({
           onClick={onLoadNamedPath}
         >
           Load
+        </button>
+        <button
+          type="button"
+          data-testid="path-delete-named"
+          title="Delete selected named path from library"
+          onClick={onDeleteNamedPath}
+        >
+          Delete
         </button>
         <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
           Stash A

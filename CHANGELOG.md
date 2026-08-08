@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Ungroup, lock, colour label, path delete, QM cut-out (2026-08-07)
+
+- **Layers:** Ungroup Layers (⌘⇧G), Lock/Unlock, Colour Label 0–7 with panel swatch.
+- **P3-14:** Paths ▸ Delete named path from library.
+- **P3-21:** Quick Mask paints full-frame ruby with selection AABB cut out.
+
 ### Quick Mask ruby, group from layers, rename, pattern fill (2026-08-07)
 
 - **P3-21:** Quick Mask paints ruby selection AABB and dims ants.

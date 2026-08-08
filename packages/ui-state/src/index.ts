@@ -33,6 +33,9 @@ export {
   addGroupLayer,
   groupActiveLayer,
   renameLayer,
+  ungroupActiveLayer,
+  setLayerLocked,
+  setLayerColorLabel,
 } from './session/sessionStore.js';
 export type {
   BrushToolOptions,

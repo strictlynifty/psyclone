@@ -1194,6 +1194,28 @@ export function AppShell() {
               },
             );
           }}
+          onDeleteNamedPath={() => {
+            if (!activePathId || activePathId === 'work-path') {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Delete: select a named path first');
+              return;
+            }
+            void import('../viewport/pathSession.js').then(
+              ({ deleteNamedPath }) => {
+                const ok = deleteNamedPath(activePathId);
+                if (ok) {
+                  setPaths((prev) => prev.filter((p) => p.id !== activePathId));
+                  setActivePathId(null);
+                }
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    ok ? 'Named path deleted' : 'Delete failed',
+                  );
+              },
+            );
+          }}
           onStashPathA={() => {
             void import('../viewport/pathSession.js').then(({ stashCommittedAsOperandA }) => {
               const ok = stashCommittedAsOperandA();

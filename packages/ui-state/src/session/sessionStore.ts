@@ -14,6 +14,9 @@ import {
   groupActiveLayer,
   newDocumentMirror,
   renameLayer,
+  setLayerColorLabel,
+  setLayerLocked,
+  ungroupActiveLayer,
   type DocumentMirror,
 } from './documentMirror.js';
 import type { ViewState } from './view.js';
@@ -157,6 +160,12 @@ export interface SessionState {
   groupActive: (name?: string) => void;
   /** Rename a layer by id (mirror). */
   renameLayer: (id: string, name: string) => void;
+  /** Ungroup active folder (structure). */
+  ungroupActive: () => void;
+  /** Lock / unlock layer. */
+  setLayerLocked: (id: string, locked: boolean) => void;
+  /** Colour label 0–7. */
+  setLayerColorLabel: (id: string, colorLabel: number) => void;
   /** Structure-only duplicate of active pixel layer (mirror); caller syncs core. */
   duplicateActiveLayer: () => string | null;
   markDirty: () => void;
@@ -572,6 +581,40 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
     });
   },
+  ungroupActive: () => {
+    set((s) => {
+      const id = s.document.activeLayerId;
+      const L = id ? s.document.layers[id] : null;
+      if (!L || L.kind !== 'group') {
+        return { ...s, statusMessage: 'Ungroup: active layer is not a group' };
+      }
+      const updated = updateActiveDoc(s, (d) => ungroupActiveLayer(d));
+      return {
+        ...updated,
+        statusMessage: `Ungrouped “${L.name}”`,
+      };
+    });
+  },
+  setLayerLocked: (id, locked) => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => setLayerLocked(d, id, locked));
+      return {
+        ...updated,
+        statusMessage: locked ? 'Layer locked' : 'Layer unlocked',
+      };
+    });
+  },
+  setLayerColorLabel: (id, colorLabel) => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) =>
+        setLayerColorLabel(d, id, colorLabel),
+      );
+      return {
+        ...updated,
+        statusMessage: `Colour label ${colorLabel}`,
+      };
+    });
+  },
   duplicateActiveLayer: () => {
     let newId: string | null = null;
     set((s) => {
@@ -680,4 +723,7 @@ export {
   addGroupLayer,
   groupActiveLayer,
   renameLayer,
+  ungroupActiveLayer,
+  setLayerLocked,
+  setLayerColorLabel,
 };
