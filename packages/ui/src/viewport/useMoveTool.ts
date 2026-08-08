@@ -19,6 +19,7 @@ import {
   coreTranslateLayer,
   isCorePaintAvailable,
 } from './corePaint.js';
+import { nudgeDelta } from '../layers/rotateLayer.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 let basemap: HTMLCanvasElement | null = null;
@@ -337,16 +338,48 @@ export function useMoveTool(): void {
       })();
     };
 
+    // Arrow-key nudge (1 px · Shift = 10) while Move tool is active.
+    const onKey = (e: KeyboardEvent): void => {
+      if (dragging.current) return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.isContentEditable)
+      ) {
+        return;
+      }
+      if (!activeLayerId || !isCorePaintAvailable()) return;
+      const dlt = nudgeDelta(e.key, e.shiftKey);
+      if (!dlt) return;
+      e.preventDefault();
+      void (async () => {
+        const ok = await coreTranslateLayer(activeLayerId, dlt.dx, dlt.dy);
+        await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+          preferDirty: false,
+        });
+        useSessionStore.getState().markDirty();
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            ok ? `Nudge ${dlt.dx},${dlt.dy}` : 'Nudge failed',
+          );
+      })();
+    };
+
     canvas.style.cursor = 'move';
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
+    globalThis.addEventListener('keydown', onKey);
     return () => {
       if (raf.current !== 0) cancelAnimationFrame(raf.current);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
+      globalThis.removeEventListener('keydown', onKey);
       canvas.removeEventListener('pointercancel', onUp);
       canvas.style.cursor = '';
       basemap = null;

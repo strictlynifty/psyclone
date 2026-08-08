@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Flip Layer H/V; Fill slider; Fit Layer(s); fill opacity;
-native menu; clipboard; trim; FG/BG.
+Rotate Layer 90/180 + Move arrow nudge; Flip Layer; Fill O/F;
+fill opacity host; native menu; clipboard; trim; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,20 +15,13 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Edit** | Flip Layer Horizontal/Vertical (in-place content AABB) |
-| **Layers UI** | O + F sliders |
-| **View** | Fit Layer(s) |
-| **Paint** | Fill opacity before styles |
+| **Edit Transform** | Rotate Layer 90° CW/CCW, 180°; Flip H/V |
+| **Move** | Arrow-key nudge 1px / Shift 10px |
+| **Layers UI** | O + F sliders · fill opacity paint path |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
-1. PSYCLONE_STYLE_GOLDENS — style-fidelity reports goldensFound: 0
+1. PSYCLONE_STYLE_GOLDENS — never self-bless (goldensFound: 0)
 2. Packaged Electron taskkill — packagedGuiKill OPEN
 3. Glyph render proof on macOS/Linux
-
-## External blockers (honest)
-
-1. PSYCLONE_STYLE_GOLDENS — never self-bless
-2. Packaged Electron taskkill
-3. Glyph render proof on macOS/Linux hosts

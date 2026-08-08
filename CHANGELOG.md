@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Layer rotate 90°/180° + Move arrow nudge (2026-08-07)
+
+- **Edit ▸ Transform:** Rotate Layer 90° CW/CCW and 180° (content centre fixed via TransformPaintLayer).
+- **Move tool:** arrow keys nudge active layer 1 px (Shift = 10 px); menu nudge commands also registered.
+
 ### Flip Layer Horizontal/Vertical (2026-08-07)
 
 - **Edit ▸ Transform:** Flip Layer Horizontal/Vertical — mirror active layer pixels in place (content AABB). Distinct from Image ▸ Flip canvas.

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (flip layer · fill slider · fit layers · fill opacity · menu)
-**Tip:** `4424e34` � branch `main`
+**Last updated:** 2026-08-07 (rotate/nudge · flip · fill slider · fill opacity · menu)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,13 +26,14 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Edit ▸ Transform ▸ Flip Layer H/V | LIVE + vitest |
-| Layers Fill slider · Fit Layer(s) | LIVE |
-| Fill opacity host · native menu · clipboard · trim · FG/BG | LIVE |
+| Rotate Layer 90° CW/CCW / 180° | LIVE + vitest |
+| Move tool arrow nudge (1 / Shift+10) | LIVE |
+| Flip Layer H/V · Fill slider · Fit Layers · fill opacity | LIVE |
+| Native menu · clipboard · trim · FG/BG · viaCut | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens (0 found) · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
-## Tests (session suite snapshot)
-ui+psd-ts: **336** pass · core lib: **448** pass
+## Tests
+rotateLayer (5) · flipLayer · viewCommands · fill_opacity rust · ui suite 336 green

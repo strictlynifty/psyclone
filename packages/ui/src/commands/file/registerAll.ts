@@ -2204,6 +2204,93 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  for (const [id, label, quarters] of [
+    ['edit.rotateLayer90CW', 'Rotate Layer 90° Clockwise', 1],
+    ['edit.rotateLayer90CCW', 'Rotate Layer 90° Counter Clockwise', -1],
+    ['edit.rotateLayer180', 'Rotate Layer 180°', 2],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Edit', 'Transform'],
+        accelerator: null,
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          const d = run().document;
+          const layerId = d.activeLayerId;
+          if (!layerId) return;
+          const b = await coreLayerContentBounds(layerId);
+          if (!b || b.width < 1) {
+            run().setStatusMessage(`${label}: empty layer`);
+            return;
+          }
+          const { rotateBoundsAboutCenter } = await import(
+            '../../layers/rotateLayer.js'
+          );
+          const { bounds, rotationDeg } = rotateBoundsAboutCenter(b, quarters);
+          const { coreTransformLayer } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const ok = await coreTransformLayer(
+            layerId,
+            bounds.x,
+            bounds.y,
+            bounds.width,
+            bounds.height,
+            rotationDeg,
+          );
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok
+              ? `${label} → ${bounds.width}×${bounds.height} @ ${bounds.x},${bounds.y}`
+              : `${label} failed`,
+          );
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  for (const [id, label, dx, dy] of [
+    ['edit.nudgeLeft', 'Nudge Left', -1, 0],
+    ['edit.nudgeRight', 'Nudge Right', 1, 0],
+    ['edit.nudgeUp', 'Nudge Up', 0, -1],
+    ['edit.nudgeDown', 'Nudge Down', 0, 1],
+    ['edit.nudgeLeft10', 'Nudge Left 10px', -10, 0],
+    ['edit.nudgeRight10', 'Nudge Right 10px', 10, 0],
+    ['edit.nudgeUp10', 'Nudge Up 10px', 0, -10],
+    ['edit.nudgeDown10', 'Nudge Down 10px', 0, 10],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Edit', 'Transform'],
+        accelerator: null,
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          const d = run().document;
+          const idLayer = d.activeLayerId;
+          if (!idLayer) return;
+          const { coreTranslateLayer } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const ok = await coreTranslateLayer(idLayer, dx, dy);
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok ? `Nudged ${dx},${dy}` : 'Nudge failed',
+          );
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   for (const [id, label, horiz, vert] of [
     ['edit.flipLayerH', 'Flip Layer Horizontal', true, false],
     ['edit.flipLayerV', 'Flip Layer Vertical', false, true],
