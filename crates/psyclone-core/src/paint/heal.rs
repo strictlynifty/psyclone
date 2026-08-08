@@ -15,10 +15,11 @@ fn sample(rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> [u8; 4] {
     [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
 }
 
-/// Proximity-match spot heal: replace a disk with average of ring outside it.
+/// Proximity-match spot heal: harmonic extension of the annulus into the disk
+/// (Laplace fill with Dirichlet BC from the outer ring) — `06` §4.4.
 ///
 /// Adversarial: if the thin ring has too few opaque samples, expand ring width
-/// (content-aware-ish fallback) before giving up.
+/// before falling back to a flat mean fill.
 pub fn spot_heal_rgba8(
     rgba: &mut [u8],
     width: u32,
@@ -32,9 +33,13 @@ pub fn spot_heal_rgba8(
     }
     let w = width as i32;
     let h = height as i32;
-    let r = radius;
+    let r = radius.min(64);
     let r2 = r * r;
-    // Collect outer ring samples; widen ring if sparse (P3-22 depth).
+    // Prefer harmonic fill when radius is large enough.
+    if r >= 3 && spot_heal_harmonic(rgba, w, h, cx, cy, r, r2) {
+        return;
+    }
+    // Flat mean fallback (tiny brushes / sparse neighbourhood).
     let mut acc = [0u64; 3];
     let mut count = 0u64;
     for attempt in 0..3 {
@@ -56,7 +61,6 @@ pub fn spot_heal_rgba8(
                 }
             }
         }
-        // Need a meaningful neighbourhood (not just 1–2 pixels).
         if count >= 8 {
             break;
         }
@@ -80,7 +84,6 @@ pub fn spot_heal_rgba8(
                 continue;
             }
             let i = ((y * w + x) * 4) as usize;
-            // Soft edge by distance.
             let t = 1.0 - ((dx * dx + dy * dy) as f32).sqrt() / (r as f32 + 1e-3);
             let t = t.clamp(0.0, 1.0);
             for c in 0..3 {
@@ -90,6 +93,169 @@ pub fn spot_heal_rgba8(
             }
         }
     }
+}
+
+/// Harmonic (Laplace) fill of disk from annulus samples. Returns false if ring sparse.
+fn spot_heal_harmonic(
+    rgba: &mut [u8],
+    w: i32,
+    h: i32,
+    cx: i32,
+    cy: i32,
+    r: i32,
+    r2: i32,
+) -> bool {
+    let side = (2 * r + 1) as usize;
+    let n = side * side;
+    // Dirichlet data from exterior annulus only (not the damaged interior rim).
+    let ring_outer = r + 4;
+    let outer2 = ring_outer * ring_outer;
+    let mut f = vec![0.0f32; n * 3];
+    let mut mask = vec![0u8; n]; // 0 out, 1 interior, 2 boundary
+    let mut boundary_count = 0usize;
+    // Entire disk is free (interior) first.
+    for dy in -r..=r {
+        for dx in -r..=r {
+            if dx * dx + dy * dy > r2 {
+                continue;
+            }
+            let li = ((dy + r) as usize) * side + (dx + r) as usize;
+            mask[li] = 1;
+        }
+    }
+    // Project exterior annulus samples onto the disk perimeter as BC.
+    for dy in -ring_outer..=ring_outer {
+        for dx in -ring_outer..=ring_outer {
+            let d2 = dx * dx + dy * dy;
+            if d2 <= r2 || d2 > outer2 {
+                continue;
+            }
+            let p = sample(rgba, w, h, cx + dx, cy + dy);
+            if p[3] == 0 {
+                continue;
+            }
+            let len = (d2 as f32).sqrt().max(1e-3);
+            let ex = ((dx as f32 / len) * r as f32).round() as i32;
+            let ey = ((dy as f32 / len) * r as f32).round() as i32;
+            if ex * ex + ey * ey > r2 {
+                continue;
+            }
+            let li = ((ey + r) as usize) * side + (ex + r) as usize;
+            // Average multiple annulus hits onto the same perimeter cell.
+            if mask[li] == 2 {
+                for c in 0..3 {
+                    f[li * 3 + c] = (f[li * 3 + c] + f32::from(p[c])) * 0.5;
+                }
+            } else {
+                mask[li] = 2;
+                boundary_count += 1;
+                for c in 0..3 {
+                    f[li * 3 + c] = f32::from(p[c]);
+                }
+            }
+        }
+    }
+    if boundary_count < 4 {
+        return false;
+    }
+    // Warm-start interior from mean boundary colour.
+    let mut bc_sum = [0.0f32; 3];
+    let mut bc_n = 0.0f32;
+    for li in 0..n {
+        if mask[li] == 2 {
+            for c in 0..3 {
+                bc_sum[c] += f[li * 3 + c];
+            }
+            bc_n += 1.0;
+        }
+    }
+    if bc_n > 0.0 {
+        let mean = [bc_sum[0] / bc_n, bc_sum[1] / bc_n, bc_sum[2] / bc_n];
+        for li in 0..n {
+            if mask[li] == 1 {
+                for c in 0..3 {
+                    f[li * 3 + c] = mean[c];
+                }
+            }
+        }
+    }
+    let iters = (r as usize * r as usize / 2 + 24).min(96).max(24);
+    let mut f_next = f.clone();
+    for _ in 0..iters {
+        for y in 0..side {
+            for x in 0..side {
+                let li = y * side + x;
+                if mask[li] != 1 {
+                    continue;
+                }
+                for c in 0..3 {
+                    let mut sum = 0.0f32;
+                    let mut cnt = 0.0f32;
+                    for (nx, ny) in [
+                        (x.wrapping_sub(1), y),
+                        (x + 1, y),
+                        (x, y.wrapping_sub(1)),
+                        (x, y + 1),
+                    ] {
+                        if nx >= side || ny >= side {
+                            continue;
+                        }
+                        let ni = ny * side + nx;
+                        if mask[ni] == 0 {
+                            continue;
+                        }
+                        sum += f[ni * 3 + c];
+                        cnt += 1.0;
+                    }
+                    if cnt > 0.0 {
+                        f_next[li * 3 + c] = sum / cnt;
+                    }
+                }
+            }
+        }
+        for li in 0..n {
+            if mask[li] == 2 {
+                for c in 0..3 {
+                    f_next[li * 3 + c] = f[li * 3 + c];
+                }
+            }
+        }
+        std::mem::swap(&mut f, &mut f_next);
+    }
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let d2 = dx * dx + dy * dy;
+            if d2 > r2 {
+                continue;
+            }
+            let x = cx + dx;
+            let y = cy + dy;
+            if x < 0 || y < 0 || x >= w || y >= h {
+                continue;
+            }
+            let li = ((dy + r) as usize) * side + (dx + r) as usize;
+            if mask[li] == 0 {
+                continue;
+            }
+            // Full replace interior; soft only the outer rim.
+            let dist = (d2 as f32).sqrt();
+            let t = if dist >= r as f32 - 1.5 {
+                ((r as f32 - dist) / 1.5).clamp(0.35, 1.0)
+            } else {
+                1.0
+            };
+            let i = ((y * w + x) * 4) as usize;
+            for c in 0..3 {
+                let src = f[li * 3 + c].clamp(0.0, 255.0);
+                let dst = f32::from(rgba[i + c]);
+                rgba[i + c] = (dst * (1.0 - t) + src * t).round().clamp(0.0, 255.0) as u8;
+            }
+            if rgba[i + 3] == 0 {
+                rgba[i + 3] = 255;
+            }
+        }
+    }
+    true
 }
 
 /// Patch Normal: copy source rect into dest rect with optional edge feather.
@@ -147,7 +313,11 @@ pub fn patch_normal_rgba8(
     }
 }
 
-/// Healing brush dab: seamless clone via mean-color match + soft mask (Poisson lite).
+/// Healing brush dab: gradient-domain Poisson membrane (Pérez et al. / `06` §4.4).
+///
+/// Solves Laplace on correction `f' = dest − g` with Dirichlet ring BC, then
+/// writes `g + f'`. Falls back to mean-bias soft clone if boundary variance is
+/// extreme (hard seam risk) or the disk is tiny.
 ///
 /// When `source` is `Some`, source pixels are sampled from that buffer (composite);
 /// destination reads/writes stay on `rgba` (active layer). Both must be full-canvas.
@@ -183,17 +353,207 @@ pub fn heal_dab_rgba8_ex(
     let h = height as i32;
     let r = radius;
     let r2 = r * r;
-    // When `source` is Some (Sample All Layers): bias uses composite for both
-    // dest and source rings (visual match), write onto active layer buffer.
-    // In-place: same buffer for both (copy for safe source reads while writing).
     if let Some(comp) = source {
-        let bias = mean_bias(comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
-        apply_heal(rgba, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+        // Sample All: source + visual dest lighting from composite; write active layer.
+        if !poisson_heal(rgba, comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r) {
+            let bias = mean_bias(comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
+            apply_heal_mean(rgba, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+        }
     } else {
-        let bias = mean_bias_inplace(rgba, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
         let copy = rgba.to_vec();
-        apply_heal(rgba, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+        if !poisson_heal(rgba, &copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r) {
+            let bias = mean_bias(&copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
+            apply_heal_mean(rgba, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+        }
     }
+}
+
+/// Discrete Poisson membrane on the disk. Returns false to request mean-bias fallback.
+///
+/// `dest_visual` supplies Dirichlet lighting (composite when Sample All Layers).
+/// `src_plane` is `g`. Result `g + f'` is written into `dest` (active layer).
+fn poisson_heal(
+    dest: &mut [u8],
+    src_plane: &[u8],
+    dest_visual: &[u8],
+    w: i32,
+    h: i32,
+    dst_cx: i32,
+    dst_cy: i32,
+    src_cx: i32,
+    src_cy: i32,
+    radius: i32,
+) -> bool {
+    // Tiny dabs: mean-bias is enough and cheaper.
+    if radius < 3 {
+        return false;
+    }
+    // Cap working radius so FixedBuffer-style cost stays brush-sized (~1 ms class).
+    let r = radius.min(64);
+    let r2 = r * r;
+    let side = (2 * r + 1) as usize;
+    let n = side * side;
+    // Boundary variance of (dest_visual − src) — hard edges → clone fallback (`06` §4.4).
+    let mut ring_vals: Vec<f32> = Vec::with_capacity(n);
+    let ring_inner2 = (r - 1).max(0) * (r - 1).max(0);
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let d2 = dx * dx + dy * dy;
+            if d2 < ring_inner2 || d2 > r2 {
+                continue;
+            }
+            let sp = sample(src_plane, w, h, src_cx + dx, src_cy + dy);
+            let dp = sample(dest_visual, w, h, dst_cx + dx, dst_cy + dy);
+            let sg = 0.299 * f32::from(sp[0]) + 0.587 * f32::from(sp[1]) + 0.114 * f32::from(sp[2]);
+            let dg = 0.299 * f32::from(dp[0]) + 0.587 * f32::from(dp[1]) + 0.114 * f32::from(dp[2]);
+            ring_vals.push(dg - sg);
+        }
+    }
+    if ring_vals.len() < 4 {
+        return false;
+    }
+    let mean = ring_vals.iter().sum::<f32>() / ring_vals.len() as f32;
+    let var = ring_vals
+        .iter()
+        .map(|v| {
+            let d = *v - mean;
+            d * d
+        })
+        .sum::<f32>()
+        / ring_vals.len() as f32;
+    // ~50 grey-level std-dev on ring → visible seam risk if we force membrane.
+    if var.sqrt() > 55.0 {
+        return false;
+    }
+
+    // Per-channel Jacobi solve for f' with Dirichlet BC on ring; interior Δf'=0.
+    let mut f = vec![0.0f32; n * 3];
+    let mut mask = vec![0u8; n]; // 0 outside disk, 1 interior, 2 boundary
+    let mut bc_sum = [0.0f32; 3];
+    let mut bc_n = 0.0f32;
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let d2 = dx * dx + dy * dy;
+            if d2 > r2 {
+                continue;
+            }
+            let li = ((dy + r) as usize) * side + (dx + r) as usize;
+            let on_boundary = d2 >= ring_inner2;
+            mask[li] = if on_boundary { 2 } else { 1 };
+            let sp = sample(src_plane, w, h, src_cx + dx, src_cy + dy);
+            let dp = sample(dest_visual, w, h, dst_cx + dx, dst_cy + dy);
+            for c in 0..3 {
+                let base = li * 3 + c;
+                if on_boundary {
+                    let v = f32::from(dp[c]) - f32::from(sp[c]);
+                    f[base] = v;
+                    bc_sum[c] += v;
+                    bc_n += 1.0;
+                }
+            }
+        }
+    }
+    // Warm-start interior with mean ring correction (faster Jacobi).
+    if bc_n > 0.0 {
+        let mean_bc = [bc_sum[0] / bc_n, bc_sum[1] / bc_n, bc_sum[2] / bc_n];
+        for li in 0..n {
+            if mask[li] == 1 {
+                for c in 0..3 {
+                    f[li * 3 + c] = mean_bc[c];
+                }
+            }
+        }
+    }
+
+    // Iterations scale with radius (diffusion diameter across disk).
+    let iters = (r as usize * 3 + 12).min(64).max(16);
+    let mut f_next = f.clone();
+    for _ in 0..iters {
+        for y in 0..side {
+            for x in 0..side {
+                let li = y * side + x;
+                if mask[li] != 1 {
+                    continue;
+                }
+                for c in 0..3 {
+                    let mut sum = 0.0f32;
+                    let mut cnt = 0.0f32;
+                    for (nx, ny) in [
+                        (x.wrapping_sub(1), y),
+                        (x + 1, y),
+                        (x, y.wrapping_sub(1)),
+                        (x, y + 1),
+                    ] {
+                        if nx >= side || ny >= side {
+                            continue;
+                        }
+                        let ni = ny * side + nx;
+                        if mask[ni] == 0 {
+                            continue;
+                        }
+                        sum += f[ni * 3 + c];
+                        cnt += 1.0;
+                    }
+                    if cnt > 0.0 {
+                        f_next[li * 3 + c] = sum / cnt;
+                    }
+                }
+            }
+        }
+        // Keep boundary fixed.
+        for li in 0..n {
+            if mask[li] == 2 {
+                for c in 0..3 {
+                    f_next[li * 3 + c] = f[li * 3 + c];
+                }
+            }
+        }
+        std::mem::swap(&mut f, &mut f_next);
+    }
+
+    // Composite g + f' with soft radial mask.
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let d2 = dx * dx + dy * dy;
+            if d2 > r2 {
+                continue;
+            }
+            let x = dst_cx + dx;
+            let y = dst_cy + dy;
+            if x < 0 || y < 0 || x >= w || y >= h {
+                continue;
+            }
+            let li = ((dy + r) as usize) * side + (dx + r) as usize;
+            if mask[li] == 0 {
+                continue;
+            }
+            let sp = sample(src_plane, w, h, src_cx + dx, src_cy + dy);
+            let t = 1.0 - (d2 as f32).sqrt() / (r as f32 + 1e-3);
+            let t = t.clamp(0.0, 1.0);
+            // Soften outer 2px so the Dirichlet ring does not stamp a hard circle.
+            let edge = if r > 2 {
+                let dist = (d2 as f32).sqrt();
+                let soft = ((r as f32 - dist) / 2.0).clamp(0.0, 1.0);
+                // Interior keeps full strength; only the outer rim softens.
+                if soft >= 1.0 {
+                    t
+                } else {
+                    t * soft.max(0.55)
+                }
+            } else {
+                t
+            };
+            let i = ((y * w + x) * 4) as usize;
+            for c in 0..3 {
+                let healed = (f32::from(sp[c]) + f[li * 3 + c]).clamp(0.0, 255.0);
+                let dst = f32::from(dest[i + c]);
+                dest[i + c] = (dst * (1.0 - edge) + healed * edge)
+                    .round()
+                    .clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    true
 }
 
 fn mean_bias(
@@ -235,21 +595,7 @@ fn mean_bias(
     }
 }
 
-fn mean_bias_inplace(
-    rgba: &[u8],
-    w: i32,
-    h: i32,
-    dst_cx: i32,
-    dst_cy: i32,
-    src_cx: i32,
-    src_cy: i32,
-    r: i32,
-    r2: i32,
-) -> [i16; 3] {
-    mean_bias(rgba, rgba, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2)
-}
-
-fn apply_heal(
+fn apply_heal_mean(
     dest: &mut [u8],
     src_plane: &[u8],
     w: i32,
@@ -403,6 +749,84 @@ mod tests {
         heal_dab_rgba8_ex(&mut dest, Some(&comp), w, h, 12, 8, 4, 8, 3);
         let i = ((8 * w + 12) * 4) as usize;
         assert!(dest[i + 1] > 100, "should pull green from composite source");
+    }
+
+    #[test]
+    fn poisson_heal_sample_all_writes_source_texture() {
+        // Active layer red; composite green. Sample All uses composite visual BC
+        // (green−green≈0) so healed pixels become green source texture on the layer.
+        let w = 32u32;
+        let h = 32u32;
+        let mut dest = vec![0u8; (w * h * 4) as usize];
+        for px in dest.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        let mut src = vec![0u8; (w * h * 4) as usize];
+        for px in src.chunks_exact_mut(4) {
+            px[1] = 200;
+            px[3] = 255;
+        }
+        heal_dab_rgba8_ex(&mut dest, Some(&src), w, h, 16, 16, 16, 16, 6);
+        let i = ((16 * w + 16) * 4) as usize;
+        assert!(
+            dest[i + 1] > 150,
+            "sample-all poisson should write green source {:?}",
+            &dest[i..i + 3]
+        );
+    }
+
+    #[test]
+    fn poisson_heal_in_place_membrane_lifts_toward_dest_ring() {
+        // Same buffer: bright dest ring, dark source patch offset — membrane should
+        // not leave a pure source-mean hole (correction tracks dest lighting).
+        let w = 40u32;
+        let h = 40u32;
+        let mut rgba = vec![200u8; (w * h * 4) as usize];
+        for px in rgba.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        // Dark source region left.
+        for y in 10..30 {
+            for x in 5..15 {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i] = 30;
+                rgba[i + 1] = 30;
+                rgba[i + 2] = 30;
+            }
+        }
+        // Heal from dark left into bright right.
+        heal_dab_rgba8(&mut rgba, w, h, 28, 20, 10, 20, 6);
+        let i = ((20 * w + 28) * 4) as usize;
+        // Result should be brighter than pure source (30) thanks to dest-ring membrane.
+        assert!(
+            rgba[i] > 80,
+            "membrane should lift toward dest ring, got {:?}",
+            &rgba[i..i + 3]
+        );
+    }
+
+    #[test]
+    fn spot_heal_harmonic_lifts_dark_blob() {
+        let w = 24u32;
+        let h = 24u32;
+        let mut rgba = vec![180u8; (w * h * 4) as usize];
+        for y in 8..16 {
+            for x in 8..16 {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i] = 10;
+                rgba[i + 1] = 10;
+                rgba[i + 2] = 10;
+                rgba[i + 3] = 255;
+            }
+        }
+        spot_heal_rgba8(&mut rgba, w, h, 12, 12, 5);
+        let i = ((12 * w + 12) * 4) as usize;
+        assert!(
+            rgba[i] > 100,
+            "harmonic fill should lift center, got {}",
+            rgba[i]
+        );
     }
 
     #[test]

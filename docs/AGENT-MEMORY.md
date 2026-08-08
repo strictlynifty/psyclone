@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Hue/Sat·CB·SH·SmartSharpen + Levels wave)
-**Tip:** `5d582f0` · branch `main`
+**Last updated:** 2026-08-08 (P3-22 Poisson heal + multi-adjust dialogs)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -28,6 +28,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 |-------|--------|
 | Levels / Curves / BC / Exposure multi-control dialogs | LIVE |
 | Hue/Sat (HSL), Color Balance, Shadows/Highlights, Smart Sharpen dialogs | LIVE |
+| **P3-22** Poisson membrane heal + harmonic spot heal | LIVE |
 | Core ColorBalance kernel + Hue/Sat full params | LIVE |
 | ~20 single-param filter dialogs · Patterns · type host face (prior) | LIVE |
 
@@ -36,9 +37,9 @@ Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-kernels hue/color-balance/levels · adjustDialogs · patternStore · filterGallery
+paint::heal poisson/harmonic · kernels hue/color-balance · adjustDialogs
 
 ## Next unblocked (large)
 - Type core rustybuzz→raster (still canvas bake for interactive)
-- Healing Poisson depth
+- Replace Color / Photo Filter multi-dialogs polish
 - #1/#6/#9 external

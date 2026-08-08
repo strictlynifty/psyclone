@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-22 Healing Poisson depth (2026-08-08)
+
+- **Healing Brush:** discrete Poisson membrane (Pérez-style) per dab; high ring-variance falls back to mean-bias clone.
+- **Spot Healing:** harmonic annulus extension (Laplace fill) instead of flat mean; soft outer rim.
+- Sample All Layers uses composite visual BC; write target stays the active layer.
+
 ### Hue/Sat · Color Balance · Shadows/Highlights · Smart Sharpen dialogs (2026-08-08)
 
 - **Hue/Saturation:** HSL hue rotate + sat/lightness; multi-slider dialog.

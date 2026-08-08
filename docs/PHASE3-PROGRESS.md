@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Hue/Sat·ColorBalance·SH·SmartSharpen multi-dialogs + Levels/Curves wave;
+P3-22 Poisson heal + Hue/Sat·CB·SH dialogs + Levels/Curves wave;
 filter param dialogs; Patterns; type host face. Exit complete: NO.
 ```
 
@@ -14,10 +14,10 @@ filter param dialogs; Patterns; type host face. Exit complete: NO.
 
 | Area | Detail |
 |------|--------|
+| **P3-22** | Discrete Poisson membrane heal; harmonic spot heal; sample-all BC |
 | **P3-19** | Levels/Curves/BC/Exposure + Hue/Sat (HSL) + Color Balance dialogs |
 | **P3-20** | Shadows/Highlights + Smart Sharpen multi-param; prior single-param suite |
 | **Core** | ColorBalance kernel; Hue/Sat full HSL; LUT kernels for Levels etc. |
-| **P3-30** | Patterns panel (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
