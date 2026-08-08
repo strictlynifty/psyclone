@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (hyphenate · float resize · seam/rail drop)
-**Tip:** `23c0ece` · branch `main`
+**Last updated:** 2026-08-08 (style spread/choke/noise · drop ghosts · char fonts)
+**Tip:** *(pending)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,16 +27,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-18 hyphenate** | overlong word soft breaks LIVE |
-| **P3-17 caret** | grapheme arrows + delete |
-| **P3-25 float** | SE corner resize LIVE |
-| **P3-25 p4/p7** | stack-seam + icon-rail drop LIVE |
-| **Prior** | multi-column · warp H/V · style manifest |
+| **P3-07 style** | spread/choke/noise/angle/useGlobalLight LIVE (protocol+UI) |
+| **P3-25 ghosts** | zone/stack/column/rail drop chrome LIVE |
+| **P3-18 fonts** | Character panel host font select |
+| **Prior** | hyphenate · grapheme · float resize · multi-column · rail/seam |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-textLayout hyphenate · typeCaret grapheme · dockDrop rail/seam (26) · typeTool
+style_preset_params (spread/choke) · dockDrop (26) · layerStyleDialog · dockWorkspaces
 
 ## Exit honesty
 
@@ -46,8 +45,6 @@ Product-complete Phase 3: **NO** — remaining blockers are **external**:
 - #9 packaged Electron taskkill
 - Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025 · MissingFonts = P4-13
 
-Dock `02` §3.3 p1–p7 + p8 largely covered.
-
 ## Next unblocked
 
-external **#1/#6/#9** only for product-complete
+external **#1/#6/#9** for product-complete; optional path-difference L, deeper type chrome L

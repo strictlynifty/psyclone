@@ -755,6 +755,10 @@ export type CaptureWorkspaceOptions = {
   readonly includeFloating?: boolean;
   /** When false, strip width/height so defaults apply on restore (default true). */
   readonly includePanelSizes?: boolean;
+  /** When false, drop rail-collapse flags (default true = capture). */
+  readonly includeRailState?: boolean;
+  /** When false, drop lock-docking flag (default true = capture). */
+  readonly includeLockState?: boolean;
 };
 
 export function captureWorkspace(
@@ -766,6 +770,8 @@ export function captureWorkspace(
 ): DockModel {
   const includeFloating = opts.includeFloating !== false;
   const includePanelSizes = opts.includePanelSizes !== false;
+  const includeRailState = opts.includeRailState !== false;
+  const includeLockState = opts.includeLockState !== false;
   let panels = model.panels.map((p) => ({ ...p }));
   if (!includeFloating) {
     let order = panels
@@ -795,11 +801,15 @@ export function captureWorkspace(
     panels,
     capturedAtMs: nowMs,
   };
+  // Note: keyboard shortcuts / menu customizations are not yet a captured
+  // domain (`02` §3.4 checkboxes) — only dock chrome is modeled here.
   const rest = model.workspaces.filter((w) => w.id !== id);
   return {
     ...model,
     workspaces: [...rest, layout],
     activeWorkspaceId: id,
+    railCollapsed: includeRailState ? model.railCollapsed : undefined,
+    lockDocking: includeLockState ? model.lockDocking : false,
   };
 }
 

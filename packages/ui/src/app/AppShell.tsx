@@ -2990,6 +2990,11 @@ export function AppShell() {
                       n & 255,
                     ] as [number, number, number];
                   })(),
+                  spread: params.spread,
+                  choke: params.choke,
+                  noise: params.noise,
+                  angleDeg: params.angleDeg,
+                  useGlobalLight: params.useGlobalLight,
                 }
               : undefined;
           void (async () => {

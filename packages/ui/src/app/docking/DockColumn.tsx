@@ -155,6 +155,11 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     stack: number;
     index: number;
   } | null>(null);
+  /** Visual drop ghost for non-tab targets (`02` §3.3 indicators). */
+  const [dropGhost, setDropGhost] = useState<{
+    kind: string;
+    zone: string;
+  } | null>(null);
   /** Per-stack active tab id. */
   const [activeByStack, setActiveByStack] = useState<Record<number, string>>(
     {},
@@ -176,6 +181,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     dragRef.current = null;
     setDragProxy(null);
     setInsertMark(null);
+    setDropGhost(null);
   }, []);
 
   const onSeamPointerDown = useCallback(
@@ -352,6 +358,17 @@ export function DockColumn(props: DockColumnProps): ReactNode {
         hint: dropTargetHint(target),
         target,
       });
+      // Drop ghost for body/split/column/rail (§3.3 indicators).
+      if (
+        target.kind === 'zone' ||
+        target.kind === 'stack-split' ||
+        target.kind === 'column-split' ||
+        target.kind === 'rail'
+      ) {
+        setDropGhost({ kind: target.kind, zone: target.zone });
+      } else {
+        setDropGhost(null);
+      }
       if (target.kind === 'tab-insert') {
         setInsertMark({
           zone: target.zone,
@@ -632,6 +649,14 @@ export function DockColumn(props: DockColumnProps): ReactNode {
           );
         })}
       </div>
+      {dropGhost && dropGhost.zone === zone ? (
+        <div
+          className={`psy-dock-drop-ghost psy-dock-drop-ghost-${dropGhost.kind}`}
+          data-testid={`dock-drop-ghost-${zone}`}
+          data-kind={dropGhost.kind}
+          aria-hidden
+        />
+      ) : null}
       {dragProxy ? (
         <div
           className="psy-dock-drag-proxy"

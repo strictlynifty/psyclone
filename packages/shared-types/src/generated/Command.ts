@@ -266,6 +266,26 @@ export type Command =
        * Pattern Overlay: paint-host pattern id (from DefinePaintPattern).
        */
       pattern_id: string | null;
+      /**
+       * Shadow/glow spread percent 0..100 (drop outer).
+       */
+      spread: number | null;
+      /**
+       * Inner shadow/glow choke percent 0..100.
+       */
+      choke: number | null;
+      /**
+       * Noise percent 0..100 on shadow/glow.
+       */
+      noise: number | null;
+      /**
+       * Per-effect lighting angle degrees (when not using global light).
+       */
+      angle_deg: number | null;
+      /**
+       * When false, use `angle_deg` instead of document global light.
+       */
+      use_global_light: boolean | null;
     }
   | {
       op: 'SetGlobalLight';

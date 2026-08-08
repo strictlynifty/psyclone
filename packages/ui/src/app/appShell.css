@@ -783,6 +783,38 @@ body {
 }
 
 /* P3-25 floating-inside-window panels */
+/* Drop target ghosts — `02` §3.3 indicators (body/stack/column/rail). */
+.psy-dock-drop-ghost {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 2px solid var(--psy-accent, #4a9eff);
+  background: color-mix(in srgb, var(--psy-accent, #4a9eff) 18%, transparent);
+  box-sizing: border-box;
+}
+
+.psy-dock-drop-ghost-stack-split {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--psy-accent, #4a9eff) 28%, transparent);
+}
+
+.psy-dock-drop-ghost-column-split {
+  border-left-width: 4px;
+  border-right-width: 4px;
+  background: color-mix(in srgb, var(--psy-accent, #4a9eff) 22%, transparent);
+}
+
+.psy-dock-drop-ghost-rail {
+  border-style: dotted;
+}
+
+.psy-dock-left,
+.psy-dock-right,
+.psy-dock-bottom {
+  position: relative;
+}
+
 .psy-float-resize {
   position: absolute;
   right: 0;

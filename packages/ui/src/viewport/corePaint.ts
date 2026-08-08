@@ -2138,6 +2138,16 @@ export interface PaintLayerStyleParams {
   readonly merge?: boolean;
   /** Pattern Overlay — paint-host pattern id after DefinePaintPattern. */
   readonly patternId?: string;
+  /** Drop/outer glow spread % 0..100. */
+  readonly spread?: number;
+  /** Inner shadow/glow choke % 0..100. */
+  readonly choke?: number;
+  /** Noise % 0..100. */
+  readonly noise?: number;
+  /** Per-effect angle (when useGlobalLight is false). */
+  readonly angleDeg?: number;
+  /** Use document global light (default true). */
+  readonly useGlobalLight?: boolean;
 }
 
 /** Document global light for layer styles (**P3-07**). */
@@ -2222,6 +2232,11 @@ export async function coreSetPaintLayerStyle(
         color_g: params?.color?.[1] ?? null,
         color_b: params?.color?.[2] ?? null,
         pattern_id: params?.patternId ?? null,
+        spread: params?.spread ?? null,
+        choke: params?.choke ?? null,
+        noise: params?.noise ?? null,
+        angle_deg: params?.angleDeg ?? null,
+        use_global_light: params?.useGlobalLight ?? null,
       },
     ],
     deadlineMs: null,

@@ -1369,14 +1369,29 @@ impl PaintWorkspace {
         enabled: bool,
     ) -> PsyResult<()> {
         self.set_layer_style_preset_params(
-            id, effect, enabled, None, None, None, None, false, None,
+            id,
+            effect,
+            enabled,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
     }
 
-    /// Style preset with optional param overrides (distance/size/opacity/colour/pattern).
+    /// Style preset with optional param overrides
+    /// (distance/size/opacity/colour/pattern/spread/choke/noise/angle).
     ///
     /// When `merge` is true, new effect fields are **added** to any existing style
     /// (multi-effect stack). When false, the style is replaced (default).
+    #[allow(clippy::too_many_arguments)]
     pub fn set_layer_style_preset_params(
         &mut self,
         id: LayerId,
@@ -1388,6 +1403,11 @@ impl PaintWorkspace {
         color: Option<[u8; 3]>,
         merge: bool,
         pattern_id: Option<&str>,
+        spread: Option<f32>,
+        choke: Option<f32>,
+        noise: Option<f32>,
+        angle_deg: Option<f32>,
+        use_global_light: Option<bool>,
     ) -> PsyResult<()> {
         let effect = effect.trim().to_ascii_lowercase();
         if !enabled || effect == "none" || effect.is_empty() {
@@ -1416,6 +1436,18 @@ impl PaintWorkspace {
                 if let Some(c) = color {
                     p.color = c;
                 }
+                if let Some(sp) = spread {
+                    p.spread = sp.clamp(0.0, 100.0);
+                }
+                if let Some(n) = noise {
+                    p.noise = n.clamp(0.0, 100.0);
+                }
+                if let Some(a) = angle_deg {
+                    p.angle_deg = a.rem_euclid(360.0);
+                }
+                if let Some(ugl) = use_global_light {
+                    p.use_global_light = ugl;
+                }
                 if merge {
                     style.drop_shadow.push(p);
                 } else {
@@ -1436,6 +1468,18 @@ impl PaintWorkspace {
                 if let Some(c) = color {
                     p.color = c;
                 }
+                if let Some(ch) = choke {
+                    p.choke = ch.clamp(0.0, 100.0);
+                }
+                if let Some(n) = noise {
+                    p.noise = n.clamp(0.0, 100.0);
+                }
+                if let Some(a) = angle_deg {
+                    p.angle_deg = a.rem_euclid(360.0);
+                }
+                if let Some(ugl) = use_global_light {
+                    p.use_global_light = ugl;
+                }
                 if merge {
                     style.inner_shadow.push(p);
                 } else {
@@ -1453,6 +1497,12 @@ impl PaintWorkspace {
                 if let Some(c) = color {
                     g.base.color = c;
                 }
+                if let Some(sp) = spread {
+                    g.spread = sp.clamp(0.0, 100.0);
+                }
+                if let Some(n) = noise {
+                    g.base.noise = n.clamp(0.0, 100.0);
+                }
                 style.outer_glow = Some(g);
             }
             "innerglow" | "inner_glow" | "inner-glow" => {
@@ -1465,6 +1515,12 @@ impl PaintWorkspace {
                 }
                 if let Some(c) = color {
                     g.base.color = c;
+                }
+                if let Some(ch) = choke {
+                    g.choke = ch.clamp(0.0, 100.0);
+                }
+                if let Some(n) = noise {
+                    g.base.noise = n.clamp(0.0, 100.0);
                 }
                 style.inner_glow = Some(g);
             }
@@ -6274,6 +6330,11 @@ mod tests {
             Some([10, 20, 30]),
             false,
             None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
         let st = w.styles.get(&id).expect("style set");
@@ -6285,13 +6346,69 @@ mod tests {
     }
 
     #[test]
+    fn style_preset_params_override_spread_choke_noise_angle() {
+        let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
+        let id = lid(3101);
+        w.ensure_layer(id, false).unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "dropShadow",
+            true,
+            Some(8.0),
+            Some(6.0),
+            Some(200),
+            None,
+            false,
+            None,
+            Some(40.0), // spread
+            None,
+            Some(15.0), // noise
+            Some(90.0), // angle
+            Some(false), // local light
+        )
+        .unwrap();
+        let ds = w
+            .styles
+            .get(&id)
+            .and_then(|s| s.drop_shadow.first())
+            .expect("ds");
+        assert!((ds.spread - 40.0).abs() < 1e-3);
+        assert!((ds.noise - 15.0).abs() < 1e-3);
+        assert!((ds.angle_deg - 90.0).abs() < 1e-3);
+        assert!(!ds.use_global_light);
+        w.set_layer_style_preset_params(
+            id,
+            "innerShadow",
+            true,
+            Some(4.0),
+            Some(3.0),
+            None,
+            None,
+            false,
+            None,
+            None,
+            Some(55.0), // choke
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        let ish = w
+            .styles
+            .get(&id)
+            .and_then(|s| s.inner_shadow.first())
+            .expect("inner");
+        assert!((ish.choke - 55.0).abs() < 1e-3);
+    }
+
+    #[test]
     fn style_merge_stacks_effects() {
         let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
         let id = lid(33);
         w.ensure_layer(id, false).unwrap();
-        w.set_layer_style_preset_params(id, "dropShadow", true, None, None, None, None, false, None)
+        w.set_layer_style_preset_params(id, "dropShadow", true, None, None, None, None, false, None, None, None, None, None, None)
             .unwrap();
-        w.set_layer_style_preset_params(id, "stroke", true, None, Some(2.0), None, None, true, None)
+        w.set_layer_style_preset_params(id, "stroke", true, None, Some(2.0), None, None, true, None, None, None, None, None, None)
             .unwrap();
         let st = w.styles.get(&id).expect("style");
         assert!(!st.drop_shadow.is_empty());
@@ -6902,6 +7019,11 @@ mod tests {
             Some([0, 0, 255]),
             false,
             None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
         assert!(w.styles.contains_key(&id));
@@ -6934,6 +7056,11 @@ mod tests {
             Some(255),
             None,
             false,
+            None,
+            None,
+            None,
+            None,
+            None,
             None,
         )
         .unwrap();
@@ -7085,6 +7212,11 @@ mod tests {
             None,
             false,
             None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
         let st = w.styles.get(&id).expect("style");
@@ -7130,6 +7262,11 @@ mod tests {
             None,
             false,
             Some("pat-a"),
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
         let st = w.styles.get(&id).expect("style");
@@ -7166,6 +7303,11 @@ mod tests {
             None,
             false,
             None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
         let go = w
@@ -7200,6 +7342,11 @@ mod tests {
             None,
             false,
             Some("p-sc"),
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
         let po = w

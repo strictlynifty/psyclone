@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-07 style params + P3-25 drop ghosts + Character fonts (2026-08-08)
+
+- **Layer Style:** Spread / Choke / Noise / local Angle / Use Global Light wired through protocol → paint host → dialog.
+- **Dock drop ghosts** for zone / stack-split / column-split / rail hits (`02` §3.3 indicators).
+- **Character panel** host font family select (Local Font Access list when available).
+- **Workspace capture** options for rail + lock state (honest note: shortcuts/menus not modeled).
+
 ### P3-17/18/25 residual polish (2026-08-08)
 
 - **Hyphenate** paragraph option breaks overlong words (soft-hyphen / binary) on wrap.

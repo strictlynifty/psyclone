@@ -272,6 +272,21 @@ pub enum Command {
         /// Pattern Overlay: paint-host pattern id (from DefinePaintPattern).
         #[serde(default)]
         pattern_id: Option<String>,
+        /// Shadow/glow spread percent 0..100 (drop outer).
+        #[serde(default)]
+        spread: Option<f32>,
+        /// Inner shadow/glow choke percent 0..100.
+        #[serde(default)]
+        choke: Option<f32>,
+        /// Noise percent 0..100 on shadow/glow.
+        #[serde(default)]
+        noise: Option<f32>,
+        /// Per-effect lighting angle degrees (when not using global light).
+        #[serde(default)]
+        angle_deg: Option<f32>,
+        /// When false, use `angle_deg` instead of document global light.
+        #[serde(default)]
+        use_global_light: Option<bool>,
     },
     /// Set document global light for styles (**P3-07**, PSD IR 1037).
     SetGlobalLight {

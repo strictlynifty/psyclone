@@ -38,6 +38,16 @@ export interface StyleApplyParams {
    * Empty → last defined pattern.
    */
   patternId?: string;
+  /** Drop/outer glow spread % 0..100 (**P3-07**). */
+  spread?: number;
+  /** Inner shadow/glow choke % 0..100. */
+  choke?: number;
+  /** Noise % 0..100. */
+  noise?: number;
+  /** Local effect angle (when useGlobalLight is false). */
+  angleDeg?: number;
+  /** Prefer document global light (default true). */
+  useGlobalLight?: boolean;
 }
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
@@ -89,6 +99,11 @@ export function LayerStyleDialog({
   const [merge, setMerge] = useState(false);
   const [globalAngle, setGlobalAngle] = useState(30);
   const [globalAltitude, setGlobalAltitude] = useState(30);
+  const [spread, setSpread] = useState(0);
+  const [choke, setChoke] = useState(0);
+  const [noise, setNoise] = useState(0);
+  const [angleDeg, setAngleDeg] = useState(120);
+  const [useGlobalLight, setUseGlobalLight] = useState(true);
   const [patternId, setPatternId] = useState("");
   /** Per-effect visibility checkmarks (**P3-07**). Master `enabled` still gates OK apply. */
   const [effectVis, setEffectVis] = useState<Record<StyleEffectTab, boolean>>(() => {
@@ -112,6 +127,11 @@ export function LayerStyleDialog({
     colorHex,
     merge,
     patternId: patternId || undefined,
+    spread,
+    choke,
+    noise,
+    angleDeg,
+    useGlobalLight,
   };
 
   return (
@@ -339,6 +359,105 @@ export function LayerStyleDialog({
               />
               <span className="psy-options-label">{opacityPct}%</span>
             </label>
+            {tab === "dropShadow" || tab === "outerGlow" ? (
+              <label
+                className="psy-options-control"
+                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              >
+                <span className="psy-options-label" style={{ minWidth: 72 }}>
+                  Spread
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={spread}
+                  data-testid="style-spread"
+                  onChange={(e) => setSpread(Number(e.target.value))}
+                  style={{ flex: 1 }}
+                />
+                <span className="psy-options-label">{spread}%</span>
+              </label>
+            ) : null}
+            {tab === "innerShadow" || tab === "innerGlow" ? (
+              <label
+                className="psy-options-control"
+                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              >
+                <span className="psy-options-label" style={{ minWidth: 72 }}>
+                  Choke
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={choke}
+                  data-testid="style-choke"
+                  onChange={(e) => setChoke(Number(e.target.value))}
+                  style={{ flex: 1 }}
+                />
+                <span className="psy-options-label">{choke}%</span>
+              </label>
+            ) : null}
+            {tab === "dropShadow" ||
+            tab === "innerShadow" ||
+            tab === "outerGlow" ||
+            tab === "innerGlow" ? (
+              <label
+                className="psy-options-control"
+                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              >
+                <span className="psy-options-label" style={{ minWidth: 72 }}>
+                  Noise
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={noise}
+                  data-testid="style-noise"
+                  onChange={(e) => setNoise(Number(e.target.value))}
+                  style={{ flex: 1 }}
+                />
+                <span className="psy-options-label">{noise}%</span>
+              </label>
+            ) : null}
+            {tab === "dropShadow" || tab === "innerShadow" ? (
+              <>
+                <label
+                  className="psy-options-control"
+                  style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={useGlobalLight}
+                    data-testid="style-use-global-light"
+                    onChange={(e) => setUseGlobalLight(e.target.checked)}
+                  />
+                  <span className="psy-options-label">Use Global Light</span>
+                </label>
+                {!useGlobalLight ? (
+                  <label
+                    className="psy-options-control"
+                    style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                  >
+                    <span className="psy-options-label" style={{ minWidth: 72 }}>
+                      Angle
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={359}
+                      value={angleDeg}
+                      data-testid="style-angle"
+                      onChange={(e) => setAngleDeg(Number(e.target.value))}
+                      style={{ flex: 1 }}
+                    />
+                    <span className="psy-options-label">{angleDeg}°</span>
+                  </label>
+                ) : null}
+              </>
+            ) : null}
             <label
               className="psy-options-control"
               style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}

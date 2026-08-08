@@ -3,6 +3,9 @@
  * Emits commands only; no font rasterization in React.
  */
 
+import { useEffect, useState } from 'react';
+
+import { listHostFontFamilies, type HostFontFamily } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
 import {
@@ -42,14 +45,44 @@ export interface CharacterPanelProps {
 }
 
 export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
+  const [fonts, setFonts] = useState<HostFontFamily[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void listHostFontFamilies().then((list) => {
+      if (!cancelled) setFonts(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="psy-character-panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <label>
         Font
-        <input
-          value={value.fontFamily}
-          onChange={(e) => onChange({ ...value, fontFamily: e.target.value })}
-        />
+        {fonts.length > 0 ? (
+          <select
+            data-testid="char-font-family"
+            value={value.fontFamily}
+            onChange={(e) => onChange({ ...value, fontFamily: e.target.value })}
+          >
+            {/* Keep current value even if not in host list. */}
+            {!fonts.some((f) => f.family === value.fontFamily) ? (
+              <option value={value.fontFamily}>{value.fontFamily}</option>
+            ) : null}
+            {fonts.map((f) => (
+              <option key={f.family + (f.postscriptName ?? '')} value={f.family}>
+                {f.family}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            data-testid="char-font-family"
+            value={value.fontFamily}
+            onChange={(e) => onChange({ ...value, fontFamily: e.target.value })}
+          />
+        )}
       </label>
       <label>
         Size

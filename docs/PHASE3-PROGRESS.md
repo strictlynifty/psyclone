@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-25 dock depth LIVE (p1–p7); P3-17/18 type honesty + hyphenate LIVE.
+P3-07 style depth + P3-25 dock ghosts LIVE; type/font polish LIVE.
 Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
@@ -14,10 +14,10 @@ Exit complete: NO — blocked on external #1/#6/#9.
 
 | Area | Detail |
 |------|--------|
-| **P3-25** | float resize · rail drop · seam drop · multi-column · stacks |
-| **P3-17/18** | hyphenate · grapheme arrows · prior AA/meta/warp/preview |
-| **Exit #1** | candidates + manifest — needs PS goldens |
-| Tip | `23c0ece` · deploy https://ps.strictlynifty.xyz |
+| **P3-07** | spread/choke/noise/angle/useGlobalLight on SetPaintLayerStyle + dialog |
+| **P3-25** | drop ghosts · prior multi-column/seam/rail/float resize |
+| **P3-18** | Character host font list |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
