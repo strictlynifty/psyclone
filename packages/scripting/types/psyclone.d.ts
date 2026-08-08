@@ -70,7 +70,9 @@ export type ScriptCommandId =
   | 'newGroup'
   | 'fillLayer'
   | 'floodFill'
-  | 'cropDocument';
+  | 'cropDocument'
+  | 'flipDocument'
+  | 'rotateDocument';
 
 declare const psyclone: Psyclone;
 export default psyclone;

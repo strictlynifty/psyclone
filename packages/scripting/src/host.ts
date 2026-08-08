@@ -48,6 +48,8 @@ const RECORDABLE = new Set([
   'fillLayer',
   'floodFill',
   'cropDocument',
+  'flipDocument',
+  'rotateDocument',
 ]);
 
 const FS_COMMANDS = new Set([

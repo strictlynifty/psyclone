@@ -5823,6 +5823,7 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Image Size: invalid size (e.g. 1920×1080)');
           return;
         }
+        // coreResize auto-records resizeDocument when Actions Record is on.
         const ok = await coreResize(dims.width, dims.height, 'bilinear');
         if (ok) {
           run().setDocument({
@@ -5834,16 +5835,6 @@ export function registerShellFileCommands(): void {
           });
           presentCore(dims.width, dims.height);
           run().setStatusMessage(`Resized to ${dims.width}×${dims.height}`);
-          void import('../../panels/actions/actionsSession.js').then(
-            ({ isActionsRecording, recordActionStep }) => {
-              if (isActionsRecording()) {
-                recordActionStep('resizeDocument', `Resize ${dims.width}×${dims.height}`, {
-                  width: dims.width,
-                  height: dims.height,
-                });
-              }
-            },
-          );
         } else {
           run().setStatusMessage('Image Size failed');
         }

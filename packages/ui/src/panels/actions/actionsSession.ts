@@ -570,6 +570,36 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'flipDocument': {
+        // Canvas size unchanged; paint dual-write owns pixels.
+        st.setDocument({
+          ...st.document,
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
+        n += 1;
+        break;
+      }
+      case 'rotateDocument': {
+        let quarters = Math.round(num('quarters', 1));
+        quarters = ((quarters % 4) + 4) % 4;
+        let { width, height } = st.document;
+        if (quarters % 2 === 1) {
+          const t = width;
+          width = height;
+          height = t;
+        }
+        st.setDocument({
+          ...st.document,
+          width,
+          height,
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
+        st.setSelection(null);
+        n += 1;
+        break;
+      }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
         const height = Math.max(

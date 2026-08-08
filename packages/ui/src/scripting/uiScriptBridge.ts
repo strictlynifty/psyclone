@@ -638,6 +638,104 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'flipDocument': {
+        const horizontal = Boolean(params.horizontal);
+        const vertical = Boolean(params.vertical);
+        const {
+          coreFlip,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script flipDocument: core not ready');
+          return;
+        }
+        const ok = await coreFlip(horizontal, vertical);
+        if (!ok) throw new Error('script flipDocument failed');
+        st.setDocument({
+          ...useSessionStore.getState().document,
+          revision: useSessionStore.getState().document.revision + 1,
+          dirty: true,
+        });
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
+      case 'rotateDocument': {
+        let quarters = Math.round(num('quarters', 1));
+        const {
+          coreRotate90,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+          coreWorkspaceInfo,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script rotateDocument: core not ready');
+          return;
+        }
+        const ok = await coreRotate90(quarters);
+        if (!ok) throw new Error('script rotateDocument failed');
+        const info = await coreWorkspaceInfo();
+        if (info) {
+          const cur = useSessionStore.getState().document;
+          st.setDocument({
+            ...cur,
+            width: info.width,
+            height: info.height,
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+        } else {
+          quarters = ((quarters % 4) + 4) % 4;
+          const cur = useSessionStore.getState().document;
+          let { width, height } = cur;
+          if (quarters % 2 === 1) {
+            const t = width;
+            width = height;
+            height = t;
+          }
+          st.setDocument({
+            ...cur,
+            width,
+            height,
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+        }
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
       case 'setSmartPlacement': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setSmartPlacement: layerId required');

@@ -356,6 +356,43 @@ describe('actionsSession P6-02', () => {
     expect(useSessionStore.getState().selection).toBeNull();
   });
 
+  it('session mirror rotateDocument swaps canvas on odd quarters', () => {
+    useSessionStore.getState().newDocument(64, 32, 'RotPlay');
+    const n = applyActionStepsToSessionMirror([
+      {
+        id: 'r1',
+        label: 'rot',
+        enabled: true,
+        modal: false,
+        commandId: 'rotateDocument',
+        params: { quarters: 1 },
+      },
+    ]);
+    expect(n).toBe(1);
+    const d = useSessionStore.getState().document;
+    expect(d.width).toBe(32);
+    expect(d.height).toBe(64);
+  });
+
+  it('session mirror flipDocument marks dirty without size change', () => {
+    useSessionStore.getState().newDocument(40, 40, 'FlipPlay');
+    const n = applyActionStepsToSessionMirror([
+      {
+        id: 'f1',
+        label: 'flip',
+        enabled: true,
+        modal: false,
+        commandId: 'flipDocument',
+        params: { horizontal: true, vertical: false },
+      },
+    ]);
+    expect(n).toBe(1);
+    const d = useSessionStore.getState().document;
+    expect(d.width).toBe(40);
+    expect(d.height).toBe(40);
+    expect(d.dirty).toBe(true);
+  });
+
   it('play does not re-record even when Record is on', async () => {
     const cur = getCurrentActionNames();
     clearActionSteps(cur.setName, cur.actionName);

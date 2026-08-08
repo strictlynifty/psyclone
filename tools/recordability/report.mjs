@@ -33,6 +33,8 @@ const REGISTRY = [
   { id: 'fillLayer', recordable: true, reason: null },
   { id: 'floodFill', recordable: true, reason: null },
   { id: 'cropDocument', recordable: true, reason: null },
+  { id: 'flipDocument', recordable: true, reason: null },
+  { id: 'rotateDocument', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (fillLayer / floodFill / cropDocument / newGroup)
-**Tip commit:** `cf4bb7b` · branch `main`
+**Last updated:** 2026-08-08 (flipDocument / rotateDocument + resize paint dual-write)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
+| (this) | **flipDocument / rotateDocument** record/play; resizeDocument paint dual-write; coreResize auto-record |
+| cf4bb7b | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
 | fb13871 | **newLayer** record/play (fixed layerId) |
 | `e0bfa2b` | setLayerColorLabel + setSmartPlacement; mirror re-getState per step |
 | Prior | translate, flatten, lock, reorder |
 
 ## Tests
 
-actionsSession **11** (suite file) · recordability **46** · play_with_paint **13** · uiScriptBridge **14**
+actionsSession **13** · recordability **48** · play_with_paint **15** · uiScriptBridge **14**
 
 ## Phase map (honest)
 
@@ -56,4 +57,5 @@ See **`docs/human-required.md`**.
 - newGroup {groupId, name} — fixed id; DocTree host-driven; structural Ok on play.
 - fillLayer / floodFill: coreFillLayer / coreFloodFill auto-record; paint play dual-write.
 - cropDocument: coreCropWorkspace records; DocTree resize_document_canvas + paint crop_to_rect; session width/height + clear selection.
+- flipDocument {horizontal, vertical}; rotateDocument {quarters} (odd → swap w/h); resizeDocument paint `ws.resize`.
 - setLayerColorLabel 0–7 host chrome; setSmartPlacement paint SO + session.

@@ -1077,32 +1077,111 @@ export async function coreApplyGradient(
   );
 }
 
-export async function coreFlip(horizontal: boolean, vertical: boolean): Promise<boolean> {
-  return submitPaint(
+/**
+ * Flip paint workspace H and/or V (**P2-28**).
+ * Records `flipDocument` when Actions Record is on.
+ */
+export async function coreFlip(
+  horizontal: boolean,
+  vertical: boolean,
+  opts?: { record?: boolean },
+): Promise<boolean> {
+  const ok = await submitPaint(
     `flip-${horizontal}-${vertical}`,
     [{ op: 'FlipPaintWorkspace', horizontal, vertical }],
     'Flip',
   );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        const axis =
+          horizontal && vertical
+            ? 'H+V'
+            : horizontal
+              ? 'H'
+              : vertical
+                ? 'V'
+                : 'none';
+        recordActionStep('flipDocument', `Flip ${axis}`, {
+          horizontal,
+          vertical,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-export async function coreRotate90(quarters: number): Promise<boolean> {
-  return submitPaint(
-    `rot-${quarters}`,
-    [{ op: 'RotatePaintWorkspace', quarters }],
+/**
+ * Rotate paint workspace in 90° steps (**P2-28**).
+ * Records `rotateDocument` when Actions Record is on.
+ */
+export async function coreRotate90(
+  quarters: number,
+  opts?: { record?: boolean },
+): Promise<boolean> {
+  const q = Math.trunc(quarters);
+  const ok = await submitPaint(
+    `rot-${q}`,
+    [{ op: 'RotatePaintWorkspace', quarters: q }],
     'Rotate',
   );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('rotateDocument', `Rotate 90° × ${q}`, {
+          quarters: q,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
+/**
+ * Resize paint workspace with resampling (**P2-28**).
+ * Records `resizeDocument` when Actions Record is on.
+ */
 export async function coreResize(
   width: number,
   height: number,
   mode = 'bilinear',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(
-    `resize-${width}x${height}`,
-    [{ op: 'ResizePaintWorkspace', width, height, mode }],
+  const w = Math.max(1, Math.floor(width));
+  const h = Math.max(1, Math.floor(height));
+  const ok = await submitPaint(
+    `resize-${w}x${h}`,
+    [{ op: 'ResizePaintWorkspace', width: w, height: h, mode }],
     'Image Size',
   );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('resizeDocument', `Resize ${w}×${h}`, {
+          width: w,
+          height: h,
+          mode,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreDodgeBurn(

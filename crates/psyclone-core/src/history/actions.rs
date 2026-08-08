@@ -128,6 +128,20 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             // Structural canvas size only (crop origin is paint-side).
             crate::document::resize_document_canvas(doc, width, height)
         }
+        // Pixel-only flip; canvas size unchanged.
+        "flipDocument" => Ok(()),
+        "rotateDocument" => {
+            let quarters = i32_param(p, "quarters").unwrap_or(1);
+            let q = ((quarters % 4) + 4) % 4;
+            if q % 2 == 1 {
+                // Odd 90° steps swap canvas dimensions.
+                let w = doc.canvas.width;
+                let h = doc.canvas.height;
+                crate::document::resize_document_canvas(doc, h, w)
+            } else {
+                Ok(())
+            }
+        }
         "resizeDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -731,6 +745,48 @@ pub fn play_action_with_paint(
                 let width = i32_param(p, "width").unwrap_or(1).max(1);
                 let height = i32_param(p, "height").unwrap_or(1).max(1);
                 if let Err(e) = ws.crop_to_rect(x, y, width, height) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "flipDocument" => {
+                let horizontal = p
+                    .get("horizontal")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let vertical = p
+                    .get("vertical")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if let Err(e) = ws.flip(horizontal, vertical) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "rotateDocument" => {
+                let quarters = i32_param(p, "quarters").unwrap_or(1);
+                if let Err(e) = ws.rotate_90(quarters) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "resizeDocument" => {
+                let width = i32_param(p, "width").unwrap_or(1).max(1);
+                let height = i32_param(p, "height").unwrap_or(1).max(1);
+                let mode = p
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("bilinear");
+                if let Err(e) = ws.resize(width, height, mode) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -1953,5 +2009,69 @@ mod tests {
         .unwrap();
         // DocTree insert is host-driven; structural accept must not fail play.
         assert_eq!(doc.layers.iter().count(), 2);
+    }
+
+    #[test]
+    fn play_with_paint_flip_document() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 4, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 4 * 4];
+        // Red at (0,0)
+        rgba[0] = 255;
+        rgba[3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 8, 4, &rgba).unwrap();
+        let action = Action {
+            name: "flip".into(),
+            steps: vec![RecordedStep {
+                command_id: "flipDocument".into(),
+                params: serde_json::json!({ "horizontal": true, "vertical": false }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 4,
+            })
+            .unwrap();
+        // After H flip, red should be at (7,0)
+        let i = (0 * 8 + 7) * 4;
+        assert_eq!(flat[i], 255, "red moved to right edge");
+        assert_eq!(flat[i + 3], 255);
+    }
+
+    #[test]
+    fn play_with_paint_rotate_document_swaps_canvas() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _a, _) = two_layer_doc();
+        // two_layer_doc is 64×64; rotate should keep square size.
+        let mut ws = PaintWorkspace::new(16, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 1, 2, 3, 255).unwrap();
+        // DocTree starts 64×64; rotateDocument with quarters=1 should swap to h,w from doc.
+        // Use resize first so DocTree matches paint (adversarial size swap).
+        crate::document::resize_document_canvas(&mut doc, 16, 8).unwrap();
+        let action = Action {
+            name: "rot".into(),
+            steps: vec![RecordedStep {
+                command_id: "rotateDocument".into(),
+                params: serde_json::json!({ "quarters": 1 }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert_eq!(ws.width(), 8);
+        assert_eq!(ws.height(), 16);
+        assert_eq!(doc.canvas.width, 8);
+        assert_eq!(doc.canvas.height, 16);
     }
 }
