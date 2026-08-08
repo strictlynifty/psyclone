@@ -38,8 +38,8 @@ pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
 pub use artboard::Artboard;
 pub use comps::{
-    LayerComp, LayerCompState, LayerComps, apply_layer_comp, new_layer_comp,
-    resize_document_canvas, write_pairing_complete,
+    LayerComp, LayerCompState, LayerComps, apply_layer_comp, delete_layer_comp, new_layer_comp,
+    resize_document_canvas, update_layer_comp, write_pairing_complete,
 };
 pub use gray::{ga_to_rgba, rgba_to_gray_rgba};
 pub use linked::{

@@ -107,6 +107,15 @@ import {
   toggleActionStep,
   toggleActionsRecording,
 } from '../panels/actions/actionsSession.js';
+import { CompsPanel } from '../panels/comps/CompsPanel.js';
+import {
+  applyComp,
+  compsLastApplied,
+  deleteComp,
+  listComps,
+  newComp,
+  updateComp,
+} from '../panels/comps/compsSession.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { LiquifyWorkspace, type LiquifyTool } from '../modal/liquify/Liquify.js';
@@ -1003,6 +1012,9 @@ export function AppShell() {
   /** P6-02 Actions panel re-render tick (record/toggle are imperative). */
   const [actionsTick, setActionsTick] = useState(0);
   void actionsTick;
+  /** P6-14 Layer Comps panel re-render tick. */
+  const [compsTick, setCompsTick] = useState(0);
+  void compsTick;
   /** P6-17 Blur Gallery. */
   const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
   const [blurGalleryKind, setBlurGalleryKind] =
@@ -2194,6 +2206,82 @@ export function AppShell() {
           onToggleStep={(stepId, enabled) => {
             toggleActionStep(stepId, enabled);
             setActionsTick((n) => n + 1);
+          }}
+        />
+      ),
+    },
+    {
+      id: 'comps',
+      title: 'Layer Comps',
+      render: () => (
+        <CompsPanel
+          comps={listComps()}
+          lastApplied={compsLastApplied()}
+          onNew={(name) => {
+            const st = useSessionStore.getState();
+            const vis = new Map<string, boolean>();
+            for (const [id, L] of Object.entries(st.document.layers)) {
+              vis.set(id, L.visible !== false);
+            }
+            const id = newComp(name, vis);
+            st.setStatusMessage(`Layer Comp “${name}” (#${id}) captured visibility`);
+            setCompsTick((n) => n + 1);
+          }}
+          onApply={(id) => {
+            const map = applyComp(id);
+            if (!map) {
+              useSessionStore.getState().setStatusMessage('Layer Comp: not found');
+              return;
+            }
+            const st = useSessionStore.getState();
+            void (async () => {
+              const {
+                coreSetLayerVisible,
+                isCorePaintAvailable,
+                coreFlattenToCanvas,
+              } = await import('../viewport/corePaint.js');
+              for (const [layerId, visible] of map) {
+                st.setLayerVisible(layerId, visible);
+                if (isCorePaintAvailable()) {
+                  await coreSetLayerVisible(layerId, visible);
+                }
+              }
+              const d = st.document;
+              const v = st.view;
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              if (canvas && isCorePaintAvailable() && d.width > 0) {
+                await coreFlattenToCanvas(
+                  canvas,
+                  d.width,
+                  d.height,
+                  v.zoom,
+                  v.panX,
+                  v.panY,
+                  { preferDirty: false },
+                );
+              }
+              st.setStatusMessage(`Applied Layer Comp #${id}`);
+              setCompsTick((n) => n + 1);
+            })();
+          }}
+          onUpdate={(id) => {
+            const st = useSessionStore.getState();
+            const vis = new Map<string, boolean>();
+            for (const [lid, L] of Object.entries(st.document.layers)) {
+              vis.set(lid, L.visible !== false);
+            }
+            if (updateComp(id, vis)) {
+              st.setStatusMessage(`Updated Layer Comp #${id}`);
+              setCompsTick((n) => n + 1);
+            }
+          }}
+          onDelete={(id) => {
+            if (deleteComp(id)) {
+              useSessionStore.getState().setStatusMessage(`Deleted Layer Comp #${id}`);
+              setCompsTick((n) => n + 1);
+            }
           }}
         />
       ),

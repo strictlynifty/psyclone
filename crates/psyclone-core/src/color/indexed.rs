@@ -72,6 +72,95 @@ pub fn threshold_1bit(gray: &[u8], threshold: u8, bits: &mut [u8]) {
     }
 }
 
+/// Floyd–Steinberg dithered quantisation to palette indices (**P6-13**).
+///
+/// `width`/`height` describe the image layout of `rgba` (row-major RGBA8).
+/// Error is diffused in sRGB 8-bit space (honest GIF-class dither).
+pub fn quantize_floyd_steinberg(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    palette: &Palette,
+    indices: &mut [u8],
+) {
+    let w = width as usize;
+    let h = height as usize;
+    let n = w.saturating_mul(h);
+    if n == 0 || indices.len() < n || rgba.len() < n * 4 {
+        return;
+    }
+    // Working buffers for error diffusion (f32 per channel).
+    let mut rbuf = vec![0f32; n];
+    let mut gbuf = vec![0f32; n];
+    let mut bbuf = vec![0f32; n];
+    for i in 0..n {
+        let o = i * 4;
+        rbuf[i] = f32::from(rgba[o]);
+        gbuf[i] = f32::from(rgba[o + 1]);
+        bbuf[i] = f32::from(rgba[o + 2]);
+    }
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let r = rbuf[i].clamp(0.0, 255.0);
+            let g = gbuf[i].clamp(0.0, 255.0);
+            let b = bbuf[i].clamp(0.0, 255.0);
+            let mut best = 0u8;
+            let mut best_d = f32::MAX;
+            for (pi, c) in palette.colors.iter().enumerate() {
+                let dr = r - f32::from(c[0]);
+                let dg = g - f32::from(c[1]);
+                let db = b - f32::from(c[2]);
+                let d = dr * dr + dg * dg + db * db;
+                if d < best_d {
+                    best_d = d;
+                    best = pi as u8;
+                }
+            }
+            indices[i] = best;
+            let pc = palette.colors[usize::from(best)];
+            let er = r - f32::from(pc[0]);
+            let eg = g - f32::from(pc[1]);
+            let eb = b - f32::from(pc[2]);
+            // FS weights: right 7/16, down-left 3/16, down 5/16, down-right 1/16
+            let mut diffuse = |xx: usize, yy: usize, wr: f32| {
+                if xx >= w || yy >= h {
+                    return;
+                }
+                let j = yy * w + xx;
+                rbuf[j] += er * wr;
+                gbuf[j] += eg * wr;
+                bbuf[j] += eb * wr;
+            };
+            if x + 1 < w {
+                diffuse(x + 1, y, 7.0 / 16.0);
+            }
+            if y + 1 < h {
+                if x > 0 {
+                    diffuse(x - 1, y + 1, 3.0 / 16.0);
+                }
+                diffuse(x, y + 1, 5.0 / 16.0);
+                if x + 1 < w {
+                    diffuse(x + 1, y + 1, 1.0 / 16.0);
+                }
+            }
+        }
+    }
+}
+
+/// Convert 1-bit map to packed RGBA8 (0/255 gray).
+pub fn bitmap_to_rgba8(bits: &[u8], rgba: &mut [u8]) {
+    let n = bits.len().min(rgba.len() / 4);
+    for i in 0..n {
+        let v = if bits[i] != 0 { 255u8 } else { 0u8 };
+        let o = i * 4;
+        rgba[o] = v;
+        rgba[o + 1] = v;
+        rgba[o + 2] = v;
+        rgba[o + 3] = 255;
+    }
+}
+
 /// Bayer 4×4 ordered dither threshold map (0..15) scaled *16.
 #[must_use]
 pub fn bayer4_threshold(x: u32, y: u32) -> u8 {
@@ -107,5 +196,34 @@ mod tests {
         let mut b = [0u8; 2];
         threshold_1bit(&g, 128, &mut b);
         assert_eq!(b, [0, 1]);
+    }
+
+    #[test]
+    fn floyd_steinberg_runs() {
+        // Two-entry palette only (rest black so nearest is 0 or 1).
+        let mut pal = Palette::default();
+        for c in pal.colors.iter_mut() {
+            *c = [0, 0, 0];
+        }
+        pal.colors[0] = [0, 0, 0];
+        pal.colors[1] = [255, 255, 255];
+        // 2×2 mid gray → dither should hit both ends.
+        let rgba = [128u8, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255];
+        let mut idx = [0u8; 4];
+        quantize_floyd_steinberg(&rgba, 2, 2, &pal, &mut idx);
+        assert!(idx.iter().all(|&v| v == 0 || v == 1));
+        let mut out = [0u8; 16];
+        indexed_to_rgba(&idx, &pal, &mut out);
+        assert_eq!(out[3], 255);
+    }
+
+    #[test]
+    fn bitmap_expand() {
+        let bits = [0u8, 1, 1, 0];
+        let mut rgba = [0u8; 16];
+        bitmap_to_rgba8(&bits, &mut rgba);
+        assert_eq!(rgba[0], 0);
+        assert_eq!(rgba[4], 255);
+        assert_eq!(rgba[7], 255);
     }
 }

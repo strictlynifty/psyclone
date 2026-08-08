@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Layer Comps panel + Indexed/Bitmap modes (2026-08-08)
+
+- **Window ▸ Layer Comps**: capture/apply/update/delete visibility; Essentials dock tab.
+- Core `update_layer_comp` / `delete_layer_comp`; Floyd–Steinberg quantize + bitmap expand (**P6-13**).
+- **Image ▸ Mode ▸ Indexed Color / Bitmap** destructive quantize/threshold on active layer.
+
 ### Live blend→GPU IR, File Open HDR, registry seams (2026-08-08)
 
 - **Layers blend mode** drives present A6 composite IR mode index (`05` §2.1).

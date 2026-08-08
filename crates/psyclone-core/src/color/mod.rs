@@ -18,6 +18,7 @@ pub use cmm::{
 };
 pub use icc::{ColorManagement, IccProfile};
 pub use indexed::{
-    Palette, bayer4_threshold, indexed_to_rgba, quantize_nearest, threshold_1bit,
+    Palette, bayer4_threshold, bitmap_to_rgba8, indexed_to_rgba, quantize_floyd_steinberg,
+    quantize_nearest, threshold_1bit,
 };
 pub use proof::{ProofSettings, gamut_warning_mask, soft_proof_note};

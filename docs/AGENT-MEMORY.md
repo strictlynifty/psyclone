@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (blend→GPU IR · File Open HDR · P6-09 registry)
-**Tip:** `cfc58fa` · branch `main`
+**Last updated:** 2026-08-08 (Layer Comps panel · Indexed/Bitmap · Floyd–Steinberg)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,21 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Live blend → GPU IR** | Layers panel / cycle command → `setPresentCompositeBlendMode` |
-| **File Open HDR** | sniff + host RGBE decode + load tiles |
-| **P6-09 registry** | Rust+TS builtins (hdr/bmp/hdrToning); external closed |
-| **Prior** | `987d23f` core HDR decode · multi-mode compositePass |
+| **P6-14 Layer Comps UI** | Comps panel + session; core update/delete |
+| **P6-13 Indexed/Bitmap** | Mode commands + FS dither core + bitmap expand |
+| **Prior** | `cfc58fa` blend→GPU · File Open HDR · registry |
 
 ## Tests
 
-blendModeIndex · hdrDecode · openFormat · registry · builtins_include_hdr
+update_and_delete_comp · floyd_steinberg · compsSession · bitmap_expand
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 IR blend mode from live layer + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · HDR open/toning · registry seams; CAF OUT | No public PS corpus |
+| **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
+| **6** | Actions · comps UI · Indexed/Bitmap · HDR; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -50,8 +49,8 @@ blendModeIndex · hdrDecode · openFormat · registry · builtins_include_hdr
 
 ## Next unblocked
 
-1. Per-layer GPU composite stack (still FlattenRgba primary for document canvas)
-2. B.1 product_profiles on B.4.6 reference host (external/hardware)
-3. EXR / float HDR I/O (ADR-025)
+1. PSD 1065+cmls write pairing for comps export (Photoshop round-trip)
+2. Palette editor UI for Indexed (residual)
+3. B.1 on B.4.6 reference host; EXR (ADR-025)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

@@ -107,6 +107,49 @@ pub fn apply_layer_comp(doc: &mut Document, comp_id: u32) -> Result<(), String> 
     Ok(())
 }
 
+/// Re-capture an existing comp's visibility from the live document (**P6-14** Update).
+pub fn update_layer_comp(doc: &mut Document, comp_id: u32) -> Result<(), String> {
+    let capture_vis = doc
+        .layer_comps
+        .comps
+        .iter()
+        .find(|c| c.id == comp_id)
+        .map(|c| c.captured_visibility)
+        .ok_or_else(|| format!("unknown layer comp {comp_id}"))?;
+    let mut layer_states = Vec::new();
+    if capture_vis {
+        for layer in doc.layers.iter() {
+            layer_states.push(LayerCompState {
+                layer_id: layer.id,
+                visible: Some(layer.visible),
+            });
+        }
+    }
+    let comp = doc
+        .layer_comps
+        .comps
+        .iter_mut()
+        .find(|c| c.id == comp_id)
+        .ok_or_else(|| format!("unknown layer comp {comp_id}"))?;
+    comp.layer_states = layer_states;
+    doc.revision = doc.revision.saturating_add(1);
+    Ok(())
+}
+
+/// Delete a layer comp by id.
+pub fn delete_layer_comp(doc: &mut Document, comp_id: u32) -> Result<(), String> {
+    let before = doc.layer_comps.comps.len();
+    doc.layer_comps.comps.retain(|c| c.id != comp_id);
+    if doc.layer_comps.comps.len() == before {
+        return Err(format!("unknown layer comp {comp_id}"));
+    }
+    if doc.layer_comps.last_applied == Some(comp_id) {
+        doc.layer_comps.last_applied = None;
+    }
+    doc.revision = doc.revision.saturating_add(1);
+    Ok(())
+}
+
 /// Resize document canvas (structural; tile stores are paint-host work).
 pub fn resize_document_canvas(doc: &mut Document, width: i32, height: i32) -> Result<(), String> {
     if width < 1 || height < 1 {
@@ -162,6 +205,29 @@ mod tests {
         apply_layer_comp(&mut doc, id).unwrap();
         assert!(!doc.layers.get_by_id(b).unwrap().visible);
         assert_eq!(doc.layer_comps.last_applied, Some(id));
+    }
+
+    #[test]
+    fn update_and_delete_comp() {
+        let mut doc = Document::with_minted_id(1, 3, 16, 16).unwrap();
+        let a = lid(3);
+        doc.insert_layer(Layer::pixel(
+            a,
+            LayerPosition::new(None, first_frac().unwrap()),
+            "A",
+            TileStoreId(1),
+        ))
+        .unwrap();
+        let id = new_layer_comp(&mut doc, "c1", true, false, false);
+        doc.layers.get_by_id_mut(a).unwrap().visible = false;
+        update_layer_comp(&mut doc, id).unwrap();
+        doc.layers.get_by_id_mut(a).unwrap().visible = true;
+        apply_layer_comp(&mut doc, id).unwrap();
+        assert!(!doc.layers.get_by_id(a).unwrap().visible);
+        delete_layer_comp(&mut doc, id).unwrap();
+        assert!(doc.layer_comps.comps.is_empty());
+        assert!(doc.layer_comps.last_applied.is_none());
+        assert!(delete_layer_comp(&mut doc, id).is_err());
     }
 
     #[test]
