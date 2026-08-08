@@ -3638,6 +3638,68 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('image.duplicate'),
+      label: 'Duplicate…',
+      menuPath: ['Image'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        // Clone paint host + mirror structure into a new tab (tab paint cache).
+        const {
+          stashActiveTabPaint,
+          restoreTabPaint,
+        } = await import('../../app/DocumentTabs.js');
+        const { storeTabPaint } = await import('../../viewport/tabPaintCache.js');
+        await stashActiveTabPaint();
+        const psy = await coreExportPsy();
+        if (!psy || psy.byteLength < 8) {
+          run().setStatusMessage('Duplicate: export failed');
+          return;
+        }
+        const src = run().document;
+        const title = `${src.title} copy`;
+        const newId = `dup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+        // Keep layer ids — ImportPsy restores paint with those keys.
+        const clone = {
+          ...src,
+          documentId: newId,
+          title,
+          revision: 0,
+          dirty: true,
+        };
+        run().openDocument(clone);
+        const tabId = run().activeTabId;
+        if (!tabId) {
+          run().setStatusMessage('Duplicate: no tab');
+          return;
+        }
+        storeTabPaint(tabId, psy);
+        await restoreTabPaint(tabId);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        const d = run().document;
+        const v = run().view;
+        if (canvas) {
+          await coreFlattenToCanvas(
+            canvas,
+            d.width,
+            d.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+            { preferDirty: false },
+          );
+        }
+        run().setStatusMessage(`Duplicated “${src.title}” → “${d.title}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('image.applyImage'),
       label: 'Apply Image…',
       menuPath: ['Image'],

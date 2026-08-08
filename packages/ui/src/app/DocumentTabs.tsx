@@ -1,5 +1,5 @@
 /**
- * Multi-document tabs — **P2-36** depth.
+ * Multi-document tabs — **P2-36** depth + paint-host swap via `.psy` cache.
  */
 
 import type { ReactNode } from 'react';
@@ -10,10 +10,110 @@ import {
   useSessionStore,
 } from '@psyclone/ui-state';
 
+import {
+  dropTabPaint,
+  storeTabPaint,
+  takeTabPaint,
+} from '../viewport/tabPaintCache.js';
+
+async function presentActiveCanvas(): Promise<void> {
+  const d = useSessionStore.getState().document;
+  const v = useSessionStore.getState().view;
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    '[data-testid="document-canvas"]',
+  );
+  if (!canvas) return;
+  const { coreFlattenToCanvas, isCorePaintAvailable } = await import(
+    '../viewport/corePaint.js'
+  );
+  if (!isCorePaintAvailable()) return;
+  await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+    preferDirty: false,
+  });
+}
+
+/**
+ * Leave the current tab: export paint host into the tab paint cache.
+ */
+export async function stashActiveTabPaint(): Promise<void> {
+  const active = useSessionStore.getState().activeTabId;
+  if (!active) return;
+  const { coreExportPsy, isCorePaintAvailable } = await import(
+    '../viewport/corePaint.js'
+  );
+  if (!isCorePaintAvailable()) return;
+  const psy = await coreExportPsy();
+  if (psy && psy.byteLength >= 8) {
+    storeTabPaint(active, psy);
+  }
+}
+
+/**
+ * Enter a tab: import cached paint if present; else reset blank workspace.
+ */
+export async function restoreTabPaint(tabId: string): Promise<void> {
+  const {
+    coreImportPsy,
+    coreSyncNewDocument,
+    isCorePaintAvailable,
+  } = await import('../viewport/corePaint.js');
+  if (!isCorePaintAvailable()) return;
+  const cached = takeTabPaint(tabId);
+  if (cached && cached.byteLength >= 8) {
+    const info = await coreImportPsy(cached);
+    if (info) {
+      // Size only when paint host dimensions differ — structure stays on tab mirror.
+      if (
+        info.width !== useSessionStore.getState().document.width ||
+        info.height !== useSessionStore.getState().document.height
+      ) {
+        useSessionStore.setState((s) => {
+          const tabs = s.tabs.map((t) =>
+            t.id === tabId
+              ? {
+                  ...t,
+                  document: {
+                    ...t.document,
+                    width: info.width,
+                    height: info.height,
+                    revision: t.document.revision + 1,
+                  },
+                }
+              : t,
+          );
+          const tab = tabs.find((t) => t.id === tabId);
+          return {
+            tabs,
+            document: tab?.document ?? s.document,
+          };
+        });
+      }
+      return;
+    }
+  }
+  // No cache: blank paint host matching tab dimensions.
+  const d = useSessionStore.getState().document;
+  const bg = d.activeLayerId ?? d.roots[0] ?? 'bg';
+  await coreSyncNewDocument(d.documentId ?? tabId, d.width, d.height, bg);
+}
+
+export async function switchDocumentTab(nextTabId: string): Promise<void> {
+  const active = useSessionStore.getState().activeTabId;
+  if (!nextTabId || nextTabId === active) return;
+  await stashActiveTabPaint();
+  useSessionStore.getState().setActiveTab(nextTabId);
+  await restoreTabPaint(nextTabId);
+  await presentActiveCanvas();
+  useSessionStore
+    .getState()
+    .setStatusMessage(
+      `Document: ${useSessionStore.getState().document.title}`,
+    );
+}
+
 export function DocumentTabs(): ReactNode {
   const tabs = useSessionStore(selectTabs);
   const active = useSessionStore(selectActiveTabId);
-  const setActiveTab = useSessionStore((s) => s.setActiveTab);
   const closeActiveDocument = useSessionStore((s) => s.closeActiveDocument);
   const newDocument = useSessionStore((s) => s.newDocument);
 
@@ -28,7 +128,7 @@ export function DocumentTabs(): ReactNode {
           className={t.id === active ? 'psy-doc-tab psy-doc-tab-active' : 'psy-doc-tab'}
           data-testid={`doc-tab-${t.id}`}
           onClick={() => {
-            setActiveTab(t.id);
+            void switchDocumentTab(t.id);
           }}
         >
           {t.document.title}
@@ -41,7 +141,30 @@ export function DocumentTabs(): ReactNode {
         title="New document"
         data-testid="doc-tab-new"
         onClick={() => {
-          newDocument();
+          void (async () => {
+            await stashActiveTabPaint();
+            newDocument();
+            const id = useSessionStore.getState().activeTabId;
+            const d = useSessionStore.getState().document;
+            if (id) {
+              const { coreSyncNewDocument, isCorePaintAvailable } = await import(
+                '../viewport/corePaint.js'
+              );
+              if (isCorePaintAvailable()) {
+                const bg = d.activeLayerId ?? d.roots[0] ?? 'bg';
+                await coreSyncNewDocument(
+                  d.documentId ?? id,
+                  d.width,
+                  d.height,
+                  bg,
+                );
+              }
+              await presentActiveCanvas();
+            }
+            useSessionStore
+              .getState()
+              .setStatusMessage(`Created ${d.title} (${d.width}×${d.height})`);
+          })();
         }}
       >
         +
@@ -52,7 +175,16 @@ export function DocumentTabs(): ReactNode {
         title="Close document"
         data-testid="doc-tab-close"
         onClick={() => {
-          closeActiveDocument();
+          void (async () => {
+            const closing = useSessionStore.getState().activeTabId;
+            if (closing) dropTabPaint(closing);
+            closeActiveDocument();
+            const next = useSessionStore.getState().activeTabId;
+            if (next) {
+              await restoreTabPaint(next);
+              await presentActiveCanvas();
+            }
+          })();
         }}
       >
         ×

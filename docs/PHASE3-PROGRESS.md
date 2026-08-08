@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Apply Image; UI density; Channels Split/Merge; Preferences +
-SetPaintUndoMax; Sampler; Guides; Histogram; Heal. Exit complete: NO.
+Multi-doc paint swap + Image Duplicate; Apply Image/Calculations;
+density; Split/Merge Channels; prefs. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Apply Image** | Image ▸ Apply Image… blend modes × channels onto active |
-| **Density** | compact/default/comfortable · right dock width prefs |
-| **Channels** | Split → R/G/B layers · Merge by name |
+| **Multi-doc** | Tab switch stash/restore `.psy` · Image ▸ Duplicate |
+| **Apply Image** | Apply Image + Calculations channel math |
+| **Density / prefs** | 20/24/28 rows · dock width · SetPaintUndoMax |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Apply Image · density · prefs)
-**Tip:** `0aa6c11` · branch `main`
+**Last updated:** 2026-08-08 (multi-doc paint · Apply Image · density)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,9 +26,9 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
+| Multi-doc tab paint swap (`.psy` cache) + Image ▸ Duplicate | LIVE + vitest |
 | Image ▸ Apply Image + Calculations | LIVE + vitest |
-| UI density + right dock width prefs | LIVE |
-| Split/Merge Channels · SetPaintUndoMax · brightness | LIVE (prior) |
+| UI density + SetPaintUndoMax + Split/Merge Channels | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
