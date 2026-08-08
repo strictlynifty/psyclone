@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T23:08:51.061Z
+Generated: 2026-08-08T23:11:02.366Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -56,6 +56,9 @@ Generated: 2026-08-08T23:08:51.061Z
 | setGlobalLight | yes | — |
 | fillPaintPattern | yes | — |
 | setLayerStyle | yes | — |
+| rasterizeLayerStyle | yes | — |
+| selectionToExtraChannel | yes | — |
+| extraChannelToSelection | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

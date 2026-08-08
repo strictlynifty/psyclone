@@ -1306,6 +1306,56 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script setGlobalLight failed');
         return;
       }
+      case 'rasterizeLayerStyle': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('rasterizeLayerStyle: layerId required');
+        const { coreRasterizeLayerStyle, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script rasterizeLayerStyle: core not ready');
+          return;
+        }
+        const ok = await coreRasterizeLayerStyle(id);
+        if (!ok) throw new Error('script rasterizeLayerStyle failed');
+        return;
+      }
+      case 'selectionToExtraChannel': {
+        const channelId = str('channelId') || str('id');
+        if (!channelId) throw new Error('selectionToExtraChannel: channelId required');
+        const name = str('name') || channelId;
+        const kind = (str('kind') === 'spot' ? 'spot' : 'alpha') as 'alpha' | 'spot';
+        const {
+          coreSelectionToExtraChannel,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectionToExtraChannel: core not ready');
+          return;
+        }
+        const ok = await coreSelectionToExtraChannel(channelId, name, kind);
+        if (!ok) throw new Error('script selectionToExtraChannel failed');
+        return;
+      }
+      case 'extraChannelToSelection': {
+        const channelId = str('channelId') || str('id');
+        if (!channelId) throw new Error('extraChannelToSelection: channelId required');
+        const invert = Boolean(params.invert);
+        const {
+          coreExtraChannelToSelection,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script extraChannelToSelection: core not ready');
+          return;
+        }
+        const ok = await coreExtraChannelToSelection(channelId, invert);
+        if (!ok) throw new Error('script extraChannelToSelection failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) st.setSelection(b.bounds);
+        return;
+      }
       case 'setLayerStyle': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerStyle: layerId required');

@@ -151,7 +151,10 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "patchSelection"
         | "setGlobalLight"
         | "fillPaintPattern"
-        | "setLayerStyle" => Ok(()),
+        | "setLayerStyle"
+        | "rasterizeLayerStyle"
+        | "selectionToExtraChannel"
+        | "extraChannelToSelection" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1714,6 +1717,61 @@ pub fn play_action_with_paint(
                         message: e.message.clone(),
                     });
                 }
+            }
+            "rasterizeLayerStyle" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                // Best-effort when no style present (same as UI soft fail).
+                let _ = ws.rasterize_layer_style(layer);
+            }
+            "selectionToExtraChannel" => {
+                let channel_id = p
+                    .get("channelId")
+                    .or_else(|| p.get("id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if channel_id.is_empty() {
+                    continue;
+                }
+                let name = p
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(channel_id);
+                let kind = p
+                    .get("kind")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("alpha");
+                if let Err(e) = ws.selection_to_extra_channel(channel_id, name, kind) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "extraChannelToSelection" => {
+                let channel_id = p
+                    .get("channelId")
+                    .or_else(|| p.get("id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if channel_id.is_empty() {
+                    continue;
+                }
+                let invert = p
+                    .get("invert")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                // Best-effort if channel missing in target doc.
+                let _ = ws.extra_channel_to_selection(channel_id, invert);
             }
             "flipDocument" => {
                 let horizontal = p
@@ -3586,6 +3644,68 @@ mod tests {
             }],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &clear).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_rasterize_layer_style() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 200, 100, 50, 255).unwrap();
+        ws.set_layer_style_preset(layer, "dropShadow", true)
+            .unwrap();
+        let action = Action {
+            name: "bake".into(),
+            steps: vec![RecordedStep {
+                command_id: "rasterizeLayerStyle".into(),
+                params: serde_json::json!({ "layerId": a }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        // Second bake with no style is best-effort skip.
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_extra_channel_roundtrip() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        ws.set_selection_rect(1, 1, 4, 4, "new").unwrap();
+        let save = Action {
+            name: "saveCh".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectionToExtraChannel".into(),
+                params: serde_json::json!({
+                    "channelId": "alpha-1",
+                    "name": "Alpha 1",
+                    "kind": "alpha"
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &save).unwrap();
+        ws.clear_selection();
+        assert!(!ws.has_selection());
+        let load = Action {
+            name: "loadCh".into(),
+            steps: vec![RecordedStep {
+                command_id: "extraChannelToSelection".into(),
+                params: serde_json::json!({
+                    "channelId": "alpha-1",
+                    "invert": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &load).unwrap();
+        assert!(ws.has_selection());
     }
 
     #[test]

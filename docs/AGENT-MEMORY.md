@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (setLayerStyle + channel/patch/light/pattern)
-**Tip commit:** `cac9e03` · branch `main`
+**Last updated:** 2026-08-08 (rasterizeStyle + extra channels + setLayerStyle + prior)
+**Tip commit:** `(pending)` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **setLayerStyle** record/play dual-write |
-| 9fe74ba | selectLayerChannel / patchSelection / setGlobalLight / fillPaintPattern |
-| 39fabc4 | selectQuick / selectColourRange / workPathBoolean |
-| Prior | path/fade/stroke/transform/masks/gradient/selection + toolbar flyouts |
+| (this) | **rasterizeLayerStyle**, **selectionToExtraChannel**, **extraChannelToSelection** |
+| cac9e03 | **setLayerStyle** |
+| 9fe74ba | selectLayerChannel / patch / globalLight / fillPaintPattern |
+| Prior | selectQuick/colour/path-bool + path/fade/stroke/transform/masks/gradient |
 
 ## Tests
 
-recordability **80** · script smoke **70** · play_with_paint setLayerStyle green
+recordability **83** · script smoke **73** · rasterize + extra-channel play green
 
 ## Phase map (honest)
 
@@ -57,4 +57,5 @@ See **`docs/human-required.md`**.
 - patchSelection / fadeLastOp best-effort on play when preconditions missing.
 - fillPaintPattern optional inline define (`tileWidth`/`tileHeight`/`rgbaB64`) for self-contained Actions.
 - setLayerStyle paints style stack on play; optional pattern inline for patternOverlay.
+- rasterizeLayerStyle best-effort when no style; extraChannelToSelection best-effort if missing.
 - After corePlayAction: mirror re-read store each step.

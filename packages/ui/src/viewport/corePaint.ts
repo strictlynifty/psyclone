@@ -923,25 +923,67 @@ export async function coreDeleteExtraChannel(id: string): Promise<boolean> {
   return submitPaint(`extra-del-${id}`, [{ op: 'DeleteExtraChannel', id }]);
 }
 
-/** Save selection into alpha/spot channel plane. */
+/**
+ * Save selection into alpha/spot channel plane.
+ * Records `selectionToExtraChannel` when Actions Record is on.
+ */
 export async function coreSelectionToExtraChannel(
   id: string,
   name: string,
   kind: 'alpha' | 'spot',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`sel-to-extra-${id}`, [
+  const ok = await submitPaint(`sel-to-extra-${id}`, [
     { op: 'SelectionToExtraChannel', id, name, kind },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectionToExtraChannel',
+          `Save selection → “${name}”`,
+          { channelId: id, name, kind },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Load extra channel plane as selection. */
+/**
+ * Load extra channel plane as selection.
+ * Records `extraChannelToSelection` when Actions Record is on.
+ */
 export async function coreExtraChannelToSelection(
   id: string,
   invert = false,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`extra-to-sel-${id}`, [
+  const ok = await submitPaint(`extra-to-sel-${id}`, [
     { op: 'ExtraChannelToSelection', id, invert },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'extraChannelToSelection',
+          `Load channel “${id}” as selection${invert ? ' invert' : ''}`,
+          { channelId: id, invert },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Spot solidity 0..=100. */
@@ -3139,9 +3181,12 @@ export async function coreSetGlobalLight(
 /**
  * Bake paint-host layer styles into pixels and clear the style stack (**P3-31**).
  * Uses LayerRgba (styles already applied) → LoadLayerPixels → SetPaintLayerStyle none.
+ * Records `rasterizeLayerStyle` when Actions Record is on (style clear is not
+ * recorded separately — play bakes via paint-host `rasterize_layer_style`).
  */
 export async function coreRasterizeLayerStyle(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const styleJson = await coreLayerStyleJson(mirrorLayerId);
   if (!styleJson) return false;
@@ -3156,7 +3201,25 @@ export async function coreRasterizeLayerStyle(
     exp.rgba,
   );
   if (!okLoad) return false;
-  return coreSetPaintLayerStyle(mirrorLayerId, 'none', false);
+  // Suppress nested setLayerStyle record — one Action step for the bake.
+  const ok = await coreSetPaintLayerStyle(mirrorLayerId, 'none', false, undefined, {
+    record: false,
+  });
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('rasterizeLayerStyle', 'Rasterize Layer Style', {
+          layerId: mirrorLayerId,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

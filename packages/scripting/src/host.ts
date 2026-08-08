@@ -82,6 +82,9 @@ const RECORDABLE = new Set([
   'setGlobalLight',
   'fillPaintPattern',
   'setLayerStyle',
+  'rasterizeLayerStyle',
+  'selectionToExtraChannel',
+  'extraChannelToSelection',
 ]);
 
 const FS_COMMANDS = new Set([

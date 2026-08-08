@@ -104,7 +104,10 @@ export type ScriptCommandId =
   | 'patchSelection'
   | 'setGlobalLight'
   | 'fillPaintPattern'
-  | 'setLayerStyle';
+  | 'setLayerStyle'
+  | 'rasterizeLayerStyle'
+  | 'selectionToExtraChannel'
+  | 'extraChannelToSelection';
 
 declare const psyclone: Psyclone;
 export default psyclone;

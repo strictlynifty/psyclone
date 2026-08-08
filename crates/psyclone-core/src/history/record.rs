@@ -269,6 +269,21 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetLayerStyle",
             &["layerId", "effect", "enabled"],
         ),
+        rec(
+            "rasterizeLayerStyle",
+            "RasterizeLayerStyle",
+            &["layerId"],
+        ),
+        rec(
+            "selectionToExtraChannel",
+            "SelectionToExtraChannel",
+            &["channelId", "name", "kind"],
+        ),
+        rec(
+            "extraChannelToSelection",
+            "ExtraChannelToSelection",
+            &["channelId"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),
