@@ -26,8 +26,23 @@ export type ContourConvertResult = {
   readonly usedContour: boolean;
 };
 
+function hexToRgbaTuple(hex: string): [number, number, number, number] {
+  const h = hex.replace('#', '');
+  if (h.length >= 6) {
+    return [
+      parseInt(h.slice(0, 2), 16) || 0,
+      parseInt(h.slice(2, 4), 16) || 0,
+      parseInt(h.slice(4, 6), 16) || 0,
+      255,
+    ];
+  }
+  return [0, 0, 0, 255];
+}
+
 /**
  * Bake type alpha at origin, load soft selection, convert selection → work path.
+ * Prefers full type-tool bake (tracking/AA/warp/align) so convert matches visible
+ * type (**P3-18** honesty); falls back to simple alpha raster headless.
  */
 export async function typeToWorkPathFromContour(args: {
   text: string;
@@ -37,14 +52,45 @@ export async function typeToWorkPathFromContour(args: {
   originY: number;
   layerId: string;
   fillCss?: string;
+  boxW?: number;
   coreSelectionToWorkPath: () => Promise<boolean>;
 }): Promise<ContourConvertResult> {
-  const baked = rasterizeTypeAlpha(
-    args.text,
-    args.family,
-    args.sizePx,
-    args.fillCss ?? '#000000',
-  );
+  let baked: {
+    width: number;
+    height: number;
+    pixels: Uint8ClampedArray;
+    pad: number;
+  } | null = null;
+  try {
+    const { rasterizeTextRgba } = await import('../../viewport/useTypeTool.js');
+    const full = rasterizeTextRgba(
+      args.text,
+      args.family,
+      args.sizePx,
+      hexToRgbaTuple(args.fillCss ?? '#000000'),
+      args.boxW,
+      null,
+      null,
+    );
+    if (full) {
+      baked = {
+        width: full.width,
+        height: full.height,
+        pixels: full.pixels,
+        pad: 0,
+      };
+    }
+  } catch {
+    /* fall through */
+  }
+  if (!baked) {
+    baked = rasterizeTypeAlpha(
+      args.text,
+      args.family,
+      args.sizePx,
+      args.fillCss ?? '#000000',
+    );
+  }
   if (!baked) {
     // Headless fallback plan (rect only).
     const plan = convertTypeToWorkPath({

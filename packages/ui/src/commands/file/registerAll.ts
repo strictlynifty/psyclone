@@ -6976,13 +6976,19 @@ export function registerShellFileCommands(): void {
         } = await import('../../viewport/corePaint.js');
         const meta = L.typeMeta as {
           text?: string;
+          family?: string;
+          sizePx?: number;
           originX?: number;
           originY?: number;
+          boxW?: number;
+          fillHex?: string;
         } | undefined;
         const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
+        const family = meta?.family ?? typeToolSettings.family;
+        const sizePx = meta?.sizePx ?? typeToolSettings.sizePx;
         const ox = meta?.originX ?? 0;
         const oy = meta?.originY ?? 0;
-        let b = estimateTypeBounds(text, typeToolSettings.sizePx, {
+        let b = estimateTypeBounds(text, sizePx, {
           x: ox,
           y: oy,
         });
@@ -6990,12 +6996,17 @@ export function registerShellFileCommands(): void {
         if (isCorePaintAvailable()) {
           const cont = await typeToWorkPathFromContour({
             text,
-            family: typeToolSettings.family,
-            sizePx: typeToolSettings.sizePx,
+            family,
+            sizePx,
             originX: ox,
             originY: oy,
             layerId: id,
-            fillCss: run().foregroundHex ?? '#000000',
+            fillCss:
+              meta?.fillHex ??
+              typeToolSettings.fillHex ??
+              run().foregroundHex ??
+              '#000000',
+            boxW: meta?.boxW,
             coreSelectionToWorkPath,
           });
           if (cont.bounds) b = cont.bounds;
@@ -7004,8 +7015,8 @@ export function registerShellFileCommands(): void {
         const result = convertTypeToShape({
           layerId: id,
           text,
-          fontFamily: typeToolSettings.family,
-          fontSize: typeToolSettings.sizePx,
+          fontFamily: family,
+          fontSize: sizePx,
           point: true,
           bounds: b,
           originX: ox,
@@ -7245,21 +7256,32 @@ export function registerShellFileCommands(): void {
         } = await import('../../viewport/corePaint.js');
         const meta = L.typeMeta as {
           text?: string;
+          family?: string;
+          sizePx?: number;
           originX?: number;
           originY?: number;
+          boxW?: number;
+          fillHex?: string;
         } | undefined;
         const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
+        const family = meta?.family ?? typeToolSettings.family;
+        const sizePx = meta?.sizePx ?? typeToolSettings.sizePx;
         const ox = meta?.originX ?? 0;
         const oy = meta?.originY ?? 0;
         if (L.kind === 'type' && isCorePaintAvailable()) {
           const cont = await typeToWorkPathFromContour({
             text,
-            family: typeToolSettings.family,
-            sizePx: typeToolSettings.sizePx,
+            family,
+            sizePx,
             originX: ox,
             originY: oy,
             layerId: id,
-            fillCss: run().foregroundHex ?? '#000000',
+            fillCss:
+              meta?.fillHex ??
+              typeToolSettings.fillHex ??
+              run().foregroundHex ??
+              '#000000',
+            boxW: meta?.boxW,
             coreSelectionToWorkPath,
           });
           if (cont.ok) {
@@ -7272,10 +7294,10 @@ export function registerShellFileCommands(): void {
         const src = {
           layerId: id,
           text,
-          fontFamily: typeToolSettings.family,
-          fontSize: typeToolSettings.sizePx,
+          fontFamily: family,
+          fontSize: sizePx,
           point: true,
-          bounds: estimateTypeBounds(text, typeToolSettings.sizePx, {
+          bounds: estimateTypeBounds(text, sizePx, {
             x: ox,
             y: oy,
           }),

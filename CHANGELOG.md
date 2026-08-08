@@ -10,6 +10,7 @@
 - **Live preview** uses the same `rasterizeTextRgba` bake as commit (tracking/warp/AA/align).
 - **Paragraph overset**: `clipTypeBakeToBoxH` on commit + red box/+ mark in preview.
 - **Character fill** color (`typeToolSettings.fillHex`) drives bake/preview; Properties panel shows type meta row.
+- **Convert to Shape/Work Path** prefers full `rasterizeTextRgba` bake (AA/warp/tracking) so contours match visible type.
 
 ### P3-25 stack height drag resize (2026-08-08)
 
