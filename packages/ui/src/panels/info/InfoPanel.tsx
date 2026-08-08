@@ -24,6 +24,7 @@ import {
   updateColorSamplerRgba,
   type ColorSampler,
 } from '../../color/colorSamplers.js';
+import { t } from '../../i18n/index.js';
 import {
   coreSamplePixel,
   isCorePaintAvailable,
@@ -101,30 +102,30 @@ export function InfoPanel(): ReactNode {
   return (
     <div className="psy-info-panel" data-testid="info-panel">
       <div className="psy-panel-section">
-        <h3 className="psy-panel-heading">Document</h3>
+        <h3 className="psy-panel-heading">{t('info.document')}</h3>
         <dl className="psy-info-grid">
-          <dt>Size</dt>
+          <dt>{t('info.size')}</dt>
           <dd data-testid="info-doc-size">
             {doc.width} × {doc.height} px
           </dd>
-          <dt>Mode</dt>
+          <dt>{t('info.mode')}</dt>
           <dd data-testid="info-mode">RGB / 8-bit</dd>
-          <dt>Profile</dt>
+          <dt>{t('info.profile')}</dt>
           <dd data-testid="info-profile">
             {doc.colorSpace ?? 'srgb'}
           </dd>
-          <dt>Layers</dt>
+          <dt>{t('panel.layers')}</dt>
           <dd data-testid="info-layer-count">{doc.roots.length}</dd>
-          <dt>Active</dt>
+          <dt>{t('info.active')}</dt>
           <dd data-testid="info-active-layer">{activeName}</dd>
-          <dt>Zoom</dt>
+          <dt>{t('info.zoom')}</dt>
           <dd data-testid="info-zoom">{zoomPct}%</dd>
-          <dt>Title</dt>
-          <dd data-testid="info-title">{doc.title || 'Untitled'}</dd>
+          <dt>{t('info.title')}</dt>
+          <dd data-testid="info-title">{doc.title || t('info.untitled')}</dd>
         </dl>
       </div>
       <div className="psy-panel-section">
-        <h3 className="psy-panel-heading">Pointer</h3>
+        <h3 className="psy-panel-heading">{t('info.pointer')}</h3>
         <dl className="psy-info-grid">
           <dt>X</dt>
           <dd data-testid="info-x">{pointer ? pointer.x : '—'}</dd>
@@ -136,7 +137,7 @@ export function InfoPanel(): ReactNode {
               ? formatRgbLine(sample.r, sample.g, sample.b, sample.a)
               : '—'}
           </dd>
-          <dt>Hex</dt>
+          <dt>{t('a11y.hex')}</dt>
           <dd data-testid="info-hex">
             {sample ? (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -162,10 +163,10 @@ export function InfoPanel(): ReactNode {
       </div>
       <div className="psy-panel-section" data-testid="info-samplers">
         <h3 className="psy-panel-heading">
-          Colour Samplers ({samplers.length}/{MAX_COLOR_SAMPLERS})
+          {t('info.samplers')} ({samplers.length}/{MAX_COLOR_SAMPLERS})
         </h3>
         <p className="psy-panel-hint">
-          Colour Sampler tool · Eyedropper+Shift · max {MAX_COLOR_SAMPLERS}
+          {t('info.samplersHint', { max: MAX_COLOR_SAMPLERS })}
         </p>
         <button
           type="button"
@@ -191,10 +192,10 @@ export function InfoPanel(): ReactNode {
             });
           }}
         >
-          Add at pointer
+          {t('info.addAtPointer')}
         </button>
         {samplers.length === 0 ? (
-          <p className="psy-panel-hint">No samplers</p>
+          <p className="psy-panel-hint">{t('info.noSamplers')}</p>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {samplers.map((s, i) => (
