@@ -38,6 +38,7 @@ import {
   canSplitChannels,
   deleteChannel,
   pickMergeLayerIds,
+  pickMergeTabIds,
 } from '../panels/channels/channelOps.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
@@ -1491,7 +1492,18 @@ export function AppShell() {
               .map((id) => doc.layers[id])
               .filter((L): L is NonNullable<typeof L> => Boolean(L))
               .map((L) => ({ id: L.id, name: L.name }));
-            return pickMergeLayerIds(list) != null;
+            if (pickMergeLayerIds(list) != null) return true;
+            // Multi-tab merge after Split Channels → Red/Green/Blue docs.
+            const tabs = useSessionStore.getState().tabs;
+            return (
+              pickMergeTabIds(
+                tabs.map((t) => ({
+                  id: t.id,
+                  title: t.document.title,
+                  document: { title: t.document.title },
+                })),
+              ) != null
+            );
           })()}
           onSplit={() => {
             void (async () => {
@@ -1591,6 +1603,7 @@ export function AppShell() {
             void (async () => {
               const {
                 pickMergeLayerIds,
+                pickMergeTabIds,
                 mergeGrayscalePlanesRgba,
               } = await import('../panels/channels/channelOps.js');
               const {
@@ -1598,6 +1611,9 @@ export function AppShell() {
                 coreEnsureLayer,
                 coreLoadLayerPixels,
                 coreFlattenToCanvas,
+                coreFlattenRgbaBytes,
+                coreSyncNewDocument,
+                coreExportPsy,
                 isCorePaintAvailable,
               } = await import('../viewport/corePaint.js');
               if (!isCorePaintAvailable()) {
@@ -1606,30 +1622,22 @@ export function AppShell() {
                   .setStatusMessage('Merge Channels: core not ready');
                 return;
               }
-              const d0 = useSessionStore.getState().document;
-              const list = d0.roots
-                .map((id) => d0.layers[id])
-                .filter((L): L is NonNullable<typeof L> => Boolean(L))
-                .map((L) => ({ id: L.id, name: L.name }));
-              const ids = pickMergeLayerIds(list);
-              if (!ids) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    'Merge Channels: need layers named Red, Green, and Blue',
-                  );
-                return;
-              }
-              const w = d0.width;
-              const h = d0.height;
-              const need = w * h * 4;
-              const redExp = await coreLayerRgba(ids.red, false);
-              const greenExp = await coreLayerRgba(ids.green, false);
-              const blueExp = await coreLayerRgba(ids.blue, false);
-              // Always pad to canvas (tight/offset bounds are common).
+              const st = useSessionStore.getState();
+              const d0 = st.document;
+              // Prefer multi-tab merge (after Split Channels → tabs).
+              const tabPick = pickMergeTabIds(
+                st.tabs.map((t) => ({
+                  id: t.id,
+                  title: t.document.title,
+                  document: { title: t.document.title },
+                })),
+              );
               const pad = (
                 exp: Awaited<ReturnType<typeof coreLayerRgba>>,
+                w: number,
+                h: number,
               ): Uint8Array => {
+                const need = w * h * 4;
                 const full = new Uint8Array(need);
                 if (!exp || exp.width < 1 || exp.height < 1) return full;
                 for (let y = 0; y < exp.height; y++) {
@@ -1647,10 +1655,106 @@ export function AppShell() {
                 }
                 return full;
               };
+              if (tabPick) {
+                const { stashActiveTabPaint, restoreTabPaint } = await import(
+                  './DocumentTabs.js',
+                );
+                const { storeTabPaint } = await import(
+                  '../viewport/tabPaintCache.js',
+                );
+                await stashActiveTabPaint();
+                const loadTabPlane = async (
+                  tabId: string,
+                ): Promise<{ w: number; h: number; rgba: Uint8Array } | null> => {
+                  useSessionStore.getState().setActiveTab(tabId);
+                  await restoreTabPaint(tabId);
+                  const d = useSessionStore.getState().document;
+                  const flat = await coreFlattenRgbaBytes(d.width, d.height);
+                  if (!flat || flat.length < d.width * d.height * 4) return null;
+                  return { w: d.width, h: d.height, rgba: flat };
+                };
+                const redP = await loadTabPlane(tabPick.red);
+                const greenP = await loadTabPlane(tabPick.green);
+                const blueP = await loadTabPlane(tabPick.blue);
+                if (!redP || !greenP || !blueP) {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Merge Channels: failed to load channel tabs');
+                  return;
+                }
+                const w = Math.min(redP.w, greenP.w, blueP.w);
+                const h = Math.min(redP.h, greenP.h, blueP.h);
+                const merged = mergeGrayscalePlanesRgba(
+                  redP.rgba,
+                  greenP.rgba,
+                  blueP.rgba,
+                  w,
+                  h,
+                );
+                useSessionStore.getState().newDocument(w, h, 'RGB (Merged)');
+                const dNew = useSessionStore.getState().document;
+                const tabId = useSessionStore.getState().activeTabId;
+                const bgId =
+                  dNew.roots[0] ?? dNew.activeLayerId ?? 'bg-merged';
+                await coreSyncNewDocument(
+                  dNew.documentId ?? tabId,
+                  w,
+                  h,
+                  bgId,
+                );
+                await coreLoadLayerPixels(bgId, 0, 0, w, h, merged);
+                if (tabId) {
+                  const psy = await coreExportPsy();
+                  if (psy && psy.byteLength >= 8) storeTabPaint(tabId, psy);
+                }
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                  '[data-testid="document-canvas"]',
+                );
+                const d = useSessionStore.getState().document;
+                const v = useSessionStore.getState().view;
+                if (canvas) {
+                  await coreFlattenToCanvas(
+                    canvas,
+                    d.width,
+                    d.height,
+                    v.zoom,
+                    v.panX,
+                    v.panY,
+                    { preferDirty: false },
+                  );
+                }
+                useSessionStore.getState().markDirty();
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    'Merge Channels → new tab “RGB (Merged)” from Red/Green/Blue tabs',
+                  );
+                return;
+              }
+              // Fallback: same-document layers named Red/Green/Blue.
+              const list = d0.roots
+                .map((id) => d0.layers[id])
+                .filter((L): L is NonNullable<typeof L> => Boolean(L))
+                .map((L) => ({ id: L.id, name: L.name }));
+              const ids = pickMergeLayerIds(list);
+              if (!ids) {
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    'Merge Channels: need Red/Green/Blue layers or tabs',
+                  );
+                return;
+              }
+              const w = d0.width;
+              const h = d0.height;
+              const need = w * h * 4;
+              const redExp = await coreLayerRgba(ids.red, false);
+              const greenExp = await coreLayerRgba(ids.green, false);
+              const blueExp = await coreLayerRgba(ids.blue, false);
               const merged = mergeGrayscalePlanesRgba(
-                pad(redExp),
-                pad(greenExp),
-                pad(blueExp),
+                pad(redExp, w, h),
+                pad(greenExp, w, h),
+                pad(blueExp, w, h),
                 w,
                 h,
               );

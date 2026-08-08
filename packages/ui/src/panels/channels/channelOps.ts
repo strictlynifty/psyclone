@@ -174,6 +174,27 @@ export function pickMergeLayerIds(
 }
 
 /**
+ * Pick three **document tabs** for multi-doc Merge Channels (P3-24 reverse of split).
+ * Matches tab title / document title: Red, Green, Blue (case-insensitive).
+ */
+export function pickMergeTabIds(
+  tabs: readonly { id: string; title?: string; document?: { title?: string } }[],
+): { red: string; green: string; blue: string } | null {
+  let red: string | null = null;
+  let green: string | null = null;
+  let blue: string | null = null;
+  for (const t of tabs) {
+    const name = (t.title ?? t.document?.title ?? '').trim();
+    const role = mergeRoleFromLayerName(name);
+    if (role === 'red' && !red) red = t.id;
+    if (role === 'green' && !green) green = t.id;
+    if (role === 'blue' && !blue) blue = t.id;
+  }
+  if (red && green && blue) return { red, green, blue };
+  return null;
+}
+
+/**
  * Merge three grayscale channel docs into RGB row set.
  * Structure: all three must be present as mono kinds mapped to r/g/b.
  */

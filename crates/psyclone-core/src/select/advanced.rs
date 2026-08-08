@@ -370,39 +370,180 @@ pub fn soft_selection_edge(mask: &CoverageBuffer) -> CoverageBuffer {
     out
 }
 
-/// Expand selection by morphological max (dilate) — **Select ▸ Modify ▸ Expand**.
+/// Infinity sentinel for EDT seeds (larger than any canvas distance²).
+const EDT_INF: f64 = 1.0e20;
+
+/// Felzenszwalb–Huttenlocher 1-D squared Euclidean distance transform.
+///
+/// `f[i]` = 0 at seeds, `EDT_INF` elsewhere. Returns d[i] = min_j (f[j] + (i−j)²).
+fn edt_1d_squared(f: &[f64]) -> Vec<f64> {
+    let n = f.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let mut d = vec![0.0f64; n];
+    let mut v = vec![0usize; n];
+    let mut z = vec![0.0f64; n + 1];
+    let mut k: i32 = 0;
+    v[0] = 0;
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    for q in 1..n {
+        let mut s: f64;
+        loop {
+            let r = v[k as usize];
+            // Intersection of parabolas from sites r and q.
+            s = ((f[q] + (q * q) as f64) - (f[r] + (r * r) as f64))
+                / (2.0 * (q as f64 - r as f64));
+            if s > z[k as usize] {
+                break;
+            }
+            k -= 1;
+            if k < 0 {
+                k = 0;
+                // Recompute against root site.
+                let r0 = v[0];
+                s = ((f[q] + (q * q) as f64) - (f[r0] + (r0 * r0) as f64))
+                    / (2.0 * (q as f64 - r0 as f64));
+                break;
+            }
+        }
+        k += 1;
+        v[k as usize] = q;
+        z[k as usize] = s;
+        z[(k + 1) as usize] = f64::INFINITY;
+    }
+    k = 0;
+    for q in 0..n {
+        while z[(k + 1) as usize] < q as f64 {
+            k += 1;
+        }
+        let r = v[k as usize];
+        let dq = q as f64 - r as f64;
+        d[q] = dq * dq + f[r];
+    }
+    d
+}
+
+/// 2-D squared Euclidean distance to nearest **true** seed cell.
+fn edt_squared_to_seeds(width: u32, height: u32, seed: &[bool]) -> Vec<f64> {
+    let w = width as usize;
+    let h = height as usize;
+    let n = w.saturating_mul(h);
+    if n == 0 || seed.len() < n {
+        return vec![0.0; n];
+    }
+    // Column pass.
+    let mut col = vec![0.0f64; n];
+    for x in 0..w {
+        let mut f = vec![0.0f64; h];
+        for y in 0..h {
+            f[y] = if seed[y * w + x] { 0.0 } else { EDT_INF };
+        }
+        let d = edt_1d_squared(&f);
+        for y in 0..h {
+            col[y * w + x] = d[y];
+        }
+    }
+    // Row pass.
+    let mut out = vec![0.0f64; n];
+    for y in 0..h {
+        let mut f = vec![0.0f64; w];
+        for x in 0..w {
+            f[x] = col[y * w + x];
+        }
+        let d = edt_1d_squared(&f);
+        for x in 0..w {
+            out[y * w + x] = d[x];
+        }
+    }
+    out
+}
+
+/// Signed Euclidean distance field (**P3-21**, `06` §3.10).
+///
+/// φ < 0 inside selection (≥128), φ > 0 outside. Units: pixels.
+/// Binarizes at 0.5 coverage (same as Photoshop Expand/Contract).
+#[must_use]
+pub fn signed_edt_a8(width: u32, height: u32, data: &[u8]) -> Vec<f32> {
+    let w = width as usize;
+    let h = height as usize;
+    let n = w.saturating_mul(h);
+    let mut solid = vec![false; n];
+    let mut empty = vec![false; n];
+    for i in 0..n {
+        let s = data.get(i).copied().unwrap_or(0) >= 128;
+        solid[i] = s;
+        empty[i] = !s;
+    }
+    // dist to nearest empty (from inside); dist to nearest solid (from outside).
+    let d_to_empty = edt_squared_to_seeds(width, height, &empty);
+    let d_to_solid = edt_squared_to_seeds(width, height, &solid);
+    let mut phi = vec![0.0f32; n];
+    for i in 0..n {
+        if solid[i] {
+            // Interior: negative distance to boundary (nearest empty).
+            phi[i] = -(d_to_empty[i].max(0.0).sqrt()) as f32;
+        } else {
+            phi[i] = d_to_solid[i].max(0.0).sqrt() as f32;
+        }
+    }
+    phi
+}
+
+/// Re-rasterize signed EDT with 1-px AA: cov = clamp(0.5 − φ, 0, 1).
+fn rasterize_phi(phi: &[f32], out: &mut [u8]) {
+    let n = out.len().min(phi.len());
+    for i in 0..n {
+        let cov = (0.5 - phi[i]).clamp(0.0, 1.0);
+        out[i] = (cov * 255.0).round() as u8;
+    }
+}
+
+/// Expand selection by **exact Euclidean** distance N px (**Select ▸ Modify ▸ Expand**).
+///
+/// φ' = φ − N; re-rasterize with AA. O(n) independent of N (`06` §3.10).
 pub fn expand_selection(mask: &mut CoverageBuffer, radius: i32) {
     if radius <= 0 {
         return;
     }
-    let src = mask.data.clone();
-    morph_a8(mask.width, mask.height, &src, &mut mask.data, radius, true);
+    let n = radius as f32;
+    let mut phi = signed_edt_a8(mask.width, mask.height, &mask.data);
+    for v in &mut phi {
+        *v -= n;
+    }
+    rasterize_phi(&phi, &mut mask.data);
 }
 
-/// Historical alias for [`expand_selection`] (morph dilate). Prefer `expand_selection`.
+/// Historical alias for [`expand_selection`]. Prefer `expand_selection`.
 pub fn grow_selection(mask: &mut CoverageBuffer, radius: i32) {
     expand_selection(mask, radius);
 }
 
-/// Contract via morphological min (erode).
+/// Contract by Euclidean distance N px (**Select ▸ Modify ▸ Contract**).
 pub fn contract_selection(mask: &mut CoverageBuffer, radius: i32) {
     if radius <= 0 {
         return;
     }
-    let src = mask.data.clone();
-    morph_a8(mask.width, mask.height, &src, &mut mask.data, radius, false);
+    let n = radius as f32;
+    let mut phi = signed_edt_a8(mask.width, mask.height, &mask.data);
+    for v in &mut phi {
+        *v += n;
+    }
+    rasterize_phi(&phi, &mut mask.data);
 }
 
-/// Border: ring = dilate - erode.
+/// Border: band of width N centred on the edge from signed EDT.
+///
+/// cov = clamp(N/2 − |φ| + 0.5, 0, 1) (`06` §3.10 hard band).
 #[must_use]
 pub fn border_selection(mask: &CoverageBuffer, width_px: i32) -> CoverageBuffer {
-    let mut dil = mask.clone();
-    let mut ero = mask.clone();
-    expand_selection(&mut dil, width_px);
-    contract_selection(&mut ero, width_px);
+    let half = (width_px.max(1) as f32) / 2.0;
+    let phi = signed_edt_a8(mask.width, mask.height, &mask.data);
     let mut out = CoverageBuffer::new(mask.width, mask.height);
-    for i in 0..out.data.len() {
-        out.data[i] = dil.data[i].saturating_sub(ero.data[i]);
+    for i in 0..out.data.len().min(phi.len()) {
+        let cov = (half - phi[i].abs() + 0.5).clamp(0.0, 1.0);
+        out.data[i] = (cov * 255.0).round() as u8;
     }
     out
 }
@@ -719,26 +860,6 @@ pub fn quick_select_expand(
     similar_selection(width, height, rgba, &grown, fuzziness)
 }
 
-fn morph_a8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32, is_max: bool) {
-    let wi = w as i32;
-    let hi = h as i32;
-    let r = radius;
-    for y in 0..hi {
-        for x in 0..wi {
-            let mut v = if is_max { 0u8 } else { 255u8 };
-            for dy in -r..=r {
-                for dx in -r..=r {
-                    let sx = (x + dx).clamp(0, wi - 1);
-                    let sy = (y + dy).clamp(0, hi - 1);
-                    let s = src[(sy * wi + sx) as usize];
-                    v = if is_max { v.max(s) } else { v.min(s) };
-                }
-            }
-            dst[(y * wi + x) as usize] = v;
-        }
-    }
-}
-
 #[cfg(test)]
 #[allow(clippy::indexing_slicing)]
 mod tests {
@@ -901,9 +1022,42 @@ mod tests {
         let mut m = CoverageBuffer::new(5, 5);
         m.data[2 * 5 + 2] = 255;
         expand_selection(&mut m, 1);
-        // Neighbors of center should be fully covered after max-morph.
-        assert_eq!(m.data[2 * 5 + 1], 255);
-        assert_eq!(m.data[1 * 5 + 2], 255);
+        // 4-neighbors: φ≈1 → φ'=0 → cov≈0.5 (AA edge).
+        assert!(m.data[2 * 5 + 1] >= 100, "left {}", m.data[2 * 5 + 1]);
+        assert!(m.data[1 * 5 + 2] >= 100, "up {}", m.data[1 * 5 + 2]);
+        assert!(m.data[2 * 5 + 2] > 200, "center stays solid");
+    }
+
+    #[test]
+    fn expand_edt_is_disc_not_diamond() {
+        // At N=6, chamfer/morph square is diamond-shaped; Euclidean fills the
+        // diagonal (√2·6 ≈ 8.5) so corner cells of a 13×13 disc stay selected.
+        let mut m = CoverageBuffer::new(33, 33);
+        m.data[16 * 33 + 16] = 255;
+        expand_selection(&mut m, 6);
+        // Cardinal at distance 6: should be selected (or soft edge).
+        assert!(m.data[16 * 33 + (16 + 6)] > 64, "cardinal r=6");
+        // Diagonal at (4,4) dist=√32≈5.66 < 6 → inside disc.
+        let diag = m.data[(16 + 4) * 33 + (16 + 4)];
+        assert!(diag > 64, "diagonal inside Euclidean disc got {diag}");
+        // Diagonal at (5,5) dist=√50≈7.07 > 6 → outside hard core.
+        let out = m.data[(16 + 5) * 33 + (16 + 5)];
+        // Soft AA may leave a little; should be less than cardinal interior.
+        assert!(out < 200, "outside disc should be low, got {out}");
+    }
+
+    #[test]
+    fn contract_edt_shrinks_solid() {
+        let mut m = CoverageBuffer::new(16, 16);
+        for y in 2..14 {
+            for x in 2..14 {
+                m.data[y * 16 + x] = 255;
+            }
+        }
+        contract_selection(&mut m, 2);
+        // Edge of former square should pull in.
+        assert!(m.data[2 * 16 + 2] < 128, "corner contracts");
+        assert!(m.data[8 * 16 + 8] > 200, "center stays");
     }
 
     #[test]
@@ -1003,17 +1157,22 @@ mod tests {
 
     #[test]
     fn border_selection_is_hollow_ring() {
-        let mut m = CoverageBuffer::new(7, 7);
-        for y in 1..6 {
-            for x in 1..6 {
-                m.data[y * 7 + x] = 255;
+        let mut m = CoverageBuffer::new(15, 15);
+        for y in 3..12 {
+            for x in 3..12 {
+                m.data[y * 15 + x] = 255;
             }
         }
-        let ring = border_selection(&m, 1);
-        // Center of solid should be low after ring extract.
-        assert!(ring.data[3 * 7 + 3] < 128, "center should not be in border");
-        // Outer edge of solid should contribute to ring.
-        assert!(ring.data[1 * 7 + 1] > 0 || ring.data[1 * 7 + 3] > 0);
+        let ring = border_selection(&m, 2);
+        // Deep interior should be low (|φ| large).
+        assert!(
+            ring.data[7 * 15 + 7] < 64,
+            "center should not be in border, got {}",
+            ring.data[7 * 15 + 7]
+        );
+        // Boundary of solid should light up.
+        let edge = ring.data[3 * 15 + 7];
+        assert!(edge > 64, "edge should be in border band, got {edge}");
     }
 
     #[test]

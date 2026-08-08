@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Heal Source Pattern · Patch Transparent · channel tabs)
-**Tip:** `63db1a8` · branch `main`
+**Last updated:** 2026-08-08 (EDT Expand/Contract · multi-tab Merge Channels)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,24 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-22 Heal Source: Pattern** | LIVE options + core tile plane from DefinePaintPattern |
-| **P3-22 Patch Transparent** | LIVE skip source α=0 |
-| **P3-24 Split Channels → multi-tabs** | LIVE Red/Green/Blue docs + restore source tab |
-| Type contour / Diffusion / Grow / journal | LIVE (prior) |
+| **P3-21 Expand/Contract EDT** | LIVE Felzenszwalb–Huttenlocher Euclidean O(n); Border from φ |
+| **P3-24 Merge Channels multi-tab** | LIVE pick Red/Green/Blue tabs → RGB Merged tab |
+| Heal Pattern / Patch Transparent / Split tabs | LIVE (prior) |
 
 ## Tests
 
-heal pattern · patch transparent · paint::* (107) · typeConvert
+select::advanced (24) · channelOps pickMergeTabIds · expand disc vs diamond
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill
-- Pattern Stamp = **Phase 6** (do not build)
-- FreeType outline = ADR-025 · Content-Aware = Phase 6
+- Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025
 
 ## Next unblocked
 
-- Channels merge multi-tab reverse polish
-- EDT Expand/Contract (P3-21 depth)
-- #1/#6/#9 external
+- Adversarial session tests for expand N large
+- Remaining P3 polish micro
+- #1/#6/#9 external only for product-complete claim

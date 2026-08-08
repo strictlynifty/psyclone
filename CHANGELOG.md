@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-21 Euclidean Expand/Contract · multi-tab Merge Channels (2026-08-08)
+
+- **Expand/Contract/Border** use Felzenszwalb–Huttenlocher signed Euclidean EDT (`06` §3.10), O(n) independent of N — disc not diamond.
+- **Merge Channels** prefers Red/Green/Blue *document tabs* (reverse of multi-tab split); falls back to same-doc layers.
+- Tests: disc-vs-diamond expand, contract shrink, `pickMergeTabIds`.
+
 ### Heal Source Pattern · Patch Transparent · Channel split tabs (2026-08-08)
 
 - **Healing Brush Source: Sampled | Pattern** — pattern tiled via `DefinePaintPattern` + `use_pattern`/`pattern_id` on `HealDab`.

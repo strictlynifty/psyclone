@@ -15,8 +15,8 @@ pub use advanced::{
     border_selection, colour_range_mask, colour_range_mask_samples,
     colour_range_mask_samples_localized, colour_range_preset_mask, contract_selection,
     expand_selection, feather_selection, grow_colour_contiguous, grow_selection,
-    magnetic_lasso_snap, quick_select_expand, similar_selection, soft_selection_edge,
-    smooth_selection, ColourRangePreset,
+    magnetic_lasso_snap, quick_select_expand, signed_edt_a8, similar_selection,
+    soft_selection_edge, smooth_selection, ColourRangePreset,
 };
 pub use contour::{contour_segments_u8, no_pixels_above_half};
 pub use matting::{TrimapLabel, alpha_from_trimap, decontaminate_rgba, grow_unknown};

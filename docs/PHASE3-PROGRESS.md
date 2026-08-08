@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Heal Source Pattern + Patch Transparent + Split Channels multi-tabs;
-prior: type contour, journal, diffusion, Grow/Feather.
+P3-21 Expand/Contract Euclidean EDT LIVE; Merge Channels multi-tab reverse;
+prior: Heal Pattern, Split tabs, type contour, diffusion.
 Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
@@ -15,9 +15,8 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
-| **P3-22 Heal Pattern** | Source Sampled/Pattern; core tiles pattern plane as `g` |
-| **P3-22 Patch Transparent** | Skip zero-alpha source pixels |
-| **P3-24 Channels** | Split → three document tabs + restore source |
+| **P3-21 EDT** | Felzenszwalb–Huttenlocher signed φ; Expand/Contract/Border disc-correct |
+| **P3-24 Merge tabs** | pickMergeTabIds + merge Red/Green/Blue docs → RGB Merged tab |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

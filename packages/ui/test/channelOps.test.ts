@@ -16,6 +16,7 @@ import {
   mergeGrayscalePlanesRgba,
   mergeRoleFromLayerName,
   pickMergeLayerIds,
+  pickMergeTabIds,
   planMergeChannels,
   planSplitChannels,
   setSpotSolidity,
@@ -53,6 +54,21 @@ describe('channelOps P3-24', () => {
     ]);
     expect(ok.ok).toBe(true);
     if (ok.ok) expect(ok.channels.some((c) => c.kind === 'composite')).toBe(true);
+  });
+
+  it('pickMergeTabIds matches split tab titles', () => {
+    const tabs = [
+      { id: 't0', title: 'Photo' },
+      { id: 't1', title: 'Red' },
+      { id: 't2', title: 'Green' },
+      { id: 't3', title: 'Blue' },
+    ];
+    expect(pickMergeTabIds(tabs)).toEqual({
+      red: 't1',
+      green: 't2',
+      blue: 't3',
+    });
+    expect(pickMergeTabIds([{ id: 't1', title: 'Red' }])).toBeNull();
   });
 
   it('add alpha and spot are idempotent for alpha', () => {
