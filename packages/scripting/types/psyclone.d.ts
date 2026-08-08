@@ -91,7 +91,12 @@ export type ScriptCommandId =
   | 'deleteLayerMask'
   | 'applyGradient'
   | 'strokeSelection'
-  | 'transformLayer';
+  | 'transformLayer'
+  | 'selectionToWorkPath'
+  | 'workPathToSelection'
+  | 'setWorkPathRect'
+  | 'setWorkPathPolyline'
+  | 'fadeLastOp';
 
 declare const psyclone: Psyclone;
 export default psyclone;

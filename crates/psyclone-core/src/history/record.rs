@@ -212,6 +212,23 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "TransformLayer",
             &["layerId", "x", "y", "width", "height"],
         ),
+        rec("selectionToWorkPath", "SelectionToWorkPath", &[]),
+        rec(
+            "workPathToSelection",
+            "WorkPathToSelection",
+            &["soft"],
+        ),
+        rec(
+            "setWorkPathRect",
+            "SetWorkPathRect",
+            &["x", "y", "width", "height"],
+        ),
+        rec(
+            "setWorkPathPolyline",
+            "SetWorkPathPolyline",
+            &["coords"],
+        ),
+        rec("fadeLastOp", "FadeLastOp", &["amount"]),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

@@ -1107,9 +1107,31 @@ export async function coreFillPaintPattern(
   ]);
 }
 
-/** Edit ▸ Fade last filter/fill (**P3-26** stand-in). amount 0..=100. */
-export async function coreFadeLastOp(amount: number): Promise<boolean> {
-  return submitPaint(`fade-${amount}`, [{ op: 'FadeLastOp', amount }]);
+/**
+ * Edit ▸ Fade last filter/fill (**P3-26** stand-in). amount 0..=100.
+ * Records `fadeLastOp` when Actions Record is on.
+ */
+export async function coreFadeLastOp(
+  amount: number,
+  opts?: { record?: boolean },
+): Promise<boolean> {
+  const amt = Math.max(0, Math.min(100, Math.round(amount)));
+  const ok = await submitPaint(`fade-${amt}`, [
+    { op: 'FadeLastOp', amount: amt },
+  ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('fadeLastOp', `Fade ${amt}%`, { amount: amt });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreColourRange(
@@ -1167,37 +1189,128 @@ export async function coreQuickSelect(
   ]);
 }
 
-/** Selection → work path (**P3-14**). */
-export async function coreSelectionToWorkPath(): Promise<boolean> {
-  return submitPaint('path-from-sel', [{ op: 'SelectionToWorkPath' }]);
+/**
+ * Selection → work path (**P3-14**).
+ * Records `selectionToWorkPath` when Actions Record is on.
+ */
+export async function coreSelectionToWorkPath(
+  opts?: { record?: boolean },
+): Promise<boolean> {
+  const ok = await submitPaint('path-from-sel', [
+    { op: 'SelectionToWorkPath' },
+  ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('selectionToWorkPath', 'Selection to Work Path', {});
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Work path → selection mask (**P3-14**). */
-export async function coreWorkPathToSelection(soft = 0): Promise<boolean> {
-  return submitPaint('path-to-sel', [{ op: 'WorkPathToSelection', soft }]);
+/**
+ * Work path → selection mask (**P3-14**).
+ * Records `workPathToSelection` when Actions Record is on.
+ */
+export async function coreWorkPathToSelection(
+  soft = 0,
+  opts?: { record?: boolean },
+): Promise<boolean> {
+  const s = Math.max(0, soft);
+  const ok = await submitPaint('path-to-sel', [
+    { op: 'WorkPathToSelection', soft: s },
+  ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('workPathToSelection', 'Work Path to Selection', {
+          soft: s,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Replace work path with a document rect (**P3-14**). */
+/**
+ * Replace work path with a document rect (**P3-14**).
+ * Records `setWorkPathRect` when Actions Record is on.
+ */
 export async function coreSetWorkPathRect(
   x: number,
   y: number,
   width: number,
   height: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`path-rect-${x},${y}`, [
-    { op: 'SetWorkPathRect', x, y, width, height },
+  const sx = Math.floor(x);
+  const sy = Math.floor(y);
+  const sw = Math.floor(width);
+  const sh = Math.floor(height);
+  const ok = await submitPaint(`path-rect-${sx},${sy}`, [
+    { op: 'SetWorkPathRect', x: sx, y: sy, width: sw, height: sh },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'setWorkPathRect',
+          `Work Path rect ${sw}×${sh}`,
+          { x: sx, y: sy, width: sw, height: sh },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Replace work path with a polyline (**P3-12** pen close). */
+/**
+ * Replace work path with a polyline (**P3-12** pen close).
+ * Records `setWorkPathPolyline` when Actions Record is on.
+ */
 export async function coreSetWorkPathPolyline(
   coords: number[],
   closed = true,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (coords.length < 6) return false;
-  return submitPaint('path-poly', [
-    { op: 'SetWorkPathPolyline', coords, closed },
+  const flat = coords.map((n) => Number(n));
+  const ok = await submitPaint('path-poly', [
+    { op: 'SetWorkPathPolyline', coords: flat, closed },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'setWorkPathPolyline',
+          `Work Path polyline (${flat.length / 2} pts)`,
+          { coords: flat, closed },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Boolean work path with another polyline (**P3-11**). */

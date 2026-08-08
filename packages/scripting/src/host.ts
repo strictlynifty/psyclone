@@ -69,6 +69,11 @@ const RECORDABLE = new Set([
   'applyGradient',
   'strokeSelection',
   'transformLayer',
+  'selectionToWorkPath',
+  'workPathToSelection',
+  'setWorkPathRect',
+  'setWorkPathPolyline',
+  'fadeLastOp',
 ]);
 
 const FS_COMMANDS = new Set([

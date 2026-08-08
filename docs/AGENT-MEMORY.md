@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (strokeSelection + transformLayer + prior Actions)
-**Tip commit:** `62cc658` · branch `main`
+**Last updated:** 2026-08-08 (path convert + fade + work path set + prior)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **strokeSelection** + **transformLayer** record/play |
+| (this) | **selectionToWorkPath / workPathToSelection / setWorkPath* / fadeLastOp** |
+| 62cc658 | strokeSelection + transformLayer |
 | 2978ba5 | applyGradient |
-| be79e71 | selectEllipse/polygon + layer mask CRUD |
+| be79e71 | ellipse/polygon + layer masks |
 | Prior | selection suite + toolbar flyouts |
 
 ## Tests
 
-recordability **67** · script smoke **57** · stroke/transform play green
+recordability **72** · script smoke **62** · path/fade play green
 
 ## Phase map (honest)
 
@@ -52,7 +53,7 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- Selection + mask + gradient Actions suites (see prior tips).
-- strokeSelection: hollow AABB stroke regenerated on play (no pixel payload).
-- transformLayer: Free Transform commit dual-writes paint affine.
+- Selection + mask + gradient + stroke + transform Actions (prior).
+- Path: selectionToWorkPath, workPathToSelection, setWorkPathRect, setWorkPathPolyline.
+- fadeLastOp: best-effort on play (no fade base → skip, do not abort Action).
 - After corePlayAction: mirror re-read store each step.

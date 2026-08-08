@@ -139,6 +139,11 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "applyLayerMask"
         | "deleteLayerMask" => Ok(()),
         "applyGradient" | "strokeSelection" | "transformLayer" => Ok(()),
+        "selectionToWorkPath"
+        | "workPathToSelection"
+        | "setWorkPathRect"
+        | "setWorkPathPolyline"
+        | "fadeLastOp" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1226,6 +1231,81 @@ pub fn play_action_with_paint(
                     .and_then(|v| v.as_f64())
                     .unwrap_or(0.0) as f32;
                 if let Err(e) = ws.transform_layer_affine(layer, x, y, width, height, rot) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectionToWorkPath" => {
+                if let Err(e) = ws.selection_to_work_path() {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "workPathToSelection" => {
+                let soft = p
+                    .get("soft")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0) as f32;
+                if let Err(e) = ws.work_path_to_selection(soft) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "fadeLastOp" => {
+                let amount = p
+                    .get("amount")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(50.0) as f32;
+                // Best-effort: no fade base → skip rather than abort multi-step Actions.
+                let _ = ws.fade_last_op(amount);
+            }
+            "setWorkPathRect" => {
+                let x = p.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let y = p.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let width = p
+                    .get("width")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(1.0) as f32;
+                let height = p
+                    .get("height")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(1.0) as f32;
+                if let Err(e) = ws.set_work_path_rect(x, y, width, height) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "setWorkPathPolyline" => {
+                let coords: Vec<f32> = p
+                    .get("coords")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|n| n.as_f64())
+                            .map(|n| n as f32)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let closed = p
+                    .get("closed")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                if coords.len() < 6 {
+                    continue;
+                }
+                if let Err(e) = ws.set_work_path_polyline(&coords, closed) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2864,6 +2944,57 @@ mod tests {
                     "height": 12,
                     "rotationDeg": 0.0
                 }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_selection_to_work_path_and_back() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        ws.set_selection_rect(2, 2, 8, 8, "new").unwrap();
+        let action = Action {
+            name: "path".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "selectionToWorkPath".into(),
+                    params: serde_json::json!({}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "deselect".into(),
+                    params: serde_json::json!({}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "workPathToSelection".into(),
+                    params: serde_json::json!({ "soft": 0.0 }),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_fade_last_op_is_best_effort() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        // No fade base — must not abort Action play.
+        let action = Action {
+            name: "fade".into(),
+            steps: vec![RecordedStep {
+                command_id: "fadeLastOp".into(),
+                params: serde_json::json!({ "amount": 40.0 }),
                 enabled: true,
                 modal: false,
             }],

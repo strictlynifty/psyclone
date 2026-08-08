@@ -1066,6 +1066,112 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'selectionToWorkPath': {
+        const {
+          coreSelectionToWorkPath,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectionToWorkPath: core not ready');
+          return;
+        }
+        const ok = await coreSelectionToWorkPath();
+        if (!ok) throw new Error('script selectionToWorkPath failed');
+        st.setStatusMessage('Selection → Work Path');
+        return;
+      }
+      case 'workPathToSelection': {
+        const soft = Math.max(0, num('soft', 0));
+        const {
+          coreWorkPathToSelection,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script workPathToSelection: core not ready');
+          return;
+        }
+        const ok = await coreWorkPathToSelection(soft);
+        if (!ok) throw new Error('script workPathToSelection failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          st.setSelection(b.bounds);
+        }
+        return;
+      }
+      case 'fadeLastOp': {
+        const amount = Math.max(0, Math.min(100, Math.round(num('amount', 50))));
+        const {
+          coreFadeLastOp,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script fadeLastOp: core not ready');
+          return;
+        }
+        const ok = await coreFadeLastOp(amount);
+        if (!ok) {
+          st.setStatusMessage('script fadeLastOp: no prior op');
+          return;
+        }
+        st.markDirty();
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
+      case 'setWorkPathRect': {
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(1, Math.floor(num('width', 1)));
+        const height = Math.max(1, Math.floor(num('height', 1)));
+        const { coreSetWorkPathRect, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script setWorkPathRect: core not ready');
+          return;
+        }
+        const ok = await coreSetWorkPathRect(x, y, width, height);
+        if (!ok) throw new Error('script setWorkPathRect failed');
+        return;
+      }
+      case 'setWorkPathPolyline': {
+        const raw = params.coords;
+        const coords = Array.isArray(raw)
+          ? raw.map((v) => Number(v)).filter((n) => Number.isFinite(n))
+          : [];
+        if (coords.length < 6) {
+          throw new Error('setWorkPathPolyline: need ≥3 points');
+        }
+        const closed =
+          params.closed === undefined ? true : Boolean(params.closed);
+        const { coreSetWorkPathPolyline, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script setWorkPathPolyline: core not ready');
+          return;
+        }
+        const ok = await coreSetWorkPathPolyline(coords, closed);
+        if (!ok) throw new Error('script setWorkPathPolyline failed');
+        return;
+      }
       case 'addLayerMask':
       case 'revealAllLayerMask':
       case 'hideAllLayerMask':

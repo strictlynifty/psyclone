@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:52:15.992Z
+Generated: 2026-08-08T22:56:05.965Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -43,6 +43,11 @@ Generated: 2026-08-08T22:52:15.992Z
 | applyGradient | yes | — |
 | strokeSelection | yes | — |
 | transformLayer | yes | — |
+| selectionToWorkPath | yes | — |
+| workPathToSelection | yes | — |
+| setWorkPathRect | yes | — |
+| setWorkPathPolyline | yes | — |
+| fadeLastOp | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |
