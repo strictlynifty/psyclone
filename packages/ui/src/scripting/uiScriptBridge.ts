@@ -1230,6 +1230,130 @@ export function createUiScriptHandler(): CommandHandler {
         if (b?.has && b.bounds) st.setSelection(b.bounds);
         return;
       }
+      case 'selectLayerChannel': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('selectLayerChannel: layerId required');
+        const channel = Math.max(
+          0,
+          Math.min(4, Math.floor(num('channel', 0))),
+        ) as 0 | 1 | 2 | 3 | 4;
+        const invert = Boolean(params.invert);
+        const {
+          coreSelectLayerChannel,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectLayerChannel: core not ready');
+          return;
+        }
+        const ok = await coreSelectLayerChannel(id, channel, invert);
+        if (!ok) throw new Error('script selectLayerChannel failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) st.setSelection(b.bounds);
+        return;
+      }
+      case 'patchSelection': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('patchSelection: layerId required');
+        const offX = Math.round(num('offX', num('off_x', 0)));
+        const offY = Math.round(num('offY', num('off_y', 0)));
+        const feather = Math.max(0, Math.round(num('feather', 2)));
+        const heal = Boolean(params.heal);
+        const sampleAllLayers = Boolean(params.sampleAllLayers);
+        const destination = Boolean(params.destination);
+        const diffusion = Math.max(
+          0,
+          Math.min(255, Math.round(num('diffusion', 5))),
+        );
+        const transparent = Boolean(params.transparent);
+        const usePattern = Boolean(params.usePattern);
+        const patternId = str('patternId') || str('pattern_id') || '';
+        const { corePatchSelection, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script patchSelection: core not ready');
+          return;
+        }
+        const ok = await corePatchSelection(
+          id,
+          offX,
+          offY,
+          feather,
+          heal,
+          sampleAllLayers,
+          destination,
+          diffusion,
+          transparent,
+          usePattern,
+          patternId,
+        );
+        if (!ok) throw new Error('script patchSelection failed');
+        return;
+      }
+      case 'setGlobalLight': {
+        const angleDeg = num('angleDeg', num('angle_deg', 120));
+        const altitudeDeg = num('altitudeDeg', num('altitude_deg', 30));
+        const { coreSetGlobalLight, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script setGlobalLight: core not ready');
+          return;
+        }
+        const ok = await coreSetGlobalLight(angleDeg, altitudeDeg);
+        if (!ok) throw new Error('script setGlobalLight failed');
+        return;
+      }
+      case 'fillPaintPattern': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('fillPaintPattern: layerId required');
+        const patternId = str('patternId') || str('pattern_id');
+        if (!patternId) throw new Error('fillPaintPattern: patternId required');
+        const x = Math.round(num('x', 0));
+        const y = Math.round(num('y', 0));
+        const width = Math.max(1, Math.round(num('width', 1)));
+        const height = Math.max(1, Math.round(num('height', 1)));
+        const {
+          coreDefinePaintPattern,
+          coreFillPaintPattern,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script fillPaintPattern: core not ready');
+          return;
+        }
+        const tileW = Math.floor(num('tileWidth', 0));
+        const tileH = Math.floor(num('tileHeight', 0));
+        const rgbaB64 = str('rgbaB64');
+        if (tileW > 0 && tileH > 0 && rgbaB64) {
+          try {
+            const bin = atob(rgbaB64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            await coreDefinePaintPattern(
+              patternId,
+              str('patternName') || patternId,
+              tileW,
+              tileH,
+              bytes,
+            );
+          } catch {
+            /* best-effort define */
+          }
+        }
+        const ok = await coreFillPaintPattern(
+          id,
+          patternId,
+          x,
+          y,
+          width,
+          height,
+        );
+        if (!ok) throw new Error('script fillPaintPattern failed');
+        return;
+      }
       case 'selectColourRange': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('selectColourRange: layerId required');

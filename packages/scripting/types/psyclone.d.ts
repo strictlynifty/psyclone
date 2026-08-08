@@ -99,7 +99,11 @@ export type ScriptCommandId =
   | 'fadeLastOp'
   | 'selectQuick'
   | 'selectColourRange'
-  | 'workPathBoolean';
+  | 'workPathBoolean'
+  | 'selectLayerChannel'
+  | 'patchSelection'
+  | 'setGlobalLight'
+  | 'fillPaintPattern';
 
 declare const psyclone: Psyclone;
 export default psyclone;

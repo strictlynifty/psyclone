@@ -146,7 +146,11 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "workPathBoolean"
         | "fadeLastOp"
         | "selectQuick"
-        | "selectColourRange" => Ok(()),
+        | "selectColourRange"
+        | "selectLayerChannel"
+        | "patchSelection"
+        | "setGlobalLight"
+        | "fillPaintPattern" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1459,6 +1463,153 @@ pub fn play_action_with_paint(
                     });
                 }
             }
+            "selectLayerChannel" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let channel = p
+                    .get("channel")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0)
+                    .min(4) as u8;
+                let invert = p
+                    .get("invert")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if let Err(e) = ws.select_layer_channel_ex(layer, channel, invert) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "patchSelection" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let off_x = i32_param(p, "offX")
+                    .or_else(|_| i32_param(p, "off_x"))
+                    .unwrap_or(0);
+                let off_y = i32_param(p, "offY")
+                    .or_else(|_| i32_param(p, "off_y"))
+                    .unwrap_or(0);
+                let feather = i32_param(p, "feather").unwrap_or(2);
+                let heal = p.get("heal").and_then(|v| v.as_bool()).unwrap_or(false);
+                let sample_all = p
+                    .get("sampleAllLayers")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let destination = p
+                    .get("destination")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let diffusion = p
+                    .get("diffusion")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(5)
+                    .min(255) as u8;
+                let transparent = p
+                    .get("transparent")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let use_pattern = p
+                    .get("usePattern")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let pattern_id = p
+                    .get("patternId")
+                    .or_else(|| p.get("pattern_id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                // Requires active selection; skip rather than abort if empty.
+                let _ = ws.patch_selection(
+                    layer,
+                    off_x,
+                    off_y,
+                    feather,
+                    heal,
+                    sample_all,
+                    destination,
+                    diffusion,
+                    transparent,
+                    use_pattern,
+                    pattern_id,
+                );
+            }
+            "setGlobalLight" => {
+                let angle = p
+                    .get("angleDeg")
+                    .or_else(|| p.get("angle_deg"))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(120.0) as f32;
+                let altitude = p
+                    .get("altitudeDeg")
+                    .or_else(|| p.get("altitude_deg"))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(30.0) as f32;
+                ws.set_global_light(angle, altitude);
+            }
+            "fillPaintPattern" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let pattern_id = p
+                    .get("patternId")
+                    .or_else(|| p.get("pattern_id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if pattern_id.is_empty() {
+                    continue;
+                }
+                // Optional inline define for Action self-containment.
+                if let (Some(w), Some(h), Some(b64)) = (
+                    p.get("tileWidth").and_then(|v| v.as_u64()),
+                    p.get("tileHeight").and_then(|v| v.as_u64()),
+                    p.get("rgbaB64").and_then(|v| v.as_str()),
+                ) {
+                    if let Ok(bytes) = base64_decode_loose(b64) {
+                        let name = p
+                            .get("patternName")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or(pattern_id);
+                        let _ = ws.define_pattern_rgba(
+                            pattern_id,
+                            name,
+                            w as u32,
+                            h as u32,
+                            &bytes,
+                        );
+                    }
+                }
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(1).max(1);
+                let height = i32_param(p, "height").unwrap_or(1).max(1);
+                // Best-effort if pattern missing in host.
+                let _ = ws.fill_layer_pattern(layer, pattern_id, x, y, width, height);
+            }
             "flipDocument" => {
                 let horizontal = p
                     .get("horizontal")
@@ -1727,6 +1878,47 @@ fn parse_paint_color(v: Option<&JsonValue>) -> crate::paint::PaintColor {
         b: ch(2, 0),
         a: ch(3, 255),
     }
+}
+
+/// Minimal base64 (RFC 4648) for optional Action-embedded pattern tiles — no extra dep.
+fn base64_decode_loose(s: &str) -> Result<Vec<u8>, ()> {
+    fn val(c: u8) -> Option<u8> {
+        match c {
+            b'A'..=b'Z' => Some(c - b'A'),
+            b'a'..=b'z' => Some(c - b'a' + 26),
+            b'0'..=b'9' => Some(c - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let clean: Vec<u8> = s
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace())
+        .collect();
+    if clean.is_empty() || clean.len() % 4 != 0 {
+        return Err(());
+    }
+    let mut out = Vec::with_capacity(clean.len() / 4 * 3);
+    for chunk in clean.chunks_exact(4) {
+        let (a, b, c, d) = (chunk[0], chunk[1], chunk[2], chunk[3]);
+        let av = val(a).ok_or(())?;
+        let bv = val(b).ok_or(())?;
+        let cv = if c == b'=' { 0 } else { val(c).ok_or(())? };
+        let dv = if d == b'=' { 0 } else { val(d).ok_or(())? };
+        let n = (u32::from(av) << 18)
+            | (u32::from(bv) << 12)
+            | (u32::from(cv) << 6)
+            | u32::from(dv);
+        out.push(((n >> 16) & 0xff) as u8);
+        if c != b'=' {
+            out.push(((n >> 8) & 0xff) as u8);
+        }
+        if d != b'=' {
+            out.push((n & 0xff) as u8);
+        }
+    }
+    Ok(out)
 }
 
 fn i32_param(p: &JsonValue, key: &str) -> Result<i32, String> {
@@ -3243,6 +3435,129 @@ mod tests {
             }],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_select_layer_channel() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for y in 0..8 {
+            for x in 0..8 {
+                let o = (y * 8 + x) * 4;
+                rgba[o] = 200; // R high
+                rgba[o + 3] = 255;
+            }
+        }
+        ws.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        let action = Action {
+            name: "ch".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectLayerChannel".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "channel": 0,
+                    "invert": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_patch_selection_best_effort() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 10, 20, 30, 255).unwrap();
+        // No selection — patch must skip, not abort Action play.
+        let action = Action {
+            name: "patch".into(),
+            steps: vec![RecordedStep {
+                command_id: "patchSelection".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "offX": -4,
+                    "offY": 0,
+                    "feather": 2,
+                    "heal": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_set_global_light() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let action = Action {
+            name: "light".into(),
+            steps: vec![RecordedStep {
+                command_id: "setGlobalLight".into(),
+                params: serde_json::json!({
+                    "angleDeg": 90.0,
+                    "altitudeDeg": 45.0
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_fill_pattern_with_inline_define() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(4, 4, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        // 1×1 red tile as base64 RGBA8 (4 bytes → "AP8A/w==" wait: R=255,G=0,B=0,A=255)
+        // bytes: [255, 0, 0, 255] → base64 "AQAA/w==" no:
+        // 255,0,0,255 → encode: standard is /wAA/w==
+        let action = Action {
+            name: "pat".into(),
+            steps: vec![RecordedStep {
+                command_id: "fillPaintPattern".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "patternId": "inline-p1",
+                    "patternName": "red",
+                    "tileWidth": 1,
+                    "tileHeight": 1,
+                    "rgbaB64": "/wAA/w==",
+                    "x": 0,
+                    "y": 0,
+                    "width": 4,
+                    "height": 4
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 4,
+            })
+            .unwrap();
+        assert_eq!(flat[0], 255, "pattern fill red");
+        assert_eq!(flat[3], 255, "pattern fill opaque");
     }
 
     #[test]

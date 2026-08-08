@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:58:45.262Z
+Generated: 2026-08-08T23:05:03.342Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -51,6 +51,10 @@ Generated: 2026-08-08T22:58:45.262Z
 | selectQuick | yes | — |
 | selectColourRange | yes | — |
 | workPathBoolean | yes | — |
+| selectLayerChannel | yes | — |
+| patchSelection | yes | — |
+| setGlobalLight | yes | — |
+| fillPaintPattern | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

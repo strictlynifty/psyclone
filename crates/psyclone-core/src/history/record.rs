@@ -244,6 +244,26 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "WorkPathBoolean",
             &["otherCoords", "booleanOp"],
         ),
+        rec(
+            "selectLayerChannel",
+            "SelectLayerChannel",
+            &["layerId", "channel"],
+        ),
+        rec(
+            "patchSelection",
+            "PatchSelection",
+            &["layerId", "offX", "offY"],
+        ),
+        rec(
+            "setGlobalLight",
+            "SetGlobalLight",
+            &["angleDeg", "altitudeDeg"],
+        ),
+        rec(
+            "fillPaintPattern",
+            "FillPaintPattern",
+            &["layerId", "patternId", "x", "y", "width", "height"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

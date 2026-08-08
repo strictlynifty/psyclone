@@ -858,13 +858,15 @@ export async function coreSelectTransparency(
 /**
  * Selection from R/G/B/A/luminance plane of one layer (**P3-24**).
  * channel: 0=R, 1=G, 2=B, 3=A, 4=Rec.709 luminance (composite row).
+ * Records `selectLayerChannel` when Actions Record is on.
  */
 export async function coreSelectLayerChannel(
   mirrorLayerId: string,
   channel: 0 | 1 | 2 | 3 | 4,
   invert = false,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`sel-ch-${channel}`, [
+  const ok = await submitPaint(`sel-ch-${channel}`, [
     {
       op: 'SelectLayerChannel',
       layer: layerIdFromMirrorKey(mirrorLayerId),
@@ -872,6 +874,23 @@ export async function coreSelectLayerChannel(
       invert,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectLayerChannel',
+          `Select channel ${channel}${invert ? ' invert' : ''}`,
+          { layerId: mirrorLayerId, channel, invert },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Create/update document-level alpha or spot channel plane (**P3-24**). */
@@ -1085,7 +1104,11 @@ export async function coreDefinePaintPattern(
   ]);
 }
 
-/** Tile fill rect with defined pattern (**P3-30**). */
+/**
+ * Tile fill rect with defined pattern (**P3-30**).
+ * Records `fillPaintPattern` when Actions Record is on.
+ * Optional `define` embeds the pattern tile so play is self-contained.
+ */
 export async function coreFillPaintPattern(
   mirrorLayerId: string,
   patternId: string,
@@ -1093,8 +1116,17 @@ export async function coreFillPaintPattern(
   y: number,
   width: number,
   height: number,
+  opts?: {
+    record?: boolean;
+    define?: {
+      name?: string;
+      tileWidth: number;
+      tileHeight: number;
+      rgba: Uint8Array | Uint8ClampedArray;
+    };
+  },
 ): Promise<boolean> {
-  return submitPaint(`fill-pat-${patternId}`, [
+  const ok = await submitPaint(`fill-pat-${patternId}`, [
     {
       op: 'FillPaintPattern',
       layer: layerIdFromMirrorKey(mirrorLayerId),
@@ -1105,6 +1137,45 @@ export async function coreFillPaintPattern(
       height,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        const params: Record<string, unknown> = {
+          layerId: mirrorLayerId,
+          patternId,
+          x,
+          y,
+          width,
+          height,
+        };
+        if (opts?.define) {
+          const flat =
+            opts.define.rgba instanceof Uint8Array
+              ? opts.define.rgba
+              : new Uint8Array(
+                  opts.define.rgba.buffer,
+                  opts.define.rgba.byteOffset,
+                  opts.define.rgba.byteLength,
+                );
+          params.patternName = opts.define.name ?? patternId;
+          params.tileWidth = opts.define.tileWidth;
+          params.tileHeight = opts.define.tileHeight;
+          params.rgbaB64 = bytesToBase64(flat);
+        }
+        recordActionStep(
+          'fillPaintPattern',
+          `Pattern fill “${patternId}”`,
+          params,
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**
@@ -1849,7 +1920,10 @@ export async function coreRedEyeDabs(
   return submitPaint(`redeye-${dabs.length}`, commands);
 }
 
-/** Patch selection from offset source (**P3-22**). Heal = mean-bias seamless blend. */
+/**
+ * Patch selection from offset source (**P3-22**). Heal = mean-bias seamless blend.
+ * Records `patchSelection` when Actions Record is on.
+ */
 export async function corePatchSelection(
   mirrorLayerId: string,
   offX: number,
@@ -1862,14 +1936,18 @@ export async function corePatchSelection(
   transparent = false,
   usePattern = false,
   patternId = '',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`patch-${mirrorLayerId}`, [
+  const ox = Math.round(offX);
+  const oy = Math.round(offY);
+  const f = Math.round(feather);
+  const ok = await submitPaint(`patch-${mirrorLayerId}`, [
     {
       op: 'PatchSelection',
       layer: layerIdFromMirrorKey(mirrorLayerId),
-      off_x: Math.round(offX),
-      off_y: Math.round(offY),
-      feather: Math.round(feather),
+      off_x: ox,
+      off_y: oy,
+      feather: f,
       heal,
       sample_all_layers: sampleAllLayers,
       destination,
@@ -1879,6 +1957,35 @@ export async function corePatchSelection(
       pattern_id: patternId,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'patchSelection',
+          heal ? `Patch heal ${ox},${oy}` : `Patch ${ox},${oy}`,
+          {
+            layerId: mirrorLayerId,
+            offX: ox,
+            offY: oy,
+            feather: f,
+            heal,
+            sampleAllLayers,
+            destination,
+            diffusion,
+            transparent,
+            usePattern,
+            patternId,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Snapshot live tiles as SO source body (**P3-09**). */
@@ -2982,10 +3089,14 @@ export interface PaintLayerStyleParams {
   readonly useGlobalLight?: boolean;
 }
 
-/** Document global light for layer styles (**P3-07**). */
+/**
+ * Document global light for layer styles (**P3-07**).
+ * Records `setGlobalLight` when Actions Record is on.
+ */
 export async function coreSetGlobalLight(
   angleDeg: number,
   altitudeDeg: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -3006,7 +3117,23 @@ export async function coreSetGlobalLight(
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('setGlobalLight', `Global Light ${angleDeg}° / ${altitudeDeg}°`, {
+          angleDeg,
+          altitudeDeg,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

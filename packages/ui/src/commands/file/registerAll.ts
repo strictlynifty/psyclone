@@ -3551,7 +3551,14 @@ export function registerShellFileCommands(): void {
             last.height,
             px,
           );
-          ok = await coreFillPaintPattern(id, last.id, 0, 0, d.width, d.height);
+          ok = await coreFillPaintPattern(id, last.id, 0, 0, d.width, d.height, {
+            define: {
+              name: last.name,
+              tileWidth: last.width,
+              tileHeight: last.height,
+              rgba: px,
+            },
+          });
         }
         if (!ok && fillRectWithPattern(buf, d.width, d.height, last.id)) {
           ok = await coreLoadLayerPixels(id, 0, 0, d.width, d.height, buf);
@@ -10191,7 +10198,14 @@ export function registerShellFileCommands(): void {
             last.height,
             px,
           );
-          ok = await coreFillPaintPattern(id, last.id, x, y, w, h);
+          ok = await coreFillPaintPattern(id, last.id, x, y, w, h, {
+            define: {
+              name: last.name,
+              tileWidth: last.width,
+              tileHeight: last.height,
+              rgba: px,
+            },
+          });
         }
         if (!ok && px) {
           const { fillRectWithPattern } = await import(
