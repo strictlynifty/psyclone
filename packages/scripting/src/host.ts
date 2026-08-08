@@ -59,6 +59,13 @@ const RECORDABLE = new Set([
   'selectModify',
   'selectMagicWand',
   'selectTransparency',
+  'selectEllipse',
+  'selectPolygon',
+  'addLayerMask',
+  'revealAllLayerMask',
+  'hideAllLayerMask',
+  'applyLayerMask',
+  'deleteLayerMask',
 ]);
 
 const FS_COMMANDS = new Set([

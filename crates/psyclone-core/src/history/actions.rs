@@ -129,7 +129,15 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "selectInverse"
         | "selectModify"
         | "selectMagicWand"
-        | "selectTransparency" => Ok(()),
+        | "selectTransparency"
+        | "selectEllipse"
+        | "selectPolygon" => Ok(()),
+        // Layer masks are paint-side; accept for record fidelity.
+        "addLayerMask"
+        | "revealAllLayerMask"
+        | "hideAllLayerMask"
+        | "applyLayerMask"
+        | "deleteLayerMask" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -939,6 +947,148 @@ pub fn play_action_with_paint(
                     }
                 };
                 if let Err(e) = ws.select_layer_transparency(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectEllipse" => {
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(0);
+                let height = i32_param(p, "height").unwrap_or(0);
+                let mode = p
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("new");
+                if width < 1 || height < 1 {
+                    ws.clear_selection();
+                    continue;
+                }
+                if let Err(e) = ws.set_selection_ellipse(x, y, width, height, mode) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectPolygon" => {
+                let coords: Vec<i32> = p
+                    .get("coords")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|n| n.as_i64().or_else(|| n.as_u64().map(|u| u as i64)))
+                            .map(|n| n as i32)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let mode = p
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("new");
+                if coords.len() < 6 {
+                    continue;
+                }
+                if let Err(e) = ws.set_selection_polygon(&coords, mode) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "addLayerMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                if let Err(e) = ws.selection_to_layer_mask(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "revealAllLayerMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                if let Err(e) = ws.reveal_all_layer_mask(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "hideAllLayerMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                if let Err(e) = ws.hide_all_layer_mask(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "applyLayerMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                if let Err(e) = ws.apply_layer_mask(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "deleteLayerMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                if let Err(e) = ws.clear_layer_mask(layer) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2421,6 +2571,56 @@ mod tests {
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
         assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_select_ellipse() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let action = Action {
+            name: "ell".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectEllipse".into(),
+                params: serde_json::json!({
+                    "x": 2,
+                    "y": 2,
+                    "width": 10,
+                    "height": 8
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_layer_mask_reveal_and_delete() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let action = Action {
+            name: "mask".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "revealAllLayerMask".into(),
+                    params: serde_json::json!({ "layerId": a }),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "deleteLayerMask".into(),
+                    params: serde_json::json!({ "layerId": a }),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
     }
 
     #[test]

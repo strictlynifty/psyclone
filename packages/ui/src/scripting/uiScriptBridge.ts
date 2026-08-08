@@ -855,6 +855,105 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'selectEllipse': {
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(0, Math.floor(num('width', 0)));
+        const height = Math.max(0, Math.floor(num('height', 0)));
+        if (width < 1 || height < 1) {
+          st.setSelection(null);
+          return;
+        }
+        st.setSelection({ x, y, width, height });
+        const {
+          coreSetSelectionEllipse,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (isCorePaintAvailable()) {
+          await coreSetSelectionEllipse(x, y, width, height, 'new');
+        }
+        return;
+      }
+      case 'selectPolygon': {
+        const raw = params.coords;
+        const coords = Array.isArray(raw)
+          ? raw.map((v) => Math.floor(Number(v))).filter((n) => Number.isFinite(n))
+          : [];
+        if (coords.length < 6) {
+          throw new Error('selectPolygon: need ≥3 points in coords');
+        }
+        const {
+          coreSetSelectionPolygon,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectPolygon: core not ready');
+          return;
+        }
+        const ok = await coreSetSelectionPolygon(coords, 'new');
+        if (!ok) throw new Error('script selectPolygon failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          st.setSelection(b.bounds);
+        }
+        return;
+      }
+      case 'addLayerMask':
+      case 'revealAllLayerMask':
+      case 'hideAllLayerMask':
+      case 'applyLayerMask':
+      case 'deleteLayerMask': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error(`${commandId}: layerId required`);
+        const {
+          coreSelectionToLayerMask,
+          coreRevealAllLayerMask,
+          coreHideAllLayerMask,
+          coreApplyLayerMask,
+          coreClearLayerMask,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage(`script ${commandId}: core not ready`);
+          return;
+        }
+        let ok = false;
+        if (commandId === 'addLayerMask') {
+          ok = await coreSelectionToLayerMask(id);
+          if (ok) st.setLayerMaskMeta(id, { hasLayerMask: true });
+        } else if (commandId === 'revealAllLayerMask') {
+          ok = await coreRevealAllLayerMask(id);
+          if (ok) st.setLayerMaskMeta(id, { hasLayerMask: true });
+        } else if (commandId === 'hideAllLayerMask') {
+          ok = await coreHideAllLayerMask(id);
+          if (ok) st.setLayerMaskMeta(id, { hasLayerMask: true });
+        } else if (commandId === 'applyLayerMask') {
+          ok = await coreApplyLayerMask(id);
+          if (ok) st.setLayerMaskMeta(id, { hasLayerMask: false });
+        } else {
+          ok = await coreClearLayerMask(id);
+          if (ok) st.setLayerMaskMeta(id, { hasLayerMask: false });
+        }
+        if (!ok) throw new Error(`script ${commandId} failed`);
+        const doc = useSessionStore.getState().document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = useSessionStore.getState().view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        return;
+      }
       case 'clearLayerRect': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('clearLayerRect: layerId required');

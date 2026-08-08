@@ -672,6 +672,68 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'selectEllipse': {
+        const x = Math.round(num('x', 0));
+        const y = Math.round(num('y', 0));
+        const width = Math.max(0, Math.round(num('width', 0)));
+        const height = Math.max(0, Math.round(num('height', 0)));
+        if (width < 1 || height < 1) {
+          st.setSelection(null);
+        } else {
+          // AABB chrome for elliptical selection (paint owns soft disk).
+          st.setSelection({ x, y, width, height });
+        }
+        n += 1;
+        break;
+      }
+      case 'selectPolygon': {
+        // Bounding box of vertices for chrome; paint owns polygon mask.
+        const raw = p.coords;
+        const coords = Array.isArray(raw)
+          ? raw.map((v) => Math.round(Number(v))).filter((n) => Number.isFinite(n))
+          : [];
+        if (coords.length >= 6) {
+          let minX = coords[0]!;
+          let minY = coords[1]!;
+          let maxX = minX;
+          let maxY = minY;
+          for (let i = 0; i + 1 < coords.length; i += 2) {
+            const cx = coords[i]!;
+            const cy = coords[i + 1]!;
+            minX = Math.min(minX, cx);
+            minY = Math.min(minY, cy);
+            maxX = Math.max(maxX, cx);
+            maxY = Math.max(maxY, cy);
+          }
+          st.setSelection({
+            x: minX,
+            y: minY,
+            width: Math.max(1, maxX - minX),
+            height: Math.max(1, maxY - minY),
+          });
+        }
+        n += 1;
+        break;
+      }
+      case 'addLayerMask':
+      case 'revealAllLayerMask':
+      case 'hideAllLayerMask': {
+        const id = layerId();
+        if (id) {
+          st.setLayerMaskMeta(id, { hasLayerMask: true });
+        }
+        n += 1;
+        break;
+      }
+      case 'applyLayerMask':
+      case 'deleteLayerMask': {
+        const id = layerId();
+        if (id) {
+          st.setLayerMaskMeta(id, { hasLayerMask: false });
+        }
+        n += 1;
+        break;
+      }
       case 'flipDocument':
       case 'flipLayer': {
         // Canvas size unchanged; paint dual-write owns pixels.

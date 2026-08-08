@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:41:37.085Z
+Generated: 2026-08-08T22:46:47.517Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -33,6 +33,13 @@ Generated: 2026-08-08T22:41:37.085Z
 | selectModify | yes | — |
 | selectMagicWand | yes | — |
 | selectTransparency | yes | — |
+| selectEllipse | yes | — |
+| selectPolygon | yes | — |
+| addLayerMask | yes | — |
+| revealAllLayerMask | yes | — |
+| hideAllLayerMask | yes | — |
+| applyLayerMask | yes | — |
+| deleteLayerMask | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

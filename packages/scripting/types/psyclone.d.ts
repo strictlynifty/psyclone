@@ -81,7 +81,14 @@ export type ScriptCommandId =
   | 'selectInverse'
   | 'selectModify'
   | 'selectMagicWand'
-  | 'selectTransparency';
+  | 'selectTransparency'
+  | 'selectEllipse'
+  | 'selectPolygon'
+  | 'addLayerMask'
+  | 'revealAllLayerMask'
+  | 'hideAllLayerMask'
+  | 'applyLayerMask'
+  | 'deleteLayerMask';
 
 declare const psyclone: Psyclone;
 export default psyclone;

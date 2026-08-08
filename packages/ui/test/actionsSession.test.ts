@@ -424,6 +424,57 @@ describe('actionsSession P6-02', () => {
     expect(useSessionStore.getState().selection).toBeNull();
   });
 
+  it('session mirror selectEllipse and layer mask meta', () => {
+    useSessionStore.getState().newDocument(32, 32, 'EllMask');
+    let doc = useSessionStore.getState().document;
+    const id = doc.activeLayerId!;
+    let n = applyActionStepsToSessionMirror([
+      {
+        id: 'e1',
+        label: 'ell',
+        enabled: true,
+        modal: false,
+        commandId: 'selectEllipse',
+        params: { x: 2, y: 4, width: 10, height: 8 },
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(useSessionStore.getState().selection).toEqual({
+      x: 2,
+      y: 4,
+      width: 10,
+      height: 8,
+    });
+    n = applyActionStepsToSessionMirror([
+      {
+        id: 'm1',
+        label: 'mask',
+        enabled: true,
+        modal: false,
+        commandId: 'revealAllLayerMask',
+        params: { layerId: id },
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(
+      useSessionStore.getState().document.layers[id]?.hasLayerMask,
+    ).toBe(true);
+    n = applyActionStepsToSessionMirror([
+      {
+        id: 'd1',
+        label: 'del',
+        enabled: true,
+        modal: false,
+        commandId: 'deleteLayerMask',
+        params: { layerId: id },
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(
+      useSessionStore.getState().document.layers[id]?.hasLayerMask,
+    ).toBe(false);
+  });
+
   it('session mirror selectModify expand/contract adjusts AABB', () => {
     useSessionStore.getState().newDocument(64, 64, 'ModSel');
     useSessionStore.getState().setSelection({ x: 10, y: 10, width: 20, height: 20 });

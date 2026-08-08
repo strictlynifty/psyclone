@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (selection Actions suite complete for common ops)
-**Tip commit:** `0ec8b53` · branch `main`
+**Last updated:** 2026-08-08 (selectEllipse/polygon + layer mask Actions)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,15 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **selectTransparency** + selectModify + selectMagicWand |
-| 23990f3 | **selectModify** + **selectMagicWand** |
-| b6e581a | selectInverse + options bar i18n tool labels |
-| 8bc964c | selectAll / deselect / selectRect |
-| Prior | toolbar flyouts/footer/shape/type + fill-flood-crop/flip |
+| (this) | **selectEllipse / selectPolygon** + **add/reveal/hide/apply/delete LayerMask** |
+| 0ec8b53 | selectTransparency |
+| 23990f3 | selectModify + selectMagicWand |
+| Prior | selectAll/deselect/rect/inverse + toolbar flyouts |
 
 ## Tests
 
-actionsSession **15** · recordability **57** · script smoke **47** · play_with_paint select **6**
+actionsSession **16** · recordability **64** · script smoke **54** · selection play suite green
 
 ## Phase map (honest)
 
@@ -53,6 +52,6 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- Selection Actions: selectAll, deselect, selectRect, selectInverse, selectModify, selectMagicWand, selectTransparency.
-- coreModifySelection: invert → selectInverse; other ops → selectModify. Marquee/wand mode `new` only auto-record.
+- Selection Actions suite: all/deselect/rect/ellipse/polygon/inverse/modify/wand/transparency.
+- Layer mask Actions: addLayerMask (selection→mask), revealAll/hideAll/apply/delete; session `hasLayerMask` mirror.
 - After corePlayAction: mirror re-read store each step.

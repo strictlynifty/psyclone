@@ -684,30 +684,96 @@ async function submitPaint(
   return false;
 }
 
+/**
+ * Elliptical selection. Records `selectEllipse` when mode is `new` and Record is on.
+ */
 export async function coreSetSelectionEllipse(
   x: number,
   y: number,
   width: number,
   height: number,
   mode: string = 'new',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`sel-ell-${x},${y}`, [
+  const sx = Math.floor(x);
+  const sy = Math.floor(y);
+  const sw = Math.floor(width);
+  const sh = Math.floor(height);
+  const ok = await submitPaint(`sel-ell-${sx},${sy}`, [
     {
       op: 'SetSelectionEllipse',
-      x: Math.floor(x),
-      y: Math.floor(y),
-      width: Math.floor(width),
-      height: Math.floor(height),
+      x: sx,
+      y: sy,
+      width: sw,
+      height: sh,
       mode,
     },
   ]);
+  if (ok && opts?.record !== false && mode === 'new' && sw >= 1 && sh >= 1) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectEllipse',
+          `Select ellipse ${sw}×${sh} @ (${sx},${sy})`,
+          { x: sx, y: sy, width: sw, height: sh, mode },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
+/**
+ * Polygonal selection. Records `selectPolygon` when mode is `new` and Record is on.
+ */
 export async function coreSetSelectionPolygon(
   coords: number[],
   mode: string = 'new',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint('sel-poly', [{ op: 'SetSelectionPolygon', coords, mode }]);
+  const flat = coords.map((n) => Math.floor(n));
+  const ok = await submitPaint('sel-poly', [
+    { op: 'SetSelectionPolygon', coords: flat, mode },
+  ]);
+  if (ok && opts?.record !== false && mode === 'new' && flat.length >= 6) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectPolygon',
+          `Select polygon (${flat.length / 2} pts)`,
+          { coords: flat, mode },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
+}
+
+async function recordMaskStep(
+  commandId: string,
+  label: string,
+  layerId: string,
+): Promise<void> {
+  try {
+    const { isActionsRecording, recordActionStep } = await import(
+      '../panels/actions/actionsSession.js'
+    );
+    if (isActionsRecording()) {
+      recordActionStep(commandId, label, { layerId });
+    }
+  } catch {
+    /* optional */
+  }
 }
 
 /**
@@ -2094,6 +2160,7 @@ export async function coreLayerMask(
 
 export async function coreSelectionToLayerMask(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2115,6 +2182,13 @@ export async function coreSelectionToLayerMask(
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      await recordMaskStep(
+        'addLayerMask',
+        'Add Layer Mask from Selection',
+        mirrorLayerId,
+      );
+    }
     return true;
   }
   return false;
@@ -2165,7 +2239,10 @@ export async function coreRerasterizeVectorMask(
   ]);
 }
 
-export async function coreClearLayerMask(mirrorLayerId: string): Promise<boolean> {
+export async function coreClearLayerMask(
+  mirrorLayerId: string,
+  opts?: { record?: boolean },
+): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -2184,7 +2261,11 @@ export async function coreClearLayerMask(mirrorLayerId: string): Promise<boolean
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok && opts?.record !== false) {
+    await recordMaskStep('deleteLayerMask', 'Delete Layer Mask', mirrorLayerId);
+  }
+  return ok;
 }
 
 export async function coreLoadLayerMaskA8(
@@ -2215,6 +2296,7 @@ export async function coreLoadLayerMaskA8(
 
 export async function coreRevealAllLayerMask(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2233,6 +2315,13 @@ export async function coreRevealAllLayerMask(
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      await recordMaskStep(
+        'revealAllLayerMask',
+        'Reveal All Layer Mask',
+        mirrorLayerId,
+      );
+    }
     return true;
   }
   return false;
@@ -2240,6 +2329,7 @@ export async function coreRevealAllLayerMask(
 
 export async function coreHideAllLayerMask(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2258,6 +2348,13 @@ export async function coreHideAllLayerMask(
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      await recordMaskStep(
+        'hideAllLayerMask',
+        'Hide All Layer Mask',
+        mirrorLayerId,
+      );
+    }
     return true;
   }
   return false;
@@ -2265,6 +2362,7 @@ export async function coreHideAllLayerMask(
 
 export async function coreApplyLayerMask(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2283,6 +2381,9 @@ export async function coreApplyLayerMask(
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      await recordMaskStep('applyLayerMask', 'Apply Layer Mask', mirrorLayerId);
+    }
     return true;
   }
   return false;
