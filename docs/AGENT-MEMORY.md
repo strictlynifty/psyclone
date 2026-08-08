@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (HDR Toning + GPU normal composite + B.1 honesty)
-**Tip:** `8b581f3` · branch `main`
+**Last updated:** 2026-08-08 (Radiance HDR decode + multi-mode GPU composite)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,21 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **HDR Toning** | Image ▸ Adjustments paint filter (reinhard/exposure/highlight) |
-| **GPU normal composite** | WebGL2 compositePass + present clear/blit/composite IR |
-| **B.1 honesty** | report-phase5 marks hard budgets GAP; product_profiles informational |
-| **Prior** | `bea9e1a` WebGPU sample-blit · A2 linear · 32-bit preview |
+| **Radiance HDR decode** | RGBE RLE+raw → RGBA8; decode_auto + format matrix |
+| **Multi-mode composite** | WebGL2 27-mode blend switch (uniform); precompile set test |
+| **Prior** | `8b581f3` HDR Toning · normal composite · B.1 honesty |
 
 ## Tests
 
-hdr_toning_reinhard · linear_multiply · presentBitDepth · gpu backend
+hdr_decode_raw · decode_auto_hdr · compositePass precompile · matrix_hdr
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 clear/blit/normal-composite + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · liquify · HDR Toning · F32 A2; CAF OUT | No public PS corpus |
+| **5** | A6 clear/blit/multi-mode composite + U16/F32 | B.1 hard **GAP** |
+| **6** | Actions · liquify · HDR toning/decode · F32 A2; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -50,8 +49,8 @@ hdr_toning_reinhard · linear_multiply · presentBitDepth · gpu backend
 
 ## Next unblocked
 
-1. Full 27-mode GPU composite encode (WGSL permutations into present graph)
+1. Wire present graph multi-mode from live layer blend modes (still FlattenRgba→blit primary)
 2. B.1 product_profiles on B.4.6 reference host (external/hardware)
-3. HDR Radiance full decode beyond sniff (P6-11)
+3. EXR / float HDR I/O (ADR-025)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

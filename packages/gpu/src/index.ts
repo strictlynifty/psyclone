@@ -50,6 +50,7 @@ export type {
 
 export { webgpuFormats, webgl2Formats } from './targets.js';
 export type { DocBitDepth, TargetFormats } from './targets.js';
+export { PRECOMPILE_BLEND_MODES } from './webgl2/compositePass.js';
 
 export { WebGpuBackend } from './webgpu/index.js';
 export { WebGl2Backend, WEBGL2_DEGRADATION } from './webgl2/index.js';

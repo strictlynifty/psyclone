@@ -11,9 +11,9 @@ mod tiff;
 mod webp_gif;
 
 pub use extra::{
-    decode_bmp_rgba8, encode_bmp_rgba8, encode_ico_rgba8, encode_tga_rgba8, format_matrix,
-    format_matrix_markdown, sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr, sniff_ico,
-    sniff_tga, FormatMatrixRow,
+    decode_bmp_rgba8, decode_hdr_rgba8, encode_bmp_rgba8, encode_ico_rgba8, encode_tga_rgba8,
+    format_matrix, format_matrix_markdown, sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr,
+    sniff_ico, sniff_tga, FormatMatrixRow,
 };
 pub use jpeg::{JpegInfo, sniff_jpeg};
 pub use png::{decode_png_rgba8, encode_png_rgba8};
@@ -131,10 +131,15 @@ pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
             PsyErrorCode::UnsupportedFeature,
             "ICO decode not implemented; encode_ico_rgba8 available",
         )),
-        CodecFormat::Hdr => Err(PsyError::new(
-            PsyErrorCode::UnsupportedFeature,
-            "Radiance HDR sniff only until float pipeline deps (ADR-025)",
-        )),
+        CodecFormat::Hdr => {
+            let (w, h, rgba) = decode_hdr_rgba8(bytes)?;
+            Ok(DecodedImage {
+                width: w,
+                height: h,
+                rgba,
+                format: CodecFormat::Hdr,
+            })
+        }
         CodecFormat::Avif => Err(PsyError::new(
             PsyErrorCode::UnsupportedFeature,
             "AVIF sniff only until ADR-025 codec admission",
@@ -171,6 +176,17 @@ mod tests {
         assert_eq!(sniff(&[0x89, b'P', b'N', b'G', 0, 0, 0, 0]), CodecFormat::Png);
         assert_eq!(sniff(&[0xFF, 0xD8, 0xFF, 0xE0]), CodecFormat::Jpeg);
         assert_eq!(sniff(&[0, 1, 2]), CodecFormat::Unknown);
+    }
+
+    #[test]
+    fn decode_auto_hdr() {
+        let mut bytes = b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n".to_vec();
+        bytes.extend_from_slice(&[200u8, 200, 200, 130]);
+        let img = decode_auto(&bytes).unwrap();
+        assert_eq!(img.format, CodecFormat::Hdr);
+        assert_eq!((img.width, img.height), (1, 1));
+        assert_eq!(img.rgba.len(), 4);
+        assert_eq!(img.rgba[3], 255);
     }
 
     #[test]

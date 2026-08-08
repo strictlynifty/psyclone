@@ -1,6 +1,6 @@
 # Format matrix (generated)
 
-Generated: 2026-08-07T13:01:34.172Z
+Generated: 2026-08-08T17:39:10.514Z
 
 | Format | Read | Write | Notes |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Generated: 2026-08-07T13:01:34.172Z
 | BMP | yes | yes | 32bpp |
 | TGA | no | yes | encode scaffold |
 | ICO | no | yes | single 32bpp image |
-| HDR | no | no | sniff only |
+| HDR | yes | no | Radiance RGBE → RGBA8 (Reinhard present) |
 | AVIF | no | no | sniff only; ADR-025 |
 | APNG | no | no | sniff acTL only |
 | EXR | no | no | deferred with 32-bit deps |

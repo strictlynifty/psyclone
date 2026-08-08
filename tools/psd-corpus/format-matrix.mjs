@@ -16,7 +16,7 @@ const rows = [
   ['BMP', 'yes', 'yes', '32bpp'],
   ['TGA', 'no', 'yes', 'encode scaffold'],
   ['ICO', 'no', 'yes', 'single 32bpp image'],
-  ['HDR', 'no', 'no', 'sniff only'],
+  ['HDR', 'yes', 'no', 'Radiance RGBE → RGBA8 (Reinhard present)'],
   ['AVIF', 'no', 'no', 'sniff only; ADR-025'],
   ['APNG', 'no', 'no', 'sniff acTL only'],
   ['EXR', 'no', 'no', 'deferred with 32-bit deps'],

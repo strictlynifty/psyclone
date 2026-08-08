@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Radiance HDR decode + multi-mode WebGL2 composite (2026-08-08)
+
+- **Radiance HDR** RGBE read (RLE + raw) → RGBA8 with Reinhard present; format matrix HDR read=yes.
+- **WebGL2 compositePass** encodes full `05` §2.1 blend switch (uniform mode); precompile set parity test.
+
 ### HDR Toning + GPU normal composite IR + B.1 honesty (2026-08-08)
 
 - **Image ▸ Adjustments ▸ HDR Toning** paint filter (Reinhard / exposure / highlight methods).

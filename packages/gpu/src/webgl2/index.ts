@@ -383,6 +383,10 @@ export class WebGl2Backend implements GpuBackend {
             );
             if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
               gl.viewport(0, 0, target.desc.width, target.desc.height);
+              const blendMode =
+                typeof op.pipeline === 'object' && op.pipeline && 'key' in op.pipeline
+                  ? op.pipeline.key.blendMode
+                  : 0;
               drawCompositeNormal(
                 gl,
                 this.#compositePass,
@@ -390,6 +394,7 @@ export class WebGl2Backend implements GpuBackend {
                 source.tex,
                 op.opacity,
                 op.fill,
+                blendMode,
               );
               binds += 1;
             }

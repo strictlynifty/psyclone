@@ -188,6 +188,200 @@ pub fn sniff_hdr(bytes: &[u8]) -> bool {
     bytes.starts_with(b"#?RADIANCE") || bytes.starts_with(b"#?RGBE")
 }
 
+/// Decode Radiance RGBE → straight RGBA8 (display-referred via linear→sRGB).
+///
+/// Supports standard new-style RLE (`2 2 hi lo` scanline headers) and raw
+/// 4-byte RGBE pixels. Present path is 8-bit; linear float values are
+/// soft-tonemapped (Reinhard) so extreme HDR still fits display.
+pub fn decode_hdr_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
+    if !sniff_hdr(bytes) {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "not radiance hdr"));
+    }
+    let (width, height, pixel_off) = parse_hdr_header(bytes)?;
+    if width == 0 || height == 0 || width > 16384 || height > 16384 {
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "hdr: invalid or oversized dimensions",
+        ));
+    }
+    let rgbe = decode_hdr_pixels(&bytes[pixel_off..], width as usize, height as usize)?;
+    let n = (width as usize) * (height as usize);
+    let mut rgba = vec![0u8; n * 4];
+    for i in 0..n {
+        let o = i * 4;
+        let (r, g, b) = rgbe_to_linear(rgbe[o], rgbe[o + 1], rgbe[o + 2], rgbe[o + 3]);
+        // Soft Reinhard so typical HDR frames fit 8-bit present without ADR-025 float I/O.
+        let tone = |x: f32| {
+            let t = x.max(0.0) / (1.0 + x.max(0.0));
+            crate::tiles::linear_to_srgb(t.clamp(0.0, 1.0))
+        };
+        rgba[o] = (tone(r) * 255.0).round().clamp(0.0, 255.0) as u8;
+        rgba[o + 1] = (tone(g) * 255.0).round().clamp(0.0, 255.0) as u8;
+        rgba[o + 2] = (tone(b) * 255.0).round().clamp(0.0, 255.0) as u8;
+        rgba[o + 3] = 255;
+    }
+    Ok((width, height, rgba))
+}
+
+fn parse_hdr_header(bytes: &[u8]) -> PsyResult<(u32, u32, usize)> {
+    // Header is ASCII lines ending with a blank line, then `-Y h +X w` (or variants).
+    let mut i = 0usize;
+    let mut width = 0u32;
+    let mut height = 0u32;
+    let mut saw_res = false;
+    while i < bytes.len() {
+        let start = i;
+        while i < bytes.len() && bytes[i] != b'\n' {
+            i += 1;
+        }
+        let line = &bytes[start..i];
+        if i < bytes.len() {
+            i += 1; // skip \n
+        }
+        if line.is_empty() || line == [b'\r'] {
+            // May still need resolution line after blank in some writers;
+            // keep scanning until we have resolution.
+            if saw_res {
+                break;
+            }
+            continue;
+        }
+        let s = std::str::from_utf8(line).unwrap_or("");
+        let s = s.trim().trim_end_matches('\r');
+        // Resolution: `-Y height +X width` (most common) or `+Y … -X …`
+        if s.contains('X') && s.contains('Y') {
+            if let Some((w, h)) = parse_hdr_resolution(s) {
+                width = w;
+                height = h;
+                saw_res = true;
+                break;
+            }
+        }
+    }
+    if !saw_res || width == 0 || height == 0 {
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "hdr: missing resolution line",
+        ));
+    }
+    Ok((width, height, i))
+}
+
+fn parse_hdr_resolution(s: &str) -> Option<(u32, u32)> {
+    // Tokenize: [+-]Y <h> [+-]X <w>
+    let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() < 4 {
+        return None;
+    }
+    let mut w = None;
+    let mut h = None;
+    let mut i = 0;
+    while i + 1 < parts.len() {
+        let axis = parts[i];
+        let val: u32 = parts[i + 1].parse().ok()?;
+        if axis.ends_with('Y') {
+            h = Some(val);
+        } else if axis.ends_with('X') {
+            w = Some(val);
+        }
+        i += 2;
+    }
+    Some((w?, h?))
+}
+
+fn decode_hdr_pixels(data: &[u8], width: usize, height: usize) -> PsyResult<Vec<u8>> {
+    let mut out = vec![0u8; width * height * 4];
+    let mut p = 0usize;
+    for y in 0..height {
+        let row = &mut out[y * width * 4..(y + 1) * width * 4];
+        // New RLE: 2, 2, hi, lo  with scanline length == width
+        if p + 4 <= data.len()
+            && data[p] == 2
+            && data[p + 1] == 2
+            && ((u16::from(data[p + 2]) << 8) | u16::from(data[p + 3])) as usize == width
+        {
+            p += 4;
+            p = decode_rle_scanline(data, p, width, row)?;
+        } else {
+            // Flat RGBE
+            for x in 0..width {
+                if p + 4 > data.len() {
+                    return Err(PsyError::new(PsyErrorCode::CodecError, "hdr: truncated pixels"));
+                }
+                let o = x * 4;
+                row[o] = data[p];
+                row[o + 1] = data[p + 1];
+                row[o + 2] = data[p + 2];
+                row[o + 3] = data[p + 3];
+                p += 4;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Decode one new-RLE scanline (four component runs) into `row` as interleaved RGBE.
+fn decode_rle_scanline(
+    data: &[u8],
+    mut p: usize,
+    width: usize,
+    row: &mut [u8],
+) -> PsyResult<usize> {
+    let mut comps = [vec![0u8; width], vec![0u8; width], vec![0u8; width], vec![0u8; width]];
+    for c in 0..4 {
+        let mut x = 0usize;
+        while x < width {
+            if p >= data.len() {
+                return Err(PsyError::new(PsyErrorCode::CodecError, "hdr: rle truncated"));
+            }
+            let code = data[p];
+            p += 1;
+            if code > 128 {
+                let run = (code - 128) as usize;
+                if p >= data.len() || x + run > width {
+                    return Err(PsyError::new(PsyErrorCode::CodecError, "hdr: bad rle run"));
+                }
+                let v = data[p];
+                p += 1;
+                for k in 0..run {
+                    comps[c][x + k] = v;
+                }
+                x += run;
+            } else {
+                let n = code as usize;
+                if p + n > data.len() || x + n > width {
+                    return Err(PsyError::new(PsyErrorCode::CodecError, "hdr: bad rle dump"));
+                }
+                comps[c][x..x + n].copy_from_slice(&data[p..p + n]);
+                p += n;
+                x += n;
+            }
+        }
+    }
+    for x in 0..width {
+        let o = x * 4;
+        row[o] = comps[0][x];
+        row[o + 1] = comps[1][x];
+        row[o + 2] = comps[2][x];
+        row[o + 3] = comps[3][x];
+    }
+    Ok(p)
+}
+
+#[inline]
+fn rgbe_to_linear(r: u8, g: u8, b: u8, e: u8) -> (f32, f32, f32) {
+    if e == 0 {
+        return (0.0, 0.0, 0.0);
+    }
+    // ldexp(1, e - 128 - 8) = 2^(e-136)
+    let f = 2f32.powi(i32::from(e) - 136);
+    (
+        (f32::from(r) + 0.5) * f,
+        (f32::from(g) + 0.5) * f,
+        (f32::from(b) + 0.5) * f,
+    )
+}
+
 /// Sniff AVIF (`ftyp` … `avif`).
 #[must_use]
 pub fn sniff_avif(bytes: &[u8]) -> bool {
@@ -252,9 +446,9 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
         },
         FormatMatrixRow {
             name: "HDR",
-            read: false,
+            read: true,
             write: false,
-            notes: "sniff only",
+            notes: "Radiance RGBE → RGBA8 (Reinhard present)",
         },
         FormatMatrixRow {
             name: "AVIF",
@@ -339,5 +533,27 @@ mod tests {
     fn hdr_sniff() {
         assert!(sniff_hdr(b"#?RADIANCE\n"));
         assert!(!sniff_hdr(b"not"));
+    }
+
+    #[test]
+    fn hdr_decode_raw_rgbe_2x1() {
+        // Minimal header + two raw RGBE pixels (flat path).
+        let mut bytes = b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 2\n".to_vec();
+        // White-ish and black: e=128 → f=2^-8
+        bytes.extend_from_slice(&[128, 128, 128, 128, 0, 0, 0, 0]);
+        let (w, h, rgba) = decode_hdr_rgba8(&bytes).unwrap();
+        assert_eq!((w, h), (2, 1));
+        assert_eq!(rgba.len(), 8);
+        assert_eq!(rgba[3], 255);
+        assert_eq!(rgba[7], 255);
+        // Second pixel black
+        assert_eq!([rgba[4], rgba[5], rgba[6]], [0, 0, 0]);
+        // First pixel non-black after tonemap
+        assert!(rgba[0] > 0 || rgba[1] > 0 || rgba[2] > 0);
+    }
+
+    #[test]
+    fn matrix_hdr_read_yes() {
+        assert!(format_matrix().iter().any(|r| r.name == "HDR" && r.read));
     }
 }
