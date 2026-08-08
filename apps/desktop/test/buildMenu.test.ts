@@ -40,8 +40,13 @@ describe('native menu command map (C03)', () => {
     expect(MENU_DOC_COMMANDS).toContain('select.feather');
     expect(MENU_DOC_COMMANDS).toContain('layer.newGroup');
     expect(MENU_DOC_COMMANDS).toContain('image.convertToSrgb');
+    expect(MENU_DOC_COMMANDS).toContain('file.exportPsd');
+    expect(MENU_DOC_COMMANDS).toContain('layer.newSolidFill');
+    expect(MENU_DOC_COMMANDS).toContain('select.saveSelection');
+    expect(MENU_DOC_COMMANDS).toContain('window.preferences');
+    expect(MENU_DOC_COMMANDS).toContain('help.humanRequired');
     // No legacy disabled-only stubs left as the only path.
-    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(65);
+    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(75);
   });
 
   it('doc list has unique ids', () => {

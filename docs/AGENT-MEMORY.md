@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (PNG-in-ICO · Select/Layer/Edit menu depth)
-**Tip:** `3c790f1` · branch `main`
+**Last updated:** 2026-08-08 (fill layers · selection save/load · help human-required)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,16 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-11 PNG-in-ICO** | Host async decode via createImageBitmap; open path uses async |
-| **Native Select/Layer/Edit** | Deep menus wired to existing command ids |
-| **Script example** | `scripts/examples/visibility-comp.json` |
-| Prior | UI script bridge · Image Mode · proof status · recordability · human-required |
+| **Layer fills menu** | Solid / Gradient / Pattern fill layers on native menu |
+| **Select save/load** | Save/Load Selection + All/Deselect Layers |
+| **Export PSD** | File ▸ Export ▸ Export as PSD |
+| **Help human-required** | Status + open GitHub docs/human-required.md |
+| **Window Preferences** | Native Window ▸ Preferences |
+| Prior | PNG-in-ICO · Select modify · script bridge · proof |
 
 ## Tests
 
-icoDecode **3** · buildMenu
+buildMenu · i18n
 
 ## Phase map (honest)
 
@@ -47,9 +49,9 @@ icoDecode **3** · buildMenu
 
 ## Blocked
 
-See **`docs/human-required.md`**.
+See **`docs/human-required.md`**. Unblocked residual is largely menu/surface polish; product-complete remains human-gated.
 
 ## Decisions
 
-- PNG-in-ICO on host uses browser PNG decoder (no ADR-025 png crate on TS path).
-- Native menus only wire ids already registered in `registerAll` / select registry.
+- Help ▸ Human-required opens the GitHub blob URL (no local file protocol in web).
+- Menu only wires existing `registerAll` / select command ids.

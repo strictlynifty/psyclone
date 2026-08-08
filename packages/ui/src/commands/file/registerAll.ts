@@ -156,6 +156,34 @@ export function registerShellFileCommands(): void {
   }
   try {
     registerOrReplaceCommand({
+      id: asCommandId('help.humanRequired'),
+      label: 'Human-required gates…',
+      menuPath: ['Help'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        // Status-only pointer: agents must not self-bless goldens (see docs/human-required.md).
+        run().setStatusMessage(
+          'Human-required: A style goldens · B 3-OS glyphs · C packaged kill · D B.1 laptop · E ADR-025 codecs · F PS open · G iPad — see docs/human-required.md',
+        );
+        if (typeof window !== 'undefined') {
+          try {
+            window.open(
+              'https://github.com/strictlynifty/psyclone/blob/main/docs/human-required.md',
+              '_blank',
+              'noopener,noreferrer',
+            );
+          } catch {
+            /* popup blocked */
+          }
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+  try {
+    registerOrReplaceCommand({
       id: asCommandId('TogglePerformanceHud'),
       label: 'Performance HUD',
       menuPath: ['View'],

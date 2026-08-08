@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "commandId": "setLayerOpacity", "params": { "opacity": 180 } },
+    { "commandId": "setLayerName", "params": { "name": "Script Layer" } },
+    { "commandId": "exportPng", "params": { "path": "script-out.png" } }
+  ]
+}

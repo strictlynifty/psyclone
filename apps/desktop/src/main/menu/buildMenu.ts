@@ -60,6 +60,7 @@ export const MENU_DOC_COMMANDS = [
   'file.exportHdr',
   'file.exportSvg',
   'file.exportLayers',
+  'file.exportPsd',
   'file.batch',
   'file.imageProcessor',
   'file.variables',
@@ -89,6 +90,9 @@ export const MENU_DOC_COMMANDS = [
   'image.modeBitmap',
   'layer.new',
   'layer.newGroup',
+  'layer.newSolidFill',
+  'layer.newGradientFill',
+  'layer.newPatternFill',
   'layer.groupLayers',
   'layer.ungroup',
   'layer.duplicate',
@@ -103,6 +107,7 @@ export const MENU_DOC_COMMANDS = [
   'layer.fillOpacity',
   'layer.newArtboard',
   'layer.addLayerMask',
+  'layer.rename',
   'select.all',
   'select.deselect',
   'select.reselect',
@@ -117,6 +122,10 @@ export const MENU_DOC_COMMANDS = [
   'select.colourRange',
   'select.transformSelection',
   'select.quickMask',
+  'select.saveSelection',
+  'select.loadSelection',
+  'select.allLayers',
+  'select.deselectLayers',
   'image.assignProfileSrgb',
   'image.assignProfileAdobe',
   'image.assignProfileP3',
@@ -155,6 +164,8 @@ export const MENU_DOC_COMMANDS = [
   'window.properties',
   'window.color',
   'window.channels',
+  'window.preferences',
+  'help.humanRequired',
 ] as const;
 
 let liveMenu: Menu | null = null;
@@ -238,6 +249,7 @@ export function buildApplicationMenu(
             live('Export as HDR…', 'file.exportHdr'),
             live('Export as SVG…', 'file.exportSvg'),
             { type: 'separator' },
+            live(ml('cmd.file.exportPsd', 'Export as PSD…'), 'file.exportPsd'),
             live('Export Layers as PNG…', 'file.exportLayers'),
           ],
         },
@@ -328,10 +340,19 @@ export function buildApplicationMenu(
       submenu: [
         live(ml('cmd.layer.new', 'New Layer'), 'layer.new', 'CommandOrControl+Shift+N'),
         live('New Group', 'layer.newGroup'),
+        {
+          label: 'New Fill Layer',
+          submenu: [
+            live('Solid Color…', 'layer.newSolidFill'),
+            live('Gradient…', 'layer.newGradientFill'),
+            live('Pattern…', 'layer.newPatternFill'),
+          ],
+        },
         live('Group Layers', 'layer.groupLayers'),
         live('Ungroup Layers', 'layer.ungroup'),
         live(ml('cmd.layer.duplicate', 'Duplicate Layer'), 'layer.duplicate'),
         live(ml('cmd.layer.delete', 'Delete Layer'), 'layer.delete'),
+        live('Rename Layer…', 'layer.rename'),
         live(ml('cmd.layer.viaCopy', 'Layer via Copy'), 'layer.viaCopy', 'CommandOrControl+J'),
         live(ml('cmd.layer.viaCut', 'Layer via Cut'), 'layer.viaCut', 'CommandOrControl+Shift+J'),
         { type: 'separator' },
@@ -366,6 +387,11 @@ export function buildApplicationMenu(
         live('Color Range…', 'select.colourRange'),
         live('Transform Selection', 'select.transformSelection'),
         live('Edit in Quick Mask Mode', 'select.quickMask'),
+        { type: 'separator' },
+        live('Save Selection…', 'select.saveSelection'),
+        live('Load Selection…', 'select.loadSelection'),
+        live('All Layers', 'select.allLayers'),
+        live('Deselect Layers', 'select.deselectLayers'),
       ],
     },
     {
@@ -426,6 +452,8 @@ export function buildApplicationMenu(
         live(ml('panel.color', 'Color'), 'window.color'),
         live('Channels', 'window.channels'),
         { type: 'separator' },
+        live(ml('panel.preferences', 'Preferences'), 'window.preferences'),
+        { type: 'separator' },
         { role: 'minimize' },
         { role: 'zoom' },
       ],
@@ -433,9 +461,13 @@ export function buildApplicationMenu(
     {
       label: `&${ml('menu.help', 'Help')}`,
       submenu: isMac
-        ? [live(ml('cmd.help.help', 'Psyclone Help'), 'help.about')]
+        ? [
+            live(ml('cmd.help.help', 'Psyclone Help'), 'help.about'),
+            live('Human-required gates…', 'help.humanRequired'),
+          ]
         : [
             live(ml('cmd.help.help', 'Psyclone Help'), 'help.about'),
+            live('Human-required gates…', 'help.humanRequired'),
             { type: 'separator' },
             {
               id: MENU_COMMANDS.showAbout,
@@ -475,6 +507,8 @@ export function applyMenuState(state: { readonly hasDocument: boolean }): void {
     'view.gamutWarning',
     'view.simulatePaperWhite',
     'view.displayProfileStatus',
+    'window.preferences',
+    'help.humanRequired',
   ] as const;
   for (const id of alwaysOn) {
     const item = liveMenu.getMenuItemById(id);

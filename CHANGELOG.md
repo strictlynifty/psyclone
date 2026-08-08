@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Native menu fill layers, selections, preferences, human-required help (2026-08-08)
+
+- Electron: **New Fill Layer** (solid/gradient/pattern), Save/Load Selection, All/Deselect Layers.
+- Export **PSD**, Window **Preferences**, Help **Human-required gates** (opens docs link).
+- Extra sample script `opacity-export.json`.
+
 ### PNG-in-ICO host + Select/Layer/Edit native menu depth (2026-08-08)
 
 - **P6-11**: host `decodeIcoRgba8Async` — BITMAP sync + PNG-in-ICO via `createImageBitmap`.
