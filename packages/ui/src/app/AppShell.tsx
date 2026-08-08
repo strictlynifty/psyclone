@@ -96,6 +96,7 @@ import {
   ReplaceColorDialog,
   ShadowsHighlightsDialog,
   SmartSharpenDialog,
+  VibranceDialog,
 } from '../dialogs/AdjustDialogs.js';
 import {
   PathsPanel,
@@ -909,6 +910,7 @@ export function AppShell() {
     | 'smartSharpen'
     | 'replaceColor'
     | 'photoFilter'
+    | 'vibrance'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1192,7 +1194,8 @@ export function AppShell() {
         kind === 'colorBalance' ||
         kind === 'smartSharpen' ||
         kind === 'replaceColor' ||
-        kind === 'photoFilter'
+        kind === 'photoFilter' ||
+        kind === 'vibrance'
       ) {
         setAdjustKind(kind);
       }
@@ -2501,6 +2504,14 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('photoFilter', 'Photo Filter', extraJson);
+        }}
+      />
+      <VibranceDialog
+        open={adjustKind === 'vibrance'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('vibrance', 'Vibrance', extraJson);
         }}
       />
 

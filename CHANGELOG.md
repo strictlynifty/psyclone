@@ -1,11 +1,11 @@
 
 ## Unreleased
 
-### Type preview host face · Replace Color / Photo Filter dialogs (2026-08-08)
+### Type preview host face · Replace Color / Photo Filter / Vibrance dialogs (2026-08-08)
 
 - **Type preview:** `document.fonts.ready` + `fonts.load` after host face register; preview uses host CSS family.
-- **Replace Color** and **Photo Filter** multi-control dialogs (color + density/fuzziness).
-- PhotoFilter kernel accepts `r/g/b` + `preserveLuminosity` from `extra_json`.
+- **Replace Color**, **Photo Filter**, and **Vibrance** multi-control dialogs.
+- PhotoFilter kernel accepts `r/g/b` + `preserveLuminosity`; Vibrance accepts separate vibrance/saturation.
 
 ### P3-22 Healing Poisson depth (2026-08-08)
 

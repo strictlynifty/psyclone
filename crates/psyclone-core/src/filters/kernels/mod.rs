@@ -231,18 +231,23 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::Vibrance => {
-            let amount = params
-                .get("amount")
+            let vibrance = params
+                .get("vibrance")
+                .or_else(|| params.get("amount"))
                 .and_then(|v| v.as_f64())
                 .unwrap_or(30.0) as f32;
+            let saturation = params
+                .get("saturation")
+                .and_then(|v| v.as_f64())
+                .unwrap_or((vibrance as f64) * 0.5) as f32;
             apply_params_rgba8(
                 width,
                 height,
                 src,
                 dst,
                 &crate::document::AdjustmentParams::Vibrance {
-                    vibrance: amount,
-                    saturation: amount * 0.5,
+                    vibrance: vibrance.clamp(-100.0, 100.0),
+                    saturation: saturation.clamp(-100.0, 100.0),
                 },
             );
         }

@@ -4356,7 +4356,17 @@ impl PaintWorkspace {
                 }
             }
             KernelId::Vibrance => {
-                serde_json::json!({ "amount": param.clamp(-100.0, 100.0) })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        let a = param.clamp(-100.0, 100.0);
+                        serde_json::json!({ "vibrance": a, "saturation": a * 0.5 })
+                    }
+                } else {
+                    let a = param.clamp(-100.0, 100.0);
+                    serde_json::json!({ "vibrance": a, "saturation": a * 0.5 })
+                }
             }
             KernelId::HueSaturation => {
                 if let Some(raw) = extra_json {

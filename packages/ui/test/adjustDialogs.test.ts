@@ -114,4 +114,14 @@ describe('adjust dialogs helpers P3-19', () => {
     expect(pf.g).toBe(0);
     expect(pf.preserveLuminosity).toBe(false);
   });
+
+  it('vibranceJson clamps', async () => {
+    const { vibranceJson } = await import('../src/dialogs/AdjustDialogs.js');
+    const j = JSON.parse(vibranceJson(200, -200)) as {
+      vibrance: number;
+      saturation: number;
+    };
+    expect(j.vibrance).toBe(100);
+    expect(j.saturation).toBe(-100);
+  });
 });

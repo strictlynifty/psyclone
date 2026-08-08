@@ -458,6 +458,13 @@ export function photoFilterJson(
   });
 }
 
+export function vibranceJson(vibrance: number, saturation: number): string {
+  return JSON.stringify({
+    vibrance: Math.min(100, Math.max(-100, vibrance)),
+    saturation: Math.min(100, Math.max(-100, saturation)),
+  });
+}
+
 export interface HueSaturationDialogProps {
   readonly open: boolean;
   readonly onCancel: () => void;
@@ -948,6 +955,76 @@ export function PhotoFilterDialog({
             onClick={() =>
               onApply(photoFilterJson(density, r, g, b, preserve))
             }
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface VibranceDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function VibranceDialog({
+  open,
+  onCancel,
+  onApply,
+}: VibranceDialogProps): ReactNode {
+  const [vibrance, setVibrance] = useState(30);
+  const [saturation, setSaturation] = useState(15);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="vibrance-dialog"
+      role="dialog"
+      aria-label="Vibrance"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Vibrance</strong>
+        <label className="psy-prefs-row">
+          Vibrance
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={vibrance}
+            data-testid="vib-vibrance"
+            onChange={(e) => setVibrance(Number(e.target.value))}
+          />
+          <span>{vibrance}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Saturation
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={saturation}
+            data-testid="vib-sat"
+            onChange={(e) => setSaturation(Number(e.target.value))}
+          />
+          <span>{saturation}</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="vib-apply"
+            onClick={() => onApply(vibranceJson(vibrance, saturation))}
           >
             OK
           </button>

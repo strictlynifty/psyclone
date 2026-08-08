@@ -6917,6 +6917,12 @@ export function registerShellFileCommands(): void {
       'photoFilter',
       ['Image', 'Adjustments'],
     ],
+    [
+      'image.vibranceDialog',
+      'Vibrance…',
+      'vibrance',
+      ['Image', 'Adjustments'],
+    ],
   ] as const) {
     try {
       registerCommand({
