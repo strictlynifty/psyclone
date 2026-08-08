@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (Layer Comps panel · Indexed/Bitmap · Floyd–Steinberg)
-**Tip:** *(pin after commit)* · branch `main`
+**Tip:** `515f783` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
