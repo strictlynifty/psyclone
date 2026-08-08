@@ -6,8 +6,11 @@ import {
   exportActionJson,
   getCurrentActionNames,
   importActionJson,
+  isActionsRecording,
   newBlankAction,
+  playNamedAction,
   recordActionStep,
+  setActionPlayHandler,
   setCurrentAction,
   toggleActionsRecording,
   getActionSetsRaw,
@@ -66,5 +69,30 @@ describe('actionsSession P6-02', () => {
     setCurrentAction('Default', 'Doomed');
     expect(deleteAction('Default', 'Doomed')).toBe(true);
     expect(deleteAction('Default', 'Doomed')).toBe(false);
+  });
+
+  it('play does not re-record even when Record is on', async () => {
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    toggleActionsRecording();
+    recordActionStep('setLayerVisible', 'vis', { visible: true });
+    // Leave recording ON (adversarial: Play must not append more steps).
+    const played: string[] = [];
+    setActionPlayHandler(async (commandId) => {
+      played.push(commandId);
+    });
+    // Force host path: no core in unit test.
+    const r = await playNamedAction(cur.setName, cur.actionName);
+    expect(r.ok).toBe(true);
+    expect(played).toEqual(['setLayerVisible']);
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.length).toBe(1);
+    // Recording flag restored after play.
+    expect(isActionsRecording()).toBe(true);
+    toggleActionsRecording(); // off for other tests
+    setActionPlayHandler(null);
   });
 });

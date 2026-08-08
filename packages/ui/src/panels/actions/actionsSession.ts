@@ -279,42 +279,49 @@ export async function playNamedAction(
   if (!action) {
     return { ok: false, message: `Action not found: ${setName}/${actionName}` };
   }
-  // Prefer wasm DocTree + paint play when core exposes playAction (**P6-02**).
+  // Adversarial: never re-record while playing (even if Record is still on).
+  const wasRecording = recording;
+  recording = false;
   try {
-    const { corePlayAction, isCorePaintAvailable } = await import(
-      '../../viewport/corePaint.js'
-    );
-    if (isCorePaintAvailable()) {
-      const ok = await corePlayAction({
-        name: action.name,
-        steps: action.steps.map((st) => ({
-          commandId: st.commandId,
-          params: st.params,
-          enabled: st.enabled,
-          modal: st.modal,
-        })),
-      });
-      if (ok) {
-        const n = action.steps.filter((s) => s.enabled).length;
-        return { ok: true, message: `Played ${n} step(s) via core` };
+    // Prefer wasm DocTree + paint play when core exposes playAction (**P6-02**).
+    try {
+      const { corePlayAction, isCorePaintAvailable } = await import(
+        '../../viewport/corePaint.js'
+      );
+      if (isCorePaintAvailable()) {
+        const ok = await corePlayAction({
+          name: action.name,
+          steps: action.steps.map((st) => ({
+            commandId: st.commandId,
+            params: st.params,
+            enabled: st.enabled,
+            modal: st.modal,
+          })),
+        });
+        if (ok) {
+          const n = action.steps.filter((s) => s.enabled).length;
+          return { ok: true, message: `Played ${n} step(s) via core` };
+        }
+      }
+    } catch {
+      /* fall through to host handler */
+    }
+    if (!playHandler) {
+      return { ok: false, message: 'No action play handler registered' };
+    }
+    let n = 0;
+    for (const st of action.steps) {
+      if (!st.enabled) continue;
+      try {
+        await playHandler(st.commandId, st.params);
+        n += 1;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        return { ok: false, message: `Step “${st.label}” failed: ${msg}` };
       }
     }
-  } catch {
-    /* fall through to host handler */
+    return { ok: true, message: `Played ${n} step(s)` };
+  } finally {
+    recording = wasRecording;
   }
-  if (!playHandler) {
-    return { ok: false, message: 'No action play handler registered' };
-  }
-  let n = 0;
-  for (const st of action.steps) {
-    if (!st.enabled) continue;
-    try {
-      await playHandler(st.commandId, st.params);
-      n += 1;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      return { ok: false, message: `Step “${st.label}” failed: ${msg}` };
-    }
-  }
-  return { ok: true, message: `Played ${n} step(s)` };
 }

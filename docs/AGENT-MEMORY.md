@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (comps/artboard/export Actions record hooks)
-**Tip:** `f77ef1b` · branch `main`
+**Last updated:** 2026-08-08 (layer ops record + play no re-record)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,16 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Layer Comps record** | Panel New/Apply → `newLayerComp` / `applyLayerComp` while Record on |
-| **Artboards record** | Panel New + Layer ▸ New Artboard/Preset → `newArtboard` |
-| **Script applyLayerComp** | Dual-writes core visibility + flatten; records when recording |
-| **Script artboard** | `newArtboard` + `setArtboardMembership` record hooks |
-| **Export record** | PNG/JPEG/TIFF menu exports → seed script ids when recording |
-| Prior | Actions new/import/export · command palette · rename/resize record |
+| **Play no re-record** | `playNamedAction` suspends `recording` for host+core play paths |
+| **Layer ops record** | duplicate / delete / mergeDown / flattenVisible menu hooks |
+| Prior | comps/artboard/export record · Actions JSON · command palette |
 
 ## Tests
 
-`@psyclone/ui` **656** green (actionsSession + uiScriptBridge expanded)
+actionsSession **4** (incl. play-while-recording)
 
 ## Phase map (honest)
 

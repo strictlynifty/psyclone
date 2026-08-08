@@ -3491,6 +3491,19 @@ export function registerShellFileCommands(): void {
           return;
         }
         const d = run().document;
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('duplicateLayer', 'Duplicate Layer', {
+              layerId: srcId,
+              destLayerId: destId,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         if (isCorePaintAvailable()) {
           const ok = await coreDuplicateLayer(srcId, destId);
           presentCore(d.width, d.height);
@@ -3524,6 +3537,16 @@ export function registerShellFileCommands(): void {
         if (!id) {
           run().setStatusMessage('Cannot delete (locked or none)');
           return;
+        }
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('deleteLayer', 'Delete Layer', { layerId: id });
+          }
+        } catch {
+          /* optional */
         }
         if (isCorePaintAvailable()) {
           await coreRemoveLayer(id);
@@ -3568,6 +3591,19 @@ export function registerShellFileCommands(): void {
             run().removeActiveLayer();
             run().setActiveLayer(lower);
             presentCore(d.width, d.height);
+            try {
+              const { isActionsRecording, recordActionStep } = await import(
+                '../../panels/actions/actionsSession.js'
+              );
+              if (isActionsRecording()) {
+                recordActionStep('mergeDown', 'Merge Down', {
+                  layerId: upper,
+                  intoLayerId: lower,
+                });
+              }
+            } catch {
+              /* optional */
+            }
             run().setStatusMessage('Merged down');
           } else {
             run().setStatusMessage('Merge Down failed');
@@ -3886,6 +3922,18 @@ export function registerShellFileCommands(): void {
         }
         run().setActiveLayer(dest);
         presentCore(d.width, d.height);
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('flattenVisible', 'Merge Visible', {
+              destLayerId: dest,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         run().setStatusMessage('Merged visible layers');
       },
     });
