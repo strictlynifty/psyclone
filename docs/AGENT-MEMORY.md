@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Custom 3×3 · type offsets · filter multi-dialogs)
+**Last updated:** 2026-08-08 (Custom 3x3 · type offsets · filter multi-dialogs)
 **Tip:** `849a177` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -40,9 +40,9 @@ Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-text:: layout offsets + stub raster · paint::heal · adjustDialogs
+text:: layout offsets + stub raster · paint::heal · adjustDialogs (14)
 
 ## Next unblocked (large)
-- Type outline raster (FreeType-class) when font blobs available
-- Custom 3×3 filter dialog polish
+- Type: wasm psy_shape_text + host font bytes to rustybuzz advances (worker path)
+- Outline raster when FreeType-class admitted
 - #1/#6/#9 external
