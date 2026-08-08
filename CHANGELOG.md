@@ -5,6 +5,7 @@
 
 - **wrapTextWithAdvances** / **estimateTypeBoxResolved**: pure index-based wrap from core/host advances.
 - Type re-edit clear uses advance-estimated box; commit raster uses advances for paragraph wrap.
+- Live type preview caches advances async and re-wraps paragraph boxes to match commit.
 - typeMeta stores raster box when point-type has no explicit box.
 
 ### Add Noise multi-param dialog (2026-08-08)

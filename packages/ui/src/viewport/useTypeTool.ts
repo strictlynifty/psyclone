@@ -454,6 +454,11 @@ let pendingReedit: Session | null = null;
  */
 let previewCssFamily: string | null = null;
 
+/** Cached per-codepoint advances for paragraph preview wrap (**P3-15**). */
+let previewWrapAdvances: number[] | null = null;
+let previewWrapKey = '';
+let previewWrapGen = 0;
+
 /** Test/export: current preview face (host CSS name or null). */
 export function getTypePreviewCssFamily(): string | null {
   return previewCssFamily;
@@ -667,10 +672,48 @@ function paintPreview(
       : session.text;
   if (typeToolSettings.allCaps) displayText = displayText.toUpperCase();
   const boxW = session.boxW;
-  const lines =
-    boxW !== undefined && boxW > 0
-      ? wrapTextLines(displayText, family, size, boxW)
-      : displayText.split('\n');
+  // Prefer cached core/host advances for paragraph wrap (async-filled).
+  const wrapKey = `${displayText}\0${typeToolSettings.family}\0${size}\0${boxW ?? ''}`;
+  let lines: string[];
+  if (boxW !== undefined && boxW > 0) {
+    if (
+      previewWrapAdvances &&
+      previewWrapKey === wrapKey &&
+      previewWrapAdvances.length === [...displayText].length
+    ) {
+      lines = wrapTextWithAdvances(displayText, previewWrapAdvances, boxW);
+    } else {
+      lines = wrapTextLines(displayText, family, size, boxW);
+      // Schedule advance resolve for next paint (do not block pointer path).
+      if (previewWrapKey !== wrapKey) {
+        previewWrapKey = wrapKey;
+        const gen = ++previewWrapGen;
+        void import('../tools/type/textLayout.js').then(
+          ({ resolveAdvances }) =>
+            resolveAdvances(
+              displayText,
+              typeToolSettings.family,
+              size,
+            ).then((shaped) => {
+              if (gen !== previewWrapGen) return;
+              if (shaped.advances.length === [...displayText].length) {
+                previewWrapAdvances = shaped.advances;
+                const canvasEl = document.querySelector<HTMLCanvasElement>(
+                  '[data-testid="document-canvas"]',
+                );
+                if (canvasEl) {
+                  canvasEl.dispatchEvent(
+                    new CustomEvent('psy:type-preview-refresh'),
+                  );
+                }
+              }
+            }),
+        );
+      }
+    }
+  } else {
+    lines = displayText.split('\n');
+  }
   const lineH =
     typeToolSettings.leading > 0 ? typeToolSettings.leading : size * 1.25;
   ctx.save();
@@ -809,8 +852,16 @@ export function useTypeTool(): void {
           'Type: click point type · drag paragraph box · Ctrl+Enter commit · Esc · dbl-click type layer to re-edit',
         );
     }
+    const onPreviewRefresh = (): void => {
+      const s = sessionRef.current;
+      if (s) paintPreview(canvas, width, height, zoom, panX, panY, s);
+    };
+    canvas.addEventListener('psy:type-preview-refresh', onPreviewRefresh);
+
     // Host face registration + fonts.ready so preview metrics match commit (**P3-16**).
     previewCssFamily = null;
+    previewWrapAdvances = null;
+    previewWrapKey = '';
     void (async () => {
       try {
         const { ensureHostFontRegistered, canLoadHostFontData } = await import(
@@ -1416,6 +1467,7 @@ export function useTypeTool(): void {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('psy:type-preview-refresh', onPreviewRefresh);
       window.removeEventListener('keydown', onKey);
       ime.removeEventListener('compositionstart', onCompStart);
       ime.removeEventListener('compositionupdate', onCompUpdate);
@@ -1424,6 +1476,8 @@ export function useTypeTool(): void {
       canvas.style.cursor = '';
       sessionRef.current = null;
       basemap = null;
+      previewWrapAdvances = null;
+      previewWrapKey = '';
       modal = idleModal();
     };
   }, [tool, width, height, zoom, panX, panY]);
