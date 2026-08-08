@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Grid/Guides/Snap (02 §6.4); Rulers; Export Layers; rotate/nudge;
-flip; fill opacity; clipboard; FG/BG.
+Grid/Guides/Snap + ruler-drag guides + pixel grid ≥600%;
+Rulers; Export Layers; rotate/nudge; flip; fill; clipboard.
 Exit product-complete: NO.
 ```
 
@@ -15,9 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **View** | Grid ⌘' · Guides ⌘; · Snap ⇧⌘; · New/Clear Guides · Rulers ⌘R |
-| **Move** | Snap commit to guides/grid/doc bounds |
-| **Export** | Export Layers as PNG |
+| **View** | Grid/Guides/Snap · New/Clear Guides · drag from rulers · pixel grid @600% · Rulers |
+| **Move** | Snap to guides/grid/bounds (Ctrl suspends) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
