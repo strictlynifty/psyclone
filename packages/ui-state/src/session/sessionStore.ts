@@ -561,8 +561,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       const next = removeLayerById(s.document, id);
       if (!next) return s;
       removed = id;
+      // Adversarial: selection must not retain deleted layer ids.
+      const selectedLayerIds = s.selectedLayerIds.filter((x) => x !== id);
       return {
         ...updateActiveDoc(s, () => next),
+        selectedLayerIds:
+          selectedLayerIds.length > 0
+            ? selectedLayerIds
+            : next.activeLayerId
+              ? [next.activeLayerId]
+              : [],
         statusMessage: `Removed layer “${layer.name}”`,
       };
     });
@@ -576,8 +584,15 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       const roots = s.document.roots;
       const i = roots.indexOf(upperId);
       lower = i > 0 ? (roots[i - 1] ?? null) : null;
+      const selectedLayerIds = s.selectedLayerIds.filter((x) => x !== upperId);
       return {
         ...updateActiveDoc(s, () => next),
+        selectedLayerIds:
+          selectedLayerIds.length > 0
+            ? selectedLayerIds
+            : next.activeLayerId
+              ? [next.activeLayerId]
+              : [],
         statusMessage: 'Merged down',
       };
     });

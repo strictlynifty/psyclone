@@ -331,8 +331,10 @@ describe('Document mirror structure ops (Action play P6-02)', () => {
     const b = doc.roots[doc.roots.length - 1]!;
     useSessionStore.getState().openDocument(doc);
     useSessionStore.getState().setActiveLayer(b);
+    useSessionStore.getState().setSelectedLayerIds([a, b]);
     expect(useSessionStore.getState().removeLayer(a)).toBe(a);
     expect(useSessionStore.getState().document.layers[a]).toBeUndefined();
     expect(useSessionStore.getState().document.layers[b]).toBeTruthy();
+    expect(useSessionStore.getState().selectedLayerIds).not.toContain(a);
   });
 });
