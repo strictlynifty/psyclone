@@ -19,12 +19,14 @@ import {
 } from './corePaint.js';
 import { emitWorkPathChanged } from './pathEvents.js';
 import {
+  appendFreeformSample,
   clearDraft,
   commitPath,
   corner,
   flattenPenAnchors,
   getDraftAnchors,
   setDraftAnchors,
+  smoothCurvatureHandles,
   type PenAnchor,
 } from './pathSession.js';
 import { fitDocumentScale } from './paintSurface.js';
@@ -198,11 +200,16 @@ export function usePenTool(): void {
   const panY = useSessionStore((s) => s.view.panY);
   const lastClick = useRef(0);
   const dragging = useRef(false);
+  const freeformResidual = useRef({ d: 0 });
+  const freeformStroke = useRef(false);
 
   useEffect(() => {
-    if (tool !== 'pen') {
+    const isPenFamily =
+      tool === 'pen' || tool === 'freeformPen' || tool === 'curvaturePen';
+    if (!isPenFamily) {
       clearDraft();
       basemap = null;
+      freeformStroke.current = false;
       return;
     }
     const canvas = document.querySelector<HTMLCanvasElement>(
@@ -237,34 +244,70 @@ export function usePenTool(): void {
       const p = mapEvent(e);
       if (!p) return;
       e.preventDefault();
+      if (!basemap) captureBasemap(canvas);
+
+      // Freeform: drag to sample polyline (**P3-12**).
+      if (tool === 'freeformPen') {
+        freeformStroke.current = true;
+        freeformResidual.current = { d: 0 };
+        setDraftAnchors([corner(p.x, p.y)]);
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        useSessionStore
+          .getState()
+          .setStatusMessage('Freeform Pen: drag · release to close path');
+        redraw(canvas, width, height, zoom, panX, panY, null, null);
+        return;
+      }
+
       const now = performance.now();
       if (now - lastClick.current < 350 && getDraftAnchors().length >= 2) {
         lastClick.current = 0;
+        if (tool === 'curvaturePen') {
+          setDraftAnchors(smoothCurvatureHandles(getDraftAnchors()));
+        }
         void closePath(canvas, width, height, zoom, panX, panY);
         return;
       }
       lastClick.current = now;
-      if (!basemap) captureBasemap(canvas);
-      const next = [...getDraftAnchors(), corner(p.x, p.y)];
+      let next = [...getDraftAnchors(), corner(p.x, p.y)];
+      if (tool === 'curvaturePen' && next.length >= 3) {
+        next = smoothCurvatureHandles(next);
+      }
       setDraftAnchors(next);
-      dragging.current = true;
+      dragging.current = tool === 'pen'; // curvature: click only
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {
         /* ignore */
       }
-      useSessionStore
-        .getState()
-        .setStatusMessage(
-          `Pen: ${next.length} anchors · drag for curve · Enter/dbl-click close`,
-        );
+      useSessionStore.getState().setStatusMessage(
+        tool === 'curvaturePen'
+          ? `Curvature: ${next.length} points · dbl-click/Enter close`
+          : `Pen: ${next.length} anchors · drag for curve · Enter/dbl-click close`,
+      );
       redraw(canvas, width, height, zoom, panX, panY, null, null);
     };
 
     const onMove = (e: PointerEvent): void => {
       const p = mapEvent(e);
+      if (tool === 'freeformPen' && freeformStroke.current && p) {
+        const next = appendFreeformSample(
+          getDraftAnchors(),
+          p.x,
+          p.y,
+          4,
+          freeformResidual.current,
+        );
+        setDraftAnchors(next);
+        redraw(canvas, width, height, zoom, panX, panY, null, null);
+        return;
+      }
       const anchors = getDraftAnchors();
-      if (dragging.current && anchors.length > 0 && p) {
+      if (dragging.current && anchors.length > 0 && p && tool === 'pen') {
         const a = anchors[anchors.length - 1]!;
         a.outX = p.x;
         a.outY = p.y;
@@ -279,6 +322,25 @@ export function usePenTool(): void {
     };
 
     const onUp = (e: PointerEvent): void => {
+      if (tool === 'freeformPen' && freeformStroke.current) {
+        freeformStroke.current = false;
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        const n = getDraftAnchors().length;
+        if (n >= 3) {
+          void closePath(canvas, width, height, zoom, panX, panY);
+        } else {
+          clearDraft();
+          useSessionStore
+            .getState()
+            .setStatusMessage('Freeform Pen: need longer stroke (≥3 samples)');
+          void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);
+        }
+        return;
+      }
       if (!dragging.current) return;
       dragging.current = false;
       try {
@@ -296,12 +358,16 @@ export function usePenTool(): void {
       }
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (tool === 'curvaturePen') {
+          setDraftAnchors(smoothCurvatureHandles(getDraftAnchors()));
+        }
         void closePath(canvas, width, height, zoom, panX, panY);
       }
       if (e.key === 'Escape') {
         clearDraft();
         basemap = null;
         dragging.current = false;
+        freeformStroke.current = false;
         useSessionStore.getState().setStatusMessage('Pen: draft cleared');
         void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY).then((ok) => {
           if (ok) captureBasemap(canvas);

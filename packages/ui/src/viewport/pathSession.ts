@@ -81,6 +81,101 @@ export function clearStashedOperandA(): void {
   stashedClosed = false;
 }
 
+/** Named path library (Paths panel) — structure only (**P3-14**). */
+export type NamedPathEntry = {
+  readonly id: string;
+  readonly name: string;
+  readonly anchors: readonly PenAnchor[];
+  readonly closed: boolean;
+  readonly createdAtMs: number;
+};
+
+const namedPaths: NamedPathEntry[] = [];
+
+export function listNamedPaths(): readonly NamedPathEntry[] {
+  return namedPaths.map((p) => ({
+    ...p,
+    anchors: p.anchors.map((a) => ({ ...a })),
+  }));
+}
+
+export function saveCommittedAsNamedPath(name: string): NamedPathEntry | null {
+  if (!committed || committed.length < 2) return null;
+  const entry: NamedPathEntry = {
+    id: `path-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: name.trim() || `Path ${namedPaths.length + 1}`,
+    anchors: committed.map((a) => ({ ...a })),
+    closed: committedClosed,
+    createdAtMs: Date.now(),
+  };
+  namedPaths.push(entry);
+  return entry;
+}
+
+export function loadNamedPathToCommitted(id: string): boolean {
+  const p = namedPaths.find((x) => x.id === id);
+  if (!p) return false;
+  commitPath(
+    p.anchors.map((a) => ({ ...a })),
+    p.closed,
+  );
+  return true;
+}
+
+export function deleteNamedPath(id: string): boolean {
+  const i = namedPaths.findIndex((p) => p.id === id);
+  if (i < 0) return false;
+  namedPaths.splice(i, 1);
+  return true;
+}
+
+export function clearNamedPaths(): void {
+  namedPaths.length = 0;
+}
+
+/**
+ * Smooth freeform samples into corner anchors with optional simplify.
+ * Spacing residual carries across pointer events (mirrors brush spacing discipline).
+ */
+export function appendFreeformSample(
+  pts: PenAnchor[],
+  x: number,
+  y: number,
+  minDist: number,
+  residual: { d: number },
+): PenAnchor[] {
+  if (pts.length === 0) {
+    residual.d = 0;
+    return [corner(x, y)];
+  }
+  const last = pts[pts.length - 1]!;
+  const dx = x - last.x;
+  const dy = y - last.y;
+  const dist = Math.hypot(dx, dy);
+  residual.d += dist;
+  if (residual.d < minDist) return pts;
+  residual.d = 0;
+  return [...pts, corner(x, y)];
+}
+
+/** Auto-smooth handles for curvature pen (Catmull-ish). */
+export function smoothCurvatureHandles(pts: PenAnchor[]): PenAnchor[] {
+  if (pts.length < 3) return pts.map((a) => ({ ...a }));
+  const out = pts.map((a) => ({ ...a }));
+  for (let i = 0; i < out.length; i++) {
+    const prev = out[(i - 1 + out.length) % out.length]!;
+    const cur = out[i]!;
+    const next = out[(i + 1) % out.length]!;
+    const tx = (next.x - prev.x) * 0.2;
+    const ty = (next.y - prev.y) * 0.2;
+    cur.outX = cur.x + tx;
+    cur.outY = cur.y + ty;
+    cur.inX = cur.x - tx;
+    cur.inY = cur.y - ty;
+  }
+  return out;
+}
+
 /** Flatten cubic Bézier (de Casteljau) — mirrors core path.rs. */
 export function flattenCubic(
   p0: [number, number],

@@ -21,6 +21,8 @@ export interface PathsPanelProps {
   onStrokePath?: () => void;
   /** P3-14: work path → active layer user mask. */
   onWorkPathAsLayerMask?: () => void;
+  /** Save committed path into named library. */
+  onSaveNamedPath?: () => void;
   /** Stash current closed path as operand A for booleans. */
   onStashPathA?: () => void;
   /** Boolean op: combine | subtract | intersect | exclude with stashed A vs current. */
@@ -36,6 +38,7 @@ export function PathsPanel({
   onSelectionToPath,
   onStrokePath,
   onWorkPathAsLayerMask,
+  onSaveNamedPath,
   onStashPathA,
   onPathBoolean,
 }: PathsPanelProps): ReactNode {
@@ -57,10 +60,18 @@ export function PathsPanel({
         <button
           type="button"
           data-testid="path-as-layer-mask"
-          title="Work path as layer mask (vector mask stand-in)"
+          title="Work path as vector layer mask (retains path)"
           onClick={onWorkPathAsLayerMask}
         >
           Path → Mask
+        </button>
+        <button
+          type="button"
+          data-testid="path-save-named"
+          title="Save closed path to named list"
+          onClick={onSaveNamedPath}
+        >
+          Save Path
         </button>
         <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
           Stash A

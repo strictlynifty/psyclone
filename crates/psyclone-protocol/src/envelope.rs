@@ -692,6 +692,21 @@ pub enum Command {
         /// Target paint layer.
         layer: crate::id::LayerId,
     },
+    /// Rasterize current work path onto a layer user mask and retain the path
+    /// as the vector-mask source (**P3-14**).
+    WorkPathToLayerMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+        /// Soft edge radius (0 = hard fill).
+        soft: f32,
+    },
+    /// Re-rasterize a retained vector-mask path into the user mask A8 (**P3-14**).
+    RerasterizeVectorMask {
+        /// Target paint layer.
+        layer: crate::id::LayerId,
+        /// Soft edge radius.
+        soft: f32,
+    },
     /// Remove user layer mask.
     ClearLayerMask {
         /// Target paint layer.

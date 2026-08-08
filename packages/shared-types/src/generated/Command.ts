@@ -974,6 +974,28 @@ export type Command =
       layer: LayerId;
     }
   | {
+      op: 'WorkPathToLayerMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Soft edge radius (0 = hard fill).
+       */
+      soft: number;
+    }
+  | {
+      op: 'RerasterizeVectorMask';
+      /**
+       * Target paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Soft edge radius.
+       */
+      soft: number;
+    }
+  | {
       op: 'ClearLayerMask';
       /**
        * Target paint layer.

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-19 .cube LUT · P3-25 workspace options · P3-28 vmsk bounds)
-**Tip:** `ca49d61` · branch `main`
+**Last updated:** 2026-08-07 (P3-14 vector mask retain · P3-12 freeform/curvature · named paths)
+**Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -23,52 +23,33 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch (2026-08-07)
 
-### P3-19 Color Lookup `.cube`
+### P3-14 Vector mask (stronger)
 | Piece | Status |
 |-------|--------|
-| `filters/cube.rs` parse + trilinear apply | LIVE |
-| `ApplyPaintFilter.extra_json` optional wire field | LIVE (codegen) |
-| Image ▸ Color Lookup from .cube… file picker | LIVE |
-| Built-in warm/cool/teal still default menu | LIVE |
-| unit: cube parse + identity mid-gray | green |
+| `work_path_to_layer_mask` atomic op | LIVE |
+| Retained `layer_vector_paths` + re-rasterize | LIVE |
+| Commands `WorkPathToLayerMask` / `RerasterizeVectorMask` | LIVE |
+| UI uses atomic path (not sel two-step) | LIVE |
 
-### P3-25 Workspace capture options
+### P3-12 Pen family
 | Piece | Status |
 |-------|--------|
-| `includeFloating` / `includePanelSizes` on capture | LIVE |
-| delete/rename/list newest workspaces | LIVE |
-| Window ▸ Workspace menus (docked-only, apply last, delete last) | LIVE |
-
-### P3-28 vector depth
-| Piece | Status |
-|-------|--------|
-| `vmskAxisBounds` for knot ROI | LIVE |
-| tier3 `vstk`/`vscg`/`vogk` descriptor parse | LIVE |
+| Freeform Pen (drag sample + spacing residual) | LIVE toolbar |
+| Curvature Pen (auto-smooth handles) | LIVE toolbar |
+| Named path library save/list/load | LIVE Paths panel **Save Path** |
 
 ### Prior still true
-P3-13 stroke · P3-14 path→mask · Auto*/SH/Replace/Selective · Smart Sharpen · vmsk write
-Exit #3 15.96ms · #11 baselines · #9 FS kill
+P3-13 stroke · .cube LUT · P3-25 workspaces · Auto* · Smart Sharpen · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens ±2/255
-- #6 3-OS glyph proof
-- #9 packaged GUI kill
+- #1 PS goldens · #6 3-OS fonts · #9 packaged kill
 
 ## Tests
-core: **446** · ui+psd-ts+desktop: **325**
-
-## Verify
-
-```powershell
-$env:PATH = "C:\Users\CW\.cargo\bin;" + $env:PATH
-cargo test -p psyclone-core --lib
-npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
-```
+core: **447** · ui: **327**
 
 ## Still open
-1. `PSYCLONE_STYLE_GOLDENS` for exit #1
-2. macOS/Linux font tofu
-3. Packaged Electron taskkill e2e
-4. True vector-mask render (still selection→user mask stand-in)
-5. Full EngineData grammar (Phase 4)
+1. PSYCLONE_STYLE_GOLDENS
+2. True live vector mask (non-raster) composite
+3. EngineData full grammar (P4)
+4. Packaged GUI taskkill

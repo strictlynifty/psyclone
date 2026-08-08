@@ -1307,6 +1307,51 @@ export async function coreSelectionToLayerMask(
   return false;
 }
 
+/** Work path → layer user mask + retain vector path (**P3-14**). */
+export async function coreWorkPathToLayerMask(
+  mirrorLayerId: string,
+  soft = 0,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `vmask-${mirrorLayerId}-${soft}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: 'Work Path as Vector Mask' },
+    commands: [
+      {
+        op: 'WorkPathToLayerMask',
+        layer: layerIdFromMirrorKey(mirrorLayerId),
+        soft,
+      },
+    ],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  if (isOk(r) && r.value.ok) {
+    coreHasPixels = true;
+    return true;
+  }
+  return false;
+}
+
+/** Re-raster retained vector mask path (**P3-14**). */
+export async function coreRerasterizeVectorMask(
+  mirrorLayerId: string,
+  soft = 0,
+): Promise<boolean> {
+  return submitPaint(`vmask-reraster-${mirrorLayerId}`, [
+    {
+      op: 'RerasterizeVectorMask',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      soft,
+    },
+  ]);
+}
+
 export async function coreClearLayerMask(mirrorLayerId: string): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;

@@ -2191,26 +2191,19 @@ export function registerShellFileCommands(): void {
         );
         const plan = planWorkPathAsVectorMask({
           hasActiveLayer: true,
-          hasWorkPath: true, // host may no-op if empty
+          hasWorkPath: true,
           soft: 0,
+          retainVectorPath: true,
         });
         if (!plan.ok) {
           run().setStatusMessage(`Vector Mask: ${plan.reason}`);
           return;
         }
-        const {
-          coreWorkPathToSelection,
-          coreSelectionToLayerMask,
-        } = await import('../../viewport/corePaint.js');
-        const ok1 = await coreWorkPathToSelection(0);
-        if (!ok1) {
-          run().setStatusMessage(
-            'Vector Mask: work path empty — close a path or Sel→Path first',
-          );
-          return;
-        }
-        const ok2 = await coreSelectionToLayerMask(id);
-        if (ok2) {
+        const { coreWorkPathToLayerMask } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const ok = await coreWorkPathToLayerMask(id, 0);
+        if (ok) {
           useSessionStore.getState().setLayerMaskMeta(id, {
             hasLayerMask: true,
             maskDensity: 255,
@@ -2219,9 +2212,9 @@ export function registerShellFileCommands(): void {
           presentCore(run().document.width, run().document.height);
         }
         run().setStatusMessage(
-          ok2
-            ? `Layer mask from work path (${plan.steps.join(' → ')})`
-            : 'Work Path as Layer Mask failed',
+          ok
+            ? `Vector mask from work path (${plan.steps.join(' → ')})`
+            : 'Work Path as Layer Mask failed — close a path first',
         );
       },
     });
@@ -2995,6 +2988,8 @@ export function registerShellFileCommands(): void {
     ['tool.clone', 'clone', 'Clone Stamp Tool'],
     ['tool.marquee', 'marquee', 'Marquee Tool'],
     ['tool.pen', 'pen', 'Pen Tool'],
+    ['tool.freeformPen', 'freeformPen', 'Freeform Pen Tool'],
+    ['tool.curvaturePen', 'curvaturePen', 'Curvature Pen Tool'],
     ['tool.pathSelect', 'pathSelect', 'Direct Selection'],
     ['tool.type', 'type', 'Type Tool'],
     ['tool.shape', 'shape', 'Shape Tool'],

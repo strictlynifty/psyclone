@@ -50,6 +50,15 @@ describe('vectorMask plan P3-14', () => {
       hasWorkPath: true,
     });
     expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.steps).toContain('SelectionToLayerMask');
+    if (ok.ok) {
+      expect(ok.steps.some((s) => s.includes('WorkPathToLayerMask'))).toBe(true);
+    }
+    const legacy = planWorkPathAsVectorMask({
+      hasActiveLayer: true,
+      hasWorkPath: true,
+      retainVectorPath: false,
+    });
+    expect(legacy.ok).toBe(true);
+    if (legacy.ok) expect(legacy.steps).toContain('SelectionToLayerMask');
   });
 });

@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### P3-14 vector mask retain + P3-12 freeform/curvature (2026-08-07)
+
+- **P3-14:** `WorkPathToLayerMask` / `RerasterizeVectorMask`; paint-host retains vector path source; atomic UI path.
+- **P3-12:** Freeform Pen (spacing residual) + Curvature Pen; Paths panel **Save Path** named library.
+
 ### P3-19 .cube LUT + P3-25 workspace options (2026-08-07)
 
 - **P3-19:** Adobe `.cube` parse + trilinear apply in core; `ApplyPaintFilter.extra_json`; Image ▸ Color Lookup from .cube…

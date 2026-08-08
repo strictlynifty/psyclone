@@ -33,6 +33,8 @@ const LIVE_TOOLS = [
   { id: 'lasso', label: 'Lasso', cursor: 'crosshair' },
   { id: 'magneticLasso', label: 'Magnetic Lasso', cursor: 'crosshair' },
   { id: 'pen', label: 'Pen', cursor: 'crosshair' },
+  { id: 'freeformPen', label: 'Freeform Pen', cursor: 'crosshair' },
+  { id: 'curvaturePen', label: 'Curvature Pen', cursor: 'crosshair' },
   { id: 'pathSelect', label: 'Direct Select', cursor: 'default' },
   { id: 'type', label: 'Type', cursor: 'text' },
   { id: 'shape', label: 'Shape', cursor: 'crosshair' },

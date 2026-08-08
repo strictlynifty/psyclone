@@ -134,6 +134,8 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   lasso: 'lasso',
   magneticLasso: 'lasso',
   pen: 'pen',
+  freeformPen: 'pen',
+  curvaturePen: 'pen',
   pathSelect: 'move',
   type: 'type',
   shape: 'shape',

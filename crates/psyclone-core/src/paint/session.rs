@@ -108,6 +108,9 @@ pub struct PaintWorkspace {
     layer_masks: HashMap<LayerId, Vec<u8>>,
     /// Density (0..=255) + feather px per layer mask (`04` §7 Mask Parameters).
     layer_mask_meta: HashMap<LayerId, LayerMaskMeta>,
+    /// Vector mask source path per layer (**P3-14**) — retained for re-raster / PSD vmsk.
+    /// Rasterized A8 still lives in `layer_masks` for compositing.
+    layer_vector_paths: HashMap<LayerId, PathData>,
     /// Document global light for layer styles (**P3-07**, PSD IR 1037).
     global_light: GlobalLight,
 }
@@ -167,6 +170,7 @@ impl PaintWorkspace {
             so_placements: HashMap::new(),
             layer_masks: HashMap::new(),
             layer_mask_meta: HashMap::new(),
+            layer_vector_paths: HashMap::new(),
             global_light: GlobalLight::default(),
         })
     }
@@ -317,6 +321,7 @@ impl PaintWorkspace {
     pub fn clear_layer_mask(&mut self, id: LayerId) -> PsyResult<()> {
         self.layer_masks.remove(&id);
         self.layer_mask_meta.remove(&id);
+        self.layer_vector_paths.remove(&id);
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -823,6 +828,60 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Rasterize work path directly onto a layer user mask and retain the path
+    /// as the vector-mask source (**P3-14** — no intermediate selection required).
+    pub fn work_path_to_layer_mask(&mut self, id: LayerId, soft: f32) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "WorkPathToLayerMask: missing layer",
+            ));
+        }
+        let Some(path) = self.work_path.clone() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "WorkPathToLayerMask: no work path",
+            ));
+        };
+        let mask = path_to_selection(
+            &path,
+            self.width as u32,
+            self.height as u32,
+            soft.max(0.0),
+        );
+        self.layer_masks.insert(id, mask.data);
+        self.layer_mask_meta.entry(id).or_default();
+        self.layer_vector_paths.insert(id, path);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Whether the layer has a retained vector-mask path (**P3-14**).
+    #[must_use]
+    pub fn has_vector_mask_path(&self, id: LayerId) -> bool {
+        self.layer_vector_paths.contains_key(&id)
+    }
+
+    /// Re-rasterize a retained vector mask path into the user mask A8.
+    pub fn reraasterize_vector_mask(&mut self, id: LayerId, soft: f32) -> PsyResult<()> {
+        let Some(path) = self.layer_vector_paths.get(&id).cloned() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "RerasterizeVectorMask: no vector path",
+            ));
+        };
+        let mask = path_to_selection(
+            &path,
+            self.width as u32,
+            self.height as u32,
+            soft.max(0.0),
+        );
+        self.layer_masks.insert(id, mask.data);
+        self.layer_mask_meta.entry(id).or_default();
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     #[must_use]
     pub fn width(&self) -> i32 {
         self.width
@@ -1152,6 +1211,7 @@ impl PaintWorkspace {
         self.so_placements.clear();
         self.layer_masks.clear();
         self.layer_mask_meta.clear();
+        self.layer_vector_paths.clear();
         self.global_light = GlobalLight::default();
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -5099,6 +5159,30 @@ mod tests {
         assert_eq!(sel[(9 * 32 + 10) as usize], 255);
         ws.selection_to_work_path().unwrap();
         assert!(ws.has_work_path());
+    }
+
+    #[test]
+    fn work_path_to_layer_mask_retains_vector_path() {
+        let mut ws = PaintWorkspace::new(32, 32, 64).unwrap();
+        let id = lid(77);
+        ws.ensure_layer(id, false).unwrap();
+        ws.set_work_path_rect(4.0, 4.0, 12.0, 12.0).unwrap();
+        ws.work_path_to_layer_mask(id, 0.0).unwrap();
+        assert!(ws.has_layer_mask(id));
+        assert!(ws.has_vector_mask_path(id));
+        let exp = ws
+            .export_layer_mask(id, false)
+            .expect("export ok")
+            .expect("mask present");
+        assert_eq!(exp.4.len(), 32 * 32);
+        // Clear removes vector source
+        ws.clear_layer_mask(id).unwrap();
+        assert!(!ws.has_vector_mask_path(id));
+        // Re-apply and re-rasterize
+        ws.set_work_path_rect(2.0, 2.0, 8.0, 8.0).unwrap();
+        ws.work_path_to_layer_mask(id, 0.0).unwrap();
+        ws.reraasterize_vector_mask(id, 0.0).unwrap();
+        assert!(ws.has_layer_mask(id));
     }
 
     #[test]

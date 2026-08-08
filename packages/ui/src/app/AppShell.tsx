@@ -1052,6 +1052,28 @@ export function AppShell() {
           onWorkPathAsLayerMask={() => {
             void runCommand(asCommandId('layer.workPathToLayerMask'));
           }}
+          onSaveNamedPath={() => {
+            void import('../viewport/pathSession.js').then(
+              ({ saveCommittedAsNamedPath, listNamedPaths }) => {
+                const name = `Path ${listNamedPaths().length + 1}`;
+                const entry = saveCommittedAsNamedPath(name);
+                if (entry) {
+                  setPaths((prev) => [
+                    ...prev.filter((p) => p.id !== entry.id),
+                    { id: entry.id, name: entry.name, visible: true },
+                  ]);
+                  setActivePathId(entry.id);
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(`Saved “${entry.name}” (${entry.anchors.length} anchors)`);
+                } else {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Save Path: close a Pen path first');
+                }
+              },
+            );
+          }}
           onStashPathA={() => {
             void import('../viewport/pathSession.js').then(({ stashCommittedAsOperandA }) => {
               const ok = stashCommittedAsOperandA();
