@@ -152,6 +152,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
 /// Play an action with optional paint-host pixel execution (**P6-02 honesty**).
 ///
 /// Structural commands still mutate `doc`. When `paint` is `Some`:
+/// - `setLayerOpacity` / `setLayerFillOpacity` / `setBlendMode` / `setLayerClipping`
+///   dual-write onto the paint host (flatten reads paint blend, not DocTree alone)
 /// - `applyFilter` / `galleryFilter` run on the paint layer when `layerId` resolves
 /// - `paintStroke` stamps dab centres from `params.dabs` (optional brush fields)
 /// - `liquifyCommit` applies `params.mesh` (`cols`/`rows`/`dx`/`dy`) when present
@@ -170,6 +172,113 @@ pub fn play_action_with_paint(
         }
         let p = &step.params;
         match step.command_id.as_str() {
+            // Adversarial: DocTree-only play left paint at default opacity/fill/blend
+            // so flatten after Action play ignored recorded blend params.
+            "setLayerOpacity" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let opacity = match u8_param(p, "opacity") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let _ = ws.ensure_layer(layer, false);
+                ws.set_layer_blend_params_full(layer, Some(opacity), None, None);
+            }
+            "setLayerFillOpacity" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let fill = match u8_param(p, "fillOpacity") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let _ = ws.ensure_layer(layer, false);
+                ws.set_layer_blend_params_full(layer, None, Some(fill), None);
+            }
+            "setBlendMode" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let mode = match str_param(p, "blendMode") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let mut key = *b"norm";
+                for (slot, &c) in key.iter_mut().zip(mode.as_bytes().iter()) {
+                    *slot = c;
+                }
+                let _ = ws.ensure_layer(layer, false);
+                ws.set_layer_blend_params_full(
+                    layer,
+                    None,
+                    None,
+                    Some(BlendMode::from_bytes(key)),
+                );
+            }
+            "setLayerClipping" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let clipping = match bool_param(p, "clipping") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let _ = ws.ensure_layer(layer, false);
+                ws.set_layer_clipping(layer, clipping);
+            }
             "applyFilter" | "galleryFilter" => {
                 let layer = match layer_id(p, "layerId") {
                     Ok(id) => id,
@@ -799,6 +908,47 @@ mod tests {
             })
             .unwrap();
         assert_eq!(flat.len(), 32 * 32 * 4);
+    }
+
+    #[test]
+    fn play_with_paint_dual_writes_blend_params() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        assert_eq!(ws.layer_opacity(layer), 255);
+        assert_eq!(ws.layer_fill_opacity(layer), 255);
+        let action = Action {
+            name: "blend".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "setLayerOpacity".into(),
+                    params: serde_json::json!({"layerId": a, "opacity": 100}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "setLayerFillOpacity".into(),
+                    params: serde_json::json!({"layerId": a, "fillOpacity": 50}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "setLayerClipping".into(),
+                    params: serde_json::json!({"layerId": a, "clipping": true}),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert_eq!(doc.layers.get_by_id(layer).unwrap().blend.opacity, 100);
+        assert_eq!(doc.layers.get_by_id(layer).unwrap().blend.fill_opacity, 50);
+        assert!(doc.layers.get_by_id(layer).unwrap().blend.clipping);
+        assert_eq!(ws.layer_opacity(layer), 100);
+        assert_eq!(ws.layer_fill_opacity(layer), 50);
+        assert!(ws.layer_clipping(layer));
     }
 
     #[test]
