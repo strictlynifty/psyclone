@@ -3,8 +3,8 @@
 
 ### Histogram panel · spot-heal ring widen (2026-08-08)
 
-- **Window ▸ Histogram:** composite luminosity/R/G/B/A bins + mean/median/stdDev (bins only in React).
-- Auto-refresh on document revision; uncached hint; dock entry.
+- **Window ▸ Histogram:** luminosity/R/G/B/A bins + mean/median/stdDev (bins only in React).
+- Source: Entire Image | Active Layer; auto-refresh on revision; uncached hint; dock entry.
 - **Spot Heal:** expand proximity ring when thin ring is sample-starved (content-aware-ish).
 
 ### Channels open sync · P3-22 heal polish · DisplayInfo 1007 (2026-08-08)

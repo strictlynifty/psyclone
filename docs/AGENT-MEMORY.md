@@ -26,7 +26,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Histogram panel (composite bins + stats) | LIVE + vitest |
+| Histogram panel (composite/layer bins + stats) | LIVE + vitest |
 | Spot heal widened proximity ring | LIVE + cargo |
 | DisplayInfo 1007 write+read · channels open sync | LIVE (prior) |
 
@@ -38,6 +38,6 @@ Product-complete Phase 3: **NO**
 histogramBins · spot_heal* · channelOps · write.test
 
 ## Next unblocked
-- Histogram source selector (layer vs composite) · mip cache level
+- Histogram mip cache level / All Channels view
 - Heal sample-all-layers for Healing Brush source
 - Channel overlay dirty-rect
