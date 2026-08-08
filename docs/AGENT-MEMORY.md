@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (session mirror after core Action play)
-**5a6363a:** 5a6363a · branch `main`
+**Last updated:** 2026-08-08 (Action play session mirror + paint delete/merge)
+**1d3f154:** 1d3f154 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 5a6363a | **After corePlayAction**: session mirror + present + host artboard/comps residual |
+| 1d3f154 | paint dual-write **deleteLayer/mergeDown** on Action play |
+| `5a6363a` / `5f3429d` | **session mirror + present** after corePlayAction; ensureArtboard; skip double newLayerComp |
 | `debcf04` | setLayerMaskParams record+play |
-| `1196649` | artboard/export/duplicate play; paint visibility dual-write |
-| Prior | fill/clip/blend paint dual-write |
+| `1196649` | artboard/export/duplicate play; paint vis dual-write |
 
 ## Tests
 
-actionsSession **5** · artboards ensure · uiScriptBridge · play_* 
+actionsSession · artboards ensure · play_with_paint_delete · play_* 
 
 ## Phase map (honest)
 
@@ -51,6 +51,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Core Action play must call `applyActionStepsToSessionMirror` + present (Zustand never auto-syncs).
-- `ensureArtboard({id})` keeps host artboards idempotent with core play.
-- Host residual after core: newArtboard/membership/comps only (not blend/vis re-core).
+- After `corePlayAction`: always `applyActionStepsToSessionMirror` + present.
+- Host residual after core: applyLayerComp + artboard ensure/membership only.
+- paint play dual-writes blend/vis/mask **and** delete/merge.
