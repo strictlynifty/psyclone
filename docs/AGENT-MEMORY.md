@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Channels/Prefs/Colour settings i18n)
-**Tip:** `b02d0f5` · branch `main`
+**Last updated:** 2026-08-08 (Channels/Prefs/Options bar · fix es dup keys)
+**Tip:** `63765eb` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,16 +24,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This batch
+## This session (landed)
 
-| Piece | Status |
-|-------|--------|
-| **Channels panel** | Toolbar, eye titles, split/merge via `t()` |
-| **Preferences** | General/Interface, brightness, density, dock, history |
-| **Colour settings** | Working RGB / policy / BPC / proof |
-| **Layers eye a11y** | Hide/Show layer via catalog |
-| **es stub** | A few more high-vis keys |
-| Prior | Type/Character/Paths/SF · opacity commit-once |
+| Commit | Piece |
+|--------|--------|
+| `b02d0f5` | Channels, Preferences interface, colour settings, layers eye a11y |
+| `63765eb` | Options bar move/marquee hints; Move artboard dual-write+record; **fix es duplicate keys** |
+| Prior | Type/Character/Paths/SF |
 
 ## Tests
 
@@ -54,4 +51,5 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Opacity/fill Actions: pointerup/blur/keyup commit once per value (`lastCommitted*`).
-- Live scrub uses `coreSetLayerBlend({ record: false })`.
+- Spanish stubs must not re-declare keys already in the es catalog (duplicate keys break vite/esbuild).
+- Move-options artboard preset dual-writes core and records `newArtboard`.
