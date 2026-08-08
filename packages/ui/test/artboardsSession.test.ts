@@ -16,6 +16,9 @@ import {
   activeArtboardId,
   artboardPresetBounds,
   getArtboardsForExport,
+  autoNestLayer,
+  getLayerArtboard,
+  listMembers,
 } from '../src/panels/artboards/artboardsSession.js';
 
 describe('artboardsSession P6-15', () => {
@@ -84,5 +87,20 @@ describe('artboardsSession P6-15', () => {
     // next serial continues past ab-3
     const id = newArtboard({ name: 'Next' });
     expect(id).toBe('ab-4');
+  });
+
+  it('auto-nest membership records layer→board', () => {
+    newArtboard({ name: 'Big', x: 0, y: 0, width: 400, height: 400 });
+    const small = newArtboard({
+      name: 'Small',
+      x: 50,
+      y: 50,
+      width: 100,
+      height: 100,
+    });
+    const bid = autoNestLayer('layer-1', 60, 60);
+    expect(bid).toBe(small);
+    expect(getLayerArtboard('layer-1')).toBe(small);
+    expect(listMembers(small)).toContain('layer-1');
   });
 });

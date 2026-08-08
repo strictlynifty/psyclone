@@ -34,6 +34,8 @@ export interface ArtboardRow {
 let nextSerial = 1;
 let boards: ArtboardRecord[] = [];
 let activeId: string | null = null;
+/** layerId → artboardId membership (host parallel list; not core reparent yet). */
+let membership = new Map<string, string>();
 
 export function listArtboards(): readonly ArtboardRow[] {
   return boards.map((b) => ({
@@ -67,6 +69,7 @@ export function clearArtboardsSession(): void {
   boards = [];
   activeId = null;
   nextSerial = 1;
+  membership = new Map();
 }
 
 /**
@@ -200,7 +203,54 @@ export function deleteArtboard(id: string): boolean {
   boards = boards.filter((b) => b.id !== id);
   if (boards.length === before) return false;
   if (activeId === id) activeId = boards[0]?.id ?? null;
+  // Drop membership for deleted board.
+  for (const [lid, bid] of [...membership.entries()]) {
+    if (bid === id) membership.delete(lid);
+  }
   return true;
+}
+
+/** Assign layer to artboard (or clear with null). */
+export function setLayerArtboardMembership(
+  layerId: string,
+  artboardId: string | null,
+): void {
+  if (artboardId === null) {
+    membership.delete(layerId);
+    return;
+  }
+  if (!boards.some((b) => b.id === artboardId)) return;
+  membership.set(layerId, artboardId);
+}
+
+export function getLayerArtboard(layerId: string): string | null {
+  return membership.get(layerId) ?? null;
+}
+
+export function listMembers(artboardId: string): readonly string[] {
+  const out: string[] = [];
+  for (const [lid, bid] of membership) {
+    if (bid === artboardId) out.push(lid);
+  }
+  return out;
+}
+
+/**
+ * Auto-nest membership: place layer centre into smallest board (or clear).
+ * Respects preventAutoNest. Returns board id or null.
+ */
+export function autoNestLayer(
+  layerId: string,
+  centreX: number,
+  centreY: number,
+): string | null {
+  const board = autoNestTarget(centreX, centreY);
+  if (!board) {
+    membership.delete(layerId);
+    return null;
+  }
+  membership.set(layerId, board.id);
+  return board.id;
 }
 
 export function renameArtboard(id: string, name: string): boolean {

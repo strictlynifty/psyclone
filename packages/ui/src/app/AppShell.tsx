@@ -132,6 +132,7 @@ import {
   ArtboardsOverlay,
   notifyArtboardsOverlay,
 } from '../viewport/ArtboardsOverlay.js';
+import { t } from '../i18n/index.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { LiquifyWorkspace, type LiquifyTool } from '../modal/liquify/Liquify.js';
@@ -1624,12 +1625,16 @@ export function AppShell() {
   }, []);
 
   const panels: PanelDescriptor[] = [
-    { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
-    { id: 'info', title: 'Info', render: () => <InfoPanel /> },
-    { id: 'navigator', title: 'Navigator', render: () => <NavigatorPanel /> },
+    { id: 'layers', title: t('panel.layers'), render: () => <LayersPanel /> },
+    { id: 'info', title: t('panel.info'), render: () => <InfoPanel /> },
+    {
+      id: 'navigator',
+      title: t('panel.navigator'),
+      render: () => <NavigatorPanel />,
+    },
     {
       id: 'color',
-      title: 'Color',
+      title: t('panel.color'),
       render: () => <ColorSwatchesPanel />,
     },
     {
@@ -1639,7 +1644,7 @@ export function AppShell() {
     },
     {
       id: 'preferences',
-      title: 'Preferences',
+      title: t('panel.preferences'),
       render: () => <PreferencesPanel />,
     },
     {
@@ -2244,10 +2249,10 @@ export function AppShell() {
         />
       ),
     },
-    { id: 'history', title: 'History', render: () => <HistoryPanel /> },
+    { id: 'history', title: t('panel.history'), render: () => <HistoryPanel /> },
     {
       id: 'actions',
-      title: 'Actions',
+      title: t('panel.actions'),
       render: () => (
         <ActionsPanel
           sets={getActionSets()}
@@ -2274,7 +2279,7 @@ export function AppShell() {
     },
     {
       id: 'comps',
-      title: 'Layer Comps',
+      title: t('panel.comps'),
       render: () => (
         <CompsPanel
           comps={listComps()}
@@ -2350,7 +2355,7 @@ export function AppShell() {
     },
     {
       id: 'artboards',
-      title: 'Artboards',
+      title: t('panel.artboards'),
       render: () => (
         <ArtboardsPanel
           boards={listArtboards()}
@@ -2419,7 +2424,7 @@ export function AppShell() {
     { id: 'type', title: 'Type', render: () => <TypePanel /> },
     {
       id: 'properties',
-      title: 'Properties',
+      title: t('panel.properties'),
       render: () => <PropertiesPanel />,
     },
     {

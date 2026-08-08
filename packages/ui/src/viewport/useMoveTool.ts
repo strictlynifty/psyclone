@@ -545,17 +545,21 @@ export function useMoveTool(): void {
           useSessionStore.getState().markDirty();
           const n = 1 + peerOk;
           let nestNote = '';
-          // P6-15: report auto-nest target under layer centre after move.
+          // P6-15: record auto-nest membership under layer centre after move.
           try {
-            const { autoNestTarget } = await import(
+            const { autoNestLayer, getArtboards } = await import(
               '../panels/artboards/artboardsSession.js'
             );
             const b = await coreLayerContentBounds(id);
             if (b && b.width > 0) {
               const cx = Math.round(b.x + b.width / 2);
               const cy = Math.round(b.y + b.height / 2);
-              const board = autoNestTarget(cx, cy);
-              if (board) nestNote = ` · nest→ ${board.name}`;
+              const boardId = autoNestLayer(id, cx, cy);
+              if (boardId) {
+                const name =
+                  getArtboards().find((x) => x.id === boardId)?.name ?? boardId;
+                nestNote = ` · nest→ ${name}`;
+              }
             }
           } catch {
             /* optional */

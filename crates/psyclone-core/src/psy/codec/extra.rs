@@ -313,6 +313,129 @@ pub fn encode_ico_rgba8(width: u32, height: u32, rgba: &[u8]) -> PsyResult<Vec<u
     Ok(out)
 }
 
+/// Decode first ICO image → straight RGBA8 (**P6-11**).
+///
+/// Supports classic 32-bpp BITMAPINFOHEADER XOR (+ ignored AND mask) as written
+/// by [`encode_ico_rgba8`], and PNG-compressed icon images (CC-era). Picks the
+/// **largest** entry by width×height when multiple are present.
+pub fn decode_ico_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
+    if !sniff_ico(bytes) {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "not ico"));
+    }
+    if bytes.len() < 22 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico truncated header"));
+    }
+    let count = u16::from_le_bytes([bytes[4], bytes[5]]) as usize;
+    if count == 0 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico empty"));
+    }
+    // Pick largest entry (by declared w×h).
+    let mut best_i = 0usize;
+    let mut best_area = 0u32;
+    for i in 0..count {
+        let e = 6 + i * 16;
+        if e + 16 > bytes.len() {
+            return Err(PsyError::new(PsyErrorCode::CodecError, "ico entry OOB"));
+        }
+        let mut w = bytes[e] as u32;
+        let mut h = bytes[e + 1] as u32;
+        if w == 0 {
+            w = 256;
+        }
+        if h == 0 {
+            h = 256;
+        }
+        let area = w.saturating_mul(h);
+        if area >= best_area {
+            best_area = area;
+            best_i = i;
+        }
+    }
+    let e = 6 + best_i * 16;
+    let mut width = bytes[e] as u32;
+    let mut height = bytes[e + 1] as u32;
+    if width == 0 {
+        width = 256;
+    }
+    if height == 0 {
+        height = 256;
+    }
+    let size = u32::from_le_bytes([
+        bytes[e + 8],
+        bytes[e + 9],
+        bytes[e + 10],
+        bytes[e + 11],
+    ]) as usize;
+    let offset = u32::from_le_bytes([
+        bytes[e + 12],
+        bytes[e + 13],
+        bytes[e + 14],
+        bytes[e + 15],
+    ]) as usize;
+    if offset.saturating_add(size) > bytes.len() || size < 8 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico image OOB"));
+    }
+    let img = &bytes[offset..offset + size];
+
+    // PNG-compressed ICO image
+    if img.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        let (w, h, rgba) = crate::psy::codec::png::decode_png_rgba8(img)?;
+        return Ok((w, h, rgba));
+    }
+
+    // BITMAPINFOHEADER (40 bytes)
+    if img.len() < 40 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico dib short"));
+    }
+    let header_size = u32::from_le_bytes([img[0], img[1], img[2], img[3]]) as usize;
+    if header_size < 40 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico bad bih"));
+    }
+    let dib_w = i32::from_le_bytes([img[4], img[5], img[6], img[7]]);
+    let dib_h = i32::from_le_bytes([img[8], img[9], img[10], img[11]]);
+    let planes = u16::from_le_bytes([img[12], img[13]]);
+    let bitcount = u16::from_le_bytes([img[14], img[15]]);
+    if planes != 1 || bitcount != 32 {
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "ico: only 32-bpp BITMAP supported in hand-rolled path",
+        ));
+    }
+    let w = dib_w.unsigned_abs() as usize;
+    // ICO DIB height is XOR+AND ⇒ half is pixel height.
+    let h = (dib_h.unsigned_abs() as usize) / 2;
+    if w == 0 || h == 0 || w > 256 || h > 256 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico bad dimensions"));
+    }
+    // Prefer directory entry dims when consistent.
+    let w = if width as usize == w { w } else { w };
+    let h = if height as usize == h || height as usize * 2 == dib_h.unsigned_abs() as usize {
+        h
+    } else {
+        h
+    };
+    let xor_size = w * h * 4;
+    let data_off = header_size;
+    if data_off + xor_size > img.len() {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "ico xor truncated"));
+    }
+    let mut rgba = vec![0u8; w * h * 4];
+    // XOR is bottom-up BGRA
+    for y in 0..h {
+        let src_y = h - 1 - y;
+        for x in 0..w {
+            let si = data_off + (src_y * w + x) * 4;
+            let di = (y * w + x) * 4;
+            rgba[di] = img[si + 2];
+            rgba[di + 1] = img[si + 1];
+            rgba[di + 2] = img[si];
+            rgba[di + 3] = img[si + 3];
+        }
+    }
+    let _ = best_area;
+    Ok((w as u32, h as u32, rgba))
+}
+
 /// Sniff Radiance HDR (`#?RADIANCE` or `#?RGBE`).
 #[must_use]
 pub fn sniff_hdr(bytes: &[u8]) -> bool {
@@ -571,9 +694,9 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
         },
         FormatMatrixRow {
             name: "ICO",
-            read: false,
+            read: true,
             write: true,
-            notes: "single 32bpp image",
+            notes: "32bpp BITMAP + PNG-in-ICO; largest entry",
         },
         FormatMatrixRow {
             name: "HDR",
@@ -656,11 +779,20 @@ mod tests {
     }
 
     #[test]
-    fn ico_encode() {
+    fn ico_encode_decode_roundtrip() {
         let rgba = [255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 128, 128, 128, 255];
         let enc = encode_ico_rgba8(2, 2, &rgba).unwrap();
         assert!(sniff_ico(&enc));
         assert!(enc.len() > 22);
+        let (w, h, back) = decode_ico_rgba8(&enc).unwrap();
+        assert_eq!((w, h), (2, 2));
+        assert_eq!(back, rgba);
+    }
+
+    #[test]
+    fn ico_matrix_read_write() {
+        let row = format_matrix().iter().find(|r| r.name == "ICO").unwrap();
+        assert!(row.read && row.write);
     }
 
     #[test]

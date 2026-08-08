@@ -314,7 +314,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const file = await pickFile(
-          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,.bmp,.hdr,.tga,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/bmp,image/vnd.radiance,image/x-targa,image/x-tga',
+          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,.bmp,.hdr,.tga,.ico,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/bmp,image/vnd.radiance,image/x-targa,image/x-tga,image/x-icon',
         );
         if (!file) return;
         const buf = new Uint8Array(await file.arrayBuffer());
@@ -524,6 +524,52 @@ export function registerShellFileCommands(): void {
           } catch (e) {
             run().setStatusMessage(
               `TGA open failed: ${e instanceof Error ? e.message : String(e)}`,
+            );
+          }
+          return;
+        }
+        if (result.coreDecode && result.format === 'ico') {
+          try {
+            const { decodeIcoRgba8 } = await import('../../file/icoDecode.js');
+            const dec = decodeIcoRgba8(buf);
+            if (!dec) {
+              run().setStatusMessage(
+                'ICO open failed: need 32-bpp BITMAP entry (PNG-in-ICO needs wasm core)',
+              );
+              return;
+            }
+            const doc = mirrorFromPsdIngest({
+              title: file.name,
+              width: dec.width,
+              height: dec.height,
+              layerNames: ['Background'],
+            });
+            if (doc.documentId) setPaintDocumentId(doc.documentId);
+            run().openDocument(doc);
+            if (isCorePaintAvailable() && doc.roots[0]) {
+              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
+                '../../viewport/corePaint.js'
+              );
+              await coreResetWorkspace(dec.width, dec.height);
+              const layerId = doc.roots[0].id;
+              if (layerId) {
+                await coreLoadLayerPixels(
+                  layerId,
+                  0,
+                  0,
+                  dec.width,
+                  dec.height,
+                  dec.rgba,
+                );
+              }
+              presentCore(dec.width, dec.height);
+            }
+            run().setStatusMessage(
+              `Opened ICO: ${file.name} (${dec.width}×${dec.height})`,
+            );
+          } catch (e) {
+            run().setStatusMessage(
+              `ICO open failed: ${e instanceof Error ? e.message : String(e)}`,
             );
           }
           return;

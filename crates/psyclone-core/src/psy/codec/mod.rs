@@ -11,9 +11,9 @@ mod tiff;
 mod webp_gif;
 
 pub use extra::{
-    decode_bmp_rgba8, decode_hdr_rgba8, decode_tga_rgba8, encode_bmp_rgba8, encode_ico_rgba8,
-    encode_tga_rgba8, format_matrix, format_matrix_markdown, sniff_apng_candidate, sniff_avif,
-    sniff_bmp, sniff_hdr, sniff_ico, sniff_tga, FormatMatrixRow,
+    decode_bmp_rgba8, decode_hdr_rgba8, decode_ico_rgba8, decode_tga_rgba8, encode_bmp_rgba8,
+    encode_ico_rgba8, encode_tga_rgba8, format_matrix, format_matrix_markdown,
+    sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr, sniff_ico, sniff_tga, FormatMatrixRow,
 };
 pub use jpeg::{JpegInfo, sniff_jpeg};
 pub use png::{decode_png_rgba8, encode_png_rgba8};
@@ -132,10 +132,15 @@ pub fn decode_auto(bytes: &[u8]) -> PsyResult<DecodedImage> {
                 format: CodecFormat::Tga,
             })
         }
-        CodecFormat::Ico => Err(PsyError::new(
-            PsyErrorCode::UnsupportedFeature,
-            "ICO decode not implemented; encode_ico_rgba8 available",
-        )),
+        CodecFormat::Ico => {
+            let (w, h, rgba) = decode_ico_rgba8(bytes)?;
+            Ok(DecodedImage {
+                width: w,
+                height: h,
+                rgba,
+                format: CodecFormat::Ico,
+            })
+        }
         CodecFormat::Hdr => {
             let (w, h, rgba) = decode_hdr_rgba8(bytes)?;
             Ok(DecodedImage {

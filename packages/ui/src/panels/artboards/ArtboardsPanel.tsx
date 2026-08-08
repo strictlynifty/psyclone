@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/index.js';
 import type { ArtboardBackground, ArtboardRow } from './artboardsSession.js';
-import { ARTBOARD_PRESETS } from './artboardsSession.js';
+import { ARTBOARD_PRESETS, listMembers } from './artboardsSession.js';
 
 export interface ArtboardsPanelProps {
   boards: readonly ArtboardRow[];
@@ -94,6 +94,7 @@ export function ArtboardsPanel({
                 <span style={{ fontSize: 11, opacity: 0.7 }}>
                   {b.width}×{b.height}
                   {b.presetName ? ` · ${b.presetName}` : ''}
+                  {` · ${listMembers(b.id).length} layer(s)`}
                 </span>
                 <button
                   type="button"

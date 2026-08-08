@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### ICO read + artboard membership (2026-08-08)
+
+- **P6-11**: ICO decode (32-bpp BITMAP + PNG-in-ICO in core); host open; matrix read=yes.
+- **P6-15**: auto-nest **membership** map (layer→artboard) on Move; panel shows layer counts.
+- Panel titles via `t()` (i18n residual).
+
 ### TGA read (P6-11) (2026-08-08)
 
 - Core `decode_tga_rgba8` (uncompressed + RLE 16/24/32) + host open path.

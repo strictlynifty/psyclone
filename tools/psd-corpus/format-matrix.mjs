@@ -15,7 +15,7 @@ const rows = [
   ['TIFF', 'yes', 'yes', 'uncompressed RGB scaffold'],
   ['BMP', 'yes', 'yes', '32bpp'],
   ['TGA', 'yes', 'yes', 'uncompressed + RLE true-color 16/24/32'],
-  ['ICO', 'no', 'yes', 'single 32bpp image'],
+  ['ICO', 'yes', 'yes', '32bpp BITMAP + PNG-in-ICO; largest entry'],
   ['HDR', 'yes', 'no', 'Radiance RGBE → RGBA8 (Reinhard present)'],
   ['AVIF', 'no', 'no', 'sniff only; ADR-025'],
   ['APNG', 'no', 'no', 'sniff acTL only'],

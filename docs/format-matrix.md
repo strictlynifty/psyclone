@@ -1,6 +1,6 @@
 # Format matrix (generated)
 
-Generated: 2026-08-08T18:21:55.168Z
+Generated: 2026-08-08T18:25:53.067Z
 
 | Format | Read | Write | Notes |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Generated: 2026-08-08T18:21:55.168Z
 | TIFF | yes | yes | uncompressed RGB scaffold |
 | BMP | yes | yes | 32bpp |
 | TGA | yes | yes | uncompressed + RLE true-color 16/24/32 |
-| ICO | no | yes | single 32bpp image |
+| ICO | yes | yes | 32bpp BITMAP + PNG-in-ICO; largest entry |
 | HDR | yes | no | Radiance RGBE → RGBA8 (Reinhard present) |
 | AVIF | no | no | sniff only; ADR-025 |
 | APNG | no | no | sniff acTL only |
