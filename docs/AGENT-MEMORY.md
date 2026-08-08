@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Info panel · Space hand · tool keys · snap-to-layer · guides)
-**Tip:** `84697a1` � branch `main`
+**Last updated:** 2026-08-07 (Navigator · History F10 · Info · Space hand · tool keys)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,13 +26,13 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Info panel (F8) · Layers (F7) · pointer RGB/hex | LIVE + format vitest |
-| Space temporary Hand · double-click layer rename | LIVE |
-| Tool keyboard · snap-to-layer · smart guides · extras · guides suite | LIVE |
+| Navigator panel (overview + view rect pan) | LIVE + vitest |
+| History focus ⌥F10 · eyedropper Alt→BG | LIVE |
+| Info F8 · Layers F7 · Space Hand · rename | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-infoFormat · toolKeyboard · guidesGrid · prior green
+navigatorMath · infoFormat · prior green

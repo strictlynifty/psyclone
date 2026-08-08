@@ -1140,6 +1140,58 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.navigator'),
+      label: 'Navigator',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-testid="panel-tab-navigator"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Navigator panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'navigator' } }),
+        );
+        run().setStatusMessage('Navigator panel — open Navigator tab');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.history'),
+      label: 'History',
+      menuPath: ['Window'],
+      accelerator: 'Alt+F10',
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-testid="panel-tab-history"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('History panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'history' } }),
+        );
+        run().setStatusMessage('History panel');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.newGuideLayout'),
       label: 'New Guide Layout…',
       menuPath: ['View'],

@@ -85,6 +85,8 @@ export const MENU_DOC_COMMANDS = [
   'view.clearGuides',
   'window.info',
   'window.layers',
+  'window.navigator',
+  'window.history',
 ] as const;
 
 let liveMenu: Menu | null = null;
@@ -254,6 +256,8 @@ export function buildApplicationMenu(
       submenu: [
         live('Layers', 'window.layers', 'F7'),
         live('Info', 'window.info', 'F8'),
+        live('Navigator', 'window.navigator'),
+        live('History', 'window.history', 'Alt+F10'),
         { type: 'separator' },
         { role: 'minimize' },
         { role: 'zoom' },

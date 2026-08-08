@@ -57,18 +57,20 @@ export function useEyedropperTool(): void {
       const p = map(e);
       if (!p) return;
       e.preventDefault();
+      // Alt/⌥-click samples into background (PS convention).
+      const toBg = e.altKey;
       void coreSamplePixel(p.x, p.y).then((rgba) => {
         if (!rgba) {
           useSessionStore.getState().setStatusMessage('Sample failed');
           return;
         }
         const hex = toHex(rgba[0], rgba[1], rgba[2]);
-        useSessionStore.getState().setForegroundHex(hex);
-        useSessionStore
-          .getState()
-          .setStatusMessage(
-            `Sampled ${hex} @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
-          );
+        const st = useSessionStore.getState();
+        if (toBg) st.setBackgroundHex(hex);
+        else st.setForegroundHex(hex);
+        st.setStatusMessage(
+          `Sampled ${toBg ? 'BG' : 'FG'} ${hex} @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
+        );
       });
     };
 

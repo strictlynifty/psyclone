@@ -93,6 +93,7 @@ import { usePointerDocStatus } from '../viewport/usePointerDocStatus.js';
 import { useToolKeyboard } from './useToolKeyboard.js';
 import { useSpaceHand } from './useSpaceHand.js';
 import { InfoPanel } from '../panels/info/InfoPanel.js';
+import { NavigatorPanel } from '../panels/navigator/NavigatorPanel.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
@@ -490,6 +491,10 @@ function usePerfHudShortcut(): void {
       if (e.key === 'F7') {
         e.preventDefault();
         void runCommand(asCommandId('window.layers'));
+      }
+      if (e.altKey && e.key === 'F10') {
+        e.preventDefault();
+        void runCommand(asCommandId('window.history'));
       }
       // Tab — toggle options bar (panels stay; lightweight “hide chrome”).
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -940,6 +945,7 @@ export function AppShell() {
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
     { id: 'info', title: 'Info', render: () => <InfoPanel /> },
+    { id: 'navigator', title: 'Navigator', render: () => <NavigatorPanel /> },
     {
       id: 'smartFilters',
       title: 'Smart Filters',

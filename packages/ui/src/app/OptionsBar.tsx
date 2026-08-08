@@ -497,8 +497,8 @@ export function OptionsBar(): ReactNode {
           />
         </label>
       ) : toolId === 'eyedropper' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Click to sample FG colour from composite
+        <span className="psy-options-hint" data-testid="eyedropper-hint">
+          Click = FG · Alt+click = BG
         </span>
       ) : (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

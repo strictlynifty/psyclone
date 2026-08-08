@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Info (F8) + Layers (F7) + Space Hand + layer rename;
-tool keyboard; snap-to-layer; extras; guides suite.
+Navigator panel; History ⌥F10; Info F8; Space Hand;
+tool keyboard; snap-to-layer; guides suite.
 Exit product-complete: NO.
 ```
 
@@ -15,9 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Panels** | Info (F8) · Layers focus (F7) · double-click rename |
-| **Input** | Space temporary Hand · tool/brush keyboard |
-| **Move** | Snap-to-layer · smart guides |
+| **Panels** | Navigator (overview + red view rect) · History focus · Info |
+| **Tools** | Eyedropper Alt+click → BG |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
