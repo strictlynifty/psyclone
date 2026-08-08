@@ -23,8 +23,8 @@ pub use engine::{
     render_order,
 };
 pub use fidelity::{
-    disc_rgba, max_abs_delta, run_style_case, run_style_fidelity_suite, style_fidelity_cases,
-    StyleFidelityCase,
+    disc_rgba, max_abs_delta, render_style_case_rgba, run_style_case, run_style_fidelity_suite,
+    style_fidelity_cases, style_suite_fingerprint, write_style_candidates, StyleFidelityCase,
 };
 pub use expand::{EffectExpand, layer_style_expand, write_expand_px};
 pub use glow::{GlowParams, GlowSource, GlowTechnique, InnerGlowParams, OuterGlowParams};

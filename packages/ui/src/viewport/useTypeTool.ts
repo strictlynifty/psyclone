@@ -958,12 +958,13 @@ export function useTypeTool(): void {
         redraw();
         return;
       }
-      if (e.key === 'Backspace') {
+      if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
+        // Align with pure type caret model (**P3-17** deleteText semantics).
         const { start, end } = selRange(s);
         if (end > start) {
           sessionRef.current = replaceSelection(s, '');
-        } else if (s.caret > 0) {
+        } else if (e.key === 'Backspace' && s.caret > 0) {
           const next = s.text.slice(0, s.caret - 1) + s.text.slice(s.caret);
           sessionRef.current = {
             ...s,
@@ -971,16 +972,7 @@ export function useTypeTool(): void {
             caret: s.caret - 1,
             anchor: s.caret - 1,
           };
-        }
-        redraw();
-        return;
-      }
-      if (e.key === 'Delete') {
-        e.preventDefault();
-        const { start, end } = selRange(s);
-        if (end > start) {
-          sessionRef.current = replaceSelection(s, '');
-        } else if (s.caret < s.text.length) {
+        } else if (e.key === 'Delete' && s.caret < s.text.length) {
           const next = s.text.slice(0, s.caret) + s.text.slice(s.caret + 1);
           sessionRef.current = { ...s, text: next, anchor: s.caret };
         }

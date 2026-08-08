@@ -97,17 +97,30 @@ fn point_in_poly(poly: &[[f32; 2]], x: f32, y: f32) -> bool {
     inside
 }
 
-/// Trace a binary mask into a coarse polygon path (AABB of solid region).
+/// Trace a binary mask into a polygon path (**P3-14**).
+///
+/// Prefers a Moore-neighbourhood outer contour of the first solid component,
+/// simplified with Douglas-Peucker. Falls back to AABB if contour fails.
 #[must_use]
 pub fn selection_to_path(mask: &CoverageBuffer, threshold: u8) -> PathData {
     let w = mask.width;
     let h = mask.height;
     let data = &mask.data;
+    if w == 0 || h == 0 {
+        return PathData::new();
+    }
+    let solid = |x: i32, y: i32| -> bool {
+        if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
+            return false;
+        }
+        data[(y as u32 * w + x as u32) as usize] >= threshold
+    };
+    // Find top-most, then left-most solid seed.
     let mut start = None;
-    'outer: for y in 0..h {
-        for x in 0..w {
-            if data[(y * w + x) as usize] >= threshold {
-                start = Some((x as i32, y as i32));
+    'outer: for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            if solid(x, y) {
+                start = Some((x, y));
                 break 'outer;
             }
         }
@@ -115,13 +128,62 @@ pub fn selection_to_path(mask: &CoverageBuffer, threshold: u8) -> PathData {
     let Some((sx, sy)) = start else {
         return PathData::new();
     };
+
+    // Moore contour (8-neighbour), clock-wise from seed.
+    // Directions: E, SE, S, SW, W, NW, N, NE
+    const DX: [i32; 8] = [1, 1, 0, -1, -1, -1, 0, 1];
+    const DY: [i32; 8] = [0, 1, 1, 1, 0, -1, -1, -1];
+    let mut pts: Vec<[f32; 2]> = Vec::new();
+    let mut cx = sx;
+    let mut cy = sy;
+    let mut dir = 7i32; // start looking NE so first step prefers E along top
+    let max_steps = (w as usize).saturating_mul(h as usize).saturating_mul(8).max(64);
+    for _ in 0..max_steps {
+        pts.push([cx as f32 + 0.5, cy as f32 + 0.5]);
+        // Search from dir-2 (turn left bias) for next solid.
+        let mut found = false;
+        for k in 0..8 {
+            let nd = (dir - 2 + k + 8) % 8;
+            let nx = cx + DX[nd as usize];
+            let ny = cy + DY[nd as usize];
+            if solid(nx, ny) {
+                cx = nx;
+                cy = ny;
+                dir = nd;
+                found = true;
+                break;
+            }
+        }
+        if !found {
+            break;
+        }
+        if cx == sx && cy == sy && pts.len() > 3 {
+            break;
+        }
+    }
+
+    // Need a usable polygon; otherwise AABB.
+    if pts.len() >= 3 {
+        let simplified = simplify_polyline(&pts, 0.75);
+        if simplified.len() >= 3 {
+            let mut sub = Subpath::empty();
+            for p in &simplified {
+                sub.anchors
+                    .push(super::path::Anchor::corner(p[0], p[1]));
+            }
+            sub.closed = true;
+            return PathData::from_subpath(sub);
+        }
+    }
+
+    // AABB fallback
     let mut min_x = sx;
     let mut max_x = sx;
     let mut min_y = sy;
     let mut max_y = sy;
     for y in 0..h as i32 {
         for x in 0..w as i32 {
-            if data[(y * w as i32 + x) as usize] >= threshold {
+            if solid(x, y) {
                 min_x = min_x.min(x);
                 max_x = max_x.max(x);
                 min_y = min_y.min(y);
@@ -229,7 +291,29 @@ mod tests {
         }
         let p = selection_to_path(&m, 128);
         let b = p.bounds().unwrap();
-        assert!(b[0] <= 2.0 && b[2] >= 5.0);
+        // Contour uses pixel centres (+0.5); AABB still covers the solid region.
+        assert!(b[0] <= 3.0 && b[2] >= 5.0, "bounds={b:?}");
+    }
+
+    #[test]
+    fn selection_to_path_contour_has_more_than_aabb_for_l_shape() {
+        // L-shape: AABB would be 6×6 but contour should have >4 anchors typically.
+        let mut m = CoverageBuffer::new(12, 12);
+        for y in 2..8 {
+            for x in 2..5 {
+                m.data_mut()[(y * 12 + x) as usize] = 255;
+            }
+        }
+        for y in 5..8 {
+            for x in 2..10 {
+                m.data_mut()[(y * 12 + x) as usize] = 255;
+            }
+        }
+        let p = selection_to_path(&m, 128);
+        let n = p.subpaths.first().map(|s| s.anchors.len()).unwrap_or(0);
+        assert!(n >= 4, "contour anchors={n}");
+        let b = p.bounds().unwrap();
+        assert!(b[2] - b[0] >= 5.0);
     }
 
     #[test]

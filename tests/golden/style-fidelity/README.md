@@ -18,11 +18,16 @@ Point `PSYCLONE_STYLE_GOLDENS` at a directory containing:
 # Determinism always (no goldens required):
 cargo test -p psyclone-core --lib style::fidelity
 
-# With external goldens:
+# Emit Psyclone candidates (case-NN.out.rgba only — never goldens):
+cargo run -p psyclone-bench --bin style-emit-candidates --release -- tests/golden/style-fidelity/candidates 64
+# or:
+node tools/style-fidelity/emit-candidates.mjs
+
+# With external goldens (place case-NN.rgba next to case-NN.out.rgba):
 set PSYCLONE_STYLE_GOLDENS=D:\goldens\style40
 node tools/style-fidelity/run.mjs
 ```
 
 ## Status
 
-Until `PSYCLONE_STYLE_GOLDENS` is populated from Photoshop on a ref machine, exit #1 remains **partial** (self-regression fingerprint only).
+Until `PSYCLONE_STYLE_GOLDENS` is populated from Photoshop on a ref machine, exit #1 remains **partial** (self-regression fingerprint + candidate emit only).

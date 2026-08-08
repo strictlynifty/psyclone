@@ -6,14 +6,12 @@
 ## Resume
 
 ```
-P3-17 type caret/IME pure model + tests.
-P3-30 Define Pattern pixel cache + Fill with Pattern.
-Select Grow. style emit-candidates (no self-bless).
-Exit product-complete: NO.
+style-emit-candidates writes case-NN.out.rgba (never goldens).
+selection_to_path Moore contour. Exit product-complete: NO.
 ```
 
-## Honest external blockers
+## External blockers (cannot code around)
 
-1. PSYCLONE_STYLE_GOLDENS from Photoshop
+1. Photoshop `PSYCLONE_STYLE_GOLDENS`
 2. Packaged content-process taskkill
 3. Glyph render on macOS/Linux

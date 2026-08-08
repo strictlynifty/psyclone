@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Style candidates emit + selection contour (2026-08-07)
+
+- **Exit #1:** `style-emit-candidates` bin writes 40× `case-NN.out.rgba` (never goldens).
+- **P3-14:** Moore-neighbourhood contour for selection→path (AABB fallback).
+
 ### P3-17 type caret/IME + P3-30 pattern fill (2026-08-07)
 
 - **P3-17:** caret delete/move/extend/word-jump + IME compose/commit/cancel pure model + tests.

@@ -48,6 +48,10 @@ harness = false
 name = "seed-regression"
 path = "src/bin/seed_regression.rs"
 
+[[bin]]
+name = "style-emit-candidates"
+path = "src/bin/style_emit_candidates.rs"
+
 [lints.clippy]
 unwrap_used = "allow"
 expect_used = "allow"

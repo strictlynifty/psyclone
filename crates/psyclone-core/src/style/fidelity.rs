@@ -319,6 +319,40 @@ pub fn run_style_fidelity_suite(w: u32, h: u32) -> (usize, Vec<String>) {
     (fails.len(), fails)
 }
 
+/// Render one case to straight RGBA8 (candidate for golden comparison — not a golden).
+#[must_use]
+pub fn render_style_case_rgba(case: &StyleFidelityCase, w: u32, h: u32) -> Vec<u8> {
+    let light = GlobalLight::default();
+    let mut rgba = disc_rgba(w, h);
+    apply_layer_style_rgba8(&mut rgba, w, h, &case.style, light);
+    rgba
+}
+
+/// Write `case-NN.out.rgba` candidates into `dir`. Never writes `case-NN.rgba` goldens.
+///
+/// Returns number of files written. Callers must not rename outputs to goldens.
+pub fn write_style_candidates(dir: &std::path::Path, w: u32, h: u32) -> Result<usize, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let cases = style_fidelity_cases();
+    let mut n = 0usize;
+    for case in &cases {
+        let rgba = render_style_case_rgba(case, w, h);
+        // Zero-pad case id to match tools/style-fidelity inventory (case-00 … case-39).
+        let name = format!("case-{:02}.out.rgba", case.id.saturating_sub(1));
+        let path = dir.join(&name);
+        std::fs::write(&path, &rgba).map_err(|e| format!("{}: {e}", path.display()))?;
+        n += 1;
+    }
+    // Marker: this directory holds candidates only.
+    let marker = dir.join("CANDIDATES_ONLY.txt");
+    let _ = std::fs::write(
+        marker,
+        "These are Psyclone render candidates (*.out.rgba).\n\
+         Do NOT rename to case-NN.rgba — those goldens must come from Photoshop.\n",
+    );
+    Ok(n)
+}
+
 /// Deterministic FNV-1a style fingerprint of all 40 cases at given size.
 /// **Not** a Photoshop golden — self-regression only (Spine: do not bless as PS).
 #[must_use]
@@ -365,6 +399,23 @@ mod tests {
         // Different size must differ (adversarial: hash covers pixels).
         let c = style_suite_fingerprint(48, 48);
         assert_ne!(a, c);
+    }
+
+    #[test]
+    fn write_style_candidates_emits_out_not_goldens() {
+        let dir = std::env::temp_dir().join(format!(
+            "psy-style-cand-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let n = write_style_candidates(&dir, 16, 16).expect("write");
+        assert_eq!(n, 40);
+        assert!(dir.join("case-00.out.rgba").exists());
+        assert!(dir.join("case-39.out.rgba").exists());
+        // Adversarial: never write goldens named case-NN.rgba
+        assert!(!dir.join("case-00.rgba").exists());
+        assert!(dir.join("CANDIDATES_ONLY.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

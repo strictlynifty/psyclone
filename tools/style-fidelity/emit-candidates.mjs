@@ -21,53 +21,37 @@ const outDir =
 
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
+const size = Number(process.env.PSYCLONE_STYLE_SIZE || 64);
 const report = {
   suite: 'style_fidelity_emit_candidates',
   outDir,
+  size,
   wroteGoldens: false, // hard invariant
   note:
-    'This script only creates *.out.rgba candidates. Goldens (case-N.rgba) must come from Photoshop. See tests/golden/style-fidelity/README.md',
+    'Writes case-NN.out.rgba via cargo run -p psyclone-bench --bin style-emit-candidates. Goldens (case-N.rgba) must come from Photoshop.',
 };
 
-// Prefer cargo run of a one-shot if we embed via `cargo test` filter that dumps.
-// Until a bin exists, write a marker + invoke cargo determinism as gate.
 const r = spawnSync(
   'cargo',
   [
-    'test',
+    'run',
     '-p',
-    'psyclone-core',
-    '--lib',
-    'style::fidelity::tests::suite_fingerprint',
+    'psyclone-bench',
+    '--bin',
+    'style-emit-candidates',
+    '--release',
     '--',
-    '--quiet',
+    outDir,
+    String(size),
   ],
   { encoding: 'utf8', env: process.env, shell: true, cwd: root },
 );
 
-report.cargoFingerprintPass = r.status === 0;
-report.marker = join(outDir, 'CANDIDATES_DIR.txt');
-writeFileSync(
-  report.marker,
-  [
-    'Psyclone style fidelity candidates directory',
-    'Do NOT place Photoshop goldens here as *.out.rgba',
-    'Place PS goldens as case-NN.rgba next to renderer outputs case-NN.out.rgba',
-    `fingerprint_test_pass=${report.cargoFingerprintPass}`,
-    new Date().toISOString(),
-  ].join('\n'),
-  'utf8',
-);
-
-// Write a tiny synthetic candidate only when PSYCLONE_STYLE_EMIT_SYNTH=1
-// (for plumbing tests — still never named case-N.rgba).
-if (process.env.PSYCLONE_STYLE_EMIT_SYNTH === '1') {
-  const w = 4;
-  const h = 4;
-  const buf = Buffer.alloc(w * h * 4, 128);
-  writeFileSync(join(outDir, 'synth-plumbing.out.rgba'), buf);
-  report.synthPlumbing = true;
+report.cargoStatus = r.status;
+report.stdoutTail = (r.stdout || '').trim().split('\n').slice(-3).join('\n');
+if (r.status !== 0) {
+  report.stderrTail = (r.stderr || '').split('\n').slice(-8).join('\n');
 }
 
 console.log(JSON.stringify(report, null, 2));
-process.exit(report.cargoFingerprintPass ? 0 : 1);
+process.exit(r.status === 0 ? 0 : 1);

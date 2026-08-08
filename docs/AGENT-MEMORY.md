@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-17 type caret/IME · P3-30 pattern fill · select grow)
-**Tip:** `ac5a6f5` · branch `main`
+**Last updated:** 2026-08-07 (style emit candidates bin · Moore contour path)
+**Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -23,36 +23,28 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch
 
-### P3-17 Type caret / IME
+### Exit #1 style candidates
 | Piece | Status |
 |-------|--------|
-| insert/delete/move/extend/word-jump | LIVE pure functions |
-| IME begin/update/commit/cancel + preview | LIVE + tests |
+| `write_style_candidates` / `render_style_case_rgba` | LIVE core |
+| `cargo run -p psyclone-bench --bin style-emit-candidates` | LIVE |
+| emits only `case-NN.out.rgba` + CANDIDATES_ONLY.txt | never goldens |
+| unit: adversarial no `case-NN.rgba` | green |
 
-### P3-30 Pattern
+### P3-14 selection → path
 | Piece | Status |
 |-------|--------|
-| Define Pattern captures pixel tile (module cache, not React) | LIVE |
-| Fill with Last Pattern (tile fill → coreLoadLayerPixels) | LIVE |
-| unit: checker tile | green |
-
-### P3-21
-| Piece | Status |
-|-------|--------|
-| Select ▸ Grow (= expand) | LIVE |
-
-### Exit harness
-| Piece | Status |
-|-------|--------|
-| `emit-candidates.mjs` (never writes goldens) | LIVE |
-| candidates/ gitignored | yes |
+| Moore-neighbourhood outer contour + DP simplify | LIVE |
+| AABB fallback | LIVE |
+| L-shape contour test | green |
 
 ### Prior still true
-vmsk export · path tools · freeform · .cube · exit #3/#11
+type caret · pattern fill · vmsk export · path tools · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS glyph render · #9 packaged kill
+- #1 still needs external PS goldens for ±2/255
+- #6 3-OS glyph render · #9 packaged kill
 
 ## Tests
-core: **448** · ui: **336**
+core: **450** · ui: **336**
