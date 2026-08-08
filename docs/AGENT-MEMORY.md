@@ -50,14 +50,15 @@ artboard core **14** · hdr encode roundtrip · ui extraFormats 5 · artboards+i
 
 **NO** — #1 style goldens · #6 3-OS glyphs · #9 packaged kill
 
-## Next unblocked / blocked
+## Blocked (cannot proceed autonomously)
 
-1. EXR (ADR-025 escalate) — **blocked** dep policy
-2. B.1 measurement on formal B.4.6 reference laptop — **blocked** hardware
-3. Host paint-mirror layer ids (non-ULID) cannot arena-reparent — membership map remains UI truth; export nest uses map
-4. Residual polish only if found (i18n/a11y/honesty) — no inventing features
+1. **EXR / AVIF / APNG / JPEG decode** — ADR-025 dep admission required
+2. **B.1 budgets** — formal B.4.6 reference laptop measurement
+3. **Phase 3 product-complete** — external #1 style goldens (never self-bless) · #6 3-OS glyph proof · #9 packaged Electron kill
+4. **iPad packaging** — human/macOS
+5. Host paint-mirror layer ids (non-ULID) cannot arena-reparent — by design; membership map + export nest cover it
 
-external **#1/#6/#9**; iPad packaging (human/macOS)
+**Unblocked residual on main is exhausted** for this wave without inventing scope or reopening ADRs.
 
 ## Decisions this wave
 
