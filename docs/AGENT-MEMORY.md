@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Actions play gaps + mask params)
-**debcf04:** debcf04 · branch `main`
+**Last updated:** 2026-08-08 (session mirror after core Action play)
+**5f3429d:** 5f3429d · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| debcf04 | **setLayerMaskParams** record+play; scrub commit once |
-| `1196649` | Play artboards/membership/exportJpeg|Tiff/duplicate; paint **visibility** dual-write |
-| `e141dc3` | paint dual-write opacity/fill/blend/clip on play |
-| `872379f` / `21d2349` / `a542591` | fill opacity + clipping record/play |
+| 5f3429d | **After corePlayAction**: session mirror + present + host artboard/comps residual |
+| `debcf04` | setLayerMaskParams record+play |
+| `1196649` | artboard/export/duplicate play; paint visibility dual-write |
+| Prior | fill/clip/blend paint dual-write |
 
 ## Tests
 
-play_* **11** · uiScriptBridge **11** · recordability **36** · script smoke **26**
+actionsSession **5** · artboards ensure · uiScriptBridge · play_* 
 
 ## Phase map (honest)
 
@@ -51,7 +51,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Fill/clipping/mask params are recordable; scrub commits once via lastCommitted*.
-- play_action_with_paint dual-writes blend **and visibility** and mask params to paint.
-- exportJpeg/exportTiff/newArtboard/membership/duplicate no longer abort play.
-- Artboard play accepts host {artboardId,width,height} and registry {id,bounds} shapes.
+- Core Action play must call `applyActionStepsToSessionMirror` + present (Zustand never auto-syncs).
+- `ensureArtboard({id})` keeps host artboards idempotent with core play.
+- Host residual after core: newArtboard/membership/comps only (not blend/vis re-core).
