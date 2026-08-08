@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Clone Source · Place · status bar)
-**Tip:** `e06b47f` · branch `main`
+**Last updated:** 2026-08-08 (GIF export · Document Title · float focus)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,17 +26,16 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Clone Source panel + cloneSource module | LIVE + vitest |
-| File ▸ Place Embedded… | LIVE |
-| View ▸ Show (selection/guides/grid) · status bar | LIVE |
-| Open Recent · Mode · Properties · PaintUndoInfo (prior) | LIVE |
+| Export GIF (pure GIF89a) | LIVE + vitest |
+| Image ▸ Document Title… · float panel re-dock on focus | LIVE |
+| Clone Source · Place · Show menu (prior) | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-cloneSource · recentDocuments · reconcileMirrorHost · prefs
+gifEncode · cloneSource · recentDocuments · prefs
 
 ## Next unblocked
 - Phase 3 exit external blockers (#1/#6/#9)

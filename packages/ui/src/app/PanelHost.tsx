@@ -78,17 +78,31 @@ export function PanelHost(props: PanelHostProps): ReactNode {
   }, [rightDocked, active, panels]);
 
   // Window ▸ Info (F8) and other focus-panel requests.
+  // Floated panels: re-dock to right then activate (P3-25).
   useEffect(() => {
     const onFocus = (ev: Event): void => {
       const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
       if (!id) return;
       if (rightDocked.some((p) => p.id === id)) {
         setActive(id);
+        return;
+      }
+      const floated = dock.panels.find(
+        (p) => p.id === id && p.zone === 'float',
+      );
+      if (floated) {
+        onDockChange(redockPanel(dock, id, 'right'));
+        setActive(id);
+        return;
+      }
+      // Panel known to shell but collapsed/other zone — still try activate.
+      if (byId.has(id)) {
+        setActive(id);
       }
     };
     globalThis.addEventListener('psy:focus-panel', onFocus);
     return () => globalThis.removeEventListener('psy:focus-panel', onFocus);
-  }, [rightDocked]);
+  }, [rightDocked, dock, onDockChange, byId]);
 
   const current =
     rightDocked.find((p) => p.id === active) ?? rightDocked[0] ?? panels[0];

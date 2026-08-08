@@ -668,6 +668,37 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('image.rename'),
+      label: 'Document Title…',
+      menuPath: ['Image'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const d = run().document;
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt('Document title', d.title || 'Untitled')
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Rename cancelled');
+          return;
+        }
+        const title = raw.trim() || 'Untitled';
+        run().setDocument({
+          ...d,
+          title,
+          revision: d.revision + 1,
+          dirty: true,
+        });
+        run().setStatusMessage(`Document title: “${title}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('image.modeRgb'),
       label: 'RGB Color',
       menuPath: ['Image', 'Mode'],
@@ -6722,7 +6753,7 @@ export function registerShellFileCommands(): void {
   }
 
   async function exportFlattened(
-    format: 'png' | 'jpeg' | 'webp' | 'tiff' | 'tiffRgba',
+    format: 'png' | 'jpeg' | 'webp' | 'tiff' | 'tiffRgba' | 'gif',
   ): Promise<void> {
     const d = run().document;
     if (d.width < 1 || d.height < 1) {
@@ -6747,6 +6778,19 @@ export function registerShellFileCommands(): void {
       return;
     }
     const name = baseName(d.title);
+    if (format === 'gif') {
+      const { encodeGifRgba8 } = await import('../../export/gifEncode.js');
+      const gif = encodeGifRgba8(d.width, d.height, rgba);
+      if (gif.length < 8) {
+        run().setStatusMessage('Export GIF failed');
+        return;
+      }
+      downloadBytes(gif, `${name}.gif`, 'image/gif');
+      run().setStatusMessage(
+        `Exported GIF ${d.width}×${d.height} (${gif.byteLength} B · ≤256 colours)`,
+      );
+      return;
+    }
     if (format === 'tiff' || format === 'tiffRgba') {
       const tiff =
         format === 'tiffRgba'
@@ -6831,6 +6875,7 @@ export function registerShellFileCommands(): void {
     ['file.exportPng', 'Export as PNG…', 'png'],
     ['file.exportJpeg', 'Export as JPEG…', 'jpeg'],
     ['file.exportWebp', 'Export as WebP…', 'webp'],
+    ['file.exportGif', 'Export as GIF…', 'gif'],
     ['file.exportTiff', 'Export as TIFF…', 'tiff'],
     ['file.exportTiffRgba', 'Export as TIFF (RGBA)…', 'tiffRgba'],
   ] as const) {

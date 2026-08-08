@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Clone Source + Place Embedded + Show menu + status bar;
-Open Recent; Mode; Properties. Exit product-complete: NO.
+Export GIF + Document Title + float focus; Clone Source; Place;
+Show menu. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Clone** | Clone Source panel · offset · shared with stamp |
-| **File** | Place Embedded · Open Recent |
-| **View/UI** | Show submenu · status dirty/profile/sel · Properties |
+| **Export** | GIF89a pure encoder (≤256 + transparency) |
+| **Image** | Document Title… |
+| **Dock** | focus-panel re-docks floated panels |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
