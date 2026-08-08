@@ -6870,18 +6870,47 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  // Image ▸ Adjustments — multi-control dialogs (**P3-19**).
-  for (const [id, label, kind] of [
-    ['image.brightnessContrast', 'Brightness/Contrast…', 'brightnessContrast'],
-    ['image.levels', 'Levels…', 'levels'],
-    ['image.curves', 'Curves…', 'curves'],
-    ['image.exposure', 'Exposure…', 'exposure'],
+  // Image ▸ Adjustments / Filter — multi-control dialogs (**P3-19** / **P3-20**).
+  for (const [id, label, kind, menuPath] of [
+    [
+      'image.brightnessContrast',
+      'Brightness/Contrast…',
+      'brightnessContrast',
+      ['Image', 'Adjustments'],
+    ],
+    ['image.levels', 'Levels…', 'levels', ['Image', 'Adjustments']],
+    ['image.curves', 'Curves…', 'curves', ['Image', 'Adjustments']],
+    ['image.exposure', 'Exposure…', 'exposure', ['Image', 'Adjustments']],
+    [
+      'image.hueSaturationDialog',
+      'Hue/Saturation…',
+      'hueSaturation',
+      ['Image', 'Adjustments'],
+    ],
+    [
+      'image.shadowsHighlightsDialog',
+      'Shadows/Highlights…',
+      'shadowsHighlights',
+      ['Image', 'Adjustments'],
+    ],
+    [
+      'image.colorBalance',
+      'Color Balance…',
+      'colorBalance',
+      ['Image', 'Adjustments'],
+    ],
+    [
+      'filter.smartSharpenDialog',
+      'Smart Sharpen…',
+      'smartSharpen',
+      ['Filter', 'Sharpen'],
+    ],
   ] as const) {
     try {
       registerCommand({
         id: asCommandId(id),
         label,
-        menuPath: ['Image', 'Adjustments'],
+        menuPath: [...menuPath],
         accelerator: null,
         isEnabled: () =>
           isCorePaintAvailable() && !!run().document.activeLayerId,

@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Hue/Sat · Color Balance · Shadows/Highlights · Smart Sharpen dialogs (2026-08-08)
+
+- **Hue/Saturation:** HSL hue rotate + sat/lightness; multi-slider dialog.
+- **Color Balance:** luminance-weighted midtones (cyan–red / magenta–green / yellow–blue).
+- **Shadows/Highlights** and **Smart Sharpen** multi-param dialogs via `extra_json`.
+- Core `ColorBalance` kernel; Hue/Sat kernel reads full HSL params.
+
 ### Levels / Curves / Brightness-Contrast / Exposure (2026-08-08)
 
 - **Core kernels:** BrightnessContrast, Levels, Curves, Exposure via adjustment LUTs.

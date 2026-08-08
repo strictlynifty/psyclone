@@ -2026,7 +2026,8 @@ export type PaintFilterName =
   | 'brightnessContrast'
   | 'levels'
   | 'curves'
-  | 'exposure';
+  | 'exposure'
+  | 'colorBalance';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

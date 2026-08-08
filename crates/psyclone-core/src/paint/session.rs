@@ -4312,6 +4312,9 @@ impl PaintWorkspace {
             "levels" => KernelId::Levels,
             "curves" => KernelId::Curves,
             "exposure" => KernelId::Exposure,
+            "colorbalance" | "color_balance" | "colourbalance" | "colour_balance" => {
+                KernelId::ColorBalance
+            }
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -4340,7 +4343,23 @@ impl PaintWorkspace {
                 serde_json::json!({ "amount": param.clamp(-100.0, 100.0) })
             }
             KernelId::HueSaturation => {
-                serde_json::json!({ "saturation": param.clamp(-100.0, 100.0) })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "hue": param.clamp(-180.0, 180.0),
+                            "saturation": 0.0,
+                            "lightness": 0.0
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "hue": param.clamp(-180.0, 180.0),
+                        "saturation": 0.0,
+                        "lightness": 0.0
+                    })
+                }
             }
             KernelId::Posterize => {
                 serde_json::json!({ "levels": param.round().clamp(2.0, 256.0) })
@@ -4364,15 +4383,36 @@ impl PaintWorkspace {
                 })
             }
             KernelId::SmartSharpen => {
-                serde_json::json!({
-                    "radius": param.max(0.0),
-                    "amount": 0.9,
-                    "threshold": 6.0
-                })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "radius": param.max(0.0),
+                            "amount": 0.9,
+                            "threshold": 6.0
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "radius": param.max(0.0),
+                        "amount": 0.9,
+                        "threshold": 6.0
+                    })
+                }
             }
             KernelId::ShadowsHighlights => {
-                let a = param.clamp(0.0, 100.0);
-                serde_json::json!({ "shadows": a, "highlights": a * 0.7 })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        let a = param.clamp(0.0, 100.0);
+                        serde_json::json!({ "shadows": a, "highlights": a * 0.7 })
+                    }
+                } else {
+                    let a = param.clamp(0.0, 100.0);
+                    serde_json::json!({ "shadows": a, "highlights": a * 0.7 })
+                }
             }
             KernelId::ReplaceColor => {
                 // Default: replace pure red-ish with green (demo-friendly).
@@ -4458,6 +4498,25 @@ impl PaintWorkspace {
                     }
                 } else {
                     serde_json::json!({ "exposure": param, "offset": 0.0, "gamma": 1.0 })
+                }
+            }
+            KernelId::ColorBalance => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "midtones": [param.clamp(-100.0, 100.0), 0.0, 0.0],
+                            "shadows": [0.0, 0.0, 0.0],
+                            "highlights": [0.0, 0.0, 0.0]
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "midtones": [param.clamp(-100.0, 100.0), 0.0, 0.0],
+                        "shadows": [0.0, 0.0, 0.0],
+                        "highlights": [0.0, 0.0, 0.0]
+                    })
                 }
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),

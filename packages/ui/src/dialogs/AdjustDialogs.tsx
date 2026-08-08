@@ -373,3 +373,372 @@ export function ExposureDialog({
     </div>
   );
 }
+
+export function hueSaturationJson(
+  hue: number,
+  saturation: number,
+  lightness: number,
+): string {
+  return JSON.stringify({
+    hue: Math.min(180, Math.max(-180, hue)),
+    saturation: Math.min(100, Math.max(-100, saturation)),
+    lightness: Math.min(100, Math.max(-100, lightness)),
+  });
+}
+
+export function shadowsHighlightsJson(
+  shadows: number,
+  highlights: number,
+): string {
+  return JSON.stringify({
+    shadows: Math.min(100, Math.max(0, shadows)),
+    highlights: Math.min(100, Math.max(0, highlights)),
+  });
+}
+
+export function colorBalanceJson(
+  midR: number,
+  midG: number,
+  midB: number,
+): string {
+  const clamp = (v: number) => Math.min(100, Math.max(-100, v));
+  return JSON.stringify({
+    shadows: [0, 0, 0],
+    midtones: [clamp(midR), clamp(midG), clamp(midB)],
+    highlights: [0, 0, 0],
+  });
+}
+
+export function smartSharpenJson(
+  radius: number,
+  amount: number,
+  threshold: number,
+): string {
+  return JSON.stringify({
+    radius: Math.min(20, Math.max(0.1, radius)),
+    amount: Math.min(5, Math.max(0, amount)),
+    threshold: Math.min(255, Math.max(0, threshold)),
+  });
+}
+
+export interface HueSaturationDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function HueSaturationDialog({
+  open,
+  onCancel,
+  onApply,
+}: HueSaturationDialogProps): ReactNode {
+  const [hue, setHue] = useState(0);
+  const [sat, setSat] = useState(0);
+  const [light, setLight] = useState(0);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="hue-sat-dialog"
+      role="dialog"
+      aria-label="Hue/Saturation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Hue/Saturation</strong>
+        <label className="psy-prefs-row">
+          Hue
+          <input
+            type="range"
+            min={-180}
+            max={180}
+            step={1}
+            value={hue}
+            data-testid="hue-sat-hue"
+            onChange={(e) => setHue(Number(e.target.value))}
+          />
+          <span>{hue}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Saturation
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={sat}
+            data-testid="hue-sat-sat"
+            onChange={(e) => setSat(Number(e.target.value))}
+          />
+          <span>{sat}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Lightness
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={light}
+            data-testid="hue-sat-light"
+            onChange={(e) => setLight(Number(e.target.value))}
+          />
+          <span>{light}</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="hue-sat-apply"
+            onClick={() => onApply(hueSaturationJson(hue, sat, light))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface ShadowsHighlightsDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function ShadowsHighlightsDialog({
+  open,
+  onCancel,
+  onApply,
+}: ShadowsHighlightsDialogProps): ReactNode {
+  const [shadows, setShadows] = useState(35);
+  const [highlights, setHighlights] = useState(25);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="sh-dialog"
+      role="dialog"
+      aria-label="Shadows/Highlights"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Shadows/Highlights</strong>
+        <label className="psy-prefs-row">
+          Shadows
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={shadows}
+            data-testid="sh-shadows"
+            onChange={(e) => setShadows(Number(e.target.value))}
+          />
+          <span>{shadows}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Highlights
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={highlights}
+            data-testid="sh-highlights"
+            onChange={(e) => setHighlights(Number(e.target.value))}
+          />
+          <span>{highlights}</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="sh-apply"
+            onClick={() => onApply(shadowsHighlightsJson(shadows, highlights))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface ColorBalanceDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function ColorBalanceDialog({
+  open,
+  onCancel,
+  onApply,
+}: ColorBalanceDialogProps): ReactNode {
+  const [midR, setMidR] = useState(0);
+  const [midG, setMidG] = useState(0);
+  const [midB, setMidB] = useState(0);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="color-balance-dialog"
+      role="dialog"
+      aria-label="Color Balance"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Color Balance (Midtones)</strong>
+        <label className="psy-prefs-row">
+          Cyan — Red
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={midR}
+            data-testid="cb-mid-r"
+            onChange={(e) => setMidR(Number(e.target.value))}
+          />
+          <span>{midR}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Magenta — Green
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={midG}
+            data-testid="cb-mid-g"
+            onChange={(e) => setMidG(Number(e.target.value))}
+          />
+          <span>{midG}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Yellow — Blue
+          <input
+            type="range"
+            min={-100}
+            max={100}
+            step={1}
+            value={midB}
+            data-testid="cb-mid-b"
+            onChange={(e) => setMidB(Number(e.target.value))}
+          />
+          <span>{midB}</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="cb-apply"
+            onClick={() => onApply(colorBalanceJson(midR, midG, midB))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface SmartSharpenDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function SmartSharpenDialog({
+  open,
+  onCancel,
+  onApply,
+}: SmartSharpenDialogProps): ReactNode {
+  const [radius, setRadius] = useState(1);
+  const [amount, setAmount] = useState(0.9);
+  const [threshold, setThreshold] = useState(6);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="smart-sharpen-dialog"
+      role="dialog"
+      aria-label="Smart Sharpen"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Smart Sharpen</strong>
+        <label className="psy-prefs-row">
+          Radius
+          <input
+            type="range"
+            min={0.1}
+            max={10}
+            step={0.1}
+            value={radius}
+            data-testid="ss-radius"
+            onChange={(e) => setRadius(Number(e.target.value))}
+          />
+          <span>{radius.toFixed(1)}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Amount
+          <input
+            type="range"
+            min={0}
+            max={5}
+            step={0.05}
+            value={amount}
+            data-testid="ss-amount"
+            onChange={(e) => setAmount(Number(e.target.value))}
+          />
+          <span>{amount.toFixed(2)}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Threshold
+          <input
+            type="range"
+            min={0}
+            max={50}
+            step={1}
+            value={threshold}
+            data-testid="ss-threshold"
+            onChange={(e) => setThreshold(Number(e.target.value))}
+          />
+          <span>{threshold}</span>
+        </label>
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="ss-apply"
+            onClick={() => onApply(smartSharpenJson(radius, amount, threshold))}
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}

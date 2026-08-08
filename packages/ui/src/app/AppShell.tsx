@@ -87,9 +87,13 @@ import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
   BrightnessContrastDialog,
+  ColorBalanceDialog,
   CurvesDialog,
   ExposureDialog,
+  HueSaturationDialog,
   LevelsDialog,
+  ShadowsHighlightsDialog,
+  SmartSharpenDialog,
 } from '../dialogs/AdjustDialogs.js';
 import {
   PathsPanel,
@@ -893,7 +897,15 @@ export function AppShell() {
   } | null>(null);
   /** P3-19 multi-control adjustments. */
   const [adjustKind, setAdjustKind] = useState<
-    'levels' | 'curves' | 'brightnessContrast' | 'exposure' | null
+    | 'levels'
+    | 'curves'
+    | 'brightnessContrast'
+    | 'exposure'
+    | 'hueSaturation'
+    | 'shadowsHighlights'
+    | 'colorBalance'
+    | 'smartSharpen'
+    | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
   const [channels, setChannels] = useState<ChannelRow[]>(() =>
@@ -1170,7 +1182,11 @@ export function AppShell() {
         kind === 'levels' ||
         kind === 'curves' ||
         kind === 'brightnessContrast' ||
-        kind === 'exposure'
+        kind === 'exposure' ||
+        kind === 'hueSaturation' ||
+        kind === 'shadowsHighlights' ||
+        kind === 'colorBalance' ||
+        kind === 'smartSharpen'
       ) {
         setAdjustKind(kind);
       }
@@ -2427,6 +2443,42 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('exposure', 'Exposure', extraJson);
+        }}
+      />
+      <HueSaturationDialog
+        open={adjustKind === 'hueSaturation'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('hueSaturation', 'Hue/Saturation', extraJson);
+        }}
+      />
+      <ShadowsHighlightsDialog
+        open={adjustKind === 'shadowsHighlights'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter(
+            'shadowsHighlights',
+            'Shadows/Highlights',
+            extraJson,
+          );
+        }}
+      />
+      <ColorBalanceDialog
+        open={adjustKind === 'colorBalance'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('colorBalance', 'Color Balance', extraJson);
+        }}
+      />
+      <SmartSharpenDialog
+        open={adjustKind === 'smartSharpen'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('smartSharpen', 'Smart Sharpen', extraJson);
         }}
       />
 

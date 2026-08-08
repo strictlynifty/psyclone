@@ -80,6 +80,8 @@ pub enum KernelId {
     Curves,
     /// P3-19 Exposure (params: exposure, offset, gamma).
     Exposure,
+    /// P3-19 Color Balance (params: shadows/midtones/highlights RGB arrays −100..=100).
+    ColorBalance,
 }
 
 pub fn dispatch_rgba8(
@@ -222,19 +224,27 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::HueSaturation => {
+            let hue = params
+                .get("hue")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
             let sat = params
                 .get("saturation")
                 .and_then(|v| v.as_f64())
-                .unwrap_or(20.0) as f32;
+                .unwrap_or(0.0) as f32;
+            let light = params
+                .get("lightness")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
             apply_params_rgba8(
                 width,
                 height,
                 src,
                 dst,
                 &crate::document::AdjustmentParams::HueSaturation {
-                    hue: 0.0,
-                    saturation: sat,
-                    lightness: 0.0,
+                    hue: hue.clamp(-180.0, 180.0),
+                    saturation: sat.clamp(-100.0, 100.0),
+                    lightness: light.clamp(-100.0, 100.0),
                 },
             );
         }
@@ -466,6 +476,43 @@ pub fn dispatch_rgba8(
                     exposure,
                     offset,
                     gamma: gamma.clamp(0.1, 10.0),
+                },
+            );
+        }
+        KernelId::ColorBalance => {
+            let parse3 = |key: &str| -> [f32; 3] {
+                if let Some(arr) = params.get(key).and_then(|v| v.as_array()) {
+                    let mut out = [0.0f32; 3];
+                    for (i, slot) in out.iter_mut().enumerate() {
+                        *slot = arr
+                            .get(i)
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.0)
+                            .clamp(-100.0, 100.0) as f32;
+                    }
+                    return out;
+                }
+                // Flat keys: midR/midG/midB etc.
+                let (a, b, c) = match key {
+                    "shadows" => ("shadowR", "shadowG", "shadowB"),
+                    "highlights" => ("highR", "highG", "highB"),
+                    _ => ("midR", "midG", "midB"),
+                };
+                [
+                    params.get(a).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                    params.get(b).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                    params.get(c).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32,
+                ]
+            };
+            apply_params_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                &crate::document::AdjustmentParams::ColorBalance {
+                    shadows: parse3("shadows"),
+                    midtones: parse3("midtones"),
+                    highlights: parse3("highlights"),
                 },
             );
         }
@@ -1408,6 +1455,33 @@ mod tests {
         let p = serde_json::json!({ "master": master });
         dispatch_rgba8(KernelId::Curves, &p, w, h, &src, &mut dst).unwrap();
         assert_eq!(&dst[..], &src[..]);
+    }
+
+    #[test]
+    fn hue_sat_zero_is_identity() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = [200u8, 40, 40, 255];
+        let mut dst = [0u8; 4];
+        let p = serde_json::json!({ "hue": 0.0, "saturation": 0.0, "lightness": 0.0 });
+        dispatch_rgba8(KernelId::HueSaturation, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst, src);
+    }
+
+    #[test]
+    fn color_balance_mid_red_lifts() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = [128u8, 128, 128, 255];
+        let mut dst = [0u8; 4];
+        let p = serde_json::json!({
+            "midtones": [50.0, 0.0, 0.0],
+            "shadows": [0.0, 0.0, 0.0],
+            "highlights": [0.0, 0.0, 0.0]
+        });
+        dispatch_rgba8(KernelId::ColorBalance, &p, w, h, &src, &mut dst).unwrap();
+        assert!(dst[0] > 128, "red should lift");
+        assert_eq!(dst[3], 255);
     }
 
     #[test]

@@ -211,16 +211,16 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
             (f(r), f(g), f(b))
         }
         AdjustmentParams::HueSaturation {
+            hue,
             saturation,
             lightness,
-            ..
         } => {
-            // Simplified: sat + lightness only (full HSL later).
-            let avg = (r + g + b) / 3.0;
-            let sat = 1.0 + *saturation / 100.0;
-            let l = *lightness / 100.0;
-            let f = |x: f32| (avg + (x - avg) * sat + l).clamp(0.0, 1.0);
-            (f(r), f(g), f(b))
+            // HSL path: rotate hue, scale S, bias L (Photoshop-ish ranges).
+            let (h, s, l) = rgb_to_hsl(r, g, b);
+            let h2 = (h + *hue / 360.0).rem_euclid(1.0);
+            let s2 = (s * (1.0 + *saturation / 100.0)).clamp(0.0, 1.0);
+            let l2 = (l + *lightness / 100.0).clamp(0.0, 1.0);
+            hsl_to_rgb(h2, s2, l2)
         }
         AdjustmentParams::Levels { black, white, gamma } => {
             let f = |x: f32| {
@@ -237,12 +237,21 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
             (sample(r), sample(g), sample(b))
         }
         AdjustmentParams::ColorBalance {
-            midtones, ..
-        } => (
-            (r + midtones[0] / 100.0).clamp(0.0, 1.0),
-            (g + midtones[1] / 100.0).clamp(0.0, 1.0),
-            (b + midtones[2] / 100.0).clamp(0.0, 1.0),
-        ),
+            shadows,
+            midtones,
+            highlights,
+        } => {
+            // Luminance-weighted: shadows / midtones / highlights ranges.
+            let y = 0.299 * r + 0.587 * g + 0.114 * b;
+            let ws = ((1.0 - y) * (1.0 - y)).clamp(0.0, 1.0);
+            let wh = (y * y).clamp(0.0, 1.0);
+            let wm = (1.0 - ws - wh).max(0.0);
+            let f = |ch: f32, i: usize| {
+                let d = shadows[i] * ws + midtones[i] * wm + highlights[i] * wh;
+                (ch + d / 100.0).clamp(0.0, 1.0)
+            };
+            (f(r, 0), f(g, 1), f(b, 2))
+        },
         AdjustmentParams::BlackAndWhite { weights } => {
             let y = (r * weights[0] + g * weights[1] + b * weights[2])
                 .clamp(0.0, 1.0);
@@ -314,6 +323,64 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
     }
 }
 
+/// RGB [0,1] → HSL (H in [0,1), S/L in [0,1]).
+#[must_use]
+fn rgb_to_hsl(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let l = (max + min) * 0.5;
+    let d = max - min;
+    if d < 1e-6 {
+        return (0.0, 0.0, l);
+    }
+    let s = if l > 0.5 {
+        d / (2.0 - max - min)
+    } else {
+        d / (max + min).max(1e-6)
+    };
+    let h = if (max - r).abs() < 1e-6 {
+        ((g - b) / d + if g < b { 6.0 } else { 0.0 }) / 6.0
+    } else if (max - g).abs() < 1e-6 {
+        ((b - r) / d + 2.0) / 6.0
+    } else {
+        ((r - g) / d + 4.0) / 6.0
+    };
+    (h.rem_euclid(1.0), s.clamp(0.0, 1.0), l.clamp(0.0, 1.0))
+}
+
+#[must_use]
+fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (f32, f32, f32) {
+    if s < 1e-6 {
+        return (l, l, l);
+    }
+    let q = if l < 0.5 {
+        l * (1.0 + s)
+    } else {
+        l + s - l * s
+    };
+    let p = 2.0 * l - q;
+    let t = |t: f32| {
+        let mut x = t.rem_euclid(1.0);
+        if x < 0.0 {
+            x += 1.0;
+        }
+        if x < 1.0 / 6.0 {
+            p + (q - p) * 6.0 * x
+        } else if x < 0.5 {
+            q
+        } else if x < 2.0 / 3.0 {
+            p + (q - p) * (2.0 / 3.0 - x) * 6.0
+        } else {
+            p
+        }
+    };
+    (
+        t(h + 1.0 / 3.0).clamp(0.0, 1.0),
+        t(h).clamp(0.0, 1.0),
+        t(h - 1.0 / 3.0).clamp(0.0, 1.0),
+    )
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
@@ -323,6 +390,32 @@ mod tests {
     fn invert_is_complement() {
         let p = AdjustmentParams::Invert;
         assert_eq!(apply_adjustment_rgb(&p, 0.25, 0.5, 0.75), (0.75, 0.5, 0.25));
+    }
+
+    #[test]
+    fn hue_shift_180_swaps_red_toward_cyan() {
+        let p = AdjustmentParams::HueSaturation {
+            hue: 180.0,
+            saturation: 0.0,
+            lightness: 0.0,
+        };
+        let (r, g, b) = apply_adjustment_rgb(&p, 1.0, 0.0, 0.0);
+        // Pure red → cyan-ish after 180° hue rotate.
+        assert!(b > 0.5 && g > 0.5, "expected cyan, got {r},{g},{b}");
+        assert!(r < 0.25, "red should drop, got {r}");
+    }
+
+    #[test]
+    fn color_balance_midtones_lifts_red() {
+        let p = AdjustmentParams::ColorBalance {
+            shadows: [0.0; 3],
+            midtones: [40.0, 0.0, 0.0],
+            highlights: [0.0; 3],
+        };
+        let (r, g, b) = apply_adjustment_rgb(&p, 0.5, 0.5, 0.5);
+        assert!(r > 0.5, "midtone red lift");
+        assert!((g - 0.5).abs() < 0.05);
+        assert!((b - 0.5).abs() < 0.05);
     }
 
     #[test]

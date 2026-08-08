@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   brightnessContrastJson,
+  colorBalanceJson,
   exposureJson,
+  hueSaturationJson,
   levelsParamsJson,
   lutBytesToMaster,
+  shadowsHighlightsJson,
+  smartSharpenJson,
 } from '../src/dialogs/AdjustDialogs.js';
 import { pointsToLut } from '../src/widgets/CurveEditor.js';
 
@@ -49,5 +53,43 @@ describe('adjust dialogs helpers P3-19', () => {
     expect(j.exposure).toBe(5);
     expect(j.offset).toBe(-0.5);
     expect(j.gamma).toBe(0.1);
+  });
+
+  it('hueSaturationJson clamps', () => {
+    const j = JSON.parse(hueSaturationJson(999, -200, 50)) as {
+      hue: number;
+      saturation: number;
+      lightness: number;
+    };
+    expect(j.hue).toBe(180);
+    expect(j.saturation).toBe(-100);
+    expect(j.lightness).toBe(50);
+  });
+
+  it('shadowsHighlightsJson clamps', () => {
+    const j = JSON.parse(shadowsHighlightsJson(-5, 200)) as {
+      shadows: number;
+      highlights: number;
+    };
+    expect(j.shadows).toBe(0);
+    expect(j.highlights).toBe(100);
+  });
+
+  it('colorBalanceJson midtones', () => {
+    const j = JSON.parse(colorBalanceJson(40, -20, 0)) as {
+      midtones: number[];
+    };
+    expect(j.midtones).toEqual([40, -20, 0]);
+  });
+
+  it('smartSharpenJson clamps', () => {
+    const j = JSON.parse(smartSharpenJson(99, -1, 300)) as {
+      radius: number;
+      amount: number;
+      threshold: number;
+    };
+    expect(j.radius).toBe(20);
+    expect(j.amount).toBe(0);
+    expect(j.threshold).toBe(255);
   });
 });
