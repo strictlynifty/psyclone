@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Script API depth + Window panels + dialog a11y (2026-08-08)
+
+- **P6-05/06**: expanded recordable command set; `ScriptDocumentHandle`; smoke tests network deny + open facade.
+- **Window menu**: Actions, Layer Comps, Artboards, Properties, Color, Channels; `window.artboards` command.
+- **P6-22**: AdjustDialogs aria-labels via i18n; Batch/IP dialog keys.
+
 ### Electron Automate/Export menu + a11y residual (2026-08-08)
 
 - Native File ▸ **Export** submenu (PNG/JPEG/WebP/TIFF/BMP/TGA/ICO/HDR/SVG + layers).

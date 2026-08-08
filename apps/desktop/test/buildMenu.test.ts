@@ -29,8 +29,11 @@ describe('native menu command map (C03)', () => {
     expect(MENU_DOC_COMMANDS).toContain('file.variables');
     expect(MENU_DOC_COMMANDS).toContain('file.exportSvg');
     expect(MENU_DOC_COMMANDS).toContain('file.exportHdr');
+    expect(MENU_DOC_COMMANDS).toContain('window.actions');
+    expect(MENU_DOC_COMMANDS).toContain('window.artboards');
+    expect(MENU_DOC_COMMANDS).toContain('window.comps');
     // No legacy disabled-only stubs left as the only path.
-    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(30);
+    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(35);
   });
 
   it('doc list has unique ids', () => {

@@ -25,7 +25,7 @@ export function ImageProcessorDialog(p: ImageProcessorProps): ReactNode {
     <div
       role="dialog"
       data-testid="image-processor"
-      aria-label="Image Processor"
+      aria-label={t('dialog.imageProcessor')}
       style={{
         position: 'fixed',
         inset: 0,

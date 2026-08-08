@@ -1,9 +1,9 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (native Automate/Export menu · a11y residual)
-**Tip:** `fc0ab3f` · branch `main`
+**Last updated:** 2026-08-08 (script API · Window menu · dialog a11y)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
-**Human blockers:** [`docs/human-required.md`](human-required.md) — goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad
+**Human blockers:** [`docs/human-required.md`](human-required.md)
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
 
@@ -28,33 +28,29 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Electron menu** | File ▸ Export matrix + Automate (batch/IP/variables) |
-| **P6-22 a11y** | OptionsBar residual + touch menu + dock resize labels |
-| **Batch web** | Multi-file picker + runBatch plan path |
-| Prior | human-required.md · registry · comps · Variables · CLI 500 · SVG |
+| **P6-05/06 script API** | Expanded RECORDABLE + DocumentHandle facade; smoke 23 cmds |
+| **Window menu** | Actions, Comps, Artboards, Properties, Color, Channels + `window.artboards` cmd |
+| **P6-22 dialog a11y** | AdjustDialogs + Batch/IP keys via `t()` |
+| Prior | Electron Export/Automate · human-required · SVG · CLI 500 |
 
 ## Tests
 
-buildMenu **3** · i18n · registry · batchRunner
+script smoke · buildMenu · i18n
 
 ## Phase map (honest)
 
-| Phase | Code surface | Product-complete |
-|-------|--------------|------------------|
-| **3** | Feature residual largely closed | **NO** — see human-required A–C |
-| **5** | A6 IR + U16/F32 · touch scaffold | B.1 **GAP** · iPad human |
-| **6** | Formats · SVG · artboards · Automate menu · CLI 500; CAF OUT | EXR/AVIF/APNG ADR-025 |
+| Phase | Product-complete |
+|-------|------------------|
+| **3** | **NO** — human-required A–C |
+| **5** | B.1 GAP · iPad human |
+| **6** | CAF OUT · ADR-025 codecs |
 
-## Exit honesty (Phase 3 product-complete)
+## Blocked
 
-**NO** — docs/human-required.md A (goldens) · B (3-OS glyphs) · C (packaged kill)
-
-## Blocked (human / policy)
-
-See **`docs/human-required.md`** in full. Agent continues unblocked residual only.
+See **`docs/human-required.md`**. Continue unblocked residual only.
 
 ## Decisions
 
-- Automate Batch/Image Processor stay enabled without an open document.
-- Export submenu ids must stay in MENU_DOC_COMMANDS for applyMenuState.
-- human-required.md is the durable human gate list after context compresses.
+- Script allow-list is the security boundary (not eval of arbitrary commands).
+- DocumentHandle is a thin facade over ScriptHost.runCommand (Rule 3 batch).
+- Window.artboards focuses panel via psy:focus-panel same as other panels.

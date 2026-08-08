@@ -15,6 +15,7 @@
 | P6-03 Batch | **Stronger** | Dialog + **native menu** Automate; multi-file picker plan; CLI FS |
 | P6-04 Image Processor | **Stronger** | Dialog + **native menu** Automate; JPEG quality plan |
 | P6-09 Plugin seams | **Stronger** | Built-in inventories expanded (formats/tools/panels/filters); external still closed |
+| P6-05/06 Scripting | **Stronger** | DocumentHandle facade + expanded RECORDABLE; hostile smoke 23 cmds; no marketplace |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
 | P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |
 | P6-20 / P6-22 | **Stronger** | Tool/shell a11y + **full Electron menu** via `t()` |

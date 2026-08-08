@@ -2640,6 +2640,32 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.artboards'),
+      label: 'Artboards',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-testid="panel-tab-artboards"], [data-panel-id="artboards"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Artboards panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'artboards' } }),
+        );
+        run().setStatusMessage('Artboards panel — top-level frames (P6-15)');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('window.properties'),
       label: 'Properties',
       menuPath: ['Window'],

@@ -108,6 +108,12 @@ export const MENU_DOC_COMMANDS = [
   'window.layers',
   'window.navigator',
   'window.history',
+  'window.actions',
+  'window.comps',
+  'window.artboards',
+  'window.properties',
+  'window.color',
+  'window.channels',
 ] as const;
 
 let liveMenu: Menu | null = null;
@@ -307,6 +313,12 @@ export function buildApplicationMenu(
         live(ml('panel.info', 'Info'), 'window.info', 'F8'),
         live(ml('panel.navigator', 'Navigator'), 'window.navigator'),
         live(ml('panel.history', 'History'), 'window.history', 'Alt+F10'),
+        live(ml('panel.actions', 'Actions'), 'window.actions', 'Alt+F9'),
+        live(ml('panel.comps', 'Layer Comps'), 'window.comps'),
+        live(ml('panel.artboards', 'Artboards'), 'window.artboards'),
+        live(ml('panel.properties', 'Properties'), 'window.properties'),
+        live(ml('panel.color', 'Color'), 'window.color'),
+        live('Channels', 'window.channels'),
         { type: 'separator' },
         { role: 'minimize' },
         { role: 'zoom' },

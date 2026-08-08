@@ -1,13 +1,60 @@
-﻿/** Psyclone script API — **P6-05** generated shape. */
+/** Psyclone script API — **P6-05** typed surface (closed plugin channel). */
 export interface Psyclone {
+  /** Open a document path (requires `filesystem` capability). */
   open(path: string): Promise<DocumentHandle>;
+  /**
+   * Dispatch a recordable command by id (allow-list only).
+   * Prefer named DocumentHandle methods when available.
+   */
+  runCommand(commandId: string, params?: Record<string, unknown>): Promise<void>;
 }
 
 export interface DocumentHandle {
+  readonly id: string;
   setLayerOpacity(layerId: string, opacity: number): Promise<void>;
+  setLayerVisible(layerId: string, visible: boolean): Promise<void>;
+  setLayerName(layerId: string, name: string): Promise<void>;
+  setBlendMode(layerId: string, blendMode: string): Promise<void>;
+  deleteLayer(layerId: string): Promise<void>;
+  mergeDown(): Promise<void>;
+  flattenVisible(): Promise<void>;
+  applyFilter(name: string, params?: Record<string, unknown>): Promise<void>;
+  resizeDocument(width: number, height: number): Promise<void>;
+  applyLayerComp(compId: number): Promise<void>;
+  newLayerComp(name: string): Promise<void>;
+  /** Export flattened PNG (requires `filesystem`). */
   exportPng(path: string): Promise<void>;
   close(): Promise<void>;
 }
+
+/**
+ * Commands allowed in scripts (must stay aligned with `ScriptHost` RECORDABLE).
+ * Anything else is rejected — scripts are not a plugin/marketplace channel.
+ */
+export type ScriptCommandId =
+  | 'setLayerOpacity'
+  | 'setLayerVisible'
+  | 'setLayerName'
+  | 'deleteLayer'
+  | 'mergeDown'
+  | 'flattenVisible'
+  | 'paintStroke'
+  | 'setBlendMode'
+  | 'applyFilter'
+  | 'resizeDocument'
+  | 'convertProfile'
+  | 'applyLayerComp'
+  | 'newLayerComp'
+  | 'liquifyCommit'
+  | 'galleryFilter'
+  | 'exportPng'
+  | 'exportJpeg'
+  | 'exportTiff'
+  | 'openDocument'
+  | 'closeDocument'
+  | 'duplicateLayer'
+  | 'newArtboard'
+  | 'setArtboardMembership';
 
 declare const psyclone: Psyclone;
 export default psyclone;

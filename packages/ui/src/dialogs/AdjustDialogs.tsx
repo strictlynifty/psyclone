@@ -5,11 +5,18 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
 import {
   CurveEditor,
   pointsToLut,
   type CurvePoint,
 } from '../widgets/CurveEditor.js';
+
+/** Dialog aria-label: catalog key when present, else English fallback. */
+function dlgLabel(key: string, fallback: string): string {
+  const s = t(key);
+  return s === key ? fallback : s;
+}
 
 /** Build 256-entry master curve 0..1 from editor LUT bytes. */
 export function lutBytesToMaster(lut: Uint8Array): number[] {
@@ -96,7 +103,7 @@ export function LevelsDialog({
       style={backdrop}
       data-testid="levels-dialog"
       role="dialog"
-      aria-label="Levels"
+      aria-label={dlgLabel('dialog.levels', 'Levels')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -179,7 +186,7 @@ export function BrightnessContrastDialog({
       style={backdrop}
       data-testid="bc-dialog"
       role="dialog"
-      aria-label="Brightness/Contrast"
+      aria-label={dlgLabel('dialog.brightnessContrast', 'Brightness/Contrast')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -254,7 +261,7 @@ export function CurvesDialog({
       style={backdrop}
       data-testid="curves-dialog"
       role="dialog"
-      aria-label="Curves"
+      aria-label={dlgLabel('dialog.curves', 'Curves')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -310,7 +317,7 @@ export function ExposureDialog({
       style={backdrop}
       data-testid="exposure-dialog"
       role="dialog"
-      aria-label="Exposure"
+      aria-label={dlgLabel('dialog.exposure', 'Exposure')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -532,7 +539,7 @@ export function HueSaturationDialog({
       style={backdrop}
       data-testid="hue-sat-dialog"
       role="dialog"
-      aria-label="Hue/Saturation"
+      aria-label={dlgLabel('dialog.hueSat', 'Hue/Saturation')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -615,7 +622,7 @@ export function ShadowsHighlightsDialog({
       style={backdrop}
       data-testid="sh-dialog"
       role="dialog"
-      aria-label="Shadows/Highlights"
+      aria-label={dlgLabel('dialog.shadowsHighlights', 'Shadows/Highlights')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -686,7 +693,7 @@ export function ColorBalanceDialog({
       style={backdrop}
       data-testid="color-balance-dialog"
       role="dialog"
-      aria-label="Color Balance"
+      aria-label={dlgLabel('dialog.colorBalance', 'Color Balance')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -770,7 +777,7 @@ export function SmartSharpenDialog({
       style={backdrop}
       data-testid="smart-sharpen-dialog"
       role="dialog"
-      aria-label="Smart Sharpen"
+      aria-label={dlgLabel('dialog.smartSharpen', 'Smart Sharpen')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -858,7 +865,7 @@ export function ReplaceColorDialog({
       style={backdrop}
       data-testid="replace-color-dialog"
       role="dialog"
-      aria-label="Replace Color"
+      aria-label={dlgLabel('dialog.replaceColor', 'Replace Color')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -948,7 +955,7 @@ export function PhotoFilterDialog({
       style={backdrop}
       data-testid="photo-filter-dialog"
       role="dialog"
-      aria-label="Photo Filter"
+      aria-label={dlgLabel('dialog.photoFilter', 'Photo Filter')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1030,7 +1037,7 @@ export function VibranceDialog({
       style={backdrop}
       data-testid="vibrance-dialog"
       role="dialog"
-      aria-label="Vibrance"
+      aria-label={dlgLabel('dialog.vibrance', 'Vibrance')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1102,7 +1109,7 @@ export function BlackAndWhiteDialog({
       style={backdrop}
       data-testid="bw-dialog"
       role="dialog"
-      aria-label="Black and White"
+      aria-label={dlgLabel('dialog.blackWhite', 'Black and White')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1188,7 +1195,7 @@ export function ChannelMixerDialog({
       style={backdrop}
       data-testid="channel-mixer-dialog"
       role="dialog"
-      aria-label="Channel Mixer"
+      aria-label={dlgLabel('dialog.channelMixer', 'Channel Mixer')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1297,7 +1304,7 @@ export function SelectiveColorDialog({
       style={backdrop}
       data-testid="selective-color-dialog"
       role="dialog"
-      aria-label="Selective Color"
+      aria-label={dlgLabel('dialog.selectiveColor', 'Selective Color')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1468,7 +1475,7 @@ export function SurfaceBlurDialog({
       style={backdrop}
       data-testid="surface-blur-dialog"
       role="dialog"
-      aria-label="Surface Blur"
+      aria-label={dlgLabel('dialog.surfaceBlur', 'Surface Blur')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1530,7 +1537,7 @@ export function MotionBlurDialog({
       style={backdrop}
       data-testid="motion-blur-dialog"
       role="dialog"
-      aria-label="Motion Blur"
+      aria-label={dlgLabel('dialog.motionBlur', 'Motion Blur')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1592,7 +1599,7 @@ export function UnsharpMaskDialog({
       style={backdrop}
       data-testid="unsharp-dialog"
       role="dialog"
-      aria-label="Unsharp Mask"
+      aria-label={dlgLabel('dialog.unsharpMask', 'Unsharp Mask')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1654,7 +1661,7 @@ export function OffsetFilterDialog({
       style={backdrop}
       data-testid="offset-filter-dialog"
       role="dialog"
-      aria-label="Offset"
+      aria-label={dlgLabel('dialog.offset', 'Offset')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1724,7 +1731,7 @@ export function GradientMapDialog({
       style={backdrop}
       data-testid="gradient-map-dialog"
       role="dialog"
-      aria-label="Gradient Map"
+      aria-label={dlgLabel('dialog.gradientMap', 'Gradient Map')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1788,7 +1795,7 @@ export function CustomFilterDialog({
       style={backdrop}
       data-testid="custom-filter-dialog"
       role="dialog"
-      aria-label="Custom Filter"
+      aria-label={dlgLabel('dialog.customFilter', 'Custom Filter')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -1894,7 +1901,7 @@ export function AddNoiseDialog({
       style={backdrop}
       data-testid="add-noise-dialog"
       role="dialog"
-      aria-label="Add Noise"
+      aria-label={dlgLabel('dialog.addNoise', 'Add Noise')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}

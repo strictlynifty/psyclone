@@ -29,7 +29,7 @@ export function BatchDialog(p: BatchProps): ReactNode {
     <div
       role="dialog"
       data-testid="batch-dialog"
-      aria-label="Batch"
+      aria-label={t('dialog.batch')}
       style={{
         position: 'fixed',
         inset: 0,
