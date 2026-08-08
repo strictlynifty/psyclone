@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Bitmap halftone + comps 1065 decode (2026-08-08)
+
+- **P6-13**: Bitmap method **Halftone screen** (round dots, cell size + angle).
+- **P6-14**: `decodeLayerCompsResource1065` / `decodeLayerCmls` self-round-trip of our encoder.
+
 ### Indexed Color palette editor + Bitmap options (2026-08-08)
 
 - **P6-13**: Image ▸ Mode ▸ Indexed Color opens a palette editor (adaptive/gray/custom table, 2–256 colours, nearest or Floyd–Steinberg).

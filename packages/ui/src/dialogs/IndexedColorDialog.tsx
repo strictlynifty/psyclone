@@ -255,12 +255,16 @@ export function BitmapDialog({
   const last = getLastBitmapOptions();
   const [threshold, setThreshold] = useState(last.threshold);
   const [method, setMethod] = useState<BitmapMethod>(last.method);
+  const [cellSize, setCellSize] = useState(last.cellSize ?? 8);
+  const [angleDeg, setAngleDeg] = useState(last.angleDeg ?? 45);
 
   useEffect(() => {
     if (!open) return;
     const L = getLastBitmapOptions();
     setThreshold(L.threshold);
     setMethod(L.method);
+    setCellSize(L.cellSize ?? 8);
+    setAngleDeg(L.angleDeg ?? 45);
   }, [open]);
 
   if (!open) return null;
@@ -309,10 +313,11 @@ export function BitmapDialog({
           >
             <option value="threshold">50% Threshold</option>
             <option value="bayer">Ordered dither (Bayer 4×4)</option>
+            <option value="halftone">Halftone screen (round dots)</option>
           </select>
         </label>
         <label className="psy-prefs-row">
-          Threshold
+          Threshold / bias
           <input
             type="range"
             min={0}
@@ -329,6 +334,33 @@ export function BitmapDialog({
             onChange={(e) => setThreshold(Number(e.target.value))}
           />
         </label>
+        {method === 'halftone' ? (
+          <>
+            <label className="psy-prefs-row">
+              Cell size
+              <input
+                type="number"
+                min={2}
+                max={64}
+                value={cellSize}
+                data-testid="bitmap-cell-size"
+                onChange={(e) => setCellSize(Number(e.target.value))}
+              />
+            </label>
+            <label className="psy-prefs-row">
+              Angle °
+              <input
+                type="number"
+                min={0}
+                max={90}
+                step={1}
+                value={angleDeg}
+                data-testid="bitmap-angle"
+                onChange={(e) => setAngleDeg(Number(e.target.value))}
+              />
+            </label>
+          </>
+        ) : null}
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
             Cancel
@@ -337,7 +369,9 @@ export function BitmapDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="bitmap-apply"
-            onClick={() => onApply({ threshold, method })}
+            onClick={() =>
+              onApply({ threshold, method, cellSize, angleDeg })
+            }
           >
             OK
           </button>

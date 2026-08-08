@@ -91,6 +91,8 @@ export {
   encodeImageResource,
   buildCompsPairingFromSession,
   compsWritePairingComplete,
+  decodeLayerCmls,
+  decodeLayerCompsResource1065,
   encodeImageResource1065,
   encodeLayerCmls,
   encodeLayerCompsResource1065,

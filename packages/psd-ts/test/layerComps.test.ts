@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCompsPairingFromSession,
   compsWritePairingComplete,
+  decodeLayerCmls,
+  decodeLayerCompsResource1065,
   encodeImageResource1065,
   encodeLayerCmls,
   encodeLayerCompsResource1065,
@@ -75,5 +77,29 @@ describe('layer comps write pairing', () => {
     expect(resource1065.length).toBeGreaterThan(20);
     expect(cmlsByLayer.size).toBe(2);
     expect(cmlsByLayer.get('L2')!.length).toBeGreaterThan(12);
+  });
+
+  it('1065 + cmls self-round-trip', () => {
+    const payload = encodeLayerCompsResource1065([
+      { id: 42, name: 'Comp B', capturedInfo: 1, comment: 'note' },
+    ]);
+    const decoded = decodeLayerCompsResource1065(payload);
+    expect(decoded).toHaveLength(1);
+    expect(decoded[0]!.id).toBe(42);
+    expect(decoded[0]!.name).toBe('Comp B');
+    expect(decoded[0]!.capturedInfo).toBe(1);
+
+    const cmls = encodeLayerCmls(
+      3,
+      new Map([
+        [42, false],
+        [7, true],
+      ]),
+    );
+    const d = decodeLayerCmls(cmls);
+    expect(d).not.toBeNull();
+    expect(d!.layerId).toBe(3);
+    expect(d!.enabledByComp.get(42)).toBe(false);
+    expect(d!.enabledByComp.get(7)).toBe(true);
   });
 });

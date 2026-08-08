@@ -76,11 +76,30 @@ describe('indexedHost P6-13', () => {
     expect(out[4]).toBe(255);
   });
 
+  it('halftone black field is mostly ink', () => {
+    const rgba = new Uint8Array(16 * 16 * 4);
+    // mid-dark gray
+    for (let i = 0; i < 16 * 16; i++) {
+      rgba[i * 4] = 40;
+      rgba[i * 4 + 1] = 40;
+      rgba[i * 4 + 2] = 40;
+      rgba[i * 4 + 3] = 255;
+    }
+    const out = applyBitmap(rgba, 16, 16, {
+      threshold: 128,
+      method: 'halftone',
+      cellSize: 8,
+      angleDeg: 45,
+    });
+    let black = 0;
+    for (let i = 0; i < 16 * 16; i++) if (out[i * 4] === 0) black += 1;
+    expect(black).toBeGreaterThan(16 * 16 * 0.3);
+  });
+
   it('bayer map stable', () => {
     expect(bayer4Threshold(0, 0)).toBe(0);
     expect(bayer4Threshold(1, 0)).toBe(128);
   });
-
   it('hex round-trip', () => {
     expect(rgbToHex(hexToRgb('#ff00aa'))).toBe('#ff00aa');
   });

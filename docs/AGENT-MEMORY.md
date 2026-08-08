@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P6-13 palette editor + P6-14 1065+cmls)
-**Tip:** `30b8201` · branch `main`
+**Last updated:** 2026-08-08 (halftone + 1065 decode + palette editor)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -51,8 +51,8 @@ indexedHost (9) · layerComps (4) · crossings
 
 1. B.1 on B.4.6 reference host (perf honesty)
 2. EXR (ADR-025 tier — escalate if new dep)
-3. Optional: comps read path + Adobe open smoke when PS available
-4. Halftone screen residual for Bitmap (classical screen angles)
+3. Wire 1065 decode into PSD ingest → compsSession (host mirror)
+4. P6-15 artboards residual (if in scope for current depth pass)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 

@@ -10,6 +10,7 @@
  */
 
 import type { DescItem, DescValue } from '../descriptor/read.js';
+import { readDescriptor } from '../descriptor/read.js';
 import { writeDescriptor } from '../descriptor/write.js';
 
 export interface CompExport {
@@ -141,6 +142,78 @@ export function encodeImageResource1065(comps: readonly CompExport[]): Uint8Arra
   for (let i = 0; i < data.length; i++) parts.push(data[i]!);
   if (len % 2 === 1) parts.push(0);
   return new Uint8Array(parts);
+}
+
+/**
+ * Decode image resource 1065 payload (version u32 + descriptor) → comps.
+ * Self-round-trip for our encoder; progressive vs Adobe field sets.
+ */
+export function decodeLayerCompsResource1065(
+  data: Uint8Array,
+): CompExport[] {
+  if (data.length < 8) return [];
+  // version is 4 bytes BE; descriptor follows
+  try {
+    const { value } = readDescriptor(data, 4);
+    if (value.t !== 'Objc') return [];
+    const listItem = value.items.find((i) => i.key === 'list' || i.key === 'List');
+    if (!listItem || listItem.value.t !== 'VlLs') return [];
+    const out: CompExport[] = [];
+    for (const entry of listItem.value.items) {
+      if (entry.t !== 'Objc') continue;
+      let id = 0;
+      let name = '';
+      let capturedInfo = 0;
+      let comment: string | undefined;
+      for (const it of entry.items) {
+        if (it.key === 'compID' && it.value.t === 'long') id = it.value.v;
+        if ((it.key === 'Nm  ' || it.key === 'name') && it.value.t === 'str') {
+          name = it.value.v;
+        }
+        if (it.key === 'capturedInfo' && it.value.t === 'long') {
+          capturedInfo = it.value.v;
+        }
+        if (it.key === 'comment' && it.value.t === 'str') comment = it.value.v;
+      }
+      out.push({ id, name, capturedInfo, comment });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Decode `cmls` payload (version + descriptor) → layerId + enable map.
+ */
+export function decodeLayerCmls(
+  data: Uint8Array,
+): { layerId: number; enabledByComp: Map<number, boolean> } | null {
+  if (data.length < 8) return null;
+  try {
+    const { value } = readDescriptor(data, 4);
+    if (value.t !== 'Objc') return null;
+    let layerId = 0;
+    const enabledByComp = new Map<number, boolean>();
+    for (const it of value.items) {
+      if (it.key === 'LyrI' && it.value.t === 'long') layerId = it.value.v;
+      if (it.key === 'layerSettings' && it.value.t === 'VlLs') {
+        for (const entry of it.value.items) {
+          if (entry.t !== 'Objc') continue;
+          let compId = 0;
+          let enab = true;
+          for (const f of entry.items) {
+            if (f.key === 'compList' && f.value.t === 'long') compId = f.value.v;
+            if (f.key === 'enab' && f.value.t === 'bool') enab = f.value.v;
+          }
+          enabledByComp.set(compId, enab);
+        }
+      }
+    }
+    return { layerId, enabledByComp };
+  } catch {
+    return null;
+  }
 }
 
 /**

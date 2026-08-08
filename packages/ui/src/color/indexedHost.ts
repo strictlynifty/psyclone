@@ -11,7 +11,7 @@ export type HostPalette = Rgb[];
 
 export type IndexedDither = 'none' | 'floydSteinberg';
 export type PaletteSource = 'gray' | 'adaptive' | 'custom';
-export type BitmapMethod = 'threshold' | 'bayer';
+export type BitmapMethod = 'threshold' | 'bayer' | 'halftone';
 
 export interface IndexedOptions {
   readonly colors: number;
@@ -24,6 +24,13 @@ export interface IndexedOptions {
 export interface BitmapOptions {
   readonly threshold: number;
   readonly method: BitmapMethod;
+  /**
+   * Halftone cell size in px (frequency proxy). Default 8.
+   * Classical screen residual — round dots on a rotated lattice (default 45°).
+   */
+  readonly cellSize?: number;
+  /** Screen angle degrees (default 45). */
+  readonly angleDeg?: number;
 }
 
 /** Gray ramp of `n` levels (n∈[2,256]). */
@@ -262,6 +269,60 @@ export function bayer4Threshold(x: number, y: number): number {
   return M[y & 3]![x & 3]! * 16;
 }
 
+/**
+ * Round-dot halftone on a rotated square lattice.
+ * Cell size controls frequency; angleDeg rotates the screen; threshold biases fill.
+ */
+export function applyHalftone(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+  cellSize: number,
+  angleDeg: number,
+  thresholdBias: number,
+): Uint8Array {
+  const n = width * height;
+  const out = new Uint8Array(n * 4);
+  const cell = Math.max(2, Math.min(64, Math.round(cellSize)));
+  const rad = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  // Max distance from cell centre to corner of square cell.
+  const maxR = (cell * Math.SQRT1_2) || 1;
+  const bias = (Math.min(255, Math.max(0, thresholdBias)) - 128) / 255;
+
+  for (let row = 0; row < height; row++) {
+    for (let x = 0; x < width; x++) {
+      const i = row * width + x;
+      const o = i * 4;
+      const y =
+        0.299 * (rgba[o] ?? 0) +
+        0.587 * (rgba[o + 1] ?? 0) +
+        0.114 * (rgba[o + 2] ?? 0);
+      // Rotate into screen space.
+      const xr = x * cos + row * sin;
+      const yr = -x * sin + row * cos;
+      // Distance to nearest cell centre.
+      const cx = Math.floor(xr / cell) * cell + cell / 2;
+      const cy = Math.floor(yr / cell) * cell + cell / 2;
+      const dx = xr - cx;
+      const dy = yr - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      // Lighter tone → larger white area (ink dots smaller). Normalize y 0..1.
+      const tone = y / 255;
+      // Dot radius grows as tone darkens; bias shifts mid-tone balance.
+      const targetR = maxR * (1 - tone + bias);
+      const ink = dist <= Math.max(0, targetR);
+      const v = ink ? 0 : 255;
+      out[o] = v;
+      out[o + 1] = v;
+      out[o + 2] = v;
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
+
 /** 1-bit Bitmap apply. */
 export function applyBitmap(
   rgba: Uint8Array,
@@ -269,6 +330,16 @@ export function applyBitmap(
   height: number,
   opts: BitmapOptions,
 ): Uint8Array {
+  if (opts.method === 'halftone') {
+    return applyHalftone(
+      rgba,
+      width,
+      height,
+      opts.cellSize ?? 8,
+      opts.angleDeg ?? 45,
+      opts.threshold,
+    );
+  }
   const n = width * height;
   const out = new Uint8Array(n * 4);
   const thr = Math.min(255, Math.max(0, Math.round(opts.threshold)));
@@ -334,6 +405,8 @@ let lastIndexed: IndexedOptions = {
 let lastBitmap: BitmapOptions = {
   threshold: 128,
   method: 'threshold',
+  cellSize: 8,
+  angleDeg: 45,
 };
 
 export function getLastIndexedOptions(): IndexedOptions {
@@ -357,5 +430,7 @@ export function setLastBitmapOptions(opts: BitmapOptions): void {
   lastBitmap = {
     threshold: Math.min(255, Math.max(0, Math.round(opts.threshold))),
     method: opts.method,
+    cellSize: opts.cellSize ?? 8,
+    angleDeg: opts.angleDeg ?? 45,
   };
 }

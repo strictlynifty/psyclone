@@ -2,6 +2,8 @@ export { writePsdTier2 } from './tier2.js';
 export {
   buildCompsPairingFromSession,
   compsWritePairingComplete,
+  decodeLayerCmls,
+  decodeLayerCompsResource1065,
   encodeImageResource1065,
   encodeLayerCmls,
   encodeLayerCompsResource1065,
