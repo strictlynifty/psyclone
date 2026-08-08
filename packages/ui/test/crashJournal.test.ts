@@ -11,6 +11,8 @@ import {
   journalOpen,
   journalSummary,
   loadJournal,
+  maybeAutoCheckpoint,
+  recordPaintMutation,
   replayLabelsFromCheckpoint,
   saveJournal,
 } from '../src/history/crashJournal.js';
@@ -48,5 +50,32 @@ describe('crashJournal P3-26', () => {
     const back = loadJournal();
     expect(back.documentId).toBe('x');
     expect(back.records.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('recordPaintMutation journals heal-class labels and auto-checkpoints', async () => {
+    let j = emptyJournal('doc');
+    j = journalOpen(j, 'doc', 0, 1);
+    saveJournal(j);
+    const psy = new Uint8Array([1, 2, 3, 4, 5]);
+    await recordPaintMutation('heal-batch', 2, { op: 'HealDab' }, async () => psy, 1);
+    const back = loadJournal();
+    expect(journalSummary(back).commits).toBeGreaterThanOrEqual(1);
+    expect(journalSummary(back).lastLabel).toBe('heal-batch');
+    // everyN=1 → checkpoint after the commit when psy provided
+    expect(back.records.some((r) => r.kind === 'checkpoint')).toBe(true);
+  });
+
+  it('maybeAutoCheckpoint default cadence is 4', () => {
+    let j = emptyJournal('doc');
+    j = journalOpen(j, 'doc', 0, 1);
+    for (let i = 0; i < 3; i++) {
+      j = journalCommit(j, `c${i}`, i + 1, {});
+    }
+    const before = j.records.length;
+    j = maybeAutoCheckpoint(j, 3, new Uint8Array([9]), 4);
+    expect(j.records.length).toBe(before); // not yet
+    j = journalCommit(j, 'c3', 4, {});
+    j = maybeAutoCheckpoint(j, 4, new Uint8Array([9]), 4);
+    expect(j.records.some((r) => r.kind === 'checkpoint')).toBe(true);
   });
 });

@@ -27,8 +27,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
+| **P3-26 journal all paints** | `recordPaintMutation` via submitPaint; visibility checkpoint |
 | **P3-22 Diffusion 1–7** | LIVE on Spot/Heal/Patch (BC smooth σ≈d/2); options bars |
-| Protocol `diffusion: u8` | serde default 0 → core default 5 |
 | **P3-21 Grow ≠ Expand** | Contiguous colour grow vs morph dilate |
 | **P3-21 Feather ≠ Smooth** | Gaussian-ish feather (fractional) vs majority Smooth |
 | Patch tool / Shift+J (prior) | LIVE |

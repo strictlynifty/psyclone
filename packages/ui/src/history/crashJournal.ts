@@ -192,17 +192,75 @@ export function commitsSinceCheckpoint(j: CrashJournalState): number {
 /**
  * Auto-checkpoint every `everyN` paint commits when a psy blob is available.
  * Returns possibly updated journal (checkpoint appended).
+ * Default everyN=4 (tighter than early 8 — covers heal/patch bursts).
  */
 export function maybeAutoCheckpoint(
   j: CrashJournalState,
   revision: number,
   psyBytes: Uint8Array | null,
-  everyN = 8,
+  everyN = 4,
 ): CrashJournalState {
   if (everyN < 1) return j;
   if (commitsSinceCheckpoint(j) < everyN) return j;
   if (!psyBytes || psyBytes.byteLength === 0) return j;
   return journalCheckpoint(j, revision, psyBytes);
+}
+
+/**
+ * Record a successful paint-host mutation for crash recovery (**P3-26**).
+ * Call from any tool/filter path that mutates core pixels (heal, clone, patch,
+ * filters, fill) — not only the brush end-stroke.
+ *
+ * Fire-and-forget: never throws; psy export is optional for auto-checkpoint.
+ */
+export async function recordPaintMutation(
+  label: string,
+  revision: number,
+  command: unknown = {},
+  exportPsy?: () => Promise<Uint8Array | null>,
+  everyN = 4,
+): Promise<void> {
+  try {
+    let j = journalCommit(loadJournal(), label, revision, command);
+    if (exportPsy) {
+      const psy = await exportPsy();
+      j = maybeAutoCheckpoint(j, revision, psy, everyN);
+    }
+    void j;
+  } catch {
+    /* journal optional */
+  }
+}
+
+let visibilityHookInstalled = false;
+
+/**
+ * Flush a checkpoint on tab hide / pagehide when a psy exporter is provided.
+ * Install once from AppShell / core connect (**P3-26** web recovery depth).
+ */
+export function installVisibilityCheckpoint(
+  exportPsy: () => Promise<Uint8Array | null>,
+  getRevision: () => number,
+): void {
+  if (visibilityHookInstalled || typeof document === 'undefined') return;
+  visibilityHookInstalled = true;
+  const flush = (): void => {
+    void (async () => {
+      try {
+        const psy = await exportPsy();
+        if (!psy || psy.byteLength === 0) return;
+        const j = loadJournal();
+        if (commitsSinceCheckpoint(j) < 1) return;
+        journalCheckpoint(j, getRevision(), psy);
+      } catch {
+        /* optional */
+      }
+    })();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
+  globalThis.addEventListener?.('pagehide', flush);
 }
 
 export function journalCheckpoint(

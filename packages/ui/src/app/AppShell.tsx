@@ -313,6 +313,17 @@ function useCoreBoot(): void {
           protocol: info.protocol,
           topology: info.topology,
         });
+        // P3-26: checkpoint on tab hide when dirty (web recovery depth).
+        void import('../history/crashJournal.js').then(
+          ({ installVisibilityCheckpoint }) => {
+            void import('../viewport/corePaint.js').then(({ coreExportPsy }) => {
+              installVisibilityCheckpoint(
+                () => coreExportPsy(),
+                () => useSessionStore.getState().document.revision,
+              );
+            });
+          },
+        );
         // Exit #9 / P3-26: offer recovery dialog when dirty journal exists.
         try {
           const {

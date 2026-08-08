@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Diffusion 1–7 on heal family LIVE; P3-21 Grow/Feather un-aliased from Expand/Smooth.
-Prior: interactive Patch, Shift+J flyouts, sample-all clone/heal.
+P3-26 journal all paint mutations + tab-hide checkpoint;
+Diffusion 1–7; Grow/Feather un-aliased; Patch tool.
 Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
@@ -15,9 +15,9 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
-| **P3-22 Diffusion** | Protocol + Poisson/spot BC smooth + Patch edge band; OptionsBar 1–7 |
-| **P3-21 Select** | Grow = contiguous colour; Expand = morph; Feather = blur; Smooth = majority |
-| **P3-22 Patch** | Interactive tool + Destination (prior) |
+| **P3-26 journal** | submitPaint → recordPaintMutation; everyN=4; visibility checkpoint |
+| **P3-22 Diffusion** | Protocol + BC smooth + OptionsBar 1–7 |
+| **P3-21 Select** | Grow contiguous colour; Feather blur; Smooth majority |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

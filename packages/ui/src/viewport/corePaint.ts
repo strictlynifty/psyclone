@@ -509,6 +509,20 @@ async function submitPaint(
   const res = await handle.submit(batch);
   if (isOk(res) && res.value.ok) {
     coreHasPixels = true;
+    // P3-26: journal every successful paint mutation (heal/patch/filter/clone…).
+    void import('../history/crashJournal.js')
+      .then(({ recordPaintMutation }) =>
+        recordPaintMutation(
+          label ?? batchId,
+          Date.now() % 1_000_000_000,
+          { batchId, ops: commands.map((c) => (c as { op?: string }).op) },
+          () => coreExportPsy(),
+          4,
+        ),
+      )
+      .catch(() => {
+        /* journal optional */
+      });
     return true;
   }
   return false;

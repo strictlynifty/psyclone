@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-26 journal all paint mutations + visibility checkpoint (2026-08-08)
+
+- **`recordPaintMutation`** from every successful `submitPaint` (heal/patch/filter/clone/fill).
+- Auto-checkpoint cadence default **every 4** commits; tab-hide / pagehide flush when dirty.
+- `installVisibilityCheckpoint` wired on core boot.
+
 ### P3-22 Diffusion + P3-21 Grow/Feather fidelity (2026-08-08)
 
 - **Diffusion 1–7** on Spot Healing, Healing Brush, and Patch (`06` §4.4: σ ≈ diffusion/2 on boundary BC before Laplace / heal band).
