@@ -267,7 +267,10 @@ function LayerRow({
         <button
           type="button"
           className="psy-layer-vis"
-          aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
+          aria-label={
+            layer.visible ? t('layers.hide') : t('layers.show')
+          }
+          title={layer.visible ? t('layers.hide') : t('layers.show')}
           onClick={(e) => {
             e.stopPropagation();
             const next = !layer.visible;

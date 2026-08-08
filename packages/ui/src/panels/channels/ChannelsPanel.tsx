@@ -81,19 +81,16 @@ export function ChannelsPanel({
 }: ChannelsPanelProps): ReactNode {
   return (
     <div className="psy-channels-panel" data-testid="channels-panel">
-      <p className="psy-panel-hint">
-        Eye = display · Load = selection · Save ⧉+ on alpha/spot · Spot solidity % ·
-        no pixel buffers in React.
-      </p>
+      <p className="psy-panel-hint">{t('channels.hint')}</p>
       <div className="psy-channels-toolbar">
         <button type="button" className="psy-layer-blend" onClick={onShowAll} data-testid="channel-show-all">
-          Show RGB
+          {t('channels.showRgb')}
         </button>
         <button type="button" className="psy-layer-blend" onClick={onNewAlpha} data-testid="channel-new-alpha">
-          + Alpha
+          {t('channels.newAlpha')}
         </button>
         <button type="button" className="psy-layer-blend" onClick={onNewSpot} data-testid="channel-new-spot">
-          + Spot
+          {t('channels.newSpot')}
         </button>
         <button
           type="button"
@@ -103,11 +100,11 @@ export function ChannelsPanel({
           data-testid="channel-duplicate"
           title={
             deleteEnabled
-              ? 'Duplicate active alpha/spot channel'
-              : 'Select an alpha or spot channel to duplicate'
+              ? t('channels.dupTitle')
+              : t('channels.dupDisabled')
           }
         >
-          Dup
+          {t('channels.dup')}
         </button>
         <button
           type="button"
@@ -117,11 +114,11 @@ export function ChannelsPanel({
           data-testid="channel-delete"
           title={
             deleteEnabled
-              ? 'Delete active alpha/spot channel'
-              : 'Select an alpha or spot channel to delete'
+              ? t('channels.deleteTitle')
+              : t('channels.deleteDisabled')
           }
         >
-          Delete
+          {t('common.delete')}
         </button>
         <button
           type="button"
@@ -131,11 +128,11 @@ export function ChannelsPanel({
           data-testid="channel-split"
           title={
             splitEnabled
-              ? 'Split composite into Red/Green/Blue grayscale layers'
-              : 'Need composite + R/G/B channels'
+              ? t('channels.splitTitle')
+              : t('channels.splitDisabled')
           }
         >
-          Split
+          {t('channels.split')}
         </button>
         <button
           type="button"
@@ -145,11 +142,11 @@ export function ChannelsPanel({
           data-testid="channel-merge"
           title={
             mergeEnabled
-              ? 'Merge layers named Red, Green, Blue into RGB (Merged)'
-              : 'Need layers named Red, Green, and Blue'
+              ? t('channels.mergeTitle')
+              : t('channels.mergeDisabled')
           }
         >
-          Merge
+          {t('channels.merge')}
         </button>
       </div>
       <ul className="psy-channels-list" role="listbox" aria-label={t('a11y.channelsList')}>
@@ -165,18 +162,23 @@ export function ChannelsPanel({
             <button
               type="button"
               className="psy-layer-vis"
-              title={ch.visible ? 'Hide channel' : 'Show channel'}
+              title={ch.visible ? t('channels.hide') : t('channels.show')}
+              aria-label={ch.visible ? t('channels.hide') : t('channels.show')}
               aria-pressed={ch.visible}
               onClick={() => onToggleVisible(ch.id)}
             >
-              <MockupIcon id="eye" size={14} label={ch.visible ? 'Visible' : 'Hidden'} />
+              <MockupIcon
+                id="eye"
+                size={14}
+                label={ch.visible ? t('props.visible') : t('channels.hidden')}
+              />
             </button>
             <button
               type="button"
               className="psy-channel-select"
               onClick={() => onSelect(ch.id)}
               onDoubleClick={() => onSolo?.(ch.id)}
-              title="Click isolate · double-click solo"
+              title={t('channels.selectTitle')}
             >
               <span className="psy-channel-name">{ch.name}</span>
               <span className="psy-layer-meta">
@@ -194,7 +196,7 @@ export function ChannelsPanel({
                 min={0}
                 max={100}
                 value={ch.solidity ?? 100}
-                title="Spot solidity %"
+                title={t('channels.solidity')}
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   if (Number.isFinite(v)) onSetSolidity(ch.id, v);

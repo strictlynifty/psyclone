@@ -34,17 +34,17 @@ import {
 import { MemoryPrefs } from './memory.js';
 import { ScratchPrefs } from './scratch.js';
 
-const BRIGHTNESS: { id: InterfaceBrightness; label: string }[] = [
-  { id: 'darkest', label: 'Darkest' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'light', label: 'Light' },
-  { id: 'lightest', label: 'Lightest' },
+const BRIGHTNESS: { id: InterfaceBrightness; labelKey: string }[] = [
+  { id: 'darkest', labelKey: 'prefs.brightDarkest' },
+  { id: 'dark', labelKey: 'prefs.brightDark' },
+  { id: 'light', labelKey: 'prefs.brightLight' },
+  { id: 'lightest', labelKey: 'prefs.brightLightest' },
 ];
 
-const DENSITY: { id: UiDensity; label: string }[] = [
-  { id: 'compact', label: 'Compact (20px)' },
-  { id: 'default', label: 'Default (24px)' },
-  { id: 'comfortable', label: 'Comfortable (28px)' },
+const DENSITY: { id: UiDensity; labelKey: string }[] = [
+  { id: 'compact', labelKey: 'prefs.densityCompact' },
+  { id: 'default', labelKey: 'prefs.densityDefault' },
+  { id: 'comfortable', labelKey: 'prefs.densityComfortable' },
 ];
 
 export function PreferencesPanel(): ReactNode {
@@ -126,14 +126,13 @@ export function PreferencesPanel(): ReactNode {
   return (
     <div className="psy-prefs" data-testid="preferences-panel">
       <h3 className="psy-panel-heading" id="prefs-general">
-        General
+        {t('prefs.general')}
       </h3>
       <p className="psy-panel-hint" data-testid="prefs-general-hint">
-        GPU backend and history depth affect new sessions. Options bar and dock
-        width apply immediately.
+        {t('prefs.generalHint')}
       </p>
       <h3 className="psy-panel-heading" id="prefs-interface">
-        Interface
+        {t('prefs.interface')}
       </h3>
       <label className="psy-prefs-row">
         {t('prefs.language')}
@@ -160,7 +159,7 @@ export function PreferencesPanel(): ReactNode {
         {t('prefs.language.hint')}
       </p>
       <label className="psy-prefs-row">
-        Brightness
+        {t('prefs.brightness')}
         <select
           data-testid="prefs-brightness"
           value={prefs.brightness}
@@ -172,13 +171,13 @@ export function PreferencesPanel(): ReactNode {
         >
           {BRIGHTNESS.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.label}
+              {t(b.labelKey)}
             </option>
           ))}
         </select>
       </label>
       <label className="psy-prefs-row">
-        UI scale
+        {t('prefs.uiScale')}
         <input
           type="number"
           step={0.05}
@@ -192,7 +191,7 @@ export function PreferencesPanel(): ReactNode {
         />
       </label>
       <label className="psy-prefs-row">
-        UI density
+        {t('prefs.uiDensity')}
         <select
           data-testid="prefs-density"
           value={prefs.density}
@@ -202,7 +201,7 @@ export function PreferencesPanel(): ReactNode {
         >
           {DENSITY.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.label}
+              {t(d.labelKey)}
             </option>
           ))}
         </select>
@@ -215,10 +214,10 @@ export function PreferencesPanel(): ReactNode {
             update({ optionsBarVisible: e.target.checked });
           }}
         />
-        Show options bar
+        {t('prefs.showOptionsBar')}
       </label>
       <label className="psy-prefs-row">
-        Right dock width (px)
+        {t('prefs.rightDock')}
         <input
           type="number"
           min={200}
@@ -232,7 +231,7 @@ export function PreferencesPanel(): ReactNode {
         />
       </label>
       <label className="psy-prefs-row">
-        History states
+        {t('prefs.historyStates')}
         <input
           type="number"
           min={5}

@@ -4,6 +4,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
+
 export type WorkingSpace = 'srgb' | 'displayP3' | 'adobeRgb';
 export type ProfilePolicy = 'preserve' | 'convertToWorking' | 'off';
 export type Intent = 'perceptual' | 'relative' | 'saturation' | 'absolute';
@@ -33,7 +35,7 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
   return (
     <div data-testid="colour-settings">
       <label>
-        Working RGB
+        {t('colour.workingRgb')}
         <select
           value={value.workingRgb}
           onChange={(e) =>
@@ -46,16 +48,16 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
         </select>
       </label>
       <label>
-        Profile policy
+        {t('colour.profilePolicy')}
         <select
           value={value.policy}
           onChange={(e) =>
             onChange({ ...value, policy: e.target.value as ProfilePolicy })
           }
         >
-          <option value="preserve">Preserve</option>
-          <option value="convertToWorking">Convert to working</option>
-          <option value="off">Off</option>
+          <option value="preserve">{t('colour.preserve')}</option>
+          <option value="convertToWorking">{t('colour.convertWorking')}</option>
+          <option value="off">{t('colour.off')}</option>
         </select>
       </label>
       <label>
@@ -66,7 +68,7 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
             onChange({ ...value, blackPointCompensation: e.target.checked })
           }
         />
-        Black point compensation
+        {t('colour.bpc')}
       </label>
       <label>
         <input
@@ -74,7 +76,7 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
           checked={value.proofDisplayP3}
           onChange={(e) => onChange({ ...value, proofDisplayP3: e.target.checked })}
         />
-        Soft-proof Display P3
+        {t('colour.proofP3')}
       </label>
     </div>
   );
