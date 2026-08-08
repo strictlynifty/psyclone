@@ -2029,10 +2029,14 @@ export async function coreHealDabs(
   return ok;
 }
 
-/** Red-eye correction dabs (**P3-22**). */
+/**
+ * Red-eye correction dabs (**P3-22**).
+ * Records `redEye` when Actions Record is on.
+ */
 export async function coreRedEyeDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{ x: number; y: number; radius: number; strength: number }>,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -2044,7 +2048,28 @@ export async function coreRedEyeDabs(
     radius: d.radius,
     strength: d.strength,
   }));
-  return submitPaint(`redeye-${dabs.length}`, commands);
+  const ok = await submitPaint(`redeye-${dabs.length}`, commands);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('redEye', `Red eye (${dabs.length})`, {
+          layerId: mirrorLayerId,
+          dabs: dabs.map((d) => ({
+            x: d.x,
+            y: d.y,
+            radius: d.radius,
+            strength: d.strength,
+          })),
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**
@@ -2193,10 +2218,14 @@ export async function coreClearSmartFilterMask(
   ]);
 }
 
-/** Background Eraser dabs (**P3-21**). */
+/**
+ * Background Eraser dabs (**P3-21**).
+ * Records `backgroundEraser` when Actions Record is on.
+ */
 export async function coreBackgroundEraserDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{ x: number; y: number; radius: number; tolerance: number }>,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -2208,7 +2237,36 @@ export async function coreBackgroundEraserDabs(
     radius: d.radius,
     tolerance: d.tolerance,
   }));
-  return submitPaint(`bg-erase-${dabs.length}`, commands, 'Background Eraser');
+  const ok = await submitPaint(
+    `bg-erase-${dabs.length}`,
+    commands,
+    'Background Eraser',
+  );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'backgroundEraser',
+          `Background eraser (${dabs.length})`,
+          {
+            layerId: mirrorLayerId,
+            dabs: dabs.map((d) => ({
+              x: d.x,
+              y: d.y,
+              radius: d.radius,
+              tolerance: d.tolerance,
+            })),
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**
@@ -2279,6 +2337,10 @@ export async function coreSetSmartPlacementAndReeval(
   return ok;
 }
 
+/**
+ * Smudge segment smear (**P2-24**).
+ * Records `smudge` when Actions Record is on.
+ */
 export async function coreSmudgeSegment(
   mirrorLayerId: string,
   x0: number,
@@ -2287,8 +2349,9 @@ export async function coreSmudgeSegment(
   y1: number,
   radius: number,
   strength: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`smudge-${mirrorLayerId}`, [
+  const ok = await submitPaint(`smudge-${mirrorLayerId}`, [
     {
       op: 'SmudgeSegment',
       layer: layerIdFromMirrorKey(mirrorLayerId),
@@ -2300,6 +2363,27 @@ export async function coreSmudgeSegment(
       strength,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('smudge', `Smudge ${x0},${y0}→${x1},${y1}`, {
+          layerId: mirrorLayerId,
+          x0,
+          y0,
+          x1,
+          y1,
+          radius,
+          strength,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

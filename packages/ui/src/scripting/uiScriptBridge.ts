@@ -1417,6 +1417,80 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script spotHeal failed');
         return;
       }
+      case 'smudge': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('smudge: layerId required');
+        const { coreSmudgeSegment, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script smudge: core not ready');
+          return;
+        }
+        const ok = await coreSmudgeSegment(
+          id,
+          num('x0', 0),
+          num('y0', 0),
+          num('x1', 0),
+          num('y1', 0),
+          Math.max(0.5, num('radius', 8)),
+          Math.max(0, Math.min(1, num('strength', 0.5))),
+        );
+        if (!ok) throw new Error('script smudge failed');
+        return;
+      }
+      case 'redEye': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('redEye: layerId required');
+        const raw = Array.isArray(params.dabs) ? params.dabs : [];
+        const dabs = raw
+          .map((d) => {
+            const o = d as Record<string, unknown>;
+            return {
+              x: Number(o.x) || 0,
+              y: Number(o.y) || 0,
+              radius: Number(o.radius) || 8,
+              strength: Number(o.strength) || 0.8,
+            };
+          })
+          .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
+        const { coreRedEyeDabs, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script redEye: core not ready');
+          return;
+        }
+        const ok = await coreRedEyeDabs(id, dabs);
+        if (!ok) throw new Error('script redEye failed');
+        return;
+      }
+      case 'backgroundEraser': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('backgroundEraser: layerId required');
+        const raw = Array.isArray(params.dabs) ? params.dabs : [];
+        const dabs = raw
+          .map((d) => {
+            const o = d as Record<string, unknown>;
+            return {
+              x: Number(o.x) || 0,
+              y: Number(o.y) || 0,
+              radius: Number(o.radius) || 8,
+              tolerance: Number(o.tolerance) || 32,
+            };
+          })
+          .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
+        const { coreBackgroundEraserDabs, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script backgroundEraser: core not ready');
+          return;
+        }
+        const ok = await coreBackgroundEraserDabs(id, dabs);
+        if (!ok) throw new Error('script backgroundEraser failed');
+        return;
+      }
       case 'selectionToExtraChannel': {
         const channelId = str('channelId') || str('id');
         if (!channelId) throw new Error('selectionToExtraChannel: channelId required');

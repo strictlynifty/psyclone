@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T23:13:48.180Z
+Generated: 2026-08-08T23:16:10.404Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -62,6 +62,9 @@ Generated: 2026-08-08T23:13:48.180Z
 | cloneStamp | yes | — |
 | healBrush | yes | — |
 | spotHeal | yes | — |
+| smudge | yes | — |
+| redEye | yes | — |
+| backgroundEraser | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

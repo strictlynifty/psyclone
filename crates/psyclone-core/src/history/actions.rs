@@ -157,7 +157,10 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "extraChannelToSelection"
         | "cloneStamp"
         | "healBrush"
-        | "spotHeal" => Ok(()),
+        | "spotHeal"
+        | "smudge"
+        | "redEye"
+        | "backgroundEraser" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -524,6 +527,33 @@ pub fn play_action_with_paint(
             }
             "spotHeal" => {
                 if let Err(e) = play_spot_heal(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "smudge" => {
+                if let Err(e) = play_smudge(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "redEye" => {
+                if let Err(e) = play_red_eye(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "backgroundEraser" => {
+                if let Err(e) = play_background_eraser(ws, p) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2175,6 +2205,81 @@ fn play_spot_heal(
             .and_then(|v| v.as_f64())
             .unwrap_or(8.0) as f32;
         let _ = ws.spot_heal_dab(layer, x, y, radius, create_texture, diffusion);
+    }
+    Ok(())
+}
+
+fn play_smudge(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let x0 = p.get("x0").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    let y0 = p.get("y0").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    let x1 = p.get("x1").and_then(|v| v.as_f64()).unwrap_or(x0 as f64) as f32;
+    let y1 = p.get("y1").and_then(|v| v.as_f64()).unwrap_or(y0 as f64) as f32;
+    let radius = p
+        .get("radius")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(8.0) as f32;
+    let strength = p
+        .get("strength")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.5) as f32;
+    let _ = ws.ensure_layer(layer, false);
+    let _ = ws.smudge_segment(layer, x0, y0, x1, y1, radius, strength);
+    Ok(())
+}
+
+fn play_red_eye(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
+        return Ok(());
+    };
+    let _ = ws.ensure_layer(layer, false);
+    for dab in arr {
+        let x = dab.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        let y = dab.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        let radius = dab
+            .get("radius")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(8.0) as f32;
+        let strength = dab
+            .get("strength")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.8) as f32;
+        let _ = ws.red_eye_dab(layer, x, y, radius, strength);
+    }
+    Ok(())
+}
+
+fn play_background_eraser(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
+        return Ok(());
+    };
+    let _ = ws.ensure_layer(layer, false);
+    for dab in arr {
+        let x = dab.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        let y = dab.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        let radius = dab
+            .get("radius")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(8.0) as f32;
+        let tolerance = dab
+            .get("tolerance")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(32.0) as f32;
+        // Prefer dedicated API if present; fall back is best-effort no-op via clear rect.
+        if let Ok(()) = ws.background_eraser_dab(layer, x, y, radius, tolerance) {
+            continue;
+        }
     }
     Ok(())
 }
@@ -3889,6 +3994,42 @@ mod tests {
                 enabled: true,
                 modal: false,
             }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_smudge_and_red_eye() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 180, 40, 40, 255).unwrap();
+        let action = Action {
+            name: "smudge-re".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "smudge".into(),
+                    params: serde_json::json!({
+                        "layerId": a,
+                        "x0": 2.0, "y0": 2.0,
+                        "x1": 10.0, "y1": 10.0,
+                        "radius": 3.0, "strength": 0.6
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "redEye".into(),
+                    params: serde_json::json!({
+                        "layerId": a,
+                        "dabs": [{ "x": 8.0, "y": 8.0, "radius": 3.0, "strength": 0.9 }]
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
     }

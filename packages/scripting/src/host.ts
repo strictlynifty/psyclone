@@ -88,6 +88,9 @@ const RECORDABLE = new Set([
   'cloneStamp',
   'healBrush',
   'spotHeal',
+  'smudge',
+  'redEye',
+  'backgroundEraser',
 ]);
 
 const FS_COMMANDS = new Set([

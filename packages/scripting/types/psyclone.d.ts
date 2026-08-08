@@ -110,7 +110,10 @@ export type ScriptCommandId =
   | 'extraChannelToSelection'
   | 'cloneStamp'
   | 'healBrush'
-  | 'spotHeal';
+  | 'spotHeal'
+  | 'smudge'
+  | 'redEye'
+  | 'backgroundEraser';
 
 declare const psyclone: Psyclone;
 export default psyclone;

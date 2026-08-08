@@ -299,6 +299,21 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SpotHeal",
             &["layerId", "dabs"],
         ),
+        rec(
+            "smudge",
+            "Smudge",
+            &["layerId", "x0", "y0", "x1", "y1", "radius", "strength"],
+        ),
+        rec(
+            "redEye",
+            "RedEye",
+            &["layerId", "dabs"],
+        ),
+        rec(
+            "backgroundEraser",
+            "BackgroundEraser",
+            &["layerId", "dabs"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),
