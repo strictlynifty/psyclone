@@ -117,6 +117,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         "setLayerColorLabel" => Ok(()),
         // SO placement is paint-host only.
         "setSmartPlacement" => Ok(()),
+        // newLayer: DocTree insert is host-driven; paint ensure on dual-write path.
+        "newLayer" => Ok(()),
         "resizeDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -632,6 +634,13 @@ pub fn play_action_with_paint(
                     .unwrap_or(0.0) as f32;
                 // Best-effort: skip if no SO source (structural play still Ok).
                 let _ = ws.set_smart_placement(layer, x, y, width, height, rot);
+            }
+            "newLayer" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(_) => continue,
+                };
+                let _ = ws.ensure_layer(layer, false);
             }
             "duplicateLayer" => {
                 // Prefer destLayerId when recorded; else mint a deterministic sibling id.

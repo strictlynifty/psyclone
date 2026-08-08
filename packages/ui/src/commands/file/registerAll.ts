@@ -1534,7 +1534,9 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const colors = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'];
         const n = run().document.roots.length;
-        run().addLayer(`Layer ${n}`, colors[n % colors.length]!);
+        const name = `Layer ${n}`;
+        const color = colors[n % colors.length]!;
+        run().addLayer(name, color);
         const d = run().document;
         const id = d.activeLayerId;
         if (isCorePaintAvailable() && id) {
@@ -1545,6 +1547,22 @@ export function registerShellFileCommands(): void {
               ? `Added layer · core tile store ready`
               : `Added layer (mirror only; core ensure failed)`,
           );
+        }
+        if (id) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('newLayer', `New Layer “${name}”`, {
+                layerId: id,
+                name,
+                previewColor: color,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
       },
     });

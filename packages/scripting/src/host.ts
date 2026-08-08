@@ -43,6 +43,7 @@ const RECORDABLE = new Set([
   'translateLayer',
   'setLayerColorLabel',
   'setSmartPlacement',
+  'newLayer',
 ]);
 
 const FS_COMMANDS = new Set([

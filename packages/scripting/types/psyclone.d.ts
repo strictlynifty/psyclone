@@ -65,7 +65,8 @@ export type ScriptCommandId =
   | 'setLayerLocked'
   | 'translateLayer'
   | 'setLayerColorLabel'
-  | 'setSmartPlacement';
+  | 'setSmartPlacement'
+  | 'newLayer';
 
 declare const psyclone: Psyclone;
 export default psyclone;

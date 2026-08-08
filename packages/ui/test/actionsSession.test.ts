@@ -124,6 +124,44 @@ describe('actionsSession P6-02', () => {
     expect(L.fillOpacity).toBe(40);
   });
 
+  it('session mirror newLayer with fixed layerId is idempotent', () => {
+    useSessionStore.getState().newDocument(32, 32, 'NewL');
+    const n1 = applyActionStepsToSessionMirror([
+      {
+        id: 'n1',
+        label: 'new',
+        enabled: true,
+        modal: false,
+        commandId: 'newLayer',
+        params: {
+          layerId: 'L-fixed-new',
+          name: 'Recorded',
+          previewColor: '#abcabc',
+        },
+      },
+    ]);
+    expect(n1).toBe(1);
+    expect(useSessionStore.getState().document.layers['L-fixed-new']?.name).toBe(
+      'Recorded',
+    );
+    const n2 = applyActionStepsToSessionMirror([
+      {
+        id: 'n2',
+        label: 'new again',
+        enabled: true,
+        modal: false,
+        commandId: 'newLayer',
+        params: { layerId: 'L-fixed-new', name: 'Recorded' },
+      },
+    ]);
+    expect(n2).toBe(1);
+    expect(
+      Object.keys(useSessionStore.getState().document.layers).filter(
+        (k) => k === 'L-fixed-new',
+      ),
+    ).toHaveLength(1);
+  });
+
   it('session mirror setLayerColorLabel and setSmartPlacement', () => {
     let doc = newDocumentMirror(32, 32, 'LabelSO');
     doc = addPixelLayer(doc, 'SO-like', '#444');

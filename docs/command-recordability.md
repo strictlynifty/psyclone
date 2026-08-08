@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T21:28:04.369Z
+Generated: 2026-08-08T21:29:54.346Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -17,6 +17,7 @@ Generated: 2026-08-08T21:28:04.369Z
 | translateLayer | yes | — |
 | setLayerColorLabel | yes | — |
 | setSmartPlacement | yes | — |
+| newLayer | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

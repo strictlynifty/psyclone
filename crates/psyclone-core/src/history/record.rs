@@ -126,6 +126,7 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetSmartPlacement",
             &["layerId", "x", "y", "width", "height"],
         ),
+        rec("newLayer", "NewLayer", &["layerId", "name"]),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

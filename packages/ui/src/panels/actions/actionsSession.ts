@@ -478,6 +478,45 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'newLayer': {
+        // Prefer fixed layerId from record so re-play is idempotent.
+        const id = str('layerId');
+        const name = str('name') || 'Layer';
+        const previewColor = str('previewColor') || '#888888';
+        if (id && st.document.layers[id]) {
+          st.setActiveLayer(id);
+          n += 1;
+          break;
+        }
+        if (id) {
+          // Insert with recorded id (Action re-play / dual-write paint ensure).
+          const layer = {
+            id,
+            name,
+            visible: true,
+            locked: false,
+            kind: 'pixel' as const,
+            opacity: 255,
+            blendMode: 'norm',
+            clipping: false,
+            parent: null,
+            colorLabel: 0,
+            previewColor,
+          };
+          st.setDocument({
+            ...st.document,
+            roots: [...st.document.roots, id],
+            layers: { ...st.document.layers, [id]: layer },
+            activeLayerId: id,
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+        } else {
+          st.addLayer(name, previewColor);
+        }
+        n += 1;
+        break;
+      }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
         const height = Math.max(

@@ -398,6 +398,68 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'newLayer': {
+        const name = str('name') || `Layer ${d.roots.length}`;
+        const previewColor = str('previewColor') || '#888888';
+        const fixedId = str('layerId') || undefined;
+        if (fixedId && st.document.layers[fixedId]) {
+          st.setActiveLayer(fixedId);
+        } else if (fixedId) {
+          st.setDocument({
+            ...st.document,
+            roots: [...st.document.roots, fixedId],
+            layers: {
+              ...st.document.layers,
+              [fixedId]: {
+                id: fixedId,
+                name,
+                visible: true,
+                locked: false,
+                kind: 'pixel',
+                opacity: 255,
+                blendMode: 'norm',
+                clipping: false,
+                parent: null,
+                colorLabel: 0,
+                previewColor,
+              },
+            },
+            activeLayerId: fixedId,
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+        } else {
+          st.addLayer(name, previewColor);
+        }
+        const id = useSessionStore.getState().document.activeLayerId;
+        if (id) {
+          try {
+            const { coreEnsureLayer, isCorePaintAvailable } = await import(
+              '../viewport/corePaint.js'
+            );
+            if (isCorePaintAvailable()) {
+              await coreEnsureLayer(id, false);
+            }
+          } catch {
+            /* optional */
+          }
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('newLayer', `New Layer “${name}”`, {
+                layerId: id,
+                name,
+                previewColor,
+              });
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        return;
+      }
       case 'setSmartPlacement': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setSmartPlacement: layerId required');
