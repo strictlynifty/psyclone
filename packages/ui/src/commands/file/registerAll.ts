@@ -267,6 +267,23 @@ export function registerShellFileCommands(): void {
         } catch {
           /* optional */
         }
+        try {
+          const { clearCompsSession } = await import(
+            '../../panels/comps/compsSession.js'
+          );
+          clearCompsSession();
+        } catch {
+          /* optional */
+        }
+        try {
+          const { clearArtboardsSession } = await import(
+            '../../panels/artboards/artboardsSession.js'
+          );
+          clearArtboardsSession();
+          globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
+        } catch {
+          /* optional */
+        }
         const d = run().document;
         if (isCorePaintAvailable() && d.activeLayerId) {
           const ok = await coreSyncNewDocument(
@@ -1612,6 +1629,64 @@ export function registerShellFileCommands(): void {
           presentCore(run().document.width, run().document.height);
         }
         run().setStatusMessage(`Blend mode “${mode.trim()}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.newArtboard'),
+      label: 'Artboard…',
+      menuPath: ['Layer', 'New'],
+      accelerator: null,
+      isEnabled: () => run().document.width > 0,
+      run: () => {
+        void (async () => {
+          const { newArtboard, listArtboards } = await import(
+            '../../panels/artboards/artboardsSession.js'
+          );
+          const d = run().document;
+          const id = newArtboard({
+            name: 'Artboard 1',
+            width: d.width || 800,
+            height: d.height || 600,
+            x: 0,
+            y: 0,
+          });
+          const row = listArtboards().find((b) => b.id === id);
+          run().setStatusMessage(
+            row
+              ? `New Artboard ${row.width}×${row.height}`
+              : 'New Artboard',
+          );
+          globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
+        })();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.newArtboardPreset'),
+      label: 'Artboard from Preset…',
+      menuPath: ['Layer', 'New'],
+      accelerator: null,
+      isEnabled: () => run().document.width > 0,
+      run: () => {
+        void (async () => {
+          const { newArtboard, ARTBOARD_PRESETS } = await import(
+            '../../panels/artboards/artboardsSession.js'
+          );
+          // Default to first web preset (dialog residual = panel preset select).
+          const preset = ARTBOARD_PRESETS[0];
+          const id = newArtboard({ presetName: preset, name: preset });
+          run().setStatusMessage(`Artboard preset “${preset}” (${id})`);
+          globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
+        })();
       },
     });
   } catch {

@@ -78,6 +78,8 @@ pub struct Document {
     pub tree: LayerTree,
     /// Layer comps (04 §3.2 / P6-14). Capture list + last applied.
     pub layer_comps: LayerComps,
+    /// Artboards (04 §3.4 / P6-15). Top-level-only bounds containers.
+    pub artboards: super::artboard::Artboards,
     pub meta: DocumentMeta,
 }
 
@@ -109,6 +111,7 @@ impl Document {
             layers: LayerArena::new(),
             tree: LayerTree::default(),
             layer_comps: LayerComps::default(),
+            artboards: super::artboard::Artboards::default(),
             meta: DocumentMeta::default(),
         };
         doc.rebuild_tree();

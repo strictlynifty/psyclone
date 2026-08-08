@@ -36,7 +36,11 @@ mod validate;
 
 pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
-pub use artboard::Artboard;
+pub use artboard::{
+    Artboard, ArtboardBackground, Artboards, artboard_nest_allowed, auto_nest_target,
+    canvas_union_with_artboards, delete_artboard, new_artboard, preset_bounds, rename_artboard,
+    set_artboard_background, set_artboard_bounds,
+};
 pub use comps::{
     LayerComp, LayerCompState, LayerComps, apply_layer_comp, delete_layer_comp, new_layer_comp,
     resize_document_canvas, update_layer_comp, write_pairing_complete,

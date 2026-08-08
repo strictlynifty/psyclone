@@ -1,0 +1,66 @@
+/**
+ * P6-15 artboards host session.
+ */
+import { describe, expect, it, beforeEach } from 'vitest';
+
+import {
+  artboardNestAllowed,
+  autoNestTarget,
+  clearArtboardsSession,
+  deleteArtboard,
+  listArtboards,
+  newArtboard,
+  setArtboardBounds,
+  setPreventAutoNest,
+  activeArtboardId,
+  artboardPresetBounds,
+} from '../src/panels/artboards/artboardsSession.js';
+
+describe('artboardsSession P6-15', () => {
+  beforeEach(() => {
+    clearArtboardsSession();
+  });
+
+  it('never allows nesting artboards', () => {
+    expect(artboardNestAllowed()).toBe(false);
+  });
+
+  it('creates and lists boards', () => {
+    const id = newArtboard({ name: 'Main', width: 400, height: 300 });
+    expect(listArtboards()).toHaveLength(1);
+    expect(listArtboards()[0]!.name).toBe('Main');
+    expect(activeArtboardId()).toBe(id);
+  });
+
+  it('preset sizes', () => {
+    expect(artboardPresetBounds('Web 1920×1080')).toEqual({
+      width: 1920,
+      height: 1080,
+    });
+    const id = newArtboard({ presetName: 'iPhone 14' });
+    const row = listArtboards().find((b) => b.id === id)!;
+    expect(row.width).toBe(390);
+    expect(row.height).toBe(844);
+  });
+
+  it('auto-nest prefers smaller board', () => {
+    newArtboard({ name: 'Big', x: 0, y: 0, width: 400, height: 400 });
+    newArtboard({ name: 'Small', x: 50, y: 50, width: 100, height: 100 });
+    const t = autoNestTarget(60, 60);
+    expect(t?.name).toBe('Small');
+    expect(autoNestTarget(500, 500)).toBeNull();
+  });
+
+  it('prevent auto-nest skips board', () => {
+    const id = newArtboard({ x: 0, y: 0, width: 200, height: 200 });
+    setPreventAutoNest(id, true);
+    expect(autoNestTarget(10, 10)).toBeNull();
+  });
+
+  it('delete and bounds', () => {
+    const id = newArtboard({ width: 100, height: 100 });
+    expect(setArtboardBounds(id, 10, 20, 50, 60)).toBe(true);
+    expect(deleteArtboard(id)).toBe(true);
+    expect(listArtboards()).toHaveLength(0);
+  });
+});

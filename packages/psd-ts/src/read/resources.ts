@@ -36,6 +36,8 @@ export const MODELLED_RESOURCE_IDS = new Set<number>([
   1061, // print scale
   1064, // pixel aspect
   1065, // layer comps (must pair with per-layer cmls)
+  // Note: artboard data is primarily per-layer `artb` + doc `artd` tagged blocks
+  // (R2 Tier B preserve), not a dedicated IR id — host artboards are P6-15 session.
   1069, // layer selection ids
   1072, // layer groups enabled
   1073, // color samplers

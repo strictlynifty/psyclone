@@ -1,0 +1,151 @@
+/**
+ * Artboards panel — **P6-15** UI half.
+ * Geometry chrome only (Spine Rule 2).
+ */
+
+import type { ReactNode } from 'react';
+
+import type { ArtboardBackground, ArtboardRow } from './artboardsSession.js';
+import { ARTBOARD_PRESETS } from './artboardsSession.js';
+
+export interface ArtboardsPanelProps {
+  boards: readonly ArtboardRow[];
+  activeId: string | null;
+  onNew: (preset?: string) => void;
+  onSelect: (id: string) => void;
+  onDelete: (id: string) => void;
+  onRename: (id: string, name: string) => void;
+  onBackground: (id: string, bg: ArtboardBackground) => void;
+  onTogglePreventNest: (id: string) => void;
+}
+
+export function ArtboardsPanel({
+  boards,
+  activeId,
+  onNew,
+  onSelect,
+  onDelete,
+  onRename,
+  onBackground,
+  onTogglePreventNest,
+}: ArtboardsPanelProps): ReactNode {
+  return (
+    <div data-testid="artboards-panel" role="region" aria-label="Artboards">
+      <header style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          data-testid="artboard-new"
+          onClick={() => onNew()}
+        >
+          New Artboard
+        </button>
+        <select
+          data-testid="artboard-preset"
+          defaultValue=""
+          aria-label="Artboard preset"
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v) onNew(v);
+            e.target.value = '';
+          }}
+        >
+          <option value="">Preset…</option>
+          {ARTBOARD_PRESETS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </header>
+      {boards.length === 0 ? (
+        <p role="status" style={{ fontSize: 12, opacity: 0.75 }}>
+          No artboards. Top-level-only frames with own bounds and background.
+        </p>
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {boards.map((b) => (
+            <li
+              key={b.id}
+              data-testid={`artboard-row-${b.id}`}
+              aria-current={activeId === b.id ? 'true' : undefined}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                padding: '6px 0',
+                borderBottom: '1px solid var(--psy-border, #333)',
+                background:
+                  activeId === b.id
+                    ? 'var(--psy-bg-selected, rgba(80,120,200,0.15))'
+                    : undefined,
+              }}
+            >
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="psy-layer-blend"
+                  onClick={() => onSelect(b.id)}
+                  data-testid={`artboard-select-${b.id}`}
+                >
+                  {b.name}
+                </button>
+                <span style={{ fontSize: 11, opacity: 0.7 }}>
+                  {b.width}×{b.height}
+                  {b.presetName ? ` · ${b.presetName}` : ''}
+                </span>
+                <button
+                  type="button"
+                  className="psy-layer-blend"
+                  aria-label={`Delete ${b.name}`}
+                  onClick={() => onDelete(b.id)}
+                >
+                  Delete
+                </button>
+              </div>
+              <label className="psy-prefs-row" style={{ fontSize: 12 }}>
+                Name
+                <input
+                  type="text"
+                  defaultValue={b.name}
+                  data-testid={`artboard-rename-${b.id}`}
+                  onBlur={(e) => {
+                    if (e.target.value !== b.name) onRename(b.id, e.target.value);
+                  }}
+                />
+              </label>
+              <label className="psy-prefs-row" style={{ fontSize: 12 }}>
+                Background
+                <select
+                  value={b.background}
+                  data-testid={`artboard-bg-${b.id}`}
+                  onChange={(e) =>
+                    onBackground(b.id, e.target.value as ArtboardBackground)
+                  }
+                >
+                  <option value="white">White</option>
+                  <option value="black">Black</option>
+                  <option value="transparent">Transparent</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  checked={b.preventAutoNest}
+                  data-testid={`artboard-prevent-nest-${b.id}`}
+                  onChange={() => onTogglePreventNest(b.id)}
+                />
+                Prevent auto-nesting
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="note" style={{ fontSize: 11, opacity: 0.7, marginTop: 8 }}>
+        Artboards never nest inside artboards. Auto-nest picks the smallest board
+        under the pointer.
+      </p>
+    </div>
+  );
+}

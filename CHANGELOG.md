@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Artboards host + core model (P6-15) (2026-08-08)
+
+- **Core** `document/artboard.rs`: top-level-only boards, auto-nest (smallest board), backgrounds, presets, canvas union.
+- **Host**: Artboards panel (Essentials dock), viewport frame overlay, Layer ▸ New ▸ Artboard / Preset.
+- Honesty: PSD `artb`/`artd` remain opaque preserve (R2 Tier B); session geometry is editable now.
+
 ### Layer Comps open seed + cmls visibility + hatone (2026-08-08)
 
 - **P6-14**: PSD open decodes IR 1065 **and** per-layer `cmls` → seeds Layer Comps with Apply-ready visibility maps.

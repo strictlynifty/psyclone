@@ -116,6 +116,22 @@ import {
   newComp,
   updateComp,
 } from '../panels/comps/compsSession.js';
+import { ArtboardsPanel } from '../panels/artboards/ArtboardsPanel.js';
+import {
+  activeArtboardId,
+  deleteArtboard,
+  getArtboards,
+  listArtboards,
+  newArtboard,
+  renameArtboard,
+  setActiveArtboard,
+  setArtboardBackground,
+  setPreventAutoNest,
+} from '../panels/artboards/artboardsSession.js';
+import {
+  ArtboardsOverlay,
+  notifyArtboardsOverlay,
+} from '../viewport/ArtboardsOverlay.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { LiquifyWorkspace, type LiquifyTool } from '../modal/liquify/Liquify.js';
@@ -1019,6 +1035,9 @@ export function AppShell() {
   /** P6-14 Layer Comps panel re-render tick. */
   const [compsTick, setCompsTick] = useState(0);
   void compsTick;
+  /** P6-15 Artboards panel re-render tick. */
+  const [artboardsTick, setArtboardsTick] = useState(0);
+  void artboardsTick;
   /** P6-17 Blur Gallery. */
   const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
   const [blurGalleryKind, setBlurGalleryKind] =
@@ -1585,6 +1604,17 @@ export function AppShell() {
     const bump = (): void => setCompsTick((n) => n + 1);
     globalThis.addEventListener('psy:comps-changed', bump);
     return () => globalThis.removeEventListener('psy:comps-changed', bump);
+  }, []);
+
+  // P6-15: refresh Artboards panel / overlay after external mutation.
+  useEffect(() => {
+    const bump = (): void => {
+      setArtboardsTick((n) => n + 1);
+      notifyArtboardsOverlay();
+    };
+    globalThis.addEventListener('psy:artboards-changed', bump);
+    return () =>
+      globalThis.removeEventListener('psy:artboards-changed', bump);
   }, []);
 
   const panels: PanelDescriptor[] = [
@@ -2312,6 +2342,74 @@ export function AppShell() {
         />
       ),
     },
+    {
+      id: 'artboards',
+      title: 'Artboards',
+      render: () => (
+        <ArtboardsPanel
+          boards={listArtboards()}
+          activeId={activeArtboardId()}
+          onNew={(preset) => {
+            const id = newArtboard(
+              preset ? { presetName: preset, name: preset } : undefined,
+            );
+            const row = listArtboards().find((b) => b.id === id);
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                row
+                  ? `Artboard “${row.name}” ${row.width}×${row.height}`
+                  : 'Artboard created',
+              );
+            setArtboardsTick((n) => n + 1);
+            notifyArtboardsOverlay();
+          }}
+          onSelect={(id) => {
+            setActiveArtboard(id);
+            useSessionStore.getState().setStatusMessage(`Artboard active: ${id}`);
+            setArtboardsTick((n) => n + 1);
+            notifyArtboardsOverlay();
+          }}
+          onDelete={(id) => {
+            if (deleteArtboard(id)) {
+              useSessionStore.getState().setStatusMessage('Artboard deleted');
+              setArtboardsTick((n) => n + 1);
+              notifyArtboardsOverlay();
+            }
+          }}
+          onRename={(id, name) => {
+            if (renameArtboard(id, name)) {
+              useSessionStore.getState().setStatusMessage(`Artboard renamed: ${name}`);
+              setArtboardsTick((n) => n + 1);
+              notifyArtboardsOverlay();
+            }
+          }}
+          onBackground={(id, bg) => {
+            if (setArtboardBackground(id, bg)) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Artboard background: ${bg}`);
+              setArtboardsTick((n) => n + 1);
+              notifyArtboardsOverlay();
+            }
+          }}
+          onTogglePreventNest={(id) => {
+            const b = getArtboards().find((x) => x.id === id);
+            if (!b) return;
+            setPreventAutoNest(id, !b.preventAutoNest);
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                b.preventAutoNest
+                  ? 'Auto-nest enabled'
+                  : 'Prevent auto-nesting',
+              );
+            setArtboardsTick((n) => n + 1);
+            notifyArtboardsOverlay();
+          }}
+        />
+      ),
+    },
     { id: 'type', title: 'Type', render: () => <TypePanel /> },
     {
       id: 'properties',
@@ -2917,6 +3015,7 @@ export function AppShell() {
                 data-testid="document-canvas"
               />
               <GridGuidesOverlay />
+              <ArtboardsOverlay />
               <RulersOverlay />
               <ProxyViewBadge
                 view={proxySnap.view}

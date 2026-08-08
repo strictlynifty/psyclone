@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (comps full R/W seed · palette · 1065)
-**Tip:** `9872416` · branch `main`
+**Last updated:** 2026-08-08 (P6-15 artboards host + core)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
+| **P6-15 Artboards** | Core model + auto-nest rules; host panel/overlay/presets; Layer ▸ New Artboard |
+| **P6-14 Layer Comps R/W** | 1065+cmls write/decode; open seeds visibility maps |
 | **P6-13 palette + halftone** | Indexed dialog; Bitmap threshold/Bayer/halftone |
-| **P6-14 Layer Comps R/W** | Encode 1065+cmls; decode both; open seeds panel **with visibility maps from cmls** |
-| **Boundary codegen** | `psy_play_action` in `BOUNDARY_SITES` |
 
 ## Tests
 
-indexedHost (9) · layerComps (4) · crossings
+artboard core (8) · artboardsSession (6) · cargo test core 564 · dockWorkspaces
 
 ## Phase map (honest)
 
@@ -41,7 +41,7 @@ indexedHost (9) · layerComps (4) · crossings
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · comps export · Indexed palette editor · HDR; CAF OUT | No public PS corpus; full Indexed *mode* (not just destructive quantize) residual |
+| **6** | Actions · comps · Indexed · **artboards host** · HDR; CAF OUT | PSD artb/artd still opaque preserve |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -49,15 +49,16 @@ indexedHost (9) · layerComps (4) · crossings
 
 ## Next unblocked
 
-1. B.1 on B.4.6 reference host (perf honesty)
-2. EXR (ADR-025 tier — escalate if new dep)
-3. P6-15 artboards residual (if in scope for current depth pass)
-4. Adobe field-for-field 1065 open smoke when PS available
+1. Artboard ↔ PSD `artb`/`artd` progressive parse/write (still Tier B preserve)
+2. Move tool auto-nest reparent into artboard group (host layer tree)
+3. B.1 on B.4.6 reference host; EXR (ADR-025)
+4. Adobe 1065 field-for-field smoke when PS available
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
 ## Decisions this wave
 
-- Host ULID layer ids map to synthetic PSD `LyrI` = 1..n export order (not ULID hash) so cmls stays stable across re-export of same write order.
-- Pairing rule absolute: incomplete pair → skip both halves and status-note; never write 1065 alone.
-- Indexed remains **destructive layer quantize** (not a full document color-mode switch + non-destructive palette editor in the model) — honest residual vs Photoshop Mode.
+- Artboards live as a **parallel list** on `Document` (not forcing every doc through group reparent) so web/host paint can adopt without rewriting layer arena.
+- Auto-nest picks **smallest area** board containing the point; `prevent_auto_nest` skips.
+- Artboards never nest (`can_nest_inside_artboard == false`).
+- PSD `artb`/`artd` remain R2 Tier B opaque preserve until a progressive encoder lands.
