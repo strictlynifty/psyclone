@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-Filter param dialogs (×20) + Patterns panel + type host-face commit;
-builtin workspaces; Color/Swatches; Filter Gallery. Exit complete: NO.
+Levels/Curves/Brightness-Contrast/Exposure dialogs + core LUT kernels;
+filter param dialogs; Patterns; type host face. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-20** | Param dialogs for USM, motion, high pass, mosaic, posterize, threshold, … |
-| **P3-30** | Patterns dock panel; resolveFillPatternId |
-| **P3-16/17** | Type commit awaits host FontFace registration |
-| **P3-25** | Builtin workspaces (prior) |
+| **P3-19** | Levels, Curves (CurveEditor), BC, Exposure dialogs → ApplyPaintFilter extra_json |
+| **Core** | KernelId BrightnessContrast/Levels/Curves/Exposure via build_lut |
+| **P3-20** | Param dialogs (prior) · Filter Gallery |
+| **P3-30** | Patterns panel (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

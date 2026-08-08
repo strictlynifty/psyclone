@@ -2022,7 +2022,11 @@ export type PaintFilterName =
   | 'shadowsHighlights'
   | 'replaceColor'
   | 'colorLookup'
-  | 'selectiveColor';
+  | 'selectiveColor'
+  | 'brightnessContrast'
+  | 'levels'
+  | 'curves'
+  | 'exposure';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

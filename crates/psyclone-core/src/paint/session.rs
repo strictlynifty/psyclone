@@ -4306,6 +4306,12 @@ impl PaintWorkspace {
             "replacecolor" | "replace_color" | "replace" => KernelId::ReplaceColor,
             "colorlookup" | "color_lookup" | "lookup" | "lut" => KernelId::ColorLookup,
             "selectivecolor" | "selective_color" | "selective" => KernelId::SelectiveColor,
+            "brightnesscontrast" | "brightness_contrast" | "brightness" => {
+                KernelId::BrightnessContrast
+            }
+            "levels" => KernelId::Levels,
+            "curves" => KernelId::Curves,
+            "exposure" => KernelId::Exposure,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -4404,6 +4410,55 @@ impl PaintWorkspace {
                     "yellow": 0.0,
                     "black": 0.0
                 })
+            }
+            KernelId::BrightnessContrast => {
+                // Single param: brightness; optional extra_json can override both.
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "brightness": param, "contrast": 0.0 })
+                    }
+                } else {
+                    serde_json::json!({ "brightness": param, "contrast": 0.0 })
+                }
+            }
+            KernelId::Levels => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "black": 0.0, "white": 1.0, "gamma": param.max(0.1) })
+                    }
+                } else {
+                    serde_json::json!({
+                        "black": 0.0,
+                        "white": 1.0,
+                        "gamma": param.clamp(0.1, 10.0)
+                    })
+                }
+            }
+            KernelId::Curves => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "master": (0..256).map(|i| i as f64 / 255.0).collect::<Vec<_>>() })
+                    }
+                } else {
+                    serde_json::json!({ "master": (0..256).map(|i| i as f64 / 255.0).collect::<Vec<_>>() })
+                }
+            }
+            KernelId::Exposure => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "exposure": param, "offset": 0.0, "gamma": 1.0 })
+                    }
+                } else {
+                    serde_json::json!({ "exposure": param, "offset": 0.0, "gamma": 1.0 })
+                }
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };

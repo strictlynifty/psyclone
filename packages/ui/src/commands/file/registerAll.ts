@@ -6870,6 +6870,35 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // Image ▸ Adjustments — multi-control dialogs (**P3-19**).
+  for (const [id, label, kind] of [
+    ['image.brightnessContrast', 'Brightness/Contrast…', 'brightnessContrast'],
+    ['image.levels', 'Levels…', 'levels'],
+    ['image.curves', 'Curves…', 'curves'],
+    ['image.exposure', 'Exposure…', 'exposure'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Image', 'Adjustments'],
+        accelerator: null,
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: () => {
+          globalThis.dispatchEvent(
+            new CustomEvent('psy:open-adjust-dialog', {
+              detail: { kind },
+            }),
+          );
+          run().setStatusMessage(label);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   // Image ▸ Adjustments — P3-19 full-res destructive via ApplyPaintFilter kernels.
   for (const [id, label, filter, param] of [
     ['image.applyPhotoFilter', 'Photo Filter… (active layer)', 'photoFilter', 25],

@@ -72,6 +72,14 @@ pub enum KernelId {
     ColorLookup,
     /// P3-19 Selective Color simplified (params: cyan, magenta, yellow, black −100..=100).
     SelectiveColor,
+    /// P3-19 Brightness/Contrast (params: brightness −150..=150, contrast −100..=100).
+    BrightnessContrast,
+    /// P3-19 Levels (params: black, white, gamma in 0..1 / 0.1..10).
+    Levels,
+    /// P3-19 Curves master LUT (params: master array length 256, values 0..1).
+    Curves,
+    /// P3-19 Exposure (params: exposure, offset, gamma).
+    Exposure,
 }
 
 pub fn dispatch_rgba8(
@@ -389,8 +397,109 @@ pub fn dispatch_rgba8(
             let k = params.get("black").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             selective_color_rgba8(width, height, src, dst, c, m, y, k);
         }
+        KernelId::BrightnessContrast => {
+            let brightness = params
+                .get("brightness")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            let contrast = params
+                .get("contrast")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            apply_adjustment_lut_rgba8(
+                src,
+                dst,
+                &crate::document::AdjustmentParams::BrightnessContrast {
+                    brightness,
+                    contrast,
+                },
+            );
+        }
+        KernelId::Levels => {
+            let black = params
+                .get("black")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            let white = params
+                .get("white")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1.0) as f32;
+            let gamma = params
+                .get("gamma")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1.0) as f32;
+            apply_adjustment_lut_rgba8(
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Levels {
+                    black: black.clamp(0.0, 1.0),
+                    white: white.clamp(0.0, 1.0).max(black + 1e-3),
+                    gamma: gamma.clamp(0.1, 10.0),
+                },
+            );
+        }
+        KernelId::Curves => {
+            let master = parse_master_curve(params);
+            apply_adjustment_lut_rgba8(
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Curves { master },
+            );
+        }
+        KernelId::Exposure => {
+            let exposure = params
+                .get("exposure")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            let offset = params
+                .get("offset")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            let gamma = params
+                .get("gamma")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1.0) as f32;
+            apply_adjustment_lut_rgba8(
+                src,
+                dst,
+                &crate::document::AdjustmentParams::Exposure {
+                    exposure,
+                    offset,
+                    gamma: gamma.clamp(0.1, 10.0),
+                },
+            );
+        }
     }
     Ok(())
+}
+
+fn parse_master_curve(params: &serde_json::Value) -> Vec<f32> {
+    if let Some(arr) = params.get("master").and_then(|v| v.as_array()) {
+        if arr.len() == 256 {
+            return arr
+                .iter()
+                .map(|v| v.as_f64().unwrap_or(0.0) as f32)
+                .collect();
+        }
+    }
+    // Identity
+    (0..256).map(|i| i as f32 / 255.0).collect()
+}
+
+fn apply_adjustment_lut_rgba8(
+    src: &[u8],
+    dst: &mut [u8],
+    params: &crate::document::AdjustmentParams,
+) {
+    let lut = crate::filters::adjust::build_lut(params);
+    let n = src.len() / 4;
+    for i in 0..n {
+        let o = i * 4;
+        dst[o] = lut.r[src[o] as usize];
+        dst[o + 1] = lut.g[src[o + 1] as usize];
+        dst[o + 2] = lut.b[src[o + 2] as usize];
+        dst[o + 3] = src[o + 3];
+    }
 }
 
 fn channel_min_max(src: &[u8], n: usize, ch: usize) -> (u8, u8) {
@@ -1262,6 +1371,43 @@ mod tests {
         let p = serde_json::json!({ "radius": 1, "amount": 2.0, "threshold": 20 });
         dispatch_rgba8(KernelId::SmartSharpen, &p, w, h, &src, &mut dst).unwrap();
         assert_eq!(dst, src);
+    }
+
+    #[test]
+    fn brightness_contrast_raises_mid_gray() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = [100u8, 100, 100, 255];
+        let mut dst = [0u8; 4];
+        let p = serde_json::json!({ "brightness": 40.0, "contrast": 0.0 });
+        dispatch_rgba8(KernelId::BrightnessContrast, &p, w, h, &src, &mut dst).unwrap();
+        assert!(dst[0] > 100, "brightness should lift mid gray");
+        assert_eq!(dst[3], 255);
+    }
+
+    #[test]
+    fn levels_black_point_crushes_low() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = [20u8, 20, 20, 255];
+        let mut dst = [0u8; 4];
+        // black=0.2 maps 20/255≈0.078 → 0
+        let p = serde_json::json!({ "black": 0.2, "white": 1.0, "gamma": 1.0 });
+        dispatch_rgba8(KernelId::Levels, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst[0], 0);
+        assert_eq!(dst[3], 255);
+    }
+
+    #[test]
+    fn curves_identity_preserves() {
+        let w = 2u32;
+        let h = 1u32;
+        let src = [40u8, 80, 120, 255, 200, 150, 100, 255];
+        let mut dst = [0u8; 8];
+        let master: Vec<f64> = (0..256).map(|i| i as f64 / 255.0).collect();
+        let p = serde_json::json!({ "master": master });
+        dispatch_rgba8(KernelId::Curves, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(&dst[..], &src[..]);
     }
 
     #[test]

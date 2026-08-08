@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Levels / Curves / Brightness-Contrast / Exposure (2026-08-08)
+
+- **Core kernels:** BrightnessContrast, Levels, Curves, Exposure via adjustment LUTs.
+- **Image ▸ Adjustments:** real multi-control dialogs (CurveEditor for Curves).
+- Apply through `ApplyPaintFilter` + `extra_json`; rust unit + vitest helpers.
+
 ### Filter param dialogs · Patterns panel · type host face (2026-08-08)
 
 - **~20 filters/adjustments** open radius/amount dialogs (USM, motion, posterize, threshold, mosaic, …).

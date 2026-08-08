@@ -4,7 +4,7 @@
  * Canvas shows document preview; tabs + File/Layer commands are interactive.
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   asCommandId,
@@ -85,6 +85,12 @@ import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
+import {
+  BrightnessContrastDialog,
+  CurvesDialog,
+  ExposureDialog,
+  LevelsDialog,
+} from '../dialogs/AdjustDialogs.js';
 import {
   PathsPanel,
   type PathListItem,
@@ -885,6 +891,10 @@ export function AppShell() {
     max: number;
     step: number;
   } | null>(null);
+  /** P3-19 multi-control adjustments. */
+  const [adjustKind, setAdjustKind] = useState<
+    'levels' | 'curves' | 'brightnessContrast' | 'exposure' | null
+  >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
   const [channels, setChannels] = useState<ChannelRow[]>(() =>
     defaultChannelRows().map((c) => ({ ...c })),
@@ -1151,6 +1161,23 @@ export function AppShell() {
     globalThis.addEventListener('psy:open-filter-param', open);
     return () =>
       globalThis.removeEventListener('psy:open-filter-param', open);
+  }, []);
+
+  useEffect(() => {
+    const open = (ev: Event): void => {
+      const kind = (ev as CustomEvent<{ kind?: string }>).detail?.kind;
+      if (
+        kind === 'levels' ||
+        kind === 'curves' ||
+        kind === 'brightnessContrast' ||
+        kind === 'exposure'
+      ) {
+        setAdjustKind(kind);
+      }
+    };
+    globalThis.addEventListener('psy:open-adjust-dialog', open);
+    return () =>
+      globalThis.removeEventListener('psy:open-adjust-dialog', open);
   }, []);
 
   const panels: PanelDescriptor[] = [
@@ -1986,6 +2013,57 @@ export function AppShell() {
     },
   ];
 
+  const applyAdjustFilter = async (
+    filter: string,
+    label: string,
+    extraJson: string,
+  ): Promise<void> => {
+    const id = useSessionStore.getState().document.activeLayerId;
+    if (!id || !isCorePaintAvailable()) {
+      useSessionStore
+        .getState()
+        .setStatusMessage(`${label}: need active layer + core`);
+      return;
+    }
+    try {
+      const { notePaintUndoLabel } = await import(
+        '../history/paintUndoLabels.js'
+      );
+      notePaintUndoLabel(label);
+    } catch {
+      /* */
+    }
+    const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
+      '../viewport/corePaint.js'
+    );
+    const ok = await coreApplyPaintFilter(
+      id,
+      filter as import('../viewport/corePaint.js').PaintFilterName,
+      0,
+      extraJson,
+    );
+    const d = useSessionStore.getState().document;
+    const v = useSessionStore.getState().view;
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-testid="document-canvas"]',
+    );
+    if (canvas) {
+      await coreFlattenToCanvas(
+        canvas,
+        d.width,
+        d.height,
+        v.zoom,
+        v.panX,
+        v.panY,
+        { preferDirty: false },
+      );
+    }
+    useSessionStore.getState().markDirty();
+    useSessionStore
+      .getState()
+      .setStatusMessage(ok ? `${label} applied` : `${label} failed`);
+  };
+
   return (
     <div className="psy-app" data-core-status={status} data-testid="app-shell">
       <header className="psy-titlebar">
@@ -2313,6 +2391,43 @@ export function AppShell() {
       <ColourRangeDialog
         open={colourRangeOpen}
         onClose={() => setColourRangeOpen(false)}
+      />
+
+      <LevelsDialog
+        open={adjustKind === 'levels'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('levels', 'Levels', extraJson);
+        }}
+      />
+      <CurvesDialog
+        open={adjustKind === 'curves'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('curves', 'Curves', extraJson);
+        }}
+      />
+      <BrightnessContrastDialog
+        open={adjustKind === 'brightnessContrast'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter(
+            'brightnessContrast',
+            'Brightness/Contrast',
+            extraJson,
+          );
+        }}
+      />
+      <ExposureDialog
+        open={adjustKind === 'exposure'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('exposure', 'Exposure', extraJson);
+        }}
       />
 
       <FilterParamDialog
