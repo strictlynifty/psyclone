@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Action play session mirror + paint delete/merge)
-**1d3f154:** 1d3f154 · branch `main`
+**Last updated:** 2026-08-08 (session mirror delete/merge/dup)
+**0f3fe49:** 0f3fe49 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 1d3f154 | paint dual-write **deleteLayer/mergeDown** on Action play |
-| `5a6363a` / `5f3429d` | **session mirror + present** after corePlayAction; ensureArtboard; skip double newLayerComp |
-| `debcf04` | setLayerMaskParams record+play |
-| `1196649` | artboard/export/duplicate play; paint vis dual-write |
+| 0f3fe49 | **Session mirror** deleteLayer / mergeDown / duplicateLayer (fixed dest id) |
+| `1d3f154` | paint dual-write delete/merge on play |
+| `5f3429d` | session mirror blend + present after corePlayAction |
 
 ## Tests
 
-actionsSession · artboards ensure · play_with_paint_delete · play_* 
+sessionStore structure ops **4** · actionsSession **6**
 
 ## Phase map (honest)
 
@@ -51,6 +50,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- After `corePlayAction`: always `applyActionStepsToSessionMirror` + present.
-- Host residual after core: applyLayerComp + artboard ensure/membership only.
-- paint play dual-writes blend/vis/mask **and** delete/merge.
+- After corePlayAction: applyActionStepsToSessionMirror + present.
+- removeLayer(id) works for non-active layers; removeActiveLayer delegates.
+- duplicateLayerStructure(destId) is idempotent for Action re-play.
