@@ -84,6 +84,12 @@ describe('uiScriptBridge P6-05', () => {
     expect(d.height).toBe(80);
   });
 
+  it('convertProfile tags working space', async () => {
+    const h = createUiScriptHandler();
+    await h('convertProfile', { profileId: 'adobeRgb' });
+    expect(useSessionStore.getState().document.colorSpace).toBe('adobeRgb');
+  });
+
   it('rejects unhandled allow-list miss only via throw on garbage', async () => {
     const h = createUiScriptHandler();
     await expect(h('notARealCommand', {})).rejects.toThrow(/unhandled/);

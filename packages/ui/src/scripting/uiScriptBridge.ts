@@ -405,9 +405,52 @@ export function createUiScriptHandler(): CommandHandler {
         return;
       }
       case 'convertProfile': {
-        st.setStatusMessage(
-          `script convertProfile: ${str('profileId') || 'srgb'} (use Edit ▸ Convert to Profile)`,
-        );
+        // Host path: tag working space (assign) — full pixel convert is menu Edit ▸ Convert.
+        // Scripts accept profileId aliases matching WorkingSpace / seed name.
+        const raw = (str('profileId') || str('to') || 'srgb').toLowerCase();
+        const space =
+          raw === 'adobergb' || raw === 'adobe' || raw === 'adobe_rgb'
+            ? 'adobeRgb'
+            : raw === 'displayp3' || raw === 'p3' || raw === 'display_p3'
+              ? 'displayP3'
+              : raw === 'untagged'
+                ? 'untagged'
+                : 'srgb';
+        try {
+          const { assignProfile, profileStatusLine } = await import(
+            '../color/profileSession.js'
+          );
+          assignProfile(space);
+          st.setDocument({
+            ...st.document,
+            colorSpace: space,
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+          st.setStatusMessage(
+            `script convertProfile: ${space} · ${profileStatusLine()}`,
+          );
+        } catch {
+          st.setDocument({
+            ...st.document,
+            colorSpace: space,
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+          st.setStatusMessage(`script convertProfile: tagged ${space}`);
+        }
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('convertProfile', `Convert Profile ${space}`, {
+              profileId: space,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'paintStroke':

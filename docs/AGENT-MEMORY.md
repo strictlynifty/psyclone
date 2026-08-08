@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (layer ops record + play no re-record)
-**Tip:** `151e878` · branch `main`
+**Last updated:** 2026-08-08 (convertProfile script + record)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,12 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Play no re-record** | `playNamedAction` suspends `recording` for host+core play paths |
-| **Layer ops record** | duplicate / delete / mergeDown / flattenVisible menu hooks |
-| Prior | comps/artboard/export record · Actions JSON · command palette |
+| **convertProfile** | Script tags WorkingSpace + records; Edit ▸ Convert records seed step |
+| Prior | play no re-record · layer ops record · comps/artboard/export record |
 
 ## Tests
 
-actionsSession **4** (incl. play-while-recording)
+actionsSession **4** · uiScriptBridge **7**
 
 ## Phase map (honest)
 

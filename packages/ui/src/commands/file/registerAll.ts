@@ -10162,6 +10162,19 @@ export function registerShellFileCommands(): void {
       colorSpace: to,
       revision: run().document.revision + 1,
     });
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('convertProfile', `Convert Profile ${from}→${to}`, {
+          profileId: to,
+          from,
+        });
+      }
+    } catch {
+      /* optional */
+    }
     run().setStatusMessage(profileStatusLine());
   }
 
