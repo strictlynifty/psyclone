@@ -28,6 +28,10 @@ import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
 import { wandSettings } from '../viewport/wandSettings.js';
 import { bucketSettings } from '../viewport/bucketSettings.js';
 import {
+  marqueeSettings,
+  type MarqueeStyle,
+} from '../viewport/marqueeSettings.js';
+import {
   SAMPLE_SIZES,
   type SampleSize,
 } from '../color/sampleAverage.js';
@@ -56,6 +60,7 @@ export function OptionsBar(): ReactNode {
   const [bucketContiguous, setBucketContiguous] = useState(
     bucketSettings.contiguous,
   );
+  const [marqueeStyle, setMarqueeStyle] = useState(marqueeSettings.style);
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -416,10 +421,37 @@ export function OptionsBar(): ReactNode {
             <span className="psy-options-label">Contiguous</span>
           </label>
         </>
-      ) : toolId === 'marquee' || toolId === 'ellipse' ? (
+      ) : toolId === 'marquee' ? (
+        <>
+          <label className="psy-options-control" data-control="marquee-style">
+            <span className="psy-options-label">Style</span>
+            <select
+              className="psy-layer-blend"
+              data-testid="marquee-style"
+              value={marqueeStyle}
+              aria-label="Marquee style"
+              onChange={(e) => {
+                const v = e.target.value as MarqueeStyle;
+                marqueeSettings.style = v;
+                setMarqueeStyle(v);
+              }}
+            >
+              <option value="rect">Normal</option>
+              <option value="singleRow">Single Row</option>
+              <option value="singleColumn">Single Column</option>
+            </select>
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            {marqueeStyle === 'rect'
+              ? 'Drag · Shift 1:1 · Alt centre · start+Shift add · Alt sub'
+              : marqueeStyle === 'singleRow'
+                ? 'Click selects full row · Shift add · Alt sub'
+                : 'Click selects full column · Shift add · Alt sub'}
+          </span>
+        </>
+      ) : toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag · Shift 1:1 · Alt centre · release+Shift add · Alt sub ·
-          Shift+Alt intersect
+          Drag · Shift 1:1 · Alt centre · start+Shift add · Alt sub
         </span>
       ) : toolId === 'clone' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

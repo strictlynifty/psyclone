@@ -27,7 +27,9 @@ import {
 import {
   combineModeFromModifiers,
   combineModeLabel,
+  type SelectionCombineMode,
 } from '../layers/selectionCombine.js';
+import { marqueeSettings } from './marqueeSettings.js';
 
 export function useMarqueeTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -106,14 +108,62 @@ export function useMarqueeTool(): void {
       return { x, y };
     };
 
+    const commitSel = (
+      sel: { x: number; y: number; width: number; height: number },
+      mode: SelectionCombineMode,
+      label: string,
+    ): void => {
+      if (isCorePaintAvailable()) {
+        if (isEllipse) {
+          void coreSetSelectionEllipse(
+            sel.x,
+            sel.y,
+            sel.width,
+            sel.height,
+            mode,
+          );
+        } else {
+          void coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height, mode);
+        }
+      }
+      useSessionStore
+        .getState()
+        .setStatusMessage(
+          `${label} ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · ${combineModeLabel(mode)}`,
+        );
+    };
+
     const onDown = (e: PointerEvent): void => {
       const p = map(e);
       if (!p) return;
+      // Latch combine at start so drag Shift (1:1) does not steal add/sub.
+      combineMode = combineModeFromModifiers(e.shiftKey, e.altKey);
+
+      // Single Row / Single Column: one-click full span (rect marquee only).
+      if (!isEllipse && marqueeSettings.style === 'singleRow') {
+        const sel = clampMarqueeToDoc(
+          { x: 0, y: Math.floor(p.y), width, height: 1 },
+          width,
+          height,
+        );
+        useSessionStore.getState().setSelection(sel);
+        commitSel(sel, combineMode, 'Single Row');
+        return;
+      }
+      if (!isEllipse && marqueeSettings.style === 'singleColumn') {
+        const sel = clampMarqueeToDoc(
+          { x: Math.floor(p.x), y: 0, width: 1, height },
+          width,
+          height,
+        );
+        useSessionStore.getState().setSelection(sel);
+        commitSel(sel, combineMode, 'Single Column');
+        return;
+      }
+
       dragging = true;
       x0 = p.x;
       y0 = p.y;
-      // Latch combine at start so drag Shift (1:1) does not steal add/sub.
-      combineMode = combineModeFromModifiers(e.shiftKey, e.altKey);
       canvas.setPointerCapture(e.pointerId);
       // Preview only the drag rect in session; core mask combine on release.
       useSessionStore.getState().setSelection({
@@ -148,31 +198,11 @@ export function useMarqueeTool(): void {
       }
       const sel = useSessionStore.getState().selection;
       if (sel) {
-        const mode = combineMode;
-        if (isCorePaintAvailable()) {
-          if (isEllipse) {
-            void coreSetSelectionEllipse(
-              sel.x,
-              sel.y,
-              sel.width,
-              sel.height,
-              mode,
-            );
-          } else {
-            void coreSetSelectionRect(
-              sel.x,
-              sel.y,
-              sel.width,
-              sel.height,
-              mode,
-            );
-          }
-        }
-        useSessionStore
-          .getState()
-          .setStatusMessage(
-            `${isEllipse ? 'Ellipse' : 'Marquee'} ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · ${combineModeLabel(mode)} · start+Shift add · start+Alt sub`,
-          );
+        commitSel(
+          sel,
+          combineMode,
+          isEllipse ? 'Ellipse' : 'Marquee',
+        );
       }
     };
 

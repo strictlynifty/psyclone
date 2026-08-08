@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Quick Select Alt-subtract; Magnetic Lasso combine;
-Colour Range localized; Wand/Lasso/Marquee combine; Channels Delete.
+Marquee Single Row/Column; Quick Select Alt-subtract;
+Magnetic Lasso combine; Colour Range localized; selection combine suite.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Quick Select grow/subtract/new modes |
-| **Select** | Magnetic Lasso Shift/Alt combine |
+| **Select** | Marquee Single Row / Single Column styles |
+| **Select** | Quick Select grow/subtract/new |
+| **Select** | Magnetic Lasso combine |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

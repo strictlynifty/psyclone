@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Marquee Single Row / Single Column (2026-08-08)
+
+- **Marquee style** options: Normal · Single Row · Single Column (click selects full span; combine modifiers still apply).
+
 ### Quick Select / Magnetic Lasso combine (2026-08-08)
 
 - **Quick Select:** Alt subtract · Shift+Alt new · default grow/add (`QuickSelect.mode`).
