@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Electron Automate/Export menu + a11y residual (2026-08-08)
+
+- Native File ▸ **Export** submenu (PNG/JPEG/WebP/TIFF/BMP/TGA/ICO/HDR/SVG + layers).
+- Native File ▸ **Automate** (Batch, Image Processor, Variables); batch/IP always enabled.
+- Batch Run uses multi-file picker when available; still plan-only write on web.
+- OptionsBar / Touch / Dock residual aria-labels via `t()`.
+
 ### Human-required checklist + registry honesty (2026-08-08)
 
 - **`docs/human-required.md`**: concise human gates (style goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad).

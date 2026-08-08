@@ -24,8 +24,13 @@ describe('native menu command map (C03)', () => {
     expect(MENU_DOC_COMMANDS).toContain('layer.stampVisible');
     expect(MENU_DOC_COMMANDS).toContain('select.inverse');
     expect(MENU_DOC_COMMANDS).toContain('view.fit');
+    // P6 Automate + export matrix on native menu
+    expect(MENU_DOC_COMMANDS).toContain('file.batch');
+    expect(MENU_DOC_COMMANDS).toContain('file.variables');
+    expect(MENU_DOC_COMMANDS).toContain('file.exportSvg');
+    expect(MENU_DOC_COMMANDS).toContain('file.exportHdr');
     // No legacy disabled-only stubs left as the only path.
-    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(20);
+    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(30);
   });
 
   it('doc list has unique ids', () => {

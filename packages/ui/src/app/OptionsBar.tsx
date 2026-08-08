@@ -315,7 +315,7 @@ export function OptionsBar(): ReactNode {
             <input
               type="text"
               value={typeSample}
-              aria-label="Type seed text"
+              aria-label={t('a11y.typeSeed')}
               className="psy-options-number"
               style={{ width: 100, textAlign: 'left' }}
               data-testid="options-type-sample"
@@ -499,7 +499,7 @@ export function OptionsBar(): ReactNode {
             <select
               data-testid="move-artboard-preset"
               defaultValue=""
-              aria-label="New artboard preset"
+              aria-label={t('a11y.artboardPreset')}
               onChange={(e) => {
                 const v = e.target.value;
                 if (!v) return;
@@ -582,7 +582,7 @@ export function OptionsBar(): ReactNode {
               className="psy-layer-blend"
               data-testid="marquee-style"
               value={marqueeStyle}
-              aria-label="Marquee style"
+              aria-label={t('a11y.marqueeStyle')}
               onChange={(e) => {
                 const v = e.target.value as MarqueeStyle;
                 marqueeSettings.style = v;
@@ -979,7 +979,7 @@ export function OptionsBar(): ReactNode {
               min={0}
               max={255}
               value={bucket.tolerance}
-              aria-label="Magic Eraser tolerance"
+              aria-label={t('a11y.magicEraserTolerance')}
               className="psy-options-number"
               data-testid="magic-eraser-tolerance"
               onChange={(e) => {
@@ -1138,7 +1138,7 @@ export function OptionsBar(): ReactNode {
               min={0}
               max={255}
               value={bucket.tolerance}
-              aria-label="Wand tolerance"
+              aria-label={t('a11y.wandTolerance')}
               className="psy-options-number"
               data-testid="wand-tolerance"
               onChange={(e) => {
@@ -1187,7 +1187,7 @@ export function OptionsBar(): ReactNode {
               className="psy-layer-blend"
               data-testid="wand-sample-size"
               value={wandSample}
-              aria-label="Wand sample size"
+              aria-label={t('a11y.wandSampleSize')}
               onChange={(e) => {
                 const v = Number(e.target.value) as SampleSize;
                 setWandSampleSize(v);
@@ -1223,7 +1223,7 @@ export function OptionsBar(): ReactNode {
               className="psy-layer-blend"
               data-testid="eyedropper-sample-size"
               value={eyeSample}
-              aria-label="Eyedropper sample size"
+              aria-label={t('a11y.eyedropperSample')}
               onChange={(e) => {
                 const v = Number(e.target.value) as SampleSize;
                 eyedropperSettings.sampleSize = v;

@@ -6,6 +6,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
+
 export interface TouchShellProps {
   menuOpen: boolean;
   dockPinned: boolean;
@@ -41,7 +43,7 @@ export function TouchShell({
       <header style={{ display: 'flex', gap: 8, minHeight: HIT }}>
         <button
           type="button"
-          aria-label="Menu"
+          aria-label={t('a11y.touchMenu')}
           data-testid="touch-menu-btn"
           style={{ minWidth: HIT, minHeight: HIT }}
           onClick={onToggleMenu}
@@ -74,7 +76,7 @@ export function TouchShell({
         )}
       </div>
       {menuOpen && (
-        <div role="dialog" data-testid="touch-menu-sheet" aria-label="Application menu">
+        <div role="dialog" data-testid="touch-menu-sheet" aria-label={t('a11y.appMenu')}>
           <input
             type="search"
             placeholder="Search menu"

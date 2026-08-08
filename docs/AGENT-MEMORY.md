@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (human-required.md · registry expand)
-**Tip:** `b1f3f19` · branch `main`
+**Last updated:** 2026-08-08 (native Automate/Export menu · a11y residual)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md) — goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad
 
@@ -28,37 +28,33 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **`docs/human-required.md`** | Human-only gates A–H (goldens, 3-OS, kill, B.1, ADR-025, PS, iPad) |
-| **P6-09 registry** | Built-ins expanded (svg/tga/ico/…); About status inventory |
-| Prior | Comps V/P/A · Variables · CLI 500 · Batch/IP · SVG · artboards |
+| **Electron menu** | File ▸ Export matrix + Automate (batch/IP/variables) |
+| **P6-22 a11y** | OptionsBar residual + touch menu + dock resize labels |
+| **Batch web** | Multi-file picker + runBatch plan path |
+| Prior | human-required.md · registry · comps · Variables · CLI 500 · SVG |
 
 ## Tests
 
-compsSession **6** · variables **3** · CLI 500 green
+buildMenu **3** · i18n · registry · batchRunner
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
-| **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Formats · SVG · artboards · Variables · CLI 500 structural; CAF OUT | EXR/AVIF/APNG/core JPEG ADR-025 |
+| **3** | Feature residual largely closed | **NO** — see human-required A–C |
+| **5** | A6 IR + U16/F32 · touch scaffold | B.1 **GAP** · iPad human |
+| **6** | Formats · SVG · artboards · Automate menu · CLI 500; CAF OUT | EXR/AVIF/APNG ADR-025 |
 
 ## Exit honesty (Phase 3 product-complete)
 
-**NO** — #1 style goldens · #6 3-OS glyphs · #9 packaged kill
+**NO** — docs/human-required.md A (goldens) · B (3-OS glyphs) · C (packaged kill)
 
-## Blocked
+## Blocked (human / policy)
 
-1. EXR/AVIF/APNG/core JPEG — ADR-025
-2. B.1 formal laptop
-3. Phase 3 #1/#6/#9 external
-4. iPad packaging
-5. CLI “replace named text layer” full EngineData edit — structural probe only
-6. SVG arcs / resvg — ADR-025
+See **`docs/human-required.md`** in full. Agent continues unblocked residual only.
 
 ## Decisions
 
-- CLI 500 may **cycle-expand** a 200-file corpus rather than force disk 500 before gen runs (still honest: 500 open ops).
-- Comps V bit is never coerced true on seed.
-- Variables apply only mirror chrome (name/vis/typeMeta); pixels stay on paint host.
+- Automate Batch/Image Processor stay enabled without an open document.
+- Export submenu ids must stay in MENU_DOC_COMMANDS for applyMenuState.
+- human-required.md is the durable human gate list after context compresses.

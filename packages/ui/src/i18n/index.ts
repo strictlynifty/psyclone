@@ -151,6 +151,16 @@ const en: MessageCatalog = {
   'a11y.typeFamily': 'Type family',
   'a11y.typeSize': 'Type size',
   'a11y.autoSelect': 'Auto-Select Layer',
+  'a11y.typeSeed': 'Type seed text',
+  'a11y.artboardPreset': 'New artboard preset',
+  'a11y.marqueeStyle': 'Marquee style',
+  'a11y.magicEraserTolerance': 'Magic Eraser tolerance',
+  'a11y.wandTolerance': 'Wand tolerance',
+  'a11y.wandSampleSize': 'Wand sample size',
+  'a11y.eyedropperSample': 'Eyedropper sample size',
+  'a11y.touchMenu': 'Menu',
+  'a11y.appMenu': 'Application menu',
+  'a11y.resizePanelGroups': 'Resize panel groups',
 };
 
 /** Spanish stub — high-visibility chrome only. */

@@ -3331,17 +3331,62 @@ export function AppShell() {
         onTemplate={setBatchTemplate}
         onCancel={() => setBatchOpen(false)}
         onRun={() => {
-          // Browser: plan-only (no directory enumeration without picker).
-          // CLI path covers real multi-file open (REQUIRE_CLI_500).
-          void import('../dialogs/batchRunner.js').then(({ destPath }) => {
-            const demo = ['photo1.psd', 'photo2.psd', 'photo3.psd'];
-            const planned = demo.map((f, i) =>
-              destPath(batchTemplate, batchDest || 'out', f, i),
+          void (async () => {
+            const { destPath, runBatch } = await import('../dialogs/batchRunner.js');
+            // Prefer File System Access multi-pick when available; else demo plan.
+            let names: string[] = ['photo1.psd', 'photo2.psd', 'photo3.psd'];
+            let picked = false;
+            try {
+              const w = window as unknown as {
+                showOpenFilePicker?: (opts: {
+                  multiple: boolean;
+                  types?: { description: string; accept: Record<string, string[]> }[];
+                }) => Promise<FileSystemFileHandle[]>;
+              };
+              if (typeof w.showOpenFilePicker === 'function') {
+                const handles = await w.showOpenFilePicker({
+                  multiple: true,
+                  types: [
+                    {
+                      description: 'Images / PSD',
+                      accept: {
+                        'image/*': ['.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp', '.tga', '.hdr'],
+                        'application/octet-stream': ['.psd', '.psb'],
+                      },
+                    },
+                  ],
+                });
+                if (handles.length > 0) {
+                  names = handles.map((h) => h.name);
+                  picked = true;
+                }
+              }
+            } catch {
+              /* user cancel or unsupported */
+            }
+            const dest = batchDest || 'out';
+            const planned = names.map((f, i) => destPath(batchTemplate, dest, f, i));
+            // Pure runner: O(1) retain — only log destinations (no pixel buffers).
+            await runBatch(
+              {
+                sourceFiles: names,
+                destDir: dest,
+                actionName: batchAction || 'Default',
+                fileNameTemplate: batchTemplate,
+              },
+              async () => {
+                /* plan-only on web; Electron/CLI own real FS write */
+              },
             );
-            const msg = `Batch plan: action “${batchAction || 'Default'}” · ${demo.length} file(s) → ${planned[0]}… (headless CLI for real FS batch)`;
+            const msg =
+              `Batch ${picked ? 'picked' : 'plan'}: action “${batchAction || 'Default'}” · ` +
+              `${names.length} file(s) → ${planned[0] ?? dest}` +
+              (picked
+                ? ' (dest paths planned; use CLI --input for unattended FS write)'
+                : ' (demo names — pick files or use CLI)');
             setBatchStatus(msg);
             useSessionStore.getState().setStatusMessage(msg);
-          });
+          })();
         }}
       />
 

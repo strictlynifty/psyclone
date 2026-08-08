@@ -48,6 +48,19 @@ export const MENU_DOC_COMMANDS = [
   'file.save',
   'file.saveAs',
   'file.exportAs',
+  'file.exportPng',
+  'file.exportJpeg',
+  'file.exportWebp',
+  'file.exportTiff',
+  'file.exportBmp',
+  'file.exportTga',
+  'file.exportIco',
+  'file.exportHdr',
+  'file.exportSvg',
+  'file.exportLayers',
+  'file.batch',
+  'file.imageProcessor',
+  'file.variables',
   'edit.undo',
   'edit.redo',
   'edit.cut',
@@ -163,6 +176,30 @@ export function buildApplicationMenu(
         live(ml('cmd.file.saveAs', 'Save As…'), 'file.saveAs', 'CommandOrControl+Shift+S'),
         { type: 'separator' },
         live(ml('cmd.file.exportAs', 'Export As…'), 'file.exportAs', 'CommandOrControl+Alt+Shift+W'),
+        {
+          label: 'Export',
+          submenu: [
+            live('Export as PNG…', 'file.exportPng'),
+            live('Export as JPEG…', 'file.exportJpeg'),
+            live('Export as WebP…', 'file.exportWebp'),
+            live('Export as TIFF…', 'file.exportTiff'),
+            live('Export as BMP…', 'file.exportBmp'),
+            live('Export as TGA…', 'file.exportTga'),
+            live('Export as ICO…', 'file.exportIco'),
+            live('Export as HDR…', 'file.exportHdr'),
+            live('Export as SVG…', 'file.exportSvg'),
+            { type: 'separator' },
+            live('Export Layers as PNG…', 'file.exportLayers'),
+          ],
+        },
+        {
+          label: 'Automate',
+          submenu: [
+            live('Batch…', 'file.batch'),
+            live('Image Processor…', 'file.imageProcessor'),
+            live(ml('variables.title', 'Variables…'), 'file.variables'),
+          ],
+        },
         ...(isMac
           ? []
           : ([
@@ -307,13 +344,19 @@ export function applyMenuState(state: { readonly hasDocument: boolean }): void {
     const item = liveMenu.getMenuItemById(id);
     if (item !== null) item.enabled = true;
   }
-  // Always-available file openers stay on even with no document.
-  for (const id of ['file.new', 'file.open'] as const) {
+  // Always-available openers / automate stay on even with no document.
+  const alwaysOn = [
+    'file.new',
+    'file.open',
+    'file.batch',
+    'file.imageProcessor',
+  ] as const;
+  for (const id of alwaysOn) {
     const item = liveMenu.getMenuItemById(id);
     if (item !== null) item.enabled = true;
   }
   for (const id of MENU_DOC_COMMANDS) {
-    if (id === 'file.new' || id === 'file.open') continue;
+    if ((alwaysOn as readonly string[]).includes(id)) continue;
     const item = liveMenu.getMenuItemById(id);
     if (item !== null) item.enabled = state.hasDocument;
   }

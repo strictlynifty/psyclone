@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { t } from '../../i18n/index.js';
 import {
   type DockModel,
   type DockZone,
@@ -533,7 +534,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
                   data-testid={`dock-seam-${zone}-${stackId}`}
                   role="separator"
                   aria-orientation="horizontal"
-                  aria-label="Resize panel groups"
+                  aria-label={t('a11y.resizePanelGroups')}
                   title="Drag to resize stack heights"
                   onPointerDown={(e) => {
                     onSeamPointerDown(e, prevStackId, stackId);
