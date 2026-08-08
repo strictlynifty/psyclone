@@ -17,7 +17,7 @@ Exit complete: NO — blocked on external #1/#6/#9.
 | **P3-25** | float resize · rail drop · seam drop · multi-column · stacks |
 | **P3-17/18** | hyphenate · grapheme arrows · prior AA/meta/warp/preview |
 | **Exit #1** | candidates + manifest — needs PS goldens |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `23c0ece` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
