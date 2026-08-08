@@ -570,7 +570,8 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
-      case 'flipDocument': {
+      case 'flipDocument':
+      case 'flipLayer': {
         // Canvas size unchanged; paint dual-write owns pixels.
         st.setDocument({
           ...st.document,

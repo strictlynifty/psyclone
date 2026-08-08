@@ -5251,6 +5251,27 @@ export function registerShellFileCommands(): void {
               ? `${label} ${exp.width}×${exp.height} @ ${exp.left},${exp.top}`
               : `${label} failed`,
           );
+          if (ok) {
+            try {
+              void import('../../panels/actions/actionsSession.js').then(
+                ({ isActionsRecording, recordActionStep }) => {
+                  if (isActionsRecording()) {
+                    recordActionStep(
+                      'flipLayer',
+                      `${label}`,
+                      {
+                        layerId,
+                        horizontal: horiz,
+                        vertical: vert,
+                      },
+                    );
+                  }
+                },
+              );
+            } catch {
+              /* optional */
+            }
+          }
         },
       });
     } catch {

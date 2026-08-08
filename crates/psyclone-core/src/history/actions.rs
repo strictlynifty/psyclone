@@ -129,7 +129,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             crate::document::resize_document_canvas(doc, width, height)
         }
         // Pixel-only flip; canvas size unchanged.
-        "flipDocument" => Ok(()),
+        "flipDocument" | "flipLayer" => Ok(()),
         "rotateDocument" => {
             let quarters = i32_param(p, "quarters").unwrap_or(1);
             let q = ((quarters % 4) + 4) % 4;
@@ -762,6 +762,33 @@ pub fn play_action_with_paint(
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
                 if let Err(e) = ws.flip(horizontal, vertical) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "flipLayer" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let horizontal = p
+                    .get("horizontal")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let vertical = p
+                    .get("vertical")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if let Err(e) = ws.flip_layer(layer, horizontal, vertical) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2045,6 +2072,64 @@ mod tests {
         let i = (0 * 8 + 7) * 4;
         assert_eq!(flat[i], 255, "red moved to right edge");
         assert_eq!(flat[i + 3], 255);
+    }
+
+    #[test]
+    fn play_with_paint_flip_layer_only() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 4, 16).unwrap();
+        let layer = lid(10);
+        let other = lid(11);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.ensure_layer(other, false).unwrap();
+        let mut rgba_a = vec![0u8; 8 * 4 * 4];
+        rgba_a[0] = 255;
+        rgba_a[3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 8, 4, &rgba_a).unwrap();
+        let mut rgba_b = vec![0u8; 8 * 4 * 4];
+        rgba_b[0] = 0;
+        rgba_b[1] = 255;
+        rgba_b[3] = 255;
+        ws.load_layer_rgba(other, 0, 0, 8, 4, &rgba_b).unwrap();
+        let action = Action {
+            name: "flipL".into(),
+            steps: vec![RecordedStep {
+                command_id: "flipLayer".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "horizontal": true,
+                    "vertical": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        // Isolate layers via visibility to assert per-layer pixels.
+        ws.set_layer_visible(other, false);
+        ws.set_layer_visible(layer, true);
+        let a_flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 4,
+            })
+            .unwrap();
+        let i = (0 * 8 + 7) * 4;
+        assert_eq!(a_flat[i], 255, "layer A red at right");
+        ws.set_layer_visible(layer, false);
+        ws.set_layer_visible(other, true);
+        let b_flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 4,
+            })
+            .unwrap();
+        assert_eq!(b_flat[1], 255, "layer B green still at left");
     }
 
     #[test]

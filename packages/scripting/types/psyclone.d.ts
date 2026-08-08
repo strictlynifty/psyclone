@@ -72,7 +72,8 @@ export type ScriptCommandId =
   | 'floodFill'
   | 'cropDocument'
   | 'flipDocument'
-  | 'rotateDocument';
+  | 'rotateDocument'
+  | 'flipLayer';
 
 declare const psyclone: Psyclone;
 export default psyclone;

@@ -676,6 +676,83 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'flipLayer': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('flipLayer: layerId required');
+        const horizontal = Boolean(params.horizontal);
+        const vertical = Boolean(params.vertical);
+        const {
+          isCorePaintAvailable,
+          coreLayerRgba,
+          coreClearLayerRect,
+          coreLoadLayerPixels,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script flipLayer: core not ready');
+          return;
+        }
+        const { flipRgbaBuffer } = await import('../layers/flipLayer.js');
+        const exp = await coreLayerRgba(id, true);
+        if (!exp || exp.width < 1 || !exp.rgba) {
+          throw new Error('flipLayer: empty layer');
+        }
+        const flipped = flipRgbaBuffer(
+          exp.width,
+          exp.height,
+          exp.rgba,
+          horizontal,
+          vertical,
+        );
+        await coreClearLayerRect(id, exp.left, exp.top, exp.width, exp.height);
+        const ok = await coreLoadLayerPixels(
+          id,
+          exp.left,
+          exp.top,
+          exp.width,
+          exp.height,
+          flipped,
+          { sourceOver: false },
+        );
+        if (!ok) throw new Error('script flipLayer failed');
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('flipLayer', 'Flip Layer', {
+              layerId: id,
+              horizontal,
+              vertical,
+            });
+          }
+        } catch {
+          /* optional */
+        }
+        st.setDocument({
+          ...useSessionStore.getState().document,
+          revision: useSessionStore.getState().document.revision + 1,
+          dirty: true,
+        });
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
       case 'rotateDocument': {
         let quarters = Math.round(num('quarters', 1));
         const {

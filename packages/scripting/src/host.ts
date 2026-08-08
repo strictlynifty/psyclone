@@ -50,6 +50,7 @@ const RECORDABLE = new Set([
   'cropDocument',
   'flipDocument',
   'rotateDocument',
+  'flipLayer',
 ]);
 
 const FS_COMMANDS = new Set([

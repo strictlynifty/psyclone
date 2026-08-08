@@ -3840,6 +3840,27 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Flip a single layer's pixels (full canvas AABB) H and/or V.
+    /// Used by Actions `flipLayer` play; UI Transform flip records the same.
+    pub fn flip_layer(
+        &mut self,
+        id: LayerId,
+        horizontal: bool,
+        vertical: bool,
+    ) -> PsyResult<()> {
+        if !horizontal && !vertical {
+            return Ok(());
+        }
+        self.ensure_layer(id, false)?;
+        let w = self.width;
+        let h = self.height;
+        let rgba = self.flatten_one(id)?;
+        let flipped = flip_rgba8(w, h, &rgba, horizontal, vertical);
+        self.reload_layer_rgba(id, &flipped)?;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Rotate canvas 90° clockwise `quarters` times (1..=3) (**P2-28**).
     pub fn rotate_90(&mut self, quarters: i32) -> PsyResult<()> {
         let q = ((quarters % 4) + 4) % 4;

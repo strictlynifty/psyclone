@@ -149,6 +149,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             &["horizontal", "vertical"],
         ),
         rec("rotateDocument", "RotateDocument", &["quarters"]),
+        rec(
+            "flipLayer",
+            "FlipLayer",
+            &["layerId", "horizontal", "vertical"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),
