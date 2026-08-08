@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (shell chrome i18n: tabs/dock/status/quick)
-**Tip:** *(set after commit)* · branch `main`
+**Tip:** 6696255 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| *(pending)* | **Shell chrome i18n**: DocumentTabs new/close; PanelHost redock/resize; DockColumn expand/collapse/stacks; AppShell quick actions + status bar; OptionsBar FG/BG/recent titles; i18n keys + test |
+| `6696255` | **Shell chrome i18n**: DocumentTabs new/close; PanelHost redock/resize; DockColumn expand/collapse/stacks; AppShell quick actions + status bar; OptionsBar FG/BG/recent titles; i18n keys + test |
 | `63765eb` | Options bar move/marquee hints; Move artboard dual-write+record; **fix es duplicate keys** |
 | `b02d0f5` | Channels, Preferences interface, colour settings, layers eye a11y |
 
