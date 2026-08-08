@@ -12,11 +12,29 @@ export const PAINTING_TOOL_IDS = new Set([
   'clone',
   'spotHeal',
   'heal',
+  'patch',
   'smudge',
   'quickSelect',
 ]);
 
-/** Single-letter tool accelerators (no modifiers). */
+/**
+ * Toolbar flyout groups (`02` § flyout): plain letter → last-used / primary;
+ * Shift+letter cycles next member.
+ */
+export const TOOL_FLYOUT_GROUPS: ReadonlyArray<readonly string[]> = [
+  ['brush', 'pencil'],
+  ['eraser', 'backgroundEraser', 'magicEraser'],
+  ['clone'],
+  ['spotHeal', 'heal', 'patch', 'redEye'],
+  ['marquee', 'ellipse'],
+  ['lasso', 'magneticLasso'],
+  ['wand', 'quickSelect'],
+  ['pen', 'freeformPen', 'curvaturePen', 'addAnchor', 'deleteAnchor', 'convertAnchor'],
+  ['eyedropper', 'colorSampler'],
+  ['bucket', 'gradient'],
+];
+
+/** Single-letter tool accelerators (no modifiers) — primary of each group. */
 export const TOOL_LETTER_MAP: Readonly<Record<string, string>> = {
   v: 'move',
   b: 'brush',
@@ -37,6 +55,49 @@ export const TOOL_LETTER_MAP: Readonly<Record<string, string>> = {
   y: 'pencil',
   c: 'crop',
 };
+
+/** Last-used member per flyout group letter (module state — not React). */
+const lastUsedByLetter: Record<string, string> = {};
+
+/**
+ * Resolve tool for a letter key.
+ * @param shift when true, cycle to the next member in the flyout group.
+ */
+export function resolveToolLetter(
+  letter: string,
+  currentToolId: string,
+  shift: boolean,
+): string | null {
+  const k = letter.toLowerCase();
+  if (k.length !== 1) return null;
+  const primary = TOOL_LETTER_MAP[k];
+  if (!primary) return null;
+  const group =
+    TOOL_FLYOUT_GROUPS.find((g) => g.includes(primary)) ??
+    TOOL_FLYOUT_GROUPS.find((g) => g[0] === primary);
+  if (!group || group.length === 0) {
+    return primary;
+  }
+  if (shift) {
+    const idx = group.indexOf(currentToolId);
+    const from = idx >= 0 ? idx : group.indexOf(lastUsedByLetter[k] ?? primary);
+    const base = from >= 0 ? from : 0;
+    const next = group[(base + 1) % group.length]!;
+    lastUsedByLetter[k] = next;
+    return next;
+  }
+  // Plain: last-used in group if known, else primary.
+  const last = lastUsedByLetter[k];
+  if (last && group.includes(last)) return last;
+  return primary;
+}
+
+/** Test/reset helper. */
+export function resetToolLetterMemory(): void {
+  for (const k of Object.keys(lastUsedByLetter)) {
+    delete lastUsedByLetter[k];
+  }
+}
 
 /**
  * Brush diameter step — PS-like: larger absolute steps for larger brushes.

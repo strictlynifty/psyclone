@@ -11,9 +11,9 @@ import {
   commitOpacityDigitBuf,
   isPaintingTool,
   opacityDigitStep,
+  resolveToolLetter,
   stepBrushHardness,
   stepBrushSize,
-  TOOL_LETTER_MAP,
 } from '../tools/toolKeyboard.js';
 import { nextBlendMode } from '../layers/blendCycle.js';
 import { coreSetLayerBlend, isCorePaintAvailable } from '../viewport/corePaint.js';
@@ -29,6 +29,7 @@ const LIVE_TOOL_IDS = new Set([
   'clone',
   'spotHeal',
   'heal',
+  'patch',
   'redEye',
   'smudge',
   'bucket',
@@ -155,9 +156,13 @@ export function useToolKeyboard(): void {
         return;
       }
 
-      // Tool letters
-      if (key.length === 1 && !e.shiftKey) {
-        const toolId = TOOL_LETTER_MAP[key.toLowerCase()];
+      // Tool letters — plain = last-used / primary; Shift+letter cycles flyout (`02`).
+      if (key.length === 1 && /^[a-zA-Z]$/.test(key)) {
+        const toolId = resolveToolLetter(
+          key,
+          st.activeToolId,
+          e.shiftKey,
+        );
         if (toolId && LIVE_TOOL_IDS.has(toolId)) {
           e.preventDefault();
           st.setActiveTool(toolId);

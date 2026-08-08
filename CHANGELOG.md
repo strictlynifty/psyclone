@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Shift+letter tool flyout cycle (2026-08-08)
+
+- **`resolveToolLetter`:** Shift+group key cycles flyout members (`02` toolbar); plain key recalls last-used.
+- **J family:** Spot Healing → Healing Brush → Patch → Red Eye.
+- Also cycles M/L/E/B/W/P/I/G groups; `patch` in painting tools set.
+
 ### P3-22 interactive Patch tool + Destination mode (2026-08-08)
 
 - **Toolbar Patch tool:** select region → drag to source (or dest) with rubber-band overlay.

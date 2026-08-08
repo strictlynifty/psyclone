@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (interactive Patch tool · Destination mode)
-**Tip:** `f9fe0e9` · branch `main`
+**Last updated:** 2026-08-08 (Shift+J flyout cycle · interactive Patch)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,11 +27,11 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
+| **Shift+letter flyout cycle** | LIVE `resolveToolLetter` · J→spot/heal/patch/redEye |
 | **P3-22 interactive Patch** | LIVE toolbar tool · drag to source/dest · rubber-band |
 | Source / Destination mode | LIVE protocol `destination` + core flip |
 | Heal · Sample All · Feather options | LIVE options bar |
 | Menu Patch heal (prior) | LIVE Edit ▸ Patch Selection (Heal)… |
-| Clone / Spot / Red Eye / History snaps | LIVE (prior) |
 
 ## Tests
 

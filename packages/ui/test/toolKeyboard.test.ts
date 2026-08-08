@@ -1,15 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   commitOpacityDigitBuf,
   isPaintingTool,
   opacityDigitStep,
+  resetToolLetterMemory,
+  resolveToolLetter,
   stepBrushHardness,
   stepBrushSize,
   TOOL_LETTER_MAP,
 } from '../src/tools/toolKeyboard.js';
 
 describe('toolKeyboard', () => {
+  beforeEach(() => {
+    resetToolLetterMemory();
+  });
+
   it('maps common tool letters', () => {
     expect(TOOL_LETTER_MAP['v']).toBe('move');
     expect(TOOL_LETTER_MAP['b']).toBe('brush');
@@ -45,6 +51,25 @@ describe('toolKeyboard', () => {
 
   it('classifies painting tools', () => {
     expect(isPaintingTool('brush')).toBe(true);
+    expect(isPaintingTool('patch')).toBe(true);
     expect(isPaintingTool('move')).toBe(false);
+  });
+
+  it('Shift+J cycles heal flyout: spotHeal → heal → patch → redEye', () => {
+    expect(resolveToolLetter('j', 'spotHeal', true)).toBe('heal');
+    expect(resolveToolLetter('j', 'heal', true)).toBe('patch');
+    expect(resolveToolLetter('j', 'patch', true)).toBe('redEye');
+    expect(resolveToolLetter('j', 'redEye', true)).toBe('spotHeal');
+  });
+
+  it('plain J returns last-used after cycle', () => {
+    resolveToolLetter('j', 'spotHeal', true); // → heal
+    resolveToolLetter('j', 'heal', true); // → patch
+    expect(resolveToolLetter('j', 'move', false)).toBe('patch');
+  });
+
+  it('Shift+M cycles marquee → ellipse', () => {
+    expect(resolveToolLetter('m', 'marquee', true)).toBe('ellipse');
+    expect(resolveToolLetter('m', 'ellipse', true)).toBe('marquee');
   });
 });

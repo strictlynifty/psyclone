@@ -15,9 +15,9 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
+| **Tool flyouts** | Shift+letter cycles groups (J = spot/heal/patch/redEye) |
 | **P3-22 Patch tool** | Toolbar drag-to-source; Source/Destination; heal/sample-all/feather |
-| **P3-22 Patch kernel** | `patch_ex_rgba8` mean-bias + soft mask + sample-all (prior this session) |
-| **P3-22/clone** | Clone Sample All; Red Eye CC (prior) |
+| **P3-22 Patch kernel** | `patch_ex_rgba8` mean-bias + soft mask + sample-all |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
