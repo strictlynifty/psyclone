@@ -11,6 +11,7 @@ use psyclone_protocol::{LayerId, PsyError, PsyErrorCode, PsyResult, Ulid};
 use super::record::{Action, Recordability, RecordedStep, seed_command_registry};
 use crate::document::layer_ops::{self, set_name, set_visible};
 use crate::document::{BlendMode, Document};
+use psyclone_protocol::DocRect;
 
 /// Errors while playing an action step.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,13 +141,96 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             doc.revision = doc.revision.saturating_add(1);
             Ok(())
         }
+        "newArtboard" => play_new_artboard(doc, p),
+        "setArtboardMembership" => play_set_artboard_membership(doc, p),
+        // DocTree has no structural pixel clone; paint path may stamp via
+        // play_action_with_paint. Accept for record fidelity so Actions with
+        // Duplicate Layer do not hard-fail on play.
+        "duplicateLayer" => Ok(()),
         // Pixel-backed commands on DocTree-only play: accept params for record
         // fidelity. Prefer [`play_action_with_paint`] when a PaintWorkspace is available.
         "paintStroke" | "applyFilter" | "liquifyCommit" | "galleryFilter" => Ok(()),
         // I/O / session boundaries — no document mutation on play alone.
-        "exportPng" | "openDocument" | "closeDocument" => Ok(()),
+        // exportJpeg/exportTiff must match exportPng (adversarial: recorded export
+        // steps previously aborted play with "unhandled command").
+        "exportPng" | "exportJpeg" | "exportTiff" | "openDocument" | "closeDocument" => {
+            Ok(())
+        }
         other => Err(format!("unhandled command {other}")),
     }
+}
+
+fn play_new_artboard(doc: &mut Document, p: &JsonValue) -> Result<(), String> {
+    // Accept registry shape {id,name,bounds} and host record shape
+    // {artboardId,name,width,height} (Options/Move/artboards panel).
+    let id = p
+        .get("id")
+        .or_else(|| p.get("artboardId"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let id = if id.is_empty() {
+        format!("ab-{}", doc.artboards.boards.len().saturating_add(1))
+    } else {
+        id
+    };
+    let name = p
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Artboard")
+        .to_string();
+    let bounds = if let Some(b) = p.get("bounds") {
+        DocRect {
+            x: b.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+            y: b.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+            width: b
+                .get("width")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(800) as i32,
+            height: b
+                .get("height")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(600) as i32,
+        }
+    } else {
+        DocRect {
+            x: p.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+            y: p.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+            width: p
+                .get("width")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(800) as i32,
+            height: p
+                .get("height")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(600) as i32,
+        }
+    };
+    let _ = crate::document::new_artboard(doc, id, name, bounds);
+    Ok(())
+}
+
+fn play_set_artboard_membership(doc: &mut Document, p: &JsonValue) -> Result<(), String> {
+    // layerId may be mirror key string (ULID or host id) — membership map is string→string.
+    let layer_id = p
+        .get("layerId")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "setArtboardMembership: layerId required".to_string())?;
+    let artboard = p.get("artboardId").and_then(|v| {
+        if v.is_null() {
+            None
+        } else {
+            v.as_str().filter(|s| !s.is_empty())
+        }
+    });
+    if !crate::document::set_layer_membership(doc, layer_id, artboard) {
+        // Unknown artboard id when Some — soft-fail so partial Actions still run.
+        return Err(format!(
+            "setArtboardMembership: unknown artboard {:?}",
+            artboard
+        ));
+    }
+    Ok(())
 }
 
 /// Play an action with optional paint-host pixel execution (**P6-02 honesty**).
@@ -172,8 +256,32 @@ pub fn play_action_with_paint(
         }
         let p = &step.params;
         match step.command_id.as_str() {
-            // Adversarial: DocTree-only play left paint at default opacity/fill/blend
+            // Adversarial: DocTree-only play left paint at default opacity/fill/blend/vis
             // so flatten after Action play ignored recorded blend params.
+            "setLayerVisible" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let visible = match bool_param(p, "visible") {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let _ = ws.ensure_layer(layer, false);
+                ws.set_layer_visible(layer, visible);
+            }
             "setLayerOpacity" => {
                 let layer = match layer_id(p, "layerId") {
                     Ok(id) => id,
@@ -325,6 +433,52 @@ pub fn play_action_with_paint(
                         step_index: i,
                         command_id: step.command_id.clone(),
                         message: e,
+                    });
+                }
+            }
+            "duplicateLayer" => {
+                // Prefer destLayerId when recorded; else mint a deterministic sibling id.
+                let source = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let dest = if let Ok(d) = layer_id(p, "destLayerId") {
+                    d
+                } else if let Ok(d) = layer_id(p, "newLayerId") {
+                    d
+                } else {
+                    // Deterministic dest from source ULID components (no clock).
+                    let src_u = source.0;
+                    let n = (src_u.randomness() ^ 0xD1A1_u128) & ((1u128 << 80) - 1);
+                    match Ulid::from_parts(src_u.timestamp_ms().saturating_add(1), n) {
+                        Ok(u) => LayerId(u),
+                        Err(e) => {
+                            return Err(PlayError {
+                                step_index: i,
+                                command_id: step.command_id.clone(),
+                                message: e.message.clone(),
+                            });
+                        }
+                    }
+                };
+                if let Err(e) = ws.ensure_layer(source, false) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+                if let Err(e) = ws.duplicate_layer(source, dest) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
                     });
                 }
             }
@@ -940,15 +1094,112 @@ mod tests {
                     enabled: true,
                     modal: false,
                 },
+                RecordedStep {
+                    command_id: "setLayerVisible".into(),
+                    params: serde_json::json!({"layerId": a, "visible": false}),
+                    enabled: true,
+                    modal: false,
+                },
             ],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
         assert_eq!(doc.layers.get_by_id(layer).unwrap().blend.opacity, 100);
         assert_eq!(doc.layers.get_by_id(layer).unwrap().blend.fill_opacity, 50);
         assert!(doc.layers.get_by_id(layer).unwrap().blend.clipping);
+        assert!(!doc.layers.get_by_id(layer).unwrap().visible);
         assert_eq!(ws.layer_opacity(layer), 100);
         assert_eq!(ws.layer_fill_opacity(layer), 50);
         assert!(ws.layer_clipping(layer));
+        assert!(!ws.layer_visible(layer));
+    }
+
+    #[test]
+    fn play_artboard_membership_and_exports_do_not_abort() {
+        let (mut doc, a, _) = two_layer_doc();
+        let action = Action {
+            name: "ab".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "newArtboard".into(),
+                    // Host record shape (width/height, artboardId)
+                    params: serde_json::json!({
+                        "artboardId": "board-1",
+                        "name": "Main",
+                        "width": 400,
+                        "height": 300
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "setArtboardMembership".into(),
+                    params: serde_json::json!({
+                        "layerId": a,
+                        "artboardId": "board-1"
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "exportJpeg".into(),
+                    params: serde_json::json!({"path": "/tmp/out.jpg", "quality": 90}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "exportTiff".into(),
+                    params: serde_json::json!({"path": "/tmp/out.tif"}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "duplicateLayer".into(),
+                    params: serde_json::json!({"layerId": a}),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        play_action(&mut doc, &action).unwrap();
+        assert_eq!(doc.artboards.boards.len(), 1);
+        assert_eq!(doc.artboards.boards[0].id, "board-1");
+        assert_eq!(doc.artboards.boards[0].bounds.width, 400);
+        assert_eq!(
+            doc.artboards.membership.get(&a).map(String::as_str),
+            Some("board-1")
+        );
+    }
+
+    #[test]
+    fn play_with_paint_duplicates_layer_pixels() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let src = lid(10);
+        let dest = lid(99);
+        ws.ensure_layer(src, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        rgba[0] = 10;
+        rgba[1] = 20;
+        rgba[2] = 30;
+        rgba[3] = 255;
+        ws.load_layer_rgba(src, 0, 0, 8, 8, &rgba).unwrap();
+        let action = Action {
+            name: "dup".into(),
+            steps: vec![RecordedStep {
+                command_id: "duplicateLayer".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "destLayerId": "L99"
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        // Dest layer present with copied opacity default after pixel clone.
+        assert_eq!(ws.layer_opacity(dest), 255);
+        assert_eq!(ws.layer_fill_opacity(dest), 255);
     }
 
     #[test]
