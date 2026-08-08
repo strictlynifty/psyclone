@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (selectEllipse/polygon + layer mask Actions)
+**Last updated:** 2026-08-08 (applyGradient + ellipse/mask Actions)
 **Tip commit:** `be79e71` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
