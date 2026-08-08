@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (Info panel · Space hand · tool keys · snap-to-layer · guides)
-**Tip:** `baca6de` � branch `main`
+**Tip:** `84697a1` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
