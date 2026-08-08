@@ -17,7 +17,7 @@ Exit complete: NO — blocked on external #1/#6/#9.
 | **P3-07** | spread/choke/noise/angle/useGlobalLight on SetPaintLayerStyle + dialog |
 | **P3-25** | drop ghosts · prior multi-column/seam/rail/float resize |
 | **P3-18** | Character host font list |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `21ea192` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
