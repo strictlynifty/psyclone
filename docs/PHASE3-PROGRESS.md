@@ -2,33 +2,28 @@
 
 **Last updated:** 2026-08-07
 **Also read:** `docs/AGENT-MEMORY.md` · `docs/PHASE3-EXIT.md`
-**Tip on main:** `751ad3f` (pin) / feature `7556f0c`
 
 ## Resume
 
 ```
-Type-on-path stamps (path/AA/mask); Pattern Overlay tiles host store;
-Edit Fade 25/50/75. Exit product-complete: NO — external #1/#6/#9 open.
+Soft Type Mask A8 (temp layer + SelectLayerTransparency).
+Fade Amount… prompt; List/Delete patterns. Exit product-complete: NO.
 ```
 
-## This session shipped (main)
+## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-18** | `rasterizeTypeOnPath` + live type layer stamp; committed work path; Character AA/tracking/faux/allCaps; Type Mask → selection AABB |
-| **P3-05+30** | Pattern Overlay applies PatternStore bitmap on flatten; Layer Style pattern picker; define reorders last |
-| **Edit Fade** | 25% / 50% (⌘⇧F) / 75% menu |
-| Deploy | https://ps.strictlynifty.xyz (wasm+web) |
-| Tests | core **455+**; typeOnPath vitest green |
+| **P3-18 soft mask** | `typeMaskSelect.applySoftTypeMaskFromRaster` — Type tool + Type on Path; AABB fallback |
+| **Edit Fade** | Fade Amount… + parseFadeAmount; List/Delete Last Pattern menus |
+| Tests | core **457**; typeMaskSelect + fadeAmount vitest |
+
+## Prior wave (still true)
+
+Type-on-path stamp · Pattern Overlay bitmap · Fade 25/50/75 · deploy ps.strictlynifty.xyz
 
 ## External blockers (honest)
 
-1. PSYCLONE_STYLE_GOLDENS — never self-bless (`style-emit-candidates` only)
-2. Packaged Electron taskkill (FS kill e2e already PASS)
+1. PSYCLONE_STYLE_GOLDENS — never self-bless
+2. Packaged Electron taskkill
 3. Glyph render proof on macOS/Linux hosts
-
-## Next internal candidates (if unblocked)
-
-- Soft type-mask selection (A8) not just AABB rect
-- History Brush depth (P4-25 depends — stay Phase 3)
-- GIF encode (no ADR-025 codec yet — browser canvas lacks GIF)

@@ -26,7 +26,6 @@ import {
   coreFlattenToCanvas,
   coreLayerContentBounds,
   coreLoadLayerPixels,
-  coreSetSelectionRect,
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
@@ -36,6 +35,7 @@ import {
   typeMaskSelectionFromRaster,
   type WarpStyle,
 } from '../tools/type/textWarp.js';
+import { applySoftTypeMaskFromRaster } from '../tools/type/typeMaskSelect.js';
 
 // Re-export warp types for panels.
 export type { WarpStyle };
@@ -686,38 +686,58 @@ export function useTypeTool(): void {
       const label =
         text.length > 24 ? `${text.slice(0, 24).replace(/\n/g, ' ')}…` : text.replace(/\n/g, ' ');
 
-      // Type Mask (**P3-18**): glyph alpha AABB → selection. No layer, no openDocument.
+      // Type Mask (**P3-18**): soft A8 selection via temp paint layer + SelectLayerTransparency.
+      // Falls back to AABB rect only if soft path fails. No permanent layer, no openDocument.
       if (typeToolSettings.typeMask) {
-        const maskRect = typeMaskSelectionFromRaster(
-          cropped.pixels,
-          cropped.width,
-          cropped.height,
-          x,
-          y,
-        );
         sessionRef.current = null;
         basemap = null;
         modal = finishModal(modal);
-        if (maskRect) {
-          if (isCorePaintAvailable()) {
-            await coreSetSelectionRect(
-              maskRect.x,
-              maskRect.y,
-              maskRect.width,
-              maskRect.height,
+        restoreBasemap(canvas);
+        let softNote = '';
+        if (isCorePaintAvailable()) {
+          const soft = await applySoftTypeMaskFromRaster(
+            cropped.pixels,
+            cropped.width,
+            cropped.height,
+            x,
+            y,
+          );
+          if (soft.ok && soft.bounds) {
+            useSessionStore.getState().setSelection(soft.bounds);
+            softNote = soft.note;
+          } else {
+            // Fallback AABB if soft path unavailable.
+            const maskRect = typeMaskSelectionFromRaster(
+              cropped.pixels,
+              cropped.width,
+              cropped.height,
+              x,
+              y,
             );
+            if (maskRect) {
+              const { coreSetSelectionRect } = await import('./corePaint.js');
+              await coreSetSelectionRect(
+                maskRect.x,
+                maskRect.y,
+                maskRect.width,
+                maskRect.height,
+              );
+              useSessionStore.getState().setSelection(maskRect);
+              softNote = `AABB fallback ${maskRect.width}×${maskRect.height} (${soft.note})`;
+            } else {
+              softNote = soft.note || 'no opaque pixels';
+            }
           }
-          useSessionStore.getState().setSelection(maskRect);
-          restoreBasemap(canvas);
-          useSessionStore
-            .getState()
-            .setStatusMessage(
-              `Type Mask → selection ${maskRect.width}×${maskRect.height} (AABB of “${label}”)`,
-            );
         } else {
-          restoreBasemap(canvas);
-          useSessionStore.getState().setStatusMessage('Type Mask: no opaque pixels');
+          softNote = 'core paint unavailable';
         }
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            softNote.startsWith('soft') || softNote.startsWith('AABB')
+              ? `Type Mask → ${softNote} (“${label}”)`
+              : `Type Mask: ${softNote}`,
+          );
         committing.current = false;
         return;
       }

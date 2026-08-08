@@ -2755,30 +2755,26 @@ export function registerShellFileCommands(): void {
             typeToolSettings.antiAlias,
           );
         }
-        // Type Mask mode: seed selection from glyph alpha AABB — no new layer (**P3-18**).
+        // Type Mask mode: soft A8 selection from glyph alpha (temp layer + SelectLayerTransparency).
         if (typeToolSettings.typeMask) {
-          const { typeMaskSelectionFromRaster, typeMaskStatus } = await import(
-            '../../tools/type/textWarp.js'
+          const { applySoftTypeMaskFromRaster } = await import(
+            '../../tools/type/typeMaskSelect.js'
           );
-          const { coreSetSelectionRect } = await import('../../viewport/corePaint.js');
-          const maskRect = typeMaskSelectionFromRaster(
+          const { typeMaskStatus } = await import('../../tools/type/textWarp.js');
+          const soft = await applySoftTypeMaskFromRaster(
             baked.pixels,
             baked.width,
             baked.height,
             baked.x,
             baked.y,
           );
-          if (maskRect) {
-            await coreSetSelectionRect(
-              maskRect.x,
-              maskRect.y,
-              maskRect.width,
-              maskRect.height,
-            );
-            run().setSelection(maskRect);
+          if (soft.ok && soft.bounds) {
+            run().setSelection(soft.bounds);
           }
           run().setStatusMessage(
-            `Type on Path Mask: ${typeMaskStatus(maskRect)} · “${text.slice(0, 24)}”`,
+            soft.ok
+              ? `Type on Path Mask: ${soft.note} · “${text.slice(0, 24)}”`
+              : `Type on Path Mask failed: ${soft.note} · ${typeMaskStatus(soft.bounds)}`,
           );
           return;
         }
@@ -3813,6 +3809,91 @@ export function registerShellFileCommands(): void {
     } catch {
       /* already */
     }
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.fadeCustom'),
+      label: 'Fade Amount…',
+      menuPath: ['Edit'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { parseFadeAmount } = await import('../../tools/type/fadeAmount.js');
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt('Fade amount 0–100% (0 = full undo of last op)', '40')
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Fade cancelled');
+          return;
+        }
+        const amt = parseFadeAmount(raw);
+        if (amt == null) {
+          run().setStatusMessage('Fade: invalid amount');
+          return;
+        }
+        const { coreFadeLastOp } = await import('../../viewport/corePaint.js');
+        const ok = await coreFadeLastOp(amt);
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok
+            ? `Fade ${amt}% (pre-filter ↔ post-filter)`
+            : 'Fade: no prior filter/fill',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.deleteLastPattern'),
+      label: 'Delete Last Pattern',
+      menuPath: ['Edit'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { listPatterns, deletePattern } = await import(
+          '../../patterns/patternStore.js'
+        );
+        const list = listPatterns();
+        const last = list[list.length - 1];
+        if (!last) {
+          run().setStatusMessage('No patterns defined');
+          return;
+        }
+        deletePattern(last.id);
+        run().setStatusMessage(`Deleted pattern “${last.name}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.listPatterns'),
+      label: 'List Patterns',
+      menuPath: ['Edit'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { listPatterns } = await import('../../patterns/patternStore.js');
+        const list = listPatterns();
+        if (list.length === 0) {
+          run().setStatusMessage('Patterns: (none)');
+          return;
+        }
+        const summary = list
+          .map((p) => `${p.name} ${p.width}×${p.height}`)
+          .join(' · ');
+        run().setStatusMessage(`Patterns (${list.length}): ${summary}`);
+      },
+    });
+  } catch {
+    /* already */
   }
 
   async function convertActiveLayerProfile(

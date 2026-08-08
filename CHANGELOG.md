@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Soft Type Mask A8 + Fade Amount + pattern list (2026-08-07)
+
+- **P3-18:** Type Mask uses temp paint layer + `SelectLayerTransparency` for **soft A8** selection (not hard AABB). Type tool + Type on Path. Rust unit: soft edge + selection survives layer remove.
+- **Edit Fade:** `Fade Amount…` prompt with `parseFadeAmount` clamp 0–100.
+- **P3-30:** Edit ▸ List Patterns / Delete Last Pattern.
+
 ### Type-on-path stamp + pattern overlay bitmap + Fade amounts (2026-08-07)
 
 - **P3-18:** `planTypeOnPathForText` + `rasterizeTypeOnPath`; Type ▸ Type on Path stamps a live type layer (addLayer → coreEnsureLayer → load pixels → typeMeta). Uses committed work path when present. Honours Character anti-alias / tracking / faux / allCaps. Type Mask mode seeds selection AABB instead of a layer.

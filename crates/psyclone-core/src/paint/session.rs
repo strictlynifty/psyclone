@@ -5500,6 +5500,35 @@ mod tests {
     }
 
     #[test]
+    fn select_layer_transparency_is_soft_a8() {
+        // Diagonal soft alpha must survive as selection mask values, not a hard rect.
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let id = lid(93);
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        // Soft "glyph": center 2×2 full white, ring of 128 alpha.
+        for y in 2..6 {
+            for x in 2..6 {
+                let o = (y * 8 + x) * 4;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                let edge = x == 2 || x == 5 || y == 2 || y == 5;
+                rgba[o + 3] = if edge { 128 } else { 255 };
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 8, 8, &rgba).unwrap();
+        w.select_layer_transparency(id).unwrap();
+        let sel = w.selection.as_ref().expect("sel");
+        assert_eq!(sel[3 * 8 + 3], 255); // interior
+        assert_eq!(sel[2 * 8 + 2], 128); // soft edge
+        assert_eq!(sel[0], 0); // outside
+        // Remove layer — selection must remain (type-mask temp-layer pattern).
+        w.remove_layer(id);
+        assert!(w.selection.is_some());
+        assert_eq!(w.selection.as_ref().unwrap()[3 * 8 + 3], 255);
+    }
+
+    #[test]
     fn select_layer_channel_uses_plane() {
         let mut w = PaintWorkspace::new(4, 1, 64).unwrap();
         let id = lid(90);

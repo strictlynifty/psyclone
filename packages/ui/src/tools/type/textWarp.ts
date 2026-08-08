@@ -1236,7 +1236,7 @@ export function agentMemoryWarpLine(): string {
 }
 
 export function agentMemoryTypeMaskLine(): string {
-  return 'Type Mask: typeToolSettings.typeMask → selection AABB of glyph alpha';
+  return 'Type Mask: typeToolSettings.typeMask → soft A8 selection via SelectLayerTransparency';
 }
 
 export function agentMemoryFloatLine(): string {

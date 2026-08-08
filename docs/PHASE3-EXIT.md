@@ -3,7 +3,7 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (type-on-path stamp · pattern overlay bitmap · Fade amounts)
+**Last updated:** 2026-08-07 (soft type-mask A8 · Fade Amount… · pattern list/delete)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
