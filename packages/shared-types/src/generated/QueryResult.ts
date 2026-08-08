@@ -197,6 +197,9 @@ export type QueryResult =
       names: string[];
       channel_kinds: string[];
       solidities: number[];
+      color_rs: number[];
+      color_gs: number[];
+      color_bs: number[];
     }
   | {
       kind: 'LayerStyleJson';

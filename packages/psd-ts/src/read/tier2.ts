@@ -23,7 +23,11 @@ import {
 import { PsdReadError } from './errors.js';
 import { readImageResources } from './resources.js';
 import { type PsdHeader, planarToRgba8, readPsdHeader } from './tier1.js';
-import { decodeAlphaChannelNames } from '../write/tier2.js';
+import {
+  decodeAlphaChannelNames,
+  decodeDisplayInfo,
+  type DecodedDisplayInfo,
+} from '../write/tier2.js';
 
 /** One channel slot on a layer record. */
 export interface PsdChannelInfo {
@@ -71,9 +75,13 @@ export interface PsdLayerRecord {
 /** Document-level alpha/spot plane from composite channels 3+ (**P3-24**). */
 export interface PsdExtraChannel {
   readonly name: string;
-  /** `"alpha"` unless name ends with `(spot)`. */
+  /** `"alpha"` unless name ends with `(spot)` or DisplayInfo kind=2. */
   readonly kind: 'alpha' | 'spot';
   readonly a8: Uint8Array;
+  /** Spot solidity 0..=100 when DisplayInfo present. */
+  readonly solidity?: number;
+  /** Spot colour RGB 0..=255 when DisplayInfo present. */
+  readonly colorRgb?: readonly [number, number, number];
 }
 
 export interface PsdTier2Result {
@@ -106,12 +114,15 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
   const resLen = readU32(view, off);
   off += 4;
   let alphaNames: string[] = [];
+  let displayInfo: DecodedDisplayInfo[] = [];
   if (resLen > 0 && off + resLen <= u8.length) {
     try {
       const resources = readImageResources(u8, off, resLen);
       for (const r of resources) {
         if (r.id === 1006) {
           alphaNames = decodeAlphaChannelNames(r.data);
+        } else if (r.id === 1007) {
+          displayInfo = decodeDisplayInfo(r.data);
         }
       }
     } catch (e) {
@@ -260,13 +271,16 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
           start = ch;
         }
         for (let c = start; c < planes.length; c++) {
+          const idx = c - start;
           const name =
             alphaNames[c - baseCh] ??
-            alphaNames[c - start] ??
+            alphaNames[idx] ??
             `Alpha ${c - baseCh + 1}`;
-          const kind: 'alpha' | 'spot' = /\(spot\)\s*$/i.test(name)
-            ? 'spot'
-            : 'alpha';
+          const di = displayInfo[idx];
+          const kind: 'alpha' | 'spot' =
+            di?.kind === 'spot' || /\(spot\)\s*$/i.test(name)
+              ? 'spot'
+              : 'alpha';
           const src = planes[c]!;
           const a8 = new Uint8Array(plane);
           a8.set(src.subarray(0, Math.min(src.length, plane)));
@@ -274,6 +288,8 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
             name: name.replace(/\s*\(spot\)\s*$/i, '').trim() || name,
             kind,
             a8,
+            solidity: di?.solidity,
+            colorRgb: di?.colorRgb,
           });
         }
         if (extraChannels.length > 0) {

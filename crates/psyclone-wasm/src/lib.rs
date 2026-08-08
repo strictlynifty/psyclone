@@ -683,17 +683,26 @@ pub fn psy_query(request_json: &str) -> String {
                 let mut names = Vec::with_capacity(list.len());
                 let mut channel_kinds = Vec::with_capacity(list.len());
                 let mut solidities = Vec::with_capacity(list.len());
-                for (id, name, kind, sol) in list {
+                let mut color_rs = Vec::with_capacity(list.len());
+                let mut color_gs = Vec::with_capacity(list.len());
+                let mut color_bs = Vec::with_capacity(list.len());
+                for (id, name, kind, sol, color) in list {
                     ids.push(id);
                     names.push(name);
                     channel_kinds.push(kind);
                     solidities.push(sol);
+                    color_rs.push(color[0]);
+                    color_gs.push(color[1]);
+                    color_bs.push(color[2]);
                 }
                 Ok(QueryResult::ExtraChannelList {
                     ids,
                     names,
                     channel_kinds,
                     solidities,
+                    color_rs,
+                    color_gs,
+                    color_bs,
                 })
             }),
             Query::LayerStyleJson { layer } => PAINT.with(|p| {

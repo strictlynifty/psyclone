@@ -1306,6 +1306,12 @@ pub enum QueryResult {
         channel_kinds: Vec<String>,
         /// Spot solidity 0..=100 per entry.
         solidities: Vec<u8>,
+        /// Spot colour R per entry.
+        color_rs: Vec<u8>,
+        /// Spot colour G per entry.
+        color_gs: Vec<u8>,
+        /// Spot colour B per entry.
+        color_bs: Vec<u8>,
     },
 }
 

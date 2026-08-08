@@ -435,6 +435,10 @@ describe('PSD write Tier 2 P2-32', () => {
     expect(dv.getUint32(0)).toBe(1);
     expect(di[4 + 12]).toBe(0); // alpha kind
     expect(di[4 + 14 + 12]).toBe(2); // spot kind
+
+    // Reader picks up DisplayInfo kind/solidity on extras.
+    expect(r.extraChannels[1]?.solidity).toBe(75);
+    expect(r.extraChannels[1]?.colorRgb?.[0]).toBe(255);
   });
 
   it('writes group markers (lsct) and rebuilds a group tree', () => {

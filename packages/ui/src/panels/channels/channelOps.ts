@@ -20,6 +20,7 @@ export interface ExtraChannelListItem {
   readonly name: string;
   readonly channelKind: string;
   readonly solidity?: number;
+  readonly colorRgb?: readonly [number, number, number];
 }
 
 /**
@@ -38,7 +39,10 @@ export function buildChannelRowsWithExtras(
       kind,
       visible: false,
       solidity: kind === 'spot' ? (e.solidity ?? 100) : undefined,
-      colorRgb: kind === 'spot' ? ([255, 0, 255] as const) : undefined,
+      colorRgb:
+        kind === 'spot'
+          ? (e.colorRgb ?? ([255, 0, 255] as const))
+          : undefined,
     });
   }
   return rows;

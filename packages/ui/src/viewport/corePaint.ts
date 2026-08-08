@@ -670,6 +670,7 @@ export interface ExtraChannelListEntry {
   readonly name: string;
   readonly channelKind: string;
   readonly solidity: number;
+  readonly colorRgb: readonly [number, number, number];
 }
 
 /** List paint-host document-level alpha/spot channels (**P3-24** PSD export). */
@@ -686,6 +687,9 @@ export async function coreExtraChannelList(): Promise<
     names: string[];
     channel_kinds: string[];
     solidities: number[];
+    color_rs?: number[];
+    color_gs?: number[];
+    color_bs?: number[];
   };
   const out: ExtraChannelListEntry[] = [];
   for (let i = 0; i < v.ids.length; i++) {
@@ -694,6 +698,11 @@ export async function coreExtraChannelList(): Promise<
       name: v.names[i] ?? v.ids[i]!,
       channelKind: v.channel_kinds[i] ?? 'alpha',
       solidity: v.solidities[i] ?? 100,
+      colorRgb: [
+        v.color_rs?.[i] ?? 255,
+        v.color_gs?.[i] ?? 0,
+        v.color_bs?.[i] ?? 255,
+      ],
     });
   }
   return out;
@@ -2550,7 +2559,18 @@ export async function coreLoadIngestedDocument(
     const ch = extras[i]!;
     const id = `ch-open-${stamp}-${i}`;
     const kind = ch.kind === 'spot' ? 'spot' : 'alpha';
-    const up = await coreUpsertExtraChannel(id, ch.name, kind);
+    const color = ch.colorRgb
+      ? ([ch.colorRgb[0], ch.colorRgb[1], ch.colorRgb[2], 255] as const)
+      : kind === 'spot'
+        ? ([255, 0, 255, 255] as const)
+        : ([128, 128, 128, 255] as const);
+    const up = await coreUpsertExtraChannel(
+      id,
+      ch.name,
+      kind,
+      ch.solidity ?? 100,
+      color,
+    );
     if (!up) continue;
     await submitPaint(`extra-load-${id}`, [
       {

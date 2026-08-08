@@ -9,8 +9,10 @@ export {
   encodeAlphaChannelNames,
   decodeAlphaChannelNames,
   encodeDisplayInfo,
+  decodeDisplayInfo,
   encodeImageResource,
 } from './tier2.js';
+export type { DecodedDisplayInfo } from './tier2.js';
 export {
   buildAdjustmentDescriptor,
   buildGradientFillTagged,

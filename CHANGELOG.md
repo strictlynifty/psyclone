@@ -7,7 +7,7 @@
 - **Healing Brush:** cyan source crosshair after Alt-click; shared `healSource` module.
 - **Red Eye:** Strength slider in options bar.
 - **Patch Selection…:** custom offset + feather prompt.
-- **PSD write:** IR **1007** DisplayInfo for extra channels (spot kind=2, solidity, RGB16).
+- **PSD write+read:** IR **1007** DisplayInfo (spot kind=2, solidity, RGB16) round-trips into paint-host colour/solidity.
 
 ### PSD document alpha/spot channel write + open (2026-08-08)
 

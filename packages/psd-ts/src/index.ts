@@ -87,12 +87,14 @@ export {
   encodeAlphaChannelNames,
   decodeAlphaChannelNames,
   encodeDisplayInfo,
+  decodeDisplayInfo,
   encodeImageResource,
 } from './write/index.js';
 export type {
   WriteDocument,
   WriteLayer,
   WriteExtraChannel,
+  DecodedDisplayInfo,
   ModelledLayerKind,
   ModelledWriteDocument,
   ModelledWriteLayer,

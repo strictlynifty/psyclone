@@ -338,6 +338,40 @@ export function encodeDisplayInfo(
   return body;
 }
 
+export interface DecodedDisplayInfo {
+  readonly kind: 'alpha' | 'spot';
+  readonly solidity: number;
+  readonly colorRgb: readonly [number, number, number];
+}
+
+/** Decode IR 1007 DisplayInfo records (best-effort). */
+export function decodeDisplayInfo(data: Uint8Array): DecodedDisplayInfo[] {
+  if (data.length < 4) return [];
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  // version at 0 — accept 1 or 2
+  const out: DecodedDisplayInfo[] = [];
+  let o = 4;
+  while (o + 14 <= data.length) {
+    // colorSpace at o (ignored)
+    const r16 = v.getUint16(o + 2);
+    const g16 = v.getUint16(o + 4);
+    const b16 = v.getUint16(o + 6);
+    const sol = v.getUint16(o + 10);
+    const kindByte = data[o + 12] ?? 0;
+    out.push({
+      kind: kindByte === 2 ? 'spot' : 'alpha',
+      solidity: Math.max(0, Math.min(100, sol)),
+      colorRgb: [
+        Math.round((r16 / 65535) * 255),
+        Math.round((g16 / 65535) * 255),
+        Math.round((b16 / 65535) * 255),
+      ],
+    });
+    o += 14;
+  }
+  return out;
+}
+
 /** One 8BIM image resource block (even-padded data). */
 export function encodeImageResource(
   id: number,

@@ -420,8 +420,8 @@ impl PaintWorkspace {
 
     /// List extra channel ids (stable order by id string) for PSD export.
     ///
-    /// Each entry: `(id, name, kind, solidity)`.
-    pub fn list_extra_channels(&self) -> Vec<(String, String, String, u8)> {
+    /// Each entry: `(id, name, kind, solidity, color_rgba)`.
+    pub fn list_extra_channels(&self) -> Vec<(String, String, String, u8, [u8; 4])> {
         let mut keys: Vec<&String> = self.extra_channels.keys().collect();
         keys.sort();
         keys.into_iter()
@@ -432,6 +432,7 @@ impl PaintWorkspace {
                     ch.name.clone(),
                     ch.kind.clone(),
                     ch.solidity,
+                    ch.color,
                 ))
             })
             .collect()
@@ -6305,6 +6306,7 @@ mod tests {
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].0, "ch-s");
         assert_eq!(list[0].1, "Spot");
+        assert_eq!(list[0].4[0], 255); // magenta R
     }
 
     #[test]

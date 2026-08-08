@@ -39,6 +39,6 @@ Product-complete Phase 3: **NO**
 channelOps · write.test (DisplayInfo) · extra_channel*
 
 ## Next unblocked
-- DisplayInfo 1007 **read** into spot colour/solidity on open
 - Heal sample-all-layers · content-aware mode depth
 - Channel overlay dirty-rect
+- Remaining Phase 3 inventory gaps (histogram, etc.)

@@ -67,6 +67,8 @@ export interface IngestedExtraChannel {
   readonly name: string;
   readonly kind: 'alpha' | 'spot';
   readonly a8: Uint8Array;
+  readonly solidity?: number;
+  readonly colorRgb?: readonly [number, number, number];
 }
 
 export interface IngestedDocument {
@@ -192,6 +194,8 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
       name: c.name,
       kind: c.kind,
       a8: c.a8,
+      solidity: c.solidity,
+      colorRgb: c.colorRgb,
     })),
   };
 }
