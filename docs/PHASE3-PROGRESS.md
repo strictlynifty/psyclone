@@ -16,7 +16,7 @@ remirror; multi-doc; Apply Image. Exit product-complete: NO.
 |------|--------|
 | **File** | Open Recent / Clear Recent (localStorage) |
 | **Image Mode** | RGB · Grayscale partial · CMYK refuse |
-| **UI** | Properties panel · History undo depth query |
+| **UI** | Properties panel · History undo depth · Window focus cmds |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
