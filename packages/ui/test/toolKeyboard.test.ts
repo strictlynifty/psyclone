@@ -83,5 +83,13 @@ describe('toolKeyboard', () => {
     expect(resolveToolLetter('g', 'gradient', true)).toBe('bucket');
     expect(resolveToolLetter('g', 'bucket', true)).toBe('gradient');
   });
+
+  it('Shift+U cycles shape flyout rect → ellipse → polygon → line', () => {
+    expect(resolveToolLetter('u', 'shape', true)).toBe('shapeEllipse');
+    expect(resolveToolLetter('u', 'shapeEllipse', true)).toBe('shapePolygon');
+    expect(resolveToolLetter('u', 'shapePolygon', true)).toBe('shapeLine');
+    expect(resolveToolLetter('u', 'shapeLine', true)).toBe('shape');
+  });
 });
+
 

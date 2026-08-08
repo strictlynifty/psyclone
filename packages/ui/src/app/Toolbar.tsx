@@ -114,6 +114,17 @@ export function Toolbar(): ReactNode {
     }
   }, [columns]);
 
+  // Menu / accelerator Q toggles QM outside this component.
+  useEffect(() => {
+    const onQm = (ev: Event): void => {
+      const d = (ev as CustomEvent<{ on?: boolean }>).detail;
+      if (typeof d?.on === 'boolean') setQmOn(d.on);
+      else setQmOn(isQuickMaskOn());
+    };
+    globalThis.addEventListener('psy:quick-mask', onQm);
+    return () => globalThis.removeEventListener('psy:quick-mask', onQm);
+  }, []);
+
   const selectTool = useCallback(
     (toolId: string) => {
       rememberToolSelection(toolId);

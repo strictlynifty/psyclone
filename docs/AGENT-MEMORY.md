@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (toolbar flyouts + clearLayerRect / fill-flood-crop)
-**Tip commit:** `11887a3` · branch `main`
+**Last updated:** 2026-08-08 (toolbar flyouts + footer + shape flyout)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,18 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **Toolbar flyouts** (`02` §5.1) — pen/heal/eraser/… share one slot |
-| 2c46955 | **clearLayerRect** record/play (Cut / marquee clear) |
-| 4074f8f | **flipLayer** + prior flip/rotate document; resize paint dual-write |
-| e9630f9 | **flipDocument / rotateDocument** record/play; resizeDocument paint dual-write |
-| cf4bb7b | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
-| fb13871 | **newLayer** record/play (fixed layerId) |
-| e0bfa2b | setLayerColorLabel + setSmartPlacement; mirror re-getState per step |
-| Prior | translate, flatten, lock, reorder |
+| (this) | **Toolbar footer** FG/BG · QM · F · column 44/84; **shape flyout** kinds |
+| 11887a3 | **Toolbar flyouts** (`02` §5.1) — pen/heal/eraser/… share one slot |
+| 2c46955 | **clearLayerRect** record/play |
+| Prior | flip/rotate/fill/flood/crop/newGroup/newLayer + Actions residual |
 
 ## Tests
 
-actionsSession **13** · recordability **50** · play_with_paint **17** · uiScriptBridge **14**
+toolbarSlots **6** · toolKeyboard **12** · shapeToolIds **2** · recordability **50**
 
 ## Phase map (honest)
 
@@ -55,13 +51,8 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Toolbar: `TOOLBAR_SLOTS` in `tools/toolbarSlots.ts` is canonical; flyout open = long-press 400ms / RMB / drag 4px; Alt-click cycles; Shift+letter cycles (keyboard).
-- After corePlayAction: applyActionStepsToSessionMirror + present (**re-read store each step**).
-- newLayer {layerId, name, previewColor?} — fixed id for re-play + paint ensure.
-- newGroup {groupId, name} — fixed id; DocTree host-driven; structural Ok on play.
-- fillLayer / floodFill: coreFillLayer / coreFloodFill auto-record; paint play dual-write.
-- cropDocument: coreCropWorkspace records; DocTree resize_document_canvas + paint crop_to_rect; session width/height + clear selection.
-- flipDocument {horizontal, vertical}; rotateDocument {quarters} (odd → swap w/h); resizeDocument paint `ws.resize`.
-- flipLayer {layerId, horizontal, vertical} — single-layer paint flip; Edit ▸ Transform records.
-- clearLayerRect {layerId,x,y,w,h} — transparent rect; params-only (no pixel payload in action JSON).
-- setLayerColorLabel 0–7 host chrome; setSmartPlacement paint SO + session.
+- Toolbar: `TOOLBAR_SLOTS` canonical; flyout = long-press 400ms / RMB / drag 4px; Alt-click cycles; Shift+letter cycles.
+- Toolbar footer: FG/BG colour (D/X), Quick Mask (Q + menu sync via `psy:quick-mask`), screen mode F (0–2 + fullscreen API).
+- Column toggle persists `psy.toolbar.columns` → `--psy-dim-toolbar` 44|84.
+- Shape flyout: `shape`/`shapeEllipse`/`shapePolygon`/`shapeLine` → `shapeToolSettings.kind` via `shapeToolIds.ts`.
+- After corePlayAction: mirror re-read store each step; fill/flood/crop/flip/clearLayerRect dual-write.

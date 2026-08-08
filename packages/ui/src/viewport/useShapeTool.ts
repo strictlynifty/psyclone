@@ -12,6 +12,10 @@ import {
   type ShapeKind,
 } from '../tools/shape/shapeRaster.js';
 import {
+  isShapeToolId,
+  shapeKindFromToolId,
+} from '../tools/shapeToolIds.js';
+import {
   coreClearLayerRect,
   coreEnsureLayer,
   coreFlattenToCanvas,
@@ -175,7 +179,7 @@ export function useShapeTool(): void {
   const basemap = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    if (tool !== 'shape') {
+    if (!isShapeToolId(tool)) {
       dragging.current = false;
       start.current = null;
       basemap.current = null;
@@ -185,6 +189,8 @@ export function useShapeTool(): void {
       }
       return;
     }
+    // Toolbar flyout member sets kind (`02` Shape slot).
+    shapeToolSettings.kind = shapeKindFromToolId(tool);
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-testid="document-canvas"]',
     );

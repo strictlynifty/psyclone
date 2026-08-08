@@ -144,7 +144,12 @@ export const TOOLBAR_SLOTS: readonly ToolbarSlot[] = [
   {
     id: 'shape',
     groupKey: 'u',
-    members: [{ id: 'shape', labelKey: 'tool.shape', cursor: 'crosshair' }],
+    members: [
+      { id: 'shape', labelKey: 'tool.shapeRect', cursor: 'crosshair' },
+      { id: 'shapeEllipse', labelKey: 'tool.shapeEllipse', cursor: 'crosshair' },
+      { id: 'shapePolygon', labelKey: 'tool.shapePolygon', cursor: 'crosshair' },
+      { id: 'shapeLine', labelKey: 'tool.shapeLine', cursor: 'crosshair' },
+    ],
   },
   {
     id: 'hand',

@@ -20,6 +20,11 @@ import { typeToolSettings } from '../viewport/useTypeTool.js';
 import { shapeToolSettings } from '../viewport/useShapeTool.js';
 import type { ShapeKind } from '../tools/shape/shapeRaster.js';
 import {
+  shapeKindFromToolId,
+  toolIdFromShapeKind,
+} from '../tools/shapeToolIds.js';
+import { rememberToolSelection } from '../tools/toolKeyboard.js';
+import {
   listRecentColors,
   pushRecentColor,
 } from '../color/recentColors.js';
@@ -104,7 +109,18 @@ export function OptionsBar(): ReactNode {
   const [typeWarpBend, setTypeWarpBend] = useState(typeToolSettings.warpBend);
   const [typeWarpH, setTypeWarpH] = useState(typeToolSettings.warpDistortH);
   const [typeWarpV, setTypeWarpV] = useState(typeToolSettings.warpDistortV);
-  const [shapeKind, setShapeKind] = useState<ShapeKind>(shapeToolSettings.kind);
+  const [shapeKind, setShapeKind] = useState<ShapeKind>(() => {
+    const t = useSessionStore.getState().activeToolId;
+    if (
+      t === 'shape' ||
+      t === 'shapeEllipse' ||
+      t === 'shapePolygon' ||
+      t === 'shapeLine'
+    ) {
+      return shapeKindFromToolId(t);
+    }
+    return shapeToolSettings.kind;
+  });
   const [shapeFill, setShapeFill] = useState(shapeToolSettings.fill);
   const [shapeStroke, setShapeStroke] = useState(shapeToolSettings.stroke);
   const [shapeWidth, setShapeWidth] = useState(shapeToolSettings.strokeWidth);
@@ -1046,7 +1062,10 @@ export function OptionsBar(): ReactNode {
             Click erases similar region to transparent
           </span>
         </>
-      ) : toolId === 'shape' ? (
+      ) : toolId === 'shape' ||
+        toolId === 'shapeEllipse' ||
+        toolId === 'shapePolygon' ||
+        toolId === 'shapeLine' ? (
         <>
           <label className="psy-options-control">
             <span className="psy-options-label">{t('options.kind')}</span>
@@ -1058,6 +1077,10 @@ export function OptionsBar(): ReactNode {
                 const k = e.target.value as ShapeKind;
                 setShapeKind(k);
                 shapeToolSettings.kind = k;
+                // Keep toolbar flyout member in sync with kind dropdown.
+                const id = toolIdFromShapeKind(k);
+                rememberToolSelection(id);
+                useSessionStore.getState().setActiveTool(id);
               }}
             >
               <option value="rect">{t('shape.rect')}</option>

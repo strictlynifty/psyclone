@@ -3594,6 +3594,10 @@ export function registerShellFileCommands(): void {
         );
         const on = toggleQuickMask();
         run().setStatusMessage(quickMaskStatus(on));
+        // Keep toolbar QM chrome in sync (`02` §5.1 footer).
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:quick-mask', { detail: { on } }),
+        );
       },
     });
   } catch {

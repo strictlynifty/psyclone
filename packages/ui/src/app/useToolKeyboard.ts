@@ -21,6 +21,7 @@ import { nextBlendMode } from '../layers/blendCycle.js';
 import { coreSetLayerBlend, isCorePaintAvailable } from '../viewport/corePaint.js';
 
 const LIVE_TOOL_IDS = new Set(allLiveToolIds());
+// Shape flyout members are live (allLiveToolIds includes them).
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!t || !(t instanceof HTMLElement)) return false;
