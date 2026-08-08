@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (extra channel planes · multi-select · workspaces)
-**Tip:** `924ec50` · branch `main`
+**Last updated:** 2026-08-08 (extra channels + brush route · multi-select · workspaces)
+**Tip:** `0b247c5` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -39,6 +39,6 @@ Product-complete Phase 3: **NO**
 extra_channel* · channelOps · selectLayers · dockModel
 
 ## Next unblocked
-- Brush route into active alpha/spot plane (paint-target)
+- Live channel-plane overlay present (optional)
 - PSD alpha/spot round-trip when writing multi-layer
 - Remaining P3-21/22 polish
