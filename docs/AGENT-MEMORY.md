@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (native Automate/Export menu · a11y residual)
-**Tip:** *(pin after commit)* · branch `main`
+**Tip:** `fc0ab3f` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md) — goldens, 3-OS glyphs, packaged kill, B.1 laptop, ADR-025, PS open, iPad
 
