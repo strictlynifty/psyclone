@@ -24,6 +24,7 @@ import {
   pushRecentColor,
 } from '../color/recentColors.js';
 import { moveToolSettings } from '../viewport/moveToolSettings.js';
+import { ARTBOARD_PRESETS } from '../panels/artboards/artboardsSession.js';
 import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
 import {
   setWandSampleSize,
@@ -491,6 +492,41 @@ export function OptionsBar(): ReactNode {
               ? 'Click selects topmost · drag moves · arrows nudge'
               : 'Drag active layer · arrows nudge · release commits'}
           </span>
+          {/* P6-15 Artboard sub-tool residual (mockup): presets on Move options */}
+          <label className="psy-options-control" data-control="artboard-preset">
+            <span className="psy-options-label">Artboard</span>
+            <select
+              data-testid="move-artboard-preset"
+              defaultValue=""
+              aria-label="New artboard preset"
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) return;
+                void import('../panels/artboards/artboardsSession.js').then(
+                  ({ newArtboard }) => {
+                    const id = newArtboard({
+                      presetName: v,
+                      name: v,
+                    });
+                    useSessionStore
+                      .getState()
+                      .setStatusMessage(`Artboard “${v}” (${id})`);
+                    globalThis.dispatchEvent(
+                      new CustomEvent('psy:artboards-changed'),
+                    );
+                  },
+                );
+                e.target.value = '';
+              }}
+            >
+              <option value="">Size…</option>
+              {ARTBOARD_PRESETS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </label>
         </>
       ) : toolId === 'hand' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
