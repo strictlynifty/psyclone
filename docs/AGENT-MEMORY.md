@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (view zoom · opacity · cycle blend · via copy · JPEG q)
-**Tip:** *(update after commit)* · branch `main`
+**Tip:** `71fe2d8` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
