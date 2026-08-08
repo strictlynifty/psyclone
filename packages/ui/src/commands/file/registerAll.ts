@@ -2204,6 +2204,66 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  for (const [id, label, horiz, vert] of [
+    ['edit.flipLayerH', 'Flip Layer Horizontal', true, false],
+    ['edit.flipLayerV', 'Flip Layer Vertical', false, true],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Edit', 'Transform'],
+        accelerator: null,
+        isEnabled: () =>
+          isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          const d = run().document;
+          const layerId = d.activeLayerId;
+          if (!layerId) return;
+          const { flipRgbaBuffer } = await import('../../layers/flipLayer.js');
+          const exp = await coreLayerRgba(layerId, true);
+          if (!exp || exp.width < 1 || !exp.rgba) {
+            run().setStatusMessage(`${label}: empty layer`);
+            return;
+          }
+          const flipped = flipRgbaBuffer(
+            exp.width,
+            exp.height,
+            exp.rgba,
+            horiz,
+            vert,
+          );
+          // Transform flip: same content AABB, pixels mirrored about centre.
+          // (Image ▸ Flip Horizontal/Vertical still flips the whole canvas.)
+          await coreClearLayerRect(
+            layerId,
+            exp.left,
+            exp.top,
+            exp.width,
+            exp.height,
+          );
+          const ok = await coreLoadLayerPixels(
+            layerId,
+            exp.left,
+            exp.top,
+            exp.width,
+            exp.height,
+            flipped,
+            { sourceOver: false },
+          );
+          presentCore(d.width, d.height);
+          run().setStatusMessage(
+            ok
+              ? `${label} ${exp.width}×${exp.height} @ ${exp.left},${exp.top}`
+              : `${label} failed`,
+          );
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   try {
     registerCommand({
       id: asCommandId('image.cropToSelection'),

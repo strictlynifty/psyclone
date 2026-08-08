@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Flip Layer Horizontal/Vertical (2026-08-07)
+
+- **Edit ▸ Transform:** Flip Layer Horizontal/Vertical — mirror active layer pixels in place (content AABB). Distinct from Image ▸ Flip canvas.
+
 ### Layers panel Fill slider + Fit Layer(s) (2026-08-07)
 
 - **Layers panel:** inline Fill (F) slider next to Opacity (O); drives `fillOpacity` + core.

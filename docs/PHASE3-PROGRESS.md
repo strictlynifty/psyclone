@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Layers panel Fill slider; Fit Layer(s); fill opacity host;
+Flip Layer H/V; Fill slider; Fit Layer(s); fill opacity;
 native menu; clipboard; trim; FG/BG.
 Exit product-complete: NO.
 ```
@@ -15,8 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Layers UI** | Opacity (O) + Fill (F) sliders per row |
-| **View** | Fit Layer(s) ⌘⌥0 |
+| **Edit** | Flip Layer Horizontal/Vertical (in-place content AABB) |
+| **Layers UI** | O + F sliders |
+| **View** | Fit Layer(s) |
 | **Paint** | Fill opacity before styles |
 | Deploy | https://ps.strictlynifty.xyz |
 
