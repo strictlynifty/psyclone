@@ -431,6 +431,47 @@ body {
   z-index: 3;
 }
 
+/* Info panel readouts */
+.psy-info-panel {
+  padding: 8px 10px;
+  font-size: 11px;
+  overflow: auto;
+  height: 100%;
+}
+.psy-info-panel .psy-panel-heading {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--psy-text-secondary, #aaa);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.psy-info-panel .psy-panel-section {
+  margin-bottom: 12px;
+}
+.psy-info-grid {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 3px 8px;
+  margin: 0;
+}
+.psy-info-grid dt {
+  margin: 0;
+  color: var(--psy-text-muted, #888);
+  font-variant-numeric: tabular-nums;
+}
+.psy-info-grid dd {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+.psy-info-hint {
+  font-family: inherit !important;
+  color: var(--psy-text-secondary, #aaa);
+  font-size: 10px;
+}
+
 .psy-core-chip {
   position: absolute;
   left: 8px;

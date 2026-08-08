@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Snap-to-layer + smart guides; tool/brush keyboard; Extras;
-Lock Guides; Grid/Guides/Snap; Rulers; transform suite.
+Info panel (F8) + Space Hand; tool keyboard; snap-to-layer;
+Extras; guides/grid/rulers; transform suite.
 Exit product-complete: NO.
 ```
 
@@ -15,9 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Move** | Snap to other layer edges · magenta smart-guide flash |
-| **Tools** | Letters · [ ] size · ⇧[ ] hardness · opacity digits · ⇧+/− blend |
-| **View** | Tab options bar · Extras · guides suite |
+| **Panels** | Info — X/Y, RGB/hex sample, selection, tool/layer |
+| **Input** | Space temporary Hand · tool/brush keyboard |
+| **Move** | Snap-to-layer · smart guides |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -83,6 +83,7 @@ export const MENU_DOC_COMMANDS = [
   'view.newGuideLayout',
   'view.lockGuides',
   'view.clearGuides',
+  'window.info',
 ] as const;
 
 let liveMenu: Menu | null = null;
@@ -247,7 +248,15 @@ export function buildApplicationMenu(
         { role: 'toggleDevTools' },
       ],
     },
-    { label: '&Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }] },
+    {
+      label: '&Window',
+      submenu: [
+        live('Info', 'window.info', 'F8'),
+        { type: 'separator' },
+        { role: 'minimize' },
+        { role: 'zoom' },
+      ],
+    },
     {
       label: '&Help',
       submenu: isMac

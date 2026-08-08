@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (snap-to-layer · smart guides · tool keys · extras · guides)
-**Tip:** `322a746` � branch `main`
+**Last updated:** 2026-08-07 (Info panel · Space hand · tool keys · snap-to-layer · guides)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,13 +26,13 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Snap-to-layer + magenta smart-guide flash | LIVE + vitest |
-| Tool/brush keyboard (letters, [], digits) | LIVE + vitest |
-| Tab options bar · Extras · Lock Guides · Grid/Snap | LIVE |
+| Info panel (F8) · pointer RGB/hex · selection | LIVE + format vitest |
+| Space temporary Hand | LIVE |
+| Tool keyboard · snap-to-layer · smart guides · extras · guides suite | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-toolKeyboard · guidesGrid (layer snap) · prior green
+infoFormat · toolKeyboard · guidesGrid · prior green

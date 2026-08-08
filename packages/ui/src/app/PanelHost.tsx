@@ -77,6 +77,19 @@ export function PanelHost(props: PanelHostProps): ReactNode {
     setActive(rightDocked[0]?.id ?? panels[0]?.id);
   }, [rightDocked, active, panels]);
 
+  // Window ▸ Info (F8) and other focus-panel requests.
+  useEffect(() => {
+    const onFocus = (ev: Event): void => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
+      if (!id) return;
+      if (rightDocked.some((p) => p.id === id)) {
+        setActive(id);
+      }
+    };
+    globalThis.addEventListener('psy:focus-panel', onFocus);
+    return () => globalThis.removeEventListener('psy:focus-panel', onFocus);
+  }, [rightDocked]);
+
   const current =
     rightDocked.find((p) => p.id === active) ?? rightDocked[0] ?? panels[0];
 

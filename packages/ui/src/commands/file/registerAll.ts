@@ -1086,6 +1086,34 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.info'),
+      label: 'Info',
+      menuPath: ['Window'],
+      accelerator: 'F8',
+      isEnabled: () => true,
+      run: () => {
+        // Focus Info panel tab if present in the dock chrome.
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="info"], [data-testid="panel-tab-info"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Info panel');
+          return;
+        }
+        // Fallback: dispatch custom event PanelHost may listen to later.
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'info' } }),
+        );
+        run().setStatusMessage('Info panel — open Info tab in the right dock');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.newGuideLayout'),
       label: 'New Guide Layout…',
       menuPath: ['View'],

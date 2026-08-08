@@ -91,6 +91,8 @@ import { useMoveTool } from '../viewport/useMoveTool.js';
 import { useGuideInteraction } from '../viewport/GuideInteraction.js';
 import { usePointerDocStatus } from '../viewport/usePointerDocStatus.js';
 import { useToolKeyboard } from './useToolKeyboard.js';
+import { useSpaceHand } from './useSpaceHand.js';
+import { InfoPanel } from '../panels/info/InfoPanel.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
@@ -481,6 +483,10 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('view.extras'));
       }
+      if (e.key === 'F8') {
+        e.preventDefault();
+        void runCommand(asCommandId('window.info'));
+      }
       // Tab — toggle options bar (panels stay; lightweight “hide chrome”).
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
@@ -732,6 +738,7 @@ export function AppShell() {
   useGuideInteraction();
   usePointerDocStatus();
   useToolKeyboard();
+  useSpaceHand();
   useFreeTransformTool();
   useTransformSelectionTool();
   useMarqueeTool();
@@ -928,6 +935,7 @@ export function AppShell() {
 
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
+    { id: 'info', title: 'Info', render: () => <InfoPanel /> },
     {
       id: 'smartFilters',
       title: 'Smart Filters',

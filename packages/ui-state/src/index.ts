@@ -27,6 +27,7 @@ export {
   selectExtrasVisible,
   selectGuides,
   selectPointerDoc,
+  selectSelection,
   selectPerfHudOpen,
   selectRightDockPx,
   selectStatusMessage,

@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Info panel + Space temporary Hand (2026-08-07)
+
+- **Window ▸ Info** (F8): live X/Y, RGB/hex under pointer, selection bounds, tool/layer context.
+- **Space** holds temporary Hand tool and restores previous tool on release.
+
 ### Snap-to-layer, smart guides flash, Tab options bar (2026-08-07)
 
 - Move snap includes **other layer edges/centres**; magenta **smart-guide** flash on snap.
