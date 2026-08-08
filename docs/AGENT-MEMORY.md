@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Actions play paint dual-write blend)
-**e141dc3:** e141dc3 · branch `main`
+**Last updated:** 2026-08-08 (Actions play gaps + mask params)
+**debcf04:** debcf04 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| e141dc3 | **play_action_with_paint** dual-writes opacity/fill/blend/clip to paint |
-| `872379f` | Menu fill opacity + cycle blend host record fallbacks |
-| `21d2349` | setLayerClipping record+play |
-| `a542591` | setLayerFillOpacity record+play |
+| debcf04 | **setLayerMaskParams** record+play; scrub commit once |
+| `1196649` | Play artboards/membership/exportJpeg|Tiff/duplicate; paint **visibility** dual-write |
+| `e141dc3` | paint dual-write opacity/fill/blend/clip on play |
+| `872379f` / `21d2349` / `a542591` | fill opacity + clipping record/play |
 
 ## Tests
 
-play_with_paint_dual_writes_blend_params · play_fill · play_clip · uiScriptBridge · script smoke 25
+play_* **11** · uiScriptBridge **11** · recordability **36** · script smoke **26**
 
 ## Phase map (honest)
 
@@ -51,6 +51,7 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Fill opacity + clipping are recordable and playable.
-- Actions paint play dual-writes blend params to PaintWorkspace (flatten fidelity).
-- Opacity/fill scrub: pointerup/blur/keyup once (`lastCommitted*`).
+- Fill/clipping/mask params are recordable; scrub commits once via lastCommitted*.
+- play_action_with_paint dual-writes blend **and visibility** and mask params to paint.
+- exportJpeg/exportTiff/newArtboard/membership/duplicate no longer abort play.
+- Artboard play accepts host {artboardId,width,height} and registry {id,bounds} shapes.
