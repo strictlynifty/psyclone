@@ -363,6 +363,22 @@ export function registerShellFileCommands(): void {
           '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,.bmp,.hdr,.tga,.ico,.svg,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/bmp,image/vnd.radiance,image/x-targa,image/x-tga,image/x-icon,image/svg+xml',
         );
         if (!file) return;
+        /** Record open once per successful path (P6-01 seed openDocument). */
+        const recordOpen = async (format: string): Promise<void> => {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('openDocument', `Open “${file.name}”`, {
+                path: file.name,
+                format,
+              });
+            }
+          } catch {
+            /* optional */
+          }
+        };
         const buf = new Uint8Array(await file.arrayBuffer());
         const result = openBySignature(buf);
         if (result.format === 'psd' && result.psd) {
@@ -536,6 +552,7 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
+          await recordOpen('psd');
           return;
         }
         if (result.coreDecode && result.format === 'hdr') {
@@ -582,6 +599,7 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(
               `Opened HDR: ${file.name} (${dec.width}×${dec.height}; Radiance RGBE → RGBA8 present)`,
             );
+            await recordOpen('hdr');
           } catch (e) {
             run().setStatusMessage(
               `HDR open failed: ${e instanceof Error ? e.message : String(e)}`,
@@ -626,6 +644,7 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(
               `Opened TGA: ${file.name} (${dec.width}×${dec.height})`,
             );
+            await recordOpen('tga');
           } catch (e) {
             run().setStatusMessage(
               `TGA open failed: ${e instanceof Error ? e.message : String(e)}`,
@@ -672,6 +691,7 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(
               `Opened ICO: ${file.name} (${dec.width}×${dec.height})`,
             );
+            await recordOpen('ico');
           } catch (e) {
             run().setStatusMessage(
               `ICO open failed: ${e instanceof Error ? e.message : String(e)}`,
@@ -745,6 +765,7 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(
               `Opened SVG: ${file.name} (${imp.width}×${imp.height}; ${imp.paths.length} path(s) → shape layers)`,
             );
+            await recordOpen('svg');
           } catch (e) {
             run().setStatusMessage(
               `SVG open failed: ${e instanceof Error ? e.message : String(e)}`,
@@ -810,6 +831,7 @@ export function registerShellFileCommands(): void {
                     : `Opened ${result.format.toUpperCase()} (structure; tile load failed): ${file.name}`,
                 );
                 bmp.close();
+                await recordOpen(result.format);
                 return;
               }
             }
@@ -830,6 +852,7 @@ export function registerShellFileCommands(): void {
               `Opened ${result.format.toUpperCase()}: ${file.name} (${bmp.width}×${bmp.height})`,
             );
             bmp.close();
+            await recordOpen(result.format);
             return;
           } catch (e) {
             // TIFF: browser often cannot ImageBitmap — hand-rolled LE decoder (**P3-30**).
@@ -871,6 +894,7 @@ export function registerShellFileCommands(): void {
                 } catch {
                   /* optional */
                 }
+                await recordOpen('tiff');
                 return;
               }
             }
@@ -9257,6 +9281,17 @@ export function registerShellFileCommands(): void {
         );
       } catch {
         /* */
+      }
+      try {
+        void import('../../panels/actions/actionsSession.js').then(
+          ({ isActionsRecording, recordActionStep }) => {
+            if (isActionsRecording()) {
+              recordActionStep('closeDocument', 'Close Document', {});
+            }
+          },
+        );
+      } catch {
+        /* optional */
       }
       run().closeActiveDocument();
     },

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (convertProfile script + record)
-**Tip:** `8562285` · branch `main`
+**Last updated:** 2026-08-08 (open/close Document Actions record)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,8 +28,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **convertProfile** | Script tags WorkingSpace + records; Edit ▸ Convert records seed step |
-| Prior | play no re-record · layer ops record · comps/artboard/export record |
+| **open/close record** | File ▸ Open success paths + File ▸ Close seed steps while Record on |
+| Prior | convertProfile · play no re-record · layer ops · comps/artboard/export |
 
 ## Tests
 
