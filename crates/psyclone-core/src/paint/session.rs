@@ -2088,6 +2088,7 @@ impl PaintWorkspace {
         tolerance: u8,
         contiguous: bool,
         sample_all_layers: bool,
+        sample_size: u8,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2128,18 +2129,19 @@ impl PaintWorkspace {
         } else {
             match_buf.clone()
         };
+        let (sr, sg, sb, sa) = average_seed_rgba(&match_buf, w, h, sx, sy, sample_size);
         let seed_i = (sy as usize * w + sx as usize) * 4;
-        let sr = match_buf[seed_i];
-        let sg = match_buf[seed_i + 1];
-        let sb = match_buf[seed_i + 2];
-        let sa = match_buf[seed_i + 3];
         let tol = i16::from(tolerance);
+        let seed_clear = sa < 8;
         let pixel_matches = |src: &[u8], i: usize| -> bool {
+            let pix_clear = src[i + 3] < 8;
+            if seed_clear != pix_clear {
+                return false;
+            }
             let dr = (i16::from(src[i]) - i16::from(sr)).abs();
             let dg = (i16::from(src[i + 1]) - i16::from(sg)).abs();
             let db = (i16::from(src[i + 2]) - i16::from(sb)).abs();
-            let da = (i16::from(src[i + 3]) - i16::from(sa)).abs();
-            dr <= tol && dg <= tol && db <= tol && da <= tol
+            dr.max(dg).max(db) <= tol
         };
         if pixel_matches(&match_buf, seed_i)
             && buf[seed_i] == r
@@ -2534,6 +2536,7 @@ impl PaintWorkspace {
     /// `mode`: `"new"` | `"add"` | `"subtract"` | `"intersect"` | `"exclude"` (`06` §3.3).
     /// When `sample_all_layers`, colour is matched on the visible composite.
     /// When `anti_alias`, softens the binary edge (`06` §3.6 geometric approx).
+    /// `sample_size` is the odd box (1/3/5/11/31) used to average the seed colour.
     pub fn magic_wand(
         &mut self,
         id: LayerId,
@@ -2544,6 +2547,7 @@ impl PaintWorkspace {
         mode: &str,
         sample_all_layers: bool,
         anti_alias: bool,
+        sample_size: u8,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2571,18 +2575,21 @@ impl PaintWorkspace {
                     .with_context("detail", e.to_string())
             })?
         };
-        let seed_i = (sy as usize * w + sx as usize) * 4;
-        let sr = buf[seed_i];
-        let sg = buf[seed_i + 1];
-        let sb = buf[seed_i + 2];
-        let sa = buf[seed_i + 3];
+        // Seed colour: unweighted box mean over sample_size (`06` §3.6).
+        let (sr, sg, sb, sa) = average_seed_rgba(&buf, w, h, sx, sy, sample_size);
         let tol = i16::from(tolerance);
+        // Chebyshev on RGB only; alpha: transparent never matches opaque (`06` §3.6).
+        let seed_clear = sa < 8;
         let matches = |buf: &[u8], i: usize| -> bool {
+            let a = buf[i + 3];
+            let pix_clear = a < 8;
+            if seed_clear != pix_clear {
+                return false;
+            }
             let dr = (i16::from(buf[i]) - i16::from(sr)).abs();
             let dg = (i16::from(buf[i + 1]) - i16::from(sg)).abs();
             let db = (i16::from(buf[i + 2]) - i16::from(sb)).abs();
-            let da = (i16::from(buf[i + 3]) - i16::from(sa)).abs();
-            dr <= tol && dg <= tol && db <= tol && da <= tol
+            dr.max(dg).max(db) <= tol
         };
         let mut mask = vec![0u8; w * h];
         if contiguous {
@@ -4434,6 +4441,71 @@ impl PaintWorkspace {
     }
 }
 
+/// Average opaque RGBA over an odd sample box centred on (sx,sy) — Magic Wand seed.
+fn average_seed_rgba(
+    buf: &[u8],
+    w: usize,
+    h: usize,
+    sx: i32,
+    sy: i32,
+    sample_size: u8,
+) -> (u8, u8, u8, u8) {
+    let size = match sample_size {
+        3 | 5 | 11 | 31 | 51 | 101 => sample_size as i32,
+        _ => 1,
+    };
+    if size <= 1 || w == 0 || h == 0 {
+        let i = (sy as usize).min(h.saturating_sub(1)) * w + (sx as usize).min(w.saturating_sub(1));
+        let o = i * 4;
+        if o + 3 < buf.len() {
+            return (buf[o], buf[o + 1], buf[o + 2], buf[o + 3]);
+        }
+        return (0, 0, 0, 0);
+    }
+    let half = size / 2;
+    let mut r = 0u32;
+    let mut g = 0u32;
+    let mut b = 0u32;
+    let mut a = 0u32;
+    let mut n = 0u32;
+    for dy in -half..=half {
+        for dx in -half..=half {
+            let x = sx + dx;
+            let y = sy + dy;
+            if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
+                continue;
+            }
+            let o = ((y as usize) * w + (x as usize)) * 4;
+            if o + 3 >= buf.len() {
+                continue;
+            }
+            let aa = buf[o + 3];
+            if aa == 0 {
+                continue;
+            }
+            r += u32::from(buf[o]);
+            g += u32::from(buf[o + 1]);
+            b += u32::from(buf[o + 2]);
+            a += u32::from(aa);
+            n += 1;
+        }
+    }
+    if n == 0 {
+        let i = (sy as usize).min(h.saturating_sub(1)) * w + (sx as usize).min(w.saturating_sub(1));
+        let o = i * 4;
+        if o + 3 < buf.len() {
+            return (buf[o], buf[o + 1], buf[o + 2], buf[o + 3]);
+        }
+        return (0, 0, 0, 0);
+    }
+    (
+        (r / n) as u8,
+        (g / n) as u8,
+        (b / n) as u8,
+        (a / n) as u8,
+    )
+}
+
 fn mode_is_new(mode: &str) -> bool {
     matches!(
         mode.trim().to_ascii_lowercase().as_str(),
@@ -4628,6 +4700,23 @@ mod tests {
     }
 
     #[test]
+    fn average_seed_rgba_box_mean() {
+        // 3×1: red, green, blue — centre sample size 3 averages all.
+        let mut buf = vec![0u8; 3 * 1 * 4];
+        buf[0] = 255;
+        buf[3] = 255;
+        buf[5] = 255;
+        buf[7] = 255;
+        buf[10] = 255;
+        buf[11] = 255;
+        let (r, g, b, a) = average_seed_rgba(&buf, 3, 1, 1, 0, 3);
+        assert_eq!(r, 85); // 255/3
+        assert_eq!(g, 85);
+        assert_eq!(b, 85);
+        assert_eq!(a, 255);
+    }
+
+    #[test]
     fn magic_wand_sample_all_layers_uses_composite() {
         let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
         let bottom = lid(100);
@@ -4643,7 +4732,7 @@ mod tests {
         // Transparent top (active) — single-layer wand would miss red.
         w.ensure_layer(top, false).unwrap();
         // Sample all: match red from composite while selection is document-level.
-        w.magic_wand(top, 2, 2, 30, true, "new", true, false).unwrap();
+        w.magic_wand(top, 2, 2, 30, true, "new", true, false, 1).unwrap();
         assert!(
             w.has_selection(),
             "sample-all wand should select composite red"
@@ -4705,7 +4794,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true, false).unwrap();
+        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true, false, 1).unwrap();
         let rgba = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -4788,7 +4877,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.magic_wand(layer, 2, 2, 0, true, "new", false, false).unwrap();
+        w.magic_wand(layer, 2, 2, 0, true, "new", false, false, 1).unwrap();
         assert!(w.has_selection());
         w.fill_layer_masked(layer, 255, 0, 0, 255).unwrap();
         let rgba = w

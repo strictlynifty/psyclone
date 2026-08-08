@@ -16,6 +16,7 @@ import {
 import { fitDocumentScale } from './paintSurface.js';
 import { bucketSettings } from './bucketSettings.js';
 import { sampleScopeSettings } from './sampleScope.js';
+import { wandSampleSize } from './wandSettings.js';
 
 export function useMagicEraserTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -66,6 +67,7 @@ export function useMagicEraserTool(): void {
       const tol = useSessionStore.getState().bucket.tolerance;
       const contiguous = bucketSettings.contiguous;
       const sampleAll = sampleScopeSettings.sampleAllLayers;
+      const sampleSize = wandSampleSize();
       // Transparent fill of the matched region on the active layer.
       void coreFloodFill(
         activeLayerId,
@@ -78,6 +80,7 @@ export function useMagicEraserTool(): void {
         tol,
         contiguous,
         sampleAll,
+        sampleSize,
       ).then((ok) => {
         if (ok && coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;

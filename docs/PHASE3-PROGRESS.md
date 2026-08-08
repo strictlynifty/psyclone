@@ -6,9 +6,8 @@
 ## Resume
 
 ```
-Colour Range dialog + live grayscale preview;
-Magic Wand Anti-alias; Magic Eraser; Sample All Layers;
-selection combine suite.
+Wand Sample Size + Chebyshev RGB metric;
+Colour Range dialog; Wand AA; Sample All Layers; Magic Eraser.
 Exit product-complete: NO.
 ```
 
@@ -16,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Colour Range dialog (preview + apply) |
-| **Wand** | Anti-alias soft edge |
+| **Wand** | Sample Size shared with Eyedropper; seed box mean |
+| **Wand** | Match: max-channel RGB + transparent gate |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

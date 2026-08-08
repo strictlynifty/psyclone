@@ -19,6 +19,11 @@ fn default_true() -> bool {
     true
 }
 
+#[inline]
+fn default_one_u8() -> u8 {
+    1
+}
+
 /// Transaction semantics for a batch (`03` §6.3).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -329,6 +334,9 @@ pub enum Command {
         /// When true, soften binary edge (`06` §3.6 Anti-alias approx).
         #[serde(default)]
         anti_alias: bool,
+        /// Sample size for seed colour average: 1|3|5|11|31 (`06` §3.6 / Eyedropper).
+        #[serde(default = "default_one_u8")]
+        sample_size: u8,
     },
     /// Merge upper layer into the layer below (**P2-07**).
     MergePaintDown {
@@ -646,6 +654,9 @@ pub enum Command {
         /// When true, match seed colour on the visible composite; write still targets `layer`.
         #[serde(default)]
         sample_all_layers: bool,
+        /// Sample size for seed colour average: 1|3|5|11|31.
+        #[serde(default = "default_one_u8")]
+        sample_size: u8,
     },
     /// Duplicate a paint layer's tiles into a new LayerId (client-minted).
     DuplicatePaintLayer {

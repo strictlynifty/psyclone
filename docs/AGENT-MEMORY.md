@@ -1,8 +1,8 @@
-# Agent memory â€” durable handoff (read first every session)
+# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Colour Range dialog Â· wand AA Â· Magic Eraser Â· Sample All)
-**Tip:** `ef7fcf7` Â· branch `main`
-**Contract:** README Â· _SPINE Â· CLAUDE.md Â· mockup/ Â· task IDs from docs/09 Â§4
+**Last updated:** 2026-08-08 (Wand Sample Size · CR dialog · AA · Sample All · Magic Eraser)
+**Tip:** _(pin after push)_ · branch `main`
+**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
 
@@ -11,14 +11,14 @@
 ## Session rule
 
 Never FlattenRgba on pan. **Never bless style goldens from self.**
-Undo: paint tiles only â€” never openDocument/mirrorFromCoreLayers.
+Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
 ## Deploy
 
-**https://ps.strictlynifty.xyz** Â· `github.com/strictlynifty/psyclone` `main`
-Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs`
+**https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
+Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
@@ -26,18 +26,18 @@ Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs
 
 | Piece | Status |
 |-------|--------|
-| Colour Range dialog + grayscale preview | LIVE + vitest |
-| Magic Wand Anti-alias (soft edge) | LIVE + cargo |
-| Magic Eraser Â· Sample All Layers | LIVE (prior) |
+| Wand Sample Size (shared with Eyedropper) | LIVE + cargo |
+| Wand RGB Chebyshev + alpha gate | LIVE |
+| Colour Range dialog · Wand AA · Sample All · Magic Eraser | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens Â· #6 3-OS glyphs Â· #9 packagedGuiKill OPEN
+- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-colorRangePreview Â· soft_selection_edge Â· magic_wand*
+average_seed_rgba* · magic_wand* · colorRangePreview
 
 ## Next unblocked
 - P3-24 channel plane paint host depth
-- Wand sample size (shared eyedropper sizes)
-- Magic Eraser opacity/partial erase
+- Flood/bucket seed sample size
+- Select All Layers command polish

@@ -16,6 +16,7 @@ import {
 import { fitDocumentScale } from './paintSurface.js';
 import { bucketSettings } from './bucketSettings.js';
 import { sampleScopeSettings } from './sampleScope.js';
+import { wandSampleSize } from './wandSettings.js';
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
@@ -73,6 +74,7 @@ export function useBucketTool(): void {
       const tol = useSessionStore.getState().bucket.tolerance;
       const contiguous = bucketSettings.contiguous;
       const sampleAll = sampleScopeSettings.sampleAllLayers;
+      const sampleSize = wandSampleSize();
       void coreFloodFill(
         activeLayerId,
         Math.floor(p.x),
@@ -84,6 +86,7 @@ export function useBucketTool(): void {
         tol,
         contiguous,
         sampleAll,
+        sampleSize,
       ).then((ok) => {
         if (ok && coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;

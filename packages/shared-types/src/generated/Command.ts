@@ -375,6 +375,10 @@ export type Command =
        * When true, soften binary edge (`06` §3.6 Anti-alias approx).
        */
       anti_alias: boolean;
+      /**
+       * Sample size for seed colour average: 1|3|5|11|31 (`06` §3.6 / Eyedropper).
+       */
+      sample_size: number;
     }
   | {
       op: 'MergePaintDown';
@@ -897,6 +901,10 @@ export type Command =
        * When true, match seed colour on the visible composite; write still targets `layer`.
        */
       sample_all_layers: boolean;
+      /**
+       * Sample size for seed colour average: 1|3|5|11|31.
+       */
+      sample_size: number;
     }
   | {
       op: 'DuplicatePaintLayer';

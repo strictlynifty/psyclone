@@ -308,9 +308,11 @@ export async function coreMagicWand(
   mode: string = 'new',
   sampleAllLayers = false,
   antiAlias = true,
+  sampleSize: number = 1,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const sz = [1, 3, 5, 11, 31, 51, 101].includes(sampleSize) ? sampleSize : 1;
   const batch: CommandBatch = {
     batchId: `wand-${mirrorLayerId}-${x},${y}`,
     documentId: docId,
@@ -328,6 +330,7 @@ export async function coreMagicWand(
         mode,
         sample_all_layers: sampleAllLayers,
         anti_alias: antiAlias,
+        sample_size: sz,
       },
     ],
     deadlineMs: null,
@@ -1135,9 +1138,11 @@ export async function coreFloodFill(
   tolerance: number,
   contiguous = true,
   sampleAllLayers = false,
+  sampleSize: number = 1,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const sz = [1, 3, 5, 11, 31, 51, 101].includes(sampleSize) ? sampleSize : 1;
   const batch: CommandBatch = {
     batchId: `flood-${mirrorLayerId}-${x},${y}`,
     documentId: docId,
@@ -1157,6 +1162,7 @@ export async function coreFloodFill(
         tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
         contiguous,
         sample_all_layers: sampleAllLayers,
+        sample_size: sz,
       },
     ],
     deadlineMs: null,

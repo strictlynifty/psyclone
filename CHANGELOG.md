@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Magic Wand / Bucket Sample Size + RGB Chebyshev (2026-08-08)
+
+- **Sample Size** shared with Eyedropper (1 / 3×3 / 5×5 / 11×11 / 31×31): seed is unweighted box mean of opaque pixels — **Wand, Bucket, Magic Eraser**.
+- Match metric: **Chebyshev on RGB only**; transparent never matches opaque (`06` §3.6). Protocol `sample_size`.
+
 ### Colour Range dialog + Wand Anti-alias (2026-08-08)
 
 - **Select ▸ Color Range…:** dialog with grayscale live preview (imperative canvas), fuzziness slider, presets, invert, localized range; OK applies via core.

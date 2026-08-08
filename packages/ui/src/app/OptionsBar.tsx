@@ -25,7 +25,11 @@ import {
 } from '../color/recentColors.js';
 import { moveToolSettings } from '../viewport/moveToolSettings.js';
 import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
-import { wandSettings } from '../viewport/wandSettings.js';
+import {
+  setWandSampleSize,
+  wandSampleSize,
+  wandSettings,
+} from '../viewport/wandSettings.js';
 import { bucketSettings } from '../viewport/bucketSettings.js';
 import {
   marqueeSettings,
@@ -59,6 +63,7 @@ export function OptionsBar(): ReactNode {
   const [eyeSample, setEyeSample] = useState(eyedropperSettings.sampleSize);
   const [wandContiguous, setWandContiguous] = useState(wandSettings.contiguous);
   const [wandAntiAlias, setWandAntiAlias] = useState(wandSettings.antiAlias);
+  const [wandSample, setWandSample] = useState(wandSampleSize());
   const [bucketContiguous, setBucketContiguous] = useState(
     bucketSettings.contiguous,
   );
@@ -736,6 +741,27 @@ export function OptionsBar(): ReactNode {
             />
             <span className="psy-options-label">Anti-alias</span>
           </label>
+          <label className="psy-options-control" data-control="wand-sample-size">
+            <span className="psy-options-label">Sample Size</span>
+            <select
+              className="psy-layer-blend"
+              data-testid="wand-sample-size"
+              value={wandSample}
+              aria-label="Wand sample size"
+              onChange={(e) => {
+                const v = Number(e.target.value) as SampleSize;
+                setWandSampleSize(v);
+                setWandSample(v);
+                setEyeSample(v);
+              }}
+            >
+              {SAMPLE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n === 1 ? 'Point Sample' : `${n} by ${n} Average`}
+                </option>
+              ))}
+            </select>
+          </label>
           {sampleAllCheckbox}
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Shift add · Alt sub · Shift+Alt intersect
@@ -758,6 +784,7 @@ export function OptionsBar(): ReactNode {
                 const v = Number(e.target.value) as SampleSize;
                 eyedropperSettings.sampleSize = v;
                 setEyeSample(v);
+                setWandSample(v);
               }}
             >
               {SAMPLE_SIZES.map((n) => (
@@ -768,7 +795,7 @@ export function OptionsBar(): ReactNode {
             </select>
           </label>
           <span className="psy-options-hint" data-testid="eyedropper-hint">
-            Click = FG · Alt+click = BG
+            Click = FG · Alt+click = BG · size shared with Wand
           </span>
         </>
       ) : (

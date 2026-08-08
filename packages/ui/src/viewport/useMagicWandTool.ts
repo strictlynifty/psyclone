@@ -13,7 +13,7 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
-import { wandSettings } from './wandSettings.js';
+import { wandSampleSize, wandSettings } from './wandSettings.js';
 import { sampleScopeSettings } from './sampleScope.js';
 import {
   combineModeFromModifiers,
@@ -67,6 +67,7 @@ export function useMagicWandTool(): void {
       const contiguous = wandSettings.contiguous;
       const sampleAll = sampleScopeSettings.sampleAllLayers;
       const antiAlias = wandSettings.antiAlias;
+      const sampleSize = wandSampleSize();
       const mode = combineModeFromModifiers(e.shiftKey, e.altKey);
       void coreMagicWand(
         activeLayerId,
@@ -77,6 +78,7 @@ export function useMagicWandTool(): void {
         mode,
         sampleAll,
         antiAlias,
+        sampleSize,
       ).then(async (ok) => {
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Magic wand failed');
@@ -88,7 +90,7 @@ export function useMagicWandTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}${sampleAll ? ' · all layers' : ''}${antiAlias ? ' · AA' : ''}`,
+              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}${sampleAll ? ' · all layers' : ''}${antiAlias ? ' · AA' : ''} · ${sampleSize}×${sampleSize}`,
             );
         } else {
           useSessionStore.getState().setSelection(null);

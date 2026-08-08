@@ -1091,6 +1091,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     tolerance,
                     contiguous,
                     sample_all_layers,
+                    sample_size,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1112,6 +1113,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                             *tolerance,
                             *contiguous,
                             *sample_all_layers,
+                            *sample_size,
                         )
                         .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
@@ -1195,6 +1197,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     mode,
                     sample_all_layers,
                     anti_alias,
+                    sample_size,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1213,6 +1216,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                             mode,
                             *sample_all_layers,
                             *anti_alias,
+                            *sample_size,
                         )
                         .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
