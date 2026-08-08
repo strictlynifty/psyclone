@@ -150,7 +150,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "selectLayerChannel"
         | "patchSelection"
         | "setGlobalLight"
-        | "fillPaintPattern" => Ok(()),
+        | "fillPaintPattern"
+        | "setLayerStyle" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1609,6 +1610,110 @@ pub fn play_action_with_paint(
                 let height = i32_param(p, "height").unwrap_or(1).max(1);
                 // Best-effort if pattern missing in host.
                 let _ = ws.fill_layer_pattern(layer, pattern_id, x, y, width, height);
+            }
+            "setLayerStyle" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let effect = p
+                    .get("effect")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("none");
+                let enabled = p
+                    .get("enabled")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let merge = p.get("merge").and_then(|v| v.as_bool()).unwrap_or(false);
+                let distance = p
+                    .get("distance")
+                    .and_then(|v| v.as_f64())
+                    .map(|n| n as f32);
+                let size = p.get("size").and_then(|v| v.as_f64()).map(|n| n as f32);
+                let opacity = p
+                    .get("opacity")
+                    .and_then(|v| v.as_u64())
+                    .map(|n| n.min(255) as u8);
+                let color = match (
+                    p.get("colorR").or_else(|| p.get("color_r")).and_then(|v| v.as_u64()),
+                    p.get("colorG").or_else(|| p.get("color_g")).and_then(|v| v.as_u64()),
+                    p.get("colorB").or_else(|| p.get("color_b")).and_then(|v| v.as_u64()),
+                ) {
+                    (Some(r), Some(g), Some(b)) => {
+                        Some([r.min(255) as u8, g.min(255) as u8, b.min(255) as u8])
+                    }
+                    _ => p.get("color").and_then(|v| {
+                        let arr = v.as_array()?;
+                        if arr.len() < 3 {
+                            return None;
+                        }
+                        Some([
+                            arr[0].as_u64().unwrap_or(0).min(255) as u8,
+                            arr[1].as_u64().unwrap_or(0).min(255) as u8,
+                            arr[2].as_u64().unwrap_or(0).min(255) as u8,
+                        ])
+                    }),
+                };
+                let pattern_id = p
+                    .get("patternId")
+                    .or_else(|| p.get("pattern_id"))
+                    .and_then(|v| v.as_str());
+                // Optional inline pattern for patternOverlay self-containment.
+                if let (Some(pid), Some(w), Some(h), Some(b64)) = (
+                    pattern_id,
+                    p.get("tileWidth").and_then(|v| v.as_u64()),
+                    p.get("tileHeight").and_then(|v| v.as_u64()),
+                    p.get("rgbaB64").and_then(|v| v.as_str()),
+                ) {
+                    if let Ok(bytes) = base64_decode_loose(b64) {
+                        let name = p
+                            .get("patternName")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or(pid);
+                        let _ = ws.define_pattern_rgba(pid, name, w as u32, h as u32, &bytes);
+                    }
+                }
+                let spread = p.get("spread").and_then(|v| v.as_f64()).map(|n| n as f32);
+                let choke = p.get("choke").and_then(|v| v.as_f64()).map(|n| n as f32);
+                let noise = p.get("noise").and_then(|v| v.as_f64()).map(|n| n as f32);
+                let angle_deg = p
+                    .get("angleDeg")
+                    .or_else(|| p.get("angle_deg"))
+                    .and_then(|v| v.as_f64())
+                    .map(|n| n as f32);
+                let use_global_light = p
+                    .get("useGlobalLight")
+                    .or_else(|| p.get("use_global_light"))
+                    .and_then(|v| v.as_bool());
+                let _ = ws.ensure_layer(layer, false);
+                if let Err(e) = ws.set_layer_style_preset_params(
+                    layer,
+                    effect,
+                    enabled,
+                    distance,
+                    size,
+                    opacity,
+                    color,
+                    merge,
+                    pattern_id,
+                    spread,
+                    choke,
+                    noise,
+                    angle_deg,
+                    use_global_light,
+                ) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
             }
             "flipDocument" => {
                 let horizontal = p
@@ -3435,6 +3540,52 @@ mod tests {
             }],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_set_layer_style() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 200, 100, 50, 255).unwrap();
+        let action = Action {
+            name: "style".into(),
+            steps: vec![RecordedStep {
+                command_id: "setLayerStyle".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "effect": "dropShadow",
+                    "enabled": true,
+                    "distance": 4.0,
+                    "size": 3.0,
+                    "opacity": 200,
+                    "colorR": 0,
+                    "colorG": 0,
+                    "colorB": 0,
+                    "merge": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        // Style present — clear via none must also play.
+        let clear = Action {
+            name: "clear".into(),
+            steps: vec![RecordedStep {
+                command_id: "setLayerStyle".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "effect": "none",
+                    "enabled": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &clear).unwrap();
     }
 
     #[test]

@@ -81,6 +81,7 @@ const RECORDABLE = new Set([
   'patchSelection',
   'setGlobalLight',
   'fillPaintPattern',
+  'setLayerStyle',
 ]);
 
 const FS_COMMANDS = new Set([

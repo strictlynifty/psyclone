@@ -3275,15 +3275,23 @@ export async function coreApplyLiquifyMesh(
   return ok;
 }
 
-/** Paint-host layer style preset applied on FlattenRgba (**P3-07**). */
+/**
+ * Paint-host layer style preset applied on FlattenRgba (**P3-07**).
+ * Records `setLayerStyle` when Actions Record is on.
+ */
 export async function coreSetPaintLayerStyle(
   mirrorLayerId: string,
   effect: PaintLayerStyleEffect,
   enabled: boolean,
   params?: PaintLayerStyleParams,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const opacity =
+    params?.opacity !== undefined
+      ? Math.max(0, Math.min(255, Math.round(params.opacity)))
+      : null;
   const batch: CommandBatch = {
     batchId: `style-${mirrorLayerId}-${effect}`,
     documentId: docId,
@@ -3299,10 +3307,7 @@ export async function coreSetPaintLayerStyle(
         merge: params?.merge === true,
         distance: params?.distance ?? null,
         size: params?.size ?? null,
-        opacity:
-          params?.opacity !== undefined
-            ? Math.max(0, Math.min(255, Math.round(params.opacity)))
-            : null,
+        opacity,
         color_r: params?.color?.[0] ?? null,
         color_g: params?.color?.[1] ?? null,
         color_b: params?.color?.[2] ?? null,
@@ -3318,7 +3323,49 @@ export async function coreSetPaintLayerStyle(
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        const rec: Record<string, unknown> = {
+          layerId: mirrorLayerId,
+          effect,
+          enabled,
+        };
+        if (params?.merge) rec.merge = true;
+        if (params?.distance !== undefined) rec.distance = params.distance;
+        if (params?.size !== undefined) rec.size = params.size;
+        if (opacity !== null) rec.opacity = opacity;
+        if (params?.color) {
+          rec.colorR = params.color[0];
+          rec.colorG = params.color[1];
+          rec.colorB = params.color[2];
+          rec.color = [params.color[0], params.color[1], params.color[2]];
+        }
+        if (params?.patternId) rec.patternId = params.patternId;
+        if (params?.spread !== undefined) rec.spread = params.spread;
+        if (params?.choke !== undefined) rec.choke = params.choke;
+        if (params?.noise !== undefined) rec.noise = params.noise;
+        if (params?.angleDeg !== undefined) rec.angleDeg = params.angleDeg;
+        if (params?.useGlobalLight !== undefined) {
+          rec.useGlobalLight = params.useGlobalLight;
+        }
+        recordActionStep(
+          'setLayerStyle',
+          enabled && effect !== 'none'
+            ? `Layer Style ${effect}`
+            : 'Clear Layer Style',
+          rec,
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Translate active paint layer pixels (Move tool). */

@@ -264,6 +264,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "FillPaintPattern",
             &["layerId", "patternId", "x", "y", "width", "height"],
         ),
+        rec(
+            "setLayerStyle",
+            "SetLayerStyle",
+            &["layerId", "effect", "enabled"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

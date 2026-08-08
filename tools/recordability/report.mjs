@@ -66,6 +66,7 @@ const REGISTRY = [
   { id: 'patchSelection', recordable: true, reason: null },
   { id: 'setGlobalLight', recordable: true, reason: null },
   { id: 'fillPaintPattern', recordable: true, reason: null },
+  { id: 'setLayerStyle', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

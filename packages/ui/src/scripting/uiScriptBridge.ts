@@ -1306,6 +1306,98 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script setGlobalLight failed');
         return;
       }
+      case 'setLayerStyle': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setLayerStyle: layerId required');
+        const effect = (str('effect') || 'none') as import(
+          '../viewport/corePaint.js'
+        ).PaintLayerStyleEffect;
+        const enabled = params.enabled !== false && effect !== 'none';
+        const colorArr = Array.isArray(params.color)
+          ? (params.color as number[])
+          : null;
+        const styleParams: import('../viewport/corePaint.js').PaintLayerStyleParams =
+          {
+            merge: Boolean(params.merge),
+            distance:
+              params.distance !== undefined
+                ? num('distance', 0)
+                : undefined,
+            size: params.size !== undefined ? num('size', 0) : undefined,
+            opacity:
+              params.opacity !== undefined
+                ? Math.round(num('opacity', 255))
+                : undefined,
+            color:
+              colorArr && colorArr.length >= 3
+                ? [
+                    Math.round(colorArr[0]!) & 255,
+                    Math.round(colorArr[1]!) & 255,
+                    Math.round(colorArr[2]!) & 255,
+                  ]
+                : params.colorR !== undefined
+                  ? [
+                      Math.round(num('colorR', 0)) & 255,
+                      Math.round(num('colorG', 0)) & 255,
+                      Math.round(num('colorB', 0)) & 255,
+                    ]
+                  : undefined,
+            patternId: str('patternId') || undefined,
+            spread:
+              params.spread !== undefined ? num('spread', 0) : undefined,
+            choke: params.choke !== undefined ? num('choke', 0) : undefined,
+            noise: params.noise !== undefined ? num('noise', 0) : undefined,
+            angleDeg:
+              params.angleDeg !== undefined
+                ? num('angleDeg', 120)
+                : params.angle_deg !== undefined
+                  ? num('angle_deg', 120)
+                  : undefined,
+            useGlobalLight:
+              params.useGlobalLight !== undefined
+                ? Boolean(params.useGlobalLight)
+                : params.use_global_light !== undefined
+                  ? Boolean(params.use_global_light)
+                  : undefined,
+          };
+        const {
+          coreSetPaintLayerStyle,
+          coreDefinePaintPattern,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script setLayerStyle: core not ready');
+          return;
+        }
+        const patternId = str('patternId');
+        const tileW = Math.floor(num('tileWidth', 0));
+        const tileH = Math.floor(num('tileHeight', 0));
+        const rgbaB64 = str('rgbaB64');
+        if (patternId && tileW > 0 && tileH > 0 && rgbaB64) {
+          try {
+            const bin = atob(rgbaB64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            await coreDefinePaintPattern(
+              patternId,
+              str('patternName') || patternId,
+              tileW,
+              tileH,
+              bytes,
+            );
+          } catch {
+            /* best-effort */
+          }
+        }
+        const ok = await coreSetPaintLayerStyle(
+          id,
+          effect,
+          enabled,
+          styleParams,
+        );
+        if (!ok) throw new Error('script setLayerStyle failed');
+        return;
+      }
       case 'fillPaintPattern': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('fillPaintPattern: layerId required');
