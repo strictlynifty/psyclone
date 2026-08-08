@@ -3169,6 +3169,23 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('filter.blurGallery'),
+      label: 'Blur Gallery…',
+      menuPath: ['Filter'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: () => {
+        globalThis.dispatchEvent(new CustomEvent('psy:open-blur-gallery'));
+        run().setStatusMessage('Blur Gallery');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('edit.fillForeground'),
       label: 'Fill with Foreground…',
       menuPath: ['Edit'],

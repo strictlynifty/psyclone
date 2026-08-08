@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### P6-17 Blur Gallery UI wire (2026-08-08)
+
+- **Filter ▸ Blur Gallery…** — field/iris/tiltShift/path/spin mapped to box/radial/gaussian/motion paint filters.
+- Honest map shown in dialog; full iris/tilt mesh kernels remain in core `blur_gallery.rs`.
+
 ### P6-16 Liquify UI wire (2026-08-08)
 
 - **Filter ▸ Liquify…** opens `LiquifyWorkspace` (tools, size/density/pressure, dab pad).

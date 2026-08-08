@@ -113,6 +113,11 @@ import {
   setLiquifyTool,
   takeLiquifyMesh,
 } from '../modal/liquify/liquifySession.js';
+import {
+  BlurGalleryWorkspace,
+  blurGalleryToPaintFilter,
+  type BlurGalleryKind,
+} from '../modal/blurgallery/BlurGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
   AddNoiseDialog,
@@ -986,6 +991,11 @@ export function AppShell() {
   /** P6-16 Liquify modal (mesh in session module). */
   const [liquifyOpen, setLiquifyOpen] = useState(false);
   const [liquifyUi, setLiquifyUi] = useState(() => getLiquifySession());
+  /** P6-17 Blur Gallery. */
+  const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
+  const [blurGalleryKind, setBlurGalleryKind] =
+    useState<BlurGalleryKind>('field');
+  const [blurGalleryRadius, setBlurGalleryRadius] = useState(8);
   /** P3-20 single-param filter dialog (e.g. Gaussian Blur radius). */
   const [filterParam, setFilterParam] = useState<{
     filter: string;
@@ -1364,6 +1374,13 @@ export function AppShell() {
     };
     globalThis.addEventListener('psy:open-liquify', open);
     return () => globalThis.removeEventListener('psy:open-liquify', open);
+  }, []);
+
+  // P6-17 Blur Gallery.
+  useEffect(() => {
+    const open = (): void => setBlurGalleryOpen(true);
+    globalThis.addEventListener('psy:open-blur-gallery', open);
+    return () => globalThis.removeEventListener('psy:open-blur-gallery', open);
   }, []);
 
   useEffect(() => {
@@ -3071,6 +3088,71 @@ export function AppShell() {
                 ok
                   ? `${spec.title}: ${param}`
                   : `${spec.title} failed`,
+              );
+          })();
+        }}
+      />
+
+      <BlurGalleryWorkspace
+        open={blurGalleryOpen}
+        kind={blurGalleryKind}
+        blurRadius={blurGalleryRadius}
+        onKind={setBlurGalleryKind}
+        onBlurRadius={setBlurGalleryRadius}
+        onCancel={() => {
+          setBlurGalleryOpen(false);
+          useSessionStore.getState().setStatusMessage('Blur Gallery cancelled');
+        }}
+        onOk={() => {
+          void (async () => {
+            const id = useSessionStore.getState().document.activeLayerId;
+            setBlurGalleryOpen(false);
+            if (!id || !isCorePaintAvailable()) {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Blur Gallery: need active layer + core');
+              return;
+            }
+            const filter = blurGalleryToPaintFilter(blurGalleryKind);
+            const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
+              '../viewport/corePaint.js'
+            );
+            try {
+              const { notePaintUndoLabel } = await import(
+                '../history/paintUndoLabels.js'
+              );
+              notePaintUndoLabel(`Blur Gallery ${blurGalleryKind}`);
+            } catch {
+              /* optional */
+            }
+            const ok = await coreApplyPaintFilter(
+              id,
+              filter,
+              blurGalleryRadius,
+            );
+            const d = useSessionStore.getState().document;
+            const v = useSessionStore.getState().view;
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvas) {
+              await coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                v.zoom,
+                v.panX,
+                v.panY,
+                { preferDirty: false },
+              );
+            }
+            useSessionStore.getState().markDirty();
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                ok
+                  ? `Blur Gallery ${blurGalleryKind} (${filter}) r=${blurGalleryRadius}`
+                  : 'Blur Gallery failed',
               );
           })();
         }}

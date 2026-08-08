@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P5-08 Proxy · P6-02 actions · P6-16 Liquify)
+**Last updated:** 2026-08-08 (Proxy · actions · Liquify · Blur Gallery)
 **Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -29,7 +29,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 |-------|--------|
 | **P5-08 Proxy View UI** | LIVE: evaluate + badge + full-res action + reduced blit + Memory prefs pressure (`bd3401c`) |
 | **P6-02 Actions depth** | resize/comps/profile play on DocTree; layer_comps on Document (`f92281c`) |
-| **P6-16 Liquify** | Filter ▸ Liquify… + dab pad + host mesh commit to active layer |
+| **P6-16 Liquify** | Filter ▸ Liquify… + dab pad + host mesh commit (`61e28a5`) |
+| **P6-17 Blur Gallery** | Filter ▸ Blur Gallery… kinds → paint filters |
 | **P4-13 MissingFonts** | Dialog LIVE; type commit probes ink |
 | **Exit #6 tooling** | `tools/font-tofu-host/report-host.mjs` multi-OS JSON handoff |
 | **Exit #1 handoff** | `tools/style-fidelity/HANDOFF.md` operator steps |
@@ -61,7 +62,7 @@ Also: Pattern Stamp / Content-Aware = Phase 6 · FreeType outline = ADR-025
 1. **P5-11** real Windows display ICC bytes + soft-proof UI wire
 2. **P5-09** Image ▸ Mode ▸ 16 Bits product path
 3. Part B product benches harness (not reference host)
-4. Blur Gallery AppShell wire (P6-17)
+4. Wire core blur_gallery kernels into ApplyPaintFilter (iris/tilt/spin exact)
 5. Pixel action play (paintStroke/filter) would need Action↔PaintWorkspace bridge
 
 external **#1/#6/#9** for Phase 3 product-complete; iPad packaging (human/macOS); real PS corpus for Phase 4 gates

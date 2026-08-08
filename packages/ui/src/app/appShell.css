@@ -1157,6 +1157,31 @@ body {
   display: block;
 }
 
+/* P6-17 Blur Gallery */
+.psy-blur-gallery {
+  position: fixed;
+  inset: 20% 25%;
+  z-index: 78;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 6px;
+  border: 1px solid var(--psy-border, #444);
+  background: var(--psy-bg-panel, #2a2a2e);
+  color: var(--psy-text-primary, #eee);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+.psy-blur-gallery nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.psy-blur-gallery footer {
+  display: flex;
+  gap: 12px;
+}
+
 /* P6-16 Liquify workspace (tool chrome; dab pad is hit target only). */
 .psy-liquify-workspace {
   position: fixed;
