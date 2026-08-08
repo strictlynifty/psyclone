@@ -9,7 +9,9 @@ import {
   deleteComp,
   listComps,
   newComp,
+  packCapturedInfo,
   seedCompsFromIngest,
+  setCompCaptureFlags,
   updateComp,
   compsLastApplied,
 } from '../src/panels/comps/compsSession.js';
@@ -46,9 +48,34 @@ describe('compsSession', () => {
     expect(n).toBe(2);
     expect(listComps()[0]?.id).toBe(5);
     expect(listComps()[0]?.name).toBe('From PSD');
+    expect(listComps()[0]?.visibility).toBe(true);
+    expect(listComps()[0]?.position).toBe(false);
+    expect(listComps()[1]?.visibility).toBe(true);
+    expect(listComps()[1]?.position).toBe(true);
+    expect(listComps()[1]?.appearance).toBe(true);
     // next newComp continues after max id
     const id = newComp('C', {});
     expect(id).toBe(10);
+  });
+
+  it('honours capturedInfo=0 (no V/P/A forced on)', () => {
+    seedCompsFromIngest([{ id: 1, name: 'None', capturedInfo: 0 }]);
+    const c = listComps()[0]!;
+    expect(c.visibility).toBe(false);
+    expect(c.position).toBe(false);
+    expect(c.appearance).toBe(false);
+    expect(packCapturedInfo(c)).toBe(0);
+  });
+
+  it('toggles capture flags', () => {
+    const id = newComp('X', {});
+    expect(setCompCaptureFlags(id, { position: true, visibility: false })).toBe(
+      true,
+    );
+    const c = listComps()[0]!;
+    expect(c.visibility).toBe(false);
+    expect(c.position).toBe(true);
+    expect(packCapturedInfo(c)).toBe(2);
   });
 
   it('seeds visibility from cmls enables mapped to mirror ids', () => {

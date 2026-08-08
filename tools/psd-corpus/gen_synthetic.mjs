@@ -1,5 +1,5 @@
 ﻿/**
- * Generate public synthetic PSD corpus — **P4-06** (200 files).
+ * Generate public synthetic PSD corpus — **P4-06** (≥200) / **P6 CLI** (≥500 pad).
  * Legal: generated-by-psyclone, redistributable, no Adobe assets.
  * Categories map to 07 §13.2.
  */
@@ -629,15 +629,16 @@ const manifest = [];
   }
 }
 
-// --- Pad to >= 200 with systematic structure variants ---
+// --- Pad to >= CORPUS_PAD_TARGET (default 500) — P6 CLI exit wants 500 ---
 {
   let n = 0;
+  const padTarget = Number(process.env.CORPUS_PAD_TARGET || 500);
   const usedNames = new Set(manifest.map((m) => m.path));
-  while (manifest.length < 200) {
+  while (manifest.length < padTarget) {
     const w = 4 + (n % 5) * 2;
     const h = 4 + ((n * 3) % 5) * 2;
     const modes = BLEND_MODES[n % BLEND_MODES.length];
-    const fname = `pad_${String(n).padStart(3, '0')}.psd`;
+    const fname = `pad_${String(n).padStart(4, '0')}.psd`;
     const path = `synthetic/${fname}`;
     if (usedNames.has(path)) {
       n++;
@@ -668,7 +669,7 @@ const manifest = [];
     usedNames.add(entry.path);
     manifest.push(entry);
     n++;
-    if (n > 500) break;
+    if (n > 10_000) break;
   }
 }
 
@@ -705,4 +706,11 @@ if (manifest.length < 200) {
   console.error('FAILED: corpus below 200');
   process.exit(1);
 }
-console.log('P4-06 corpus OK');
+if (manifest.length < 500) {
+  console.warn(
+    `WARN: corpus ${manifest.length} < 500 (P6 CLI exit); set CORPUS_PAD_TARGET=500 (default)`,
+  );
+}
+console.log(
+  manifest.length >= 500 ? 'P4-06/P6 corpus OK (≥500)' : 'P4-06 corpus OK (≥200)',
+);

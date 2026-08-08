@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Layer comps V/P/A fix + Variables wire + CLI 500 (2026-08-08)
+
+- **P6-14**: Fix seed `capturedInfo=0` never forced V-on; V/P/A toggle buttons; i18n labels.
+- **P6-08**: Variables dialog host + `File ▸ Automate ▸ Variables…`; binding apply to name/vis/type text.
+- **P6-07**: CLI `REQUIRE_CLI_500` (cycle-expand 200→500), PNG export stubs, text-layer probe; gen pad target 500.
+
 ### SVG path import/export + a11y i18n residual (2026-08-08)
 
 - **P6-12**: Expanded core SVG path parser (M/L/H/V/C/Q/S/T/Z, relative, multi-subpath) + document extract/wrap.

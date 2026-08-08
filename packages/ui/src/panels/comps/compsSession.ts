@@ -142,7 +142,8 @@ export function seedCompsFromIngest(
     comps.push({
       id: row.id,
       name: row.name || `Comp ${row.id}`,
-      visibility: visibility || true,
+      // Adversarial: capturedInfo bit 0 is authoritative — never `|| true` (that forced V always on).
+      visibility,
       position,
       appearance,
       states,
@@ -150,4 +151,30 @@ export function seedCompsFromIngest(
   }
   nextId = maxId + 1;
   return comps.length;
+}
+
+/** Toggle which Photoshop captured-info bits this comp applies. */
+export function setCompCaptureFlags(
+  id: number,
+  flags: { visibility?: boolean; position?: boolean; appearance?: boolean },
+): boolean {
+  const c = comps.find((x) => x.id === id);
+  if (!c) return false;
+  if (flags.visibility !== undefined) c.visibility = flags.visibility;
+  if (flags.position !== undefined) c.position = flags.position;
+  if (flags.appearance !== undefined) c.appearance = flags.appearance;
+  return true;
+}
+
+/** Pack V/P/A bits into Photoshop capturedInfo u32 (bits 0/1/2). */
+export function packCapturedInfo(c: {
+  visibility: boolean;
+  position: boolean;
+  appearance: boolean;
+}): number {
+  let v = 0;
+  if (c.visibility) v |= 1;
+  if (c.position) v |= 2;
+  if (c.appearance) v |= 4;
+  return v;
 }

@@ -3040,6 +3040,38 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P6-08** Variables / data-driven graphics dialog.
+  try {
+    registerCommand({
+      id: asCommandId('file.variables'),
+      label: 'Variables…',
+      menuPath: ['File', 'Automate'],
+      accelerator: null,
+      isEnabled: () => run().document.width > 0,
+      run: () => {
+        // Seed a default binding for the active layer so the dialog is useful.
+        void import('../../variables/variablesSession.js').then(
+          ({ addVariableBinding, getVariableRows, setVariableRows }) => {
+            const id = run().document.activeLayerId;
+            if (id) {
+              if (getVariableRows().length === 0) {
+                setVariableRows([{ name: 'name', value: 'Item' }]);
+              }
+              addVariableBinding({
+                variable: 'name',
+                target: 'layerName',
+                layerId: id,
+              });
+            }
+            globalThis.dispatchEvent(new CustomEvent('psy:open-variables'));
+          },
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.rename'),

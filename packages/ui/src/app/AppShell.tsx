@@ -56,6 +56,7 @@ import {
 import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
 import { buildRecoveryOffer, type RecoveryOffer } from '../history/recoveryOffer.js';
 import { PropertiesPanel } from '../panels/properties/PropertiesPanel.js';
+import { VariablesDialogHost } from '../variables/VariablesDialogHost.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
@@ -114,6 +115,7 @@ import {
   deleteComp,
   listComps,
   newComp,
+  setCompCaptureFlags,
   updateComp,
 } from '../panels/comps/compsSession.js';
 import { ArtboardsPanel } from '../panels/artboards/ArtboardsPanel.js';
@@ -1046,6 +1048,10 @@ export function AppShell() {
   /** P6-15 Artboards panel re-render tick. */
   const [artboardsTick, setArtboardsTick] = useState(0);
   void artboardsTick;
+  /** P6-08 Variables dialog. */
+  const [variablesOpen, setVariablesOpen] = useState(false);
+  const [variablesTick, setVariablesTick] = useState(0);
+  void variablesTick;
   /** P6-17 Blur Gallery. */
   const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
   const [blurGalleryKind, setBlurGalleryKind] =
@@ -1623,6 +1629,16 @@ export function AppShell() {
     globalThis.addEventListener('psy:artboards-changed', bump);
     return () =>
       globalThis.removeEventListener('psy:artboards-changed', bump);
+  }, []);
+
+  // P6-08: Variables dialog open from command registry.
+  useEffect(() => {
+    const open = (): void => {
+      setVariablesOpen(true);
+      setVariablesTick((n) => n + 1);
+    };
+    globalThis.addEventListener('psy:open-variables', open);
+    return () => globalThis.removeEventListener('psy:open-variables', open);
   }, []);
 
   const panels: PanelDescriptor[] = [
@@ -2348,6 +2364,19 @@ export function AppShell() {
           onDelete={(id) => {
             if (deleteComp(id)) {
               useSessionStore.getState().setStatusMessage(`Deleted Layer Comp #${id}`);
+              setCompsTick((n) => n + 1);
+            }
+          }}
+          onToggleFlag={(id, flag) => {
+            const row = listComps().find((c) => c.id === id);
+            if (!row) return;
+            const next = !row[flag];
+            if (setCompCaptureFlags(id, { [flag]: next })) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Comp #${id} ${flag}: ${next ? 'on' : 'off'}`,
+                );
               setCompsTick((n) => n + 1);
             }
           }}
@@ -3251,6 +3280,11 @@ export function AppShell() {
           }}
         />
       ) : null}
+
+      <VariablesDialogHost
+        open={variablesOpen}
+        onClose={() => setVariablesOpen(false)}
+      />
 
       <ColourRangeDialog
         open={colourRangeOpen}

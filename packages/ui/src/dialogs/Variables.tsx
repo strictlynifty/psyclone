@@ -6,6 +6,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 export interface VariableRow {
   readonly name: string;
   readonly value: string;
@@ -41,76 +43,107 @@ export function VariablesDialog({
 }: VariablesDialogProps): ReactNode {
   if (!open) return null;
   return (
-    <div role="dialog" aria-label="Variables" data-testid="variables-dialog">
-      <h2>Variables</h2>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.name + i}>
-              <td>
-                <input
-                  aria-label={`Variable name ${i}`}
-                  value={r.name}
-                  onChange={(e) => {
-                    const next = rows.slice();
-                    next[i] = { name: e.target.value, value: r.value };
-                    onRowsChange(next);
-                  }}
-                />
-              </td>
-              <td>
-                <input
-                  aria-label={`Variable value ${i}`}
-                  value={r.value}
-                  onChange={(e) => {
-                    const next = rows.slice();
-                    next[i] = { name: r.name, value: e.target.value };
-                    onRowsChange(next);
-                  }}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <button
-        type="button"
-        onClick={() => onRowsChange([...rows, { name: `var${rows.length + 1}`, value: '' }])}
+    <div
+      role="dialog"
+      aria-label={t('variables.title')}
+      data-testid="variables-dialog"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 80,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'rgba(0,0,0,0.45)',
+      }}
+    >
+      <div
+        style={{
+          background: 'var(--psy-panel-bg, #2a2a2a)',
+          padding: 16,
+          minWidth: 360,
+          maxWidth: 520,
+          maxHeight: '80vh',
+          overflow: 'auto',
+          borderRadius: 6,
+        }}
       >
-        Add variable
-      </button>
-      <h3>Bindings ({bindings.length})</h3>
-      <ul>
-        {bindings.map((b, i) => (
-          <li key={`${b.layerId}-${b.variable}-${i}`}>
-            {b.variable} → {b.target} on {b.layerId}
-            <button
-              type="button"
-              aria-label={`Remove binding ${i}`}
-              onClick={() => onBindingsChange(bindings.filter((_, j) => j !== i))}
-            >
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      <footer>
-        <button type="button" onClick={onExportLayers}>
-          Export Layers to Files…
+        <h2>{t('variables.title')}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t('common.name')}</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.name + i}>
+                <td>
+                  <input
+                    aria-label={`Variable name ${i}`}
+                    value={r.name}
+                    onChange={(e) => {
+                      const next = rows.slice();
+                      next[i] = { name: e.target.value, value: r.value };
+                      onRowsChange(next);
+                    }}
+                  />
+                </td>
+                <td>
+                  <input
+                    aria-label={`Variable value ${i}`}
+                    value={r.value}
+                    onChange={(e) => {
+                      const next = rows.slice();
+                      next[i] = { name: r.name, value: e.target.value };
+                      onRowsChange(next);
+                    }}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button
+          type="button"
+          onClick={() =>
+            onRowsChange([...rows, { name: `var${rows.length + 1}`, value: '' }])
+          }
+        >
+          {t('variables.add')}
         </button>
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="button" onClick={onApply}>
-          Apply
-        </button>
-      </footer>
+        <h3>
+          {t('variables.bindings')} ({bindings.length})
+        </h3>
+        <ul>
+          {bindings.map((b, i) => (
+            <li key={`${b.layerId}-${b.variable}-${i}`}>
+              {b.variable} → {b.target} on {b.layerId}
+              <button
+                type="button"
+                aria-label={`Remove binding ${i}`}
+                onClick={() =>
+                  onBindingsChange(bindings.filter((_, j) => j !== i))
+                }
+              >
+                {t('common.delete')}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <footer style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button type="button" onClick={onExportLayers}>
+            {t('variables.exportLayers')}
+          </button>
+          <button type="button" onClick={onCancel}>
+            {t('common.cancel')}
+          </button>
+          <button type="button" onClick={onApply}>
+            {t('variables.apply')}
+          </button>
+        </footer>
+      </div>
     </div>
   );
 }
