@@ -1277,6 +1277,9 @@ export async function coreLayerContentBounds(
   return v.bounds;
 }
 
+/**
+ * Linear/radial gradient fill. Records `applyGradient` when Actions Record is on.
+ */
 export async function coreApplyGradient(
   mirrorLayerId: string,
   x0: number,
@@ -1286,8 +1289,9 @@ export async function coreApplyGradient(
   c0: [number, number, number, number],
   c1: [number, number, number, number],
   radial = false,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(
+  const ok = await submitPaint(
     `grad-${mirrorLayerId}`,
     [
       {
@@ -1304,6 +1308,32 @@ export async function coreApplyGradient(
     ],
     'Gradient',
   );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'applyGradient',
+          radial ? 'Radial gradient' : 'Linear gradient',
+          {
+            layerId: mirrorLayerId,
+            x0,
+            y0,
+            x1,
+            y1,
+            c0: [...c0],
+            c1: [...c1],
+            radial,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

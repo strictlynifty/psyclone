@@ -899,6 +899,55 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'applyGradient': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('applyGradient: layerId required');
+        const x0 = num('x0', 0);
+        const y0 = num('y0', 0);
+        const x1 = num('x1', d.width);
+        const y1 = num('y1', 0);
+        const asRgba = (key: string, def: [number, number, number, number]) => {
+          const a = params[key];
+          if (!Array.isArray(a) || a.length < 3) return def;
+          return [
+            Math.round(Number(a[0])) & 255,
+            Math.round(Number(a[1])) & 255,
+            Math.round(Number(a[2])) & 255,
+            a[3] === undefined ? 255 : Math.round(Number(a[3])) & 255,
+          ] as [number, number, number, number];
+        };
+        const c0 = asRgba('c0', [0, 0, 0, 255]);
+        const c1 = asRgba('c1', [255, 255, 255, 0]);
+        const radial = Boolean(params.radial);
+        const {
+          coreApplyGradient,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script applyGradient: core not ready');
+          return;
+        }
+        const ok = await coreApplyGradient(id, x0, y0, x1, y1, c0, c1, radial);
+        if (!ok) throw new Error('script applyGradient failed');
+        st.markDirty();
+        const doc = useSessionStore.getState().document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = useSessionStore.getState().view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        return;
+      }
       case 'addLayerMask':
       case 'revealAllLayerMask':
       case 'hideAllLayerMask':

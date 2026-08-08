@@ -138,6 +138,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "hideAllLayerMask"
         | "applyLayerMask"
         | "deleteLayerMask" => Ok(()),
+        "applyGradient" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -1089,6 +1090,49 @@ pub fn play_action_with_paint(
                     }
                 };
                 if let Err(e) = ws.clear_layer_mask(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "applyGradient" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x0 = p.get("x0").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let y0 = p.get("y0").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let x1 = p.get("x1").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+                let y1 = p.get("y1").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+                let parse_c = |key: &str, def: [u8; 4]| -> [u8; 4] {
+                    p.get(key)
+                        .and_then(|v| v.as_array())
+                        .map(|arr| {
+                            let ch = |i: usize, d: u8| {
+                                arr.get(i)
+                                    .and_then(|n| n.as_u64())
+                                    .map(|n| n.min(255) as u8)
+                                    .unwrap_or(d)
+                            };
+                            [ch(0, def[0]), ch(1, def[1]), ch(2, def[2]), ch(3, def[3])]
+                        })
+                        .unwrap_or(def)
+                };
+                let c0 = parse_c("c0", [0, 0, 0, 255]);
+                let c1 = parse_c("c1", [255, 255, 255, 0]);
+                let radial = p
+                    .get("radial")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if let Err(e) = ws.apply_gradient(layer, x0, y0, x1, y1, c0, c1, radial) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2621,6 +2665,44 @@ mod tests {
             ],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_apply_gradient() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let action = Action {
+            name: "g".into(),
+            steps: vec![RecordedStep {
+                command_id: "applyGradient".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x0": 0.0,
+                    "y0": 4.0,
+                    "x1": 16.0,
+                    "y1": 4.0,
+                    "c0": [255, 0, 0, 255],
+                    "c1": [0, 0, 255, 255],
+                    "radial": false
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 8,
+            })
+            .unwrap();
+        // Left side red-ish
+        assert!(flat[0] > 200, "gradient start red");
     }
 
     #[test]

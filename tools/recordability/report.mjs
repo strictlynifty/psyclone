@@ -51,6 +51,7 @@ const REGISTRY = [
   { id: 'hideAllLayerMask', recordable: true, reason: null },
   { id: 'applyLayerMask', recordable: true, reason: null },
   { id: 'deleteLayerMask', recordable: true, reason: null },
+  { id: 'applyGradient', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

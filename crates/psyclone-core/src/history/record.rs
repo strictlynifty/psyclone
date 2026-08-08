@@ -197,6 +197,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
         rec("hideAllLayerMask", "HideAllLayerMask", &["layerId"]),
         rec("applyLayerMask", "ApplyLayerMask", &["layerId"]),
         rec("deleteLayerMask", "DeleteLayerMask", &["layerId"]),
+        rec(
+            "applyGradient",
+            "ApplyGradient",
+            &["layerId", "x0", "y0", "x1", "y1"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),
