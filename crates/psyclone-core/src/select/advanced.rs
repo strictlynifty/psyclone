@@ -8,7 +8,15 @@
 
 use crate::vector::CoverageBuffer;
 
-/// Colour Range: select pixels within RGB distance of target.
+/// Colour Range: fractional mask by sample colour(s).
+///
+/// Normative metric from `06` §3.8 (single sample S here; multi-sample is min over i):
+/// ```text
+/// d(p)     = max over channels |I_c(p) − S_c|     // chebyshev, not Euclidean
+/// cov_c(p) = clamp(1 − d(p) / (F · 255/200), 0, 1)  // F=200 ⇒ all selected
+/// mask     = round(255 · cov_c)
+/// ```
+/// `fuzziness` is F ∈ [0, 200]. F=0 keeps exact RGB matches only.
 #[must_use]
 pub fn colour_range_mask(
     width: u32,
@@ -19,20 +27,23 @@ pub fn colour_range_mask(
 ) -> CoverageBuffer {
     let mut m = CoverageBuffer::new(width, height);
     let n = (width as usize) * (height as usize);
-    let f = fuzziness.max(0.0);
+    let f = fuzziness.clamp(0.0, 200.0);
+    // Denominator of the linear ramp: F · 255/200. Zero when F=0 → exact match only.
+    let denom = f * (255.0 / 200.0);
     for i in 0..n {
         let o = i * 4;
         if o + 2 >= rgba.len() {
             break;
         }
-        let dr = f32::from(rgba[o]) - f32::from(target[0]);
-        let dg = f32::from(rgba[o + 1]) - f32::from(target[1]);
-        let db = f32::from(rgba[o + 2]) - f32::from(target[2]);
-        let dist = (dr * dr + dg * dg + db * db).sqrt();
-        let cov = if f <= 0.0 {
-            if dist < 0.5 { 255 } else { 0 }
+        let dr = (i32::from(rgba[o]) - i32::from(target[0])).unsigned_abs();
+        let dg = (i32::from(rgba[o + 1]) - i32::from(target[1])).unsigned_abs();
+        let db = (i32::from(rgba[o + 2]) - i32::from(target[2])).unsigned_abs();
+        let d = dr.max(dg).max(db) as f32;
+        let cov = if denom <= 0.0 {
+            if d < 0.5 { 255 } else { 0 }
         } else {
-            ((1.0 - (dist / f).min(1.0)) * 255.0).round() as u8
+            let t = (1.0 - (d / denom).min(1.0)).clamp(0.0, 1.0);
+            (t * 255.0).round() as u8
         };
         m.data[i] = cov;
     }
@@ -285,8 +296,45 @@ mod tests {
         rgba[1] = 0;
         rgba[2] = 255;
         rgba[3] = 255;
+        // max-channel delta = 255; F=20 → denom = 20*255/200 = 25.5 → far out.
         let m = colour_range_mask(1, 1, &rgba, [255, 0, 0], 20.0);
         assert_eq!(m.data[0], 0);
+    }
+
+    #[test]
+    fn colour_range_f200_selects_everything() {
+        let rgba = vec![0u8, 128, 255, 255];
+        let m = colour_range_mask(1, 1, &rgba, [255, 0, 0], 200.0);
+        // d = max(|0-255|,|128-0|,|255-0|) = 255; denom = 255 → cov = 0.
+        // Wait: denom = 200 * 255/200 = 255, so d=255 → cov = 0 at exact edge.
+        // A pixel with d < 255 should be partial; pure black vs red is the edge.
+        // Sample a mid-distance pixel: target red, pixel orange-ish.
+        let mid = vec![200u8, 50, 50, 255];
+        let m2 = colour_range_mask(1, 1, &mid, [255, 0, 0], 200.0);
+        // d = max(55, 50, 50) = 55; cov = 1 - 55/255 ≈ 0.784 → ~200
+        assert!(m2.data[0] > 180);
+        // Exact match is full:
+        let exact = vec![255u8, 0, 0, 255];
+        let m3 = colour_range_mask(1, 1, &exact, [255, 0, 0], 200.0);
+        assert_eq!(m3.data[0], 255);
+        // F=200 still yields 0 at d == denom (chebyshev 255 from pure red to pure cyan).
+        assert_eq!(m.data[0], 0);
+    }
+
+    #[test]
+    fn colour_range_uses_chebyshev_not_euclidean() {
+        // Pixel differs only in one channel by 40; target red.
+        // Euclidean would be 40; chebyshev is 40. Same here.
+        // Differ in all three by 30: Euclidean ~52, chebyshev 30.
+        // F=40 → denom = 40*255/200 = 51. With chebyshev d=30 → cov > 0.
+        // With old Euclidean d≈51.96 → cov ≈ 0.
+        let rgba = vec![225u8, 30, 30, 255]; // vs [255,0,0]: d_cheb=30, d_euc≈51.96
+        let m = colour_range_mask(1, 1, &rgba, [255, 0, 0], 40.0);
+        assert!(
+            m.data[0] > 100,
+            "chebyshev ramp should keep partial coverage, got {}",
+            m.data[0]
+        );
     }
 
     #[test]

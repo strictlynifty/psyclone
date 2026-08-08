@@ -60,3 +60,30 @@ export function fitLayersView(
 ): ViewState {
   return zoomToSelectionView(view, bounds, viewW, viewH);
 }
+
+/** Min CSS-px drag size before a Zoom-tool drag is treated as marquee zoom. */
+export const ZOOM_MARQUEE_MIN_CSS_PX = 8;
+
+/**
+ * Normalize a CSS drag into a document-space rect for Zoom-tool marquee.
+ * Returns null when the drag is too small (treat as click zoom instead).
+ */
+export function zoomMarqueeDocRect(
+  startCssX: number,
+  startCssY: number,
+  endCssX: number,
+  endCssY: number,
+  mapCssToDoc: (cssX: number, cssY: number) => { x: number; y: number },
+  minCssPx: number = ZOOM_MARQUEE_MIN_CSS_PX,
+): { x: number; y: number; width: number; height: number } | null {
+  const w = Math.abs(endCssX - startCssX);
+  const h = Math.abs(endCssY - startCssY);
+  if (w < minCssPx && h < minCssPx) return null;
+  const a = mapCssToDoc(startCssX, startCssY);
+  const b = mapCssToDoc(endCssX, endCssY);
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  const width = Math.max(1e-6, Math.abs(b.x - a.x));
+  const height = Math.max(1e-6, Math.abs(b.y - a.y));
+  return { x, y, width, height };
+}

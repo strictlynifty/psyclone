@@ -6,9 +6,10 @@
 ## Resume
 
 ```
+Zoom marquee + Hand/Zoom double-click Fit;
+Colour Range 06 §3.8 chebyshev + linear fuzz ramp;
 Move auto-select under cursor (AABB + dragLayerId);
-Brush Shift+click line; recent FG swatches; Crop; Navigator;
-Info/History; tool keyboard; guides suite.
+Brush Shift+click; recent FG; Crop; Navigator; guides.
 Exit product-complete: NO.
 ```
 
@@ -16,10 +17,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Move** | Auto-select topmost visible layer under cursor (content AABB); gesture-pinned dragLayerId |
-| **Paint** | Shift+click straight line from last stroke end |
-| **UI** | Recent foreground colour chips on options bar |
-| **Tools** | Crop (C) · Navigator · Info · Space Hand |
+| **View** | Zoom marquee-to-fit; double-click Hand/Zoom → Fit on Screen |
+| **Select** | Colour Range metric aligned to `06` §3.8 (chebyshev + F·255/200) |
+| **Move** | Auto-select topmost visible layer under cursor; gesture-pinned dragLayerId |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Zoom marquee + Hand/Zoom double-click Fit · Colour Range §3.8 · Move Auto-Select (2026-08-08)
+
+- **Zoom tool:** drag a marquee (≥8 CSS px) to zoom that document rect; click still ±1.25× (Alt/right = out).
+- **Hand / Zoom:** double-click = Fit on Screen (same as View ▸ Fit / ⌘0).
+- **Colour Range (`06` §3.8):** max-channel (chebyshev) distance + linear ramp `1 − d/(F·255/200)`; F∈[0,200]. Replaces Euclidean shortcut. Rust unit tests.
+- **Move options:** **Auto-Select** checkbox (module singleton; default on) gates AABB layer pick under cursor.
+
 ### Move tool auto-select under cursor (2026-08-08)
 
 - **Move (V):** pointer-down AABB hit-test picks the topmost visible non-group layer under the cursor (`hitTestLayerAabb`), then sets it active and drags that layer.

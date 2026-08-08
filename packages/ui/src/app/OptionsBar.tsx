@@ -23,6 +23,7 @@ import {
   listRecentColors,
   pushRecentColor,
 } from '../color/recentColors.js';
+import { moveToolSettings } from '../viewport/moveToolSettings.js';
 
 export function OptionsBar(): ReactNode {
   const toolId = useSessionStore(selectActiveToolId);
@@ -40,6 +41,9 @@ export function OptionsBar(): ReactNode {
   const [recentTick, setRecentTick] = useState(0);
   const recent = listRecentColors();
   void recentTick;
+  const [moveAutoSelect, setMoveAutoSelect] = useState(
+    moveToolSettings.autoSelect,
+  );
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -331,17 +335,38 @@ export function OptionsBar(): ReactNode {
           Drag anchors · Enter update path · Ctrl+Enter stroke FG
         </span>
       ) : toolId === 'move' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Click selects topmost layer · drag moves · arrows nudge · release
-          commits
-        </span>
+        <>
+          <label
+            className="psy-options-control"
+            data-control="auto-select"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+          >
+            <input
+              type="checkbox"
+              checked={moveAutoSelect}
+              data-testid="move-auto-select"
+              aria-label="Auto-Select Layer"
+              onChange={(e) => {
+                const v = e.target.checked;
+                moveToolSettings.autoSelect = v;
+                setMoveAutoSelect(v);
+              }}
+            />
+            <span className="psy-options-label">Auto-Select</span>
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            {moveAutoSelect
+              ? 'Click selects topmost · drag moves · arrows nudge'
+              : 'Drag active layer · arrows nudge · release commits'}
+          </span>
+        </>
       ) : toolId === 'hand' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag to pan (cached composite — no re-flatten)
+          Drag pan (cached — no re-flatten) · double-click Fit on Screen
         </span>
       ) : toolId === 'zoom' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Click zoom in · Alt-click zoom out
+          Click in · Alt out · drag marquee · double-click Fit
         </span>
       ) : toolId === 'bucket' ? (
         <label className="psy-options-control" data-control="tolerance">

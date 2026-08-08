@@ -21,6 +21,7 @@ import {
 } from './corePaint.js';
 import { nudgeDelta } from '../layers/rotateLayer.js';
 import { fitDocumentScale } from './paintSurface.js';
+import { moveToolSettings } from './moveToolSettings.js';
 import {
   snapTranslateDelta,
   SNAP_TOLERANCE_GRID_DEVICE,
@@ -192,35 +193,41 @@ export function useMoveTool(): void {
       if (!p) return;
       e.preventDefault();
       void (async () => {
-        // Auto-select topmost layer under cursor (AABB hit, top of paint order).
+        // Optional auto-select: topmost layer under cursor (AABB, paint order).
         let layerId = useSessionStore.getState().document.activeLayerId;
-        const d0 = useSessionStore.getState().document;
-        const hits: {
-          id: string;
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          z: number;
-        }[] = [];
-        const roots = d0.roots;
-        for (let zi = 0; zi < roots.length; zi++) {
-          const id = roots[zi]!;
-          const L = d0.layers[id];
-          if (!L || !L.visible || L.kind === 'group') continue;
-          const b = await coreLayerContentBounds(id);
-          if (b) hits.push({ id, ...b, z: zi });
-        }
-        const { hitTestLayerAabb } = await import('../layers/hitTestLayer.js');
-        const hit = hitTestLayerAabb(p.x, p.y, hits);
-        if (hit) {
-          useSessionStore.getState().setActiveLayer(hit);
-          layerId = hit;
+        if (moveToolSettings.autoSelect) {
+          const d0 = useSessionStore.getState().document;
+          const hits: {
+            id: string;
+            x: number;
+            y: number;
+            width: number;
+            height: number;
+            z: number;
+          }[] = [];
+          const roots = d0.roots;
+          for (let zi = 0; zi < roots.length; zi++) {
+            const id = roots[zi]!;
+            const L = d0.layers[id];
+            if (!L || !L.visible || L.kind === 'group') continue;
+            const b = await coreLayerContentBounds(id);
+            if (b) hits.push({ id, ...b, z: zi });
+          }
+          const { hitTestLayerAabb } = await import('../layers/hitTestLayer.js');
+          const hit = hitTestLayerAabb(p.x, p.y, hits);
+          if (hit) {
+            useSessionStore.getState().setActiveLayer(hit);
+            layerId = hit;
+          }
         }
         if (!layerId) {
           useSessionStore
             .getState()
-            .setStatusMessage('Move: no layer under cursor');
+            .setStatusMessage(
+              moveToolSettings.autoSelect
+                ? 'Move: no layer under cursor'
+                : 'Move: no active layer',
+            );
           return;
         }
 
