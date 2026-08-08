@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T20:46:12.999Z
+Generated: 2026-08-08T20:55:38.993Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -29,6 +29,7 @@ Generated: 2026-08-08T20:46:12.999Z
 | duplicateLayer | yes | — |
 | newArtboard | yes | — |
 | setArtboardMembership | yes | — |
+| setLayerMaskParams | yes | — |
 | viewPan | no | viewport navigation is session UI, not document state |
 | viewZoom | no | viewport zoom is session UI, not document state |
 | toolSwitch | no | tool selection is UI chrome, not a document command |

@@ -59,7 +59,8 @@ export type ScriptCommandId =
   | 'closeDocument'
   | 'duplicateLayer'
   | 'newArtboard'
-  | 'setArtboardMembership';
+  | 'setArtboardMembership'
+  | 'setLayerMaskParams';
 
 declare const psyclone: Psyclone;
 export default psyclone;

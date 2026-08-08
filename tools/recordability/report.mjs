@@ -40,6 +40,7 @@ const REGISTRY = [
   { id: 'duplicateLayer', recordable: true, reason: null },
   { id: 'newArtboard', recordable: true, reason: null },
   { id: 'setArtboardMembership', recordable: true, reason: null },
+  { id: 'setLayerMaskParams', recordable: true, reason: null },
   {
     id: 'viewPan',
     recordable: false,

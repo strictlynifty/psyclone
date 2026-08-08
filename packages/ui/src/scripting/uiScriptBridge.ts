@@ -133,6 +133,57 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'setLayerMaskParams': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setLayerMaskParams: layerId required');
+        const density =
+          params.density === undefined
+            ? undefined
+            : Math.max(0, Math.min(255, Math.round(num('density', 255))));
+        const feather =
+          params.feather === undefined ? undefined : num('feather', 0);
+        if (density !== undefined || feather !== undefined) {
+          st.setLayerMaskMeta(id, {
+            hasLayerMask: true,
+            maskDensity: density ?? st.document.layers[id]?.maskDensity ?? 255,
+            maskFeather: feather ?? st.document.layers[id]?.maskFeather ?? 0,
+          });
+        }
+        let coreRecorded = false;
+        try {
+          const { coreSetLayerMaskParams, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            coreRecorded = await coreSetLayerMaskParams(id, {
+              density,
+              feather,
+            });
+          }
+        } catch {
+          /* core optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              const p: Record<string, unknown> = { layerId: id };
+              if (density !== undefined) p.density = density;
+              if (feather !== undefined) p.feather = feather;
+              recordActionStep(
+                'setLayerMaskParams',
+                `Mask density/feather ${density ?? '—'} / ${feather ?? '—'}`,
+                p,
+              );
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        return;
+      }
       case 'setLayerVisible': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerVisible: layerId required');

@@ -37,6 +37,7 @@ const RECORDABLE = new Set([
   'duplicateLayer',
   'newArtboard',
   'setArtboardMembership',
+  'setLayerMaskParams',
 ]);
 
 const FS_COMMANDS = new Set([

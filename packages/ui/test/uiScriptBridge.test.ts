@@ -139,6 +139,32 @@ describe('uiScriptBridge P6-05', () => {
     ).toBe(200);
   });
 
+  it('sets and records layer mask density/feather', async () => {
+    newBlankAction('RecMask');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    const id = useSessionStore.getState().document.activeLayerId!;
+    await h('setLayerMaskParams', {
+      layerId: id,
+      density: 128,
+      feather: 2,
+    });
+    toggleActionsRecording();
+    expect(
+      useSessionStore.getState().document.layers[id!]?.maskDensity,
+    ).toBe(128);
+    expect(
+      useSessionStore.getState().document.layers[id!]?.maskFeather,
+    ).toBe(2);
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'setLayerMaskParams')).toBe(true);
+  });
+
   it('sets and records clipping mask membership', async () => {
     newBlankAction('RecClip');
     const cur = getCurrentActionNames();

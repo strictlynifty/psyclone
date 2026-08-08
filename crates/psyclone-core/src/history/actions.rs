@@ -147,6 +147,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         // play_action_with_paint. Accept for record fidelity so Actions with
         // Duplicate Layer do not hard-fail on play.
         "duplicateLayer" => Ok(()),
+        // Mask density/feather live on paint host; DocTree-only accepts params.
+        "setLayerMaskParams" => Ok(()),
         // Pixel-backed commands on DocTree-only play: accept params for record
         // fidelity. Prefer [`play_action_with_paint`] when a PaintWorkspace is available.
         "paintStroke" | "applyFilter" | "liquifyCommit" | "galleryFilter" => Ok(()),
@@ -433,6 +435,43 @@ pub fn play_action_with_paint(
                         step_index: i,
                         command_id: step.command_id.clone(),
                         message: e,
+                    });
+                }
+            }
+            "setLayerMaskParams" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let density = p
+                    .get("density")
+                    .and_then(|v| v.as_u64())
+                    .map(|n| n.min(255) as u8);
+                let feather = p
+                    .get("feather")
+                    .and_then(|v| v.as_f64())
+                    .map(|n| n as f32);
+                if density.is_none() && feather.is_none() {
+                    continue;
+                }
+                if let Err(e) = ws.ensure_layer(layer, false) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+                if let Err(e) = ws.set_layer_mask_params(layer, density, feather) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
                     });
                 }
             }
@@ -1168,6 +1207,33 @@ mod tests {
             doc.artboards.membership.get(&a).map(String::as_str),
             Some("board-1")
         );
+    }
+
+    #[test]
+    fn play_with_paint_mask_params() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        // Need a mask plane for density to stick — set params creates meta.
+        let action = Action {
+            name: "mask".into(),
+            steps: vec![RecordedStep {
+                command_id: "setLayerMaskParams".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "density": 64,
+                    "feather": 1.5
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let meta = ws.layer_mask_meta(layer);
+        assert_eq!(meta.density, 64);
+        assert!((meta.feather - 1.5).abs() < 0.01);
     }
 
     #[test]

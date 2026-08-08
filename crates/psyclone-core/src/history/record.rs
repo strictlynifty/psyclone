@@ -122,6 +122,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetArtboardMembership",
             &["layerId", "artboardId"],
         ),
+        rec(
+            "setLayerMaskParams",
+            "SetLayerMaskParams",
+            &["layerId"],
+        ),
         non_rec(
             "viewPan",
             "ViewPan",

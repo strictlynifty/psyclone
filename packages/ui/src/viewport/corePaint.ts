@@ -1900,13 +1900,21 @@ export async function coreApplyLayerMask(
   return false;
 }
 
-/** Soft dab on user mask. `value` 0=hide 255=reveal. */
+/**
+ * Soft mask density/feather. When `record` is false (live slider scrub), skip
+ * Actions auto-record — commit on pointerup with record true (default).
+ */
 export async function coreSetLayerMaskParams(
   mirrorLayerId: string,
-  opts: { density?: number; feather?: number },
+  opts: { density?: number; feather?: number; record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const density =
+    opts.density !== undefined
+      ? Math.max(0, Math.min(255, Math.round(opts.density)))
+      : undefined;
+  const feather = opts.feather !== undefined ? opts.feather : undefined;
   const batch: CommandBatch = {
     batchId: `mask-params-${mirrorLayerId}`,
     documentId: docId,
@@ -1917,18 +1925,35 @@ export async function coreSetLayerMaskParams(
       {
         op: 'SetLayerMaskParams',
         layer: layerIdFromMirrorKey(mirrorLayerId),
-        density:
-          opts.density !== undefined
-            ? Math.max(0, Math.min(255, Math.round(opts.density)))
-            : null,
-        feather: opts.feather !== undefined ? opts.feather : null,
+        density: density !== undefined ? density : null,
+        feather: feather !== undefined ? feather : null,
       },
     ],
     deadlineMs: null,
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok && opts.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        const params: Record<string, unknown> = { layerId: mirrorLayerId };
+        if (density !== undefined) params.density = density;
+        if (feather !== undefined) params.feather = feather;
+        recordActionStep(
+          'setLayerMaskParams',
+          `Mask density/feather ${density ?? '—'} / ${feather ?? '—'}`,
+          params,
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreLayerStyleJson(

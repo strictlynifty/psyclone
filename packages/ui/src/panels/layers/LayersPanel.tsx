@@ -44,6 +44,7 @@ import {
   coreRemoveLayer,
   coreReorderLayer,
   coreSetLayerBlend,
+  coreSetLayerMaskParams,
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
@@ -101,6 +102,41 @@ function LayerThumb({
 /** Last Actions-committed opacity/fill per layer — avoid pointerup+blur double steps. */
 const lastCommittedOpacity = new Map<string, number>();
 const lastCommittedFill = new Map<string, number>();
+/** density:feather key for mask param commit (one step per value pair). */
+const lastCommittedMaskParams = new Map<string, string>();
+
+async function commitLayerMaskParams(
+  layerId: string,
+  density: number,
+  feather: number,
+  presentActive: () => void,
+): Promise<void> {
+  const key = `${density}:${feather}`;
+  if (lastCommittedMaskParams.get(layerId) === key) return;
+  lastCommittedMaskParams.set(layerId, key);
+  if (isCorePaintAvailable()) {
+    const ok = await coreSetLayerMaskParams(layerId, {
+      density,
+      feather,
+    });
+    if (ok) presentActive();
+    return;
+  }
+  try {
+    const { isActionsRecording, recordActionStep } = await import(
+      '../actions/actionsSession.js'
+    );
+    if (isActionsRecording()) {
+      recordActionStep('setLayerMaskParams', `Mask density/feather ${density} / ${feather}`, {
+        layerId,
+        density,
+        feather,
+      });
+    }
+  } catch {
+    /* optional */
+  }
+}
 
 async function commitLayerOpacity(
   layerId: string,
@@ -419,12 +455,34 @@ function LayerRow({
                     maskFeather: layer.maskFeather ?? 0,
                   });
                   if (isCorePaintAvailable()) {
-                    void import('../../viewport/corePaint.js').then(({ coreSetLayerMaskParams }) =>
-                      coreSetLayerMaskParams(layer.id, { density }).then((ok) => {
-                        if (ok) presentActive();
-                      }),
-                    );
+                    // Live scrub: no Actions spam; commit on pointerup/blur.
+                    void coreSetLayerMaskParams(layer.id, {
+                      density,
+                      record: false,
+                    }).then((ok) => {
+                      if (ok) presentActive();
+                    });
                   }
+                }}
+                onPointerUp={(e) => {
+                  const pct = Number((e.target as HTMLInputElement).value);
+                  const density = Math.round((pct / 100) * 255);
+                  void commitLayerMaskParams(
+                    layer.id,
+                    density,
+                    layer.maskFeather ?? 0,
+                    presentActive,
+                  );
+                }}
+                onBlur={(e) => {
+                  const pct = Number(e.target.value);
+                  const density = Math.round((pct / 100) * 255);
+                  void commitLayerMaskParams(
+                    layer.id,
+                    density,
+                    layer.maskFeather ?? 0,
+                    presentActive,
+                  );
                 }}
               />
             </label>
@@ -447,12 +505,31 @@ function LayerRow({
                     maskFeather: feather,
                   });
                   if (isCorePaintAvailable()) {
-                    void import('../../viewport/corePaint.js').then(({ coreSetLayerMaskParams }) =>
-                      coreSetLayerMaskParams(layer.id, { feather }).then((ok) => {
-                        if (ok) presentActive();
-                      }),
-                    );
+                    void coreSetLayerMaskParams(layer.id, {
+                      feather,
+                      record: false,
+                    }).then((ok) => {
+                      if (ok) presentActive();
+                    });
                   }
+                }}
+                onPointerUp={(e) => {
+                  const feather = Number((e.target as HTMLInputElement).value);
+                  void commitLayerMaskParams(
+                    layer.id,
+                    layer.maskDensity ?? 255,
+                    feather,
+                    presentActive,
+                  );
+                }}
+                onBlur={(e) => {
+                  const feather = Number(e.target.value);
+                  void commitLayerMaskParams(
+                    layer.id,
+                    layer.maskDensity ?? 255,
+                    feather,
+                    presentActive,
+                  );
                 }}
               />
             </label>
