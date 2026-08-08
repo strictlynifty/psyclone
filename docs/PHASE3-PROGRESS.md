@@ -9,12 +9,12 @@
 P3-13 stroke cap/join/align. P3-14 work path → mask. vmsk codec.
 P3-19 Auto*/SH/Replace/ColorLookup/Selective. P3-20 Smart Sharpen.
 Exit #3/#11 recorded. Product-complete Phase 3: NO.
-Deployed: ps.strictlynifty.xyz · tip 28adb1c+
+Deployed: ps.strictlynifty.xyz · tip abf2168
 ```
 
 ## Tests
 
-core: 438 · ui: 319
+core: 441 · ui: 319
 
 ## Task depth (honest)
 

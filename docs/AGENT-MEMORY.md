@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (P3-13…28 batch: stroke, vector mask, adj suite, vmsk write)
-**Tip:** `4297341`+ · branch `main`
+**Tip:** `abf2168` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
