@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import type { ShapeKind } from '../../tools/shape/shapeRaster.js';
 import { shapeToolSettings } from '../../viewport/useShapeTool.js';
 
@@ -221,26 +222,30 @@ export function ShapePropertiesPanel(): ReactNode {
   return (
     <div className="psy-shape-props" data-testid="shape-properties-panel">
       <div className="psy-layers-header">
-        <span>Shape</span>
+        <span>{t('shape.heading')}</span>
       </div>
       <p className="psy-panel-hint" style={{ fontSize: 11, opacity: 0.75 }}>
         {meta
-          ? `Live shape “${layer?.name}” ${meta.width}×${meta.height}`
-          : 'Tool defaults (no shape layer selected)'}
+          ? t('shape.live', {
+              name: layer?.name ?? 'shape',
+              w: meta.width,
+              h: meta.height,
+            })
+          : t('shape.toolDefaults')}
       </p>
       <label className="psy-options-control" style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <span className="psy-options-label" style={{ minWidth: 64 }}>
-          Kind
+          {t('shape.kind')}
         </span>
         <select
           data-testid="shape-prop-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as ShapeKind)}
         >
-          <option value="rect">Rectangle</option>
-          <option value="ellipse">Ellipse</option>
-          <option value="polygon">Polygon</option>
-          <option value="line">Line</option>
+          <option value="rect">{t('shape.rect')}</option>
+          <option value="ellipse">{t('shape.ellipse')}</option>
+          <option value="polygon">{t('shape.polygon')}</option>
+          <option value="line">{t('shape.line')}</option>
         </select>
       </label>
       <label style={{ display: 'flex', gap: 6, fontSize: 12, marginBottom: 4 }}>
@@ -250,7 +255,7 @@ export function ShapePropertiesPanel(): ReactNode {
           data-testid="shape-prop-fill"
           onChange={(e) => setFill(e.target.checked)}
         />
-        Fill
+        {t('shape.fill')}
       </label>
       <label style={{ display: 'flex', gap: 6, fontSize: 12, marginBottom: 4 }}>
         <input
@@ -259,11 +264,11 @@ export function ShapePropertiesPanel(): ReactNode {
           data-testid="shape-prop-stroke"
           onChange={(e) => setStroke(e.target.checked)}
         />
-        Stroke
+        {t('shape.stroke')}
       </label>
       <label className="psy-options-control" style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <span className="psy-options-label" style={{ minWidth: 64 }}>
-          Width
+          {t('shape.width')}
         </span>
         <input
           type="number"
@@ -341,7 +346,7 @@ export function ShapePropertiesPanel(): ReactNode {
         />
       </label>
       <button type="button" data-testid="shape-prop-apply" onClick={applyMetaOnly}>
-        Apply
+        {t('shape.apply')}
       </button>
     </div>
   );
