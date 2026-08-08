@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Snap-to-layer, smart guides flash, Tab options bar (2026-08-07)
+
+- Move snap includes **other layer edges/centres**; magenta **smart-guide** flash on snap.
+- **Tab** toggles the options bar.
+
 ### Tool / brush keyboard (`02` §10) (2026-08-07)
 
 - Tool letters V/B/E/S/J/G/W/M/L/P/A/T/U/I/H/Z/Y and more.

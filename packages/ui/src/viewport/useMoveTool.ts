@@ -291,6 +291,22 @@ export function useMoveTool(): void {
               panY,
             );
             const dpr = window.devicePixelRatio || 1;
+            // Collect other visible layer edges for snap-to-layer + smart guides.
+            const otherRects: {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+            }[] = [];
+            const { layerEdgeTargets } = await import('./guidesGrid.js');
+            for (const id of Object.keys(d.layers)) {
+              if (id === activeLayerId) continue;
+              const L = d.layers[id];
+              if (!L || L.visible === false || L.kind === 'group') continue;
+              const ob = await coreLayerContentBounds(id);
+              if (ob) otherRects.push(ob);
+            }
+            const layerT = layerEdgeTargets(otherRects);
             const sn = snapTranslateDelta(b, dx, dy, {
               docW: width,
               docH: height,
@@ -298,6 +314,9 @@ export function useMoveTool(): void {
               snapGuides: st.guidesVisible,
               snapGrid: st.gridVisible,
               snapBounds: true,
+              snapLayers: true,
+              layerTargetsX: layerT.x,
+              layerTargetsY: layerT.y,
               toleranceGuideDoc: toleranceDocFromDevice(
                 SNAP_TOLERANCE_GUIDE_DEVICE,
                 scale,
@@ -311,6 +330,21 @@ export function useMoveTool(): void {
             });
             fdx = sn.dx;
             fdy = sn.dy;
+            // Brief smart-guide flash on the overlay (magenta).
+            if (sn.smartV.length > 0 || sn.smartH.length > 0) {
+              const g = globalThis as unknown as {
+                __psySmartGuides?: {
+                  v: number[];
+                  h: number[];
+                  until: number;
+                };
+              };
+              g.__psySmartGuides = {
+                v: sn.smartV,
+                h: sn.smartH,
+                until: performance.now() + 450,
+              };
+            }
           }
         }
         let ok = false;

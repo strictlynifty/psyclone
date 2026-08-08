@@ -481,6 +481,14 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('view.extras'));
       }
+      // Tab — toggle options bar (panels stay; lightweight “hide chrome”).
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const st = useSessionStore.getState();
+        const next = !st.optionsBarVisible;
+        st.setOptionsBarVisible(next);
+        st.setStatusMessage(next ? 'Options bar shown' : 'Options bar hidden');
+      }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "'" || e.code === 'Quote')) {
         e.preventDefault();
         void runCommand(asCommandId('view.grid'));

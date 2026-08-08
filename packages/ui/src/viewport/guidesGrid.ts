@@ -222,6 +222,48 @@ export function gridLinePositions(
  * Snap dx,dy translation so layer content edges/centre approach guides/grid/bounds.
  * For Move tool: content AABB + delta, snap edges to targets, return adjusted delta.
  */
+export function layerEdgeTargets(
+  rects: readonly { x: number; y: number; width: number; height: number }[],
+): { x: number[]; y: number[] } {
+  const x: number[] = [];
+  const y: number[] = [];
+  for (const r of rects) {
+    if (r.width < 1 || r.height < 1) continue;
+    x.push(r.x, r.x + r.width / 2, r.x + r.width);
+    y.push(r.y, r.y + r.height / 2, r.y + r.height);
+  }
+  return { x, y };
+}
+
+/**
+ * Smart-guide lines to draw after a snap (magenta alignment).
+ * Returns document-space guide positions that matched moved edges.
+ */
+export function smartGuideLines(
+  moved: { x: number; y: number; width: number; height: number },
+  targetsX: readonly number[],
+  targetsY: readonly number[],
+  tolDoc: number,
+): { vertical: number[]; horizontal: number[] } {
+  const pointsX = [moved.x, moved.x + moved.width / 2, moved.x + moved.width];
+  const pointsY = [moved.y, moved.y + moved.height / 2, moved.y + moved.height];
+  const vertical: number[] = [];
+  const horizontal: number[] = [];
+  for (const p of pointsX) {
+    const s = snapScalar(p, targetsX, tolDoc);
+    if (s.snapped && s.target !== null && !vertical.includes(s.target)) {
+      vertical.push(s.target);
+    }
+  }
+  for (const p of pointsY) {
+    const s = snapScalar(p, targetsY, tolDoc);
+    if (s.snapped && s.target !== null && !horizontal.includes(s.target)) {
+      horizontal.push(s.target);
+    }
+  }
+  return { vertical, horizontal };
+}
+
 export function snapTranslateDelta(
   bounds: { x: number; y: number; width: number; height: number },
   dx: number,
@@ -233,57 +275,57 @@ export function snapTranslateDelta(
     readonly snapGuides: boolean;
     readonly snapGrid: boolean;
     readonly snapBounds: boolean;
+    /** Other layer edge/centre targets (snap-to-layer). */
+    readonly layerTargetsX?: readonly number[];
+    readonly layerTargetsY?: readonly number[];
+    readonly snapLayers?: boolean;
     readonly gridSize?: number;
     readonly toleranceGuideDoc: number;
     readonly toleranceGridDoc: number;
   },
-): { dx: number; dy: number; snappedX: boolean; snappedY: boolean } {
+): {
+  dx: number;
+  dy: number;
+  snappedX: boolean;
+  snappedY: boolean;
+  smartV: number[];
+  smartH: number[];
+} {
   const nx = bounds.x + dx;
   const ny = bounds.y + dy;
   const pointsX = [nx, nx + bounds.width / 2, nx + bounds.width];
   const pointsY = [ny, ny + bounds.height / 2, ny + bounds.height];
 
-  const targetsX: number[] = [];
-  const targetsY: number[] = [];
-  if (opts.snapBounds) {
-    targetsX.push(...documentBoundTargets(opts.docW));
-    targetsY.push(...documentBoundTargets(opts.docH));
-  }
-  if (opts.snapGuides) {
-    targetsX.push(...guideTargets(opts.guides, 'v'));
-    targetsY.push(...guideTargets(opts.guides, 'h'));
-  }
-  if (opts.snapGrid) {
-    const gx = gridLinePositions(opts.docW, opts.gridSize);
-    const gy = gridLinePositions(opts.docH, opts.gridSize);
-    targetsX.push(...gx.major, ...gx.minor);
-    targetsY.push(...gy.major, ...gy.minor);
-  }
-
-  // Prefer guide/bounds tolerance over grid when both compete (nearest wins overall).
+  // Prefer guide/layer/bounds tolerance over grid when both compete (nearest wins overall).
   let bestDx = dx;
   let bestDy = dy;
   let snappedX = false;
   let snappedY = false;
   let bestDistX = Infinity;
   let bestDistY = Infinity;
+  let smartV: number[] = [];
+  let smartH: number[] = [];
+
+  const primaryX: number[] = [
+    ...(opts.snapBounds ? documentBoundTargets(opts.docW) : []),
+    ...(opts.snapGuides ? guideTargets(opts.guides, 'v') : []),
+    ...(opts.snapLayers ? (opts.layerTargetsX ?? []) : []),
+  ];
+  const primaryY: number[] = [
+    ...(opts.snapBounds ? documentBoundTargets(opts.docH) : []),
+    ...(opts.snapGuides ? guideTargets(opts.guides, 'h') : []),
+    ...(opts.snapLayers ? (opts.layerTargetsY ?? []) : []),
+  ];
 
   for (const p of pointsX) {
-    // Try guide/bounds first with larger tolerance.
-    const g = snapScalar(
-      p,
-      [
-        ...(opts.snapBounds ? documentBoundTargets(opts.docW) : []),
-        ...(opts.snapGuides ? guideTargets(opts.guides, 'v') : []),
-      ],
-      opts.toleranceGuideDoc,
-    );
+    const g = snapScalar(p, primaryX, opts.toleranceGuideDoc);
     if (g.snapped && g.target !== null) {
       const dist = Math.abs(p - g.target);
       if (dist < bestDistX) {
         bestDistX = dist;
         bestDx = dx + (g.target - p);
         snappedX = true;
+        smartV = [g.target];
       }
     } else if (opts.snapGrid) {
       const grid = gridLinePositions(opts.docW, opts.gridSize);
@@ -298,26 +340,21 @@ export function snapTranslateDelta(
           bestDistX = dist;
           bestDx = dx + (s.target - p);
           snappedX = true;
+          smartV = [s.target];
         }
       }
     }
   }
 
   for (const p of pointsY) {
-    const g = snapScalar(
-      p,
-      [
-        ...(opts.snapBounds ? documentBoundTargets(opts.docH) : []),
-        ...(opts.snapGuides ? guideTargets(opts.guides, 'h') : []),
-      ],
-      opts.toleranceGuideDoc,
-    );
+    const g = snapScalar(p, primaryY, opts.toleranceGuideDoc);
     if (g.snapped && g.target !== null) {
       const dist = Math.abs(p - g.target);
       if (dist < bestDistY) {
         bestDistY = dist;
         bestDy = dy + (g.target - p);
         snappedY = true;
+        smartH = [g.target];
       }
     } else if (opts.snapGrid) {
       const grid = gridLinePositions(opts.docH, opts.gridSize);
@@ -332,17 +369,18 @@ export function snapTranslateDelta(
           bestDistY = dist;
           bestDy = dy + (s.target - p);
           snappedY = true;
+          smartH = [s.target];
         }
       }
     }
   }
 
-  void targetsX;
-  void targetsY;
   return {
     dx: Math.round(bestDx),
     dy: Math.round(bestDy),
     snappedX,
     snappedY,
+    smartV,
+    smartH,
   };
 }

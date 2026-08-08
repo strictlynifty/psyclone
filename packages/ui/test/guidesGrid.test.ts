@@ -74,6 +74,30 @@ describe('guidesGrid', () => {
     );
     expect(r.snappedX).toBe(true);
     expect(r.dx).toBe(90); // 10+90=100
+    expect(r.smartV).toContain(100);
+  });
+
+  it('snaps to other layer edges', () => {
+    const r = snapTranslateDelta(
+      { x: 0, y: 0, width: 20, height: 20 },
+      48,
+      0,
+      {
+        docW: 200,
+        docH: 100,
+        guides: [],
+        snapGuides: false,
+        snapGrid: false,
+        snapBounds: false,
+        snapLayers: true,
+        layerTargetsX: [50, 100],
+        layerTargetsY: [],
+        toleranceGuideDoc: 5,
+        toleranceGridDoc: 2,
+      },
+    );
+    expect(r.snappedX).toBe(true);
+    expect(r.dx).toBe(50);
   });
 
   it('parses guide layout prompts', () => {

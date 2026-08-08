@@ -3,7 +3,7 @@
  * Chrome only (no document pixels in React).
  */
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   selectDocument,
@@ -26,6 +26,21 @@ export function GridGuidesOverlay(): ReactNode {
   const doc = useSessionStore(selectDocument);
   const view = useSessionStore(selectView);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Re-paint while smart-guide flash is live (module flag, not React state).
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = globalThis.setInterval(() => {
+      const smart = (
+        globalThis as unknown as {
+          __psySmartGuides?: { until: number };
+        }
+      ).__psySmartGuides;
+      if (smart && performance.now() < smart.until) {
+        setTick((n) => n + 1);
+      }
+    }, 80);
+    return () => globalThis.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -142,6 +157,31 @@ export function GridGuidesOverlay(): ReactNode {
           ctx.lineTo(rect.width, cy + 0.5);
           ctx.stroke();
         }
+      }
+    }
+
+    // Smart guides flash after Move snap (magenta, `02` §6.4).
+    const smart = (
+      globalThis as unknown as {
+        __psySmartGuides?: { v: number[]; h: number[]; until: number };
+      }
+    ).__psySmartGuides;
+    if (smart && performance.now() < smart.until) {
+      ctx.strokeStyle = 'rgba(255, 0, 180, 0.9)';
+      ctx.lineWidth = 1;
+      for (const x of smart.v) {
+        const cx = ox + x * scale;
+        ctx.beginPath();
+        ctx.moveTo(cx + 0.5, 0);
+        ctx.lineTo(cx + 0.5, rect.height);
+        ctx.stroke();
+      }
+      for (const y of smart.h) {
+        const cy = oy + y * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, cy + 0.5);
+        ctx.lineTo(rect.width, cy + 0.5);
+        ctx.stroke();
       }
     }
   }, [
