@@ -6,8 +6,13 @@
 pub mod fallback;
 pub mod shape;
 
-pub use fallback::{default_policy_faces, FallbackChain, FontFaceInfo};
-pub use shape::{rasterize_stub_run, shape_frame, shape_stub, shape_text};
+pub use fallback::{
+    default_policy_faces, has_notdef, is_all_notdef, itemize_with_chain, next_covering_face,
+    resolve_fallback, script_of, FallbackChain, FallbackResolve, FallbackRun, FontFaceInfo, Script,
+};
+pub use shape::{
+    rasterize_stub_run, shape_frame, shape_stub, shape_text, shape_with_fallback, ShapedFallbackRun,
+};
 
 use serde::{Deserialize, Serialize};
 

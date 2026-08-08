@@ -12,7 +12,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 3 | 60-layer / 20-adj interactive <100 ms | **Pass (paint-host release)** | ROI p50=**15.96 ms** / p95=16.34 ms (Ryzen 5 1600). Full 2k ~2.1 s not claimed. `tools/interactive-budget/measured.json` |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |
 | 5 | Type round-trip corpus cat 7 | **Partial→stronger** | Authoring + re-edit + cat-7 + EngineData composites + **Convert to Shape/Work Path via host alpha Moore contour** (no FreeType) + anti-alias + multi-style + **`psy_shape_text`**; interactive still canvas bake; full EngineData grammar Phase 4 |
-| 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Expanded multi-script **core policy** + host `SCRIPT_FALLBACK_FAMILIES`/`typePreviewFontStack` + **glyphInk** Hangul/Cyrillic + prior probe; **this Windows host file probe PASS**; full 3-OS glyph render proof still open |
+| 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | **Cluster itemize + notdef walk + original family** (`06` §4.12) + multi-script policy + host stacks + glyphInk; **Windows host PASS**; full 3-OS glyph render proof still open |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
 | 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
 | 9 | Crash recovery kill mid-stroke | **Partial→stronger** | planRecovery + auto-checkpoint + FS kill e2e PASS (now with **heal/patch mid-stroke labels**) + RecoveryOffer + dual-write + recordPaintMutation + tab-hide checkpoint; **packaged GUI taskkill still open** |

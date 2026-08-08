@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-16 cluster fallback + P3-18 warp expansion (2026-08-08)
+
+- **Font fallback (`06` §4.12):** script itemize, prefer requested family, contiguous runs, `.notdef` chain walk, last-resort face, **original family preserved** for PSD; `shape_with_fallback`; wasm `psy_resolve_fallback`.
+- **Warp Text:** expanded styles (arc upper/arch/shell/fisheye/inflate/squeeze/twist) with 2D pad; Options + Type panel lists.
+- Client `fontFallback` itemize mirror + vitest; adversarial unit coverage.
+
 ### P3-31 Rasterize Layer Style + P3-02 dirty expand (2026-08-08)
 
 - **Layer ▸ Rasterize ▸ Rasterize Layer Style**: bake paint-host effects into pixels and clear style (`coreRasterizeLayerStyle` / `rasterize_layer_style`).

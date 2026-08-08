@@ -361,14 +361,32 @@ export function OptionsBar(): ReactNode {
                 typeToolSettings.warpStyle = v;
               }}
             >
-              <option value="none">None</option>
-              <option value="arc">Arc</option>
-              <option value="arcLower">Arc Lower</option>
-              <option value="wave">Wave</option>
-              <option value="bulge">Bulge</option>
-              <option value="flag">Flag</option>
-              <option value="rise">Rise</option>
-              <option value="fish">Fish</option>
+              {(
+                [
+                  'none',
+                  'arc',
+                  'arcLower',
+                  'arcUpper',
+                  'arch',
+                  'bulge',
+                  'shellLower',
+                  'shellUpper',
+                  'flag',
+                  'wave',
+                  'fish',
+                  'rise',
+                  'fisheye',
+                  'inflate',
+                  'squeeze',
+                  'twist',
+                ] as const
+              ).map((id) => (
+                <option key={id} value={id}>
+                  {id === 'none'
+                    ? 'None'
+                    : id.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())}
+                </option>
+              ))}
             </select>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>

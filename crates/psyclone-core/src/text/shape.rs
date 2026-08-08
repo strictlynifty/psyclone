@@ -136,6 +136,118 @@ pub fn shape_stub(frame: &TextFrame) -> Vec<GlyphRun> {
     shape_frame(frame, None)
 }
 
+/// One shaped run after fallback itemization (**P3-16** / `06` §4.12).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapedFallbackRun {
+    pub run: GlyphRun,
+    pub face_id: Option<String>,
+    pub family_used: Option<String>,
+    pub substituted: bool,
+    pub text: String,
+    /// True when every glyph was `.notdef` even after chain walk.
+    pub tofu: bool,
+}
+
+/// Shape `text` with multi-face fallback.
+///
+/// 1. Itemize by script/face via `chain` (preferring `requested_family` name).
+/// 2. Shape each cluster with the first face blob that covers it.
+/// 3. If shaping yields all `.notdef`, walk the remaining chain and re-shape.
+/// 4. **`requested_family` is never overwritten** — callers keep it for PSD.
+///
+/// `faces` maps face **id** → OpenType bytes. Missing blobs fall back to stub advances.
+#[must_use]
+pub fn shape_with_fallback(
+    text: &str,
+    font_size: f32,
+    requested_family: &str,
+    chain: &crate::text::FallbackChain,
+    faces: &std::collections::BTreeMap<String, Vec<u8>>,
+) -> (Vec<ShapedFallbackRun>, String) {
+    let itemized = chain.itemize(text, requested_family);
+    let mut out = Vec::with_capacity(itemized.len());
+    for fr in itemized {
+        let (run, face_id, family_used, tofu) =
+            shape_cluster_with_notdef_walk(&fr.text, font_size, chain, faces, fr.face_id.as_deref());
+        let substituted = match (family_used.as_deref(), requested_family.trim()) {
+            (Some(used), req) if !req.is_empty() => !used.eq_ignore_ascii_case(req),
+            (None, req) if !req.is_empty() => true,
+            _ => fr.substituted,
+        };
+        out.push(ShapedFallbackRun {
+            run,
+            face_id,
+            family_used,
+            substituted,
+            text: fr.text,
+            tofu,
+        });
+    }
+    (out, requested_family.to_string())
+}
+
+fn shape_cluster_with_notdef_walk(
+    cluster: &str,
+    font_size: f32,
+    chain: &crate::text::FallbackChain,
+    faces: &std::collections::BTreeMap<String, Vec<u8>>,
+    preferred_face_id: Option<&str>,
+) -> (GlyphRun, Option<String>, Option<String>, bool) {
+    // Build ordered candidate face indices.
+    let mut order: Vec<usize> = Vec::new();
+    if let Some(pid) = preferred_face_id {
+        if let Some(i) = chain.faces.iter().position(|f| f.id == pid) {
+            order.push(i);
+        }
+    }
+    for i in 0..chain.faces.len() {
+        if !order.contains(&i) {
+            order.push(i);
+        }
+    }
+    if order.is_empty() {
+        let run = shape_text(cluster, font_size, None, 0);
+        return (run, None, None, true);
+    }
+
+    let mut start = 0usize;
+    while start < order.len() {
+        let fi = order[start];
+        let face_info = &chain.faces[fi];
+        if !cluster.chars().all(|c| face_info.covers(c as u32)) {
+            start += 1;
+            continue;
+        }
+        let data = faces.get(&face_info.id);
+        let run = shape_text(cluster, font_size, data.map(|v| v.as_slice()), 0);
+        // Stub path (no data) uses non-zero synthetic ids — not notdef.
+        // Real shape: glyph 0 = .notdef → try next face.
+        if data.is_some() && crate::text::fallback::is_all_notdef(&run.glyph_ids) {
+            start += 1;
+            continue;
+        }
+        if data.is_some() && crate::text::fallback::has_notdef(&run.glyph_ids) {
+            // Partial notdef: still accept if any ink; host may refine later.
+            // Prefer walking if *all* remaining would be better — walk when majority notdef.
+            let nd = run.glyph_ids.iter().filter(|&&g| g == 0).count();
+            if nd * 2 >= run.glyph_ids.len() && start + 1 < order.len() {
+                start += 1;
+                continue;
+            }
+        }
+        let tofu = data.is_some() && crate::text::fallback::is_all_notdef(&run.glyph_ids);
+        return (
+            run,
+            Some(face_info.id.clone()),
+            Some(face_info.family.clone()),
+            tofu,
+        );
+    }
+    // Exhausted chain — stub + tofu.
+    let run = shape_text(cluster, font_size, None, 0);
+    (run, None, None, true)
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -162,5 +274,20 @@ mod tests {
         let runs = shape_stub(&f);
         assert_eq!(runs[0].glyph_ids.len(), 2);
         assert_eq!(runs[0].advances.len(), 2);
+    }
+
+    #[test]
+    fn shape_with_fallback_preserves_original_family() {
+        use crate::text::{default_policy_faces, FallbackChain};
+        use std::collections::BTreeMap;
+        let chain = FallbackChain::new(default_policy_faces());
+        let faces = BTreeMap::new();
+        let (runs, orig) =
+            shape_with_fallback("Hi中", 14.0, "RequestedFace", &chain, &faces);
+        assert_eq!(orig, "RequestedFace");
+        assert!(runs.len() >= 2, "itemize latin+cjk");
+        assert!(runs.iter().any(|r| r.substituted));
+        // Stub advances without face bytes — not tofu (synthetic ids).
+        assert!(runs.iter().all(|r| !r.run.advances.is_empty() || r.text.is_empty()));
     }
 }

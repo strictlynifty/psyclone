@@ -2464,6 +2464,36 @@ pub fn psy_shape_text(request_json: &str) -> String {
     })
 }
 
+/// Font fallback itemize — **P3-16** / `06` §4.12.
+///
+/// Request: `{ "text": string, "requestedFamily"?: string }`.
+/// Response: `FallbackResolve` JSON (original family preserved; runs with substitutions).
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_resolve_fallback(request_json: &str) -> String {
+    guarded("psy_resolve_fallback", || {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Req {
+            text: String,
+            #[serde(default)]
+            requested_family: Option<String>,
+        }
+        let req: Req = serde_json::from_str(request_json).map_err(|e| {
+            PsyError::new(
+                PsyErrorCode::ProtocolMismatch,
+                "could not decode fallback request",
+            )
+            .with_context("detail", e.to_string())
+        })?;
+        let chain =
+            psyclone_core::text::FallbackChain::new(psyclone_core::text::default_policy_faces());
+        let family = req.requested_family.unwrap_or_else(|| "sans-serif".into());
+        let res = psyclone_core::text::resolve_fallback(&req.text, &family, &chain);
+        Ok(res)
+    })
+}
+
 // ---------------------------------------------------------------------------
 // 03 §6.5 — the memory-growth guard
 // ---------------------------------------------------------------------------

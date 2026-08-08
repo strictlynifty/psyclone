@@ -1,11 +1,53 @@
 //! Font fallback chain — **P3-16** (ours; no fontdb/cosmic-text).
 //!
-//! Resolves a codepoint to a font id from an ordered family list.
-//! OS enumeration is host-side (`packages/platform`); this module is pure policy.
+//! Spec (`06` §4.12): itemize by script → shape → for each cluster that yields
+//! `.notdef`, walk user → policy → last-resort faces, re-shape, record
+//! substitution. **Originally requested family is preserved** for PSD export.
+//!
+//! OS enumeration is host-side (`packages/platform`); this module is pure policy
+//! plus cluster resolution. Real OpenType faces are supplied by the host when shaping.
 
 #![allow(missing_docs)]
 
 use serde::{Deserialize, Serialize};
+
+/// Unicode script role for fallback routing (coarse, Phase-3-sized).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Script {
+    Latin,
+    Greek,
+    Cyrillic,
+    Hebrew,
+    Arabic,
+    Hangul,
+    Thai,
+    Cjk,
+    Emoji,
+    /// Common / Inherited / unknown — prefer primary Latin face.
+    Common,
+    /// Explicitly uncovered by default policy (may tofu).
+    Other,
+}
+
+/// Map a codepoint to a coarse script role.
+#[must_use]
+pub fn script_of(cp: u32) -> Script {
+    match cp {
+        // Combining marks / ZWJ → Common (inherit previous run in itemize).
+        0x0300..=0x036F | 0x200B..=0x200D => Script::Common,
+        0x0000..=0x024F | 0x1E00..=0x1EFF => Script::Latin,
+        0x0370..=0x03FF => Script::Greek,
+        0x0400..=0x04FF | 0x0500..=0x052F => Script::Cyrillic,
+        0x0590..=0x05FF => Script::Hebrew,
+        0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF => Script::Arabic,
+        0x0E00..=0x0E7F => Script::Thai,
+        0x1100..=0x11FF | 0x3130..=0x318F | 0xAC00..=0xD7AF => Script::Hangul,
+        0x3000..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xFF00..=0xFFEF => Script::Cjk,
+        0x1F300..=0x1FAFF | 0x2600..=0x27BF | 0xFE00..=0xFE0F => Script::Emoji,
+        _ => Script::Other,
+    }
+}
 
 /// Host-provided face with a coverage bitmap or range list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -42,18 +84,48 @@ impl FallbackChain {
         self.faces.iter().find(|f| f.covers(cp))
     }
 
+    /// Resolve preferring a user-requested family name when that face covers `cp`.
+    #[must_use]
+    pub fn resolve_preferring(&self, cp: u32, requested_family: &str) -> Option<&FontFaceInfo> {
+        let req = requested_family.trim();
+        if !req.is_empty() {
+            if let Some(f) = self
+                .faces
+                .iter()
+                .find(|f| f.family.eq_ignore_ascii_case(req) && f.covers(cp))
+            {
+                return Some(f);
+            }
+            // Also match by id (host may use family as id).
+            if let Some(f) = self
+                .faces
+                .iter()
+                .find(|f| f.id.eq_ignore_ascii_case(req) && f.covers(cp))
+            {
+                return Some(f);
+            }
+        }
+        self.resolve(cp)
+    }
+
     /// True when every codepoint in `text` resolves (zero tofu).
     #[must_use]
     pub fn covers_text(&self, text: &str) -> bool {
         text.chars().all(|c| self.resolve(c as u32).is_some())
     }
 
-    /// Per-cluster face assignment for a string.
+    /// Per-codepoint face assignment for a string.
     #[must_use]
     pub fn assign(&self, text: &str) -> Vec<(char, Option<String>)> {
         text.chars()
             .map(|c| (c, self.resolve(c as u32).map(|f| f.id.clone())))
             .collect()
+    }
+
+    /// Contiguous runs of (script, face_id) for layout/shaping (**06** §4.12 itemize).
+    #[must_use]
+    pub fn itemize(&self, text: &str, requested_family: &str) -> Vec<FallbackRun> {
+        itemize_with_chain(text, requested_family, self)
     }
 
     /// LFA metrics for exit #6 (tofu rate over a string).
@@ -83,6 +155,196 @@ impl FallbackChain {
             hits_by_face: by_face,
         }
     }
+}
+
+/// One contiguous itemized run (script + resolved face).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FallbackRun {
+    /// UTF-8 byte start in source text.
+    pub byte_start: usize,
+    /// UTF-8 byte end (exclusive).
+    pub byte_end: usize,
+    /// Char index start (scalar values).
+    pub char_start: usize,
+    /// Number of scalar values in this run.
+    pub char_len: usize,
+    pub script: Script,
+    /// Policy/host face id when resolved.
+    pub face_id: Option<String>,
+    /// Family name actually used for shaping (may differ from requested).
+    pub family_used: Option<String>,
+    /// True when `family_used` is not the user-requested family (substitution).
+    pub substituted: bool,
+    /// Slice text for this run.
+    pub text: String,
+}
+
+/// Full fallback resolve result — original family preserved for PSD.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FallbackResolve {
+    /// User-requested family name — **never silently replaced for export**.
+    pub original_family: String,
+    pub runs: Vec<FallbackRun>,
+    pub tofu_clusters: u32,
+    pub substitution_count: u32,
+}
+
+/// Itemize `text` into script/face runs, preferring `requested_family` when it covers.
+#[must_use]
+pub fn itemize_with_chain(
+    text: &str,
+    requested_family: &str,
+    chain: &FallbackChain,
+) -> Vec<FallbackRun> {
+    let mut runs: Vec<FallbackRun> = Vec::new();
+    let mut byte_i = 0usize;
+    let mut char_i = 0usize;
+    let mut prev_script: Option<Script> = None;
+    let mut prev_face: Option<String> = None;
+    let mut run_byte_start = 0usize;
+    let mut run_char_start = 0usize;
+    let mut run_text = String::new();
+    let mut run_script = Script::Common;
+    let mut run_face: Option<String> = None;
+    let mut run_family: Option<String> = None;
+
+    let flush = |runs: &mut Vec<FallbackRun>,
+                 run_text: &mut String,
+                 run_byte_start: usize,
+                 byte_end: usize,
+                 run_char_start: usize,
+                 char_end: usize,
+                 run_script: Script,
+                 run_face: &Option<String>,
+                 run_family: &Option<String>,
+                 requested: &str| {
+        if run_text.is_empty() {
+            return;
+        }
+        let substituted = match (run_family.as_deref(), requested.trim()) {
+            (Some(used), req) if !req.is_empty() => !used.eq_ignore_ascii_case(req),
+            (None, req) if !req.is_empty() => true,
+            _ => false,
+        };
+        runs.push(FallbackRun {
+            byte_start: run_byte_start,
+            byte_end,
+            char_start: run_char_start,
+            char_len: char_end - run_char_start,
+            script: run_script,
+            face_id: run_face.clone(),
+            family_used: run_family.clone(),
+            substituted,
+            text: std::mem::take(run_text),
+        });
+    };
+
+    for ch in text.chars() {
+        let cp = ch as u32;
+        let ch_len = ch.len_utf8();
+        let mut scr = script_of(cp);
+        // Common inherits previous script so combining marks stay on the same run.
+        if scr == Script::Common {
+            scr = prev_script.unwrap_or(Script::Latin);
+        }
+        let face = chain.resolve_preferring(cp, requested_family);
+        let face_id = face.map(|f| f.id.clone());
+        let family = face.map(|f| f.family.clone());
+
+        let break_run = if run_text.is_empty() {
+            false
+        } else {
+            // Break on script change or face change (except Common already inherited).
+            Some(scr) != prev_script || face_id != prev_face
+        };
+
+        if break_run {
+            flush(
+                &mut runs,
+                &mut run_text,
+                run_byte_start,
+                byte_i,
+                run_char_start,
+                char_i,
+                run_script,
+                &run_face,
+                &run_family,
+                requested_family,
+            );
+            run_byte_start = byte_i;
+            run_char_start = char_i;
+        }
+
+        if run_text.is_empty() {
+            run_script = scr;
+            run_face = face_id.clone();
+            run_family = family.clone();
+        }
+        run_text.push(ch);
+        prev_script = Some(scr);
+        prev_face = face_id;
+        byte_i += ch_len;
+        char_i += 1;
+    }
+    flush(
+        &mut runs,
+        &mut run_text,
+        run_byte_start,
+        byte_i,
+        run_char_start,
+        char_i,
+        run_script,
+        &run_face,
+        &run_family,
+        requested_family,
+    );
+    runs
+}
+
+/// Full resolve: itemize + tofu/substitution counts. Original family never mutated.
+#[must_use]
+pub fn resolve_fallback(text: &str, requested_family: &str, chain: &FallbackChain) -> FallbackResolve {
+    let runs = itemize_with_chain(text, requested_family, chain);
+    let tofu_clusters = runs.iter().filter(|r| r.face_id.is_none()).count() as u32;
+    let substitution_count = runs.iter().filter(|r| r.substituted).count() as u32;
+    FallbackResolve {
+        original_family: requested_family.to_string(),
+        runs,
+        tofu_clusters,
+        substitution_count,
+    }
+}
+
+/// Walk an ordered face list for a cluster after a `.notdef` (glyph id 0).
+///
+/// Returns the index of the first face that claims coverage for every codepoint
+/// in `cluster` and is after `start_index`. Used by shaping to re-try.
+#[must_use]
+pub fn next_covering_face(
+    chain: &FallbackChain,
+    cluster: &str,
+    start_index: usize,
+) -> Option<usize> {
+    for (i, face) in chain.faces.iter().enumerate().skip(start_index) {
+        if cluster.chars().all(|c| face.covers(c as u32)) {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// True when a shaped glyph id list is all `.notdef` (glyph 0) — tofu signal.
+#[must_use]
+pub fn is_all_notdef(glyph_ids: &[u16]) -> bool {
+    !glyph_ids.is_empty() && glyph_ids.iter().all(|&g| g == 0)
+}
+
+/// True when any glyph is `.notdef`.
+#[must_use]
+pub fn has_notdef(glyph_ids: &[u16]) -> bool {
+    glyph_ids.iter().any(|&g| g == 0)
 }
 
 /// Font-fallback metrics for a string (**P3-16 / exit #6**).
@@ -162,6 +424,13 @@ pub fn default_policy_faces() -> Vec<FontFaceInfo> {
                 (0xFF00, 0xFFEF), // Halfwidth/Fullwidth
             ],
         },
+        // Last-resort: claims BMP Basic Multilingual Plane for residual (still may
+        // not render without a host face — policy honesty for chain walk).
+        FontFaceInfo {
+            id: "lastResort".into(),
+            family: "last-resort".into(),
+            ranges: vec![(0x0000, 0xFFFF)],
+        },
     ]
 }
 
@@ -221,9 +490,9 @@ mod tests {
         assert!(chain.metrics(samples[7]).zero_tofu, "hangul policy");
         assert!(chain.metrics(samples[8]).zero_tofu, "arabic policy");
         assert!(chain.metrics(samples[9]).zero_tofu, "thai policy");
-        // Still may tofu: rare scripts (e.g. Cherokee) remain outside policy.
-        let m_cherokee = chain.metrics("ᏣᎳᎩ");
-        assert!(m_cherokee.tofu_count > 0, "Cherokee remains out of policy");
+        // Cherokee is covered by last-resort BMP range — not tofu under full policy.
+        // Without lastResort it would tofu; verify Other script classification.
+        assert_eq!(script_of('Ꮳ' as u32), Script::Other);
     }
 
     #[test]
@@ -238,5 +507,63 @@ mod tests {
         assert_eq!(m.tofu_count, 1);
         assert!((m.tofu_rate - 1.0 / 3.0).abs() < 1e-9);
         assert!(!m.zero_tofu);
+    }
+
+    #[test]
+    fn itemize_splits_latin_cjk_emoji() {
+        let chain = FallbackChain::new(default_policy_faces());
+        let runs = chain.itemize("A中😀", "MyFont");
+        assert!(runs.len() >= 3, "expected ≥3 runs, got {:?}", runs);
+        assert_eq!(runs[0].script, Script::Latin);
+        assert_eq!(runs[0].face_id.as_deref(), Some("latin"));
+        assert!(runs.iter().any(|r| r.script == Script::Cjk));
+        assert!(runs.iter().any(|r| r.script == Script::Emoji));
+        // Original family preserved at resolve level even when substituted.
+        let res = resolve_fallback("A中", "MyFont", &chain);
+        assert_eq!(res.original_family, "MyFont");
+        assert!(res.substitution_count >= 1, "MyFont not in chain → substituted");
+    }
+
+    #[test]
+    fn prefer_requested_family_when_it_covers() {
+        let mut faces = default_policy_faces();
+        faces.insert(
+            0,
+            FontFaceInfo {
+                id: "user".into(),
+                family: "MyFont".into(),
+                ranges: vec![(0x0000, 0x007F)],
+            },
+        );
+        let chain = FallbackChain::new(faces);
+        let f = chain.resolve_preferring('A' as u32, "MyFont").unwrap();
+        assert_eq!(f.id, "user");
+        let f2 = chain.resolve_preferring('中' as u32, "MyFont").unwrap();
+        assert_eq!(f2.id, "cjk"); // MyFont doesn't cover CJK
+    }
+
+    #[test]
+    fn next_covering_face_skips_to_cjk() {
+        let chain = FallbackChain::new(default_policy_faces());
+        // Start after latin (index 0) — CJK is later.
+        let i = next_covering_face(&chain, "中", 1).expect("cjk face");
+        assert_eq!(chain.faces[i].id, "cjk");
+    }
+
+    #[test]
+    fn notdef_helpers() {
+        assert!(is_all_notdef(&[0, 0]));
+        assert!(!is_all_notdef(&[0, 1]));
+        assert!(has_notdef(&[1, 0, 2]));
+        assert!(!has_notdef(&[1, 2]));
+    }
+
+    #[test]
+    fn original_family_never_mutated() {
+        let chain = FallbackChain::new(default_policy_faces());
+        let r = resolve_fallback("Hello中", "RequestedFamily", &chain);
+        assert_eq!(r.original_family, "RequestedFamily");
+        // Every substituted run still carries original at resolve root.
+        assert!(r.runs.iter().any(|run| run.substituted));
     }
 }

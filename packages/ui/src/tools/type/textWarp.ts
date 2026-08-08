@@ -3,15 +3,47 @@
  * Pure pixel remap; no React, no GPU. Style names mirror PS Warp Text subset.
  */
 
+/**
+ * Warp Text styles — **P3-18** raster-bake subset of PS Warp Text.
+ * Outline-mesh warp is FreeType/skia-class (ADR-025); this deforms host-canvas raster.
+ */
 export type WarpStyle =
   | 'none'
   | 'arc'
   | 'arcLower'
-  | 'wave'
+  | 'arcUpper'
+  | 'arch'
   | 'bulge'
+  | 'shellLower'
+  | 'shellUpper'
   | 'flag'
+  | 'wave'
+  | 'fish'
   | 'rise'
-  | 'fish';
+  | 'fisheye'
+  | 'inflate'
+  | 'squeeze'
+  | 'twist';
+
+/** All selectable warp styles (excluding none) for Options / Type panel. */
+export const WARP_STYLE_OPTIONS: readonly { id: WarpStyle; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'arc', label: 'Arc' },
+  { id: 'arcLower', label: 'Arc Lower' },
+  { id: 'arcUpper', label: 'Arc Upper' },
+  { id: 'arch', label: 'Arch' },
+  { id: 'bulge', label: 'Bulge' },
+  { id: 'shellLower', label: 'Shell Lower' },
+  { id: 'shellUpper', label: 'Shell Upper' },
+  { id: 'flag', label: 'Flag' },
+  { id: 'wave', label: 'Wave' },
+  { id: 'fish', label: 'Fish' },
+  { id: 'rise', label: 'Rise' },
+  { id: 'fisheye', label: 'Fisheye' },
+  { id: 'inflate', label: 'Inflate' },
+  { id: 'squeeze', label: 'Squeeze' },
+  { id: 'twist', label: 'Twist' },
+] as const;
 
 /** bend: -100..100 (PS-like). */
 export function warpDisplacementY(
@@ -23,24 +55,72 @@ export function warpDisplacementY(
   if (style === 'none' || bend === 0) return 0;
   const b = Math.max(-100, Math.min(100, bend)) / 100;
   const cx = u - 0.5;
+  const cy = v - 0.5;
   switch (style) {
     case 'arc':
       // Full arc: top of text bows with |x| from center.
       return b * (1 - 4 * cx * cx) * 0.35;
     case 'arcLower':
       return b * (4 * cx * cx - 1) * 0.35;
+    case 'arcUpper':
+      return b * (1 - 4 * cx * cx) * 0.35 * (1 - v);
+    case 'arch':
+      // Gentler full-width arch.
+      return b * Math.sin(u * Math.PI) * 0.28;
     case 'wave':
       return b * Math.sin(u * Math.PI * 2) * 0.2;
     case 'bulge': {
-      const r2 = cx * cx + (v - 0.5) * (v - 0.5);
+      const r2 = cx * cx + cy * cy;
       return b * (0.25 - r2) * 0.8;
     }
+    case 'shellLower':
+      return b * Math.sin(u * Math.PI) * v * 0.4;
+    case 'shellUpper':
+      return b * Math.sin(u * Math.PI) * (1 - v) * 0.4;
     case 'flag':
-      return b * Math.sin(u * Math.PI) * (0.5 - Math.abs(v - 0.5)) * 0.5;
+      return b * Math.sin(u * Math.PI) * (0.5 - Math.abs(cy)) * 0.5;
     case 'rise':
       return b * u * 0.3;
     case 'fish':
-      return b * Math.sin(u * Math.PI * 3) * (1 - Math.abs(v - 0.5) * 2) * 0.15;
+      return b * Math.sin(u * Math.PI * 3) * (1 - Math.abs(cy) * 2) * 0.15;
+    case 'fisheye': {
+      const r = Math.sqrt(cx * cx + cy * cy);
+      return b * (0.5 - r) * 0.5;
+    }
+    case 'inflate':
+      return b * (0.5 - Math.abs(cx)) * (0.5 - Math.abs(cy)) * 1.2;
+    case 'squeeze':
+      return -b * (0.5 - Math.abs(cx)) * 0.4;
+    case 'twist':
+      // Vertical component of a mild twist (horizontal handled in warpRgba).
+      return b * cx * cy * 1.2;
+    default:
+      return 0;
+  }
+}
+
+/** Horizontal displacement for styles that need 2D warp (twist/squeeze/fisheye). */
+export function warpDisplacementX(
+  style: WarpStyle,
+  u: number,
+  v: number,
+  bend: number,
+): number {
+  if (style === 'none' || bend === 0) return 0;
+  const b = Math.max(-100, Math.min(100, bend)) / 100;
+  const cx = u - 0.5;
+  const cy = v - 0.5;
+  switch (style) {
+    case 'twist':
+      return b * cy * 0.35;
+    case 'squeeze':
+      return b * cx * Math.abs(cy) * 0.5;
+    case 'fisheye': {
+      const r = Math.sqrt(cx * cx + cy * cy) + 1e-6;
+      return b * (cx / r) * (0.5 - r) * 0.25;
+    }
+    case 'inflate':
+      return b * cx * (0.5 - Math.abs(cy)) * 0.4;
     default:
       return 0;
   }
@@ -62,18 +142,21 @@ export function warpRgba(
   }
   const amp = Math.abs(bend) / 100;
   const padY = Math.max(2, Math.ceil(height * amp * 0.45));
+  const needsX = style === 'twist' || style === 'squeeze' || style === 'fisheye' || style === 'inflate';
+  const padX = needsX ? Math.max(2, Math.ceil(width * amp * 0.25)) : 0;
   const outH = height + padY * 2;
-  const outW = width;
+  const outW = width + padX * 2;
   const out = new Uint8ClampedArray(outW * outH * 4);
   for (let y = 0; y < outH; y++) {
     for (let x = 0; x < outW; x++) {
-      const u = (x + 0.5) / outW;
-      const vOut = (y + 0.5) / outH;
-      // Map output y back through inverse warp toward source.
-      // Approximate: source v = adjusted by -displacement at this u.
+      const u = (x + 0.5 - padX) / width;
+      const vOut = (y + 0.5 - padY) / height;
+      // Inverse-map sampling: source = output − displacement.
       const dy = warpDisplacementY(style, u, vOut, bend);
-      const srcYf = (y - padY) - dy * height;
-      const srcX = x;
+      const dx = warpDisplacementX(style, u, vOut, bend);
+      const srcYf = y - padY - dy * height;
+      const srcXf = x - padX - dx * width;
+      const srcX = Math.round(srcXf);
       const srcY = Math.round(srcYf);
       if (srcX < 0 || srcY < 0 || srcX >= width || srcY >= height) continue;
       const si = (srcY * width + srcX) * 4;
@@ -131,16 +214,7 @@ export function alphaMask(
   return m;
 }
 
-export const WARP_STYLES: readonly WarpStyle[] = [
-  'none',
-  'arc',
-  'arcLower',
-  'wave',
-  'bulge',
-  'flag',
-  'rise',
-  'fish',
-];
+export const WARP_STYLES: readonly WarpStyle[] = WARP_STYLE_OPTIONS.map((o) => o.id);
 
 export function isWarpStyle(v: string): v is WarpStyle {
   return (WARP_STYLES as readonly string[]).includes(v);
@@ -325,26 +399,7 @@ export function opaquePixelCount(
 }
 
 export function warpStyleLabel(style: WarpStyle): string {
-  switch (style) {
-    case 'none':
-      return 'None';
-    case 'arc':
-      return 'Arc';
-    case 'arcLower':
-      return 'Arc Lower';
-    case 'wave':
-      return 'Wave';
-    case 'bulge':
-      return 'Bulge';
-    case 'flag':
-      return 'Flag';
-    case 'rise':
-      return 'Rise';
-    case 'fish':
-      return 'Fish';
-    default:
-      return style;
-  }
+  return WARP_STYLE_OPTIONS.find((o) => o.id === style)?.label ?? style;
 }
 
 export function defaultWarpBend(style: WarpStyle): number {

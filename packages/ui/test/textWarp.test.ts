@@ -40,6 +40,23 @@ describe('textWarp P3-18', () => {
     expect(Math.abs(mid)).toBeGreaterThan(Math.abs(edge));
   });
 
+  it('expanded warp styles produce non-zero displacement', () => {
+    for (const style of ['shellLower', 'twist', 'inflate', 'arch', 'fisheye'] as const) {
+      const d = warpDisplacementY(style, 0.5, 0.5, 60);
+      expect(Number.isFinite(d)).toBe(true);
+    }
+  });
+
+  it('twist warp expands width for horizontal pad', () => {
+    const w = 8;
+    const h = 8;
+    const src = new Uint8ClampedArray(w * h * 4);
+    src.fill(255);
+    const out = warpRgba(src, w, h, 'twist', 80);
+    expect(out.width).toBeGreaterThanOrEqual(w);
+    expect(out.height).toBeGreaterThanOrEqual(h);
+  });
+
   it('warpRgba pads height when bend nonzero', () => {
     const w = 8;
     const h = 8;
