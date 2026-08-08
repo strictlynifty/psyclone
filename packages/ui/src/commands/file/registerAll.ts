@@ -1232,6 +1232,90 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.selectPrevious'),
+      label: 'Select Previous Layer',
+      menuPath: ['Layer'],
+      accelerator: 'Alt+[',
+      isEnabled: () => run().document.roots.length > 1,
+      run: () => {
+        // Roots are bottom-first; “previous” = one step toward bottom.
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const i = d.roots.indexOf(id);
+        if (i <= 0) {
+          run().setStatusMessage('Already bottom layer');
+          return;
+        }
+        const next = d.roots[i - 1]!;
+        run().setActiveLayer(next);
+        run().setStatusMessage(`Active: ${d.layers[next]?.name ?? next}`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.selectNext'),
+      label: 'Select Next Layer',
+      menuPath: ['Layer'],
+      accelerator: 'Alt+]',
+      isEnabled: () => run().document.roots.length > 1,
+      run: () => {
+        // Roots bottom-first; “next” = one step toward top.
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const i = d.roots.indexOf(id);
+        if (i < 0 || i >= d.roots.length - 1) {
+          run().setStatusMessage('Already top layer');
+          return;
+        }
+        const next = d.roots[i + 1]!;
+        run().setActiveLayer(next);
+        run().setStatusMessage(`Active: ${d.layers[next]?.name ?? next}`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.deleteHidden'),
+      label: 'Delete Hidden Layers',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => run().document.roots.length > 0,
+      run: async () => {
+        const d = run().document;
+        const hidden = d.roots.filter((id) => {
+          const L = d.layers[id];
+          return L && !L.visible;
+        });
+        if (hidden.length === 0) {
+          run().setStatusMessage('No hidden layers');
+          return;
+        }
+        for (const id of hidden) {
+          if (isCorePaintAvailable()) {
+            await coreRemoveLayer(id);
+          }
+          run().setActiveLayer(id);
+          run().removeActiveLayer();
+        }
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(`Deleted ${hidden.length} hidden layer(s)`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.stampVisible'),
       label: 'Stamp Visible',
       menuPath: ['Layer'],

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (Trim · stamp/merge · canvas size · clipboard · FG/BG)
-**Tip:** $h � branch `main`
+**Last updated:** 2026-08-07 (layer nav · trim · stamp/merge · canvas · clipboard · FG/BG)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -27,26 +27,23 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 ### Layers
 | Piece | Status |
 |-------|--------|
-| Stamp Visible (⇧⌥⌘E) | LIVE |
-| Merge Visible (⇧⌘E) | LIVE |
-| viaCopy ⌘J · viaCut ⇧⌘J | LIVE |
+| Select Previous/Next (Alt+[ / Alt+]) | LIVE |
+| Delete Hidden Layers | LIVE |
+| Stamp Visible · Merge Visible · viaCopy/Cut | LIVE |
 
 ### Image
 | Piece | Status |
 |-------|--------|
-| Canvas Size… (anchor + shrink crop / expand export-reload) | LIVE + vitest |
+| Canvas Size… (anchor) · Trim… · Trim Active | LIVE + vitest |
 
-### Edit
+### Edit / Colours
 | Piece | Status |
 |-------|--------|
-| FG/BG X/D · Fill FG/BG · Copy/Merged/Cut/Paste · Paste Into · Stroke Selection | LIVE |
-
-### Prior still true
-View zoom · opacity · cycle blend · JPEG · solo · arrange · Image Size · recovery
+| FG/BG X/D · Fill FG/BG · Copy/Merged/Cut/Paste/Into · Stroke | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-canvasSize (7) + pixelClipboard (6) + sessionStore FG/BG + prior green
+canvasSize (9) + pixelClipboard (6) + sessionStore FG/BG + prior green

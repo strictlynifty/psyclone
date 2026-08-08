@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Image Trim / Trim Active; Stamp/Merge Visible; Canvas Size;
-Paste Into; FG/BG; viaCut; host clipboard.
+Layer select prev/next + delete hidden; Image Trim/Canvas Size;
+Stamp/Merge Visible; host clipboard + FG/BG + viaCut.
 Exit product-complete: NO.
 ```
 
@@ -15,15 +15,11 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Image** | Trim… (union of visible content bounds), Trim to Active Layer |
+| **Layers** | Select Previous/Next (Alt+[ / ]), Delete Hidden Layers |
+| **Image** | Trim…, Trim to Active Layer, Canvas Size… |
 | **Layers** | Stamp Visible, Merge Visible |
-| **Image** | Canvas Size… (anchor, shrink/expand) |
-| **Edit** | Paste Into |
+| **Edit** | Pixel clipboard, Paste Into, Stroke, FG/BG |
 | Deploy | https://ps.strictlynifty.xyz |
-
-## Prior wave (still true)
-
-FG/BG · viaCut · host clipboard · Stroke Selection · view zoom · opacity · JPEG
 
 ## External blockers (honest)
 

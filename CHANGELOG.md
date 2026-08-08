@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Layer select prev/next + delete hidden (2026-08-07)
+
+- **Layers:** Select Previous/Next Layer (Alt+[ / Alt+]); Delete Hidden Layers.
+
 ### Image Trim (2026-08-07)
 
 - **Image:** Trim… crops canvas to the union of visible layer content bounds; Trim to Active Layer uses one layer’s tight AABB.

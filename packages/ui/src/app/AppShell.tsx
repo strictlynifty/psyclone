@@ -444,6 +444,15 @@ function usePerfHudShortcut(): void {
           void runCommand(asCommandId('edit.defaultColors'));
         }
       }
+      // Alt+[ / Alt+] — select previous / next layer (bottom-first roots).
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === '[') {
+        e.preventDefault();
+        void runCommand(asCommandId('layer.selectPrevious'));
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === ']') {
+        e.preventDefault();
+        void runCommand(asCommandId('layer.selectNext'));
+      }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         void runCommand(asCommandId('edit.undo'));
