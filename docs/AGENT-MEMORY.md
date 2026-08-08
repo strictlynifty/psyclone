@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (session mirror after core Action play)
-**5f3429d:** 5f3429d · branch `main`
+**5a6363a:** 5a6363a · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 5f3429d | **After corePlayAction**: session mirror + present + host artboard/comps residual |
+| 5a6363a | **After corePlayAction**: session mirror + present + host artboard/comps residual |
 | `debcf04` | setLayerMaskParams record+play |
 | `1196649` | artboard/export/duplicate play; paint visibility dual-write |
 | Prior | fill/clip/blend paint dual-write |
