@@ -401,7 +401,7 @@ impl PaintWorkspace {
         self.extra_channels.contains_key(id)
     }
 
-    /// Export full-canvas A8 for an extra channel (**P3-24** overlay / PSD later).
+    /// Export full-canvas A8 for an extra channel (**P3-24** overlay / PSD).
     ///
     /// Returns `(name, kind, solidity, color_rgba, a8)` or `None` if missing.
     pub fn export_extra_channel(
@@ -416,6 +416,25 @@ impl PaintWorkspace {
             ch.color,
             ch.a8.clone(),
         ))
+    }
+
+    /// List extra channel ids (stable order by id string) for PSD export.
+    ///
+    /// Each entry: `(id, name, kind, solidity)`.
+    pub fn list_extra_channels(&self) -> Vec<(String, String, String, u8)> {
+        let mut keys: Vec<&String> = self.extra_channels.keys().collect();
+        keys.sort();
+        keys.into_iter()
+            .filter_map(|id| {
+                let ch = self.extra_channels.get(id)?;
+                Some((
+                    id.clone(),
+                    ch.name.clone(),
+                    ch.kind.clone(),
+                    ch.solidity,
+                ))
+            })
+            .collect()
     }
 
     /// Document global light (angle / altitude degrees).
@@ -6265,6 +6284,10 @@ mod tests {
         assert_eq!(exp.1, "spot");
         assert_eq!(exp.2, 75);
         assert!(exp.4.iter().any(|&v| v > 0));
+        let list = w.list_extra_channels();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].0, "ch-s");
+        assert_eq!(list[0].1, "Spot");
     }
 
     #[test]

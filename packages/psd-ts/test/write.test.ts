@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   emptyPreserveBag,
+  encodeAlphaChannelNames,
+  encodeImageResource,
   ingestPsd,
   layersToTree,
   packbitsEncodeRow,
@@ -351,6 +353,62 @@ describe('PSD write Tier 2 P2-32', () => {
       return null;
     };
     expect(walk2(ing2.roots)).toBeNull();
+  });
+
+  it('writes document-level alpha/spot extras with IR 1006 names', () => {
+    const w = 4;
+    const h = 4;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[i * 4] = 10;
+      rgba[i * 4 + 1] = 20;
+      rgba[i * 4 + 2] = 30;
+      rgba[i * 4 + 3] = 255;
+    }
+    const a8 = new Uint8Array(w * h);
+    a8.fill(200);
+    const a8spot = new Uint8Array(w * h);
+    a8spot.fill(100);
+    const names = encodeAlphaChannelNames(['Alpha 1', 'Spot X (spot)']);
+    expect(names[0]).toBe('Alpha 1'.length);
+    expect(encodeImageResource(1006, names).byteLength).toBeGreaterThan(12);
+
+    const buf = writePsdTier2({
+      width: w,
+      height: h,
+      layers: [
+        {
+          name: 'Base',
+          top: 0,
+          left: 0,
+          bottom: h,
+          right: w,
+          opacity: 255,
+          blendMode: 'norm',
+          visible: true,
+          clipping: false,
+          rgba,
+        },
+      ],
+      compositeRgba: rgba,
+      extraChannels: [
+        { name: 'Alpha 1', kind: 'alpha', a8 },
+        {
+          name: 'Spot X',
+          kind: 'spot',
+          a8: a8spot,
+          solidity: 75,
+          colorRgb: [255, 0, 255],
+        },
+      ],
+    });
+    // Header channels = 3 RGB + 2 extras
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    expect(view.getUint16(12)).toBe(5);
+    // Resources length > 0 (IR 1006)
+    expect(view.getUint32(26 + 4)).toBeGreaterThan(0);
+    // File large enough for RGB + 2 A8 raw planes
+    expect(buf.byteLength).toBeGreaterThan(26 + 8 + w * h * 5);
   });
 
   it('writes group markers (lsct) and rebuilds a group tree', () => {

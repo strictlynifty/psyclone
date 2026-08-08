@@ -665,6 +665,40 @@ export async function coreExtraChannel(
   };
 }
 
+export interface ExtraChannelListEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly channelKind: string;
+  readonly solidity: number;
+}
+
+/** List paint-host document-level alpha/spot channels (**P3-24** PSD export). */
+export async function coreExtraChannelList(): Promise<
+  readonly ExtraChannelListEntry[]
+> {
+  const handle = coreHandle();
+  if (!handle) return [];
+  const r = await handle.query({ kind: 'ExtraChannelList' });
+  if (!isOk(r) || r.value.kind !== 'ExtraChannelList') return [];
+  const v = r.value as {
+    kind: 'ExtraChannelList';
+    ids: string[];
+    names: string[];
+    channel_kinds: string[];
+    solidities: number[];
+  };
+  const out: ExtraChannelListEntry[] = [];
+  for (let i = 0; i < v.ids.length; i++) {
+    out.push({
+      id: v.ids[i]!,
+      name: v.names[i] ?? v.ids[i]!,
+      channelKind: v.channel_kinds[i] ?? 'alpha',
+      solidity: v.solidities[i] ?? 100,
+    });
+  }
+  return out;
+}
+
 function bytesToBase64(bytes: Uint8Array): string {
   let s = '';
   const chunk = 0x8000;

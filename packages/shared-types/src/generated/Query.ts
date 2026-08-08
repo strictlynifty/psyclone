@@ -84,4 +84,7 @@ export type Query =
        * Channel id (UI row id).
        */
       id: string;
+    }
+  | {
+      kind: 'ExtraChannelList';
     };

@@ -75,7 +75,7 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
     {
       id: 'select.feather',
       label: 'Feather…',
-      accel: null,
+      accel: 'Shift+F6',
       run: () => promptPx('Feather radius', 2, (n) => h.feather(n)),
     },
     {

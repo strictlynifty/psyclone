@@ -1118,6 +1118,8 @@ pub enum Query {
         /// Channel id (UI row id).
         id: String,
     },
+    /// List all document-level extra channel ids (**P3-24** PSD export).
+    ExtraChannelList,
 }
 
 /// The answer to a [`Query`].
@@ -1286,6 +1288,17 @@ pub enum QueryResult {
         height: i32,
         /// Standard base64 of `width*height` A8 (empty when `has` is false).
         a8_b64: String,
+    },
+    /// Answer to [`Query::ExtraChannelList`].
+    ExtraChannelList {
+        /// Parallel ids.
+        ids: Vec<String>,
+        /// Display names.
+        names: Vec<String>,
+        /// `"alpha"` | `"spot"` per entry.
+        channel_kinds: Vec<String>,
+        /// Spot solidity 0..=100 per entry.
+        solidities: Vec<u8>,
     },
 }
 

@@ -84,10 +84,13 @@ export {
   buildGradientFillTagged,
   buildSolidFillTagged,
   buildShapeFillStrokeTagged,
+  encodeAlphaChannelNames,
+  encodeImageResource,
 } from './write/index.js';
 export type {
   WriteDocument,
   WriteLayer,
+  WriteExtraChannel,
   ModelledLayerKind,
   ModelledWriteDocument,
   ModelledWriteLayer,

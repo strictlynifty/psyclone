@@ -6,17 +6,18 @@
 ## Resume
 
 ```
-Extra channel planes + live overlay; Save/Load/Dup; brush route;
-multi-select/Move; live workspaces. Exit product-complete: NO.
+PSD multi-layer export writes document alpha/spot planes (IR 1006).
+Extra channel UI/core + overlay. Multi-select/Move, workspaces.
+Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Channels** | Query::ExtraChannel + ants overlay · Save/Load/Dup · brush |
-| **Layers** | Shift-range multi-select · multi-layer Move |
-| **Workspace** | Apply by name · live React dock + localStorage |
+| **PSD** | Extra A8 planes + channel names in multi-layer write |
+| **Channels** | ExtraChannelList · overlay · Save/Load/Dup · brush |
+| **Select** | Feather Shift+F6 |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

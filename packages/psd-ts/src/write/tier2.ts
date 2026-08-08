@@ -45,11 +45,29 @@ export interface WriteLayer {
   readonly mask?: WriteLayerMask | null;
 }
 
+/**
+ * Document-level alpha or spot channel plane (**P3-24**).
+ * Written as extra composite channels + image resource 1006 names.
+ */
+export interface WriteExtraChannel {
+  readonly name: string;
+  /** `"alpha"` | `"spot"` — both become named alpha channels in RGB mode. */
+  readonly kind: 'alpha' | 'spot';
+  /** Full-canvas A8, length width×height. */
+  readonly a8: Uint8Array;
+  /** Spot solidity 0..=100 (DisplayInfo-lite; stored in resource when spot). */
+  readonly solidity?: number;
+  /** Spot plate colour RGB 0..=255. */
+  readonly colorRgb?: readonly [number, number, number];
+}
+
 export interface WriteDocument {
   readonly width: number;
   readonly height: number;
   readonly layers: readonly WriteLayer[]; // bottom-to-top
   readonly compositeRgba?: Uint8Array | null;
+  /** Document-level alpha/spot planes (beyond RGB). */
+  readonly extraChannels?: readonly WriteExtraChannel[];
 }
 
 function u16(n: number): Uint8Array {
@@ -251,11 +269,59 @@ function encodePlanePreferRle(
   }
 }
 
-/** Write a PSD buffer (version 1, 8-bit RGB). */
+/**
+ * Image resource 1006 — alpha channel names as Pascal strings (`07` § resource table).
+ * One string per extra channel (document-level).
+ */
+export function encodeAlphaChannelNames(
+  names: readonly string[],
+): Uint8Array {
+  const parts: Uint8Array[] = [];
+  for (const raw of names) {
+    const s = raw.slice(0, 255);
+    const b = new Uint8Array(1 + s.length);
+    b[0] = s.length;
+    for (let i = 0; i < s.length; i++) b[1 + i] = s.charCodeAt(i) & 0xff;
+    parts.push(b);
+  }
+  return cat(parts);
+}
+
+/** One 8BIM image resource block (even-padded data). */
+export function encodeImageResource(
+  id: number,
+  data: Uint8Array,
+  name = '',
+): Uint8Array {
+  const nameBytes = new Uint8Array(1 + Math.min(name.length, 255));
+  nameBytes[0] = Math.min(name.length, 255);
+  for (let i = 0; i < nameBytes[0]!; i++) {
+    nameBytes[1 + i] = name.charCodeAt(i) & 0xff;
+  }
+  // Pascal name incl. length byte must be even.
+  const namePad = (nameBytes.length % 2 === 1) ? new Uint8Array(1) : new Uint8Array(0);
+  const dataPad = (data.length % 2 === 1) ? new Uint8Array(1) : new Uint8Array(0);
+  return cat([
+    ascii('8BIM'),
+    u16(id),
+    nameBytes,
+    namePad,
+    u32(data.length),
+    data,
+    dataPad,
+  ]);
+}
+
+/** Write a PSD buffer (version 1, 8-bit RGB + optional document alpha/spot planes). */
 export function writePsdTier2(doc: WriteDocument): Uint8Array {
   const w = doc.width;
   const h = doc.height;
   if (w < 1 || h < 1) throw new Error('invalid document size');
+
+  const extras = doc.extraChannels ?? [];
+  const extraCount = extras.length;
+  // Header channel count = RGB + document-level extras (alpha/spot plates).
+  const headerChannels = 3 + extraCount;
 
   const records: Uint8Array[] = [];
   const channelBlocks: Uint8Array[] = [];
@@ -277,10 +343,14 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
 
   const layerSec = cat([u32(layerInfo.length), layerInfo]);
 
-  // composite
+  // composite: RGB + extra A8 planes (raw compression for extras; RLE optional later)
   const plane = w * h;
   const comp = doc.compositeRgba;
-  const planes = [new Uint8Array(plane), new Uint8Array(plane), new Uint8Array(plane)];
+  const planes: Uint8Array[] = [
+    new Uint8Array(plane),
+    new Uint8Array(plane),
+    new Uint8Array(plane),
+  ];
   if (comp && comp.length >= plane * 4) {
     for (let i = 0; i < plane; i++) {
       planes[0]![i] = comp[i * 4] ?? 0;
@@ -288,7 +358,30 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
       planes[2]![i] = comp[i * 4 + 2] ?? 0;
     }
   }
-  const composite = cat([u16(0), planes[0]!, planes[1]!, planes[2]!]);
+  for (const ch of extras) {
+    const a8 = new Uint8Array(plane);
+    if (ch.a8.length >= plane) {
+      a8.set(ch.a8.subarray(0, plane));
+    } else {
+      a8.set(ch.a8);
+    }
+    planes.push(a8);
+  }
+  // Section 5: one compression field for whole image when raw (mode 0), then planar data.
+  // Photoshop expects: if compression is 0, all channels follow as raw planar.
+  const composite = cat([u16(0), ...planes]);
+
+  // Image resources: alpha channel names (1006) — spot plates currently export as
+  // named alphas (DisplayInfo 1007 spot colour metadata deferred; OQ print plate).
+  const resourceParts: Uint8Array[] = [];
+  if (extraCount > 0) {
+    const names = extras.map((c) =>
+      c.kind === 'spot' ? `${c.name || 'Spot'} (spot)` : c.name || 'Alpha',
+    );
+    resourceParts.push(encodeImageResource(1006, encodeAlphaChannelNames(names)));
+  }
+  const resourcesBody = cat(resourceParts);
+  const resources = cat([u32(resourcesBody.length), resourcesBody]);
 
   const header = new Uint8Array(26);
   const v = new DataView(header.buffer);
@@ -297,11 +390,12 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
   header[2] = 0x50;
   header[3] = 0x53;
   v.setUint16(4, 1);
-  v.setUint16(12, 3);
+  v.setUint16(12, headerChannels);
   v.setUint32(14, h);
   v.setUint32(18, w);
   v.setUint16(22, 8);
-  v.setUint16(24, 3);
+  v.setUint16(24, 3); // RGB mode — extras are alpha channels, not CMYK plates
 
-  return cat([header, u32(0), u32(0), layerSec, composite]);
+  // colour mode data empty
+  return cat([header, u32(0), resources, layerSec, composite]);
 }

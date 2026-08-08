@@ -670,6 +670,32 @@ pub fn psy_query(request_json: &str) -> String {
                     }
                 }
             }),
+            Query::ExtraChannelList => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "ExtraChannelList: no paint workspace",
+                    )
+                })?;
+                let list = ws.list_extra_channels();
+                let mut ids = Vec::with_capacity(list.len());
+                let mut names = Vec::with_capacity(list.len());
+                let mut channel_kinds = Vec::with_capacity(list.len());
+                let mut solidities = Vec::with_capacity(list.len());
+                for (id, name, kind, sol) in list {
+                    ids.push(id);
+                    names.push(name);
+                    channel_kinds.push(kind);
+                    solidities.push(sol);
+                }
+                Ok(QueryResult::ExtraChannelList {
+                    ids,
+                    names,
+                    channel_kinds,
+                    solidities,
+                })
+            }),
             Query::LayerStyleJson { layer } => PAINT.with(|p| {
                 let slot = p.borrow();
                 let ws = slot.as_ref().ok_or_else(|| {

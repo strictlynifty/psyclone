@@ -5994,6 +5994,8 @@ export function registerShellFileCommands(): void {
       coreLayerVectorPath,
       coreWorkspaceInfo,
       coreFlattenRgbaBytes,
+      coreExtraChannelList,
+      coreExtraChannel,
     } = await import('../../viewport/corePaint.js');
     const {
       getSessionPreserve,
@@ -6177,6 +6179,27 @@ export function registerShellFileCommands(): void {
           })()
         : null;
 
+    // Document-level alpha/spot planes (**P3-24**).
+    const extraChannels: {
+      name: string;
+      kind: 'alpha' | 'spot';
+      a8: Uint8Array;
+      solidity?: number;
+      colorRgb?: readonly [number, number, number];
+    }[] = [];
+    const listed = await coreExtraChannelList();
+    for (const entry of listed) {
+      const plane = await coreExtraChannel(entry.id);
+      if (!plane || plane.a8.length < 1) continue;
+      extraChannels.push({
+        name: plane.name || entry.name,
+        kind: plane.channelKind === 'spot' ? 'spot' : 'alpha',
+        a8: plane.a8,
+        solidity: plane.solidity,
+        colorRgb: plane.colorRgb,
+      });
+    }
+
     const names = layers.map((L) => L.name);
     const bag =
       layers.length === 1
@@ -6188,6 +6211,7 @@ export function registerShellFileCommands(): void {
       height: d.height,
       layers,
       compositeRgba: composite,
+      extraChannels,
       preserve: bag,
     });
     const name = baseName(d.title);
@@ -6198,7 +6222,7 @@ export function registerShellFileCommands(): void {
     }
     const pixelCount = layers.filter((L) => L.kind === 'pixel').length;
     run().setStatusMessage(
-      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${vmskCount} vmsk + ${styleCount} style snap(s) (${psd.byteLength} B)` +
+      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${vmskCount} vmsk + ${styleCount} style · ${extraChannels.length} alpha/spot (${psd.byteLength} B)` +
         (getSessionPreserveCount() > 0
           ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
           : ' · empty preserve bag'),

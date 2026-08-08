@@ -13,7 +13,12 @@ import {
   type PreserveBag,
 } from '../preserve.js';
 import { encodeVmskRect } from '../read/vmsk.js';
-import { writePsdTier2, type WriteDocument, type WriteLayer } from './tier2.js';
+import {
+  writePsdTier2,
+  type WriteDocument,
+  type WriteExtraChannel,
+  type WriteLayer,
+} from './tier2.js';
 
 export type ModelledLayerKind = 'pixel' | 'adjustment' | 'fill' | 'shape' | 'group';
 
@@ -38,6 +43,8 @@ export interface ModelledWriteDocument {
   readonly height: number;
   readonly layers: readonly ModelledWriteLayer[];
   readonly compositeRgba?: Uint8Array | null;
+  /** Document-level alpha/spot planes (**P3-24**). */
+  readonly extraChannels?: readonly WriteExtraChannel[];
   /** Unmodelled tagged blocks to re-emit on layers (**P4-01**). */
   readonly preserve?: PreserveBag;
 }
@@ -273,6 +280,7 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
     height: doc.height,
     layers,
     compositeRgba: doc.compositeRgba,
+    extraChannels: doc.extraChannels,
   } satisfies WriteDocument);
   return { psd, taggedByLayerIndex };
 }

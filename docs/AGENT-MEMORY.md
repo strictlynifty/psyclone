@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (channel overlay · extra planes · multi-select)
-**Tip:** `ea5408f` · branch `main`
+**Last updated:** 2026-08-08 (PSD extra channels · overlay · multi-select)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,18 +26,20 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Extra channel planes · Save/Load/Dup · brush route | LIVE + cargo/vitest |
-| Query::ExtraChannel + live plane overlay | LIVE |
-| Layers Shift-range · multi-Move · live workspaces | LIVE |
+| PSD export alpha/spot A8 + IR 1006 | LIVE + vitest |
+| ExtraChannelList query · multi-layer export path | LIVE |
+| Channel overlay · Save/Load/Dup · brush | LIVE (prior) |
+| Feather Shift+F6 | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-extra_channel* · channelOps · selectLayers · dockModel
+extra_channel* · write.test (extras) · channelOps · selectLayers
 
 ## Next unblocked
-- PSD alpha/spot round-trip when writing multi-layer
-- Remaining P3-21/22 polish
-- Channel plane present optimize (dirty-rect)
+- PSD read of document alpha names → paint-host planes
+- DisplayInfo 1007 true spot colour plates
+- Remaining P3-21/22 polish (heal/patch depth)
+- Channel overlay dirty-rect

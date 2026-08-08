@@ -192,6 +192,13 @@ export type QueryResult =
       a8_b64: string;
     }
   | {
+      kind: 'ExtraChannelList';
+      ids: string[];
+      names: string[];
+      channel_kinds: string[];
+      solidities: number[];
+    }
+  | {
       kind: 'LayerStyleJson';
       /**
        * Whether a non-default style is attached.
