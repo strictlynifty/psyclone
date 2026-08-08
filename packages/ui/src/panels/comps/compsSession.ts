@@ -100,3 +100,36 @@ export function getCompsForExport(): readonly CompRecord[] {
     states: new Map(c.states),
   }));
 }
+
+/**
+ * Seed session from PSD IR 1065 decode on open (**P6-14**).
+ * Visibility maps are empty until Apply/Update captures live layer state
+ * (cmls per-layer enable is progressive; names/ids round-trip today).
+ */
+export function seedCompsFromIngest(
+  rows: readonly {
+    id: number;
+    name: string;
+    capturedInfo: number;
+    comment?: string;
+  }[],
+): number {
+  clearCompsSession();
+  let maxId = 0;
+  for (const row of rows) {
+    if (row.id > maxId) maxId = row.id;
+    const visibility = (row.capturedInfo & 1) !== 0;
+    const position = (row.capturedInfo & 2) !== 0;
+    const appearance = (row.capturedInfo & 4) !== 0;
+    comps.push({
+      id: row.id,
+      name: row.name || `Comp ${row.id}`,
+      visibility: visibility || true,
+      position,
+      appearance,
+      states: new Map(),
+    });
+  }
+  nextId = maxId + 1;
+  return comps.length;
+}

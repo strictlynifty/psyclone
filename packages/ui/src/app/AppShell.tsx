@@ -1580,6 +1580,13 @@ export function AppShell() {
     };
   }, []);
 
+  // P6-14: refresh Layer Comps panel after PSD seed / external mutation.
+  useEffect(() => {
+    const bump = (): void => setCompsTick((n) => n + 1);
+    globalThis.addEventListener('psy:comps-changed', bump);
+    return () => globalThis.removeEventListener('psy:comps-changed', bump);
+  }, []);
+
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
     { id: 'info', title: 'Info', render: () => <InfoPanel /> },

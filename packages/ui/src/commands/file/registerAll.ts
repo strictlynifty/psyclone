@@ -328,6 +328,21 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
+          // P6-14: seed Layer Comps panel from IR 1065 when present.
+          try {
+            const { seedCompsFromIngest, clearCompsSession } = await import(
+              '../../panels/comps/compsSession.js'
+            );
+            if (result.psd.layerComps && result.psd.layerComps.length > 0) {
+              const n = seedCompsFromIngest(result.psd.layerComps);
+              run().setStatusMessage(`Layer Comps: ${n} from PSD`);
+              globalThis.dispatchEvent(new CustomEvent('psy:comps-changed'));
+            } else {
+              clearCompsSession();
+            }
+          } catch {
+            /* optional */
+          }
           let pixelNote = 'structure only';
           if (isCorePaintAvailable()) {
             const pixelIds = collectMirrorPixelIds(doc);

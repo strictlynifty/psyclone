@@ -9,6 +9,7 @@ import {
   deleteComp,
   listComps,
   newComp,
+  seedCompsFromIngest,
   updateComp,
   compsLastApplied,
 } from '../src/panels/comps/compsSession.js';
@@ -35,5 +36,18 @@ describe('compsSession', () => {
     expect(deleteComp(id)).toBe(true);
     expect(listComps()).toHaveLength(0);
     expect(applyComp(id)).toBeNull();
+  });
+
+  it('seeds from IR 1065 ingest rows', () => {
+    const n = seedCompsFromIngest([
+      { id: 5, name: 'From PSD', capturedInfo: 1 },
+      { id: 9, name: 'B', capturedInfo: 7 },
+    ]);
+    expect(n).toBe(2);
+    expect(listComps()[0]?.id).toBe(5);
+    expect(listComps()[0]?.name).toBe('From PSD');
+    // next newComp continues after max id
+    const id = newComp('C', {});
+    expect(id).toBe(10);
   });
 });

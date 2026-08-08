@@ -1,8 +1,9 @@
 
 ## Unreleased
 
-### Bitmap halftone + comps 1065 decode (2026-08-08)
+### Layer Comps open seed + halftone (2026-08-08)
 
+- **P6-14**: PSD open decodes IR 1065 → seeds Layer Comps panel (`seedCompsFromIngest`).
 - **P6-13**: Bitmap method **Halftone screen** (round dots, cell size + angle).
 - **P6-14**: `decodeLayerCompsResource1065` / `decodeLayerCmls` self-round-trip of our encoder.
 

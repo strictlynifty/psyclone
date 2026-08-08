@@ -89,6 +89,13 @@ export interface IngestedDocument {
   readonly preserveCount: number;
   /** Document-level alpha/spot planes from composite + IR 1006. */
   readonly extraChannels?: readonly IngestedExtraChannel[];
+  /** Layer comps from IR 1065 when present (**P6-14**). */
+  readonly layerComps?: readonly {
+    readonly id: number;
+    readonly name: string;
+    readonly capturedInfo: number;
+    readonly comment?: string;
+  }[];
 }
 
 /**
@@ -197,6 +204,7 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
       solidity: c.solidity,
       colorRgb: c.colorRgb,
     })),
+    layerComps: r.layerComps.length > 0 ? r.layerComps : undefined,
   };
 }
 

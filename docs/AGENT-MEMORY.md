@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (halftone + 1065 decode + palette editor)
-**Tip:** `c2fbf59` · branch `main`
+**Last updated:** 2026-08-08 (comps open seed · palette · 1065 R/W)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,8 +27,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-13 palette editor** | Indexed Color dialog (adaptive/gray/custom, FS dither); Bitmap threshold + Bayer; `indexedHost.ts` |
-| **P6-14 Layer Comps 1065+cmls write** | `230ca34` encode IR 1065 + per-layer `cmls`/`shmd` together or neither |
+| **P6-13 palette + halftone** | Indexed dialog; Bitmap threshold/Bayer/halftone |
+| **P6-14 Layer Comps R/W** | Encode 1065+cmls; decode 1065; open seeds compsSession; cmls per-layer enable progressive |
 | **Boundary codegen** | `psy_play_action` in `BOUNDARY_SITES` |
 
 ## Tests
@@ -51,7 +51,7 @@ indexedHost (9) · layerComps (4) · crossings
 
 1. B.1 on B.4.6 reference host (perf honesty)
 2. EXR (ADR-025 tier — escalate if new dep)
-3. Wire 1065 decode into PSD ingest → compsSession (host mirror)
+3. cmls → per-layer visibility maps on open (full Apply fidelity)
 4. P6-15 artboards residual (if in scope for current depth pass)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

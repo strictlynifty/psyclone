@@ -28,6 +28,10 @@ import {
   decodeDisplayInfo,
   type DecodedDisplayInfo,
 } from '../write/tier2.js';
+import {
+  decodeLayerCompsResource1065,
+  type CompExport,
+} from '../write/layerComps.js';
 
 /** One channel slot on a layer record. */
 export interface PsdChannelInfo {
@@ -94,6 +98,8 @@ export interface PsdTier2Result {
   readonly compositeRgba: Uint8ClampedArray | null;
   /** Extra composite planes beyond RGB (document alpha/spot). */
   readonly extraChannels: readonly PsdExtraChannel[];
+  /** Image resource 1065 layer comps when present (**P6-14**). */
+  readonly layerComps: readonly CompExport[];
   readonly notes: readonly string[];
 }
 
@@ -115,6 +121,7 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
   off += 4;
   let alphaNames: string[] = [];
   let displayInfo: DecodedDisplayInfo[] = [];
+  let layerComps: CompExport[] = [];
   if (resLen > 0 && off + resLen <= u8.length) {
     try {
       const resources = readImageResources(u8, off, resLen);
@@ -123,6 +130,11 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
           alphaNames = decodeAlphaChannelNames(r.data);
         } else if (r.id === 1007) {
           displayInfo = decodeDisplayInfo(r.data);
+        } else if (r.id === 1065) {
+          layerComps = decodeLayerCompsResource1065(r.data);
+          if (layerComps.length > 0) {
+            notes.push(`layer comps: ${layerComps.length} (IR 1065)`);
+          }
         }
       }
     } catch (e) {
@@ -312,6 +324,7 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
     hasRealMergedData,
     compositeRgba,
     extraChannels,
+    layerComps,
     notes,
   };
 }
