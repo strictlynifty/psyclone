@@ -1,27 +1,266 @@
-﻿/**
- * Minimal i18n — **P6-20**.
+/**
+ * Localisation scaffolding — **P6-20**.
+ *
+ * Externalise chrome strings; locale-aware number/unit formatting; language switcher.
+ * English is the shipping locale; additional catalogs are partial stubs that fall
+ * back to English per-key (honest residual — not a full translation pass).
+ * Canvas remains non-localised for pixel content (Rule 2).
  */
-const en = {
+
+export type LocaleId = 'en' | 'es' | 'fr' | 'de' | 'ja';
+
+export type MessageCatalog = Readonly<Record<string, string>>;
+
+const en: MessageCatalog = {
   'menu.file': 'File',
   'menu.edit': 'Edit',
+  'menu.image': 'Image',
+  'menu.layer': 'Layer',
+  'menu.select': 'Select',
+  'menu.filter': 'Filter',
+  'menu.view': 'View',
+  'menu.window': 'Window',
+  'menu.help': 'Help',
+  'panel.layers': 'Layers',
+  'panel.history': 'History',
+  'panel.actions': 'Actions',
+  'panel.comps': 'Layer Comps',
+  'panel.artboards': 'Artboards',
+  'panel.color': 'Color',
+  'panel.info': 'Info',
+  'panel.navigator': 'Navigator',
+  'panel.properties': 'Properties',
+  'panel.preferences': 'Preferences',
   'prefs.memory': 'Memory / cache',
+  'prefs.language': 'Language',
+  'prefs.language.hint': 'Chrome strings only — document pixels are not translated.',
   'proxy.badge': 'Proxy View — viewport at reduced fidelity',
   'proxy.fullRes': 'Render this viewport at full resolution',
   'proxy.mode': 'Proxy Mode',
+  'artboard.new': 'New Artboard',
+  'artboard.none': 'No artboards. Top-level-only frames with own bounds and background.',
+  'artboard.note':
+    'Artboards never nest inside artboards. Auto-nest picks the smallest board under the pointer.',
+  'artboard.preventNest': 'Prevent auto-nesting',
+  'artboard.background': 'Background',
+  'artboard.preset': 'Preset…',
+  'comps.new': 'New Comp',
+  'comps.note':
+    'Export writes image resource 1065 and per-layer cmls together; one without the other is a defect.',
+  'a11y.mainNav': 'Application menu',
+  'a11y.layersPanel': 'Layers',
+  'a11y.optionsBar': 'Tool options',
+  'a11y.canvas': 'Document canvas',
+  'a11y.statusBar': 'Status',
+  'a11y.canvasStatement':
+    'The image canvas is a visual editing surface. Screen readers announce chrome and document structure (layers, tools, dialogs) but not individual pixels.',
+  'common.cancel': 'Cancel',
+  'common.ok': 'OK',
+  'common.delete': 'Delete',
+  'common.name': 'Name',
 };
 
-const catalogs = { en };
+/** Spanish stub — high-visibility chrome only. */
+const es: MessageCatalog = {
+  'menu.file': 'Archivo',
+  'menu.edit': 'Editar',
+  'menu.image': 'Imagen',
+  'menu.layer': 'Capa',
+  'menu.view': 'Vista',
+  'menu.window': 'Ventana',
+  'panel.layers': 'Capas',
+  'panel.history': 'Historia',
+  'panel.actions': 'Acciones',
+  'panel.comps': 'Composiciones',
+  'panel.artboards': 'Mesas de trabajo',
+  'panel.color': 'Color',
+  'panel.preferences': 'Preferencias',
+  'prefs.language': 'Idioma',
+  'artboard.new': 'Nueva mesa de trabajo',
+  'common.cancel': 'Cancelar',
+  'common.ok': 'Aceptar',
+  'common.delete': 'Eliminar',
+  'common.name': 'Nombre',
+};
 
-let locale = 'en';
+/** French stub. */
+const fr: MessageCatalog = {
+  'menu.file': 'Fichier',
+  'menu.edit': 'Édition',
+  'menu.image': 'Image',
+  'menu.layer': 'Calque',
+  'menu.view': 'Affichage',
+  'menu.window': 'Fenêtre',
+  'panel.layers': 'Calques',
+  'panel.history': 'Historique',
+  'panel.actions': 'Actions',
+  'panel.comps': 'Compositions de calques',
+  'panel.artboards': 'Plans de travail',
+  'panel.color': 'Couleur',
+  'panel.preferences': 'Préférences',
+  'prefs.language': 'Langue',
+  'artboard.new': 'Nouveau plan de travail',
+  'common.cancel': 'Annuler',
+  'common.ok': 'OK',
+  'common.delete': 'Supprimer',
+  'common.name': 'Nom',
+};
 
-export function setLocale(l) {
-  locale = catalogs[l] ? l : 'en';
+/** German stub. */
+const de: MessageCatalog = {
+  'menu.file': 'Datei',
+  'menu.edit': 'Bearbeiten',
+  'menu.image': 'Bild',
+  'menu.layer': 'Ebene',
+  'menu.view': 'Ansicht',
+  'menu.window': 'Fenster',
+  'panel.layers': 'Ebenen',
+  'panel.history': 'Protokoll',
+  'panel.actions': 'Aktionen',
+  'panel.comps': 'Ebenenkompositionen',
+  'panel.artboards': 'Zeichenflächen',
+  'prefs.language': 'Sprache',
+  'artboard.new': 'Neue Zeichenfläche',
+  'common.cancel': 'Abbrechen',
+  'common.ok': 'OK',
+  'common.delete': 'Löschen',
+  'common.name': 'Name',
+};
+
+/** Japanese stub. */
+const ja: MessageCatalog = {
+  'menu.file': 'ファイル',
+  'menu.edit': '編集',
+  'menu.image': 'イメージ',
+  'menu.layer': 'レイヤー',
+  'menu.view': '表示',
+  'menu.window': 'ウィンドウ',
+  'panel.layers': 'レイヤー',
+  'panel.history': 'ヒストリー',
+  'panel.actions': 'アクション',
+  'panel.comps': 'レイヤーカンプ',
+  'panel.artboards': 'アートボード',
+  'prefs.language': '言語',
+  'artboard.new': '新規アートボード',
+  'common.cancel': 'キャンセル',
+  'common.ok': 'OK',
+  'common.delete': '削除',
+  'common.name': '名前',
+};
+
+const catalogs: Readonly<Record<LocaleId, MessageCatalog>> = {
+  en,
+  es,
+  fr,
+  de,
+  ja,
+};
+
+export const SUPPORTED_LOCALES: readonly {
+  id: LocaleId;
+  label: string;
+}[] = [
+  { id: 'en', label: 'English' },
+  { id: 'es', label: 'Español' },
+  { id: 'fr', label: 'Français' },
+  { id: 'de', label: 'Deutsch' },
+  { id: 'ja', label: '日本語' },
+];
+
+const STORAGE_KEY = 'psy.locale';
+
+let locale: LocaleId = 'en';
+
+function isLocaleId(v: string): v is LocaleId {
+  return v === 'en' || v === 'es' || v === 'fr' || v === 'de' || v === 'ja';
 }
 
-export function t(key) {
-  return catalogs[locale]?.[key] ?? catalogs.en[key] ?? key;
+/** Load persisted locale (or browser language prefix) once at boot. */
+export function initLocale(): LocaleId {
+  try {
+    const saved = globalThis.localStorage?.getItem(STORAGE_KEY);
+    if (saved && isLocaleId(saved)) {
+      locale = saved;
+      return locale;
+    }
+  } catch {
+    /* private mode */
+  }
+  try {
+    const nav = globalThis.navigator?.language?.slice(0, 2) ?? 'en';
+    if (isLocaleId(nav)) locale = nav;
+  } catch {
+    /* */
+  }
+  return locale;
 }
 
-export function formatNumber(n, opts) {
+export function getLocale(): LocaleId {
+  return locale;
+}
+
+export function setLocale(l: string): LocaleId {
+  locale = isLocaleId(l) && catalogs[l] ? l : 'en';
+  try {
+    globalThis.localStorage?.setItem(STORAGE_KEY, locale);
+  } catch {
+    /* */
+  }
+  globalThis.dispatchEvent(
+    new CustomEvent('psy:locale-changed', { detail: { locale } }),
+  );
+  return locale;
+}
+
+/**
+ * Translate `key`. Falls back to English then the raw key.
+ * Interpolation: `t('x', { n: 3 })` replaces `{n}` in the string.
+ */
+export function t(
+  key: string,
+  vars?: Readonly<Record<string, string | number>>,
+): string {
+  let s = catalogs[locale]?.[key] ?? catalogs.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      s = s.split(`{${k}}`).join(String(v));
+    }
+  }
+  return s;
+}
+
+export function formatNumber(
+  n: number,
+  opts?: Intl.NumberFormatOptions,
+): string {
   return new Intl.NumberFormat(locale, opts).format(n);
+}
+
+/** Format a document/unit value for status chrome (px, %, etc.). */
+export function formatUnit(
+  n: number,
+  unit: 'px' | '%' | 'deg' | 'in' | 'mm' | 'cm',
+  fractionDigits = 0,
+): string {
+  const num = formatNumber(n, {
+    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits: fractionDigits,
+  });
+  return `${num} ${unit}`;
+}
+
+/** Keys present in English catalog (for completeness audits). */
+export function englishKeys(): readonly string[] {
+  return Object.keys(en);
+}
+
+/** Coverage of current locale vs English (0–1). */
+export function catalogCoverage(loc: LocaleId = locale): number {
+  const keys = Object.keys(en);
+  if (keys.length === 0) return 1;
+  if (loc === 'en') return 1;
+  const cat = catalogs[loc];
+  let hit = 0;
+  for (const k of keys) if (cat[k]) hit += 1;
+  return hit / keys.length;
 }

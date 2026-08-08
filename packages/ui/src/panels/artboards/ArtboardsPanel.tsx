@@ -5,6 +5,7 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
 import type { ArtboardBackground, ArtboardRow } from './artboardsSession.js';
 import { ARTBOARD_PRESETS } from './artboardsSession.js';
 
@@ -38,7 +39,7 @@ export function ArtboardsPanel({
           data-testid="artboard-new"
           onClick={() => onNew()}
         >
-          New Artboard
+          {t('artboard.new')}
         </button>
         <select
           data-testid="artboard-preset"
@@ -50,7 +51,7 @@ export function ArtboardsPanel({
             e.target.value = '';
           }}
         >
-          <option value="">Preset…</option>
+          <option value="">{t('artboard.preset')}</option>
           {ARTBOARD_PRESETS.map((p) => (
             <option key={p} value={p}>
               {p}
@@ -60,7 +61,7 @@ export function ArtboardsPanel({
       </header>
       {boards.length === 0 ? (
         <p role="status" style={{ fontSize: 12, opacity: 0.75 }}>
-          No artboards. Top-level-only frames with own bounds and background.
+          {t('artboard.none')}
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -97,14 +98,14 @@ export function ArtboardsPanel({
                 <button
                   type="button"
                   className="psy-layer-blend"
-                  aria-label={`Delete ${b.name}`}
+                  aria-label={`${t('common.delete')} ${b.name}`}
                   onClick={() => onDelete(b.id)}
                 >
-                  Delete
+                  {t('common.delete')}
                 </button>
               </div>
               <label className="psy-prefs-row" style={{ fontSize: 12 }}>
-                Name
+                {t('common.name')}
                 <input
                   type="text"
                   defaultValue={b.name}
@@ -115,7 +116,7 @@ export function ArtboardsPanel({
                 />
               </label>
               <label className="psy-prefs-row" style={{ fontSize: 12 }}>
-                Background
+                {t('artboard.background')}
                 <select
                   value={b.background}
                   data-testid={`artboard-bg-${b.id}`}
@@ -136,15 +137,14 @@ export function ArtboardsPanel({
                   data-testid={`artboard-prevent-nest-${b.id}`}
                   onChange={() => onTogglePreventNest(b.id)}
                 />
-                Prevent auto-nesting
+                {t('artboard.preventNest')}
               </label>
             </li>
           ))}
         </ul>
       )}
       <p role="note" style={{ fontSize: 11, opacity: 0.7, marginTop: 8 }}>
-        Artboards never nest inside artboards. Auto-nest picks the smallest board
-        under the pointer.
+        {t('artboard.note')}
       </p>
     </div>
   );

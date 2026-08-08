@@ -25,6 +25,19 @@ export const DEFAULT_A11Y_LABELS: A11yChromeLabels = {
   statusBar: 'Status',
 };
 
+/** Resolve labels through i18n when available (**P6-20** / **P6-22**). */
+export function a11yLabelsFromI18n(
+  t: (key: string) => string,
+): A11yChromeLabels {
+  return {
+    mainNav: t('a11y.mainNav'),
+    layersPanel: t('a11y.layersPanel'),
+    optionsBar: t('a11y.optionsBar'),
+    canvas: t('a11y.canvas'),
+    statusBar: t('a11y.statusBar'),
+  };
+}
+
 /** Focus trap for modal dialogs (simple). */
 export function getFocusable(root: ParentNode): HTMLElement[] {
   const sel =

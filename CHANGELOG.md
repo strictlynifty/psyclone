@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### i18n scaffolding + language switcher (P6-20) (2026-08-08)
+
+- Typed catalogs (`en` full chrome keys; `es`/`fr`/`de`/`ja` stubs with English fallback).
+- Preferences ▸ Language; `t` / `formatNumber` / `formatUnit`; Artboards panel uses `t()`.
+
 ### Artboards host + core model (P6-15) (2026-08-08)
 
 - **Core** `document/artboard.rs`: top-level-only boards, auto-nest (smallest board), backgrounds, presets, canvas union.

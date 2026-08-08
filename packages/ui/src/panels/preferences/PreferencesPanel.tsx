@@ -23,6 +23,14 @@ import {
   setProxyBudgetBytes,
   subscribeProxySession,
 } from '../../services/proxySession.js';
+import {
+  getLocale,
+  initLocale,
+  setLocale,
+  SUPPORTED_LOCALES,
+  t,
+  type LocaleId,
+} from '../../i18n/index.js';
 import { MemoryPrefs } from './memory.js';
 import { ScratchPrefs } from './scratch.js';
 
@@ -56,11 +64,18 @@ export function PreferencesPanel(): ReactNode {
     'batch',
   );
   const [dabPrecision, setDabPrecision] = useState(3);
+  const [locale, setLocaleUi] = useState<LocaleId>(() => initLocale());
 
   // Apply chrome on mount (reload restore).
   useEffect(() => {
     applyChromePrefs(store.get());
   }, [store]);
+
+  useEffect(() => {
+    const onLoc = (): void => setLocaleUi(getLocale());
+    globalThis.addEventListener('psy:locale-changed', onLoc);
+    return () => globalThis.removeEventListener('psy:locale-changed', onLoc);
+  }, []);
 
   // P5-07/P5-08: live TileCache + proxy session budget (numbers only).
   useEffect(() => {
@@ -120,6 +135,30 @@ export function PreferencesPanel(): ReactNode {
       <h3 className="psy-panel-heading" id="prefs-interface">
         Interface
       </h3>
+      <label className="psy-prefs-row">
+        {t('prefs.language')}
+        <select
+          data-testid="prefs-language"
+          value={locale}
+          aria-label={t('prefs.language')}
+          onChange={(e) => {
+            const next = setLocale(e.target.value);
+            setLocaleUi(next);
+            useSessionStore
+              .getState()
+              .setStatusMessage(`${t('prefs.language')}: ${next}`);
+          }}
+        >
+          {SUPPORTED_LOCALES.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="psy-panel-hint" data-testid="prefs-language-hint">
+        {t('prefs.language.hint')}
+      </p>
       <label className="psy-prefs-row">
         Brightness
         <select

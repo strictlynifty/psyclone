@@ -948,6 +948,12 @@ function useRegisterCommands(): void {
 }
 
 export function AppShell() {
+  // P6-20: restore locale before first chrome paint.
+  useEffect(() => {
+    void import('../i18n/index.js').then(({ initLocale }) => {
+      initLocale();
+    });
+  }, []);
   useCoreBoot();
   usePerfHudShortcut();
   useRegisterCommands();

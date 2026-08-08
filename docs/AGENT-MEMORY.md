@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P6-15 artboards host + Move presets)
-**Tip:** `d8c55b7` · branch `main`
+**Last updated:** 2026-08-08 (P6-15 artboards · P6-20 i18n)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,9 +27,9 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-15 Artboards** | Core + panel/overlay; Move options presets; move release nest→ status |
+| **P6-15 Artboards** | Core + panel/overlay; Move options presets; nest→ status |
+| **P6-20 i18n** | Typed catalogs + language switcher (stub locales; EN full chrome keys) |
 | **P6-14 Layer Comps R/W** | 1065+cmls write/decode; open seeds visibility maps |
-| **P6-13 palette + halftone** | Indexed dialog; Bitmap threshold/Bayer/halftone |
 
 ## Tests
 
@@ -50,7 +50,7 @@ artboard core (8) · artboardsSession (6) · cargo test core 564 · dockWorkspac
 ## Next unblocked
 
 1. Artboard ↔ PSD `artb`/`artd` progressive parse/write (still Tier B preserve)
-2. Move tool auto-nest reparent into artboard group (host layer tree)
+2. Expand i18n coverage beyond stubs (full UI string pass)
 3. B.1 on B.4.6 reference host; EXR (ADR-025)
 4. Adobe 1065 field-for-field smoke when PS available
 
