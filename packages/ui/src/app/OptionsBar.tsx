@@ -486,16 +486,16 @@ export function OptionsBar(): ReactNode {
                 setMoveAutoSelect(v);
               }}
             />
-            <span className="psy-options-label">Auto-Select</span>
+            <span className="psy-options-label">{t('a11y.autoSelect')}</span>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             {moveAutoSelect
-              ? 'Click selects topmost · drag moves · arrows nudge'
-              : 'Drag active layer · arrows nudge · release commits'}
+              ? t('options.moveAutoHint')
+              : t('options.moveManualHint')}
           </span>
           {/* P6-15 Artboard sub-tool residual (mockup): presets on Move options */}
           <label className="psy-options-control" data-control="artboard-preset">
-            <span className="psy-options-label">Artboard</span>
+            <span className="psy-options-label">{t('panel.artboards')}</span>
             <select
               data-testid="move-artboard-preset"
               defaultValue=""
@@ -504,11 +504,46 @@ export function OptionsBar(): ReactNode {
                 const v = e.target.value;
                 if (!v) return;
                 void import('../panels/artboards/artboardsSession.js').then(
-                  ({ newArtboard }) => {
+                  ({ newArtboard, getArtboards }) => {
                     const id = newArtboard({
                       presetName: v,
                       name: v,
                     });
+                    const full = getArtboards().find((b) => b.id === id);
+                    if (full) {
+                      void import('../viewport/corePaint.js').then(
+                        ({ coreArtboardOp }) => {
+                          void coreArtboardOp({
+                            op: 'new',
+                            artboardId: id,
+                            name: full.name,
+                            x: full.x,
+                            y: full.y,
+                            width: full.width,
+                            height: full.height,
+                          });
+                        },
+                      );
+                    }
+                    try {
+                      void import('../panels/actions/actionsSession.js').then(
+                        ({ isActionsRecording, recordActionStep }) => {
+                          if (isActionsRecording()) {
+                            recordActionStep(
+                              'newArtboard',
+                              `Artboard preset “${v}”`,
+                              {
+                                artboardId: id,
+                                name: v,
+                                presetName: v,
+                              },
+                            );
+                          }
+                        },
+                      );
+                    } catch {
+                      /* optional */
+                    }
                     useSessionStore
                       .getState()
                       .setStatusMessage(`Artboard “${v}” (${id})`);
@@ -598,8 +633,8 @@ export function OptionsBar(): ReactNode {
             {marqueeStyle === 'rect'
               ? 'Drag · Shift 1:1 · Alt centre · start+Shift add · Alt sub'
               : marqueeStyle === 'singleRow'
-                ? 'Click selects full row · Shift add · Alt sub'
-                : 'Click selects full column · Shift add · Alt sub'}
+                ? t('options.marqueeRowHint')
+                : t('options.marqueeColHint')}
           </span>
         </>
       ) : toolId === 'ellipse' ? (

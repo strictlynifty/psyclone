@@ -412,6 +412,14 @@ const en: MessageCatalog = {
   'colour.proofP3': 'Soft-proof Display P3',
   'layers.hide': 'Hide layer',
   'layers.show': 'Show layer',
+  'options.moveAutoHint':
+    'Click selects topmost · drag moves · arrows nudge',
+  'options.moveManualHint':
+    'Drag active layer · arrows nudge · release commits',
+  'options.marqueeRowHint':
+    'Click selects full row · Shift add · Alt sub',
+  'options.marqueeColHint':
+    'Click selects full column · Shift add · Alt sub',
   'batch.source': 'Source',
   'batch.destination': 'Destination',
   'batch.action': 'Action',
@@ -614,14 +622,11 @@ const es: MessageCatalog = {
   'prefs.general': 'General',
   'prefs.interface': 'Interfaz',
   'prefs.brightness': 'Brillo',
-  'prefs.language': 'Idioma',
   'layers.hide': 'Ocultar capa',
   'layers.show': 'Mostrar capa',
   'channels.showRgb': 'Mostrar RGB',
   'type.heading': 'Texto',
   'shape.heading': 'Forma',
-  'panel.history': 'Historia',
-  'panel.color': 'Color',
 };
 
 /** French stub. */
