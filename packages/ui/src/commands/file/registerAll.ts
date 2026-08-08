@@ -2539,13 +2539,48 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const { glyphInkSuite } = await import('../../tools/type/glyphInk.js');
+        const { hostGlyphInkReport } = await import(
+          '../../tools/type/missingFontDetect.js'
+        );
         const s = glyphInkSuite();
+        const rep = hostGlyphInkReport();
         run().setStatusMessage(
           `Glyph ink · L ${s.latin.ok ? s.latin.opaquePixels : '—'} · CJK ${
             s.cjk.ok ? s.cjk.opaquePixels : '—'
           } · emoji ${s.emoji.ok ? s.emoji.opaquePixels : '—'} · Ko ${
             s.hangul.ok ? s.hangul.opaquePixels : '—'
-          } · Cyr ${s.cyrillic.ok ? s.cyrillic.opaquePixels : '—'} · core=${s.coreHaveInk} all=${s.allHaveInk}`,
+          } · Cyr ${s.cyrillic.ok ? s.cyrillic.opaquePixels : '—'} · core=${s.coreHaveInk} all=${s.allHaveInk} · ${rep.platform}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('type.checkMissingFonts'),
+      label: 'Check Missing Fonts…',
+      menuPath: ['Type'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { typeToolSettings } = await import(
+          '../../viewport/useTypeTool.js'
+        );
+        const families = [typeToolSettings.family];
+        // Also scan type layers' original families (preserve names).
+        const d = run().document;
+        for (const id of Object.keys(d.layers)) {
+          const L = d.layers[id];
+          if (L?.kind === 'type' && L.typeMeta?.family) {
+            families.push(L.typeMeta.family);
+          }
+        }
+        window.dispatchEvent(
+          new CustomEvent('psy:missing-fonts', {
+            detail: { families },
+          }),
         );
       },
     });

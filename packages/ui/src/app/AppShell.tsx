@@ -49,6 +49,10 @@ import { useMagicEraserTool } from '../viewport/useMagicEraserTool.js';
 import { ColourRangeDialog } from '../dialogs/ColourRangeDialog.js';
 import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
+import {
+  MissingFontsDialog,
+  type MissingFontEntry,
+} from '../dialogs/MissingFonts.js';
 import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
 import { buildRecoveryOffer, type RecoveryOffer } from '../history/recoveryOffer.js';
 import { PropertiesPanel } from '../panels/properties/PropertiesPanel.js';
@@ -937,6 +941,13 @@ export function AppShell() {
   const [viewportSize, setViewportSize] = useState({ width: 640, height: 400 });
   /** P3-07 Layer Style dialog → paint host presets. */
   const [styleOpen, setStyleOpen] = useState(false);
+  /** P4-13 Missing fonts (preserve original family; display substitute). */
+  const [missingFonts, setMissingFonts] = useState<readonly MissingFontEntry[]>(
+    [],
+  );
+  const [fontReplacements, setFontReplacements] = useState<
+    Record<string, string>
+  >({});
   /** P3-26 crash recovery offer (exit #9 product half). */
   const [recoveryOffer, setRecoveryOffer] = useState<Extract<
     RecoveryOffer,
@@ -1117,6 +1128,35 @@ export function AppShell() {
       unsub();
     };
   }, []);
+
+  // P4-13: missing-font dialog (type commit / Type menu probe).
+  useEffect(() => {
+    const onMissing = (ev: Event): void => {
+      const detail = (ev as CustomEvent<{ families?: string[] }>).detail;
+      const families = detail?.families ?? [];
+      if (families.length === 0) return;
+      void import('../tools/type/missingFontDetect.js').then(
+        ({ detectMissingFamilies }) => {
+          const entries = detectMissingFamilies(families, fontReplacements);
+          if (entries.length === 0) {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Fonts produce ink on this host');
+            return;
+          }
+          setMissingFonts(entries);
+        },
+      );
+    };
+    window.addEventListener('psy:missing-fonts', onMissing);
+    // Sync replacements for type bake display family.
+    (
+      globalThis as unknown as { __psyFontReplacements?: Record<string, string> }
+    ).__psyFontReplacements = fontReplacements;
+    return () => {
+      window.removeEventListener('psy:missing-fonts', onMissing);
+    };
+  }, [fontReplacements]);
 
   // P3-26: recovery dialog when core boot detects dirty journal.
   useEffect(() => {
@@ -2963,6 +3003,42 @@ export function AppShell() {
                   : `Filter Gallery failed: ${item.label}`,
               );
           })();
+        }}
+      />
+
+      <MissingFontsDialog
+        open={missingFonts.length > 0}
+        fonts={missingFonts}
+        onReplace={(original, replacement) => {
+          setFontReplacements((prev) => {
+            const next = { ...prev, [original]: replacement };
+            (
+              globalThis as unknown as {
+                __psyFontReplacements?: Record<string, string>;
+              }
+            ).__psyFontReplacements = next;
+            return next;
+          });
+          setMissingFonts((prev) =>
+            prev.map((f) =>
+              f.originalName === original
+                ? { ...f, replacementName: replacement }
+                : f,
+            ),
+          );
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              `Font display: “${original}” → “${replacement}” (original preserved)`,
+            );
+        }}
+        onContinue={() => {
+          setMissingFonts([]);
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              'Missing fonts dismissed — original names preserved for PSD',
+            );
         }}
       />
 

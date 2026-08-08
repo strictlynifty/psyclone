@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-18 type chrome depth LIVE; P3-11 path difference LIVE; dock/style prior.
+P3 feature residual closed; MissingFonts wired; exit #1/#6 handoff tools LIVE.
 Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
@@ -14,10 +14,10 @@ Exit complete: NO — blocked on external #1/#6/#9.
 
 | Area | Detail |
 |------|--------|
-| **P3-18** | small caps · underline/strike · baseline · H/V scale · L/R indent |
-| **P3-14** | Paths panel groups + visibility |
-| **P3-11** | real Subtract/Exclude |
-| Tip | `8a57930` · deploy https://ps.strictlynifty.xyz |
+| **P4-13** | MissingFonts dialog + type commit ink probe + replacements |
+| **Exit tools** | style HANDOFF.md · font-tofu report-host.mjs |
+| **Prior** | type chrome · path difference · dock/style |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 

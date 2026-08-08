@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P4-13 MissingFonts wire + exit #1/#6 handoff (2026-08-08)
+
+- **MissingFonts dialog** mounted in AppShell; Type ▸ Check Missing Fonts…; type commit probes ink and opens dialog when tofu.
+- Display substitute via `__psyFontReplacements`; **original family preserved** in typeMeta for PSD.
+- `tools/font-tofu-host/report-host.mjs` for multi-OS #6 partial archive; `tools/style-fidelity/HANDOFF.md` for PS goldens.
+
 ### P3-18 type chrome depth + P3-14 Paths panel (2026-08-08)
 
 - **Character:** Small Caps, Underline, Strikethrough, baseline shift, H/V scale % — wired into bake + typeMeta re-edit.

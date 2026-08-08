@@ -1196,6 +1196,30 @@ export function useTypeTool(): void {
         useSessionStore.getState().foregroundHex ??
         '#00cae3';
       const color = hexToRgba(fg);
+      // Original family for typeMeta / PSD; display may substitute (**P4-13**).
+      const originalFamily = typeToolSettings.family;
+      const replacements =
+        (
+          globalThis as unknown as {
+            __psyFontReplacements?: Record<string, string>;
+          }
+        ).__psyFontReplacements ?? {};
+      let bakeFamily = originalFamily;
+      try {
+        const { displayFamilyForBake, isFamilyMissingInk } = await import(
+          '../tools/type/missingFontDetect.js'
+        );
+        bakeFamily = displayFamilyForBake(originalFamily, replacements);
+        if (isFamilyMissingInk(originalFamily) && !replacements[originalFamily]) {
+          window.dispatchEvent(
+            new CustomEvent('psy:missing-fonts', {
+              detail: { families: [originalFamily] },
+            }),
+          );
+        }
+      } catch {
+        /* detect optional */
+      }
       // Prefer host face registration so canvas metrics match OS (**P3-16**).
       let cssFamily: string | null = null;
       let faceSource: 'host' | 'css' = 'css';
@@ -1204,7 +1228,7 @@ export function useTypeTool(): void {
           '@psyclone/platform'
         );
         if (canLoadHostFontData()) {
-          cssFamily = await ensureHostFontRegistered(typeToolSettings.family);
+          cssFamily = await ensureHostFontRegistered(bakeFamily);
           if (cssFamily) faceSource = 'host';
         }
         if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -1223,7 +1247,7 @@ export function useTypeTool(): void {
         const body = typeToolSettings.allCaps ? text.toUpperCase() : text;
         const shaped = await resolveAdvances(
           body,
-          typeToolSettings.family,
+          bakeFamily,
           typeToolSettings.sizePx,
         );
         if (shaped.advances.length === [...body].length) {
@@ -1235,7 +1259,7 @@ export function useTypeTool(): void {
       }
       let baked = rasterizeTextRgba(
         text,
-        typeToolSettings.family,
+        bakeFamily,
         typeToolSettings.sizePx,
         color,
         s.boxW,
@@ -1379,14 +1403,15 @@ export function useTypeTool(): void {
                   const runs = coerceRunsForText(
                     text,
                     typeToolSettings.styleRuns ?? undefined,
-                    typeToolSettings.family,
+                    originalFamily,
                     typeToolSettings.sizePx,
                   );
                   const primary = primaryRunStyle(runs);
                   // Full chrome for re-edit truth (**P3-17/18**).
+                  // family = original (PSD preserve); bake may use substitute.
                   return {
                     text,
-                    family: primary.family,
+                    family: originalFamily || primary.family,
                     sizePx: primary.sizePx,
                     boxW: s.boxW ?? Math.max(8, baked.width),
                     boxH: s.boxH ?? Math.max(8, baked.height),
