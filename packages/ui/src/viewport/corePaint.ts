@@ -1793,8 +1793,10 @@ export async function corePaintLayerMaskDab(
 }
 
 /** Imperative paint target — Rule 2: not React state. */
-export type PaintTarget = 'pixels' | 'mask';
+export type PaintTarget = 'pixels' | 'mask' | 'extraChannel';
 let paintTarget: PaintTarget = 'pixels';
+/** Active document alpha/spot channel id when paintTarget === 'extraChannel'. */
+let extraChannelPaintId: string | null = null;
 
 export function getPaintTarget(): PaintTarget {
   return paintTarget;
@@ -1802,11 +1804,37 @@ export function getPaintTarget(): PaintTarget {
 
 export function setPaintTarget(t: PaintTarget): void {
   paintTarget = t;
+  if (t !== 'extraChannel') {
+    extraChannelPaintId = null;
+  }
 }
 
 export function togglePaintTarget(): PaintTarget {
+  // Cycle pixels ↔ mask only (extra channel is driven by Channels panel).
+  if (paintTarget === 'extraChannel') {
+    paintTarget = 'pixels';
+    extraChannelPaintId = null;
+    return paintTarget;
+  }
   paintTarget = paintTarget === 'pixels' ? 'mask' : 'pixels';
   return paintTarget;
+}
+
+/** Route brush into a document-level alpha/spot plane (**P3-24**). */
+export function setExtraChannelPaintTarget(id: string | null): void {
+  if (id) {
+    paintTarget = 'extraChannel';
+    extraChannelPaintId = id;
+  } else if (paintTarget === 'extraChannel') {
+    paintTarget = 'pixels';
+    extraChannelPaintId = null;
+  } else {
+    extraChannelPaintId = null;
+  }
+}
+
+export function getExtraChannelPaintId(): string | null {
+  return extraChannelPaintId;
 }
 
 /** Destructive filter on one paint layer (**P2-13**). */

@@ -27,6 +27,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | Piece | Status |
 |-------|--------|
 | Extra channel planes (alpha/spot) · Save/Load Selection | LIVE + cargo |
+| Brush → active alpha/spot plane (Channels select) | LIVE |
 | Spot solidity UI · selection↔plane · soft dab | LIVE + vitest |
 | Layers Shift-range · multi-Move · live workspaces | LIVE (368f6fc) |
 

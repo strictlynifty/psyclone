@@ -11,9 +11,10 @@ import {
 export type { PaintTarget };
 
 export function paintTargetStatusLine(): string {
-  return getPaintTarget() === 'mask'
-    ? 'Paint target: Layer Mask (brush reveals/hides)'
-    : 'Paint target: Pixels';
+  const t = getPaintTarget();
+  if (t === 'mask') return 'Paint target: Layer Mask (brush reveals/hides)';
+  if (t === 'extraChannel') return 'Paint target: Alpha/Spot channel plane';
+  return 'Paint target: Pixels';
 }
 
 export function ensureMaskPaintTarget(): void {

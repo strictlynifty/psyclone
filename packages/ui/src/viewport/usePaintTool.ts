@@ -18,8 +18,10 @@ import {
   coreEndStroke,
   coreFlattenToCanvas,
   coreFlushSamples,
+  corePaintExtraChannelDab,
   corePaintLayerMaskDab,
   coreQueueSample,
+  getExtraChannelPaintId,
   getPaintTarget,
   invalidatePresent,
   isCorePaintAvailable,
@@ -301,7 +303,10 @@ export function usePaintTool(): void {
       previewFlow = liveOpts.flow / 100;
       previewSize = liveOpts.sizePx;
       useCore = isCorePaintAvailable();
-      maskStroke = useCore && getPaintTarget() === 'mask';
+      const target = getPaintTarget();
+      const extraChId =
+        target === 'extraChannel' ? getExtraChannelPaintId() : null;
+      maskStroke = useCore && (target === 'mask' || !!extraChId);
       maskErase = erase;
 
       // Shift+click: straight line from last stroke end (same layer).
@@ -379,33 +384,47 @@ export function usePaintTool(): void {
       pendingSamples = [];
 
       if (maskStroke) {
-        // Mask paint: dabs only — no pixel BeginStroke.
+        // Mask / extra-channel paint: dabs only — no pixel BeginStroke.
         strokeReady = true;
         const pressure0 = e.pressure || 1;
         const r = (liveOpts.sizePx * Math.max(0.15, pressure0)) / 2;
         const value = maskErase ? 0 : 255;
-        void corePaintLayerMaskDab(
-          activeLayerId,
-          p.x,
-          p.y,
-          r,
-          value,
-          liveOpts.hardness / 100,
-          liveOpts.flow / 100,
-        ).then(() => {
-          if (!painting) return;
-          void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
-            uploadGpu: false,
-          });
-        });
-        const layerName =
-          useSessionStore.getState().document.layers[activeLayerId]?.name ??
-          activeLayerId;
-        useSessionStore
-          .getState()
-          .setStatusMessage(
-            `${maskErase ? 'Mask hide' : 'Mask reveal'} on ${layerName} · ${liveOpts.sizePx}px`,
+        const extraId = getExtraChannelPaintId();
+        if (extraId && getPaintTarget() === 'extraChannel') {
+          void corePaintExtraChannelDab(extraId, p.x, p.y, r, value).then(
+            () => {
+              if (!painting) return;
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `${maskErase ? 'Channel erase' : 'Channel paint'} “${extraId}” · ${liveOpts.sizePx}px`,
+                );
+            },
           );
+        } else {
+          void corePaintLayerMaskDab(
+            activeLayerId,
+            p.x,
+            p.y,
+            r,
+            value,
+            liveOpts.hardness / 100,
+            liveOpts.flow / 100,
+          ).then(() => {
+            if (!painting) return;
+            void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+              uploadGpu: false,
+            });
+          });
+          const layerName =
+            useSessionStore.getState().document.layers[activeLayerId]?.name ??
+            activeLayerId;
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              `${maskErase ? 'Mask hide' : 'Mask reveal'} on ${layerName} · ${liveOpts.sizePx}px`,
+            );
+        }
         return;
       }
 
@@ -501,26 +520,36 @@ export function usePaintTool(): void {
         const dist = Math.hypot(dx, dy);
         let d = maskResidual;
         const value = maskErase ? 0 : 255;
+        const extraId =
+          getPaintTarget() === 'extraChannel'
+            ? getExtraChannelPaintId()
+            : null;
         while (d + step <= dist) {
           d += step;
           const t = d / dist;
           const x = last.x + dx * t;
           const y = last.y + dy * t;
-          void corePaintLayerMaskDab(
-            activeLayerId,
-            x,
-            y,
-            size / 2,
-            value,
-            liveOpts.hardness / 100,
-            liveOpts.flow / 100,
-          );
+          if (extraId) {
+            void corePaintExtraChannelDab(extraId, x, y, size / 2, value);
+          } else {
+            void corePaintLayerMaskDab(
+              activeLayerId,
+              x,
+              y,
+              size / 2,
+              value,
+              liveOpts.hardness / 100,
+              liveOpts.flow / 100,
+            );
+          }
         }
         maskResidual = dist - d;
         last = p;
-        void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
-          uploadGpu: false,
-        });
+        if (!extraId) {
+          void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
+            uploadGpu: false,
+          });
+        }
         return;
       }
       if (useCore) {

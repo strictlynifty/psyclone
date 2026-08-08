@@ -1080,6 +1080,22 @@ export function AppShell() {
             const rows = channels;
             syncChannelPresent(rows, id);
             const ch = rows.find((c) => c.id === id);
+            // Alpha/spot selection routes brush into that plane (**P3-24**).
+            void import('../viewport/corePaint.js').then(
+              ({ setExtraChannelPaintTarget, setPaintTarget }) => {
+                if (ch?.kind === 'alpha' || ch?.kind === 'spot') {
+                  setExtraChannelPaintTarget(ch.id);
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      `Paint target: channel “${ch.name}” (brush paints plane)`,
+                    );
+                } else {
+                  setExtraChannelPaintTarget(null);
+                  setPaintTarget('pixels');
+                }
+              },
+            );
             useSessionStore
               .getState()
               .setStatusMessage(
