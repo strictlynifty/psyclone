@@ -9,6 +9,7 @@ import { useState, type ReactNode } from 'react';
 
 import {
   selectActiveToolId,
+  selectBackgroundHex,
   selectBrush,
   selectBucket,
   selectForegroundHex,
@@ -24,9 +25,13 @@ export function OptionsBar(): ReactNode {
   const brush = useSessionStore(selectBrush);
   const bucket = useSessionStore(selectBucket);
   const fg = useSessionStore(selectForegroundHex);
+  const bg = useSessionStore(selectBackgroundHex);
   const setBrush = useSessionStore((s) => s.setBrush);
   const setBucket = useSessionStore((s) => s.setBucket);
   const setForegroundHex = useSessionStore((s) => s.setForegroundHex);
+  const setBackgroundHex = useSessionStore((s) => s.setBackgroundHex);
+  const swapFgBg = useSessionStore((s) => s.swapForegroundBackground);
+  const resetColors = useSessionStore((s) => s.resetDefaultColors);
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -58,6 +63,42 @@ export function OptionsBar(): ReactNode {
           }}
         />
       </label>
+      <label className="psy-options-control" data-control="background">
+        <span className="psy-options-label">BG</span>
+        <input
+          type="color"
+          value={bg}
+          aria-label="Background colour"
+          data-testid="background-color"
+          onChange={(e) => {
+            setBackgroundHex(e.target.value);
+          }}
+        />
+      </label>
+      <button
+        type="button"
+        className="psy-options-control"
+        data-testid="swap-fg-bg"
+        title="Swap foreground / background (X)"
+        onClick={() => {
+          swapFgBg();
+        }}
+        style={{ fontSize: 11, padding: '2px 6px' }}
+      >
+        ⇄
+      </button>
+      <button
+        type="button"
+        className="psy-options-control"
+        data-testid="default-colors"
+        title="Default colours black/white (D)"
+        onClick={() => {
+          resetColors();
+        }}
+        style={{ fontSize: 11, padding: '2px 6px' }}
+      >
+        D
+      </button>
       {toolId === 'brush' ||
       toolId === 'eraser' ||
       toolId === 'pencil' ||

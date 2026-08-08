@@ -86,6 +86,8 @@ export interface SessionState {
   readonly bucket: BucketToolOptions;
   /** Foreground hex (#rrggbb) for brush / fill / bucket. */
   readonly foregroundHex: string;
+  /** Background hex (#rrggbb) for fill / swap (Photoshop X/D). */
+  readonly backgroundHex: string;
   /** Rectangular marquee in document space (null = none). */
   readonly selection: {
     readonly x: number;
@@ -125,6 +127,11 @@ export interface SessionState {
   setBrush: (partial: Partial<BrushToolOptions>) => void;
   setBucket: (partial: Partial<BucketToolOptions>) => void;
   setForegroundHex: (hex: string) => void;
+  setBackgroundHex: (hex: string) => void;
+  /** Swap FG ↔ BG. */
+  swapForegroundBackground: () => void;
+  /** Reset FG black / BG white (Photoshop D). */
+  resetDefaultColors: () => void;
   setSelection: (
     sel: {
       readonly x: number;
@@ -240,6 +247,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   bucket: DEFAULT_BUCKET,
   /** Mockup cyan — visible on demo paper/sky (not black-on-black). */
   foregroundHex: '#00cae3',
+  backgroundHex: '#ffffff',
   selection: null,
   lastSelection: null,
   tabs: [initialTab],
@@ -299,6 +307,25 @@ export const useSessionStore = create<SessionState>((set) => ({
     const h = hex.startsWith('#') ? hex : `#${hex}`;
     if (!/^#[0-9A-Fa-f]{6}$/.test(h)) return;
     set({ foregroundHex: h.toLowerCase() });
+  },
+  setBackgroundHex: (hex) => {
+    const h = hex.startsWith('#') ? hex : `#${hex}`;
+    if (!/^#[0-9A-Fa-f]{6}$/.test(h)) return;
+    set({ backgroundHex: h.toLowerCase() });
+  },
+  swapForegroundBackground: () => {
+    set((s) => ({
+      foregroundHex: s.backgroundHex,
+      backgroundHex: s.foregroundHex,
+      statusMessage: `Swapped FG/BG · ${s.backgroundHex} / ${s.foregroundHex}`,
+    }));
+  },
+  resetDefaultColors: () => {
+    set({
+      foregroundHex: '#000000',
+      backgroundHex: '#ffffff',
+      statusMessage: 'Default colours · FG black / BG white',
+    });
   },
   setSelection: (sel) => {
     set((s) => ({
@@ -733,6 +760,7 @@ export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
 export const selectBrush = (s: SessionState): BrushToolOptions => s.brush;
 export const selectBucket = (s: SessionState): BucketToolOptions => s.bucket;
 export const selectForegroundHex = (s: SessionState): string => s.foregroundHex;
+export const selectBackgroundHex = (s: SessionState): string => s.backgroundHex;
 export const selectSelection = (
   s: SessionState,
 ): SessionState['selection'] => s.selection;
@@ -753,6 +781,7 @@ export function resetSessionStore(): void {
     brush: DEFAULT_BRUSH,
     bucket: DEFAULT_BUCKET,
     foregroundHex: '#00cae3',
+    backgroundHex: '#ffffff',
     selection: null,
     lastSelection: null,
     tabs: [tab],

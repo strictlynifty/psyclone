@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (view zoom · opacity · cycle blend · via copy · JPEG q)
-**Tip:** `71fe2d8` � branch `main`
+**Last updated:** 2026-08-07 (FG/BG · viaCut · pixel clipboard · stroke selection)
+**Tip:** pending commit on `main` (after deploy)
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,28 +24,33 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### View
+### Colours (Photoshop X/D)
 | Piece | Status |
 |-------|--------|
-| Zoom In/Out, Fit, 100%, Zoom to Selection | LIVE + vitest |
+| `backgroundHex` + OptionsBar BG picker | LIVE |
+| Swap FG/BG (X) · Default black/white (D) | LIVE + vitest |
+| Edit ▸ Fill FG (Alt+Backspace) / BG (⌘⌫) | LIVE · syncs host selection → core |
 
 ### Layer
 | Piece | Status |
 |-------|--------|
-| Layer Opacity… + Cycle Blend Mode | LIVE + vitest |
-| Layer via Copy (selection) ⌘⇧J | LIVE |
+| Layer via Copy ⌘J (no sel → duplicate) | LIVE |
+| Layer via Cut ⇧⌘J (copy + clear source) | LIVE |
+| Duplicate Layer menu-only (accel owned by viaCopy) | LIVE |
 
-### Export
+### Edit clipboard (host module — Rule 2)
 | Piece | Status |
 |-------|--------|
-| JPEG quality prompt on export | LIVE |
+| Copy / Copy Merged / Cut / Paste | LIVE · `clipboard/pixelClipboard.ts` |
+| Stroke Selection… (FG hollow frame) | LIVE + vitest |
+| Pixels never in Zustand | asserted |
 
 ### Prior still true
-Solo/show all · arrange · Image Size · export selection · ungroup · recovery
+View zoom · opacity · cycle blend · JPEG q · solo/show · arrange · Image Size · recovery
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-blendCycle (5) + groupActiveLayer (8) green
+pixelClipboard (6) + sessionStore FG/BG (2) + prior green

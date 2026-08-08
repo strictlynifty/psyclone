@@ -393,13 +393,56 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('select.deselect'));
       }
+      // ⌘J = Layer via Copy (falls through to duplicate with no selection);
+      // ⇧⌘J = Layer via Cut.
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault();
-        void runCommand(asCommandId('layer.duplicate'));
+        void runCommand(
+          asCommandId(e.shiftKey ? 'layer.viaCut' : 'layer.viaCopy'),
+        );
       }
       if (e.altKey && e.key === 'Backspace') {
         e.preventDefault();
         void runCommand(asCommandId('edit.fillForeground'));
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Backspace') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.fillBackground'));
+      }
+      // Photoshop X / D — skip when typing in form controls.
+      const t = e.target as HTMLElement | null;
+      const typing =
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.isContentEditable);
+      if (typing) return;
+      // Clipboard (host pixel clipboard — not system OS clipboard).
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.copy'));
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.copyMerged'));
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.paste'));
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        void runCommand(asCommandId('edit.cut'));
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key.toLowerCase() === 'x') {
+          e.preventDefault();
+          void runCommand(asCommandId('edit.swapColors'));
+        }
+        if (e.key.toLowerCase() === 'd') {
+          e.preventDefault();
+          void runCommand(asCommandId('edit.defaultColors'));
+        }
       }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();

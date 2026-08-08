@@ -761,12 +761,10 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.viaCopy'),
       label: 'Layer via Copy (selection)',
       menuPath: ['Layer', 'New'],
-      accelerator: 'CmdOrCtrl+Shift+J',
+      // Photoshop: ⌘J = via copy when selection; else duplicate whole layer.
+      accelerator: 'CmdOrCtrl+J',
       isEnabled: () =>
-        isCorePaintAvailable() &&
-        !!run().selection &&
-        (run().selection?.width ?? 0) > 0 &&
-        !!run().document.activeLayerId,
+        isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         // If selection exists, copy selection pixels to a new layer; else fall
         // through to whole-layer duplicate (caller also has layer.duplicate).
@@ -1131,7 +1129,8 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.duplicate'),
       label: 'Duplicate Layer',
       menuPath: ['Layer'],
-      accelerator: 'CmdOrCtrl+J',
+      // Accelerator owned by layer.viaCopy (falls through here with no selection).
+      accelerator: null,
       isEnabled: () => !!run().document.activeLayerId,
       run: async () => {
         const srcId = run().document.activeLayerId;
@@ -1338,6 +1337,14 @@ export function registerShellFileCommands(): void {
     },
   });
 
+  /** Re-push host marquee into core so FillPaintLayer respects selection. */
+  const syncHostSelectionToCore = async (): Promise<void> => {
+    const sel = run().selection;
+    if (!sel || sel.width < 1) return;
+    const { coreSetSelectionRect } = await import('../../viewport/corePaint.js');
+    await coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height);
+  };
+
   try {
     registerCommand({
       id: asCommandId('edit.fillForeground'),
@@ -1355,11 +1362,310 @@ export function registerShellFileCommands(): void {
         const r = (n >> 16) & 255;
         const g = (n >> 8) & 255;
         const b = n & 255;
+        await syncHostSelectionToCore();
         const ok = await coreFillLayer(d.activeLayerId, r, g, b, 255);
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok ? `Filled layer with #${hex}` : 'Fill failed',
         );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.fillBackground'),
+      label: 'Fill with Background…',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+Backspace',
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const hex = (run().backgroundHex ?? '#ffffff').replace('#', '');
+        if (hex.length !== 6) return;
+        const n = parseInt(hex, 16);
+        const r = (n >> 16) & 255;
+        const g = (n >> 8) & 255;
+        const b = n & 255;
+        await syncHostSelectionToCore();
+        const ok = await coreFillLayer(d.activeLayerId, r, g, b, 255);
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok ? `Filled layer with BG #${hex}` : 'Fill BG failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.copy'),
+      label: 'Copy',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+C',
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const d = run().document;
+        const srcId = d.activeLayerId;
+        if (!srcId) return;
+        const {
+          cropRgbaFromExport,
+          setPixelClipboard,
+        } = await import('../../clipboard/pixelClipboard.js');
+        const { coreLayerRgba } = await import('../../viewport/corePaint.js');
+        const exp = await coreLayerRgba(srcId, false);
+        if (!exp || exp.width < 1 || !exp.rgba) {
+          run().setStatusMessage('Copy: source empty');
+          return;
+        }
+        const crop = cropRgbaFromExport(
+          exp,
+          run().selection,
+          d.width,
+          d.height,
+        );
+        if (!crop) {
+          run().setStatusMessage('Copy: selection misses layer');
+          return;
+        }
+        setPixelClipboard({
+          width: crop.width,
+          height: crop.height,
+          originX: crop.x,
+          originY: crop.y,
+          kind: 'layer',
+          rgba: crop.rgba,
+        });
+        run().setStatusMessage(
+          `Copied ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.copyMerged'),
+      label: 'Copy Merged',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+Shift+C',
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const d = run().document;
+        const { coreFlattenRgbaBytes } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const {
+          cropRgbaFromExport,
+          setPixelClipboard,
+        } = await import('../../clipboard/pixelClipboard.js');
+        const flat = await coreFlattenRgbaBytes(d.width, d.height);
+        if (!flat) {
+          run().setStatusMessage('Copy Merged: flatten failed');
+          return;
+        }
+        const crop = cropRgbaFromExport(
+          {
+            left: 0,
+            top: 0,
+            width: d.width,
+            height: d.height,
+            rgba: flat,
+          },
+          run().selection,
+          d.width,
+          d.height,
+        );
+        if (!crop) {
+          run().setStatusMessage('Copy Merged: empty crop');
+          return;
+        }
+        setPixelClipboard({
+          width: crop.width,
+          height: crop.height,
+          originX: crop.x,
+          originY: crop.y,
+          kind: 'merged',
+          rgba: crop.rgba,
+        });
+        run().setStatusMessage(
+          `Copy Merged ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.paste'),
+      label: 'Paste',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+V',
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const {
+          getPixelClipboard,
+          hasPixelClipboard,
+        } = await import('../../clipboard/pixelClipboard.js');
+        if (!hasPixelClipboard()) {
+          run().setStatusMessage('Paste: clipboard empty');
+          return;
+        }
+        const clip = getPixelClipboard()!;
+        const d = run().document;
+        run().addLayer('Pasted Layer', '#88aacc');
+        const destId = run().document.activeLayerId;
+        if (!destId) return;
+        const { coreEnsureLayer, coreLoadLayerPixels } = await import(
+          '../../viewport/corePaint.js'
+        );
+        await coreEnsureLayer(destId, false);
+        const ok = await coreLoadLayerPixels(
+          destId,
+          clip.originX,
+          clip.originY,
+          clip.width,
+          clip.height,
+          clip.rgba,
+          { sourceOver: true },
+        );
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Pasted ${clip.width}×${clip.height} @ ${clip.originX},${clip.originY}`
+            : 'Paste load failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.cut'),
+      label: 'Cut',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+X',
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        // Copy then hole source (selection or whole layer content AABB).
+        const srcId = run().document.activeLayerId;
+        if (!srcId) return;
+        await runCommand(asCommandId('edit.copy'));
+        const { hasPixelClipboard, getPixelClipboard } = await import(
+          '../../clipboard/pixelClipboard.js'
+        );
+        if (!hasPixelClipboard()) return;
+        const clip = getPixelClipboard()!;
+        const ok = await coreClearLayerRect(
+          srcId,
+          clip.originX,
+          clip.originY,
+          clip.width,
+          clip.height,
+        );
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Cut ${clip.width}×${clip.height} @ ${clip.originX},${clip.originY}`
+            : 'Cut: clear failed (copy kept)',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.strokeSelection'),
+      label: 'Stroke Selection…',
+      menuPath: ['Edit'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().document.activeLayerId &&
+        !!run().selection &&
+        (run().selection?.width ?? 0) > 0,
+      run: async () => {
+        const d = run().document;
+        const sel = run().selection;
+        const id = d.activeLayerId;
+        if (!id || !sel || sel.width < 1) return;
+        const raw = globalThis.prompt?.('Stroke width (px)', '1');
+        if (raw === null) return;
+        const sw = Math.max(1, Math.min(64, Math.floor(Number(raw) || 1)));
+        const hex = (run().foregroundHex ?? '#000000').replace('#', '');
+        if (hex.length !== 6) return;
+        const n = parseInt(hex, 16);
+        const r = (n >> 16) & 255;
+        const g = (n >> 8) & 255;
+        const b = n & 255;
+        const { strokeSelectionRgba } = await import(
+          '../../clipboard/pixelClipboard.js'
+        );
+        const sx = Math.floor(sel.x);
+        const sy = Math.floor(sel.y);
+        const w = Math.floor(sel.width);
+        const h = Math.floor(sel.height);
+        const frame = strokeSelectionRgba(w, h, sw, r, g, b, 255);
+        const { coreEnsureLayer, coreLoadLayerPixels } = await import(
+          '../../viewport/corePaint.js'
+        );
+        await coreEnsureLayer(id, false);
+        const ok = await coreLoadLayerPixels(id, sx, sy, w, h, frame, {
+          sourceOver: true,
+        });
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Stroked selection ${w}×${h} · ${sw}px · #${hex}`
+            : 'Stroke selection failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.swapColors'),
+      label: 'Swap Foreground/Background',
+      menuPath: ['Edit'],
+      accelerator: 'X',
+      isEnabled: () => true,
+      run: () => {
+        run().swapForegroundBackground();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.defaultColors'),
+      label: 'Default Colours',
+      menuPath: ['Edit'],
+      accelerator: 'D',
+      isEnabled: () => true,
+      run: () => {
+        run().resetDefaultColors();
       },
     });
   } catch {
@@ -1379,6 +1685,47 @@ export function registerShellFileCommands(): void {
         const ok = await coreFillLayer(d.activeLayerId, 0, 0, 0, 0);
         presentCore(d.width, d.height);
         run().setStatusMessage(ok ? 'Layer cleared' : 'Clear failed');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.viaCut'),
+      label: 'Layer via Cut (selection)',
+      menuPath: ['Layer', 'New'],
+      // Photoshop: ⇧⌘J = cut selection to new layer (source hole).
+      accelerator: 'CmdOrCtrl+Shift+J',
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().selection &&
+        (run().selection?.width ?? 0) > 0 &&
+        !!run().document.activeLayerId,
+      run: async () => {
+        // Capture source + selection *before* viaCopy switches active layer.
+        const srcId = run().document.activeLayerId;
+        const sel = run().selection;
+        if (!srcId || !sel || sel.width < 1) return;
+        const sx = Math.floor(sel.x);
+        const sy = Math.floor(sel.y);
+        const sw = Math.floor(sel.width);
+        const sh = Math.floor(sel.height);
+        await runCommand(asCommandId('layer.viaCopy'));
+        // Hole the source; new layer remains active from viaCopy.
+        const ok = await coreClearLayerRect(srcId, sx, sy, sw, sh);
+        const d = run().document;
+        const destId = d.activeLayerId;
+        if (destId && destId !== srcId) {
+          run().renameLayer(destId, 'Layer via Cut');
+        }
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Layer via Cut ${sw}×${sh} @ ${sx},${sy}`
+            : 'Layer via Cut: source clear failed (copy may have succeeded)',
+        );
       },
     });
   } catch {

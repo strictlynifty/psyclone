@@ -114,6 +114,31 @@ describe('SessionStore (C23) — ADR-016', () => {
     useSessionStore.getState().togglePerfHud();
     expect(selectPerfHudOpen(useSessionStore.getState())).toBe(false);
   });
+
+  it('swaps and resets foreground / background colours (Photoshop X/D)', () => {
+    const s0 = useSessionStore.getState();
+    expect(s0.backgroundHex).toBe('#ffffff');
+    s0.setForegroundHex('#112233');
+    s0.setBackgroundHex('#aabbcc');
+    useSessionStore.getState().swapForegroundBackground();
+    const swapped = useSessionStore.getState();
+    expect(swapped.foregroundHex).toBe('#aabbcc');
+    expect(swapped.backgroundHex).toBe('#112233');
+    useSessionStore.getState().resetDefaultColors();
+    const d = useSessionStore.getState();
+    expect(d.foregroundHex).toBe('#000000');
+    expect(d.backgroundHex).toBe('#ffffff');
+  });
+
+  it('rejects malformed colour hexes', () => {
+    useSessionStore.getState().setForegroundHex('#00cae3');
+    useSessionStore.getState().setBackgroundHex('#ffffff');
+    useSessionStore.getState().setForegroundHex('not-a-color');
+    useSessionStore.getState().setBackgroundHex('#fff');
+    const s = useSessionStore.getState();
+    expect(s.foregroundHex).toBe('#00cae3');
+    expect(s.backgroundHex).toBe('#ffffff');
+  });
 });
 
 describe('CommandRegistry (C24) — 02 §10.4', () => {

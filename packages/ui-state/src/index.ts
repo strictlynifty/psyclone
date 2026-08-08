@@ -9,6 +9,7 @@ export {
   selectBrush,
   selectBucket,
   selectForegroundHex,
+  selectBackgroundHex,
   selectCoreBanner,
   selectCoreError,
   selectCoreProtocol,

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### FG/BG colours, Layer via Cut, pixel clipboard, stroke selection (2026-08-07)
+
+- **Colours:** Session `backgroundHex` (default white); OptionsBar BG picker + ⇄/D; Edit ▸ Swap (X) / Default Colours (D); Fill with Foreground (Alt+Backspace) / Background (⌘⌫); fill re-syncs host marquee into core selection.
+- **Layers:** Layer via Copy uses ⌘J (falls through to Duplicate with no selection); Layer via Cut ⇧⌘J copies then clears source selection; Duplicate Layer menu-only to avoid accel conflict.
+- **Edit:** Host pixel clipboard (module singleton, Rule 2) — Copy / Copy Merged / Cut / Paste; Stroke Selection… hollow FG frame at width prompt.
+
 ### View zoom, opacity, blend cycle, via copy, JPEG quality (2026-08-07)
 
 - **View:** Zoom In/Out, Fit on Screen, 100%, Zoom to Selection (real handlers).

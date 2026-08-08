@@ -6,22 +6,23 @@
 ## Resume
 
 ```
-View zoom suite; Layer Opacity/Cycle Blend; Layer via Copy;
-JPEG quality prompt. Exit product-complete: NO.
+FG/BG colours (X/D); Fill BG; Layer via Cut (⇧⌘J);
+host pixel clipboard Copy/Merged/Cut/Paste; Stroke Selection.
+Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **View** | Zoom In/Out, Fit, 100%, Zoom to Selection |
-| **Layers** | Opacity…, Cycle Blend, Layer via Copy (selection) |
-| **Export** | JPEG quality 1–100 prompt |
+| **Colours** | `backgroundHex`, OptionsBar BG, Swap (X), Default (D), Fill FG/BG |
+| **Layers** | viaCopy ⌘J, viaCut ⇧⌘J (source hole), duplicate menu-only |
+| **Edit** | Host pixel clipboard + Stroke Selection… |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)
 
-Type-on-path stamp · Pattern Overlay bitmap · Fade 25/50/75 · deploy ps.strictlynifty.xyz
+View zoom suite · Layer Opacity/Cycle Blend · via Copy · JPEG quality · solo/show · arrange · Image Size
 
 ## External blockers (honest)
 
