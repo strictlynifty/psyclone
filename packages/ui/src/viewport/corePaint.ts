@@ -605,13 +605,14 @@ export async function coreColourRange(
   ]);
 }
 
-/** Quick Selection brush dab (**P3-21**). */
+/** Quick Selection brush dab (**P3-21**). mode: add|subtract|new. */
 export async function coreQuickSelect(
   mirrorLayerId: string,
   x: number,
   y: number,
   fuzziness: number,
   radius: number,
+  mode: string = 'add',
 ): Promise<boolean> {
   return submitPaint(`qs-${mirrorLayerId}-${x},${y}`, [
     {
@@ -621,6 +622,7 @@ export async function coreQuickSelect(
       y: Math.floor(y),
       fuzziness,
       radius: Math.max(1, Math.floor(radius)),
+      mode,
     },
   ]);
 }

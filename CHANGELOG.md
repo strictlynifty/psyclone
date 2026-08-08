@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Quick Select / Magnetic Lasso combine (2026-08-08)
+
+- **Quick Select:** Alt subtract · Shift+Alt new · default grow/add (`QuickSelect.mode`).
+- **Magnetic Lasso:** start+Shift/Alt combine modes on close (same as polygonal lasso).
+- Pure `quickSelectModeFromModifiers`; cargo tests for add/subtract.
+
 ### Colour Range Localized Clusters (2026-08-08)
 
 - **Colour Range:** Localized Colour Clusters (`06` §3.8) — spatial falloff from sample positions; Range % of canvas diagonal. Protocol `sample_xy` + `localized_range`. Select ▸ Toggle Localized Clusters.

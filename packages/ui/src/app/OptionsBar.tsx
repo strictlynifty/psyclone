@@ -452,11 +452,11 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : toolId === 'magneticLasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag along edges · Enter close · Esc cancel
+          Drag edges · start+Shift add · Alt sub · Enter close
         </span>
       ) : toolId === 'quickSelect' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag to grow selection · size + bucket tolerance = fuzz
+          Drag grow · Alt subtract · Shift+Alt new · size + tolerance = fuzz
         </span>
       ) : toolId === 'backgroundEraser' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

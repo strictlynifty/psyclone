@@ -501,6 +501,10 @@ export type Command =
        * Brush radius.
        */
       radius: number;
+      /**
+       * Combine: add (grow, default) | subtract | new.
+       */
+      mode: string;
     }
   | {
       op: 'ApplyGradientPaint';

@@ -1,5 +1,6 @@
 /**
  * Quick Selection — drag brush expands selection by colour similarity (**P3-21**).
+ * Alt = subtract dab; Shift+Alt = new/replace; default = add/grow.
  */
 
 import { useEffect, useRef } from 'react';
@@ -12,6 +13,11 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import {
+  combineModeLabel,
+  quickSelectModeFromModifiers,
+  type SelectionCombineMode,
+} from '../layers/selectionCombine.js';
 
 export function useQuickSelectTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -27,6 +33,7 @@ export function useQuickSelectTool(): void {
   const last = useRef<{ x: number; y: number } | null>(null);
   const residual = useRef(0);
   const busy = useRef(false);
+  const mode = useRef<SelectionCombineMode>('add');
 
   useEffect(() => {
     if (tool !== 'quickSelect') return;
@@ -59,16 +66,21 @@ export function useQuickSelectTool(): void {
       busy.current = true;
       const radius = Math.max(2, Math.round(brushSize * 0.4));
       const fuzz = Math.max(8, useSessionStore.getState().bucket.tolerance);
-      void coreQuickSelect(activeLayerId, Math.floor(x), Math.floor(y), fuzz, radius).then(
-        async (ok) => {
-          busy.current = false;
-          if (!ok) return;
-          const b = await coreSelectionBounds();
-          if (b?.has && b.bounds) {
-            useSessionStore.getState().setSelection(b.bounds);
-          }
-        },
-      );
+      void coreQuickSelect(
+        activeLayerId,
+        Math.floor(x),
+        Math.floor(y),
+        fuzz,
+        radius,
+        mode.current,
+      ).then(async (ok) => {
+        busy.current = false;
+        if (!ok) return;
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          useSessionStore.getState().setSelection(b.bounds);
+        }
+      });
     };
 
     const onDown = (e: PointerEvent): void => {
@@ -83,9 +95,14 @@ export function useQuickSelectTool(): void {
       painting.current = true;
       residual.current = 0;
       last.current = p;
+      mode.current = quickSelectModeFromModifiers(e.shiftKey, e.altKey);
       canvas.setPointerCapture(e.pointerId);
       dab(p.x, p.y);
-      useSessionStore.getState().setStatusMessage('Quick Select · drag to grow');
+      useSessionStore
+        .getState()
+        .setStatusMessage(
+          `Quick Select · ${combineModeLabel(mode.current)} · drag · Alt subtract`,
+        );
     };
 
     const onMove = (e: PointerEvent): void => {
@@ -126,7 +143,7 @@ export function useQuickSelectTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Quick Select ${b.bounds.width}×${b.bounds.height}`,
+              `Quick Select ${b.bounds.width}×${b.bounds.height} · ${combineModeLabel(mode.current)}`,
             );
         }
       });
@@ -136,6 +153,9 @@ export function useQuickSelectTool(): void {
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
+    useSessionStore
+      .getState()
+      .setStatusMessage('Quick Select: drag grow · Alt subtract · Shift+Alt new');
     return () => {
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);

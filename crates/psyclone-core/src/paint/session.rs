@@ -2855,6 +2855,9 @@ impl PaintWorkspace {
     }
 
     /// Quick Selection brush dab: seed at (x,y) then expand by colour (**P3-21**).
+    ///
+    /// `mode`: `"add"` (default grow into selection) | `"subtract"` (carve) |
+    /// `"new"` (replace). Add seeds from the existing mask so the region grows.
     pub fn quick_select(
         &mut self,
         id: LayerId,
@@ -2862,6 +2865,7 @@ impl PaintWorkspace {
         y: i32,
         fuzziness: f32,
         radius: i32,
+        mode: &str,
     ) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let w = self.width as u32;
@@ -2883,13 +2887,20 @@ impl PaintWorkspace {
                     .with_context("detail", e.to_string())
             })?
         };
+        // Default empty mode string / "add" → grow (PS Quick Select default).
+        let m = mode.trim().to_ascii_lowercase();
+        let grow = matches!(m.as_str(), "" | "add" | "grow" | "union");
+        let subtract = matches!(m.as_str(), "subtract" | "sub");
         let mut seed = CoverageBuffer {
             width: w,
             height: h,
-            data: self
-                .selection
-                .clone()
-                .unwrap_or_else(|| vec![0u8; wu * hu]),
+            data: if grow {
+                self.selection
+                    .clone()
+                    .unwrap_or_else(|| vec![0u8; wu * hu])
+            } else {
+                vec![0u8; wu * hu]
+            },
         };
         if seed.data.len() < wu * hu {
             seed.data.resize(wu * hu, 0);
@@ -2911,7 +2922,16 @@ impl PaintWorkspace {
             }
         }
         let out = quick_select_expand(w, h, &rgba, &seed, fuzziness.max(1.0), r);
-        self.selection = Some(out.data);
+        if grow {
+            // Expanded already includes prior selection seeds.
+            self.selection = Some(out.data);
+        } else if subtract {
+            // Carve the expanded dab region out of the existing mask.
+            self.apply_selection_combine(&out.data, "subtract");
+        } else {
+            // new / replace
+            self.selection = Some(out.data);
+        }
         Ok(())
     }
 
@@ -4545,6 +4565,47 @@ mod tests {
         let last = ((32 * 16 - 1) * 4) as usize;
         assert_eq!(rgba[last], 10);
         assert_eq!(rgba[last + 3], 255);
+    }
+
+    #[test]
+    fn quick_select_subtract_carves_region() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let layer = lid(90);
+        w.ensure_layer(layer, true).unwrap();
+        // Solid black canvas — expand matches everything.
+        let mut patch = vec![0u8; 16 * 16 * 4];
+        for px in patch.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 16, 16, &patch).unwrap();
+        w.set_selection_rect(0, 0, 16, 16, "new").unwrap();
+        assert!(w.has_selection());
+        // Subtract with high fuzz expands to full black → carves entire selection.
+        w.quick_select(layer, 8, 8, 50.0, 4, "subtract").unwrap();
+        assert!(
+            !w.has_selection(),
+            "subtract of full similar region should empty selection"
+        );
+    }
+
+    #[test]
+    fn quick_select_add_grows_selection() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        let layer = lid(91);
+        w.ensure_layer(layer, true).unwrap();
+        let mut patch = vec![0u8; 16 * 16 * 4];
+        for px in patch.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 16, 16, &patch).unwrap();
+        w.set_selection_rect(0, 0, 2, 2, "new").unwrap();
+        w.quick_select(layer, 1, 1, 50.0, 2, "add").unwrap();
+        let b = w.selection_bounds().unwrap();
+        assert!(
+            b.width >= 2 && b.height >= 2,
+            "add/grow should keep or expand selection, got {:?}",
+            b
+        );
     }
 
     #[test]

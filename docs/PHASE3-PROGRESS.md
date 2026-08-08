@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Colour Range Localized Clusters; Wand/Lasso combine;
-Channels Delete; Marquee combine; Colour Range multi/presets.
+Quick Select Alt-subtract; Magnetic Lasso combine;
+Colour Range localized; Wand/Lasso/Marquee combine; Channels Delete.
 Exit product-complete: NO.
 ```
 
@@ -15,9 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Colour Range localized clusters (spatial × colour) |
-| **Select** | Wand + Lasso combine modes |
-| **Channels** | Delete alpha/spot |
+| **Select** | Quick Select grow/subtract/new modes |
+| **Select** | Magnetic Lasso Shift/Alt combine |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

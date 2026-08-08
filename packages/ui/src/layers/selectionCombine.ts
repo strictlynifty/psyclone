@@ -34,3 +34,16 @@ export function combineModeLabel(mode: SelectionCombineMode): string {
       return 'new';
   }
 }
+
+/**
+ * Quick Select modifier map (PS-ish): default grow/add; Alt subtract; Shift+Alt new.
+ * Differs from marquee (where no-mod = new).
+ */
+export function quickSelectModeFromModifiers(
+  shiftKey: boolean,
+  altKey: boolean,
+): SelectionCombineMode {
+  if (altKey && shiftKey) return 'new';
+  if (altKey) return 'subtract';
+  return 'add';
+}

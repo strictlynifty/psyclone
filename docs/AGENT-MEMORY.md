@@ -1,8 +1,8 @@
-# Agent memory â€” durable handoff (read first every session)
+# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (localized Colour Range Â· wand/lasso combine Â· channels delete)
-**Tip:** `c780eb6` Â· branch `main`
-**Contract:** README Â· _SPINE Â· CLAUDE.md Â· mockup/ Â· task IDs from docs/09 Â§4
+**Last updated:** 2026-08-08 (Quick Select combine · magnetic lasso · localized CR)
+**Tip:** _(pin after push)_ · branch `main`
+**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
 
@@ -11,14 +11,14 @@
 ## Session rule
 
 Never FlattenRgba on pan. **Never bless style goldens from self.**
-Undo: paint tiles only â€” never openDocument/mirrorFromCoreLayers.
+Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
 ## Deploy
 
-**https://ps.strictlynifty.xyz** Â· `github.com/strictlynifty/psyclone` `main`
-Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs`
+**https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
+Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
@@ -26,19 +26,19 @@ Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs
 
 | Piece | Status |
 |-------|--------|
-| Colour Range Localized Clusters | LIVE + cargo test |
-| Wand/Lasso combine modes | LIVE |
-| Channels Delete alpha/spot | LIVE + vitest |
-| Marquee combine Â· multi-sample/presets Â· Bucket Contiguous | LIVE (prior) |
+| Quick Select Alt subtract / Shift+Alt new | LIVE + cargo |
+| Magnetic Lasso combine modes | LIVE |
+| Colour Range Localized Clusters | LIVE (prior) |
+| Wand/Lasso/Marquee combine · Channels Delete | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens Â· #6 3-OS glyphs Â· #9 packagedGuiKill OPEN
+- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-colour_range* (10 incl localized) Â· channelOps Â· selectionCombine Â· magic_wand
+quick_select* · selectionCombine · colour_range* · channelOps
 
 ## Next unblocked
-- Quick Select combine modes
+- Single-row / single-column marquee
 - Colour Range live preview dialog chrome
-- More P3-24 channel plane paint host
+- Sample All Layers for wand/bucket

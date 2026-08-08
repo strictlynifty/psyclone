@@ -14,6 +14,11 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import {
+  combineModeFromModifiers,
+  combineModeLabel,
+  type SelectionCombineMode,
+} from '../layers/selectionCombine.js';
 
 export function useMagneticLassoTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -28,6 +33,7 @@ export function useMagneticLassoTool(): void {
   const painting = useRef(false);
   const rgba = useRef<Uint8Array | null>(null);
   const residual = useRef(0);
+  const combineMode = useRef<SelectionCombineMode>('new');
 
   useEffect(() => {
     if (tool !== 'magneticLasso') {
@@ -76,11 +82,12 @@ export function useMagneticLassoTool(): void {
         return;
       }
       const coords = pts.current.slice();
+      const mode = combineMode.current;
       pts.current = [];
       painting.current = false;
       last.current = null;
       residual.current = 0;
-      void coreSetSelectionPolygon(coords).then(async (ok) => {
+      void coreSetSelectionPolygon(coords, mode).then(async (ok) => {
         if (!ok) return;
         const b = await coreSelectionBounds();
         if (b?.has && b.bounds) {
@@ -88,9 +95,10 @@ export function useMagneticLassoTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Magnetic lasso ${b.bounds.width}×${b.bounds.height} (${coords.length / 2} pts)`,
+              `Magnetic lasso ${b.bounds.width}×${b.bounds.height} (${coords.length / 2} pts) · ${combineModeLabel(mode)}`,
             );
         }
+        combineMode.current = 'new';
       });
     };
 
@@ -124,12 +132,15 @@ export function useMagneticLassoTool(): void {
         }
         painting.current = true;
         residual.current = 0;
+        combineMode.current = combineModeFromModifiers(e.shiftKey, e.altKey);
         pts.current = [Math.floor(p.x), Math.floor(p.y)];
         last.current = { x: Math.floor(p.x), y: Math.floor(p.y) };
         canvas.setPointerCapture(e.pointerId);
         useSessionStore
           .getState()
-          .setStatusMessage('Magnetic lasso · drag · Enter to close');
+          .setStatusMessage(
+            `Magnetic lasso · ${combineModeLabel(combineMode.current)} · drag · Enter close`,
+          );
       })();
     };
 

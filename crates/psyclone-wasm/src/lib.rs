@@ -1372,11 +1372,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                     y,
                     fuzziness,
                     radius,
+                    mode,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.quick_select(*layer, *x, *y, *fuzziness, *radius)
+                            ws.quick_select(*layer, *x, *y, *fuzziness, *radius, mode)
                                 .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }

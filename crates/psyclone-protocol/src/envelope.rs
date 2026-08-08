@@ -412,6 +412,9 @@ pub enum Command {
         fuzziness: f32,
         /// Brush radius.
         radius: i32,
+        /// Combine: add (grow, default) | subtract | new.
+        #[serde(default)]
+        mode: String,
     },
     /// Two-stop gradient fill on a layer (**P2-25**).
     ApplyGradientPaint {
