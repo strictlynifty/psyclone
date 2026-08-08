@@ -26,7 +26,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Image ▸ Apply Image channel math | LIVE + vitest |
+| Image ▸ Apply Image + Calculations | LIVE + vitest |
 | UI density + right dock width prefs | LIVE |
 | Split/Merge Channels · SetPaintUndoMax · brightness | LIVE (prior) |
 

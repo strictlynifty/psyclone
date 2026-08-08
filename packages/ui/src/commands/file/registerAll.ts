@@ -3516,6 +3516,126 @@ export function registerShellFileCommands(): void {
     }
   }
 
+  async function runChannelMath(opts: {
+    writeToNewLayer: boolean;
+    label: string;
+  }): Promise<void> {
+    const d = run().document;
+    const destId = d.activeLayerId;
+    if (!destId) {
+      run().setStatusMessage(`${opts.label}: no active layer`);
+      return;
+    }
+    // Source: next lower visible pixel layer, else composite flatten.
+    const order = collectMirrorPixelIds(d);
+    const destIdx = order.indexOf(destId);
+    let sourceId: string | null = null;
+    for (let i = destIdx - 1; i >= 0; i--) {
+      const id = order[i]!;
+      const L = d.layers[id];
+      if (L && L.visible !== false) {
+        sourceId = id;
+        break;
+      }
+    }
+    const raw =
+      typeof window !== 'undefined'
+        ? window.prompt(
+            `${opts.label}: blending normal|multiply|screen|add|subtract|difference, channel rgb|r|g|b|gray, opacity 0–100, invert 0|1\n(source = layer below active, or composite)`,
+            'multiply,rgb,100,0',
+          )
+        : null;
+    if (raw == null) {
+      run().setStatusMessage(`${opts.label} cancelled`);
+      return;
+    }
+    const parts = raw.split(/[,\s]+/).map((s) => s.trim().toLowerCase());
+    const blending = (parts[0] ?? 'multiply') as
+      | 'normal'
+      | 'multiply'
+      | 'screen'
+      | 'add'
+      | 'subtract'
+      | 'difference';
+    const channel = (parts[1] ?? 'rgb') as 'rgb' | 'r' | 'g' | 'b' | 'gray';
+    const opacity = Number(parts[2] ?? 100);
+    const invert = (parts[3] ?? '0') === '1' || parts[3] === 'true';
+    const allowedBlend = new Set([
+      'normal',
+      'multiply',
+      'screen',
+      'add',
+      'subtract',
+      'difference',
+    ]);
+    const allowedCh = new Set(['rgb', 'r', 'g', 'b', 'gray']);
+    if (!allowedBlend.has(blending) || !allowedCh.has(channel)) {
+      run().setStatusMessage(`${opts.label}: invalid blending/channel`);
+      return;
+    }
+    const w = d.width;
+    const h = d.height;
+    const need = w * h * 4;
+    const pad = async (id: string | null): Promise<Uint8Array | null> => {
+      if (!id) {
+        return coreFlattenRgbaBytes(w, h);
+      }
+      const exp = await coreLayerRgba(id, false);
+      if (!exp) return null;
+      if (exp.rgba.length >= need && exp.left === 0 && exp.top === 0) {
+        return exp.rgba.subarray(0, need);
+      }
+      const full = new Uint8Array(need);
+      for (let y = 0; y < exp.height; y++) {
+        for (let x = 0; x < exp.width; x++) {
+          const dx = exp.left + x;
+          const dy = exp.top + y;
+          if (dx < 0 || dy < 0 || dx >= w || dy >= h) continue;
+          const si = (y * exp.width + x) * 4;
+          const di = (dy * w + dx) * 4;
+          full[di] = exp.rgba[si]!;
+          full[di + 1] = exp.rgba[si + 1]!;
+          full[di + 2] = exp.rgba[si + 2]!;
+          full[di + 3] = exp.rgba[si + 3]!;
+        }
+      }
+      return full;
+    };
+    const destPx = await pad(destId);
+    const srcPx = await pad(sourceId);
+    if (!destPx || !srcPx || destPx.length < need || srcPx.length < need) {
+      run().setStatusMessage(`${opts.label}: could not read layers`);
+      return;
+    }
+    const { applyImageRgba } = await import('../../export/applyImage.js');
+    const out = applyImageRgba(destPx, srcPx, {
+      channel,
+      blending,
+      opacity: Number.isFinite(opacity) ? opacity : 100,
+      invert,
+    });
+    if (out.length < need) {
+      run().setStatusMessage(`${opts.label}: empty result`);
+      return;
+    }
+    let writeId = destId;
+    if (opts.writeToNewLayer) {
+      run().addLayer(`${opts.label} Result`, '#aabbcc');
+      writeId = run().document.activeLayerId ?? destId;
+    }
+    await coreEnsureLayer(writeId, false);
+    const ok = await coreLoadLayerPixels(writeId, 0, 0, w, h, out, {
+      sourceOver: false,
+    });
+    presentCore(w, h);
+    run().markDirty();
+    run().setStatusMessage(
+      ok
+        ? `${opts.label} ${blending}/${channel} @${Math.round(opacity)}%${invert ? ' invert' : ''}${opts.writeToNewLayer ? ' → new layer' : ''} ← ${sourceId ? 'layer below' : 'composite'}`
+        : `${opts.label} load failed`,
+    );
+  }
+
   try {
     registerCommand({
       id: asCommandId('image.applyImage'),
@@ -3525,120 +3645,24 @@ export function registerShellFileCommands(): void {
       isEnabled: () =>
         isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
-        const d = run().document;
-        const destId = d.activeLayerId;
-        if (!destId) {
-          run().setStatusMessage('Apply Image: no active layer');
-          return;
-        }
-        // Source: next lower visible pixel layer, else composite flatten.
-        const order = collectMirrorPixelIds(d);
-        const destIdx = order.indexOf(destId);
-        let sourceId: string | null = null;
-        for (let i = destIdx - 1; i >= 0; i--) {
-          const id = order[i]!;
-          const L = d.layers[id];
-          if (L && L.visible !== false) {
-            sourceId = id;
-            break;
-          }
-        }
-        const raw =
-          typeof window !== 'undefined'
-            ? window.prompt(
-                'Apply Image: blending normal|multiply|screen|add|subtract|difference, channel rgb|r|g|b|gray, opacity 0–100, invert 0|1\n(source = layer below active, or composite)',
-                'multiply,rgb,100,0',
-              )
-            : null;
-        if (raw == null) {
-          run().setStatusMessage('Apply Image cancelled');
-          return;
-        }
-        const parts = raw.split(/[,\s]+/).map((s) => s.trim().toLowerCase());
-        const blending = (parts[0] ?? 'multiply') as
-          | 'normal'
-          | 'multiply'
-          | 'screen'
-          | 'add'
-          | 'subtract'
-          | 'difference';
-        const channel = (parts[1] ?? 'rgb') as
-          | 'rgb'
-          | 'r'
-          | 'g'
-          | 'b'
-          | 'gray';
-        const opacity = Number(parts[2] ?? 100);
-        const invert = (parts[3] ?? '0') === '1' || parts[3] === 'true';
-        const allowedBlend = new Set([
-          'normal',
-          'multiply',
-          'screen',
-          'add',
-          'subtract',
-          'difference',
-        ]);
-        const allowedCh = new Set(['rgb', 'r', 'g', 'b', 'gray']);
-        if (!allowedBlend.has(blending) || !allowedCh.has(channel)) {
-          run().setStatusMessage('Apply Image: invalid blending/channel');
-          return;
-        }
-        const w = d.width;
-        const h = d.height;
-        const need = w * h * 4;
-        const pad = async (id: string | null): Promise<Uint8Array | null> => {
-          if (!id) {
-            return coreFlattenRgbaBytes(w, h);
-          }
-          const exp = await coreLayerRgba(id, false);
-          if (!exp) return null;
-          if (exp.rgba.length >= need && exp.left === 0 && exp.top === 0) {
-            return exp.rgba.subarray(0, need);
-          }
-          const full = new Uint8Array(need);
-          for (let y = 0; y < exp.height; y++) {
-            for (let x = 0; x < exp.width; x++) {
-              const dx = exp.left + x;
-              const dy = exp.top + y;
-              if (dx < 0 || dy < 0 || dx >= w || dy >= h) continue;
-              const si = (y * exp.width + x) * 4;
-              const di = (dy * w + dx) * 4;
-              full[di] = exp.rgba[si]!;
-              full[di + 1] = exp.rgba[si + 1]!;
-              full[di + 2] = exp.rgba[si + 2]!;
-              full[di + 3] = exp.rgba[si + 3]!;
-            }
-          }
-          return full;
-        };
-        const destPx = await pad(destId);
-        const srcPx = await pad(sourceId);
-        if (!destPx || !srcPx || destPx.length < need || srcPx.length < need) {
-          run().setStatusMessage('Apply Image: could not read layers');
-          return;
-        }
-        const { applyImageRgba } = await import('../../export/applyImage.js');
-        const out = applyImageRgba(destPx, srcPx, {
-          channel,
-          blending,
-          opacity: Number.isFinite(opacity) ? opacity : 100,
-          invert,
-        });
-        if (out.length < need) {
-          run().setStatusMessage('Apply Image: empty result');
-          return;
-        }
-        await coreEnsureLayer(destId, false);
-        const ok = await coreLoadLayerPixels(destId, 0, 0, w, h, out, {
-          sourceOver: false,
-        });
-        presentCore(w, h);
-        run().markDirty();
-        run().setStatusMessage(
-          ok
-            ? `Apply Image ${blending}/${channel} @${Math.round(opacity)}%${invert ? ' invert' : ''} ← ${sourceId ? 'layer below' : 'composite'}`
-            : 'Apply Image load failed',
-        );
+        await runChannelMath({ writeToNewLayer: false, label: 'Apply Image' });
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.calculations'),
+      label: 'Calculations…',
+      menuPath: ['Image'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        // Photoshop Calculations typically makes a new channel/doc; we write a new layer.
+        await runChannelMath({ writeToNewLayer: true, label: 'Calculations' });
       },
     });
   } catch {

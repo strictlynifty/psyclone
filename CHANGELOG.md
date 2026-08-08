@@ -1,10 +1,11 @@
 
 ## Unreleased
 
-### Apply Image + density + dock width (2026-08-08)
+### Apply Image + Calculations + density (2026-08-08)
 
-- **Image ▸ Apply Image…:** channel math (normal/multiply/screen/add/subtract/difference × rgb|r|g|b|gray) onto active layer from layer below or composite.
-- **UI density** compact/default/comfortable (20/24/28px rows); right dock width + options bar from prefs.
+- **Image ▸ Apply Image…:** channel math onto active layer (layer below or composite).
+- **Image ▸ Calculations…:** same math → new result layer.
+- **UI density** compact/default/comfortable; right dock width + options bar prefs.
 - **Split/Merge Channels** (prior in this session).
 
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
