@@ -1,8 +1,8 @@
-# Agent memory — durable handoff (read first every session)
+# Agent memory â€” durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (flipLayer + flip/rotate document + fill/flood/crop/newGroup)
-**Tip commit:** 4074f8f · branch `main`
-**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
+**Tip commit:** `4074f8f` Â· branch `main`
+**Contract:** README Â· _SPINE Â· CLAUDE.md Â· mockup/ Â· task IDs from docs/09 Â§4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -12,14 +12,14 @@
 ## Session rule
 
 Never FlattenRgba on pan. **Never bless style goldens from self.**
-Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
+Undo: paint tiles only â€” never openDocument/mirrorFromCoreLayers.
 
 ---
 
 ## Deploy
 
-**https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
-Deploy: `pnpm build:wasm[:fast]` ? `@psyclone/web` build ? `node tools/web-deploy.mjs`
+**https://ps.strictlynifty.xyz** Â· `github.com/strictlynifty/psyclone` `main`
+Deploy: `pnpm build:wasm[:fast]` â†’ `@psyclone/web` build â†’ `node tools/web-deploy.mjs`
 pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
@@ -28,24 +28,24 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **flipLayer** + prior flip/rotate document; resize paint dual-write |
+| 4074f8f | **flipLayer** + prior flip/rotate document; resize paint dual-write |
 | e9630f9 | **flipDocument / rotateDocument** record/play; resizeDocument paint dual-write |
 | cf4bb7b | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
 | fb13871 | **newLayer** record/play (fixed layerId) |
-| `e0bfa2b` | setLayerColorLabel + setSmartPlacement; mirror re-getState per step |
+| e0bfa2b | setLayerColorLabel + setSmartPlacement; mirror re-getState per step |
 | Prior | translate, flatten, lock, reorder |
 
 ## Tests
 
-actionsSession **13** · recordability **49** · play_with_paint **16** · uiScriptBridge **14**
+actionsSession **13** Â· recordability **49** Â· play_with_paint **16** Â· uiScriptBridge **14**
 
 ## Phase map (honest)
 
 | Phase | Product-complete |
 |-------|------------------|
-| **3** | **NO** — human-required A–C |
-| **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · residual P6-01/02 stronger |
+| **3** | **NO** â€” human-required Aâ€“C |
+| **5** | B.1 GAP Â· iPad human |
+| **6** | CAF OUT Â· residual P6-01/02 stronger |
 
 ## Blocked
 
@@ -54,10 +54,10 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - After corePlayAction: applyActionStepsToSessionMirror + present (**re-read store each step**).
-- newLayer {layerId, name, previewColor?} — fixed id for re-play + paint ensure.
-- newGroup {groupId, name} — fixed id; DocTree host-driven; structural Ok on play.
+- newLayer {layerId, name, previewColor?} â€” fixed id for re-play + paint ensure.
+- newGroup {groupId, name} â€” fixed id; DocTree host-driven; structural Ok on play.
 - fillLayer / floodFill: coreFillLayer / coreFloodFill auto-record; paint play dual-write.
 - cropDocument: coreCropWorkspace records; DocTree resize_document_canvas + paint crop_to_rect; session width/height + clear selection.
-- flipDocument {horizontal, vertical}; rotateDocument {quarters} (odd ? swap w/h); resizeDocument paint `ws.resize`.
-- flipLayer {layerId, horizontal, vertical} — single-layer paint flip; Edit ? Transform records.
-- setLayerColorLabel 0–7 host chrome; setSmartPlacement paint SO + session.
+- flipDocument {horizontal, vertical}; rotateDocument {quarters} (odd â†’ swap w/h); resizeDocument paint `ws.resize`.
+- flipLayer {layerId, horizontal, vertical} â€” single-layer paint flip; Edit â–¸ Transform records.
+- setLayerColorLabel 0â€“7 host chrome; setSmartPlacement paint SO + session.
