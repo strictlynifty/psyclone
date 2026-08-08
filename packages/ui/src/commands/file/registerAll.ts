@@ -1907,12 +1907,29 @@ export function registerShellFileCommands(): void {
         }
         const fo = Math.round((pct / 100) * 255);
         run().setLayerFillOpacity(id, fo);
+        let coreOk = false;
         if (isCorePaintAvailable()) {
           const { coreSetLayerBlend } = await import(
             '../../viewport/corePaint.js'
           );
-          await coreSetLayerBlend(id, { fillOpacity: fo });
+          coreOk = await coreSetLayerBlend(id, { fillOpacity: fo });
           presentCore(run().document.width, run().document.height);
+        }
+        // Host-only: coreSetLayerBlend records when paint is live.
+        if (!coreOk) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('setLayerFillOpacity', `Fill opacity ${fo}`, {
+                layerId: id,
+                fillOpacity: fo,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
         run().setStatusMessage(`Fill opacity ${pct}%`);
       },
@@ -1944,12 +1961,28 @@ export function registerShellFileCommands(): void {
         } catch {
           /* optional */
         }
+        let coreOk = false;
         if (isCorePaintAvailable()) {
           const { coreSetLayerBlend } = await import(
             '../../viewport/corePaint.js'
           );
-          await coreSetLayerBlend(id, { blendMode: mode });
+          coreOk = await coreSetLayerBlend(id, { blendMode: mode });
           presentCore(run().document.width, run().document.height);
+        }
+        if (!coreOk) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('setBlendMode', `Blend ${mode}`, {
+                layerId: id,
+                blendMode: mode,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
         run().setStatusMessage(`Blend mode “${mode.trim()}”`);
       },
