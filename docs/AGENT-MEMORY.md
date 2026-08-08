@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (path fill · gradient fill · groups · TIFF RGBA · glyph ink · Q-mask)
-**Tip:** *(update after commit)* · branch `main`
+**Tip:** `10f4aa0` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
