@@ -96,7 +96,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
       const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
       if (!id) return;
       const floated = dock.panels.find((p) => p.id === id && p.zone === 'float');
-      if (floated) {
+      if (floated && !dock.lockDocking) {
         onDockChange(redockPanel(dock, id, 'right'));
       }
     };
@@ -106,6 +106,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
 
   const onRedock = useCallback(
     (id: string, zone: DockZone = 'right') => {
+      if (dock.lockDocking) return;
       onDockChange(redockPanel(dock, id, zone));
     },
     [dock, onDockChange],

@@ -11,12 +11,13 @@ import {
 } from '../src/app/docking/DockModel.js';
 
 describe('builtin workspaces P3-25', () => {
-  it('DEFAULT_DOCK includes Essentials Painting Typography', () => {
+  it('DEFAULT_DOCK includes Essentials Painting Typography Photography', () => {
     const names = DEFAULT_DOCK.workspaces.map((w) => w.name);
     expect(names).toContain('Essentials (Default)');
     expect(names).toContain('Painting');
     expect(names).toContain('Typography');
-    expect(BUILTIN_WORKSPACES).toHaveLength(3);
+    expect(names).toContain('Photography');
+    expect(BUILTIN_WORKSPACES).toHaveLength(4);
   });
 
   it('ensureBuiltinWorkspaces is idempotent and fills missing', () => {
@@ -26,9 +27,9 @@ describe('builtin workspaces P3-25', () => {
       activeWorkspaceId: null,
     };
     const once = ensureBuiltinWorkspaces(empty);
-    expect(once.workspaces).toHaveLength(3);
+    expect(once.workspaces).toHaveLength(4);
     const twice = ensureBuiltinWorkspaces(once);
-    expect(twice.workspaces).toHaveLength(3);
+    expect(twice.workspaces).toHaveLength(4);
   });
 
   it('apply Painting collapses non-painting panels', () => {

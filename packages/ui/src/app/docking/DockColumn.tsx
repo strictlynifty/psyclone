@@ -1,17 +1,37 @@
 /**
  * Single dock column (left / right / bottom) — **P3-25**.
- * Shared tab chrome; zone-specific layout via className.
+ * Expanded tabs or 44 px icon rail when column collapsed.
+ * Tab pointer-drag → dock edge / float (`02` §3.3 edge slice).
  * React owns chrome only (Spine Rule 2).
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 
 import {
   type DockModel,
   type DockZone,
   floatPanel,
+  ICON_RAIL_PX,
+  isRailCollapsed,
+  panelsForRail,
   panelsInZone,
+  redockPanel,
+  setPanelCollapsed,
+  setRailCollapsed,
 } from './DockModel.js';
+import {
+  hitTestDockDrop,
+  measureShellRect,
+  pastDragThreshold,
+} from './dockDrop.js';
 import type { PanelDescriptor, PanelId } from '../panelContract.js';
 
 export interface DockColumnProps {
@@ -44,10 +64,26 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     return m;
   }, [panels]);
 
+  const rail = isRailCollapsed(dock, zone);
+  const locked = dock.lockDocking === true;
+
   const docked = useMemo(() => {
     return panelsInZone(dock, zone)
       .map((d) => byId.get(d.id))
       .filter((p): p is PanelDescriptor => p !== undefined);
+  }, [dock, byId, zone]);
+
+  const railPanels = useMemo(() => {
+    return panelsForRail(dock, zone)
+      .map((d) => {
+        const desc = byId.get(d.id);
+        if (!desc) return null;
+        return { state: d, desc };
+      })
+      .filter(
+        (x): x is { state: (typeof dock.panels)[number]; desc: PanelDescriptor } =>
+          x !== null,
+      );
   }, [dock, byId, zone]);
 
   const [active, setActive] = useState<PanelId | undefined>(
@@ -59,49 +95,226 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     setActive(docked[0]?.id);
   }, [docked, active]);
 
-  // Focus events for this zone only.
   useEffect(() => {
     const onFocus = (ev: Event): void => {
       const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
       if (!id) return;
-      if (docked.some((p) => p.id === id)) setActive(id);
+      if (docked.some((p) => p.id === id) || railPanels.some((p) => p.desc.id === id)) {
+        setActive(id);
+      }
     };
     globalThis.addEventListener('psy:focus-panel', onFocus);
     return () => globalThis.removeEventListener('psy:focus-panel', onFocus);
-  }, [docked]);
+  }, [docked, railPanels]);
 
-  if (docked.length === 0) return null;
+  const onFloat = useCallback(
+    (id: string, x?: number, y?: number): void => {
+      if (locked) return;
+      const floats = panelsInZone(dock, 'float').length;
+      const origin = {
+        x: x ?? 96 + (floats % 5) * 28,
+        y: y ?? 80 + (floats % 5) * 28,
+      };
+      onDockChange(floatPanel(dock, id, origin.x, origin.y));
+      if (active === id) {
+        setActive(docked.find((p) => p.id !== id)?.id);
+      }
+    },
+    [dock, onDockChange, locked, active, docked],
+  );
+
+  const dragRef = useRef<{
+    id: string;
+    originX: number;
+    originY: number;
+    dragging: boolean;
+  } | null>(null);
+  const [dragProxy, setDragProxy] = useState<{
+    id: string;
+    title: string;
+    x: number;
+    y: number;
+    hint: string;
+  } | null>(null);
+
+  const endDrag = useCallback(() => {
+    dragRef.current = null;
+    setDragProxy(null);
+  }, []);
+
+  const onTabPointerDown = useCallback(
+    (e: ReactPointerEvent, id: string) => {
+      if (locked) return;
+      if ((e.target as HTMLElement).closest('.psy-panel-float-btn')) return;
+      dragRef.current = {
+        id,
+        originX: e.clientX,
+        originY: e.clientY,
+        dragging: false,
+      };
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    },
+    [locked],
+  );
+
+  const onTabPointerMove = useCallback(
+    (e: ReactPointerEvent) => {
+      const d = dragRef.current;
+      if (!d || locked) return;
+      if (!d.dragging) {
+        if (!pastDragThreshold(d.originX, d.originY, e.clientX, e.clientY)) {
+          return;
+        }
+        d.dragging = true;
+      }
+      const shell = measureShellRect();
+      const force = e.ctrlKey || e.metaKey;
+      const target = hitTestDockDrop(e.clientX, e.clientY, shell, force);
+      const desc = byId.get(d.id);
+      const hint =
+        target.kind === 'zone'
+          ? `Dock ${target.zone}`
+          : 'Float';
+      setDragProxy({
+        id: d.id,
+        title: desc?.title ?? d.id,
+        x: e.clientX + 8,
+        y: e.clientY + 8,
+        hint,
+      });
+    },
+    [locked, byId],
+  );
+
+  const onTabPointerUp = useCallback(
+    (e: ReactPointerEvent) => {
+      const d = dragRef.current;
+      if (!d) return;
+      if (!d.dragging || locked) {
+        endDrag();
+        return;
+      }
+      const shell = measureShellRect();
+      const force = e.ctrlKey || e.metaKey;
+      const target = hitTestDockDrop(e.clientX, e.clientY, shell, force);
+      if (target.kind === 'zone') {
+        if (target.zone !== zone) {
+          onDockChange(redockPanel(dock, d.id, target.zone));
+        }
+      } else {
+        onFloat(d.id, target.x, target.y);
+      }
+      endDrag();
+    },
+    [locked, endDrag, zone, dock, onDockChange, onFloat],
+  );
+
+  // Nothing assigned to this zone at all → hide column.
+  if (railPanels.length === 0) return null;
 
   const current = docked.find((p) => p.id === active) ?? docked[0];
   const isBottom = zone === 'bottom';
+  const baseClass =
+    className ??
+    (zone === 'left'
+      ? 'psy-dock-left'
+      : zone === 'bottom'
+        ? 'psy-dock-bottom'
+        : 'psy-dock-right');
+
+  if (rail) {
+    const railStyle = isBottom
+      ? { height: ICON_RAIL_PX, width: '100%' as const }
+      : { width: ICON_RAIL_PX };
+    return (
+      <aside
+        className={`${baseClass} psy-dock-rail`}
+        style={railStyle}
+        data-testid={testId ?? `panel-host-${zone}`}
+        data-dock-zone={zone}
+        data-rail="true"
+        aria-label={`${zone} panel rail`}
+      >
+        <button
+          type="button"
+          className="psy-dock-expand-btn"
+          data-testid={`dock-expand-${zone}`}
+          title="Expand dock"
+          aria-label={`Expand ${zone} dock`}
+          onClick={() => {
+            onDockChange(setRailCollapsed(dock, zone, false));
+          }}
+        >
+          {zone === 'left' ? '»' : zone === 'right' ? '«' : '⌃'}
+        </button>
+        <div className="psy-dock-rail-icons" role="toolbar">
+          {railPanels.map(({ state, desc }) => (
+            <button
+              key={desc.id}
+              type="button"
+              className={
+                active === desc.id
+                  ? 'psy-dock-rail-icon psy-dock-rail-icon-active'
+                  : 'psy-dock-rail-icon'
+              }
+              data-testid={`dock-rail-${zone}-${desc.id}`}
+              title={desc.title}
+              aria-label={desc.title}
+              onClick={() => {
+                setActive(desc.id);
+                try {
+                  sessionStorage.setItem('psy.dock.lastPanel', desc.id);
+                } catch {
+                  /* private */
+                }
+                // Expand column and ensure panel not individually collapsed.
+                let next = setRailCollapsed(dock, zone, false);
+                if (state.collapsed) {
+                  next = setPanelCollapsed(next, desc.id, false);
+                }
+                onDockChange(next);
+              }}
+            >
+              {desc.title.slice(0, 1).toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </aside>
+    );
+  }
+
+  // Expanded: need at least one non-collapsed panel body, else rail only was empty path.
+  if (docked.length === 0) {
+    // All individually collapsed but zone has panels — show expand via rail.
+    return null;
+  }
+
   const sizeStyle = isBottom
     ? { height: sizePx, width: '100%' as const }
     : { width: sizePx };
 
-  const onFloat = (id: string): void => {
-    const floats = panelsInZone(dock, 'float').length;
-    const origin = { x: 96 + (floats % 5) * 28, y: 80 + (floats % 5) * 28 };
-    onDockChange(floatPanel(dock, id, origin.x, origin.y));
-    if (active === id) {
-      setActive(docked.find((p) => p.id !== id)?.id);
-    }
-  };
-
   return (
     <aside
-      className={
-        className ??
-        (zone === 'left'
-          ? 'psy-dock-left'
-          : zone === 'bottom'
-            ? 'psy-dock-bottom'
-            : 'psy-dock-right')
-      }
+      className={baseClass}
       style={sizeStyle}
       data-testid={testId ?? `panel-host-${zone}`}
       data-dock-zone={zone}
       aria-label={`${zone} panels`}
     >
+      <div className="psy-dock-column-header">
+        <button
+          type="button"
+          className="psy-dock-collapse-btn"
+          data-testid={`dock-collapse-${zone}`}
+          title="Collapse to icon rail"
+          aria-label={`Collapse ${zone} dock`}
+          onClick={() => {
+            onDockChange(setRailCollapsed(dock, zone, true));
+          }}
+        >
+          {zone === 'left' ? '«' : zone === 'right' ? '»' : '⌄'}
+        </button>
+      </div>
       <div
         className={
           isBottom ? 'psy-panel-tabs psy-panel-tabs-bottom' : 'psy-panel-tabs'
@@ -133,20 +346,31 @@ export function DockColumn(props: DockColumnProps): ReactNode {
               onDoubleClick={() => {
                 onFloat(p.id);
               }}
-              title="Double-click to float"
+              onPointerDown={(e) => {
+                onTabPointerDown(e, p.id);
+              }}
+              onPointerMove={onTabPointerMove}
+              onPointerUp={onTabPointerUp}
+              onPointerCancel={endDrag}
+              title={
+                locked
+                  ? 'Workspace locked — drag disabled'
+                  : 'Drag to dock edge or float · double-click to float'
+              }
             >
               {p.title}
             </button>
             <button
               type="button"
               className="psy-panel-float-btn"
-              title="Float panel"
+              title={locked ? 'Workspace locked' : 'Float panel'}
               aria-label={`Float ${p.title}`}
               data-testid={
                 zone === 'right'
                   ? `panel-float-${p.id}`
                   : `panel-float-${zone}-${p.id}`
               }
+              disabled={locked}
               onClick={() => {
                 onFloat(p.id);
               }}
@@ -163,6 +387,16 @@ export function DockColumn(props: DockColumnProps): ReactNode {
       >
         {current?.render() ?? null}
       </div>
+      {dragProxy ? (
+        <div
+          className="psy-dock-drag-proxy"
+          data-testid="dock-drag-proxy"
+          style={{ left: dragProxy.x, top: dragProxy.y }}
+        >
+          <span>{dragProxy.title}</span>
+          <span className="psy-dock-drag-hint">{dragProxy.hint}</span>
+        </div>
+      ) : null}
     </aside>
   );
 }

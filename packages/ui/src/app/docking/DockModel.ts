@@ -24,10 +24,19 @@ export interface WorkspaceLayout {
   capturedAtMs: number;
 }
 
+/** Collapsed dock columns render as 44 px icon rails (`02` §3.2). */
+export type RailCollapsed = Partial<
+  Record<'left' | 'right' | 'bottom', boolean>
+>;
+
 export interface DockModel {
   panels: DockPanelState[];
   workspaces: WorkspaceLayout[];
   activeWorkspaceId: string | null;
+  /** When true, drag-dock / float tear-off disabled; tabs still switch. */
+  lockDocking?: boolean;
+  /** Per-edge column collapse → icon rail. */
+  railCollapsed?: RailCollapsed;
 }
 
 /** Right-dock panel catalogue for built-in workspaces (**P3-25** / `02` §3.4). */
@@ -108,6 +117,16 @@ export const BUILTIN_WORKSPACES: readonly WorkspaceLayout[] = [
     ),
     capturedAtMs: 0,
   },
+  {
+    id: "ws-builtin-photography",
+    name: "Photography",
+    // `02` §3.4: Histogram+Info · Adjustments stand-in · Layers · History
+    panels: layoutFromIds(
+      ["histogram", "info", "layers", "channels", "paths", "history", "properties"],
+      true,
+    ),
+    capturedAtMs: 0,
+  },
 ];
 
 /** Merge missing built-in workspaces into a dock model (never overwrite user copies). */
@@ -150,6 +169,9 @@ export function panelsInZone(model: DockModel, zone: DockZone): DockPanelState[]
     .sort((a, b) => a.order - b.order);
 }
 
+/** Icon rail width/height when a column is collapsed (`02` §2.3). */
+export const ICON_RAIL_PX = 44;
+
 /** Collapse / expand a panel without removing it from the model. */
 export function setPanelCollapsed(
   model: DockModel,
@@ -183,10 +205,51 @@ export function deserializeDock(json: string): DockModel | null {
       panels: v.panels,
       workspaces: Array.isArray(v.workspaces) ? v.workspaces : [],
       activeWorkspaceId: v.activeWorkspaceId ?? null,
+      lockDocking: v.lockDocking === true,
+      railCollapsed: v.railCollapsed && typeof v.railCollapsed === 'object'
+        ? { ...v.railCollapsed }
+        : undefined,
     };
   } catch {
     return null;
   }
+}
+
+/** Toggle Lock Workspace — disables drag-dock while locked. */
+export function setLockDocking(model: DockModel, locked: boolean): DockModel {
+  return { ...model, lockDocking: locked };
+}
+
+/** Collapse / expand a whole dock column to icon rail. */
+export function setRailCollapsed(
+  model: DockModel,
+  zone: 'left' | 'right' | 'bottom',
+  collapsed: boolean,
+): DockModel {
+  const railCollapsed = { ...(model.railCollapsed ?? {}) };
+  if (collapsed) railCollapsed[zone] = true;
+  else delete railCollapsed[zone];
+  return { ...model, railCollapsed };
+}
+
+export function isRailCollapsed(
+  model: DockModel,
+  zone: 'left' | 'right' | 'bottom',
+): boolean {
+  return model.railCollapsed?.[zone] === true;
+}
+
+/**
+ * All panels assigned to a zone (including individually collapsed) for icon rail.
+ * Excludes float.
+ */
+export function panelsForRail(
+  model: DockModel,
+  zone: 'left' | 'right' | 'bottom',
+): DockPanelState[] {
+  return model.panels
+    .filter((p) => p.zone === zone)
+    .sort((a, b) => a.order - b.order);
 }
 
 /**

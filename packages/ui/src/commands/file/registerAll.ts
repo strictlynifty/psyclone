@@ -6421,6 +6421,7 @@ export function registerShellFileCommands(): void {
     ['window.workspaceEssentials', 'Essentials (Default)', 'ws-builtin-essentials'],
     ['window.workspacePainting', 'Painting', 'ws-builtin-painting'],
     ['window.workspaceTypography', 'Typography', 'ws-builtin-typography'],
+    ['window.workspacePhotography', 'Photography', 'ws-builtin-photography'],
   ] as const) {
     try {
       registerCommand({
@@ -6708,12 +6709,90 @@ export function registerShellFileCommands(): void {
           ...DEFAULT_DOCK,
           workspaces: model.workspaces,
           activeWorkspaceId: null,
+          lockDocking: model.lockDocking,
         });
         run().setStatusMessage('Dock layout reset to default (workspaces kept)');
       },
     });
   } catch {
     /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.lockWorkspace'),
+      label: 'Lock Workspace',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const { loadDockModel, persistDockModel, setLockDocking } = await import(
+          '../../app/docking/DockModel.js'
+        );
+        const model = loadDockModel();
+        const next = setLockDocking(model, true);
+        persistDockModel(next);
+        run().setStatusMessage('Workspace locked — drag-dock disabled');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.unlockWorkspace'),
+      label: 'Unlock Workspace',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const { loadDockModel, persistDockModel, setLockDocking } = await import(
+          '../../app/docking/DockModel.js'
+        );
+        const model = loadDockModel();
+        const next = setLockDocking(model, false);
+        persistDockModel(next);
+        run().setStatusMessage('Workspace unlocked — drag-dock enabled');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  for (const zone of ['left', 'right', 'bottom'] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(`window.collapse${zone[0]!.toUpperCase()}${zone.slice(1)}Dock`),
+        label: `Collapse ${zone[0]!.toUpperCase()}${zone.slice(1)} Dock`,
+        menuPath: ['Window', 'Arrange'],
+        isEnabled: () => true,
+        run: async () => {
+          const { loadDockModel, persistDockModel, setRailCollapsed } =
+            await import('../../app/docking/DockModel.js');
+          const next = setRailCollapsed(loadDockModel(), zone, true);
+          persistDockModel(next);
+          run().setStatusMessage(`${zone} dock → icon rail`);
+        },
+      });
+    } catch {
+      /* already */
+    }
+    try {
+      registerCommand({
+        id: asCommandId(`window.expand${zone[0]!.toUpperCase()}${zone.slice(1)}Dock`),
+        label: `Expand ${zone[0]!.toUpperCase()}${zone.slice(1)} Dock`,
+        menuPath: ['Window', 'Arrange'],
+        isEnabled: () => true,
+        run: async () => {
+          const { loadDockModel, persistDockModel, setRailCollapsed } =
+            await import('../../app/docking/DockModel.js');
+          const next = setRailCollapsed(loadDockModel(), zone, false);
+          persistDockModel(next);
+          run().setStatusMessage(`${zone} dock expanded`);
+        },
+      });
+    } catch {
+      /* already */
+    }
   }
 
   // **P3-25** dock edge targets — left / bottom columns (`02` §3).

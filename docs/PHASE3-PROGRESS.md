@@ -6,15 +6,15 @@
 ## Resume
 
 ```
-P3-25 left + bottom dock columns LIVE; Painting WS left panels.
-Exit complete: NO (#1/#6/#9). Full 8-zone DnD still partial.
+P3-25 icon rail + edge dock drop + Lock Workspace LIVE.
+Exit complete: NO (#1/#6/#9). Full 8-zone group DnD still partial.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-25** | DockColumn; AppShell multi-slot layout; float redock L/R/B; Arrange menus |
+| **P3-25** | rail collapse, hitTestDockDrop, tab drag proxy, lock, Photography WS |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

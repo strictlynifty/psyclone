@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-25 icon rail, dock drop hit-test, Lock Workspace (2026-08-08)
+
+- **Icon rail** (44 px) when a dock column is collapsed; chevron collapse/expand.
+- **Tab drag** (4 px threshold, fixed proxy) → left/right/bottom edge or float; Ctrl/⌘ force tear-off (`02` §3.3 edge slice).
+- **Lock / Unlock Workspace**; Photography builtin workspace; Arrange collapse menus.
+- Pure `hitTestDockDrop` unit tests.
+
 ### P3-25 left + bottom dock columns (2026-08-08)
 
 - Shell layout: toolbar | **left dock** | center (canvas + **bottom dock**) | right dock.
