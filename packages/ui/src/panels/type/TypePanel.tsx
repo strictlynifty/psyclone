@@ -13,6 +13,7 @@ import {
 } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   isWarpStyle,
   typeBendInputTestId,
@@ -76,7 +77,7 @@ export function TypePanel(): ReactNode {
   const [family, setFamily] = useState(typeToolSettings.family);
   const [size, setSize] = useState(typeToolSettings.sizePx);
   const [sample, setSample] = useState(typeToolSettings.sample);
-  const [status, setStatus] = useState('Loading fonts…');
+  const [status, setStatus] = useState(() => t('type.loadingFonts'));
   const [char, setChar] = useState<CharacterStyleVM>(syncCharFromSettings);
   const [para, setPara] = useState<ParagraphStyleVM>(syncParaFromSettings);
   const [warpStyle, setWarpStyle] = useState<WarpStyle>(typeToolSettings.warpStyle);
@@ -162,15 +163,11 @@ export function TypePanel(): ReactNode {
   return (
     <div className="psy-type-panel" data-testid="type-panel">
       <div className="psy-layers-header">
-        <span>Type</span>
+        <span>{t('type.heading')}</span>
         <span className="psy-layers-doc">{status}</span>
       </div>
       <div className="psy-type-body">
-        <p className="psy-panel-hint">
-          Character + Paragraph + Warp feed the Type tool. Click canvas · type ·{' '}
-          <strong>Ctrl+Enter</strong> commits a raster layer (or Type Mask
-          selection). Type ▸ Create Work Path outlines the last sample box.
-        </p>
+        <p className="psy-panel-hint">{t('type.hint')}</p>
         <label className="psy-options-control">
           <span className="psy-options-label">
             <input
@@ -182,11 +179,11 @@ export function TypePanel(): ReactNode {
                 typeToolSettings.typeMask = e.target.checked;
               }}
             />{' '}
-            Type Mask (selection, no layer)
+            {t('type.typeMask')}
           </span>
         </label>
         <label className="psy-options-control">
-          <span className="psy-options-label">Warp</span>
+          <span className="psy-options-label">{t('type.warp')}</span>
           <select
             className="psy-layer-blend"
             data-testid={typeWarpSelectTestId()}
@@ -206,7 +203,7 @@ export function TypePanel(): ReactNode {
           </select>
         </label>
         <label className="psy-options-control">
-          <span className="psy-options-label">Bend %</span>
+          <span className="psy-options-label">{t('type.bend')}</span>
           <input
             type="number"
             className="psy-options-number"

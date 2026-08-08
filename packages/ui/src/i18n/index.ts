@@ -357,6 +357,13 @@ const en: MessageCatalog = {
   'sf.maskFailed': 'Mask failed — need selection + SO source',
   'sf.maskCleared': 'Smart filter mask cleared',
   'sf.empty': 'No smart filters yet — use Filter menu.',
+  'type.heading': 'Type',
+  'type.loadingFonts': 'Loading fonts…',
+  'type.hint':
+    'Character + Paragraph + Warp feed the Type tool. Click canvas · type · Ctrl+Enter commits a raster layer (or Type Mask selection). Type ▸ Create Work Path outlines the last sample box.',
+  'type.typeMask': 'Type Mask (selection, no layer)',
+  'type.warp': 'Warp',
+  'type.bend': 'Bend %',
   'batch.source': 'Source',
   'batch.destination': 'Destination',
   'batch.action': 'Action',
