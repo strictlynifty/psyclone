@@ -3072,6 +3072,38 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P6-03** Batch.
+  try {
+    registerCommand({
+      id: asCommandId('file.batch'),
+      label: 'Batch…',
+      menuPath: ['File', 'Automate'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        globalThis.dispatchEvent(new CustomEvent('psy:open-batch'));
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  // **P6-04** Image Processor.
+  try {
+    registerCommand({
+      id: asCommandId('file.imageProcessor'),
+      label: 'Image Processor…',
+      menuPath: ['File', 'Automate'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        globalThis.dispatchEvent(new CustomEvent('psy:open-image-processor'));
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.rename'),

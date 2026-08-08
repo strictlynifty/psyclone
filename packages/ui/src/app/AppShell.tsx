@@ -57,6 +57,8 @@ import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
 import { buildRecoveryOffer, type RecoveryOffer } from '../history/recoveryOffer.js';
 import { PropertiesPanel } from '../panels/properties/PropertiesPanel.js';
 import { VariablesDialogHost } from '../variables/VariablesDialogHost.js';
+import { BatchDialog } from '../dialogs/Batch.js';
+import { ImageProcessorDialog } from '../dialogs/ImageProcessor.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
@@ -1052,6 +1054,18 @@ export function AppShell() {
   const [variablesOpen, setVariablesOpen] = useState(false);
   const [variablesTick, setVariablesTick] = useState(0);
   void variablesTick;
+  /** P6-03 Batch / P6-04 Image Processor. */
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchSource, setBatchSource] = useState('');
+  const [batchDest, setBatchDest] = useState('');
+  const [batchAction, setBatchAction] = useState('Default');
+  const [batchTemplate, setBatchTemplate] = useState('{index}_{base}.png');
+  const [batchStatus, setBatchStatus] = useState('');
+  const [ipOpen, setIpOpen] = useState(false);
+  const [ipSource, setIpSource] = useState('');
+  const [ipJpeg, setIpJpeg] = useState(true);
+  const [ipQuality, setIpQuality] = useState(10);
+  const [ipStatus, setIpStatus] = useState('');
   /** P6-17 Blur Gallery. */
   const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
   const [blurGalleryKind, setBlurGalleryKind] =
@@ -1639,6 +1653,24 @@ export function AppShell() {
     };
     globalThis.addEventListener('psy:open-variables', open);
     return () => globalThis.removeEventListener('psy:open-variables', open);
+  }, []);
+
+  // P6-03 / P6-04 Automate dialogs.
+  useEffect(() => {
+    const openBatch = (): void => {
+      setBatchStatus('');
+      setBatchOpen(true);
+    };
+    const openIp = (): void => {
+      setIpStatus('');
+      setIpOpen(true);
+    };
+    globalThis.addEventListener('psy:open-batch', openBatch);
+    globalThis.addEventListener('psy:open-image-processor', openIp);
+    return () => {
+      globalThis.removeEventListener('psy:open-batch', openBatch);
+      globalThis.removeEventListener('psy:open-image-processor', openIp);
+    };
   }, []);
 
   const panels: PanelDescriptor[] = [
@@ -3284,6 +3316,51 @@ export function AppShell() {
       <VariablesDialogHost
         open={variablesOpen}
         onClose={() => setVariablesOpen(false)}
+      />
+
+      <BatchDialog
+        open={batchOpen}
+        sourceFolder={batchSource}
+        destFolder={batchDest}
+        actionName={batchAction}
+        fileNameTemplate={batchTemplate}
+        status={batchStatus}
+        onSource={setBatchSource}
+        onDest={setBatchDest}
+        onAction={setBatchAction}
+        onTemplate={setBatchTemplate}
+        onCancel={() => setBatchOpen(false)}
+        onRun={() => {
+          // Browser: plan-only (no directory enumeration without picker).
+          // CLI path covers real multi-file open (REQUIRE_CLI_500).
+          void import('../dialogs/batchRunner.js').then(({ destPath }) => {
+            const demo = ['photo1.psd', 'photo2.psd', 'photo3.psd'];
+            const planned = demo.map((f, i) =>
+              destPath(batchTemplate, batchDest || 'out', f, i),
+            );
+            const msg = `Batch plan: action “${batchAction || 'Default'}” · ${demo.length} file(s) → ${planned[0]}… (headless CLI for real FS batch)`;
+            setBatchStatus(msg);
+            useSessionStore.getState().setStatusMessage(msg);
+          });
+        }}
+      />
+
+      <ImageProcessorDialog
+        open={ipOpen}
+        sourceFolder={ipSource}
+        saveAsJpeg={ipJpeg}
+        jpegQuality={ipQuality}
+        status={ipStatus}
+        onSource={setIpSource}
+        onJpeg={setIpJpeg}
+        onQuality={setIpQuality}
+        onCancel={() => setIpOpen(false)}
+        onRun={() => {
+          const fmt = ipJpeg ? `JPEG q${ipQuality}` : 'PNG';
+          const msg = `Image Processor plan: ${ipSource || '(source)'} → ${fmt} (use Export for active doc; CLI for folders)`;
+          setIpStatus(msg);
+          useSessionStore.getState().setStatusMessage(msg);
+        }}
       />
 
       <ColourRangeDialog

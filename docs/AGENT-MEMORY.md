@@ -30,6 +30,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 | **P6-14 comps** | Fixed `capturedInfo=0` seed (`visibility \|\| true` bug); V/P/A toggles + i18n |
 | **P6-08 Variables** | `File ▸ Automate ▸ Variables…` + host apply bindings |
 | **P6-07 CLI 500** | `REQUIRE_CLI_500=1` → 500 ok/0 crash; cycle-expand + PNG stubs |
+| **P6-03/04 Batch/IP** | Automate ▸ Batch / Image Processor dialogs (web plan-mode) |
 | Prior | SVG path I/O · artboard dual-write · HDR write · a11y |
 
 ## Tests
