@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### P3-25 multi-column dock (2026-08-08)
+
+- **Column index** on panels; `placePanelInNewColumn` + column-edge hit (24 px, `02` §3.3 p5).
+- PanelHost renders multiple left/right `DockColumn`s; geometry collection is multi-host aware.
+
 ### P3-17/18 warp H/V + grapheme delete + style handoff (2026-08-08)
 
 - **Warp H/V distortion** (−100…100) on bake path + Type panel + Options bar bend/H/V.

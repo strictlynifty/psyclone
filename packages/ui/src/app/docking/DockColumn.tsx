@@ -26,6 +26,7 @@ import {
   panelsInStack,
   panelsInZone,
   placePanelAt,
+  placePanelInNewColumn,
   placePanelInNewStack,
   resizeAdjacentStacks,
   setPanelCollapsed,
@@ -44,6 +45,8 @@ import type { PanelDescriptor, PanelId } from '../panelContract.js';
 
 export interface DockColumnProps {
   readonly zone: Exclude<DockZone, 'float'>;
+  /** Horizontal column index within left/right (`02` §3.3 p5). */
+  readonly column?: number;
   readonly panels: readonly PanelDescriptor[];
   readonly dock: DockModel;
   readonly onDockChange: (next: DockModel) => void;
@@ -57,6 +60,7 @@ export interface DockColumnProps {
 export function DockColumn(props: DockColumnProps): ReactNode {
   const {
     zone,
+    column = 0,
     panels,
     dock,
     onDockChange,
@@ -77,9 +81,10 @@ export function DockColumn(props: DockColumnProps): ReactNode {
 
   const docked = useMemo(() => {
     return panelsInZone(dock, zone)
+      .filter((d) => (zone === 'bottom' ? true : (d.column ?? 0) === column))
       .map((d) => byId.get(d.id))
       .filter((p): p is PanelDescriptor => p !== undefined);
-  }, [dock, byId, zone]);
+  }, [dock, byId, zone, column]);
 
   const railPanels = useMemo(() => {
     return panelsForRail(dock, zone)
@@ -249,6 +254,18 @@ export function DockColumn(props: DockColumnProps): ReactNode {
             target.zone,
             target.index,
             target.stack,
+            target.column,
+          ),
+        );
+        return;
+      }
+      if (target.kind === 'column-split') {
+        onDockChange(
+          placePanelInNewColumn(
+            dock,
+            panelId,
+            target.zone,
+            target.insertBeforeColumn,
           ),
         );
         return;
@@ -260,16 +277,27 @@ export function DockColumn(props: DockColumnProps): ReactNode {
             panelId,
             target.zone,
             target.insertBeforeStack,
+            target.column,
           ),
         );
         return;
       }
       if (target.kind === 'zone') {
-        const n = panelsInStack(dock, target.zone, target.stack).filter(
-          (p) => p.id !== panelId,
-        ).length;
+        const n = panelsInStack(
+          dock,
+          target.zone,
+          target.stack,
+          target.column,
+        ).filter((p) => p.id !== panelId).length;
         onDockChange(
-          placePanelAt(dock, panelId, target.zone, n, target.stack),
+          placePanelAt(
+            dock,
+            panelId,
+            target.zone,
+            n,
+            target.stack,
+            target.column,
+          ),
         );
         return;
       }
@@ -421,7 +449,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     return null;
   }
 
-  const stackIds = stacksInZone(dock, zone);
+  const stackIds = stacksInZone(dock, zone, column);
   const sizeStyle = isBottom
     ? { height: sizePx, width: '100%' as const }
     : { width: sizePx };
@@ -432,7 +460,8 @@ export function DockColumn(props: DockColumnProps): ReactNode {
       style={sizeStyle}
       data-testid={testId ?? `panel-host-${zone}`}
       data-dock-zone={zone}
-      aria-label={`${zone} panels`}
+      data-dock-column={column}
+      aria-label={`${zone} panels c${column}`}
     >
       <div className="psy-dock-column-header">
         <button
@@ -450,7 +479,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
       </div>
       <div className="psy-dock-stacks" ref={stacksHostRef}>
         {stackIds.map((stackId, stackPos) => {
-          const stackPanels = panelsInStack(dock, zone, stackId)
+          const stackPanels = panelsInStack(dock, zone, stackId, column)
             .map((st) => byId.get(st.id))
             .filter((p): p is PanelDescriptor => p !== undefined);
           if (stackPanels.length === 0) return null;

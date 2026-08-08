@@ -17,6 +17,8 @@ import {
 import {
   type DockModel,
   type DockZone,
+  columnsInZone,
+  dockColumnWidth,
   panelsInZone,
   redockPanel,
   setFloatPosition,
@@ -162,35 +164,67 @@ export function PanelHost(props: PanelHostProps): ReactNode {
   const showBottom = (edge === 'all' || edge === 'bottom') && bottomCount > 0;
   const showFloat = edge === 'all' || edge === 'float';
 
+  const leftCols = showLeft ? columnsInZone(dock, 'left') : [];
+  const rightCols = showRight ? columnsInZone(dock, 'right') : [];
+  const leftColW = Math.max(
+    120,
+    Math.floor(leftWidthPx / Math.max(1, leftCols.length)),
+  );
+  const rightColW = Math.max(
+    120,
+    Math.floor(widthPx / Math.max(1, rightCols.length)),
+  );
+  // Prefer panel-meta width when single column.
+  const leftSize =
+    leftCols.length <= 1
+      ? dockColumnWidth(dock, 'left', leftWidthPx) || leftWidthPx
+      : leftColW;
+  const rightSize =
+    rightCols.length <= 1
+      ? dockColumnWidth(dock, 'right', widthPx) || widthPx
+      : rightColW;
+
   return (
     <>
-      {showLeft ? (
-        <DockColumn
-          zone="left"
-          panels={panels}
-          dock={dock}
-          onDockChange={onDockChange}
-          sizePx={leftWidthPx}
-          testId="panel-host-left"
-        />
-      ) : null}
+      {showLeft
+        ? leftCols.map((col, i) => (
+            <DockColumn
+              key={`left-c${col}`}
+              zone="left"
+              column={col}
+              panels={panels}
+              dock={dock}
+              onDockChange={onDockChange}
+              sizePx={leftSize}
+              className="psy-dock-left"
+              testId={
+                i === 0 ? 'panel-host-left' : `panel-host-left-c${col}`
+              }
+            />
+          ))
+        : null}
 
-      {showRight ? (
-        <DockColumn
-          zone="right"
-          panels={panels}
-          dock={dock}
-          onDockChange={onDockChange}
-          sizePx={widthPx}
-          className={className ?? 'psy-dock-right'}
-          testId="panel-host"
-          initialActive={initialActive}
-        />
-      ) : null}
+      {showRight
+        ? rightCols.map((col, i) => (
+            <DockColumn
+              key={`right-c${col}`}
+              zone="right"
+              column={col}
+              panels={panels}
+              dock={dock}
+              onDockChange={onDockChange}
+              sizePx={rightSize}
+              className={className ?? 'psy-dock-right'}
+              testId={i === 0 ? 'panel-host' : `panel-host-c${col}`}
+              initialActive={i === 0 ? initialActive : undefined}
+            />
+          ))
+        : null}
 
       {showBottom ? (
         <DockColumn
           zone="bottom"
+          column={0}
           panels={panels}
           dock={dock}
           onDockChange={onDockChange}

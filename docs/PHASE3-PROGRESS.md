@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-25 docking LIVE; P3-17/18 type honesty + warp H/V + grapheme delete LIVE.
+P3-25 multi-column + stacks + resize LIVE; P3-17/18 type honesty LIVE.
 Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
@@ -14,9 +14,9 @@ Exit complete: NO — blocked on external #1/#6/#9.
 
 | Area | Detail |
 |------|--------|
-| **P3-17/18** | warp H/V · Options bend · grapheme delete · prior AA/meta/preview/convert |
-| **Exit #1** | candidates.manifest.json (40 FNV) — still needs PS goldens |
-| **P3-25** | stacks · group-edge · height resize |
+| **P3-25** | multi-column (p5) · stacks · group-edge · height resize · tab/body/float |
+| **P3-17/18** | warp H/V · grapheme delete · AA/meta/preview/convert |
+| **Exit #1** | candidates + manifest tooling — needs PS goldens |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

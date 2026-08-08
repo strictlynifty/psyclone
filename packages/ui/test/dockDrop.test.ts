@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   classifyStackBodyHit,
+  COLUMN_EDGE_PX,
   DOCK_EDGE_PX,
   dropTargetHint,
   hitTestDockDrop,
@@ -9,10 +10,12 @@ import {
   tabInsertIndexFromMids,
 } from '../src/app/docking/dockDrop.js';
 import {
+  columnsInZone,
   DEFAULT_DOCK,
   getStackWeight,
   isRailCollapsed,
   placePanelAt,
+  placePanelInNewColumn,
   placePanelInNewStack,
   resizeAdjacentStacks,
   setLockDocking,
@@ -29,17 +32,17 @@ describe('dockDrop P3-25 hit-test', () => {
 
   it('left edge band → left zone stack 0', () => {
     const t = hitTestDockDrop(DOCK_EDGE_PX - 1, 400, shell, false);
-    expect(t).toEqual({ kind: 'zone', zone: 'left', stack: 0 });
+    expect(t).toEqual({ kind: 'zone', zone: 'left', stack: 0, column: 0 });
   });
 
   it('right edge band → right zone', () => {
     const t = hitTestDockDrop(1000 - DOCK_EDGE_PX + 1, 400, shell, false);
-    expect(t).toEqual({ kind: 'zone', zone: 'right', stack: 0 });
+    expect(t).toEqual({ kind: 'zone', zone: 'right', stack: 0, column: 0 });
   });
 
   it('bottom edge band → bottom zone', () => {
     const t = hitTestDockDrop(500, 800 - 2, shell, false);
-    expect(t).toEqual({ kind: 'zone', zone: 'bottom', stack: 0 });
+    expect(t).toEqual({ kind: 'zone', zone: 'bottom', stack: 0, column: 0 });
   });
 
   it('center → float tear-off', () => {
@@ -68,6 +71,7 @@ describe('dockDrop P3-25 hit-test', () => {
       {
         zone: 'right' as const,
         stack: 0,
+        column: 0,
         top: 10,
         bottom: 40,
         tabs: [
@@ -81,6 +85,7 @@ describe('dockDrop P3-25 hit-test', () => {
     if (t.kind === 'tab-insert') {
       expect(t.zone).toBe('right');
       expect(t.stack).toBe(0);
+      expect(t.column).toBe(0);
       expect(t.index).toBe(1);
     }
   });
@@ -90,15 +95,15 @@ describe('dockDrop P3-25 hit-test', () => {
       {
         zone: 'left' as const,
         stack: 0,
+        column: 0,
         left: 40,
         top: 50,
         right: 280,
         bottom: 700,
       },
     ];
-    // mid of body
-    const t = hitTestDockDrop(100, 375, shell, false, [], bodies);
-    expect(t).toEqual({ kind: 'zone', zone: 'left', stack: 0 });
+    const t = hitTestDockDrop(160, 375, shell, false, [], bodies);
+    expect(t).toEqual({ kind: 'zone', zone: 'left', stack: 0, column: 0 });
   });
 
   it('dock body top edge → stack-split before', () => {
@@ -106,17 +111,38 @@ describe('dockDrop P3-25 hit-test', () => {
       {
         zone: 'right' as const,
         stack: 1,
+        column: 0,
         left: 700,
         top: 100,
         right: 980,
         bottom: 500,
       },
     ];
-    // 10% from top of body
-    const t = hitTestDockDrop(800, 120, shell, false, [], bodies);
+    const t = hitTestDockDrop(840, 120, shell, false, [], bodies);
     expect(t.kind).toBe('stack-split');
     if (t.kind === 'stack-split') {
       expect(t.insertBeforeStack).toBe(1);
+      expect(t.column).toBe(0);
+    }
+  });
+
+  it('dock body left column edge → column-split', () => {
+    const bodies = [
+      {
+        zone: 'right' as const,
+        stack: 0,
+        column: 0,
+        left: 700,
+        top: 100,
+        right: 980,
+        bottom: 500,
+      },
+    ];
+    const t = hitTestDockDrop(700 + COLUMN_EDGE_PX - 2, 300, shell, false, [], bodies);
+    expect(t.kind).toBe('column-split');
+    if (t.kind === 'column-split') {
+      expect(t.zone).toBe('right');
+      expect(t.insertBeforeColumn).toBe(0);
     }
   });
 
@@ -135,15 +161,29 @@ describe('dockDrop P3-25 hit-test', () => {
   it('dropTargetHint covers kinds', () => {
     expect(dropTargetHint({ kind: 'float', x: 1, y: 2 })).toMatch(/Float/i);
     expect(
-      dropTargetHint({ kind: 'tab-insert', zone: 'right', index: 2, stack: 0 }),
+      dropTargetHint({
+        kind: 'tab-insert',
+        zone: 'right',
+        index: 2,
+        stack: 0,
+        column: 0,
+      }),
     ).toMatch(/Insert/);
     expect(
       dropTargetHint({
         kind: 'stack-split',
         zone: 'left',
         insertBeforeStack: 1,
+        column: 0,
       }),
     ).toMatch(/stack/i);
+    expect(
+      dropTargetHint({
+        kind: 'column-split',
+        zone: 'right',
+        insertBeforeColumn: 1,
+      }),
+    ).toMatch(/column/i);
   });
 });
 
@@ -201,6 +241,14 @@ describe('DockModel stacks + placePanelAt P3-25', () => {
     expect(panelsInStack(m, 'right', 1).some((p) => p.id === 'info')).toBe(
       true,
     );
+  });
+
+  it('placePanelInNewColumn creates second dock column', () => {
+    let m = placePanelInNewColumn(DEFAULT_DOCK, 'info', 'right', 1);
+    expect(columnsInZone(m, 'right').length).toBeGreaterThanOrEqual(2);
+    const info = m.panels.find((p) => p.id === 'info');
+    expect(info?.column).toBe(1);
+    expect(info?.zone).toBe('right');
   });
 
   it('transferStackWeight grows upper on positive frac', () => {

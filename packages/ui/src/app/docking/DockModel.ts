@@ -20,6 +20,11 @@ export interface DockPanelState {
    * Multiple stacks in one column = group-edge split (`02` §3.3 p3–4).
    */
   stack?: number;
+  /**
+   * Horizontal column index within left/right docks (0 = outer/edge).
+   * Multi-column = column-edge split (`02` §3.3 p5). Bottom ignores (always 0).
+   */
+  column?: number;
 }
 
 export interface WorkspaceLayout {
@@ -182,36 +187,65 @@ export function panelStack(p: DockPanelState): number {
   return p.stack ?? 0;
 }
 
-/** Ordered panel ids for a zone (stable sort by stack then `order`). */
+/** Column index for a panel (default 0). Bottom zone is always column 0. */
+export function panelColumn(p: DockPanelState): number {
+  if (p.zone === 'bottom' || p.zone === 'float') return 0;
+  return p.column ?? 0;
+}
+
+/** Ordered panel ids for a zone (stable sort by column, stack, order). */
 export function panelsInZone(model: DockModel, zone: DockZone): DockPanelState[] {
   return model.panels
     .filter((p) => p.zone === zone && !p.collapsed)
     .sort((a, b) => {
+      const dc = panelColumn(a) - panelColumn(b);
+      if (dc !== 0) return dc;
       const ds = panelStack(a) - panelStack(b);
       return ds !== 0 ? ds : a.order - b.order;
     });
 }
 
-/** Unique stack indices present in a zone (ascending). */
-export function stacksInZone(
+/** Unique column indices present in a left/right zone (ascending). */
+export function columnsInZone(
   model: DockModel,
-  zone: Exclude<DockZone, 'float'>,
+  zone: 'left' | 'right',
 ): number[] {
   const set = new Set<number>();
   for (const p of model.panels) {
-    if (p.zone === zone) set.add(panelStack(p));
+    if (p.zone === zone) set.add(panelColumn(p));
+  }
+  if (set.size === 0) return [0];
+  return [...set].sort((a, b) => a - b);
+}
+
+/** Unique stack indices in a zone column (ascending). */
+export function stacksInZone(
+  model: DockModel,
+  zone: Exclude<DockZone, 'float'>,
+  column = 0,
+): number[] {
+  const set = new Set<number>();
+  for (const p of model.panels) {
+    if (p.zone !== zone) continue;
+    if (zone !== 'bottom' && panelColumn(p) !== column) continue;
+    set.add(panelStack(p));
   }
   return [...set].sort((a, b) => a - b);
 }
 
-/** Visible panels in one accordion stack within a zone. */
+/** Visible panels in one accordion stack within a zone column. */
 export function panelsInStack(
   model: DockModel,
   zone: Exclude<DockZone, 'float'>,
   stack: number,
+  column = 0,
 ): DockPanelState[] {
   return model.panels
-    .filter((p) => p.zone === zone && !p.collapsed && panelStack(p) === stack)
+    .filter((p) => {
+      if (p.zone !== zone || p.collapsed || panelStack(p) !== stack) return false;
+      if (zone === 'bottom') return true;
+      return panelColumn(p) === column;
+    })
     .sort((a, b) => a.order - b.order);
 }
 
@@ -503,7 +537,7 @@ export function redockPanel(
 }
 
 /**
- * Place `panelId` into `zone`/`stack` at 0-based tab index among that stack
+ * Place `panelId` into `zone`/`column`/`stack` at 0-based tab index
  * (**P3-25** tab-insert / reorder — `02` §3.3 priority 1).
  */
 export function placePanelAt(
@@ -512,11 +546,17 @@ export function placePanelAt(
   zone: Exclude<DockZone, "float">,
   insertIndex: number,
   stack = 0,
+  column = 0,
 ): DockModel {
+  const col = zone === 'bottom' ? 0 : Math.max(0, Math.floor(column));
   const others = model.panels
-    .filter(
-      (p) => p.id !== panelId && p.zone === zone && panelStack(p) === stack,
-    )
+    .filter((p) => {
+      if (p.id === panelId || p.zone !== zone || panelStack(p) !== stack) {
+        return false;
+      }
+      if (zone === 'bottom') return true;
+      return panelColumn(p) === col;
+    })
     .sort((a, b) => a.order - b.order);
   const clamped = Math.max(0, Math.min(Math.floor(insertIndex), others.length));
   const orderById = new Map<string, number>();
@@ -541,13 +581,19 @@ export function placePanelAt(
         ...p,
         zone,
         stack,
+        column: col,
         order: orderById.get(panelId) ?? clamped,
         collapsed: false,
         floatX: undefined,
         floatY: undefined,
       };
     }
-    if (p.zone === zone && panelStack(p) === stack && orderById.has(p.id)) {
+    if (
+      p.zone === zone &&
+      panelStack(p) === stack &&
+      (zone === 'bottom' || panelColumn(p) === col) &&
+      orderById.has(p.id)
+    ) {
       return { ...p, order: orderById.get(p.id)! };
     }
     return p;
@@ -565,18 +611,43 @@ export function placePanelInNewStack(
   panelId: string,
   zone: Exclude<DockZone, "float">,
   insertBeforeStack: number,
+  column = 0,
 ): DockModel {
   const before = Math.max(0, Math.floor(insertBeforeStack));
-  // Shift stacks >= before up by 1 (except the moving panel).
+  const col = zone === 'bottom' ? 0 : Math.max(0, Math.floor(column));
+  // Shift stacks >= before up by 1 within the same column (except moving panel).
   const shifted = model.panels.map((p) => {
     if (p.id === panelId) return p;
     if (p.zone !== zone) return p;
+    if (zone !== 'bottom' && panelColumn(p) !== col) return p;
     const s = panelStack(p);
     if (s >= before) return { ...p, stack: s + 1 };
     return p;
   });
   const withShift: DockModel = { ...model, panels: shifted };
-  return placePanelAt(withShift, panelId, zone, 0, before);
+  return placePanelAt(withShift, panelId, zone, 0, before, col);
+}
+
+/**
+ * Open a new dock column and place the panel there (`02` §3.3 p5 column-edge).
+ * @param insertBeforeColumn — new column index; higher columns shift up.
+ */
+export function placePanelInNewColumn(
+  model: DockModel,
+  panelId: string,
+  zone: 'left' | 'right',
+  insertBeforeColumn: number,
+): DockModel {
+  const before = Math.max(0, Math.floor(insertBeforeColumn));
+  const shifted = model.panels.map((p) => {
+    if (p.id === panelId) return p;
+    if (p.zone !== zone) return p;
+    const c = panelColumn(p);
+    if (c >= before) return { ...p, column: c + 1 };
+    return p;
+  });
+  const withShift: DockModel = { ...model, panels: shifted };
+  return placePanelAt(withShift, panelId, zone, 0, 0, before);
 }
 
 /** Normalize stack indices in a zone to 0..n-1 dense. */

@@ -6,6 +6,7 @@
  * 1. tab-insert within a dock tab strip (optional stack)
  * 2. group-edge split (outer 28% of stack body) → new stack
  * 2b. group center (inner body) → append as tab in that stack
+ * 5. column-edge (24 px of column body outer sides) → new column
  * 6. dock edge (32 px)
  * 8. tear-off float
  * + Ctrl/⌘ force tear-off
@@ -23,18 +24,34 @@ export type ShellRect = {
 export type DockEdgeZone = Exclude<DockZone, 'float'>;
 
 export type DockDropTarget =
-  | { kind: 'tab-insert'; zone: DockEdgeZone; index: number; stack: number }
-  | { kind: 'zone'; zone: DockEdgeZone; stack: number }
+  | {
+      kind: 'tab-insert';
+      zone: DockEdgeZone;
+      index: number;
+      stack: number;
+      column: number;
+    }
+  | { kind: 'zone'; zone: DockEdgeZone; stack: number; column: number }
   | {
       kind: 'stack-split';
       zone: DockEdgeZone;
       /** Insert new stack at this index (existing stacks at ≥ shift up). */
       insertBeforeStack: number;
+      column: number;
+    }
+  | {
+      kind: 'column-split';
+      zone: 'left' | 'right';
+      /** Insert new column at this index. */
+      insertBeforeColumn: number;
     }
   | { kind: 'float'; x: number; y: number };
 
 /** Edge band in CSS px (`02` §3.3 dock edge = 32 px). */
 export const DOCK_EDGE_PX = 32;
+
+/** Column outer-edge band (`02` §3.3 p5 = 24 px). */
+export const COLUMN_EDGE_PX = 24;
 
 /** Drag threshold before a tab drag starts (`02` §3.3). */
 export const DOCK_DRAG_THRESHOLD_PX = 4;
@@ -86,6 +103,7 @@ export function classifyStackBodyHit(
 export type TabStripHit = {
   readonly zone: DockEdgeZone;
   readonly stack: number;
+  readonly column: number;
   /** Top/bottom of the tab strip (client coords). */
   readonly top: number;
   readonly bottom: number;
@@ -96,6 +114,7 @@ export type TabStripHit = {
 export type StackBodyHit = {
   readonly zone: DockEdgeZone;
   readonly stack: number;
+  readonly column: number;
   readonly left: number;
   readonly top: number;
   readonly right: number;
@@ -139,11 +158,12 @@ export function hitTestDockDrop(
         zone: strip.zone,
         index,
         stack: strip.stack,
+        column: strip.column ?? 0,
       };
     }
   }
 
-  // 2–3. Stack body: outer 28% = split, center = append.
+  // 2–3 + 5. Stack body: column-edge (24 px L/R), then V edge split / center.
   for (const body of stackBodies) {
     if (
       clientX >= body.left &&
@@ -151,6 +171,27 @@ export function hitTestDockDrop(
       clientY >= body.top &&
       clientY <= body.bottom
     ) {
+      const col = body.column ?? 0;
+      // p5: column edge on left/right zones only.
+      if (body.zone === 'left' || body.zone === 'right') {
+        const w = body.right - body.left;
+        if (w > COLUMN_EDGE_PX * 2) {
+          if (clientX - body.left <= COLUMN_EDGE_PX) {
+            return {
+              kind: 'column-split',
+              zone: body.zone,
+              insertBeforeColumn: col,
+            };
+          }
+          if (body.right - clientX <= COLUMN_EDGE_PX) {
+            return {
+              kind: 'column-split',
+              zone: body.zone,
+              insertBeforeColumn: col + 1,
+            };
+          }
+        }
+      }
       const hit = classifyStackBodyHit(
         clientY,
         body.top,
@@ -162,9 +203,15 @@ export function hitTestDockDrop(
           kind: 'stack-split',
           zone: body.zone,
           insertBeforeStack: hit.insertBeforeStack,
+          column: col,
         };
       }
-      return { kind: 'zone', zone: body.zone, stack: body.stack };
+      return {
+        kind: 'zone',
+        zone: body.zone,
+        stack: body.stack,
+        column: col,
+      };
     }
   }
 
@@ -173,15 +220,15 @@ export function hitTestDockDrop(
     return floatAt();
   }
 
-  // 6. Dock edges (empty-dock create → stack 0).
+  // 6. Dock edges (empty-dock create → stack 0, column 0).
   if (y >= shell.height - DOCK_EDGE_PX) {
-    return { kind: 'zone', zone: 'bottom', stack: 0 };
+    return { kind: 'zone', zone: 'bottom', stack: 0, column: 0 };
   }
   if (x <= DOCK_EDGE_PX) {
-    return { kind: 'zone', zone: 'left', stack: 0 };
+    return { kind: 'zone', zone: 'left', stack: 0, column: 0 };
   }
   if (x >= shell.width - DOCK_EDGE_PX) {
-    return { kind: 'zone', zone: 'right', stack: 0 };
+    return { kind: 'zone', zone: 'right', stack: 0, column: 0 };
   }
   return floatAt();
 }
@@ -201,41 +248,47 @@ export function collectDockGeometry(
 
   const zones: DockEdgeZone[] = ['left', 'right', 'bottom'];
   for (const zone of zones) {
-    const host = root.querySelector(`[data-dock-zone="${zone}"]`);
-    if (!host) continue;
-    host.querySelectorAll('[data-dock-stack]').forEach((stackEl) => {
-      const stack = Number(stackEl.getAttribute('data-dock-stack') ?? '0');
-      const stripEl = stackEl.querySelector('[data-dock-tabstrip]');
-      if (stripEl) {
-        const sr = stripEl.getBoundingClientRect();
-        const tabs: { id: string; midX: number }[] = [];
-        stripEl.querySelectorAll('[data-dock-tab-id]').forEach((el) => {
-          const id = el.getAttribute('data-dock-tab-id');
-          if (!id) return;
-          const r = el.getBoundingClientRect();
-          tabs.push({ id, midX: r.left + r.width / 2 });
-        });
-        tabs.sort((a, b) => a.midX - b.midX);
-        strips.push({
-          zone,
-          stack: Number.isFinite(stack) ? stack : 0,
-          top: sr.top,
-          bottom: sr.bottom,
-          tabs,
-        });
-      }
-      const bodyEl = stackEl.querySelector('[data-dock-body]');
-      if (bodyEl) {
-        const br = bodyEl.getBoundingClientRect();
-        bodies.push({
-          zone,
-          stack: Number.isFinite(stack) ? stack : 0,
-          left: br.left,
-          top: br.top,
-          right: br.right,
-          bottom: br.bottom,
-        });
-      }
+    // Multi-column: each DockColumn has data-dock-zone + data-dock-column.
+    const hosts = root.querySelectorAll(`[data-dock-zone="${zone}"]`);
+    hosts.forEach((host) => {
+      const column = Number(host.getAttribute('data-dock-column') ?? '0');
+      const col = Number.isFinite(column) ? column : 0;
+      host.querySelectorAll('[data-dock-stack]').forEach((stackEl) => {
+        const stack = Number(stackEl.getAttribute('data-dock-stack') ?? '0');
+        const stripEl = stackEl.querySelector('[data-dock-tabstrip]');
+        if (stripEl) {
+          const sr = stripEl.getBoundingClientRect();
+          const tabs: { id: string; midX: number }[] = [];
+          stripEl.querySelectorAll('[data-dock-tab-id]').forEach((el) => {
+            const id = el.getAttribute('data-dock-tab-id');
+            if (!id) return;
+            const r = el.getBoundingClientRect();
+            tabs.push({ id, midX: r.left + r.width / 2 });
+          });
+          tabs.sort((a, b) => a.midX - b.midX);
+          strips.push({
+            zone,
+            stack: Number.isFinite(stack) ? stack : 0,
+            column: col,
+            top: sr.top,
+            bottom: sr.bottom,
+            tabs,
+          });
+        }
+        const bodyEl = stackEl.querySelector('[data-dock-body]');
+        if (bodyEl) {
+          const br = bodyEl.getBoundingClientRect();
+          bodies.push({
+            zone,
+            stack: Number.isFinite(stack) ? stack : 0,
+            column: col,
+            left: br.left,
+            top: br.top,
+            right: br.right,
+            bottom: br.bottom,
+          });
+        }
+      });
     });
   }
   return { strips, bodies };
@@ -275,11 +328,14 @@ export function measureShellRect(
 /** Human hint for drag proxy. */
 export function dropTargetHint(t: DockDropTarget): string {
   if (t.kind === 'tab-insert') {
-    return `Insert in ${t.zone} s${t.stack} (#${t.index})`;
+    return `Insert in ${t.zone} c${t.column} s${t.stack} (#${t.index})`;
   }
-  if (t.kind === 'zone') return `Dock ${t.zone} s${t.stack}`;
+  if (t.kind === 'zone') return `Dock ${t.zone} c${t.column} s${t.stack}`;
   if (t.kind === 'stack-split') {
-    return `New stack in ${t.zone} @${t.insertBeforeStack}`;
+    return `New stack in ${t.zone} c${t.column} @${t.insertBeforeStack}`;
+  }
+  if (t.kind === 'column-split') {
+    return `New column in ${t.zone} @${t.insertBeforeColumn}`;
   }
   return 'Float';
 }
