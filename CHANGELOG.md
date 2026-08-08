@@ -6,7 +6,8 @@
 - **File ▸ Open Recent… / Clear Recent** (localStorage titles; re-pick via Open).
 - **Image ▸ Mode:** RGB · Grayscale (layer desaturate) · CMYK honest refuse.
 - **Properties panel:** active layer chrome (+ shape props when kind=shape).
-- **History:** `Query::PaintUndoInfo` shows undo/redo depth + byte size.
+- **History:** `Query::PaintUndoInfo` shows undo/redo depth + byte size; buttons disable when empty.
+- **Window ▸ Properties / Channels** focus commands.
 - Prior: remirror, Guides From Selection, multi-doc, Apply Image, density.
 
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)

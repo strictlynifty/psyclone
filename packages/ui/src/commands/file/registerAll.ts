@@ -1578,6 +1578,58 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.properties'),
+      label: 'Properties',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="properties"], [data-testid="panel-tab-properties"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Properties panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'properties' } }),
+        );
+        run().setStatusMessage('Properties panel — open Properties tab');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.channels'),
+      label: 'Channels',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="channels"], [data-testid="panel-tab-channels"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Channels panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'channels' } }),
+        );
+        run().setStatusMessage('Channels panel — open Channels tab');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.newGuideLayout'),
       label: 'New Guide Layout…',
       menuPath: ['View'],

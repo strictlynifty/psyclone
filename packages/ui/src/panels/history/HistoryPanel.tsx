@@ -146,6 +146,7 @@ export function HistoryPanel(): ReactNode {
         <button
           type="button"
           data-testid="history-undo"
+          disabled={undoInfo != null && undoInfo.undoDepth < 1}
           onClick={() => {
             void runCommand(asCommandId('edit.undo'));
           }}
@@ -155,6 +156,7 @@ export function HistoryPanel(): ReactNode {
         <button
           type="button"
           data-testid="history-redo"
+          disabled={undoInfo != null && undoInfo.redoDepth < 1}
           onClick={() => {
             void runCommand(asCommandId('edit.redo'));
           }}
