@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Move tool auto-select under cursor (2026-08-08)
+
+- **Move (V):** pointer-down AABB hit-test picks the topmost visible non-group layer under the cursor (`hitTestLayerAabb`), then sets it active and drags that layer.
+- Gesture pins `dragLayerId` so auto-select does not tear down listeners mid-drag; commit/cancel/nudge use the gesture layer, not a stale closure.
+- Options bar copy updated; pure hit-test unit tests.
+
 ### Brush Shift+click line + recent FG swatches (2026-08-07)
 
 - **Brush/Pencil/Eraser:** Shift+click draws a straight line from the last stroke end (same layer).

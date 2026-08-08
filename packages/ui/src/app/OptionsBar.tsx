@@ -332,7 +332,8 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : toolId === 'move' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag to move active layer pixels · release commits
+          Click selects topmost layer · drag moves · arrows nudge · release
+          commits
         </span>
       ) : toolId === 'hand' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

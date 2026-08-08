@@ -133,13 +133,16 @@ async function loadLayerThumb(mirrorId: string, docW: number, docH: number): Pro
 
 export function useMoveTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
-  const activeLayerId = useSessionStore((s) => s.document.activeLayerId);
+  // activeLayerId is read via getState() in handlers so auto-select on
+  // pointerdown does not re-subscribe and tear down pointer listeners.
   const width = useSessionStore((s) => s.document.width);
   const height = useSessionStore((s) => s.document.height);
   const zoom = useSessionStore((s) => s.view.zoom);
   const panX = useSessionStore((s) => s.view.panX);
   const panY = useSessionStore((s) => s.view.panY);
   const dragging = useRef(false);
+  /** Layer id being moved this gesture (survives auto-select). */
+  const dragLayerId = useRef<string | null>(null);
   const startDoc = useRef({ x: 0, y: 0 });
   const lastDx = useRef(0);
   const lastDy = useRef(0);
@@ -179,36 +182,74 @@ export function useMoveTool(): void {
     };
 
     const onDown = (e: PointerEvent): void => {
-      if (!activeLayerId || !isCorePaintAvailable() || !coreDocumentHasPixels()) {
+      if (!isCorePaintAvailable() || !coreDocumentHasPixels()) {
         useSessionStore
           .getState()
-          .setStatusMessage('Move: need active paint layer + core');
+          .setStatusMessage('Move: need core ready');
         return;
       }
       const p = mapEvent(e);
       if (!p) return;
       e.preventDefault();
-      dragging.current = true;
-      startDoc.current = p;
-      lastDx.current = 0;
-      lastDy.current = 0;
-      try {
-        canvas.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
-      }
-      canvas.style.cursor = 'grabbing';
       void (async () => {
+        // Auto-select topmost layer under cursor (AABB hit, top of paint order).
+        let layerId = useSessionStore.getState().document.activeLayerId;
+        const d0 = useSessionStore.getState().document;
+        const hits: {
+          id: string;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+          z: number;
+        }[] = [];
+        const roots = d0.roots;
+        for (let zi = 0; zi < roots.length; zi++) {
+          const id = roots[zi]!;
+          const L = d0.layers[id];
+          if (!L || !L.visible || L.kind === 'group') continue;
+          const b = await coreLayerContentBounds(id);
+          if (b) hits.push({ id, ...b, z: zi });
+        }
+        const { hitTestLayerAabb } = await import('../layers/hitTestLayer.js');
+        const hit = hitTestLayerAabb(p.x, p.y, hits);
+        if (hit) {
+          useSessionStore.getState().setActiveLayer(hit);
+          layerId = hit;
+        }
+        if (!layerId) {
+          useSessionStore
+            .getState()
+            .setStatusMessage('Move: no layer under cursor');
+          return;
+        }
+
+        dragging.current = true;
+        dragLayerId.current = layerId;
+        startDoc.current = p;
+        lastDx.current = 0;
+        lastDy.current = 0;
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        canvas.style.cursor = 'grabbing';
+
         // Hide layer, capture basemap of rest of stack, restore visibility.
-        await coreSetLayerVisible(activeLayerId, false);
+        await coreSetLayerVisible(layerId, false);
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
         captureBasemap(canvas);
-        await coreSetLayerVisible(activeLayerId, true);
-        await loadLayerThumb(activeLayerId, width, height);
+        await coreSetLayerVisible(layerId, true);
+        await loadLayerThumb(layerId, width, height);
         paintPreview(canvas, width, height, zoom, panX, panY, 0, 0);
-        useSessionStore.getState().setStatusMessage('Move: dragging…');
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            `Move: dragging “${useSessionStore.getState().document.layers[layerId]?.name ?? layerId}”…`,
+          );
       })();
     };
 
@@ -253,7 +294,13 @@ export function useMoveTool(): void {
       const dy = lastDy.current;
       basemap = null;
       thumb = null;
-      if (!activeLayerId || (dx === 0 && dy === 0)) {
+      // Prefer the layer this gesture started on (auto-select may have
+      // changed store.activeLayerId mid-async-down without tearing us down).
+      const moveId =
+        dragLayerId.current ??
+        useSessionStore.getState().document.activeLayerId;
+      if (!moveId || (dx === 0 && dy === 0)) {
+        dragLayerId.current = null;
         void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
@@ -261,10 +308,11 @@ export function useMoveTool(): void {
         return;
       }
       void (async () => {
-        await coreSetLayerVisible(activeLayerId, true);
+        if (!moveId) return;
+        await coreSetLayerVisible(moveId, true);
         const st = useSessionStore.getState();
         const d = st.document;
-        const layer = d.layers[activeLayerId];
+        const layer = d.layers[moveId];
         // Snap dx/dy when View ▸ Snap is on (hold Ctrl suspends — not held on mouseup).
         let fdx = dx;
         let fdy = dy;
@@ -277,7 +325,7 @@ export function useMoveTool(): void {
                   width: layer.smartPlacement.width,
                   height: layer.smartPlacement.height,
                 }
-              : await coreLayerContentBounds(activeLayerId);
+              : await coreLayerContentBounds(moveId);
           if (b) {
             const rect = canvas.getBoundingClientRect();
             const { scale } = fitDocumentScale(
@@ -300,7 +348,7 @@ export function useMoveTool(): void {
             }[] = [];
             const { layerEdgeTargets } = await import('./guidesGrid.js');
             for (const id of Object.keys(d.layers)) {
-              if (id === activeLayerId) continue;
+              if (id === moveId) continue;
               const L = d.layers[id];
               if (!L || L.visible === false || L.kind === 'group') continue;
               const ob = await coreLayerContentBounds(id);
@@ -366,7 +414,7 @@ export function useMoveTool(): void {
             ph = place.height;
             prot = place.rotationDeg;
           } else {
-            const b = await coreLayerContentBounds(activeLayerId);
+            const b = await coreLayerContentBounds(moveId);
             px = (b?.x ?? 0) + fdx;
             py = (b?.y ?? 0) + fdy;
             pw = b?.width ?? Math.max(1, width);
@@ -374,7 +422,7 @@ export function useMoveTool(): void {
             prot = 0;
           }
           ok = await coreSetSmartPlacementAndReeval(
-            activeLayerId,
+            moveId,
             px,
             py,
             pw,
@@ -384,13 +432,13 @@ export function useMoveTool(): void {
           );
           if (ok) {
             const cur = useSessionStore.getState().document;
-            const L = cur.layers[activeLayerId];
+            const L = cur.layers[moveId];
             if (L) {
               useSessionStore.getState().setDocument({
                 ...cur,
                 layers: {
                   ...cur.layers,
-                  [activeLayerId]: {
+                  [moveId]: {
                     ...L,
                     smartPlacement: {
                       x: Math.round(px),
@@ -407,8 +455,9 @@ export function useMoveTool(): void {
             }
           }
         } else {
-          ok = await coreTranslateLayer(activeLayerId, fdx, fdy);
+          ok = await coreTranslateLayer(moveId, fdx, fdy);
         }
+        dragLayerId.current = null;
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
@@ -428,6 +477,8 @@ export function useMoveTool(): void {
     };
 
     // Arrow-key nudge (1 px · Shift = 10) while Move tool is active.
+    // Read activeLayerId from the store at key time so the effect does not
+    // re-bind listeners when auto-select changes the active layer mid-drag.
     const onKey = (e: KeyboardEvent): void => {
       if (dragging.current) return;
       const t = e.target as HTMLElement | null;
@@ -439,12 +490,13 @@ export function useMoveTool(): void {
       ) {
         return;
       }
-      if (!activeLayerId || !isCorePaintAvailable()) return;
+      const layerId = useSessionStore.getState().document.activeLayerId;
+      if (!layerId || !isCorePaintAvailable()) return;
       const dlt = nudgeDelta(e.key, e.shiftKey);
       if (!dlt) return;
       e.preventDefault();
       void (async () => {
-        const ok = await coreTranslateLayer(activeLayerId, dlt.dx, dlt.dy);
+        const ok = await coreTranslateLayer(layerId, dlt.dx, dlt.dy);
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
@@ -474,5 +526,7 @@ export function useMoveTool(): void {
       basemap = null;
       thumb = null;
     };
-  }, [tool, activeLayerId, width, height, zoom, panX, panY]);
+    // Intentionally omit activeLayerId: auto-select updates it on pointerdown
+    // and must not tear down pointer listeners mid-gesture (dragLayerId ref).
+  }, [tool, width, height, zoom, panX, panY]);
 }
