@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (shell chrome i18n: tabs/dock/status/quick)
-**Tip:** 6696255 · branch `main`
+**Last updated:** 2026-08-08 (layers/shape/toolbar i18n · shell chrome)
+**Tip:** `d6c6fd2` · branch `main` (toolbar batch pending tip pin)
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| `6696255` | **Shell chrome i18n**: DocumentTabs new/close; PanelHost redock/resize; DockColumn expand/collapse/stacks; AppShell quick actions + status bar; OptionsBar FG/BG/recent titles; i18n keys + test |
-| `63765eb` | Options bar move/marquee hints; Move artboard dual-write+record; **fix es duplicate keys** |
-| `b02d0f5` | Channels, Preferences interface, colour settings, layers eye a11y |
+| `d6c6fd2` | Layers footer/mask/blend/opacity; shape stroke cap/join/align; SF reorder; channels load/save/solo; info sampler |
+| `6696255` | Shell chrome: DocumentTabs, PanelHost, DockColumn, AppShell status/quick, Options FG/BG |
+| `63765eb` | Options move/marquee; artboard dual-write+record; fix es dup keys |
+| *(pending)* | Full toolbar tool labels via `tool.*` catalog (no English fallbacks) |
 
 ## Tests
 
-i18n **8** · dockModel · AppShell **25** (combined with dock/i18n)
+i18n **10** · layers **3** · channelOps **12** · AppShell/dock
 
 ## Phase map (honest)
 
@@ -42,14 +43,16 @@ i18n **8** · dockModel · AppShell **25** (combined with dock/i18n)
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 · residual polish (chrome i18n ongoing) |
+| **6** | CAF OUT · ADR-025 · residual polish (P6-20 chrome i18n ongoing) |
 
 ## Blocked
 
 See **`docs/human-required.md`**.
+
 ## Decisions
 
 - Opacity/fill Actions: pointerup/blur/keyup commit once per value (`lastCommitted*`).
 - Spanish stubs must not re-declare keys already in the es catalog (duplicate keys break vite/esbuild).
 - Move-options artboard preset dual-writes core and records `newArtboard`.
-- Shell chrome (tabs/dock/status/quick) uses `t()` with EN catalog; partial locales fall back to English per-key.
+- Shell chrome + Layers + Toolbar tools use `t()` EN catalog; partial locales fall back per-key.
+- Toolbar LIVE_TOOLS always resolves labels via i18n keys (no null labelKey).

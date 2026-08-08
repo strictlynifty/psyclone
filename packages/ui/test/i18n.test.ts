@@ -88,4 +88,16 @@ describe('i18n P6-20', () => {
     expect(t('channels.loadSel')).toMatch(/selection/i);
     expect(t('info.removeSampler')).toBe('Remove sampler');
   });
+
+  it('localises full live toolbar tool set', () => {
+    expect(t('tool.crop')).toBe('Crop');
+    expect(t('tool.magneticLasso')).toBe('Magnetic Lasso');
+    expect(t('tool.pathSelect')).toBe('Direct Select');
+    expect(t('tool.colorSampler')).toBe('Colour Sampler');
+    expect(t('tool.backgroundEraser')).toBe('Background Eraser');
+    setLocale('es');
+    // Partial es catalog: known tools translated, residual fall back to EN
+    expect(t('tool.move')).toBe('Mover');
+    expect(t('tool.crop')).toBe('Crop');
+  });
 });

@@ -12,50 +12,46 @@ import { selectActiveToolId, useSessionStore } from '@psyclone/ui-state';
 import { t as i18n } from '../i18n/index.js';
 import { ToolIcon } from '../icons/toolIcons.js';
 
-/** Tools that currently have behaviour in the shell (viewport or paint). */
+/** Tools that currently have behaviour in the shell (viewport or paint). Labels via P6-20. */
 const LIVE_TOOLS = [
-  { id: 'move', labelKey: 'tool.move' as const, fallback: 'Move', cursor: 'move' },
-  { id: 'crop', labelKey: null, fallback: 'Crop', cursor: 'crosshair' },
-  { id: 'brush', labelKey: 'tool.brush' as const, fallback: 'Brush', cursor: 'crosshair' },
-  { id: 'pencil', labelKey: null, fallback: 'Pencil', cursor: 'crosshair' },
-  { id: 'eraser', labelKey: 'tool.eraser' as const, fallback: 'Eraser', cursor: 'cell' },
-  { id: 'backgroundEraser', labelKey: null, fallback: 'Background Eraser', cursor: 'cell' },
-  { id: 'magicEraser', labelKey: null, fallback: 'Magic Eraser', cursor: 'cell' },
-  { id: 'clone', labelKey: null, fallback: 'Clone', cursor: 'crosshair' },
-  { id: 'spotHeal', labelKey: null, fallback: 'Spot Healing', cursor: 'crosshair' },
-  { id: 'heal', labelKey: null, fallback: 'Healing Brush', cursor: 'crosshair' },
-  { id: 'patch', labelKey: null, fallback: 'Patch', cursor: 'crosshair' },
-  { id: 'redEye', labelKey: null, fallback: 'Red Eye', cursor: 'crosshair' },
-  { id: 'smudge', labelKey: null, fallback: 'Smudge', cursor: 'cell' },
-  { id: 'bucket', labelKey: null, fallback: 'Bucket', cursor: 'cell' },
-  { id: 'wand', labelKey: null, fallback: 'Wand', cursor: 'cell' },
-  { id: 'quickSelect', labelKey: null, fallback: 'Quick Selection', cursor: 'crosshair' },
-  { id: 'gradient', labelKey: null, fallback: 'Gradient', cursor: 'crosshair' },
-  { id: 'eyedropper', labelKey: null, fallback: 'Eyedropper', cursor: 'crosshair' },
-  { id: 'colorSampler', labelKey: null, fallback: 'Colour Sampler', cursor: 'crosshair' },
-  { id: 'marquee', labelKey: null, fallback: 'Marquee', cursor: 'crosshair' },
-  { id: 'ellipse', labelKey: null, fallback: 'Ellipse', cursor: 'crosshair' },
-  { id: 'lasso', labelKey: null, fallback: 'Lasso', cursor: 'crosshair' },
-  { id: 'magneticLasso', labelKey: null, fallback: 'Magnetic Lasso', cursor: 'crosshair' },
-  { id: 'pen', labelKey: null, fallback: 'Pen', cursor: 'crosshair' },
-  { id: 'freeformPen', labelKey: null, fallback: 'Freeform Pen', cursor: 'crosshair' },
-  { id: 'curvaturePen', labelKey: null, fallback: 'Curvature Pen', cursor: 'crosshair' },
-  { id: 'addAnchor', labelKey: null, fallback: 'Add Anchor', cursor: 'crosshair' },
-  { id: 'deleteAnchor', labelKey: null, fallback: 'Delete Anchor', cursor: 'crosshair' },
-  { id: 'convertAnchor', labelKey: null, fallback: 'Convert Anchor', cursor: 'crosshair' },
-  { id: 'pathSelect', labelKey: null, fallback: 'Direct Select', cursor: 'default' },
-  { id: 'type', labelKey: null, fallback: 'Type', cursor: 'text' },
-  { id: 'shape', labelKey: null, fallback: 'Shape', cursor: 'crosshair' },
-  { id: 'hand', labelKey: 'tool.hand' as const, fallback: 'Hand', cursor: 'grab' },
-  { id: 'zoom', labelKey: 'tool.zoom' as const, fallback: 'Zoom', cursor: 'zoom-in' },
+  { id: 'move', labelKey: 'tool.move' as const, cursor: 'move' },
+  { id: 'crop', labelKey: 'tool.crop' as const, cursor: 'crosshair' },
+  { id: 'brush', labelKey: 'tool.brush' as const, cursor: 'crosshair' },
+  { id: 'pencil', labelKey: 'tool.pencil' as const, cursor: 'crosshair' },
+  { id: 'eraser', labelKey: 'tool.eraser' as const, cursor: 'cell' },
+  { id: 'backgroundEraser', labelKey: 'tool.backgroundEraser' as const, cursor: 'cell' },
+  { id: 'magicEraser', labelKey: 'tool.magicEraser' as const, cursor: 'cell' },
+  { id: 'clone', labelKey: 'tool.clone' as const, cursor: 'crosshair' },
+  { id: 'spotHeal', labelKey: 'tool.spotHeal' as const, cursor: 'crosshair' },
+  { id: 'heal', labelKey: 'tool.heal' as const, cursor: 'crosshair' },
+  { id: 'patch', labelKey: 'tool.patch' as const, cursor: 'crosshair' },
+  { id: 'redEye', labelKey: 'tool.redEye' as const, cursor: 'crosshair' },
+  { id: 'smudge', labelKey: 'tool.smudge' as const, cursor: 'cell' },
+  { id: 'bucket', labelKey: 'tool.bucket' as const, cursor: 'cell' },
+  { id: 'wand', labelKey: 'tool.wand' as const, cursor: 'cell' },
+  { id: 'quickSelect', labelKey: 'tool.quickSelect' as const, cursor: 'crosshair' },
+  { id: 'gradient', labelKey: 'tool.gradient' as const, cursor: 'crosshair' },
+  { id: 'eyedropper', labelKey: 'tool.eyedropper' as const, cursor: 'crosshair' },
+  { id: 'colorSampler', labelKey: 'tool.colorSampler' as const, cursor: 'crosshair' },
+  { id: 'marquee', labelKey: 'tool.marquee' as const, cursor: 'crosshair' },
+  { id: 'ellipse', labelKey: 'tool.ellipse' as const, cursor: 'crosshair' },
+  { id: 'lasso', labelKey: 'tool.lasso' as const, cursor: 'crosshair' },
+  { id: 'magneticLasso', labelKey: 'tool.magneticLasso' as const, cursor: 'crosshair' },
+  { id: 'pen', labelKey: 'tool.pen' as const, cursor: 'crosshair' },
+  { id: 'freeformPen', labelKey: 'tool.freeformPen' as const, cursor: 'crosshair' },
+  { id: 'curvaturePen', labelKey: 'tool.curvaturePen' as const, cursor: 'crosshair' },
+  { id: 'addAnchor', labelKey: 'tool.addAnchor' as const, cursor: 'crosshair' },
+  { id: 'deleteAnchor', labelKey: 'tool.deleteAnchor' as const, cursor: 'crosshair' },
+  { id: 'convertAnchor', labelKey: 'tool.convertAnchor' as const, cursor: 'crosshair' },
+  { id: 'pathSelect', labelKey: 'tool.pathSelect' as const, cursor: 'default' },
+  { id: 'type', labelKey: 'tool.type' as const, cursor: 'text' },
+  { id: 'shape', labelKey: 'tool.shape' as const, cursor: 'crosshair' },
+  { id: 'hand', labelKey: 'tool.hand' as const, cursor: 'grab' },
+  { id: 'zoom', labelKey: 'tool.zoom' as const, cursor: 'zoom-in' },
 ] as const;
 
 function toolLabel(entry: (typeof LIVE_TOOLS)[number]): string {
-  if (entry.labelKey) {
-    const s = i18n(entry.labelKey);
-    if (s !== entry.labelKey) return s;
-  }
-  return entry.fallback;
+  return i18n(entry.labelKey);
 }
 
 export function Toolbar(): ReactNode {
