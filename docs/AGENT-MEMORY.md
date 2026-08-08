@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (batch {action} fix + Automate/recovery i18n)
-**Tip:** `9d14da2` · branch `main`
+**Last updated:** 2026-08-08 (Filter Gallery + Missing Fonts i18n)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,15 +28,12 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **destPath `{action}`** | Uses real actionName; sanitizes path-hostile chars |
-| **Batch play** | After plan, plays matching named action once on active doc (web honesty) |
-| **Batch UX** | Action datalist + prefills current Actions selection |
-| **i18n** | Batch, Image Processor, Recovery buttons, Command palette chrome |
-| Prior | galleryFilter/membership record · artboard dual-write · Actions i18n |
+| **Filter Gallery / Missing Fonts i18n** | Dialog chrome via `t()` |
+| Prior (`9d14da2`) | batch `{action}` fix · play action on batch · Automate/recovery/palette i18n |
 
 ## Tests
 
-batchRunner **3** · i18n **7** · recoveryOffer **3** · commandPalette **2** · actionsSession **4**
+filterGallery **2** · missingFontDetect **3** · i18n **7**
 
 ## Phase map (honest)
 

@@ -6,6 +6,8 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 export interface FilterGalleryItem {
   readonly id: string;
   readonly label: string;
@@ -82,7 +84,7 @@ export function FilterGalleryDialog({
       className="psy-modal-backdrop"
       data-testid="filter-gallery"
       role="dialog"
-      aria-label="Filter Gallery"
+      aria-label={t('dialog.filterGallery')}
       style={{
         position: 'fixed',
         inset: 0,
@@ -110,13 +112,13 @@ export function FilterGalleryDialog({
         }}
       >
         <header style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <strong>Filter Gallery</strong>
+          <strong>{t('dialog.filterGallery')}</strong>
           <button type="button" className="psy-layer-blend" onClick={onClose}>
-            Close
+            {t('common.close')}
           </button>
         </header>
         <label className="psy-prefs-row">
-          Category
+          {t('filterGallery.category')}
           <select
             data-testid="filter-gallery-cat"
             value={cat}
@@ -124,7 +126,7 @@ export function FilterGalleryDialog({
           >
             {cats.map((c) => (
               <option key={c} value={c}>
-                {c === 'all' ? 'All' : c}
+                {c === 'all' ? t('filterGallery.all') : c}
               </option>
             ))}
           </select>
@@ -172,7 +174,7 @@ export function FilterGalleryDialog({
           ))}
         </ul>
         <label className="psy-prefs-row">
-          Parameter
+          {t('filterGallery.parameter')}
           <input
             type="number"
             data-testid="filter-gallery-param"
@@ -181,12 +183,10 @@ export function FilterGalleryDialog({
             onChange={(e) => setParam(Number(e.target.value))}
           />
         </label>
-        <p className="psy-panel-hint">
-          Applies to active layer (destructive or smart-filter stack when SO).
-        </p>
+        <p className="psy-panel-hint">{t('filterGallery.hint')}</p>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -197,7 +197,7 @@ export function FilterGalleryDialog({
               onClose();
             }}
           >
-            Apply “{selected.label}”
+            {t('filterGallery.apply', { name: selected.label })}
           </button>
         </footer>
       </div>

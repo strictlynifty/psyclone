@@ -5,6 +5,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 export interface MissingFontEntry {
   readonly originalName: string;
   readonly replacementName: string | null;
@@ -25,19 +27,20 @@ export function MissingFontsDialog({
 }: MissingFontsProps): ReactNode {
   if (!open || fonts.length === 0) return null;
   return (
-    <div role="dialog" aria-label="Missing fonts" data-testid="missing-fonts">
-      <h2>Missing fonts</h2>
-      <p style={{ fontSize: 12 }}>
-        Original font names are preserved for PSD round-trip. Choose a replacement for display
-        only.
-      </p>
+    <div
+      role="dialog"
+      aria-label={t('dialog.missingFonts')}
+      data-testid="missing-fonts"
+    >
+      <h2>{t('dialog.missingFonts')}</h2>
+      <p style={{ fontSize: 12 }}>{t('fonts.missingNote')}</p>
       <ul>
         {fonts.map((f) => (
           <li key={f.originalName}>
             <code>{f.originalName}</code>
             <input
-              aria-label={`Replace ${f.originalName}`}
-              placeholder="Replacement family"
+              aria-label={`${t('fonts.replace')} ${f.originalName}`}
+              placeholder={t('fonts.replacementPlaceholder')}
               defaultValue={f.replacementName ?? ''}
               onBlur={(e) => {
                 if (e.target.value) onReplace(f.originalName, e.target.value);
@@ -47,7 +50,7 @@ export function MissingFontsDialog({
         ))}
       </ul>
       <button type="button" data-testid="missing-fonts-continue" onClick={onContinue}>
-        Continue
+        {t('common.continue')}
       </button>
     </div>
   );

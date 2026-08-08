@@ -87,6 +87,18 @@ const en: MessageCatalog = {
   'common.delete': 'Delete',
   'common.name': 'Name',
   'common.run': 'Run',
+  'common.close': 'Close',
+  'common.continue': 'Continue',
+  'filterGallery.category': 'Category',
+  'filterGallery.all': 'All',
+  'filterGallery.parameter': 'Parameter',
+  'filterGallery.hint':
+    'Applies to active layer (destructive or smart-filter stack when SO).',
+  'filterGallery.apply': 'Apply “{name}”',
+  'fonts.missingNote':
+    'Original font names are preserved for PSD round-trip. Choose a replacement for display only.',
+  'fonts.replace': 'Replace',
+  'fonts.replacementPlaceholder': 'Replacement family',
   'batch.source': 'Source',
   'batch.destination': 'Destination',
   'batch.action': 'Action',
