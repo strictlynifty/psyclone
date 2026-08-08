@@ -1,4 +1,13 @@
 export { writePsdTier2 } from './tier2.js';
+export {
+  buildCompsPairingFromSession,
+  compsWritePairingComplete,
+  encodeImageResource1065,
+  encodeLayerCmls,
+  encodeLayerCompsResource1065,
+  wrapCmlsInShmd,
+} from './layerComps.js';
+export type { CompExport, LayerCompExportState } from './layerComps.js';
 export type {
   WriteDocument,
   WriteLayer,

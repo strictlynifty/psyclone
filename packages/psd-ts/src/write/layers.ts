@@ -47,6 +47,8 @@ export interface ModelledWriteDocument {
   readonly extraChannels?: readonly WriteExtraChannel[];
   /** Unmodelled tagged blocks to re-emit on layers (**P4-01**). */
   readonly preserve?: PreserveBag;
+  /** Pre-serialized image resources (e.g. 1065 layer comps). */
+  readonly extraImageResources?: readonly Uint8Array[];
 }
 
 function item(key: string, value: DescValue): DescItem {
@@ -281,6 +283,7 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
     layers,
     compositeRgba: doc.compositeRgba,
     extraChannels: doc.extraChannels,
+    extraImageResources: doc.extraImageResources,
   } satisfies WriteDocument);
   return { psd, taggedByLayerIndex };
 }

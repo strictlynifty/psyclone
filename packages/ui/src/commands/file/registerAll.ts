@@ -8688,9 +8688,11 @@ export function registerShellFileCommands(): void {
       remapPreserveToExportLayers,
       remapPreserveToLayer0,
     } = await import('../../preserve/sessionPreserve.js');
-    const { writeModelledPsd, encodeVmskPolyline } = await import(
-      '@psyclone/psd-ts'
-    );
+    const {
+      writeModelledPsd,
+      encodeVmskPolyline,
+      buildCompsPairingFromSession,
+    } = await import('@psyclone/psd-ts');
     const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
     const { flattenMirrorToPsdWriteOrder } = await import(
       '../../export/psdWriteOrder.js'
@@ -8891,6 +8893,50 @@ export function registerShellFileCommands(): void {
         ? remapPreserveToLayer0(getSessionPreserve(), names[0] ?? 'Background')
         : remapPreserveToExportLayers(getSessionPreserve(), names);
 
+    // P6-14: Layer comps — write 1065 + per-layer cmls together or neither.
+    let compsNote = '';
+    let extraImageResources: Uint8Array[] | undefined;
+    try {
+      const { getCompsForExport } = await import(
+        '../../panels/comps/compsSession.js'
+      );
+      const hostComps = getCompsForExport();
+      if (hostComps.length > 0) {
+        // Prefer mirror layer ids when present on write entries.
+        const ids: string[] = [];
+        for (const entry of writeOrder) {
+          if (entry.kind === 'pixel' && 'id' in entry && (entry as { id?: string }).id) {
+            ids.push(String((entry as { id: string }).id));
+          }
+        }
+        const order = ids.length > 0 ? ids : names;
+        const pairing = buildCompsPairingFromSession(hostComps, order);
+        if (pairing.pairingOk) {
+          extraImageResources = [pairing.resource1065];
+          // Attach shmd/cmls onto pixel layers by index order.
+          let pi = 0;
+          for (let i = 0; i < layers.length; i++) {
+            const L = layers[i]!;
+            if (L.kind !== 'pixel') continue;
+            const lid = order[pi] ?? L.name;
+            pi += 1;
+            const shmd = pairing.cmlsByLayer.get(lid);
+            if (shmd) {
+              layers[i] = {
+                ...L,
+                extraTagged: { ...(L.extraTagged ?? {}), shmd },
+              };
+            }
+          }
+          compsNote = ` · ${hostComps.length} layer comp(s) 1065+cmls`;
+        } else {
+          compsNote = ' · comps skip (pairing incomplete)';
+        }
+      }
+    } catch {
+      /* optional */
+    }
+
     const { psd, taggedByLayerIndex } = writeModelledPsd({
       width: d.width,
       height: d.height,
@@ -8898,6 +8944,7 @@ export function registerShellFileCommands(): void {
       compositeRgba: composite,
       extraChannels,
       preserve: bag,
+      extraImageResources,
     });
     const name = baseName(d.title);
     downloadBytes(psd, `${name}.psd`, 'image/vnd.adobe.photoshop');
@@ -8910,7 +8957,8 @@ export function registerShellFileCommands(): void {
       `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${vmskCount} vmsk + ${styleCount} style · ${extraChannels.length} alpha/spot (${psd.byteLength} B)` +
         (getSessionPreserveCount() > 0
           ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
-          : ' · empty preserve bag'),
+          : ' · empty preserve bag') +
+        compsNote,
     );
   };
 

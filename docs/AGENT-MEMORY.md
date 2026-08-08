@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Layer Comps panel · Indexed/Bitmap · Floyd–Steinberg)
-**Tip:** `515f783` · branch `main`
+**Last updated:** 2026-08-08 (P6-14 1065+cmls export pairing)
+**Tip:** (update after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-14 Layer Comps UI** | Comps panel + session; core update/delete |
-| **P6-13 Indexed/Bitmap** | Mode commands + FS dither core + bitmap expand |
-| **Prior** | `cfc58fa` blend→GPU · File Open HDR · registry |
+| **P6-14 Layer Comps 1065+cmls write** | `layerComps.ts` encode IR 1065 + per-layer `cmls` in `shmd`; export path writes both or neither; preserve bag does not clobber our `shmd` |
+| **Boundary codegen** | Regenerated `boundary.ts` so `psy_play_action` is in `BOUNDARY_SITES` (08 §B.4.5) |
+| **Prior UI** | Comps panel + session; Indexed/Bitmap + FS dither (`515f783`) |
 
 ## Tests
 
-update_and_delete_comp · floyd_steinberg · compsSession · bitmap_expand
+layerComps (4) · crossings (after codegen) · compsSession
 
 ## Phase map (honest)
 
@@ -41,7 +41,7 @@ update_and_delete_comp · floyd_steinberg · compsSession · bitmap_expand
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · comps UI · Indexed/Bitmap · HDR; CAF OUT | No public PS corpus |
+| **6** | Actions · comps UI+export · Indexed/Bitmap · HDR; CAF OUT | No public PS corpus; Adobe field-for-field 1065 progressive |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -49,8 +49,13 @@ update_and_delete_comp · floyd_steinberg · compsSession · bitmap_expand
 
 ## Next unblocked
 
-1. PSD 1065+cmls write pairing for comps export (Photoshop round-trip)
-2. Palette editor UI for Indexed (residual)
-3. B.1 on B.4.6 reference host; EXR (ADR-025)
+1. Palette editor UI for Indexed (P6-13 residual)
+2. B.1 on B.4.6 reference host; EXR (ADR-025)
+3. Optional: comps read path + Adobe open smoke when PS available
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
+
+## Decisions this wave
+
+- Host ULID layer ids map to synthetic PSD `LyrI` = 1..n export order (not ULID hash) so cmls stays stable across re-export of same write order.
+- Pairing rule absolute: incomplete pair → skip both halves and status-note; never write 1065 alone.

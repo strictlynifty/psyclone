@@ -68,6 +68,11 @@ export interface WriteDocument {
   readonly compositeRgba?: Uint8Array | null;
   /** Document-level alpha/spot planes (beyond RGB). */
   readonly extraChannels?: readonly WriteExtraChannel[];
+  /**
+   * Extra image resource blocks already serialized (sig+id+name+len+data).
+   * Appended after alpha-name resources (**P6-14** layer comps 1065).
+   */
+  readonly extraImageResources?: readonly Uint8Array[];
 }
 
 function u16(n: number): Uint8Array {
@@ -456,7 +461,8 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
   // Photoshop expects: if compression is 0, all channels follow as raw planar.
   const composite = cat([u16(0), ...planes]);
 
-  // Image resources: alpha names (1006) + DisplayInfo (1007) for spot colour/solidity.
+  // Image resources: alpha names (1006) + DisplayInfo (1007) for spot colour/solidity
+  // + optional extra blocks (e.g. layer comps 1065).
   const resourceParts: Uint8Array[] = [];
   if (extraCount > 0) {
     const names = extras.map((c) =>
@@ -464,6 +470,11 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
     );
     resourceParts.push(encodeImageResource(1006, encodeAlphaChannelNames(names)));
     resourceParts.push(encodeImageResource(1007, encodeDisplayInfo(extras)));
+  }
+  if (doc.extraImageResources?.length) {
+    for (const ir of doc.extraImageResources) {
+      resourceParts.push(ir);
+    }
   }
   const resourcesBody = cat(resourceParts);
   const resources = cat([u32(resourcesBody.length), resourcesBody]);

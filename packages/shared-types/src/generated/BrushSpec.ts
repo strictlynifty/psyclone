@@ -7,29 +7,28 @@
 /**
  * Brush parameters carried on [`Command::BeginStroke`] (`03` §6.3, `06` §2).
  */
-export type BrushSpec = {
-  /**
-   * Diameter in document pixels.
-   */
-  diameterPx: number;
-  /**
-   * Hardness 0..=1 (`06` §2.5).
-   */
-  hardness: number;
-  /**
-   * Spacing as a fraction of diameter (e.g. 0.25).
-   */
-  spacing: number;
-  /**
-   * Flow 0..=1 applied per dab.
-   */
-  flow: number;
-  /**
-   * Straight sRGB colour + alpha (0..=255).
-   */
-  color: [number, number, number, number];
-  /**
-   * When true, dabs reduce alpha (eraser) instead of painting.
-   */
-  erase: boolean;
-};
+export type BrushSpec = { 
+/**
+ * Diameter in document pixels.
+ */
+diameterPx: number, 
+/**
+ * Hardness 0..=1 (`06` §2.5).
+ */
+hardness: number, 
+/**
+ * Spacing as a fraction of diameter (e.g. 0.25).
+ */
+spacing: number, 
+/**
+ * Flow 0..=1 applied per dab.
+ */
+flow: number, 
+/**
+ * Straight sRGB colour + alpha (0..=255).
+ */
+color: [number, number, number, number], 
+/**
+ * When true, dabs reduce alpha (eraser) instead of painting.
+ */
+erase: boolean, };

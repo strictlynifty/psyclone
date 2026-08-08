@@ -92,3 +92,11 @@ export function applyComp(id: number): Map<string, boolean> | null {
   lastApplied = id;
   return new Map(c.states);
 }
+
+/** Full records for PSD 1065+cmls export (**P6-14**). */
+export function getCompsForExport(): readonly CompRecord[] {
+  return comps.map((c) => ({
+    ...c,
+    states: new Map(c.states),
+  }));
+}

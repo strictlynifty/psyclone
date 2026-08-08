@@ -14,4 +14,4 @@
  * are cost centre 3 as well but are counted as `draw_calls` in [`FrameRecord`],
  * because that is the unit the GPU census benchmark (`08` B.5) asserts on.
  */
-export type BoundaryClass = 'jsWasm' | 'workerMessage' | 'mainIpc';
+export type BoundaryClass = "jsWasm" | "workerMessage" | "mainIpc";

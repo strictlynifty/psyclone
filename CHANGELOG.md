@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Layer Comps 1065+cmls export pairing (2026-08-08)
+
+- **P6-14**: Export as PSD writes image resource **1065** and per-layer **`cmls` inside `shmd` together or neither** (Photoshop pairing rule).
+- `packages/psd-ts` encoder (`layerComps.ts`) + `WriteDocument.extraImageResources`; host `getCompsForExport()` → pairing on export.
+- Regenerated boundary manifest includes `psy_play_action` (08 §B.4.5).
+
 ### Layer Comps panel + Indexed/Bitmap modes (2026-08-08)
 
 - **Window ▸ Layer Comps**: capture/apply/update/delete visibility; Essentials dock tab.

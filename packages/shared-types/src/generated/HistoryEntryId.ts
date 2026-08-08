@@ -8,4 +8,4 @@
  * The identity of a history entry. A 26-character ULID; `03` §9.2, §9.6.
  * ADR-029 generalises §9.6's history-only ruling to every node.
  */
-export type HistoryEntryId = string & { readonly __brand: 'HistoryEntryId' };
+export type HistoryEntryId = string & { readonly __brand: "HistoryEntryId" };

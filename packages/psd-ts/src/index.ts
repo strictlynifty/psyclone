@@ -89,7 +89,14 @@ export {
   encodeDisplayInfo,
   decodeDisplayInfo,
   encodeImageResource,
+  buildCompsPairingFromSession,
+  compsWritePairingComplete,
+  encodeImageResource1065,
+  encodeLayerCmls,
+  encodeLayerCompsResource1065,
+  wrapCmlsInShmd,
 } from './write/index.js';
+export type { CompExport, LayerCompExportState } from './write/index.js';
 export type {
   WriteDocument,
   WriteLayer,

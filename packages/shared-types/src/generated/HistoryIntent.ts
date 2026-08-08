@@ -7,24 +7,16 @@
 /**
  * What the batch should do to the history log (`03` §6.3).
  */
-export type HistoryIntent =
-  | { kind: 'none' }
-  | {
-      kind: 'entry';
-      /**
-       * User-visible label, e.g. "Set Layer Opacity".
-       */
-      label: string;
-    }
-  | {
-      kind: 'coalesce';
-      /**
-       * User-visible label.
-       */
-      label: string;
-      /**
-       * Coalescing key. Batches sharing it merge.
-       */
-      key: string;
-    }
-  | { kind: 'amend' };
+export type HistoryIntent = { "kind": "none" } | { "kind": "entry", 
+/**
+ * User-visible label, e.g. "Set Layer Opacity".
+ */
+label: string, } | { "kind": "coalesce", 
+/**
+ * User-visible label.
+ */
+label: string, 
+/**
+ * Coalescing key. Batches sharing it merge.
+ */
+key: string, } | { "kind": "amend" };

@@ -11,4 +11,4 @@
  * compatibility mode has different limits, and a frame time that is only explicable by
  * the backend must be attributable to it without a second lookup.
  */
-export type Backend = 'none' | 'webgpu' | 'webgpu-compat' | 'webgl2';
+export type Backend = "none" | "webgpu" | "webgpu-compat" | "webgl2";

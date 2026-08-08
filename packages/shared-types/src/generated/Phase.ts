@@ -22,21 +22,4 @@
  * [`FrameRecord::phases`], so the first ten entries of that array are the frame path in
  * execution order and a HUD can render them as a stacked bar without a lookup table.
  */
-export type Phase =
-  | 'InputDrain'
-  | 'StrokeSolve'
-  | 'DabRaster'
-  | 'TileCommit'
-  | 'DirtyRectUnion'
-  | 'MipInvalidate'
-  | 'CompositeBuild'
-  | 'GpuUpload'
-  | 'GpuSubmit'
-  | 'Present'
-  | 'FilterEval'
-  | 'ScratchWrite'
-  | 'ScratchRead'
-  | 'CodecDecode'
-  | 'CodecEncode'
-  | 'ThumbnailRefresh'
-  | 'ShaderCompile';
+export type Phase = "InputDrain" | "StrokeSolve" | "DabRaster" | "TileCommit" | "DirtyRectUnion" | "MipInvalidate" | "CompositeBuild" | "GpuUpload" | "GpuSubmit" | "Present" | "FilterEval" | "ScratchWrite" | "ScratchRead" | "CodecDecode" | "CodecEncode" | "ThumbnailRefresh" | "ShaderCompile";

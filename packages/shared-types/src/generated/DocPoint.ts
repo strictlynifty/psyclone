@@ -8,13 +8,12 @@
  * Document space, sub-pixel. `f64` because path math and placed transforms need it.
  * (`04` §2.3.)
  */
-export type DocPoint = {
-  /**
-   * Document-space x.
-   */
-  x: number;
-  /**
-   * Document-space y.
-   */
-  y: number;
-};
+export type DocPoint = { 
+/**
+ * Document-space x.
+ */
+x: number, 
+/**
+ * Document-space y.
+ */
+y: number, };

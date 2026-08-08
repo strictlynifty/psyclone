@@ -10,4 +10,4 @@
  * ADR-022: "Levels default to `info`; a per-scope override is settable at runtime from
  * the Diagnostics panel without a restart."
  */
-export type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error';
+export type LogLevel = "trace" | "debug" | "info" | "warn" | "error";

@@ -8,4 +8,4 @@
  * Dotted path into a layer's properties, e.g. `blend.opacity`, `mask.density`.
  * `03` §6.4.
  */
-export type PropertyPath = string & { readonly __brand: 'PropertyPath' };
+export type PropertyPath = string & { readonly __brand: "PropertyPath" };
