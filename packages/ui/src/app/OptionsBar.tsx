@@ -146,7 +146,8 @@ export function OptionsBar(): ReactNode {
         type="button"
         className="psy-options-control"
         data-testid="swap-fg-bg"
-        title="Swap foreground / background (X)"
+        title={t('color.swapFgBg')}
+        aria-label={t('color.swapFgBg')}
         onClick={() => {
           swapFgBg();
         }}
@@ -158,7 +159,8 @@ export function OptionsBar(): ReactNode {
         type="button"
         className="psy-options-control"
         data-testid="default-colors"
-        title="Default colours black/white (D)"
+        title={t('color.defaultBw')}
+        aria-label={t('color.defaultBw')}
         onClick={() => {
           resetColors();
         }}
@@ -170,7 +172,7 @@ export function OptionsBar(): ReactNode {
         <span
           className="psy-options-control"
           data-testid="recent-colors"
-          title="Recent foreground colours"
+          title={t('color.recentFg')}
           style={{ display: 'inline-flex', gap: 3, alignItems: 'center' }}
         >
           {recent.slice(0, 8).map((c) => (

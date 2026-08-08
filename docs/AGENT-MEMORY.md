@@ -1,7 +1,7 @@
-# Agent memory — durable handoff (read first every session)
+﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Channels/Prefs/Options bar · fix es dup keys)
-**Tip:** `63765eb` · branch `main`
+**Last updated:** 2026-08-08 (shell chrome i18n: tabs/dock/status/quick)
+**Tip:** *(set after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| `b02d0f5` | Channels, Preferences interface, colour settings, layers eye a11y |
+| *(pending)* | **Shell chrome i18n**: DocumentTabs new/close; PanelHost redock/resize; DockColumn expand/collapse/stacks; AppShell quick actions + status bar; OptionsBar FG/BG/recent titles; i18n keys + test |
 | `63765eb` | Options bar move/marquee hints; Move artboard dual-write+record; **fix es duplicate keys** |
-| Prior | Type/Character/Paths/SF |
+| `b02d0f5` | Channels, Preferences interface, colour settings, layers eye a11y |
 
 ## Tests
 
-channelOps **12** · i18n **7** · applyChromePrefs **4** · layers **3**
+i18n **8** · dockModel · AppShell **25** (combined with dock/i18n)
 
 ## Phase map (honest)
 
@@ -42,14 +42,14 @@ channelOps **12** · i18n **7** · applyChromePrefs **4** · layers **3**
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 · residual polish |
+| **6** | CAF OUT · ADR-025 · residual polish (chrome i18n ongoing) |
 
 ## Blocked
 
 See **`docs/human-required.md`**.
-
 ## Decisions
 
 - Opacity/fill Actions: pointerup/blur/keyup commit once per value (`lastCommitted*`).
 - Spanish stubs must not re-declare keys already in the es catalog (duplicate keys break vite/esbuild).
 - Move-options artboard preset dual-writes core and records `newArtboard`.
+- Shell chrome (tabs/dock/status/quick) uses `t()` with EN catalog; partial locales fall back to English per-key.

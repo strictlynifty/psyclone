@@ -62,4 +62,20 @@ describe('i18n P6-20', () => {
     setLocale('ja');
     expect(t('actions.record')).toBe('記録');
   });
+
+  it('localises shell chrome: tabs, dock, status, quick actions', () => {
+    expect(t('tabs.new')).toBe('New document');
+    expect(t('tabs.close')).toBe('Close document');
+    expect(t('dock.toRight')).toBe('Dock to right');
+    expect(t('dock.expand')).toBe('Expand dock');
+    expect(t('dock.collapse')).toBe('Collapse to icon rail');
+    expect(t('status.proofOff')).toBe('proof off');
+    expect(t('quick.blur')).toBe('Blur');
+    expect(t('quick.crop')).toBe('Crop');
+    expect(t('color.recentFg')).toBe('Recent foreground colours');
+    // Partial catalogs fall back to English for residual keys
+    setLocale('es');
+    expect(t('tabs.new')).toBe('New document');
+    expect(t('dock.toLeft')).toBe('Dock to left');
+  });
 });

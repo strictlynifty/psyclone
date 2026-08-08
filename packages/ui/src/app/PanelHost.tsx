@@ -24,6 +24,7 @@ import {
   setFloatPosition,
   setFloatSize,
 } from './docking/DockModel.js';
+import { t } from '../i18n/index.js';
 import { DockColumn } from './docking/DockColumn.js';
 import type { PanelDescriptor, PanelId } from './panelContract.js';
 import {
@@ -314,7 +315,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
                     className="psy-float-redock"
                     data-testid={floatRedockTestId(desc.id)}
                     aria-label={redockAriaLabel(desc.title)}
-                    title="Dock to right"
+                    title={t('dock.toRight')}
                     onClick={() => {
                       onRedock(desc.id, 'right');
                     }}
@@ -325,8 +326,8 @@ export function PanelHost(props: PanelHostProps): ReactNode {
                     type="button"
                     className="psy-float-redock"
                     data-testid={`${floatRedockTestId(desc.id)}-left`}
-                    aria-label={`Dock ${desc.title} left`}
-                    title="Dock to left"
+                    aria-label={`${t('dock.toLeft')} ${desc.title}`}
+                    title={t('dock.toLeft')}
                     onClick={() => {
                       onRedock(desc.id, 'left');
                     }}
@@ -337,8 +338,8 @@ export function PanelHost(props: PanelHostProps): ReactNode {
                     type="button"
                     className="psy-float-redock"
                     data-testid={`${floatRedockTestId(desc.id)}-bottom`}
-                    aria-label={`Dock ${desc.title} bottom`}
-                    title="Dock to bottom"
+                    aria-label={`${t('dock.toBottom')} ${desc.title}`}
+                    title={t('dock.toBottom')}
                     onClick={() => {
                       onRedock(desc.id, 'bottom');
                     }}
@@ -351,10 +352,10 @@ export function PanelHost(props: PanelHostProps): ReactNode {
               <div
                 className="psy-float-resize"
                 data-testid={`float-resize-${desc.id}`}
-                title="Resize"
+                title={t('dock.resize')}
                 role="separator"
                 aria-orientation="both"
-                aria-label={`Resize ${desc.title}`}
+                aria-label={`${t('dock.resize')} ${desc.title}`}
                 onPointerDown={(e) =>
                   onFloatResizeDown(
                     e,

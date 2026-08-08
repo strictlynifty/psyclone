@@ -428,8 +428,8 @@ export function DockColumn(props: DockColumnProps): ReactNode {
           type="button"
           className="psy-dock-expand-btn"
           data-testid={`dock-expand-${zone}`}
-          title="Expand dock"
-          aria-label={`Expand ${zone} dock`}
+          title={t('dock.expand')}
+          aria-label={`${t('dock.expand')} ${zone}`}
           onClick={() => {
             onDockChange(setRailCollapsed(dock, zone, false));
           }}
@@ -496,8 +496,8 @@ export function DockColumn(props: DockColumnProps): ReactNode {
           type="button"
           className="psy-dock-collapse-btn"
           data-testid={`dock-collapse-${zone}`}
-          title="Collapse to icon rail"
-          aria-label={`Collapse ${zone} dock`}
+          title={t('dock.collapse')}
+          aria-label={`${t('dock.collapse')} ${zone}`}
           onClick={() => {
             onDockChange(setRailCollapsed(dock, zone, true));
           }}
@@ -535,7 +535,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
                   role="separator"
                   aria-orientation="horizontal"
                   aria-label={t('a11y.resizePanelGroups')}
-                  title="Drag to resize stack heights"
+                  title={t('dock.resizeStacks')}
                   onPointerDown={(e) => {
                     onSeamPointerDown(e, prevStackId, stackId);
                   }}

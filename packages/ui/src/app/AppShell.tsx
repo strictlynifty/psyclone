@@ -3099,82 +3099,82 @@ export function AppShell() {
           <button
             type="button"
             data-testid="btn-gaussian-blur"
-            title="Gaussian Blur on active layer"
+            title={t('cmd.filter.gaussianBlur')}
             onClick={() => {
               void runCommand(asCommandId('filter.gaussianBlur'));
             }}
           >
-            Blur
+            {t('quick.blur')}
           </button>
           <button
             type="button"
             data-testid="btn-unsharp"
-            title="Unsharp Mask on active layer"
+            title={t('cmd.filter.unsharpMask')}
             onClick={() => {
               void runCommand(asCommandId('filter.unsharpMask'));
             }}
           >
-            Sharpen
+            {t('quick.sharpen')}
           </button>
           <button
             type="button"
             data-testid="btn-fill-fg"
-            title="Fill active layer with foreground"
+            title={t('quick.fillTitle')}
             onClick={() => {
               void runCommand(asCommandId('edit.fillForeground'));
             }}
           >
-            Fill
+            {t('shape.fill')}
           </button>
           <button
             type="button"
             data-testid="btn-dup-layer"
-            title="Duplicate active layer"
+            title={t('cmd.layer.duplicate')}
             onClick={() => {
               void runCommand(asCommandId('layer.duplicate'));
             }}
           >
-            Dup
+            {t('channels.dup')}
           </button>
           <button
             type="button"
             data-testid="btn-crop"
-            title="Crop canvas to marquee selection"
+            title={t('quick.cropTitle')}
             onClick={() => {
               void runCommand(asCommandId('image.cropToSelection'));
             }}
           >
-            Crop
+            {t('quick.crop')}
           </button>
           <button
             type="button"
             data-testid="btn-undo"
-            title="Undo paint (Ctrl+Z)"
+            title={t('quick.undoTitle')}
             onClick={() => {
               void runCommand(asCommandId('edit.undo'));
             }}
           >
-            Undo
+            {t('cmd.edit.undo')}
           </button>
           <button
             type="button"
             data-testid="btn-redo"
-            title="Redo paint"
+            title={t('cmd.edit.redo')}
             onClick={() => {
               void runCommand(asCommandId('edit.redo'));
             }}
           >
-            Redo
+            {t('cmd.edit.redo')}
           </button>
           <button
             type="button"
             data-testid="btn-merge-down"
-            title="Merge active layer down"
+            title={t('cmd.layer.mergeDown')}
             onClick={() => {
               void runCommand(asCommandId('layer.mergeDown'));
             }}
           >
-            Merge
+            {t('channels.merge')}
           </button>
         </div>
       </header>
@@ -3350,32 +3350,32 @@ export function AppShell() {
             100%
           </button>
         </span>
-        <span data-testid="status-doc-size" title="Document size">
+        <span data-testid="status-doc-size" title={t('status.docSize')}>
           {doc.width}×{doc.height}
           {doc.dirty ? ' •' : ''}
         </span>
-        <span data-testid="status-profile" title="Colour profile">
+        <span data-testid="status-profile" title={t('status.profile')}>
           {doc.colorSpace ?? 'srgb'}
         </span>
         <span
           data-testid="status-proof"
-          title="Soft proof (View ▸ Proof Colors)"
+          title={t('status.proofTitle')}
         >
           {proofSnap.enabled
             ? `proof${proofSnap.gamutWarning ? '+gamut' : ''}${
                 proofSnap.simulatePaperWhite ? '+paper' : ''
               }`
-            : 'proof off'}
+            : t('status.proofOff')}
         </span>
-        <span data-testid="status-bit-depth" title="Bits/channel (working)">
+        <span data-testid="status-bit-depth" title={t('status.bitDepth')}>
           {doc.bitDepth ?? 8}-bit
         </span>
-        <span data-testid="status-pointer" title="Document pointer">
+        <span data-testid="status-pointer" title={t('status.pointer')}>
           {pointerDoc
             ? `${pointerDoc.x}, ${pointerDoc.y}`
             : '—, —'}
         </span>
-        <span data-testid="status-selection" title="Selection">
+        <span data-testid="status-selection" title={t('status.selection')}>
           {selection && selection.width > 0
             ? `sel ${selection.width}×${selection.height}`
             : 'sel —'}

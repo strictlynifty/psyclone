@@ -10,6 +10,7 @@ import {
   useSessionStore,
 } from '@psyclone/ui-state';
 
+import { t as tr } from '../i18n/index.js';
 import {
   dropTabPaint,
   storeTabPaint,
@@ -137,7 +138,8 @@ export function DocumentTabs(): ReactNode {
       <button
         type="button"
         className="psy-doc-tab psy-doc-tab-action"
-        title="New document"
+        title={tr('tabs.new')}
+        aria-label={tr('tabs.new')}
         data-testid="doc-tab-new"
         onClick={() => {
           void (async () => {
@@ -171,7 +173,8 @@ export function DocumentTabs(): ReactNode {
       <button
         type="button"
         className="psy-doc-tab psy-doc-tab-action"
-        title="Close document"
+        title={tr('tabs.close')}
+        aria-label={tr('tabs.close')}
         data-testid="doc-tab-close"
         onClick={() => {
           void (async () => {
