@@ -29,15 +29,32 @@ export function createUiScriptHandler(): CommandHandler {
         if (!id) throw new Error('setLayerOpacity: layerId required');
         const opacity = Math.max(0, Math.min(255, Math.round(num('opacity', 255))));
         st.setLayerOpacity(id, opacity);
+        let coreRecorded = false;
         try {
           const { coreSetLayerBlend, isCorePaintAvailable } = await import(
             '../viewport/corePaint.js'
           );
           if (isCorePaintAvailable()) {
-            await coreSetLayerBlend(id, { opacity });
+            // coreSetLayerBlend records when Record is on.
+            coreRecorded = await coreSetLayerBlend(id, { opacity });
           }
         } catch {
           /* core optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('setLayerOpacity', `Opacity ${opacity}`, {
+                layerId: id,
+                opacity,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
         return;
       }
@@ -47,22 +64,52 @@ export function createUiScriptHandler(): CommandHandler {
         const visible =
           params.visible === undefined ? true : Boolean(params.visible);
         st.setLayerVisible(id, visible);
+        let coreRecorded = false;
         try {
           const { coreSetLayerVisible, isCorePaintAvailable } = await import(
             '../viewport/corePaint.js'
           );
           if (isCorePaintAvailable()) {
-            await coreSetLayerVisible(id, visible);
+            coreRecorded = await coreSetLayerVisible(id, visible);
           }
         } catch {
           /* core optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('setLayerVisible', `Visible ${visible}`, {
+                layerId: id,
+                visible,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
         return;
       }
       case 'setLayerName': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerName: layerId required');
-        st.renameLayer(id, str('name') || 'Layer');
+        const name = str('name') || 'Layer';
+        st.renameLayer(id, name);
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('setLayerName', `Rename “${name}”`, {
+              layerId: id,
+              name,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'setBlendMode': {
@@ -81,15 +128,31 @@ export function createUiScriptHandler(): CommandHandler {
           revision: doc.revision + 1,
           dirty: true,
         });
+        let coreRecorded = false;
         try {
           const { coreSetLayerBlend, isCorePaintAvailable } = await import(
             '../viewport/corePaint.js'
           );
           if (isCorePaintAvailable()) {
-            await coreSetLayerBlend(id, { blendMode: mode });
+            coreRecorded = await coreSetLayerBlend(id, { blendMode: mode });
           }
         } catch {
           /* optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('setBlendMode', `Blend ${mode}`, {
+                layerId: id,
+                blendMode: mode,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
         return;
       }

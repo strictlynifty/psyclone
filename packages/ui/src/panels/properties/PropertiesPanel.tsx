@@ -10,6 +10,7 @@ import {
   useSessionStore,
 } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import { ShapePropertiesPanel } from '../shape/ShapePropertiesPanel.js';
 
 export function PropertiesPanel(): ReactNode {
@@ -20,7 +21,7 @@ export function PropertiesPanel(): ReactNode {
   if (!layer) {
     return (
       <div className="psy-props-panel" data-testid="properties-panel">
-        <p className="psy-panel-hint">No active layer</p>
+        <p className="psy-panel-hint">{t('props.noLayer')}</p>
       </div>
     );
   }
@@ -28,42 +29,44 @@ export function PropertiesPanel(): ReactNode {
   const isShape = layer.kind === 'shape';
   const isType = layer.kind === 'type';
   const tm = layer.typeMeta;
+  const yes = t('common.yes');
+  const no = t('common.no');
 
   return (
     <div className="psy-props-panel" data-testid="properties-panel">
-      <h3 className="psy-panel-heading">Layer</h3>
+      <h3 className="psy-panel-heading">{t('props.layerHeading')}</h3>
       <dl className="psy-info-grid">
-        <dt>Name</dt>
+        <dt>{t('common.name')}</dt>
         <dd data-testid="props-layer-name">{layer.name}</dd>
-        <dt>Kind</dt>
+        <dt>{t('props.kind')}</dt>
         <dd data-testid="props-layer-kind">{layer.kind}</dd>
-        <dt>Opacity</dt>
+        <dt>{t('props.opacity')}</dt>
         <dd data-testid="props-layer-opacity">
           {Math.round((layer.opacity / 255) * 100)}%
         </dd>
-        <dt>Fill</dt>
+        <dt>{t('props.fill')}</dt>
         <dd data-testid="props-layer-fill">
           {Math.round(((layer.fillOpacity ?? 255) / 255) * 100)}%
         </dd>
-        <dt>Blend</dt>
+        <dt>{t('props.blend')}</dt>
         <dd data-testid="props-layer-blend">{layer.blendMode || 'norm'}</dd>
-        <dt>Visible</dt>
+        <dt>{t('props.visible')}</dt>
         <dd data-testid="props-layer-visible">
-          {layer.visible === false ? 'No' : 'Yes'}
+          {layer.visible === false ? no : yes}
         </dd>
-        <dt>Lock</dt>
+        <dt>{t('props.lock')}</dt>
         <dd data-testid="props-layer-locked">
-          {layer.locked ? 'Yes' : 'No'}
+          {layer.locked ? yes : no}
         </dd>
         {layer.clipping ? (
           <>
-            <dt>Clip</dt>
-            <dd data-testid="props-layer-clip">Yes</dd>
+            <dt>{t('props.clip')}</dt>
+            <dd data-testid="props-layer-clip">{yes}</dd>
           </>
         ) : null}
         {layer.hasLayerMask ? (
           <>
-            <dt>Mask dens</dt>
+            <dt>{t('props.maskDens')}</dt>
             <dd data-testid="props-mask-density">
               {layer.maskDensity ?? 255}
             </dd>
@@ -73,11 +76,11 @@ export function PropertiesPanel(): ReactNode {
       {isType && tm ? (
         <>
           <hr />
-          <h3 className="psy-panel-heading">Type</h3>
+          <h3 className="psy-panel-heading">{t('props.typeHeading')}</h3>
           <dl className="psy-info-grid" data-testid="props-type-meta">
-            <dt>Family</dt>
+            <dt>{t('props.family')}</dt>
             <dd data-testid="props-type-family">{tm.family}</dd>
-            <dt>Size</dt>
+            <dt>{t('props.size')}</dt>
             <dd data-testid="props-type-size">{tm.sizePx}px</dd>
             <dt>Leading</dt>
             <dd data-testid="props-type-leading">

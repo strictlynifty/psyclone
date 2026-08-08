@@ -151,7 +151,7 @@ export function LevelsDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -159,7 +159,7 @@ export function LevelsDialog({
             data-testid="levels-apply"
             onClick={() => onApply(levelsParamsJson(black, white, gamma))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -221,7 +221,7 @@ export function BrightnessContrastDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -231,7 +231,7 @@ export function BrightnessContrastDialog({
               onApply(brightnessContrastJson(brightness, contrast))
             }
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -278,7 +278,7 @@ export function CurvesDialog({
         />
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -289,7 +289,7 @@ export function CurvesDialog({
               onApply(JSON.stringify({ master }));
             }}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -365,7 +365,7 @@ export function ExposureDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -373,7 +373,7 @@ export function ExposureDialog({
             data-testid="exposure-apply"
             onClick={() => onApply(exposureJson(exposure, offset, gamma))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -587,7 +587,7 @@ export function HueSaturationDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -595,7 +595,7 @@ export function HueSaturationDialog({
             data-testid="hue-sat-apply"
             onClick={() => onApply(hueSaturationJson(hue, sat, light))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -657,7 +657,7 @@ export function ShadowsHighlightsDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -665,7 +665,7 @@ export function ShadowsHighlightsDialog({
             data-testid="sh-apply"
             onClick={() => onApply(shadowsHighlightsJson(shadows, highlights))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -741,7 +741,7 @@ export function ColorBalanceDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -749,7 +749,7 @@ export function ColorBalanceDialog({
             data-testid="cb-apply"
             onClick={() => onApply(colorBalanceJson(midR, midG, midB))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -825,7 +825,7 @@ export function SmartSharpenDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -833,7 +833,7 @@ export function SmartSharpenDialog({
             data-testid="ss-apply"
             onClick={() => onApply(smartSharpenJson(radius, amount, threshold))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -915,7 +915,7 @@ export function ReplaceColorDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -925,7 +925,7 @@ export function ReplaceColorDialog({
               onApply(replaceColorJson(fuzz, tR, tG, tB, rR, rG, rB))
             }
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -1000,7 +1000,7 @@ export function PhotoFilterDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -1010,7 +1010,7 @@ export function PhotoFilterDialog({
               onApply(photoFilterJson(density, r, g, b, preserve))
             }
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -1072,7 +1072,7 @@ export function VibranceDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -1080,7 +1080,7 @@ export function VibranceDialog({
             data-testid="vib-apply"
             onClick={() => onApply(vibranceJson(vibrance, saturation))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -1157,7 +1157,7 @@ export function BlackAndWhiteDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -1165,7 +1165,7 @@ export function BlackAndWhiteDialog({
             data-testid="bw-apply"
             onClick={() => onApply(blackAndWhiteJson(red, green, blue))}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -1265,7 +1265,7 @@ export function ChannelMixerDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -1275,7 +1275,7 @@ export function ChannelMixerDialog({
               onApply(channelMixerJson(red, green, blue, constant, monochrome))
             }
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -1335,7 +1335,7 @@ export function SelectiveColorDialog({
         ))}
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -1345,7 +1345,7 @@ export function SelectiveColorDialog({
               onApply(selectiveColorJson(cyan, magenta, yellow, black))
             }
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -1450,7 +1450,7 @@ function DualOkFooter({
         data-testid={testId}
         onClick={onApply}
       >
-        OK
+        {t('common.ok')}
       </button>
     </footer>
   );

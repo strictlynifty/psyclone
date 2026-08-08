@@ -469,12 +469,26 @@ function LayerRow({
                   const pct = Number(e.target.value);
                   const op = Math.round((pct / 100) * 255);
                   setLayerOpacity(layer.id, op);
+                  // Live scrub: no Actions record (record:false); commit on pointerup.
                   if (isCorePaintAvailable()) {
-                    void coreSetLayerBlend(layer.id, { opacity: op }).then((ok) => {
+                    void coreSetLayerBlend(layer.id, {
+                      opacity: op,
+                      record: false,
+                    }).then((ok) => {
                       if (ok) presentActive();
                     });
+                  }
+                }}
+                onPointerUp={(e) => {
+                  const pct = Number((e.target as HTMLInputElement).value);
+                  const op = Math.round((pct / 100) * 255);
+                  if (isCorePaintAvailable()) {
+                    void coreSetLayerBlend(layer.id, { opacity: op }).then(
+                      (ok) => {
+                        if (ok) presentActive();
+                      },
+                    );
                   } else {
-                    // Host-only path still recordable (**P6-01** adversarial).
                     try {
                       void import('../actions/actionsSession.js').then(
                         ({ isActionsRecording, recordActionStep }) => {
@@ -517,6 +531,18 @@ function LayerRow({
                   const pct = Number(e.target.value);
                   const fo = Math.round((pct / 100) * 255);
                   setLayerFillOpacity(layer.id, fo);
+                  if (isCorePaintAvailable()) {
+                    void coreSetLayerBlend(layer.id, {
+                      fillOpacity: fo,
+                      record: false,
+                    }).then((ok) => {
+                      if (ok) presentActive();
+                    });
+                  }
+                }}
+                onPointerUp={(e) => {
+                  const pct = Number((e.target as HTMLInputElement).value);
+                  const fo = Math.round((pct / 100) * 255);
                   if (isCorePaintAvailable()) {
                     void coreSetLayerBlend(layer.id, { fillOpacity: fo }).then(
                       (ok) => {

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (host opacity/blend · Layer Style · Navigator/prefs)
-**Tip:** `ef513c3` · branch `main`
+**Last updated:** 2026-08-08 (opacity scrub no-spam · script record · props/adjust i18n)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,17 +24,18 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This session (landed)
+## This batch
 
-| Commit | Piece |
-|--------|--------|
-| `9119f2d` | Host-only opacity/blend record; Layer Style/FilterParam/touch/list a11y i18n |
-| `ef513c3` | Navigator, ColorPicker, Memory/Scratch prefs i18n |
-| Prior | Color Range · History · modals · rename record |
+| Piece | Status |
+|-------|--------|
+| **Opacity scrub no-spam** | `coreSetLayerBlend({ record:false })` on drag; record once on pointerup |
+| **Script record fallbacks** | setLayerOpacity/Visible/Name/BlendMode host record when core misses |
+| **Properties / Color / Adjust i18n** | Panel labels, FG/BG, all Adjust Cancel/OK |
+| Prior | host opacity path · Layer Style · Navigator/prefs |
 
 ## Tests
 
-i18n **7** · layerStyle **3** · filterParam **1** · layers **3** · smartFilters **6** · navigatorMath **3**
+uiScriptBridge **8** · adjustDialogs **15** · layers · i18n · corePaint
 
 ## Phase map (honest)
 
@@ -50,5 +51,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Opacity/blend: core path records on successful `coreSetLayerBlend`; host-only fallback records when core is unavailable.
-- Layer Style effect **names** stay English product labels (Drop Shadow, …).
+- Slider scrub must not append one Actions step per `input` event; only commit (pointerup) records.
+- Script handlers record seed commands when Record is on and core did not already record.

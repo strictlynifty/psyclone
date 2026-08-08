@@ -11,6 +11,7 @@ import {
   listRecentColors,
   pushRecentColor,
 } from '../../color/recentColors.js';
+import { t } from '../../i18n/index.js';
 import {
   addSwatch,
   loadSwatches,
@@ -40,13 +41,13 @@ export function ColorSwatchesPanel(): ReactNode {
 
   return (
     <div className="psy-color-panel" data-testid="color-swatches-panel">
-      <h3 className="psy-panel-heading">Color</h3>
+      <h3 className="psy-panel-heading">{t('panel.color')}</h3>
       <div className="psy-prefs-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <button
           type="button"
           data-testid="color-fg"
-          title="Foreground"
-          aria-label="Foreground"
+          title={t('a11y.fgColor')}
+          aria-label={t('a11y.fgColor')}
           style={{
             width: 36,
             height: 36,
@@ -62,7 +63,8 @@ export function ColorSwatchesPanel(): ReactNode {
           type="button"
           data-testid="color-swap"
           className="psy-layer-blend"
-          title="Swap FG/BG (X)"
+          title={t('color.swapFgBg')}
+          aria-label={t('color.swapFgBg')}
           onClick={() => {
             setFg(bg);
             setBg(fg);
@@ -75,8 +77,8 @@ export function ColorSwatchesPanel(): ReactNode {
         <button
           type="button"
           data-testid="color-bg"
-          title="Background"
-          aria-label="Background"
+          title={t('a11y.bgColor')}
+          aria-label={t('a11y.bgColor')}
           style={{
             width: 28,
             height: 28,
@@ -92,7 +94,8 @@ export function ColorSwatchesPanel(): ReactNode {
           type="button"
           className="psy-layer-blend"
           data-testid="color-default"
-          title="Default black/white (D)"
+          title={t('color.defaultBw')}
+          aria-label={t('color.defaultBw')}
           onClick={() => {
             setFg('#000000');
             setBg('#ffffff');

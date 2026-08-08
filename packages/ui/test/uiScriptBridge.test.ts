@@ -90,6 +90,25 @@ describe('uiScriptBridge P6-05', () => {
     expect(useSessionStore.getState().document.colorSpace).toBe('adobeRgb');
   });
 
+  it('records setLayerOpacity while Actions recording without core', async () => {
+    newBlankAction('RecOp');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    const id = useSessionStore.getState().document.activeLayerId!;
+    await h('setLayerOpacity', { layerId: id, opacity: 64 });
+    toggleActionsRecording();
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'setLayerOpacity')).toBe(true);
+    expect(
+      steps.find((s) => s.commandId === 'setLayerOpacity')?.params.opacity,
+    ).toBe(64);
+  });
+
   it('rejects unhandled allow-list miss only via throw on garbage', async () => {
     const h = createUiScriptHandler();
     await expect(h('notARealCommand', {})).rejects.toThrow(/unhandled/);

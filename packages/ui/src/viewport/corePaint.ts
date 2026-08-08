@@ -2577,6 +2577,11 @@ export async function coreSetLayerBlend(
     fillOpacity?: number;
     blendMode?: string;
     clipping?: boolean;
+    /**
+     * When false, skip Actions auto-record (live slider scrub).
+     * Default true — commit paths and scripts record as before.
+     */
+    record?: boolean;
   },
 ): Promise<boolean> {
   const handle = coreHandle();
@@ -2607,7 +2612,8 @@ export async function coreSetLayerBlend(
   };
   const r = await handle.submit(batch);
   const ok = isOk(r) && r.value.ok;
-  if (ok) {
+  // Adversarial: scrubbing a range must not append N action steps (record on pointerup).
+  if (ok && opts.record !== false) {
     try {
       const { isActionsRecording, recordActionStep } = await import(
         '../panels/actions/actionsSession.js'
