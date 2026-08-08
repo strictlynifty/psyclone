@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (style spread/choke/noise · drop ghosts · char fonts)
-**Tip:** `21ea192` · branch `main`
+**Last updated:** 2026-08-08 (P3-11 real path subtract/exclude)
+**Tip:** *(pending path boolean)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,15 +27,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-07 style** | spread/choke/noise/angle/useGlobalLight LIVE (protocol+UI) |
-| **P3-25 ghosts** | zone/stack/column/rail drop chrome LIVE |
-| **P3-18 fonts** | Character panel host font select |
-| **Prior** | hyphenate · grapheme · float resize · multi-column · rail/seam |
+| **P3-11 path** | real Subtract (AABB strips + Greiner–Hormann) · Exclude XOR |
+| **Prior** | style spread/choke · drop ghosts · Character fonts · dock depth |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-style_preset_params (spread/choke) · dockDrop (26) · layerStyleDialog · dockWorkspaces
+path:: subtract corner/cover/no-overlap · difference area · 10k boolean NaN · 8 path tests
 
 ## Exit honesty
 
@@ -47,4 +45,4 @@ Product-complete Phase 3: **NO** — remaining blockers are **external**:
 
 ## Next unblocked
 
-external **#1/#6/#9** for product-complete; optional path-difference L, deeper type chrome L
+external **#1/#6/#9** for product-complete; optional deeper type chrome L

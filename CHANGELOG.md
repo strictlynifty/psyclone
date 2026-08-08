@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### P3-11 path boolean difference (2026-08-08)
+
+- **Subtract** is no longer an AABB “return A” stub: axis-aligned rects use exact multi-strip difference; general polygons use Greiner–Hormann.
+- **Exclude** ≈ (A\B) ∪ (B\A). Adversarial tests: corner bite, full cover empty, no-overlap keep A, 10k pair NaN gate still green.
+
 ### P3-07 style params + P3-25 drop ghosts + Character fonts (2026-08-08)
 
 - **Layer Style:** Spread / Choke / Noise / local Angle / Use Global Light wired through protocol → paint host → dialog.

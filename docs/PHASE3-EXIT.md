@@ -14,7 +14,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 5 | Type round-trip corpus cat 7 | **Partial→stronger** | Authoring + re-edit + cat-7 + EngineData composites + **Convert to Shape/Work Path via host alpha Moore contour** (no FreeType) + **AA kernels on commit** + multi-style + **typeMeta chrome re-edit** + word justify + para space + **`psy_shape_text`**; interactive still canvas bake; full EngineData grammar Phase 4 |
 | 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | **Cluster itemize + notdef walk + original family** (`06` §4.12) + multi-script policy + host stacks + glyphInk; **Windows host PASS**; full 3-OS glyph render proof still open |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
-| 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
+| 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops + **Subtract rect honesty** (corner bite / full-cover empty / area ≈75) — no longer AABB identity stub |
 | 9 | Crash recovery kill mid-stroke | **Partial→stronger** | planRecovery + auto-checkpoint + FS kill e2e PASS (now with **heal/patch mid-stroke labels**) + RecoveryOffer + dual-write + recordPaintMutation + tab-hide checkpoint; **packaged GUI taskkill still open** |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Pass (recorded)** | Baselines on Ryzen 5 1600 — `crates/psyclone-bench/baselines/style_stack.json` |

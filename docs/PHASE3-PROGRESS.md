@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-07 style depth + P3-25 dock ghosts LIVE; type/font polish LIVE.
+P3-11 path Subtract/Exclude real; P3-07 style depth; P3-25 dock LIVE.
 Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
@@ -14,10 +14,9 @@ Exit complete: NO — blocked on external #1/#6/#9.
 
 | Area | Detail |
 |------|--------|
-| **P3-07** | spread/choke/noise/angle/useGlobalLight on SetPaintLayerStyle + dialog |
-| **P3-25** | drop ghosts · prior multi-column/seam/rail/float resize |
-| **P3-18** | Character host font list |
-| Tip | `21ea192` · deploy https://ps.strictlynifty.xyz |
+| **P3-11** | path_boolean Subtract no longer stub; AABB exact + GH general |
+| **Prior** | style spread/choke · dock ghosts · Character fonts |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
