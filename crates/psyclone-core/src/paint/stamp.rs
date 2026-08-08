@@ -10,7 +10,73 @@
 use psyclone_protocol::{DocRect, PsyResult, TileCoord};
 
 use super::tip::{falloff, BrushTip};
-use crate::tiles::TileStore;
+use crate::tiles::{BitDepth, TileStore};
+
+/// Bytes per RGBA pixel for a store depth (U8=4, U16=8).
+#[inline]
+fn rgba_stride(depth: BitDepth) -> usize {
+    4 * depth.bytes_per_sample()
+}
+
+/// Read one straight RGBA pixel as 0..255 u8 (quantizes U16).
+#[inline]
+pub(crate) fn read_rgba_u8(buf: &[u8], pixel_index: usize, depth: BitDepth) -> [u8; 4] {
+    let stride = rgba_stride(depth);
+    let i = pixel_index * stride;
+    match depth {
+        BitDepth::U8 => {
+            if i + 3 < buf.len() {
+                [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]
+            } else {
+                [0; 4]
+            }
+        }
+        BitDepth::U16 => {
+            let mut out = [0u8; 4];
+            for c in 0..4 {
+                let o = i + c * 2;
+                if o + 1 < buf.len() {
+                    let v = u16::from_le_bytes([buf[o], buf[o + 1]]);
+                    out[c] = crate::tiles::quantize_u16_channel(v);
+                }
+            }
+            out
+        }
+        BitDepth::F32 => {
+            // Interactive paint host does not stamp F32 yet — treat as transparent.
+            [0; 4]
+        }
+    }
+}
+
+/// Write one straight RGBA pixel from 0..255 u8 (expands to U16).
+#[inline]
+pub(crate) fn write_rgba_u8(buf: &mut [u8], pixel_index: usize, depth: BitDepth, rgba: [u8; 4]) {
+    let stride = rgba_stride(depth);
+    let i = pixel_index * stride;
+    match depth {
+        BitDepth::U8 => {
+            if i + 3 < buf.len() {
+                buf[i] = rgba[0];
+                buf[i + 1] = rgba[1];
+                buf[i + 2] = rgba[2];
+                buf[i + 3] = rgba[3];
+            }
+        }
+        BitDepth::U16 => {
+            for c in 0..4 {
+                let o = i + c * 2;
+                if o + 1 < buf.len() {
+                    let v = crate::tiles::expand_u8_channel(rgba[c]);
+                    let le = v.to_le_bytes();
+                    buf[o] = le[0];
+                    buf[o + 1] = le[1];
+                }
+            }
+        }
+        BitDepth::F32 => { /* not stamped */ }
+    }
+}
 
 /// Paint colour (straight sRGB 0..=255).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +126,7 @@ pub fn stamp_dab(
     let col1 = x1.div_euclid(tile);
     let row1 = y1.div_euclid(tile);
 
+    let depth = store.depth();
     for row in row0..=row1 {
         for col in col0..=col1 {
             let coord = TileCoord { col, row, level: 0 };
@@ -80,22 +147,19 @@ pub fn stamp_dab(
                     if cov <= 0.0 {
                         continue;
                     }
-                    let i = ((ly * ts + lx) * 4) as usize;
-                    if i + 3 >= buf.len() {
-                        continue;
-                    }
+                    let px = (ly * ts + lx) as usize;
                     let sa = cov.clamp(0.0, 1.0);
-                    let da = f32::from(buf[i + 3]) / 255.0;
+                    let dst = read_rgba_u8(buf, px, depth);
+                    let da = f32::from(dst[3]) / 255.0;
                     if erase {
                         // Destination-out: punch alpha by coverage.
                         let out_a = da * (1.0 - sa);
                         if out_a <= 1e-4 {
-                            buf[i] = 0;
-                            buf[i + 1] = 0;
-                            buf[i + 2] = 0;
-                            buf[i + 3] = 0;
+                            write_rgba_u8(buf, px, depth, [0, 0, 0, 0]);
                         } else {
-                            buf[i + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                            let mut n = dst;
+                            n[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                            write_rgba_u8(buf, px, depth, n);
                         }
                         continue;
                     }
@@ -104,17 +168,19 @@ pub fn stamp_dab(
                     if out_a <= 0.0 {
                         continue;
                     }
+                    let mut out = [0u8; 4];
                     for c in 0..3 {
                         let sc = f32::from([color.r, color.g, color.b][c]) / 255.0;
                         let dc = if da > 0.0 {
-                            f32::from(buf[i + c]) / 255.0
+                            f32::from(dst[c]) / 255.0
                         } else {
                             0.0
                         };
                         let co = (sc * sa + dc * da * (1.0 - sa)) / out_a;
-                        buf[i + c] = (co * 255.0).round().clamp(0.0, 255.0) as u8;
+                        out[c] = (co * 255.0).round().clamp(0.0, 255.0) as u8;
                     }
-                    buf[i + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                    out[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                    write_rgba_u8(buf, px, depth, out);
                 }
             }
         }
@@ -150,6 +216,8 @@ pub fn stamp_dabs(
 
 /// Flatten a store's tiles that intersect `roi` into a straight RGBA8 buffer
 /// of size `roi.width × roi.height` (clamped to ≥0).
+///
+/// **Always RGBA8 for present/export.** U16 stores are quantized on read (P5-09).
 pub fn flatten_store_roi(store: &mut TileStore, roi: DocRect) -> PsyResult<Vec<u8>> {
     if roi.width <= 0 || roi.height <= 0 {
         return Ok(Vec::new());
@@ -158,6 +226,8 @@ pub fn flatten_store_roi(store: &mut TileStore, roi: DocRect) -> PsyResult<Vec<u
     let h = roi.height as usize;
     let mut out = vec![0u8; w * h * 4];
     let tile = i32::from(store.tile_size());
+    let depth = store.depth();
+    let stride = rgba_stride(depth);
     let col0 = roi.x.div_euclid(tile);
     let row0 = roi.y.div_euclid(tile);
     let col1 = (roi.x + roi.width - 1).div_euclid(tile);
@@ -170,7 +240,7 @@ pub fn flatten_store_roi(store: &mut TileStore, roi: DocRect) -> PsyResult<Vec<u
             let origin_x = col * tile;
             let origin_y = row * tile;
             let ts = tile as usize;
-            // Copy intersection
+            // Copy intersection (quantize U16 → U8 for present path).
             for ly in 0..ts {
                 let dy = origin_y + ly as i32;
                 if dy < roi.y || dy >= roi.y + roi.height {
@@ -181,13 +251,20 @@ pub fn flatten_store_roi(store: &mut TileStore, roi: DocRect) -> PsyResult<Vec<u
                     if dx < roi.x || dx >= roi.x + roi.width {
                         continue;
                     }
-                    let si = (ly * ts + lx) * 4;
+                    let px = ly * ts + lx;
                     let ox = (dx - roi.x) as usize;
                     let oy = (dy - roi.y) as usize;
                     let di = (oy * w + ox) * 4;
-                    if si + 3 < data.bytes.len() && di + 3 < out.len() {
-                        out[di..di + 4].copy_from_slice(&data.bytes[si..si + 4]);
+                    if di + 3 >= out.len() {
+                        continue;
                     }
+                    let rgba = read_rgba_u8(&data.bytes, px, depth);
+                    // Avoid unused when stride is checked — present uses rgba only.
+                    let _ = stride;
+                    out[di] = rgba[0];
+                    out[di + 1] = rgba[1];
+                    out[di + 2] = rgba[2];
+                    out[di + 3] = rgba[3];
                 }
             }
         }

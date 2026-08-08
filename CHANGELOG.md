@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P5-09 paint-host U16 TileStore conversion (2026-08-08)
+
+- **PaintWorkspace.working_depth** + `convert_working_depth` (U8↔U16 sparse tile convert).
+- Stamp / load / flatten depth-aware (present always RGBA8).
+- Protocol `ConvertPaintBitDepth` + wasm + `coreConvertPaintBitDepth`; Image Mode 8/16 drives convert.
+- F32 interactive paint still refused (Phase 6 residual).
+
 ### P6-17 exact Blur Gallery kernels + P5-01 product benches (2026-08-08)
 
 - **ApplyPaintFilter** accepts `fieldBlur` / `irisBlur` / `tiltShift` / `spinBlur` / `pathBlur` → core `blur_gallery` (path = motion stand-in).

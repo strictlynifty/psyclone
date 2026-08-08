@@ -1420,6 +1420,31 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::ConvertPaintBitDepth { bits } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        let ws = slot.as_mut().ok_or_else(|| {
+                            cmd_err(PsyError::new(
+                                PsyErrorCode::InvalidDocument,
+                                "ConvertPaintBitDepth: no paint workspace",
+                            ))
+                        })?;
+                        let depth = match *bits {
+                            8 => psyclone_core::tiles::BitDepth::U8,
+                            16 => psyclone_core::tiles::BitDepth::U16,
+                            _ => {
+                                return Err(cmd_err(PsyError::new(
+                                    PsyErrorCode::UnsupportedFeature,
+                                    "ConvertPaintBitDepth: only 8 or 16",
+                                )));
+                            }
+                        };
+                        push_paint_undo(ws);
+                        ws.convert_working_depth(depth).map_err(cmd_err)?;
+                        revision = ws.revision().max(batch.seq);
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::SetPaintUndoMax { max } => {
                     set_paint_undo_max(*max);
                     revision = batch.seq;

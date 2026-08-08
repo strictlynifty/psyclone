@@ -956,17 +956,30 @@ export function registerShellFileCommands(): void {
       menuPath: ['Image', 'Mode'],
       accelerator: null,
       isEnabled: () => true,
-      run: () => {
+      run: async () => {
         const d = run().document;
+        if (isCorePaintAvailable()) {
+          const { coreConvertPaintBitDepth } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const ok = await coreConvertPaintBitDepth(8);
+          if (!ok) {
+            run().setStatusMessage('8 Bits/Channel: paint convert failed');
+            return;
+          }
+        }
         run().setDocument({
           ...d,
           bitDepth: 8,
           revision: d.revision + 1,
           dirty: true,
         });
-        // GPU A6: 8-bit doc → RGBA16F composite targets.
+        const { renderTargetFormatForDepth } = await import(
+          '../../color/bitDepth.js'
+        );
+        presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
-          'Image Mode: 8 Bits/Channel · composite RT rgba16float (A6) · paint host U8',
+          `Image Mode: 8 Bits/Channel · paint host U8 · composite RT ${renderTargetFormatForDepth(8)} (A6)`,
         );
       },
     });
@@ -983,19 +996,28 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const d = run().document;
+        if (isCorePaintAvailable()) {
+          const { coreConvertPaintBitDepth } = await import(
+            '../../viewport/corePaint.js'
+          );
+          const ok = await coreConvertPaintBitDepth(16);
+          if (!ok) {
+            run().setStatusMessage('16 Bits/Channel: paint convert failed');
+            return;
+          }
+        }
         run().setDocument({
           ...d,
           bitDepth: 16,
           revision: d.revision + 1,
           dirty: true,
         });
-        // Honesty: interactive paint tiles remain U8 until U16 TileStore conversion;
-        // document tag + A6 RT format (rgba32float) are set now (P5-09 / ADR-026).
         const { renderTargetFormatForDepth } = await import(
           '../../color/bitDepth.js'
         );
+        presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
-          `Image Mode: 16 Bits/Channel · composite RT ${renderTargetFormatForDepth(16)} (A6) · paint host still U8 until U16 stores (honest partial)`,
+          `Image Mode: 16 Bits/Channel · paint host U16 tiles · present still RGBA8 · composite RT ${renderTargetFormatForDepth(16)} (A6)`,
         );
       },
     });

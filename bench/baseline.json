@@ -16,6 +16,27 @@
       "madMs": 0.0001,
       "hardBudgetMs": null,
       "comment": "04 §5.3: a stroke clones a tile once and then writes in place. If this ever approaches write-after-snapshot, COW has inverted and brush latency dies quietly."
+    },
+    "product/brush-stroke-replay/300-samples-8-layers-512": {
+      "p50Ms": null,
+      "p95Ms": null,
+      "madMs": null,
+      "hardBudgetMs": 32,
+      "comment": "08 B.5 brush-stroke-replay harness (product_profiles). Hard budget is B.1 P1 (32 ms p95) — not measured on reference host; smoke only. Re-record on pinned runner."
+    },
+    "product/cache-thrash/admit-evict-under-4mib": {
+      "p50Ms": null,
+      "p95Ms": null,
+      "madMs": null,
+      "hardBudgetMs": null,
+      "comment": "Synthetic 4 MiB budget thrash (iPad-class path shape). No absolute gate until ref host cache-thrash 400 MiB run."
+    },
+    "product/memory-profiles/open-exercise": {
+      "p50Ms": null,
+      "p95Ms": null,
+      "madMs": null,
+      "hardBudgetMs": null,
+      "comment": "A/B/C-scale open+ROI flatten. B.2 ±10% peak resident is the gate — unmeasured here."
     }
   }
 }

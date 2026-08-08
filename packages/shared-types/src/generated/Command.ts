@@ -428,6 +428,13 @@ export type Command =
       max: number;
     }
   | {
+      op: 'ConvertPaintBitDepth';
+      /**
+       * Target bits per channel.
+       */
+      bits: number;
+    }
+  | {
       op: 'SetSelectionEllipse';
       /**
        * Left of bounding box.

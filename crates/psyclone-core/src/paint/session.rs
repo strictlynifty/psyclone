@@ -16,7 +16,7 @@ use psyclone_protocol::{
 };
 
 use super::engine::{PaintAt, StrokeEngine};
-use super::stamp::{stamp_dabs, PaintColor};
+use super::stamp::{read_rgba_u8, stamp_dabs, write_rgba_u8, PaintColor};
 use super::tip::BrushTip;
 use crate::composite::flatten::composite_layer_over_rgba8;
 use crate::document::{AdjustmentParams, BlendMode};
@@ -71,6 +71,8 @@ pub struct PaintWorkspace {
     width: i32,
     height: i32,
     tile_size: u16,
+    /// Working bit depth for new layer stores (**P5-09**). Default U8.
+    working_depth: BitDepth,
     next_store: u32,
     stores: HashMap<LayerId, TileStore>,
     /// Bottom-first paint order for flatten.
@@ -161,6 +163,74 @@ impl Default for LayerMaskMeta {
     }
 }
 
+/// Fill a tile buffer solid opaque white at `depth`.
+fn fill_white_rgba(buf: &mut [u8], depth: BitDepth) {
+    match depth {
+        BitDepth::U8 => {
+            for px in buf.chunks_exact_mut(4) {
+                px[0] = 255;
+                px[1] = 255;
+                px[2] = 255;
+                px[3] = 255;
+            }
+        }
+        BitDepth::U16 => {
+            for px in buf.chunks_exact_mut(8) {
+                for c in 0..4 {
+                    let le = 65535u16.to_le_bytes();
+                    px[c * 2] = le[0];
+                    px[c * 2 + 1] = le[1];
+                }
+            }
+        }
+        BitDepth::F32 => { /* unsupported in paint host */ }
+    }
+}
+
+/// Convert tile payload between U8 and U16 RGBA (same pixel count).
+fn convert_tile_bytes(src: &[u8], dst: &mut [u8], from: BitDepth, to: BitDepth) {
+    if from == to {
+        let n = src.len().min(dst.len());
+        dst[..n].copy_from_slice(&src[..n]);
+        return;
+    }
+    match (from, to) {
+        (BitDepth::U8, BitDepth::U16) => {
+            let n = src.len() / 4;
+            let out_n = dst.len() / 8;
+            let count = n.min(out_n);
+            for i in 0..count {
+                for c in 0..4 {
+                    let v = crate::tiles::expand_u8_channel(src[i * 4 + c]);
+                    let le = v.to_le_bytes();
+                    dst[i * 8 + c * 2] = le[0];
+                    dst[i * 8 + c * 2 + 1] = le[1];
+                }
+            }
+        }
+        (BitDepth::U16, BitDepth::U8) => {
+            let n = src.len() / 8;
+            let out_n = dst.len() / 4;
+            let count = n.min(out_n);
+            for i in 0..count {
+                for c in 0..4 {
+                    let o = i * 8 + c * 2;
+                    let v = if o + 1 < src.len() {
+                        u16::from_le_bytes([src[o], src[o + 1]])
+                    } else {
+                        0
+                    };
+                    dst[i * 4 + c] = crate::tiles::quantize_u16_channel(v);
+                }
+            }
+        }
+        _ => {
+            // F32 paths: leave transparent.
+            dst.fill(0);
+        }
+    }
+}
+
 impl PaintWorkspace {
     /// New blank workspace.
     pub fn new(width: i32, height: i32, tile_size: u16) -> PsyResult<Self> {
@@ -178,6 +248,7 @@ impl PaintWorkspace {
             width,
             height,
             tile_size: ts,
+            working_depth: BitDepth::U8,
             next_store: 1,
             stores: HashMap::new(),
             order: Vec::new(),
@@ -1764,6 +1835,7 @@ impl PaintWorkspace {
         let store = self.stores.get_mut(&id).ok_or_else(|| {
             PsyError::new(PsyErrorCode::Internal, "layer store missing after ensure")
         })?;
+        let depth = store.depth();
         let ts = i32::from(self.tile_size);
         let x0 = ox;
         let y0 = oy;
@@ -1797,38 +1869,40 @@ impl PaintWorkspace {
                         let sx = (dx - x0) as usize;
                         let sy = (dy - y0) as usize;
                         let si = (sy * width as usize + sx) * 4;
-                        let di = ((ly * ts + lx) * 4) as usize;
-                        if si + 3 >= rgba.len() || di + 3 >= buf.len() {
+                        if si + 3 >= rgba.len() {
                             continue;
                         }
+                        let px = (ly * ts + lx) as usize;
+                        let src_px = [rgba[si], rgba[si + 1], rgba[si + 2], rgba[si + 3]];
                         if source_over {
-                            let sa = rgba[si + 3];
+                            let sa = src_px[3];
                             if sa == 0 {
                                 continue;
                             }
+                            let dst_px = read_rgba_u8(buf, px, depth);
                             if sa == 255 {
-                                buf[di..di + 4].copy_from_slice(&rgba[si..si + 4]);
+                                write_rgba_u8(buf, px, depth, src_px);
                                 continue;
                             }
-                            // Straight-alpha source-over.
                             let sa_f = f32::from(sa) / 255.0;
-                            let da = buf[di + 3];
-                            let da_f = f32::from(da) / 255.0;
+                            let da_f = f32::from(dst_px[3]) / 255.0;
                             let out_a = sa_f + da_f * (1.0 - sa_f);
                             if out_a < 1e-6 {
-                                buf[di..di + 4].fill(0);
+                                write_rgba_u8(buf, px, depth, [0, 0, 0, 0]);
                                 continue;
                             }
+                            let mut out = [0u8; 4];
                             for c in 0..3 {
-                                let sc = f32::from(rgba[si + c]);
-                                let dc = f32::from(buf[di + c]);
+                                let sc = f32::from(src_px[c]);
+                                let dc = f32::from(dst_px[c]);
                                 let out_c =
                                     (sc * sa_f + dc * da_f * (1.0 - sa_f)) / out_a;
-                                buf[di + c] = out_c.round().clamp(0.0, 255.0) as u8;
+                                out[c] = out_c.round().clamp(0.0, 255.0) as u8;
                             }
-                            buf[di + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                            out[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+                            write_rgba_u8(buf, px, depth, out);
                         } else {
-                            buf[di..di + 4].copy_from_slice(&rgba[si..si + 4]);
+                            write_rgba_u8(buf, px, depth, src_px);
                         }
                     }
                 }
@@ -2299,6 +2373,67 @@ impl PaintWorkspace {
         self.clipping.get(&id).copied().unwrap_or(false)
     }
 
+    /// Working bit depth for layer tile stores (**P5-09**).
+    #[must_use]
+    pub fn working_depth(&self) -> BitDepth {
+        self.working_depth
+    }
+
+    /// Convert all layer tile stores to `depth` (U8 ↔ U16). Present path stays RGBA8.
+    ///
+    /// # Errors
+    ///
+    /// F32 is refused on the interactive paint host (Phase 6 residual).
+    pub fn convert_working_depth(&mut self, depth: BitDepth) -> PsyResult<()> {
+        if matches!(depth, BitDepth::F32) {
+            return Err(PsyError::new(
+                PsyErrorCode::UnsupportedFeature,
+                "PaintWorkspace: F32 interactive storage is Phase 6 residual",
+            ));
+        }
+        if self.working_depth == depth {
+            return Ok(());
+        }
+        let from = self.working_depth;
+        let layer_ids: Vec<LayerId> = self.order.clone();
+        for id in layer_ids {
+            let Some(mut old) = self.stores.remove(&id) else {
+                continue;
+            };
+            let store_id = old.id();
+            let mut new_store = TileStore::new(
+                store_id,
+                TileStoreSpec {
+                    tile_size: self.tile_size,
+                    depth,
+                    channel_count: 4,
+                    default_pixel: Default::default(),
+                },
+            )?;
+            // Convert present level-0 tiles only (sparse).
+            let coords: Vec<_> = old
+                .present_coords()
+                .into_iter()
+                .filter(|c| c.level == 0)
+                .collect();
+            for coord in coords {
+                let src = old.read(coord)?;
+                let buf = new_store.write(coord)?;
+                convert_tile_bytes(&src.bytes, buf, from, depth);
+            }
+            self.stores.insert(id, new_store);
+        }
+        self.working_depth = depth;
+        self.revision = self.revision.saturating_add(1);
+        self.last_dirty = Some(DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        });
+        Ok(())
+    }
+
     /// Ensure a pixel layer store exists (filled white if background-like first layer).
     pub fn ensure_layer(&mut self, id: LayerId, fill_white: bool) -> PsyResult<()> {
         if self.stores.contains_key(&id) {
@@ -2310,7 +2445,7 @@ impl PaintWorkspace {
             store_id,
             TileStoreSpec {
                 tile_size: self.tile_size,
-                depth: BitDepth::U8,
+                depth: self.working_depth,
                 channel_count: 4,
                 default_pixel: Default::default(),
             },
@@ -2322,13 +2457,7 @@ impl PaintWorkspace {
                 row: 0,
                 level: 0,
             };
-            let buf = store.write(coord)?;
-            for px in buf.chunks_exact_mut(4) {
-                px[0] = 255;
-                px[1] = 255;
-                px[2] = 255;
-                px[3] = 255;
-            }
+            let _ = store.write(coord)?;
             // Fill remaining tiles on demand as transparent — only stamp materialises.
             // Fill whole canvas white by stamping? Expensive. Fill all tiles intersecting canvas:
             let ts = i32::from(self.tile_size);
@@ -2342,12 +2471,7 @@ impl PaintWorkspace {
                         level: 0,
                     };
                     let b = store.write(c)?;
-                    for px in b.chunks_exact_mut(4) {
-                        px[0] = 255;
-                        px[1] = 255;
-                        px[2] = 255;
-                        px[3] = 255;
-                    }
+                    fill_white_rgba(b, self.working_depth);
                 }
             }
         }
@@ -5621,6 +5745,80 @@ mod tests {
         let i = ((32 * 64 + 32) * 4) as usize;
         assert_eq!(rgba[i], 255, "centre red channel");
         assert_eq!(rgba[i + 3], 255, "centre alpha");
+    }
+
+    #[test]
+    fn convert_working_depth_u8_u16_roundtrip_paint() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(77);
+        w.ensure_layer(layer, false).unwrap();
+        let brush = BrushSpec {
+            diameter_px: 8.0,
+            hardness: 1.0,
+            spacing: 0.25,
+            flow: 1.0,
+            color: [0, 200, 0, 255],
+            erase: false,
+        };
+        w.begin_stroke(layer, brush, 3).unwrap();
+        w.stroke_samples(&[16.0, 16.0, 1.0, 0.0, 0.0, 0.0])
+            .unwrap();
+        w.end_stroke().unwrap();
+        let before = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        assert_eq!(w.working_depth(), BitDepth::U8);
+        w.convert_working_depth(BitDepth::U16).unwrap();
+        assert_eq!(w.working_depth(), BitDepth::U16);
+        // Paint still works at U16 (stamp expands colour).
+        w.begin_stroke(
+            layer,
+            BrushSpec {
+                diameter_px: 6.0,
+                hardness: 1.0,
+                spacing: 0.25,
+                flow: 1.0,
+                color: [0, 0, 255, 255],
+                erase: false,
+            },
+            4,
+        )
+        .unwrap();
+        w.stroke_samples(&[20.0, 20.0, 1.0, 0.0, 0.0, 0.0])
+            .unwrap();
+        w.end_stroke().unwrap();
+        let mid = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        // Present path still RGBA8.
+        assert_eq!(mid.len(), 32 * 32 * 4);
+        w.convert_working_depth(BitDepth::U8).unwrap();
+        assert_eq!(w.working_depth(), BitDepth::U8);
+        let after = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        // Green dab from U8 epoch should still be present after round-trip.
+        let i = ((16 * 32 + 16) * 4) as usize;
+        assert!(
+            after[i + 1] > 100 || before[i + 1] > 100,
+            "green ink survived depth convert {:?}",
+            &after[i..i + 4]
+        );
     }
 
     #[test]

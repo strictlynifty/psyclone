@@ -455,6 +455,26 @@ export async function corePaintUndoInfo(): Promise<PaintUndoInfo | null> {
 }
 
 /** Cap paint-host undo stack depth (prefs `historyStates`; byte budget still applies). */
+/** Convert paint-host tiles between 8 and 16 bpc (**P5-09**). */
+export async function coreConvertPaintBitDepth(
+  bits: 8 | 16,
+): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle) return false;
+  const batch: CommandBatch = {
+    batchId: `paint-bit-depth-${bits}`,
+    documentId: docId,
+    baseRevision: null,
+    transaction: 'atomic',
+    history: { kind: 'entry', label: `${bits} Bits/Channel` },
+    commands: [{ op: 'ConvertPaintBitDepth', bits }],
+    deadlineMs: null,
+    seq: nextSeq(),
+  };
+  const r = await handle.submit(batch);
+  return isOk(r) && r.value.ok;
+}
+
 export async function coreSetPaintUndoMax(max: number): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
