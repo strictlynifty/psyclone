@@ -14,6 +14,7 @@ export type CommandHandler = (
 const RECORDABLE = new Set([
   'setLayerOpacity',
   'setLayerFillOpacity',
+  'setLayerClipping',
   'setLayerVisible',
   'setLayerName',
   'deleteLayer',
@@ -118,6 +119,10 @@ export class ScriptDocumentHandle {
       layerId,
       fillOpacity,
     });
+  }
+
+  setLayerClipping(layerId: string, clipping: boolean): Promise<void> {
+    return this.#host.runCommand('setLayerClipping', { layerId, clipping });
   }
 
   setLayerVisible(layerId: string, visible: boolean): Promise<void> {

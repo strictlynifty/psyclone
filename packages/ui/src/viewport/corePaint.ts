@@ -2643,6 +2643,16 @@ export async function coreSetLayerBlend(
             blendMode: opts.blendMode,
           });
         }
+        if (opts.clipping !== undefined) {
+          recordActionStep(
+            'setLayerClipping',
+            opts.clipping ? 'Clip to layer below' : 'Unclip from below',
+            {
+              layerId: mirrorLayerId,
+              clipping: opts.clipping,
+            },
+          );
+        }
       }
     } catch {
       /* optional */

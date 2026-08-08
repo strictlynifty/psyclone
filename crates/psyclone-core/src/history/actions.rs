@@ -67,6 +67,11 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             let fill = u8_param(p, "fillOpacity")?;
             set_fill_opacity(doc, id, fill).map_err(|e| e.message.clone())
         }
+        "setLayerClipping" => {
+            let id = layer_id(p, "layerId")?;
+            let clipping = bool_param(p, "clipping")?;
+            set_clipping(doc, id, clipping).map_err(|e| e.message.clone())
+        }
         "setLayerVisible" => {
             let id = layer_id(p, "layerId")?;
             let visible = bool_param(p, "visible")?;
@@ -404,6 +409,16 @@ fn set_fill_opacity(doc: &mut Document, id: LayerId, fill_opacity: u8) -> PsyRes
     Ok(())
 }
 
+fn set_clipping(doc: &mut Document, id: LayerId, clipping: bool) -> PsyResult<()> {
+    let layer = doc
+        .layers
+        .get_by_id_mut(id)
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "set_clipping: missing"))?;
+    layer.blend.clipping = clipping;
+    doc.revision = doc.revision.saturating_add(1);
+    Ok(())
+}
+
 fn set_blend_mode(doc: &mut Document, id: LayerId, mode: &str) -> Result<(), String> {
     let layer = doc
         .layers
@@ -598,6 +613,23 @@ mod tests {
         play_action(&mut doc, &action).unwrap();
         let layer = doc.layers.get_by_id(lid(10)).unwrap();
         assert_eq!(layer.blend.fill_opacity, 64);
+    }
+
+    #[test]
+    fn play_clipping() {
+        let (mut doc, a, _b) = two_layer_doc();
+        let action = Action {
+            name: "clip".into(),
+            steps: vec![RecordedStep {
+                command_id: "setLayerClipping".into(),
+                params: serde_json::json!({"layerId": a, "clipping": true}),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action(&mut doc, &action).unwrap();
+        let layer = doc.layers.get_by_id(lid(10)).unwrap();
+        assert!(layer.blend.clipping);
     }
 
     #[test]

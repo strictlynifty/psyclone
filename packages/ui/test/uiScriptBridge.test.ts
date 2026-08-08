@@ -139,6 +139,28 @@ describe('uiScriptBridge P6-05', () => {
     ).toBe(200);
   });
 
+  it('sets and records clipping mask membership', async () => {
+    newBlankAction('RecClip');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    const id = useSessionStore.getState().document.activeLayerId!;
+    await h('setLayerClipping', { layerId: id, clipping: true });
+    toggleActionsRecording();
+    expect(useSessionStore.getState().document.layers[id!]?.clipping).toBe(
+      true,
+    );
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'setLayerClipping')).toBe(true);
+    expect(
+      steps.find((s) => s.commandId === 'setLayerClipping')?.params.clipping,
+    ).toBe(true);
+  });
+
   it('rejects unhandled allow-list miss only via throw on garbage', async () => {
     const h = createUiScriptHandler();
     await expect(h('notARealCommand', {})).rejects.toThrow(/unhandled/);

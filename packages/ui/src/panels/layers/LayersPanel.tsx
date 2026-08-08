@@ -633,9 +633,22 @@ function LayerRow({
                 const next = !layer.clipping;
                 setLayerClipping(layer.id, next);
                 if (isCorePaintAvailable()) {
+                  // coreSetLayerBlend records setLayerClipping when Record is on.
                   void coreSetLayerBlend(layer.id, { clipping: next }).then((ok) => {
                     if (ok) presentActive();
                   });
+                } else {
+                  void import('../actions/actionsSession.js').then(
+                    ({ isActionsRecording, recordActionStep }) => {
+                      if (isActionsRecording()) {
+                        recordActionStep(
+                          'setLayerClipping',
+                          next ? 'Clip to layer below' : 'Unclip from below',
+                          { layerId: layer.id, clipping: next },
+                        );
+                      }
+                    },
+                  );
                 }
               }}
             >

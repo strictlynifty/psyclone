@@ -14,6 +14,7 @@ export interface DocumentHandle {
   setLayerOpacity(layerId: string, opacity: number): Promise<void>;
   /** 0–255 fill opacity (pixels only; styles unscaled). */
   setLayerFillOpacity(layerId: string, fillOpacity: number): Promise<void>;
+  setLayerClipping(layerId: string, clipping: boolean): Promise<void>;
   setLayerVisible(layerId: string, visible: boolean): Promise<void>;
   setLayerName(layerId: string, name: string): Promise<void>;
   setBlendMode(layerId: string, blendMode: string): Promise<void>;
@@ -36,6 +37,7 @@ export interface DocumentHandle {
 export type ScriptCommandId =
   | 'setLayerOpacity'
   | 'setLayerFillOpacity'
+  | 'setLayerClipping'
   | 'setLayerVisible'
   | 'setLayerName'
   | 'deleteLayer'

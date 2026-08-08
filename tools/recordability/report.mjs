@@ -17,6 +17,7 @@ const root = join(__dirname, '../..');
 const REGISTRY = [
   { id: 'setLayerOpacity', recordable: true, reason: null },
   { id: 'setLayerFillOpacity', recordable: true, reason: null },
+  { id: 'setLayerClipping', recordable: true, reason: null },
   { id: 'setLayerVisible', recordable: true, reason: null },
   { id: 'setLayerName', recordable: true, reason: null },
   { id: 'deleteLayer', recordable: true, reason: null },

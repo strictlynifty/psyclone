@@ -98,6 +98,41 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'setLayerClipping': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setLayerClipping: layerId required');
+        const clipping =
+          params.clipping === undefined ? true : Boolean(params.clipping);
+        st.setLayerClipping(id, clipping);
+        let coreRecorded = false;
+        try {
+          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            coreRecorded = await coreSetLayerBlend(id, { clipping });
+          }
+        } catch {
+          /* core optional */
+        }
+        if (!coreRecorded) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep(
+                'setLayerClipping',
+                clipping ? 'Clip to layer below' : 'Unclip from below',
+                { layerId: id, clipping },
+              );
+            }
+          } catch {
+            /* optional */
+          }
+        }
+        return;
+      }
       case 'setLayerVisible': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerVisible: layerId required');

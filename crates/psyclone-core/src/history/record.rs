@@ -91,6 +91,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetLayerFillOpacity",
             &["layerId", "fillOpacity"],
         ),
+        rec(
+            "setLayerClipping",
+            "SetLayerClipping",
+            &["layerId", "clipping"],
+        ),
         rec("setLayerVisible", "SetLayerVisible", &["layerId", "visible"]),
         rec("setLayerName", "SetLayerName", &["layerId", "name"]),
         rec("deleteLayer", "DeleteLayer", &["layerId"]),
