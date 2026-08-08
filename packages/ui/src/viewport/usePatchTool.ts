@@ -24,6 +24,7 @@ import {
   getPatchMode,
   getPatchSampleAll,
   getPatchTransparent,
+  getPatchUsePattern,
   patchOffsetFromDrag,
   patchStatusLabel,
 } from './patchTool.js';
@@ -180,17 +181,52 @@ export function usePatchTool(): void {
       const destination = getPatchMode() === 'destination';
       const diffusion = getPatchDiffusion();
       const transparent = getPatchTransparent();
-      void corePatchSelection(
-        activeLayerId,
-        offX,
-        offY,
-        feather,
-        heal,
-        sampleAll,
-        destination,
-        diffusion,
-        transparent,
-      ).then((ok) => {
+      const usePat = getPatchUsePattern();
+      void (async () => {
+        let patternId = '';
+        if (usePat) {
+          const {
+            resolveFillPatternId,
+            getPatternPixels,
+            listPatterns,
+          } = await import('../patterns/patternStore.js');
+          const {
+            coreDefinePaintPattern,
+            isCorePaintAvailable,
+          } = await import('./corePaint.js');
+          const pid = resolveFillPatternId();
+          if (!pid || !isCorePaintAvailable()) {
+            useSessionStore
+              .getState()
+              .setStatusMessage('Patch Use Pattern: define a pattern first');
+            return;
+          }
+          const px = getPatternPixels(pid);
+          const meta = listPatterns().find((p) => p.id === pid);
+          if (px && meta) {
+            await coreDefinePaintPattern(
+              pid,
+              meta.name,
+              meta.width,
+              meta.height,
+              px,
+            );
+          }
+          patternId = pid;
+        }
+        const ok = await corePatchSelection(
+          activeLayerId,
+          offX,
+          offY,
+          feather,
+          heal,
+          sampleAll,
+          destination,
+          diffusion,
+          transparent,
+          usePat,
+          patternId,
+        );
         present();
         useSessionStore.getState().setStatusMessage(
           ok

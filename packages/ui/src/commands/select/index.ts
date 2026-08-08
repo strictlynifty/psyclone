@@ -66,6 +66,27 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       accel: null,
       run: () => promptPx('Expand by', 1, (n) => h.expand(n)),
     },
+    {
+      id: 'select.atCanvasBounds',
+      label: 'Apply Expand/Contract at Canvas Bounds',
+      accel: null,
+      run: () => {
+        void import('../../viewport/selectionModify.js').then(
+          async ({ getAtCanvasBounds, setAtCanvasBounds }) => {
+            const next = !getAtCanvasBounds();
+            setAtCanvasBounds(next);
+            const { useSessionStore } = await import('@psyclone/ui-state');
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                next
+                  ? 'Expand/Contract: Apply at canvas bounds ON'
+                  : 'Expand/Contract: Apply at canvas bounds OFF (open)',
+              );
+          },
+        );
+      },
+    },
     /**
      * Grow — contiguous colour from selected seeds (`06` §3.10), ≠ Expand.
      * Default fuzziness 32 (wand-class).

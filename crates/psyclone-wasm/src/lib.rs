@@ -1438,11 +1438,16 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
-                Command::ModifySelection { mode, param } => {
+                Command::ModifySelection {
+                    mode,
+                    param,
+                    at_canvas_bounds,
+                } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.modify_selection(mode, *param).map_err(cmd_err)?;
+                            ws.modify_selection_ex(mode, *param, *at_canvas_bounds)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -1728,6 +1733,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                     destination,
                     diffusion,
                     transparent,
+                    use_pattern,
+                    pattern_id,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1743,6 +1750,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *destination,
                                 *diffusion,
                                 *transparent,
+                                *use_pattern,
+                                pattern_id.as_str(),
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

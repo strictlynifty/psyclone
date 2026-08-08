@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-P3-21 Expand/Contract Euclidean EDT LIVE; Merge Channels multi-tab reverse;
-prior: Heal Pattern, Split tabs, type contour, diffusion.
-Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
+Apply-at-canvas-bounds Expand/Contract LIVE; Patch Use Pattern LIVE;
+kill e2e asserts heal/patch mid-stroke labels. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-21 EDT** | Felzenszwalb–Huttenlocher signed φ; Expand/Contract/Border disc-correct |
-| **P3-24 Merge tabs** | pickMergeTabIds + merge Red/Green/Blue docs → RGB Merged tab |
+| **P3-21 canvas bounds** | `ModifySelection.at_canvas_bounds`; open full-canvas contract keeps edge |
+| **P3-22 Use Pattern** | Patch fills from DefinePaintPattern tile |
+| **Exit #9** | FS kill suite + heal/patch journal labels |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -766,6 +766,20 @@ export function OptionsBar(): ReactNode {
             />
             <span className="psy-options-label">Transparent</span>
           </label>
+          <label className="psy-options-control" data-control="patch-use-pattern">
+            <input
+              type="checkbox"
+              defaultChecked={false}
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchUsePattern }) => {
+                    setPatchUsePattern(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Use Pattern</span>
+          </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Select · drag to source (or dest) · Normal heal blend
           </span>

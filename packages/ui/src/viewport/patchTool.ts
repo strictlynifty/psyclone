@@ -11,6 +11,7 @@ let feather = 4;
 let mode: PatchMode = 'source';
 let diffusion = 5;
 let transparent = false;
+let usePattern = false;
 
 export function getPatchHeal(): boolean {
   return heal;
@@ -58,6 +59,14 @@ export function getPatchTransparent(): boolean {
 
 export function setPatchTransparent(v: boolean): void {
   transparent = v;
+}
+
+export function getPatchUsePattern(): boolean {
+  return usePattern;
+}
+
+export function setPatchUsePattern(v: boolean): void {
+  usePattern = v;
 }
 
 /**

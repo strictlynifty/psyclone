@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (EDT Expand/Contract · multi-tab Merge Channels)
-**Tip:** `654e5da` · branch `main`
+**Last updated:** 2026-08-08 (canvas-bounds Expand · Patch Use Pattern · kill heal labels)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,21 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-21 Expand/Contract EDT** | LIVE Felzenszwalb–Huttenlocher Euclidean O(n); Border from φ |
-| **P3-24 Merge Channels multi-tab** | LIVE pick Red/Green/Blue tabs → RGB Merged tab |
-| Heal Pattern / Patch Transparent / Split tabs | LIVE (prior) |
+| **P3-21 Apply at canvas bounds** | LIVE `at_canvas_bounds` on ModifySelection; open full-canvas contract |
+| **P3-22 Patch Use Pattern** | LIVE options + protocol pattern fill into selection |
+| **Exit #9 kill e2e** | Mid-stroke journal includes heal/patch labels (FS suite green) |
+| EDT Expand disc / multi-tab merge | LIVE (prior) |
 
 ## Tests
 
-select::advanced (24) · channelOps pickMergeTabIds · expand disc vs diamond
+select::advanced (27) · kill-e2e hasHealPath · canvas bounds contract
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill
+- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 - Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025
 
 ## Next unblocked
 
-- Adversarial session tests for expand N large
-- Remaining P3 polish micro
-- #1/#6/#9 external only for product-complete claim
+- Micro polish only; product-complete needs external #1/#6/#9

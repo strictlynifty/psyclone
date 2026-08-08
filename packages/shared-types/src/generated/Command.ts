@@ -447,6 +447,11 @@ export type Command =
        * Radius / strength.
        */
       param: number;
+      /**
+       * Expand/Contract: treat canvas edge as selection boundary (`06` §3.10).
+       * Default true — full-canvas contract pulls in from edges.
+       */
+      at_canvas_bounds: boolean;
     }
   | {
       op: 'SelectLayerTransparency';
@@ -783,6 +788,14 @@ export type Command =
        * When true, skip writing where source alpha is 0 (Transparent).
        */
       transparent: boolean;
+      /**
+       * When true, fill selection from a defined paint pattern (Use Pattern).
+       */
+      use_pattern: boolean;
+      /**
+       * Pattern id when `use_pattern`.
+       */
+      pattern_id: string;
     }
   | {
       op: 'SnapshotSmartSource';

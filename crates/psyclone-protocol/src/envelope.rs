@@ -395,6 +395,10 @@ pub enum Command {
         mode: String,
         /// Radius / strength.
         param: f32,
+        /// Expand/Contract: treat canvas edge as selection boundary (`06` §3.10).
+        /// Default true — full-canvas contract pulls in from edges.
+        #[serde(default = "default_true")]
+        at_canvas_bounds: bool,
     },
     /// Load layer alpha as selection.
     SelectLayerTransparency {
@@ -602,6 +606,12 @@ pub enum Command {
         /// When true, skip writing where source alpha is 0 (Transparent).
         #[serde(default)]
         transparent: bool,
+        /// When true, fill selection from a defined paint pattern (Use Pattern).
+        #[serde(default)]
+        use_pattern: bool,
+        /// Pattern id when `use_pattern`.
+        #[serde(default)]
+        pattern_id: String,
     },
     /// Snapshot live tiles as smart-object source body (**P3-09**).
     SnapshotSmartSource {

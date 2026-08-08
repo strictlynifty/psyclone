@@ -26,7 +26,7 @@ use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
     border_selection, colour_range_mask_samples_localized, colour_range_preset_mask,
-    contract_selection, expand_selection, feather_selection, grow_colour_contiguous,
+    contract_selection_ex, expand_selection_ex, feather_selection, grow_colour_contiguous,
     quick_select_expand, similar_selection, soft_selection_edge, smooth_selection,
     ColourRangePreset,
 };
@@ -3024,9 +3024,20 @@ impl PaintWorkspace {
     ///
     /// `op`: invert | expand | contract | feather | smooth | grow | border | similar
     ///
-    /// **Grow** ≠ **Expand**: Grow is contiguous colour from seeds; Expand is morph dilate.
+    /// **Grow** ≠ **Expand**: Grow is contiguous colour from seeds; Expand is Euclidean EDT.
     /// **Feather** ≠ **Smooth**: Feather is Gaussian blur (fractional); Smooth is majority.
+    /// `at_canvas_bounds`: Expand/Contract treat canvas edge as boundary (default true).
     pub fn modify_selection(&mut self, op: &str, param: f32) -> PsyResult<()> {
+        self.modify_selection_ex(op, param, true)
+    }
+
+    /// Modify selection with canvas-bounds control for Expand/Contract.
+    pub fn modify_selection_ex(
+        &mut self,
+        op: &str,
+        param: f32,
+        at_canvas_bounds: bool,
+    ) -> PsyResult<()> {
         let op = op.trim().to_ascii_lowercase();
         if op == "similar" {
             return self.similar_select(param.max(1.0));
@@ -3063,8 +3074,8 @@ impl PaintWorkspace {
         };
         let r = param.round() as i32;
         match op.as_str() {
-            "expand" => expand_selection(&mut cov, r.max(1)),
-            "contract" => contract_selection(&mut cov, r.max(1)),
+            "expand" => expand_selection_ex(&mut cov, r.max(1), at_canvas_bounds),
+            "contract" => contract_selection_ex(&mut cov, r.max(1), at_canvas_bounds),
             "feather" => feather_selection(&mut cov, r.max(1)),
             "smooth" => smooth_selection(&mut cov, r.max(1)),
             "border" => {
@@ -3872,6 +3883,7 @@ impl PaintWorkspace {
     /// Destination applies feather at the dest rect).
     /// `diffusion` 1..=7 widens heal edge band (0 → 5).
     /// `transparent` skips source-alpha-zero pixels.
+    /// `use_pattern` fills from a defined pattern (tiled) instead of image offset.
     pub fn patch_selection(
         &mut self,
         id: LayerId,
@@ -3883,6 +3895,8 @@ impl PaintWorkspace {
         destination: bool,
         diffusion: u8,
         transparent: bool,
+        use_pattern: bool,
+        pattern_id: &str,
     ) -> PsyResult<()> {
         let b = self.selection_bounds().ok_or_else(|| {
             PsyError::new(
@@ -3897,7 +3911,12 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let composite = if sample_all_layers {
+        let pattern_plane = if use_pattern && !pattern_id.is_empty() {
+            Some(self.tile_pattern_plane(pattern_id)?)
+        } else {
+            None
+        };
+        let composite = if pattern_plane.is_none() && sample_all_layers {
             Some(self.flatten_rgba(roi)?)
         } else {
             None
@@ -3916,14 +3935,20 @@ impl PaintWorkspace {
         } else {
             self.selection.as_deref()
         };
-        let (src_x, src_y, dst_x, dst_y) = if destination {
+        // Use Pattern: source is pattern plane at selection origin (off ignored).
+        let (src_x, src_y, dst_x, dst_y) = if use_pattern {
+            (b.x, b.y, b.x, b.y)
+        } else if destination {
             (b.x, b.y, b.x + off_x, b.y + off_y)
         } else {
             (b.x + off_x, b.y + off_y, b.x, b.y)
         };
+        let external = pattern_plane
+            .as_deref()
+            .or(composite.as_deref());
         crate::paint::heal::patch_ex_rgba8_full(
             &mut buf,
-            composite.as_deref(),
+            external,
             w,
             h,
             src_x,
@@ -6395,7 +6420,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Source is selection origin + (-10,-10) → (2,2)
-        w.patch_selection(id, -10, -10, 0, false, false, false, 5, false)
+        w.patch_selection(id, -10, -10, 0, false, false, false, 5, false, false, "")
             .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
@@ -6433,7 +6458,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(2, 2, 4, 4, "new").unwrap();
         // Destination: place source at (2+12, 2+8) = (14,10)
-        w.patch_selection(id, 12, 8, 0, false, false, true, 5, false)
+        w.patch_selection(id, 12, 8, 0, false, false, true, 5, false, false, "")
             .unwrap();
         let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
         let o = (10 * 32 + 14) * 4;
@@ -6470,7 +6495,7 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
-        w.patch_selection(id, -10, -10, 0, true, false, false, 5, false)
+        w.patch_selection(id, -10, -10, 0, true, false, false, 5, false, false, "")
             .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
@@ -6522,7 +6547,7 @@ mod tests {
         w.load_layer_rgba(top, 0, 0, 32, 32, &top_rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Without sample-all, source would be transparent top → no green write.
-        w.patch_selection(top, -10, -10, 0, false, true, false, 5, false)
+        w.patch_selection(top, -10, -10, 0, false, true, false, 5, false, false, "")
             .unwrap();
         let (_l, _t, ew, _eh, store) = w.export_layer_rgba(top, false).unwrap();
         assert_eq!(ew, 32);
@@ -6624,7 +6649,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 16, 16, &rgba).unwrap();
         w.set_selection_rect(8, 8, 4, 4, "new").unwrap();
         // Source origin = (1,1) → off = (1-8, 1-8) = (-7,-7)
-        w.patch_selection(id, -7, -7, 0, false, false, false, 5, true)
+        w.patch_selection(id, -7, -7, 0, false, false, false, 5, true, false, "")
             .unwrap();
         let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
         let red = (8 * 16 + 8) * 4;

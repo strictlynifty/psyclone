@@ -70,7 +70,18 @@ async function scan(userDataPath) {
   return { needsRecovery: candidates.length, candidates };
 }
 
+/**
+ * Mid-stroke journal: mix paint + heal/patch labels (P3-26 recordPaintMutation).
+ * Last commit is intentionally open (no close) = dirty recovery.
+ */
 function writeMidStroke(userDataPath, documentId, commits = 4, withCheckpoint = true) {
+  const labels = [
+    'paint-stroke',
+    'heal-batch-3',
+    'patch-L1',
+    'paint-stroke-mid',
+    'filter-gaussianBlur',
+  ];
   const records = [{ kind: 'open', documentId, revision: 0, wallMs: 1 }];
   let lastCheckpoint = null;
   for (let i = 0; i < commits; i++) {
@@ -78,8 +89,8 @@ function writeMidStroke(userDataPath, documentId, commits = 4, withCheckpoint = 
       kind: 'commit',
       entryId: `e-${i}`,
       revisionAfter: i + 1,
-      label: i === commits - 1 ? 'paint-stroke-mid' : 'paint-stroke',
-      command: { op: 'paint', i },
+      label: labels[i] ?? `paint-stroke-${i}`,
+      command: { op: 'paint', i, label: labels[i] },
       wallMs: 10 + i,
     });
     if (withCheckpoint && i === 0) {
@@ -201,18 +212,29 @@ try {
   const openOnly = scan3.candidates.some((c) => c.documentId === 'doc-open-only');
   report.steps.push({ step: 'openOnlyDirty', openOnly });
 
+  // Heal/patch labels present in mid-stroke journal (P3-26 submitPaint journal).
+  const midLabels = JSON.parse(scen.json).records
+    .filter((r) => r.kind === 'commit')
+    .map((r) => r.label);
+  const hasHealPath = midLabels.some(
+    (l) => typeof l === 'string' && (l.includes('heal') || l.includes('patch')),
+  );
+  report.steps.push({ step: 'healPatchLabels', hasHealPath, midLabels });
+
   report.pass =
     midDirty &&
     scan1.needsRecovery >= 1 &&
     ckOk &&
     !cleanListedDirty &&
-    openOnly;
+    openOnly &&
+    hasHealPath;
   report.summary = {
     midDirty,
     found: scan1.needsRecovery,
     ckOk,
     cleanListedDirty,
     openOnly,
+    hasHealPath,
   };
 } finally {
   try {

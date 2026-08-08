@@ -557,8 +557,16 @@ export async function coreSetSelectionPolygon(
 export async function coreModifySelection(
   mode: string,
   param: number,
+  atCanvasBounds = true,
 ): Promise<boolean> {
-  return submitPaint(`sel-${mode}`, [{ op: 'ModifySelection', mode, param }]);
+  return submitPaint(`sel-${mode}`, [
+    {
+      op: 'ModifySelection',
+      mode,
+      param,
+      at_canvas_bounds: atCanvasBounds,
+    },
+  ]);
 }
 
 export async function coreSelectTransparency(mirrorLayerId: string): Promise<boolean> {
@@ -1226,6 +1234,8 @@ export async function corePatchSelection(
   destination = false,
   diffusion = 5,
   transparent = false,
+  usePattern = false,
+  patternId = '',
 ): Promise<boolean> {
   return submitPaint(`patch-${mirrorLayerId}`, [
     {
@@ -1239,6 +1249,8 @@ export async function corePatchSelection(
       destination,
       diffusion,
       transparent,
+      use_pattern: usePattern,
+      pattern_id: patternId,
     },
   ]);
 }

@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Canvas-bounds Expand/Contract · Patch Use Pattern · kill heal labels (2026-08-08)
+
+- **Apply at canvas bounds** (`06` §3.10): protocol `ModifySelection.at_canvas_bounds` (default true); OFF keeps full-canvas edges under Contract.
+- **Patch Use Pattern**: fill selection from defined paint pattern; Options checkbox.
+- **electron-kill-e2e**: mid-stroke journal includes heal/patch commit labels (P3-26 path).
+- Select menu toggle for canvas-bounds; expand large-N disc tests.
+
 ### P3-21 Euclidean Expand/Contract · multi-tab Merge Channels (2026-08-08)
 
 - **Expand/Contract/Border** use Felzenszwalb–Huttenlocher signed Euclidean EDT (`06` §3.10), O(n) independent of N — disc not diamond.

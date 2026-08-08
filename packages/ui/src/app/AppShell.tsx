@@ -658,10 +658,18 @@ function useRegisterCommands(): void {
         void import('../viewport/corePaint.js').then(
           async ({ coreModifySelection, isCorePaintAvailable }) => {
             if (!isCorePaintAvailable()) return;
-            const ok = await coreModifySelection('expand', px);
+            const { getAtCanvasBounds } = await import(
+              '../viewport/selectionModify.js'
+            );
+            const bounds = getAtCanvasBounds();
+            const ok = await coreModifySelection('expand', px, bounds);
             if (ok) {
               await syncBounds();
-              useSessionStore.getState().setStatusMessage(`Expand ${px}px`);
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Expand ${px}px${bounds ? '' : ' · open (no canvas edge)'}`,
+                );
             }
           },
         );
@@ -670,10 +678,18 @@ function useRegisterCommands(): void {
         void import('../viewport/corePaint.js').then(
           async ({ coreModifySelection, isCorePaintAvailable }) => {
             if (!isCorePaintAvailable()) return;
-            const ok = await coreModifySelection('contract', px);
+            const { getAtCanvasBounds } = await import(
+              '../viewport/selectionModify.js'
+            );
+            const bounds = getAtCanvasBounds();
+            const ok = await coreModifySelection('contract', px, bounds);
             if (ok) {
               await syncBounds();
-              useSessionStore.getState().setStatusMessage(`Contract ${px}px`);
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  `Contract ${px}px${bounds ? '' : ' · open (no canvas edge)'}`,
+                );
             }
           },
         );

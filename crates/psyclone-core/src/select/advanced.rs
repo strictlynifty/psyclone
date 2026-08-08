@@ -464,28 +464,56 @@ fn edt_squared_to_seeds(width: u32, height: u32, seed: &[bool]) -> Vec<f64> {
 ///
 /// φ < 0 inside selection (≥128), φ > 0 outside. Units: pixels.
 /// Binarizes at 0.5 coverage (same as Photoshop Expand/Contract).
+///
+/// When `at_canvas_bounds` is true (default), the canvas edge acts as a
+/// selection boundary for interior distance (full-canvas contract pulls in).
+/// When false, selection is treated as continuing past the edge.
 #[must_use]
 pub fn signed_edt_a8(width: u32, height: u32, data: &[u8]) -> Vec<f32> {
+    signed_edt_a8_ex(width, height, data, true)
+}
+
+/// Signed EDT with canvas-bounds control (`06` §3.10 Apply at canvas bounds).
+#[must_use]
+pub fn signed_edt_a8_ex(
+    width: u32,
+    height: u32,
+    data: &[u8],
+    at_canvas_bounds: bool,
+) -> Vec<f32> {
     let w = width as usize;
     let h = height as usize;
     let n = w.saturating_mul(h);
-    let mut solid = vec![false; n];
-    let mut empty = vec![false; n];
-    for i in 0..n {
-        let s = data.get(i).copied().unwrap_or(0) >= 128;
-        solid[i] = s;
-        empty[i] = !s;
+    if n == 0 {
+        return Vec::new();
     }
-    // dist to nearest empty (from inside); dist to nearest solid (from outside).
-    let d_to_empty = edt_squared_to_seeds(width, height, &empty);
-    let d_to_solid = edt_squared_to_seeds(width, height, &solid);
+    // Pad by 1 so canvas edge can be treated as empty (at bounds) or solid (open).
+    let pad = 1usize;
+    let pw = w + 2 * pad;
+    let ph = h + 2 * pad;
+    let pn = pw * ph;
+    let mut solid = vec![!at_canvas_bounds; pn]; // open: solid exterior pad
+    let mut empty = vec![at_canvas_bounds; pn]; // at bounds: empty exterior pad
+    for y in 0..h {
+        for x in 0..w {
+            let s = data.get(y * w + x).copied().unwrap_or(0) >= 128;
+            let i = (y + pad) * pw + (x + pad);
+            solid[i] = s;
+            empty[i] = !s;
+        }
+    }
+    let d_to_empty = edt_squared_to_seeds(pw as u32, ph as u32, &empty);
+    let d_to_solid = edt_squared_to_seeds(pw as u32, ph as u32, &solid);
     let mut phi = vec![0.0f32; n];
-    for i in 0..n {
-        if solid[i] {
-            // Interior: negative distance to boundary (nearest empty).
-            phi[i] = -(d_to_empty[i].max(0.0).sqrt()) as f32;
-        } else {
-            phi[i] = d_to_solid[i].max(0.0).sqrt() as f32;
+    for y in 0..h {
+        for x in 0..w {
+            let pi = (y + pad) * pw + (x + pad);
+            let oi = y * w + x;
+            if solid[pi] {
+                phi[oi] = -(d_to_empty[pi].max(0.0).sqrt()) as f32;
+            } else {
+                phi[oi] = d_to_solid[pi].max(0.0).sqrt() as f32;
+            }
         }
     }
     phi
@@ -504,11 +532,16 @@ fn rasterize_phi(phi: &[f32], out: &mut [u8]) {
 ///
 /// φ' = φ − N; re-rasterize with AA. O(n) independent of N (`06` §3.10).
 pub fn expand_selection(mask: &mut CoverageBuffer, radius: i32) {
+    expand_selection_ex(mask, radius, true);
+}
+
+/// Expand with canvas-bounds flag.
+pub fn expand_selection_ex(mask: &mut CoverageBuffer, radius: i32, at_canvas_bounds: bool) {
     if radius <= 0 {
         return;
     }
     let n = radius as f32;
-    let mut phi = signed_edt_a8(mask.width, mask.height, &mask.data);
+    let mut phi = signed_edt_a8_ex(mask.width, mask.height, &mask.data, at_canvas_bounds);
     for v in &mut phi {
         *v -= n;
     }
@@ -522,11 +555,18 @@ pub fn grow_selection(mask: &mut CoverageBuffer, radius: i32) {
 
 /// Contract by Euclidean distance N px (**Select ▸ Modify ▸ Contract**).
 pub fn contract_selection(mask: &mut CoverageBuffer, radius: i32) {
+    contract_selection_ex(mask, radius, true);
+}
+
+/// Contract with canvas-bounds flag (`06` §3.10).
+///
+/// `at_canvas_bounds = false`: full-canvas selection does not pull in from edges.
+pub fn contract_selection_ex(mask: &mut CoverageBuffer, radius: i32, at_canvas_bounds: bool) {
     if radius <= 0 {
         return;
     }
     let n = radius as f32;
-    let mut phi = signed_edt_a8(mask.width, mask.height, &mask.data);
+    let mut phi = signed_edt_a8_ex(mask.width, mask.height, &mask.data, at_canvas_bounds);
     for v in &mut phi {
         *v += n;
     }
@@ -1058,6 +1098,50 @@ mod tests {
         // Edge of former square should pull in.
         assert!(m.data[2 * 16 + 2] < 128, "corner contracts");
         assert!(m.data[8 * 16 + 8] > 200, "center stays");
+    }
+
+    #[test]
+    fn contract_full_canvas_at_bounds_pulls_edge() {
+        let mut m = CoverageBuffer::new(20, 20);
+        for v in &mut m.data {
+            *v = 255;
+        }
+        contract_selection_ex(&mut m, 3, true);
+        // Canvas edge is empty exterior → corner pulls in.
+        assert!(
+            m.data[0] < 64,
+            "at-bounds contract should clear corner, got {}",
+            m.data[0]
+        );
+        assert!(m.data[10 * 20 + 10] > 200, "center stays");
+    }
+
+    #[test]
+    fn contract_full_canvas_open_keeps_edge() {
+        let mut m = CoverageBuffer::new(20, 20);
+        for v in &mut m.data {
+            *v = 255;
+        }
+        contract_selection_ex(&mut m, 3, false);
+        // Selection continues past canvas → edge stays selected.
+        assert!(
+            m.data[0] > 200,
+            "open contract must not pull full-canvas edge, got {}",
+            m.data[0]
+        );
+        assert!(m.data[10 * 20 + 10] > 200);
+    }
+
+    #[test]
+    fn expand_large_n_independent_disc() {
+        let mut m = CoverageBuffer::new(64, 64);
+        m.data[32 * 64 + 32] = 255;
+        expand_selection(&mut m, 20);
+        // Cardinal at r=20 should be soft/selected; far corner empty.
+        assert!(m.data[32 * 64 + (32 + 19)] > 64, "near disc rim");
+        assert_eq!(m.data[0], 0, "far corner unselected");
+        // Diagonal r=√(14²+14²)≈19.8 < 20
+        assert!(m.data[(32 + 14) * 64 + (32 + 14)] > 32);
     }
 
     #[test]
