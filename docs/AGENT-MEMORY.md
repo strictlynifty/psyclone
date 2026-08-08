@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (P3-19 .cube LUT · P3-25 workspace options · P3-28 vmsk bounds)
-**Tip:** `git log -1` · branch `main`
+**Tip:** `ca49d61` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -56,7 +56,7 @@ Product-complete Phase 3: **NO**
 - #9 packaged GUI kill
 
 ## Tests
-core: **~445+** · ui suite expanded (cube + dock options)
+core: **446** · ui+psd-ts+desktop: **325**
 
 ## Verify
 

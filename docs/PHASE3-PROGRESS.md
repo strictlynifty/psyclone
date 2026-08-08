@@ -10,7 +10,7 @@ P3-19 .cube Color Lookup (parse+apply+file menu).
 P3-25 workspace capture options (float/size, delete/apply last).
 P3-28 vmskAxisBounds + vstk/vscg/vogk descriptors.
 Exit #3/#11 recorded. Product-complete Phase 3: NO.
-Deploy: ps.strictlynifty.xyz after wasm+web.
+Deployed: ps.strictlynifty.xyz · tip ca49d61
 ```
 
 ## Task depth (honest)
