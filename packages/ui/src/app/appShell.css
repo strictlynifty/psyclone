@@ -393,6 +393,37 @@ body {
   overflow: hidden;
 }
 
+/* View ▸ Rulers — 18 px chrome (`02` §6.4). */
+.psy-rulers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.psy-ruler-corner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--psy-panel-bg, #2a2a2e);
+  border-right: 1px solid var(--psy-border, #444);
+  border-bottom: 1px solid var(--psy-border, #444);
+  z-index: 5;
+}
+.psy-ruler-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(100% - 18px);
+  display: block;
+}
+.psy-ruler-left {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: calc(100% - 18px);
+  display: block;
+}
+
 .psy-core-chip {
   position: absolute;
   left: 8px;

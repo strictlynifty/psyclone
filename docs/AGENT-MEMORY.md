@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (export layers · menu expand · rotate/nudge · flip · fill)
-**Tip:** `b4333de` � branch `main`
+**Last updated:** 2026-08-07 (rulers · export layers · rotate/nudge · flip · fill)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,14 +26,13 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Export Layers as PNG… | LIVE + filename vitest |
-| Native menu expanded (transform/via/fill/flip) | LIVE |
-| Rotate Layer 90/180 · Move arrow nudge | LIVE |
-| Flip Layer · Fill O/F · fill opacity · clipboard · FG/BG | LIVE |
+| View ▸ Rulers (⌘R, 18px, doc ticks) | LIVE + vitest |
+| Export Layers as PNG · expanded native menu | LIVE |
+| Rotate/nudge · Flip · Fill O/F · fill opacity · clipboard · FG/BG | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-rasterExportNames · rotateLayer · buildMenu · flipLayer · prior suite green
+rulers · rasterExportNames · rotateLayer · sessionStore · prior green

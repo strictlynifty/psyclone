@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### View ▸ Rulers (2026-08-07)
+
+- **View ▸ Rulers** (⌘R): 18 px top/left chrome with doc-space ticks synced to zoom/pan (`02` §6.4). Session `rulersVisible` only — no pixels in React.
+
 ### Export Layers as PNG + expanded native menu (2026-08-07)
 
 - **File ▸ Export ▸ Export Layers as PNG…** — one document-sized PNG per visible pixel layer.

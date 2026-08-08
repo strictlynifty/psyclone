@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Export Layers as PNG; expanded native menu; rotate/nudge;
-flip; fill opacity; clipboard; trim; FG/BG.
+View Rulers (⌘R); Export Layers as PNG; expanded native menu;
+rotate/nudge; flip; fill opacity; clipboard; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Export** | Export Layers as PNG (visible pixel layers) |
-| **Desktop** | Menu: transform flip/rotate, via copy/cut, fill opacity, copy merged |
+| **View** | Rulers toggle · 18px chrome · doc ticks vs zoom/pan |
+| **Export** | Export Layers as PNG |
+| **Desktop** | Menu expanded (transform, via, fill, flip) |
 | **Edit/Move** | Rotate 90/180 · arrow nudge |
 | Deploy | https://ps.strictlynifty.xyz |
 

@@ -19,6 +19,7 @@ export {
   selectDocument,
   selectSelectedLayerIds,
   selectOptionsBarVisible,
+  selectRulersVisible,
   selectPerfHudOpen,
   selectRightDockPx,
   selectStatusMessage,

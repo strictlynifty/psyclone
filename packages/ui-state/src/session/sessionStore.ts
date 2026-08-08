@@ -110,6 +110,8 @@ export interface SessionState {
   readonly view: ViewState;
   readonly rightDockPx: number;
   readonly optionsBarVisible: boolean;
+  /** View ▸ Rulers (`02` §6.4) — chrome only, no pixels. */
+  readonly rulersVisible: boolean;
   readonly statusMessage: string;
 
   togglePerfHud: () => void;
@@ -161,6 +163,8 @@ export interface SessionState {
   setView: (view: ViewState) => void;
   setRightDockPx: (px: number) => void;
   setOptionsBarVisible: (v: boolean) => void;
+  toggleRulers: () => void;
+  setRulersVisible: (v: boolean) => void;
   setStatusMessage: (msg: string) => void;
 
   newDocument: (width?: number, height?: number, title?: string) => void;
@@ -258,6 +262,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   view: DEFAULT_VIEW,
   rightDockPx: 320,
   optionsBarVisible: true,
+  rulersVisible: false,
   statusMessage: 'Ready — File › New or Open a PSD/PNG',
 
   togglePerfHud: () => {
@@ -555,6 +560,15 @@ export const useSessionStore = create<SessionState>((set) => ({
   setOptionsBarVisible: (v) => {
     set({ optionsBarVisible: v });
   },
+  toggleRulers: () => {
+    set((s) => ({
+      rulersVisible: !s.rulersVisible,
+      statusMessage: !s.rulersVisible ? 'Rulers on' : 'Rulers off',
+    }));
+  },
+  setRulersVisible: (v) => {
+    set({ rulersVisible: v });
+  },
   setStatusMessage: (msg) => {
     set({ statusMessage: msg });
   },
@@ -771,6 +785,7 @@ export const selectDocument = (s: SessionState): DocumentMirror => s.document;
 export const selectView = (s: SessionState): ViewState => s.view;
 export const selectRightDockPx = (s: SessionState): number => s.rightDockPx;
 export const selectOptionsBarVisible = (s: SessionState): boolean => s.optionsBarVisible;
+export const selectRulersVisible = (s: SessionState): boolean => s.rulersVisible;
 export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
@@ -807,6 +822,7 @@ export function resetSessionStore(): void {
     view: DEFAULT_VIEW,
     rightDockPx: 320,
     optionsBarVisible: true,
+    rulersVisible: false,
     statusMessage: 'Ready',
   });
 }

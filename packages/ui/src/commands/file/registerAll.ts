@@ -947,6 +947,21 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('view.rulers'),
+      label: 'Rulers',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+R',
+      isEnabled: () => true,
+      run: () => {
+        run().toggleRulers();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // View zoom commands (handlers for keymap + menus).
   for (const [id, label, accel, kind] of [
     ['view.zoomIn', 'Zoom In', 'CmdOrCtrl+=', 'in'],

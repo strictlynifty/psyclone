@@ -74,6 +74,7 @@ export const MENU_DOC_COMMANDS = [
   'view.zoomIn',
   'view.zoomOut',
   'view.fit',
+  'view.rulers',
 ] as const;
 
 let liveMenu: Menu | null = null;
@@ -217,6 +218,7 @@ export function buildApplicationMenu(
         live('Zoom In', 'view.zoomIn', 'CommandOrControl+='),
         live('Zoom Out', 'view.zoomOut', 'CommandOrControl+-'),
         live('Fit on Screen', 'view.fit', 'CommandOrControl+0'),
+        live('Rulers', 'view.rulers', 'CommandOrControl+R'),
         { type: 'separator' },
         {
           id: MENU_COMMANDS.togglePerfHud,
