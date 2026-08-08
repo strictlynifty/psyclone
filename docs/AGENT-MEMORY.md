@@ -1,7 +1,7 @@
-# Agent memory — durable handoff (read first every session)
+﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (marquee Shift/Alt · zoom marquee · colour-range §3.8 · Move auto-select)
-**Tip:** _(update after push)_ · branch `main`
+**Last updated:** 2026-08-08 (marquee Shift/Alt · zoom marquee · colour-range · Move auto-select)
+**Tip:** `1e1fec2` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -41,7 +41,7 @@ Product-complete Phase 3: **NO**
 marqueeRect · viewCommands · hitTestLayer · colour_range* · prior green
 
 ## Next unblocked UI depth (candidates)
-- Colour Range multi-sample +/− / presets (P3-21 deepen)
+- Colour Range multi-sample +/- / presets (P3-21 deepen)
 - Eyedropper sample size / current layer
-- Lasso Shift freehand-close polish
+- Lasso polish
 - Channels panel polish (P3-24)
