@@ -899,6 +899,22 @@ export function useTypeTool(): void {
       } catch {
         /* platform / fonts API */
       }
+      // Best-effort core advances for status metrics (raster still canvas bake).
+      let advanceNote = faceSource;
+      try {
+        const { resolveAdvances, totalAdvance } = await import(
+          '../tools/type/textLayout.js'
+        );
+        const sampleLine = text.split('\n')[0] || text;
+        const shaped = await resolveAdvances(
+          sampleLine,
+          typeToolSettings.family,
+          typeToolSettings.sizePx,
+        );
+        advanceNote = `${faceSource}+${shaped.source}≈${totalAdvance(shaped.advances).toFixed(0)}px`;
+      } catch {
+        /* */
+      }
       const baked = rasterizeTextRgba(
         text,
         typeToolSettings.family,
@@ -1064,7 +1080,7 @@ export function useTypeTool(): void {
             ? ` · warp ${typeToolSettings.warpStyle}`
             : '';
         const mode = reeditId ? 're-edit' : 'type layer';
-        const faceNote = faceSource === 'host' ? ' · host face' : ' · css face';
+        const faceNote = ` · ${advanceNote}`;
         useSessionStore
           .getState()
           .setStatusMessage(
