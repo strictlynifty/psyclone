@@ -58,6 +58,7 @@ const RECORDABLE = new Set([
   'selectInverse',
   'selectModify',
   'selectMagicWand',
+  'selectTransparency',
 ]);
 
 const FS_COMMANDS = new Set([

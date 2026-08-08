@@ -43,6 +43,7 @@ const REGISTRY = [
   { id: 'selectInverse', recordable: true, reason: null },
   { id: 'selectModify', recordable: true, reason: null },
   { id: 'selectMagicWand', recordable: true, reason: null },
+  { id: 'selectTransparency', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

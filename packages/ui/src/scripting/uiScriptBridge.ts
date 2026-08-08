@@ -828,6 +828,33 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'selectTransparency': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('selectTransparency: layerId required');
+        const {
+          coreSelectTransparency,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectTransparency: core not ready');
+          return;
+        }
+        const ok = await coreSelectTransparency(id);
+        if (!ok) throw new Error('script selectTransparency failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          st.setSelection(b.bounds);
+        } else {
+          st.setSelection({
+            x: 0,
+            y: 0,
+            width: d.width,
+            height: d.height,
+          });
+        }
+        return;
+      }
       case 'clearLayerRect': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('clearLayerRect: layerId required');

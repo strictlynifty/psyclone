@@ -128,7 +128,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "selectRect"
         | "selectInverse"
         | "selectModify"
-        | "selectMagicWand" => Ok(()),
+        | "selectMagicWand"
+        | "selectTransparency" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -919,6 +920,25 @@ pub fn play_action_with_paint(
                     anti_alias,
                     sample_size,
                 ) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectTransparency" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                if let Err(e) = ws.select_layer_transparency(layer) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2367,6 +2387,34 @@ mod tests {
                     "tolerance": 0,
                     "contiguous": true
                 }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_select_transparency() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        // Opaque pixel at (1,1)
+        let o = (1 * 8 + 1) * 4;
+        rgba[o] = 10;
+        rgba[o + 1] = 20;
+        rgba[o + 2] = 30;
+        rgba[o + 3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 8, 8, &rgba).unwrap();
+        let action = Action {
+            name: "tr".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectTransparency".into(),
+                params: serde_json::json!({ "layerId": a }),
                 enabled: true,
                 modal: false,
             }],

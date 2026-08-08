@@ -757,13 +757,36 @@ export async function coreModifySelection(
   return ok;
 }
 
-export async function coreSelectTransparency(mirrorLayerId: string): Promise<boolean> {
-  return submitPaint(`sel-alpha-${mirrorLayerId}`, [
+/**
+ * Load layer alpha into selection. Records `selectTransparency` when Record is on.
+ */
+export async function coreSelectTransparency(
+  mirrorLayerId: string,
+  opts?: { record?: boolean },
+): Promise<boolean> {
+  const ok = await submitPaint(`sel-alpha-${mirrorLayerId}`, [
     {
       op: 'SelectLayerTransparency',
       layer: layerIdFromMirrorKey(mirrorLayerId),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectTransparency',
+          'Load transparency as selection',
+          { layerId: mirrorLayerId },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

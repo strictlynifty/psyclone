@@ -661,6 +661,17 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'selectTransparency': {
+        // Soft alpha mask is paint-side; full-canvas AABB as honest chrome.
+        st.setSelection({
+          x: 0,
+          y: 0,
+          width: Math.max(1, st.document.width),
+          height: Math.max(1, st.document.height),
+        });
+        n += 1;
+        break;
+      }
       case 'flipDocument':
       case 'flipLayer': {
         // Canvas size unchanged; paint dual-write owns pixels.
