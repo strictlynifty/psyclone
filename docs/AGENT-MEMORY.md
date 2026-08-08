@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (History/PsdPreflight/modals i18n + layer rename record)
-**Tip:** `cca0c74` · branch `main`
+**Last updated:** 2026-08-08 (Color Range i18n · History/modals · layer rename record)
+**Tip:** `692b7e5` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,20 +24,17 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This batch
+## This session (landed)
 
-| Piece | Status |
-|-------|--------|
-| **Layer rename record** | Layers panel double-click rename → `setLayerName` while Record on |
-| **History i18n** | Panel header, actions, journal/pins chrome |
-| **PsdPreflight i18n** | Dialog + message table via catalog (EN fallback) |
-| **Indexed/Bitmap i18n** | Titles, options, OK/Cancel |
-| **Liquify / Blur Gallery / SaM i18n** | Modal chrome + aria |
+| Commit | Piece |
+|--------|--------|
+| `cca0c74` | Layer rename record; History/PsdPreflight/Indexed/Bitmap/Liquify/BlurGallery/SaM i18n |
+| `692b7e5` | Color Range dialog i18n |
 | Prior | batch `{action}` · Filter Gallery · Automate dialogs |
 
 ## Tests
 
-i18n **7** · liquify **6** · blurGallery **2** · indexedHost **10** · layers **3** · filterGallery **2**
+i18n **7** · liquify **6** · blurGallery **2** · indexedHost **10** · layers **3** · colorRange **3**
 
 ## Phase map (honest)
 
@@ -55,3 +52,4 @@ See **`docs/human-required.md`**.
 
 - Preflight messages use catalog keys with English TABLE_EN fallback when `t()` returns the key.
 - Tool-kind labels in Liquify/SaM stay English product tokens (forwardWarp, brush, …).
+- Layers panel rename records `setLayerName` while Actions Record is on.
