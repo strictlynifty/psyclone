@@ -162,6 +162,20 @@ function LayerRow({
             void import('../../viewport/useShapeTool.js').then(({ beginShapeReedit }) => {
               void beginShapeReedit(layer.id);
             });
+          } else {
+            // Pixel / fill / SO: rename (PS double-click name region).
+            const raw =
+              typeof window !== 'undefined'
+                ? window.prompt('Layer name', layer.name)
+                : null;
+            if (raw == null) return;
+            const name = raw.trim();
+            if (!name) {
+              useSessionStore.getState().setStatusMessage('Rename cancelled (empty)');
+              return;
+            }
+            useSessionStore.getState().renameLayer(layer.id, name);
+            useSessionStore.getState().setStatusMessage(`Renamed “${name}”`);
           }
         }}
         role="option"

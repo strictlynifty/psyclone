@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Info panel (F8) + Space Hand; tool keyboard; snap-to-layer;
-Extras; guides/grid/rulers; transform suite.
+Info (F8) + Layers (F7) + Space Hand + layer rename;
+tool keyboard; snap-to-layer; extras; guides suite.
 Exit product-complete: NO.
 ```
 
@@ -15,7 +15,7 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Panels** | Info — X/Y, RGB/hex sample, selection, tool/layer |
+| **Panels** | Info (F8) · Layers focus (F7) · double-click rename |
 | **Input** | Space temporary Hand · tool/brush keyboard |
 | **Move** | Snap-to-layer · smart guides |
 | Deploy | https://ps.strictlynifty.xyz |

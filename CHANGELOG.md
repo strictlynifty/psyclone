@@ -1,10 +1,11 @@
 
 ## Unreleased
 
-### Info panel + Space temporary Hand (2026-08-07)
+### Info panel + Space Hand + F7 Layers + double-click rename (2026-08-07)
 
 - **Window ▸ Info** (F8): live X/Y, RGB/hex under pointer, selection bounds, tool/layer context.
 - **Space** holds temporary Hand tool and restores previous tool on release.
+- **Window ▸ Layers** (F7); double-click pixel layers to rename (type/shape still re-edit).
 
 ### Snap-to-layer, smart guides flash, Tab options bar (2026-08-07)
 

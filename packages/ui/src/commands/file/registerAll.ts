@@ -1114,6 +1114,32 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.layers'),
+      label: 'Layers',
+      menuPath: ['Window'],
+      accelerator: 'F7',
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-testid="panel-tab-layers"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Layers panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'layers' } }),
+        );
+        run().setStatusMessage('Layers panel');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.newGuideLayout'),
       label: 'New Guide Layout…',
       menuPath: ['View'],

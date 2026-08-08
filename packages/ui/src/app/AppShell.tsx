@@ -487,6 +487,10 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('window.info'));
       }
+      if (e.key === 'F7') {
+        e.preventDefault();
+        void runCommand(asCommandId('window.layers'));
+      }
       // Tab — toggle options bar (panels stay; lightweight “hide chrome”).
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();

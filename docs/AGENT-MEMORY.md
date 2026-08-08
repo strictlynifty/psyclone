@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (Info panel · Space hand · tool keys · snap-to-layer · guides)
-**Tip:** `baca6de` � branch `main`
+**Tip:** `baca6de` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,8 +26,8 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Info panel (F8) · pointer RGB/hex · selection | LIVE + format vitest |
-| Space temporary Hand | LIVE |
+| Info panel (F8) · Layers (F7) · pointer RGB/hex | LIVE + format vitest |
+| Space temporary Hand · double-click layer rename | LIVE |
 | Tool keyboard · snap-to-layer · smart guides · extras · guides suite | LIVE |
 
 ## Exit honesty
