@@ -104,10 +104,17 @@ import { PatternsPanel } from '../panels/patterns/PatternsPanel.js';
 import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
 import { ActionsPanel } from '../panels/actions/ActionsPanel.js';
 import {
+  clearActionSteps,
+  deleteAction,
+  exportActionJson,
   getActionSets,
+  getCurrentActionNames,
+  importActionJson,
   isActionsRecording,
+  newBlankAction,
   playNamedAction,
   setActionPlayHandler,
+  setCurrentAction,
   toggleActionStep,
   toggleActionsRecording,
 } from '../panels/actions/actionsSession.js';
@@ -2287,22 +2294,81 @@ export function AppShell() {
         <ActionsPanel
           sets={getActionSets()}
           recording={isActionsRecording()}
+          currentSetName={getCurrentActionNames().setName}
+          currentActionName={getCurrentActionNames().actionName}
           onToggleRecord={() => {
             const on = toggleActionsRecording();
-            // Force panel re-render via status (descriptor render is not reactive).
             useSessionStore
               .getState()
               .setStatusMessage(on ? 'Actions: recording…' : 'Actions: stopped');
             setActionsTick((n) => n + 1);
           }}
-          onPlay={(setName, actionName) => {
-            void import('../panels/actions/actionsSession.js').then(
-              ({ setCurrentAction }) => {
-                setCurrentAction(setName, actionName);
-              },
+          onSelectAction={(setName, actionName) => {
+            setCurrentAction(setName, actionName);
+            useSessionStore
+              .getState()
+              .setStatusMessage(`Actions: current “${actionName}”`);
+            setActionsTick((n) => n + 1);
+          }}
+          onNewAction={() => {
+            newBlankAction('New Action');
+            useSessionStore.getState().setStatusMessage('Actions: new blank action');
+            setActionsTick((n) => n + 1);
+          }}
+          onExportAction={(setName, actionName) => {
+            const json = exportActionJson(setName, actionName);
+            if (!json) {
+              useSessionStore.getState().setStatusMessage('Export action: not found');
+              return;
+            }
+            void import('../export/rasterExport.js').then(({ downloadBytes, baseName }) => {
+              const bytes = new TextEncoder().encode(json);
+              downloadBytes(
+                bytes,
+                `${baseName(actionName)}.action.json`,
+                'application/json',
+              );
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Exported action “${actionName}” JSON`);
+            });
+          }}
+          onImportAction={() => {
+            const raw =
+              typeof window !== 'undefined'
+                ? window.prompt(
+                    'Paste action JSON ({ "name"?, "steps": [ { "commandId", "params?" } ] })',
+                    '',
+                  )
+                : null;
+            if (raw == null) return;
+            const r = importActionJson(raw);
+            useSessionStore.getState().setStatusMessage(
+              r.ok ? r.message : `Import failed: ${r.message}`,
             );
+            setActionsTick((n) => n + 1);
+          }}
+          onClearSteps={(setName, actionName) => {
+            if (clearActionSteps(setName, actionName)) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Cleared steps: ${actionName}`);
+              setActionsTick((n) => n + 1);
+            }
+          }}
+          onDeleteAction={(setName, actionName) => {
+            if (deleteAction(setName, actionName)) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Deleted action: ${actionName}`);
+              setActionsTick((n) => n + 1);
+            }
+          }}
+          onPlay={(setName, actionName) => {
+            setCurrentAction(setName, actionName);
             void playNamedAction(setName, actionName).then((r) => {
               useSessionStore.getState().setStatusMessage(r.message);
+              setActionsTick((n) => n + 1);
             });
           }}
           onToggleStep={(stepId, enabled) => {

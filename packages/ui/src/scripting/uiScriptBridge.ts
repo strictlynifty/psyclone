@@ -245,6 +245,21 @@ export function createUiScriptHandler(): CommandHandler {
         const cid = newComp(name, vis);
         st.setStatusMessage(`script newLayerComp #${cid} “${name}”`);
         globalThis.dispatchEvent(new CustomEvent('psy:comps-changed'));
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          // Avoid double-record when this handler is the Actions play path itself:
+          // recording only applies to live UI; play does not re-enter record.
+          if (isActionsRecording()) {
+            recordActionStep('newLayerComp', `New Comp “${name}”`, {
+              name,
+              compId: cid,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'exportPng':

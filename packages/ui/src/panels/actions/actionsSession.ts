@@ -171,6 +171,105 @@ export function newBlankAction(name = 'New Action'): void {
   currentAction = n;
 }
 
+/** Export current action as Automate JSON script (`{ steps: [...] }`). */
+export function exportActionJson(
+  setName: string,
+  actionName: string,
+): string | null {
+  const set = sets.find((s) => s.name === setName);
+  const action = set?.actions.find((a) => a.name === actionName);
+  if (!action) return null;
+  return JSON.stringify(
+    {
+      name: action.name,
+      steps: action.steps
+        .filter((st) => st.enabled)
+        .map((st) => ({
+          commandId: st.commandId,
+          params: st.params,
+        })),
+    },
+    null,
+    2,
+  );
+}
+
+/** Import JSON steps into a new action (or replace empty current). */
+export function importActionJson(
+  jsonText: string,
+  nameHint = 'Imported Action',
+): { ok: boolean; message: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (e) {
+    return {
+      ok: false,
+      message: `JSON: ${e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+  const obj = parsed as { name?: string; steps?: unknown };
+  if (!Array.isArray(obj.steps) || obj.steps.length === 0) {
+    return { ok: false, message: 'Need non-empty "steps" array' };
+  }
+  const steps: RecordedActionStep[] = [];
+  for (const raw of obj.steps) {
+    if (!raw || typeof raw !== 'object') continue;
+    const commandId = String(
+      (raw as { commandId?: string }).commandId ?? '',
+    );
+    if (!commandId) continue;
+    stepSeq += 1;
+    steps.push({
+      id: `step-${stepSeq}`,
+      label: commandId,
+      enabled: true,
+      modal: false,
+      commandId,
+      params: {
+        ...(((raw as { params?: Record<string, unknown> }).params as Record<
+          string,
+          unknown
+        >) ?? {}),
+      },
+    });
+  }
+  if (steps.length === 0) {
+    return { ok: false, message: 'No valid steps' };
+  }
+  const set = sets.find((s) => s.name === currentSet) ?? sets[0];
+  if (!set) return { ok: false, message: 'No action set' };
+  let n = (obj.name && String(obj.name).trim()) || nameHint;
+  let i = 1;
+  while (set.actions.some((a) => a.name === n)) {
+    i += 1;
+    n = `${nameHint} ${i}`;
+  }
+  set.actions.push({ name: n, steps });
+  currentAction = n;
+  return { ok: true, message: `Imported “${n}” (${steps.length} steps)` };
+}
+
+export function deleteAction(setName: string, actionName: string): boolean {
+  const set = sets.find((s) => s.name === setName);
+  if (!set) return false;
+  const before = set.actions.length;
+  set.actions = set.actions.filter((a) => a.name !== actionName);
+  if (set.actions.length === before) return false;
+  if (currentAction === actionName) {
+    currentAction = set.actions[0]?.name ?? '';
+  }
+  return true;
+}
+
+export function clearActionSteps(setName: string, actionName: string): boolean {
+  const set = sets.find((s) => s.name === setName);
+  const action = set?.actions.find((a) => a.name === actionName);
+  if (!action) return false;
+  action.steps = [];
+  return true;
+}
+
 export async function playNamedAction(
   setName: string,
   actionName: string,

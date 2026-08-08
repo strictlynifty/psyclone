@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Actions panel new/import/export + more record hooks (2026-08-08)
+
+- Actions: New Action, select current, Export JSON, Import JSON, Clear steps, Delete.
+- Record hooks: layer rename → `setLayerName`; Image Size → `resizeDocument`.
+- Export format matches Automate ▸ Run Script steps.
+
 ### Command palette + Actions opacity/blend recording (2026-08-08)
 
 - **`02` command palette**: searchable `allCommands()` UI; `Ctrl/⌘+P` + Edit menu.

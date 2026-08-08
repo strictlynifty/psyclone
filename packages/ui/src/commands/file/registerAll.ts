@@ -3275,6 +3275,16 @@ export function registerShellFileCommands(): void {
           return;
         }
         run().renameLayer(id, next);
+        void import('../../panels/actions/actionsSession.js').then(
+          ({ isActionsRecording, recordActionStep }) => {
+            if (isActionsRecording()) {
+              recordActionStep('setLayerName', `Rename “${next}”`, {
+                layerId: id,
+                name: next,
+              });
+            }
+          },
+        );
       },
     });
   } catch {
@@ -5553,6 +5563,16 @@ export function registerShellFileCommands(): void {
           });
           presentCore(dims.width, dims.height);
           run().setStatusMessage(`Resized to ${dims.width}×${dims.height}`);
+          void import('../../panels/actions/actionsSession.js').then(
+            ({ isActionsRecording, recordActionStep }) => {
+              if (isActionsRecording()) {
+                recordActionStep('resizeDocument', `Resize ${dims.width}×${dims.height}`, {
+                  width: dims.width,
+                  height: dims.height,
+                });
+              }
+            },
+          );
         } else {
           run().setStatusMessage('Image Size failed');
         }

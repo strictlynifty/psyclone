@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (command palette · actions blend record)
-**Tip:** `c1dae9d` · branch `main`
+**Last updated:** 2026-08-08 (actions new/import/export · rename/resize record)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Command palette** | `edit.commandPalette` · Ctrl/⌘+P · Edit menu · fuzzy list from registry |
-| **Actions record** | opacity/blend via `coreSetLayerBlend` when recording |
-| Prior | Actions↔script bridge · filter/resize · fill menus · human-required |
+| **Actions panel** | New / Import JSON / Export JSON / Clear / Delete / current selection |
+| **Record hooks** | rename → setLayerName; image size → resizeDocument |
+| Prior | command palette · Actions↔script bridge · human-required |
 
 ## Tests
 
-commandPalette **2** · buildMenu
+actionsSession **3**
 
 ## Phase map (honest)
 
@@ -46,9 +46,9 @@ commandPalette **2** · buildMenu
 
 ## Blocked
 
-See **`docs/human-required.md`**. Product-complete remains human-gated; agent continues discoverability + play/record fidelity.
+See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Palette uses `allCommands()` only (no second registry).
-- Ctrl/⌘+P matches `02` keyboard table (preventDefault so browser print does not steal).
+- Action JSON export uses the same step shape as Run Script for round-trip.
+- Recording only while Record is on; play does not re-record.

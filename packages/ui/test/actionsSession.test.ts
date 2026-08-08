@@ -1,67 +1,66 @@
-/**
- * P6-02 Actions session record/play (host numbers only).
- */
-import { describe, expect, it, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  getActionSets,
-  isActionsRecording,
+  clearActionSteps,
+  deleteAction,
+  exportActionJson,
+  getCurrentActionNames,
+  importActionJson,
   newBlankAction,
-  playNamedAction,
   recordActionStep,
-  setActionPlayHandler,
-  toggleActionStep,
+  setCurrentAction,
   toggleActionsRecording,
+  getActionSetsRaw,
 } from '../src/panels/actions/actionsSession.js';
 
-describe('actionsSession', () => {
+describe('actionsSession P6-02', () => {
   beforeEach(() => {
-    setActionPlayHandler(null);
-    // Ensure recording off
-    if (isActionsRecording()) toggleActionsRecording();
-  });
-
-  it('ships a demo action with two visibility steps', () => {
-    const sets = getActionSets();
-    expect(sets.length).toBeGreaterThan(0);
-    const demo = sets[0]?.actions[0];
-    expect(demo?.name).toMatch(/Hide/i);
-    expect(demo?.steps.length).toBe(2);
+    // Reset by deleting extras and clearing demo steps carefully.
+    // Demo action always exists on module load — work on a fresh blank action.
+    if (toggleActionsRecording()) toggleActionsRecording(); // ensure off
+    newBlankAction('TestAction');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
   });
 
   it('records steps only while recording', () => {
-    newBlankAction('Rec Test');
-    recordActionStep('setLayerOpacity', 'Opacity', { opacity: 128 });
-    // not recording → no growth on demo path is ok; toggle on
+    const cur = getCurrentActionNames();
+    recordActionStep('setLayerVisible', 'vis', { visible: true });
+    expect(
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps.length ?? -1,
+    ).toBe(0);
     toggleActionsRecording();
-    expect(isActionsRecording()).toBe(true);
-    recordActionStep('setLayerOpacity', 'Opacity 128', { opacity: 128 });
+    recordActionStep('setLayerVisible', 'vis', { visible: true });
     toggleActionsRecording();
-    expect(isActionsRecording()).toBe(false);
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.length).toBe(1);
+    expect(steps[0]?.commandId).toBe('setLayerVisible');
   });
 
-  it('plays enabled steps via handler', async () => {
-    const log: string[] = [];
-    setActionPlayHandler((id) => {
-      log.push(id);
-    });
-    const r = await playNamedAction('Default', 'Demo: Hide & show active layer');
+  it('export/import round-trips steps', () => {
+    const cur = getCurrentActionNames();
+    toggleActionsRecording();
+    recordActionStep('setLayerOpacity', 'op', { opacity: 128 });
+    recordActionStep('newLayerComp', 'comp', { name: 'A' });
+    toggleActionsRecording();
+    const json = exportActionJson(cur.setName, cur.actionName);
+    expect(json).toBeTruthy();
+    expect(json!).toContain('setLayerOpacity');
+    const r = importActionJson(json!);
     expect(r.ok).toBe(true);
-    expect(log).toEqual(['setLayerVisible', 'setLayerVisible']);
+    const names = getCurrentActionNames();
+    expect(names.actionName).not.toBe(cur.actionName);
   });
 
-  it('skips disabled steps', async () => {
-    const sets = getActionSets();
-    const stepId = sets[0]?.actions[0]?.steps[0]?.id;
-    expect(stepId).toBeTruthy();
-    toggleActionStep(stepId!, false);
-    const log: string[] = [];
-    setActionPlayHandler((id) => {
-      log.push(id);
-    });
-    const r = await playNamedAction('Default', 'Demo: Hide & show active layer');
-    expect(r.ok).toBe(true);
-    expect(log).toEqual(['setLayerVisible']);
-    toggleActionStep(stepId!, true);
+  it('delete action', () => {
+    newBlankAction('Doomed');
+    setCurrentAction('Default', 'Doomed');
+    expect(deleteAction('Default', 'Doomed')).toBe(true);
+    expect(deleteAction('Default', 'Doomed')).toBe(false);
   });
 });

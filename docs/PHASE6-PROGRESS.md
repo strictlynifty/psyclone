@@ -16,6 +16,7 @@
 | P6-04 Image Processor | **Stronger** | Dialog + **native menu** Automate; JPEG quality plan |
 | P6-09 Plugin seams | **Stronger** | Built-in inventories expanded (formats/tools/panels/filters); external still closed |
 | P6-05/06 Scripting | **Stronger** | UI bridge shared with Actions play; filter/resize real core ops; Play Current Action |
+| P6-02 Actions UI | **Stronger** | New/import/export JSON actions; select current; clear/delete; more record hooks |
 | P6-01 Recordability | **Stronger** | seed+report 33 cmds; export/artboard rec; proof/batch chrome non-rec + reasons |
 | P6-19 Soft proof menu | **Stronger** | Native View ▸ Proof Colors / Gamut / Paper White / Display Profile |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
