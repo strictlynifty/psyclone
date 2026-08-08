@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (flatten + lock + translateLayer)
-**6f51fb4:** 6f51fb4 · branch `main`
+**Last updated:** 2026-08-08 (colorLabel + setSmartPlacement + mirror fix)
+**e0bfa2b:** e0bfa2b · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 6f51fb4 | **translateLayer** record+play (Move/nudge) |
-| `02966dc` | flattenVisible paint dual-write + setLayerLocked |
-| `00d07c5` | reorderLayer |
+| e0bfa2b | **setLayerColorLabel** + **setSmartPlacement** record/play; mirror re-getState per step |
+| `6f51fb4` | translateLayer |
+| `02966dc` | flattenVisible + setLayerLocked |
 
 ## Tests
 
-play_with_paint_translate · flatten · lock · actionsSession · recordability **39** · smoke **29**
+actionsSession **22** · play_color_label · recordability **41** · smoke **31**
 
 ## Phase map (honest)
 
@@ -50,8 +50,7 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- After corePlayAction: applyActionStepsToSessionMirror + present.
-- flattenVisible: DocTree + paint flatten_visible_to(dest).
-- setLayerLocked: host chrome only (DocTree play Ok).
-- translateLayer {layerId, dx, dy}: paint-only; coreTranslateLayer auto-records.
-- reorderLayer {layerId, towardTop}; UI up = towardTop true.
+- After corePlayAction: applyActionStepsToSessionMirror + present (**re-read store each step**).
+- setLayerColorLabel: host chrome 0–7.
+- setSmartPlacement: paint SO placement + session smartPlacement; filters reeval on host path.
+- translateLayer / reorderLayer / flattenVisible as prior.
