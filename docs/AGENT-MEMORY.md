@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (layer nav · trim · stamp/merge · canvas · clipboard · FG/BG)
-**Tip:** `7cf7dd5` � branch `main`
+**Last updated:** 2026-08-07 (native menu live · layer nav · trim · clipboard · FG/BG)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,26 +24,18 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### Layers
+### Desktop
 | Piece | Status |
 |-------|--------|
-| Select Previous/Next (Alt+[ / Alt+]) | LIVE |
-| Delete Hidden Layers | LIVE |
-| Stamp Visible · Merge Visible · viaCopy/Cut | LIVE |
+| Native menu → live CommandRegistry ids (no notYet stubs) | LIVE |
+| ShowAbout / TogglePerformanceHud / help.about registered | LIVE |
 
-### Image
-| Piece | Status |
-|-------|--------|
-| Canvas Size… (anchor) · Trim… · Trim Active | LIVE + vitest |
-
-### Edit / Colours
-| Piece | Status |
-|-------|--------|
-| FG/BG X/D · Fill FG/BG · Copy/Merged/Cut/Paste/Into · Stroke | LIVE |
+### Layers / Image / Edit (prior this session)
+Select prev/next · delete hidden · stamp/merge · viaCut · canvas size · trim · FG/BG · host clipboard · stroke · paste into
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-canvasSize (9) + pixelClipboard (6) + sessionStore FG/BG + prior green
+buildMenu (3) + canvasSize (9) + pixelClipboard (6) + session FG/BG

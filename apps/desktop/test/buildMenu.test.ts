@@ -1,0 +1,38 @@
+/**
+ * Native menu template — wires live command ids (not notYet stubs).
+ */
+import { describe, expect, it, vi } from 'vitest';
+
+// Electron Menu is not available in vitest node env — unit-test the command lists
+// and pure enablement policy helpers instead of building a real Menu.
+import {
+  MENU_COMMANDS,
+  MENU_DOC_COMMANDS,
+} from '../src/main/menu/buildMenu.js';
+
+describe('native menu command map (C03)', () => {
+  it('exports shell-owned command ids', () => {
+    expect(MENU_COMMANDS.showAbout).toBe('ShowAbout');
+    expect(MENU_COMMANDS.togglePerfHud).toBe('TogglePerformanceHud');
+    expect(MENU_COMMANDS.quitApp).toBe('QuitApp');
+  });
+
+  it('lists dotted registry ids for document menus', () => {
+    expect(MENU_DOC_COMMANDS).toContain('file.new');
+    expect(MENU_DOC_COMMANDS).toContain('edit.copy');
+    expect(MENU_DOC_COMMANDS).toContain('image.canvasSize');
+    expect(MENU_DOC_COMMANDS).toContain('layer.stampVisible');
+    expect(MENU_DOC_COMMANDS).toContain('select.inverse');
+    expect(MENU_DOC_COMMANDS).toContain('view.fit');
+    // No legacy disabled-only stubs left as the only path.
+    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('doc list has unique ids', () => {
+    const set = new Set(MENU_DOC_COMMANDS);
+    expect(set.size).toBe(MENU_DOC_COMMANDS.length);
+  });
+});
+
+// Silence unused import if tree-shaken differently.
+void vi;

@@ -147,7 +147,8 @@ app
     };
     const menu = buildApplicationMenu(send, () => mainWindow?.documentView.webContents ?? null);
     installApplicationMenu(menu, null);
-    applyMenuState({ hasDocument: false });
+    // Demo / new tab always present after AppShell mounts — enable doc menu items.
+    applyMenuState({ hasDocument: true });
 
     app.on('activate', () => {
       // macOS convention (Spine §4: "honours macOS window conventions").

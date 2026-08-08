@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Native Electron menu wired to live commands (2026-08-07)
+
+- **Desktop C03:** Application menu items dispatch real `CommandRegistry` ids (File/Edit/Image/Layer/Select/Filter/View) instead of disabled `notYet` stubs; `applyMenuState` enables doc items when a document is present; `ShowAbout` / `TogglePerformanceHud` / `help.about` registered in the shell command set.
+
 ### Layer select prev/next + delete hidden (2026-08-07)
 
 - **Layers:** Select Previous/Next Layer (Alt+[ / Alt+]); Delete Hidden Layers.

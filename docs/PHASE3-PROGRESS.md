@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Layer select prev/next + delete hidden; Image Trim/Canvas Size;
-Stamp/Merge Visible; host clipboard + FG/BG + viaCut.
+Native Electron menu live-wired; layer select/delete hidden;
+Image Trim/Canvas Size; stamp/merge; clipboard; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,10 +15,10 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Layers** | Select Previous/Next (Alt+[ / ]), Delete Hidden Layers |
-| **Image** | Trim…, Trim to Active Layer, Canvas Size… |
-| **Layers** | Stamp Visible, Merge Visible |
-| **Edit** | Pixel clipboard, Paste Into, Stroke, FG/BG |
+| **Desktop** | Native menu dispatches real commands (File…View); shell About/HUD cmds |
+| **Layers** | Select prev/next, Delete Hidden, Stamp/Merge, viaCut |
+| **Image** | Trim, Canvas Size |
+| **Edit** | Host clipboard, Stroke, FG/BG |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -117,6 +117,68 @@ function ingestTreeToMirror(nodes: readonly IngestedNode[]): MirrorIngestNode[] 
 export function registerShellFileCommands(): void {
   const run = () => useSessionStore.getState();
 
+  // Native Electron menu dispatches these shell ids (apps/desktop menu/buildMenu).
+  try {
+    registerOrReplaceCommand({
+      id: asCommandId('ShowAbout'),
+      label: 'About Psyclone',
+      menuPath: ['Help'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        run().setStatusMessage(
+          'Psyclone — professional raster editor · ps.strictlynifty.xyz',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+  try {
+    registerOrReplaceCommand({
+      id: asCommandId('help.about'),
+      label: 'Psyclone Help',
+      menuPath: ['Help'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        run().setStatusMessage(
+          'Help: File/Edit/Image/Layer menus · paint in viewport · https://ps.strictlynifty.xyz',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+  try {
+    registerOrReplaceCommand({
+      id: asCommandId('TogglePerformanceHud'),
+      label: 'Performance HUD',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+Alt+P',
+      isEnabled: () => true,
+      run: () => {
+        run().togglePerfHud();
+      },
+    });
+  } catch {
+    /* already */
+  }
+  try {
+    registerOrReplaceCommand({
+      id: asCommandId('window.perfHud'),
+      label: 'Toggle Perf HUD',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        run().togglePerfHud();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   /**
    * Apply a paint filter. On smart objects with a retained source (**P3-09**),
    * push onto the smart-filter stack and re-evaluate from source (**P3-10**).

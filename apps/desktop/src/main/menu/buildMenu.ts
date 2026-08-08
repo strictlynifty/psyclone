@@ -14,8 +14,8 @@
  * instance. Rebuilding on focus change is the naive approach and it produces a menu
  * that flickers, loses its open state, and behaves differently on macOS than Windows.
  *
- * `09` §5 day 6 wires three real commands and leaves the rest disabled: "most items
- * disabled because there is no document" is literally what the demo script points at.
+ * Command ids match `@psyclone/ui-state` `CommandRegistry` (verb-noun / dotted form).
+ * Renderer `onMenuCommand` → `runCommand(asCommandId(id))`.
  */
 
 import {
@@ -26,13 +26,42 @@ import {
   type WebContents,
 } from 'electron';
 
-/** Commands the menu can dispatch. Ids are Spine §6 verb-noun and match
- * `@psyclone/ui-state`'s `CommandRegistry`. */
+/** Shell-owned ids (not all are dotted). */
 export const MENU_COMMANDS = {
   quitApp: 'QuitApp',
   showAbout: 'ShowAbout',
   togglePerfHud: 'TogglePerformanceHud',
 } as const;
+
+/** Document / edit commands wired into the native menu (registry ids). */
+export const MENU_DOC_COMMANDS = [
+  'file.new',
+  'file.open',
+  'file.save',
+  'file.saveAs',
+  'file.exportAs',
+  'edit.undo',
+  'edit.redo',
+  'edit.cut',
+  'edit.copy',
+  'edit.paste',
+  'image.imageSize',
+  'image.canvasSize',
+  'image.trim',
+  'layer.new',
+  'layer.duplicate',
+  'layer.delete',
+  'layer.mergeDown',
+  'layer.stampVisible',
+  'select.all',
+  'select.deselect',
+  'select.inverse',
+  'filter.gaussianBlur',
+  'filter.unsharpMask',
+  'view.zoomIn',
+  'view.zoomOut',
+  'view.fit',
+] as const;
 
 let liveMenu: Menu | null = null;
 
@@ -52,10 +81,17 @@ export function buildApplicationMenu(
     if (target !== null) send(target, commandId);
   };
 
-  /** Everything with no implementation yet is disabled, visibly and honestly. */
-  const notYet = (label: string): MenuItemConstructorOptions => ({
+  const live = (
+    label: string,
+    commandId: string,
+    accelerator?: string,
+  ): MenuItemConstructorOptions => ({
+    id: commandId,
     label,
-    enabled: false,
+    accelerator,
+    // Enabled optimistically; applyMenuState mutates when document focus changes.
+    enabled: true,
+    click: dispatch(commandId),
   });
 
   const isMac = process.platform === 'darwin';
@@ -86,13 +122,13 @@ export function buildApplicationMenu(
     {
       label: '&File',
       submenu: [
-        notYet('New…'),
-        notYet('Open…'),
+        live('New…', 'file.new', 'CommandOrControl+N'),
+        live('Open…', 'file.open', 'CommandOrControl+O'),
         { type: 'separator' },
-        notYet('Save'),
-        notYet('Save As…'),
+        live('Save', 'file.save', 'CommandOrControl+S'),
+        live('Save As…', 'file.saveAs', 'CommandOrControl+Shift+S'),
         { type: 'separator' },
-        notYet('Export As…'),
+        live('Export As…', 'file.exportAs', 'CommandOrControl+Alt+Shift+W'),
         ...(isMac
           ? []
           : ([
@@ -104,27 +140,54 @@ export function buildApplicationMenu(
     {
       label: '&Edit',
       submenu: [
-        notYet('Undo'),
-        notYet('Redo'),
+        live('Undo', 'edit.undo', 'CommandOrControl+Z'),
+        live('Redo', 'edit.redo', 'CommandOrControl+Shift+Z'),
         { type: 'separator' },
-        notYet('Cut'),
-        notYet('Copy'),
-        notYet('Paste'),
+        live('Cut', 'edit.cut', 'CommandOrControl+X'),
+        live('Copy', 'edit.copy', 'CommandOrControl+C'),
+        live('Paste', 'edit.paste', 'CommandOrControl+V'),
       ],
     },
-    { label: '&Image', submenu: [notYet('Image Size…'), notYet('Canvas Size…')] },
+    {
+      label: '&Image',
+      submenu: [
+        live('Image Size…', 'image.imageSize'),
+        live('Canvas Size…', 'image.canvasSize'),
+        live('Trim…', 'image.trim'),
+      ],
+    },
     {
       label: '&Layer',
-      submenu: [notYet('New Layer'), notYet('Duplicate Layer'), notYet('Delete Layer')],
+      submenu: [
+        live('New Layer', 'layer.new', 'CommandOrControl+Shift+N'),
+        live('Duplicate Layer', 'layer.duplicate'),
+        live('Delete Layer', 'layer.delete'),
+        { type: 'separator' },
+        live('Merge Down', 'layer.mergeDown', 'CommandOrControl+E'),
+        live('Stamp Visible', 'layer.stampVisible'),
+      ],
     },
-    { label: '&Select', submenu: [notYet('All'), notYet('Deselect'), notYet('Inverse')] },
-    { label: 'Fi&lter', submenu: [notYet('Blur'), notYet('Sharpen')] },
+    {
+      label: '&Select',
+      submenu: [
+        live('All', 'select.all', 'CommandOrControl+A'),
+        live('Deselect', 'select.deselect', 'CommandOrControl+D'),
+        live('Inverse', 'select.inverse', 'CommandOrControl+Shift+I'),
+      ],
+    },
+    {
+      label: 'Fi&lter',
+      submenu: [
+        live('Gaussian Blur…', 'filter.gaussianBlur'),
+        live('Unsharp Mask…', 'filter.unsharpMask'),
+      ],
+    },
     {
       label: '&View',
       submenu: [
-        notYet('Zoom In'),
-        notYet('Zoom Out'),
-        notYet('Fit on Screen'),
+        live('Zoom In', 'view.zoomIn', 'CommandOrControl+='),
+        live('Zoom Out', 'view.zoomOut', 'CommandOrControl+-'),
+        live('Fit on Screen', 'view.fit', 'CommandOrControl+0'),
         { type: 'separator' },
         {
           id: MENU_COMMANDS.togglePerfHud,
@@ -141,9 +204,9 @@ export function buildApplicationMenu(
     {
       label: '&Help',
       submenu: isMac
-        ? [notYet('Psyclone Help')]
+        ? [live('Psyclone Help', 'help.about')]
         : [
-            notYet('Psyclone Help'),
+            live('Psyclone Help', 'help.about'),
             { type: 'separator' },
             {
               id: MENU_COMMANDS.showAbout,
@@ -161,8 +224,8 @@ export function buildApplicationMenu(
 /**
  * Apply enablement by **mutating the live menu**, never rebuilding (`03` §4 C03).
  *
- * Called on focus change and on every core state transition that changes what is
- * possible. In Phase 0 that is only "is there a document", and the answer is always no.
+ * Shell-owned items always on; document-scoped items follow `hasDocument`.
+ * Phase 3: enable doc items when a document is open (main may still pass false at boot).
  */
 export function applyMenuState(state: { readonly hasDocument: boolean }): void {
   if (liveMenu === null) return;
@@ -170,9 +233,16 @@ export function applyMenuState(state: { readonly hasDocument: boolean }): void {
     const item = liveMenu.getMenuItemById(id);
     if (item !== null) item.enabled = true;
   }
-  // Everything document-scoped stays disabled until there is a document. Phase 2 adds
-  // the per-command predicates; the mutation path is what Phase 0 proves.
-  void state.hasDocument;
+  // Always-available file openers stay on even with no document.
+  for (const id of ['file.new', 'file.open'] as const) {
+    const item = liveMenu.getMenuItemById(id);
+    if (item !== null) item.enabled = true;
+  }
+  for (const id of MENU_DOC_COMMANDS) {
+    if (id === 'file.new' || id === 'file.open') continue;
+    const item = liveMenu.getMenuItemById(id);
+    if (item !== null) item.enabled = state.hasDocument;
+  }
 }
 
 /** Install the menu. On Windows/Linux this also sets the per-window menu bar. */
