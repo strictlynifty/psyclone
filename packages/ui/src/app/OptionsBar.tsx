@@ -384,9 +384,9 @@ export function OptionsBar(): ReactNode {
             }}
           />
         </label>
-      ) : toolId === 'marquee' ? (
+      ) : toolId === 'marquee' || toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag rect · Esc clear · Delete cuts · Enter crops canvas
+          Drag · Shift 1:1 · Alt from centre · Esc clear · Delete cuts
         </span>
       ) : toolId === 'clone' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
@@ -548,10 +548,6 @@ export function OptionsBar(): ReactNode {
             </select>
           </label>
         </>
-      ) : toolId === 'ellipse' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag elliptical selection
-        </span>
       ) : toolId === 'wand' ? (
         <label className="psy-options-control" data-control="tolerance">
           <span className="psy-options-label">Tolerance</span>

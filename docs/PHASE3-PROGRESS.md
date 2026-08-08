@@ -6,10 +6,11 @@
 ## Resume
 
 ```
+Marquee/Ellipse Shift 1:1 + Alt from centre;
 Zoom marquee + Hand/Zoom double-click Fit;
 Colour Range 06 §3.8 chebyshev + linear fuzz ramp;
-Move auto-select under cursor (AABB + dragLayerId);
-Brush Shift+click; recent FG; Crop; Navigator; guides.
+Move auto-select + Auto-Select checkbox;
+Brush Shift+click; Crop; Navigator; guides.
 Exit product-complete: NO.
 ```
 
@@ -17,9 +18,10 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
+| **Select** | Marquee/Ellipse Shift constrain · Alt from centre |
 | **View** | Zoom marquee-to-fit; double-click Hand/Zoom → Fit on Screen |
-| **Select** | Colour Range metric aligned to `06` §3.8 (chebyshev + F·255/200) |
-| **Move** | Auto-select topmost visible layer under cursor; gesture-pinned dragLayerId |
+| **Select** | Colour Range metric aligned to `06` §3.8 |
+| **Move** | Auto-select + options checkbox; dragLayerId |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

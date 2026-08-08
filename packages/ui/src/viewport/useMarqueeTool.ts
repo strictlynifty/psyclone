@@ -20,6 +20,10 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import {
+  clampMarqueeToDoc,
+  marqueeRectFromDrag,
+} from '../layers/marqueeRect.js';
 
 export function useMarqueeTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -115,16 +119,14 @@ export function useMarqueeTool(): void {
       if (!dragging) return;
       const p = map(e);
       if (!p) return;
-      const x = Math.min(x0, p.x);
-      const y = Math.min(y0, p.y);
-      const w = Math.abs(p.x - x0);
-      const h = Math.abs(p.y - y0);
-      useSessionStore.getState().setSelection({
-        x: Math.floor(Math.max(0, x)),
-        y: Math.floor(Math.max(0, y)),
-        width: Math.max(1, Math.ceil(w)),
-        height: Math.max(1, Math.ceil(h)),
+      // Shift = 1:1 constraint; Alt = from centre (Photoshop marquee modifiers).
+      const raw = marqueeRectFromDrag(x0, y0, p.x, p.y, {
+        constrain: e.shiftKey,
+        fromCenter: e.altKey,
       });
+      useSessionStore
+        .getState()
+        .setSelection(clampMarqueeToDoc(raw, width, height));
     };
 
     const onUp = (e: PointerEvent): void => {
@@ -197,6 +199,11 @@ export function useMarqueeTool(): void {
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
     globalThis.addEventListener('keydown', onKey);
+    useSessionStore
+      .getState()
+      .setStatusMessage(
+        `${isEllipse ? 'Ellipse' : 'Marquee'}: drag · Shift 1:1 · Alt from centre · Esc clear`,
+      );
 
     return () => {
       canvas.style.cursor = '';

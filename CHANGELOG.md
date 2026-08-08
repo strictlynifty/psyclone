@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Marquee Shift/Alt modifiers (2026-08-08)
+
+- **Marquee / Ellipse:** Shift constrains 1:1; Alt draws from centre (pure `marqueeRectFromDrag` + clamp). Unit-tested.
+
 ### Zoom marquee + Hand/Zoom double-click Fit · Colour Range §3.8 · Move Auto-Select (2026-08-08)
 
 - **Zoom tool:** drag a marquee (≥8 CSS px) to zoom that document rect; click still ±1.25× (Alt/right = out).
