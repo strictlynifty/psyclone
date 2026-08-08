@@ -282,10 +282,12 @@ export function clearActionSteps(setName: string, actionName: string): boolean {
 export function applyActionStepsToSessionMirror(
   steps: readonly RecordedActionStep[],
 ): number {
-  const st = useSessionStore.getState();
   let n = 0;
   for (const step of steps) {
     if (!step.enabled) continue;
+    // Re-read store each step — prior mutations must not be overwritten by a
+    // stale snapshot (adversarial: label then smartPlacement in one play).
+    const st = useSessionStore.getState();
     const p = step.params;
     const str = (k: string): string => String(p[k] ?? '');
     const num = (k: string, fallback = 0): number => {
@@ -422,6 +424,57 @@ export function applyActionStepsToSessionMirror(
         const locked =
           p.locked === undefined ? true : Boolean(p.locked);
         st.setLayerLocked(id, locked);
+        n += 1;
+        break;
+      }
+      case 'setLayerColorLabel': {
+        const id = layerId();
+        if (!id) break;
+        const colorLabel = Math.max(
+          0,
+          Math.min(7, Math.round(num('colorLabel', 0))),
+        );
+        st.setLayerColorLabel(id, colorLabel);
+        n += 1;
+        break;
+      }
+      case 'setSmartPlacement': {
+        const id = layerId();
+        if (!id) break;
+        const L = st.document.layers[id];
+        if (!L) break;
+        const x = Math.round(num('x', L.smartPlacement?.x ?? 0));
+        const y = Math.round(num('y', L.smartPlacement?.y ?? 0));
+        const width = Math.max(
+          1,
+          Math.round(num('width', L.smartPlacement?.width ?? 1)),
+        );
+        const height = Math.max(
+          1,
+          Math.round(num('height', L.smartPlacement?.height ?? 1)),
+        );
+        const rotationDeg = num(
+          'rotationDeg',
+          L.smartPlacement?.rotationDeg ?? 0,
+        );
+        st.setDocument({
+          ...st.document,
+          layers: {
+            ...st.document.layers,
+            [id]: {
+              ...L,
+              smartPlacement: {
+                x,
+                y,
+                width,
+                height,
+                rotationDeg,
+              },
+            },
+          },
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
         n += 1;
         break;
       }

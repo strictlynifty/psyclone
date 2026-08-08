@@ -26,6 +26,8 @@ const REGISTRY = [
   { id: 'flattenVisible', recordable: true, reason: null },
   { id: 'setLayerLocked', recordable: true, reason: null },
   { id: 'translateLayer', recordable: true, reason: null },
+  { id: 'setLayerColorLabel', recordable: true, reason: null },
+  { id: 'setSmartPlacement', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

@@ -3273,7 +3273,26 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Colour label: invalid');
           return;
         }
-        run().setLayerColorLabel(id, n);
+        const label = Math.max(0, Math.min(7, Math.round(n)));
+        run().setLayerColorLabel(id, label);
+        try {
+          void import('../../panels/actions/actionsSession.js').then(
+            ({ isActionsRecording, recordActionStep }) => {
+              if (isActionsRecording()) {
+                recordActionStep(
+                  'setLayerColorLabel',
+                  `Colour label ${label}`,
+                  { layerId: id, colorLabel: label },
+                );
+              }
+            },
+          );
+        } catch {
+          /* optional */
+        }
+        run().setStatusMessage(
+          label === 0 ? 'Colour label cleared' : `Colour label ${label}`,
+        );
       },
     });
   } catch {

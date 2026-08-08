@@ -116,6 +116,16 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "TranslateLayer",
             &["layerId", "dx", "dy"],
         ),
+        rec(
+            "setLayerColorLabel",
+            "SetLayerColorLabel",
+            &["layerId", "colorLabel"],
+        ),
+        rec(
+            "setSmartPlacement",
+            "SetSmartPlacement",
+            &["layerId", "x", "y", "width", "height"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

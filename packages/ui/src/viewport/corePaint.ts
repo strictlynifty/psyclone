@@ -1378,6 +1378,7 @@ export async function coreBackgroundEraserDabs(
 /**
  * Set SO placement then re-evaluate filters so live tiles match (**P3-09**).
  * Source body is not baked by Free Transform.
+ * Records `setSmartPlacement` when Actions Record is on (unless `record: false`).
  */
 export async function coreSetSmartPlacementAndReeval(
   mirrorLayerId: string,
@@ -1387,16 +1388,21 @@ export async function coreSetSmartPlacementAndReeval(
   height: number,
   rotationDeg: number,
   filters: ReadonlyArray<{ filter: string; param: number }> = [],
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const rw = Math.max(1, Math.round(width));
+  const rh = Math.max(1, Math.round(height));
   const commands: Command[] = [
     {
       op: 'SetSmartPlacement',
       layer,
-      x: Math.round(x),
-      y: Math.round(y),
-      width: Math.max(1, Math.round(width)),
-      height: Math.max(1, Math.round(height)),
+      x: rx,
+      y: ry,
+      width: rw,
+      height: rh,
       rotation_deg: rotationDeg,
     },
     {
@@ -1406,7 +1412,35 @@ export async function coreSetSmartPlacementAndReeval(
       params: filters.map((f) => f.param),
     },
   ];
-  return submitPaint(`so-place-${mirrorLayerId}`, commands, 'SO Placement');
+  const ok = await submitPaint(
+    `so-place-${mirrorLayerId}`,
+    commands,
+    'SO Placement',
+  );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'setSmartPlacement',
+          `SO placement ${rw}×${rh} @ ${rx},${ry}`,
+          {
+            layerId: mirrorLayerId,
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh,
+            rotationDeg,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreSmudgeSegment(

@@ -139,6 +139,29 @@ describe('uiScriptBridge P6-05', () => {
     ).toBe(200);
   });
 
+  it('records setLayerColorLabel while Actions recording', async () => {
+    newBlankAction('RecLabel');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    const { addPixelLayer, newDocumentMirror } = await import(
+      '@psyclone/ui-state'
+    );
+    let doc = newDocumentMirror(32, 32, 'Lab');
+    doc = addPixelLayer(doc, 'L', '#555');
+    const id = doc.activeLayerId!;
+    useSessionStore.getState().openDocument(doc);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    await h('setLayerColorLabel', { layerId: id, colorLabel: 5 });
+    toggleActionsRecording();
+    expect(useSessionStore.getState().document.layers[id!]?.colorLabel).toBe(5);
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'setLayerColorLabel')).toBe(true);
+  });
+
   it('records setLayerLocked while Actions recording', async () => {
     newBlankAction('RecLock');
     const cur = getCurrentActionNames();

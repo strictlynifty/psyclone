@@ -374,6 +374,93 @@ export function createUiScriptHandler(): CommandHandler {
         st.markDirty();
         return;
       }
+      case 'setLayerColorLabel': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setLayerColorLabel: layerId required');
+        const colorLabel = Math.max(
+          0,
+          Math.min(7, Math.round(num('colorLabel', 0))),
+        );
+        st.setLayerColorLabel(id, colorLabel);
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep(
+              'setLayerColorLabel',
+              `Colour label ${colorLabel}`,
+              { layerId: id, colorLabel },
+            );
+          }
+        } catch {
+          /* optional */
+        }
+        return;
+      }
+      case 'setSmartPlacement': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setSmartPlacement: layerId required');
+        const x = Math.round(num('x', 0));
+        const y = Math.round(num('y', 0));
+        const width = Math.max(1, Math.round(num('width', 1)));
+        const height = Math.max(1, Math.round(num('height', 1)));
+        const rotationDeg = num('rotationDeg', 0);
+        const L = st.document.layers[id];
+        if (L) {
+          st.setDocument({
+            ...st.document,
+            layers: {
+              ...st.document.layers,
+              [id]: {
+                ...L,
+                smartPlacement: { x, y, width, height, rotationDeg },
+              },
+            },
+            revision: st.document.revision + 1,
+            dirty: true,
+          });
+        }
+        try {
+          const {
+            coreSetSmartPlacementAndReeval,
+            isCorePaintAvailable,
+            coreFlattenToCanvas,
+          } = await import('../viewport/corePaint.js');
+          if (isCorePaintAvailable()) {
+            const filters = (L?.smartFilters ?? [])
+              .filter((f) => f.enabled)
+              .map((f) => ({ filter: f.filterType, param: f.param }));
+            await coreSetSmartPlacementAndReeval(
+              id,
+              x,
+              y,
+              width,
+              height,
+              rotationDeg,
+              filters,
+            );
+            const doc = useSessionStore.getState().document;
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvas) {
+              const v = useSessionStore.getState().view;
+              await coreFlattenToCanvas(
+                canvas,
+                doc.width,
+                doc.height,
+                v.zoom,
+                v.panX,
+                v.panY,
+              );
+            }
+          }
+        } catch {
+          /* core optional */
+        }
+        return;
+      }
       case 'deleteLayer': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('deleteLayer: layerId required');

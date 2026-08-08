@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T21:25:22.709Z
+Generated: 2026-08-08T21:28:04.369Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -15,6 +15,8 @@ Generated: 2026-08-08T21:25:22.709Z
 | flattenVisible | yes | — |
 | setLayerLocked | yes | — |
 | translateLayer | yes | — |
+| setLayerColorLabel | yes | — |
+| setSmartPlacement | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

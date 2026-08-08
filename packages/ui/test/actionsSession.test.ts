@@ -124,6 +124,48 @@ describe('actionsSession P6-02', () => {
     expect(L.fillOpacity).toBe(40);
   });
 
+  it('session mirror setLayerColorLabel and setSmartPlacement', () => {
+    let doc = newDocumentMirror(32, 32, 'LabelSO');
+    doc = addPixelLayer(doc, 'SO-like', '#444');
+    const id = doc.activeLayerId!;
+    useSessionStore.getState().openDocument(doc);
+    const n = applyActionStepsToSessionMirror([
+      {
+        id: 'c1',
+        label: 'label',
+        enabled: true,
+        modal: false,
+        commandId: 'setLayerColorLabel',
+        params: { layerId: id, colorLabel: 3 },
+      },
+      {
+        id: 's1',
+        label: 'place',
+        enabled: true,
+        modal: false,
+        commandId: 'setSmartPlacement',
+        params: {
+          layerId: id,
+          x: 10,
+          y: 20,
+          width: 40,
+          height: 50,
+          rotationDeg: 15,
+        },
+      },
+    ]);
+    expect(n).toBe(2);
+    const L = useSessionStore.getState().document.layers[id!]!;
+    expect(L.colorLabel).toBe(3);
+    expect(L.smartPlacement).toEqual({
+      x: 10,
+      y: 20,
+      width: 40,
+      height: 50,
+      rotationDeg: 15,
+    });
+  });
+
   it('session mirror flattenVisible and setLayerLocked after core play', () => {
     let doc = newDocumentMirror(32, 32, 'FlatPlay');
     doc = addPixelLayer(doc, 'Keep', '#111');

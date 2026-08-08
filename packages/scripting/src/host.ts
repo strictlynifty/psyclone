@@ -41,6 +41,8 @@ const RECORDABLE = new Set([
   'reorderLayer',
   'setLayerLocked',
   'translateLayer',
+  'setLayerColorLabel',
+  'setSmartPlacement',
 ]);
 
 const FS_COMMANDS = new Set([
