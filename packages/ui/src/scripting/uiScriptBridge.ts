@@ -339,6 +339,41 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'translateLayer': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('translateLayer: layerId required');
+        const dx = Math.round(num('dx', 0));
+        const dy = Math.round(num('dy', 0));
+        if (dx === 0 && dy === 0) return;
+        const {
+          coreTranslateLayer,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script translateLayer: core not ready');
+          return;
+        }
+        const ok = await coreTranslateLayer(id, dx, dy);
+        if (!ok) throw new Error('script translateLayer failed');
+        const doc = useSessionStore.getState().document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = useSessionStore.getState().view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        st.markDirty();
+        return;
+      }
       case 'deleteLayer': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('deleteLayer: layerId required');

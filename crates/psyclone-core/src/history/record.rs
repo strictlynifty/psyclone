@@ -111,6 +111,11 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetLayerLocked",
             &["layerId", "locked"],
         ),
+        rec(
+            "translateLayer",
+            "TranslateLayer",
+            &["layerId", "dx", "dy"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

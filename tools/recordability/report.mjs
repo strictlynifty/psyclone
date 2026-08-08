@@ -25,6 +25,7 @@ const REGISTRY = [
   { id: 'reorderLayer', recordable: true, reason: null },
   { id: 'flattenVisible', recordable: true, reason: null },
   { id: 'setLayerLocked', recordable: true, reason: null },
+  { id: 'translateLayer', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

@@ -2461,16 +2461,24 @@ export async function coreSetPaintLayerStyle(
 }
 
 /** Translate active paint layer pixels (Move tool). */
+/**
+ * Translate paint layer by integer dx/dy.
+ * Records `translateLayer` when Actions Record is on (one step per call —
+ * Move tool commits total drag delta once; nudge is one step per key).
+ */
 export async function coreTranslateLayer(
   mirrorLayerId: string,
   dx: number,
   dy: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
-  if (dx === 0 && dy === 0) return true;
+  const rdx = Math.round(dx);
+  const rdy = Math.round(dy);
+  if (rdx === 0 && rdy === 0) return true;
   const batch: CommandBatch = {
-    batchId: `translate-${mirrorLayerId}-${dx},${dy}`,
+    batchId: `translate-${mirrorLayerId}-${rdx},${rdy}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
@@ -2479,19 +2487,35 @@ export async function coreTranslateLayer(
       {
         op: 'TranslatePaintLayer',
         layer: layerIdFromMirrorKey(mirrorLayerId),
-        dx: Math.round(dx),
-        dy: Math.round(dy),
+        dx: rdx,
+        dy: rdy,
       },
     ],
     deadlineMs: null,
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  if (isOk(r) && r.value.ok) {
+  const ok = isOk(r) && r.value.ok;
+  if (ok) {
     coreHasPixels = true;
-    return true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep(
+            'translateLayer',
+            `Move layer by ${rdx}, ${rdy}`,
+            { layerId: mirrorLayerId, dx: rdx, dy: rdy },
+          );
+        }
+      } catch {
+        /* optional */
+      }
+    }
   }
-  return false;
+  return ok;
 }
 
 /** Export paint workspace as `.psy` bytes (P2-33). */

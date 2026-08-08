@@ -40,6 +40,7 @@ const RECORDABLE = new Set([
   'setLayerMaskParams',
   'reorderLayer',
   'setLayerLocked',
+  'translateLayer',
 ]);
 
 const FS_COMMANDS = new Set([
