@@ -180,6 +180,16 @@ describe('SessionStore (C23) — ADR-016', () => {
     useSessionStore.getState().setPointerDoc(null);
     expect(useSessionStore.getState().pointerDoc).toBeNull();
   });
+
+  it('toggles Extras without clearing guides', () => {
+    useSessionStore.getState().addGuide('v', 5);
+    expect(useSessionStore.getState().extrasVisible).toBe(true);
+    useSessionStore.getState().toggleExtras();
+    expect(useSessionStore.getState().extrasVisible).toBe(false);
+    expect(useSessionStore.getState().guides).toHaveLength(1);
+    useSessionStore.getState().toggleExtras();
+    expect(useSessionStore.getState().extrasVisible).toBe(true);
+  });
 });
 
 describe('CommandRegistry (C24) — 02 §10.4', () => {

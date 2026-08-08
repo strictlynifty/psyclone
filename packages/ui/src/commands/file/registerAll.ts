@@ -1071,6 +1071,21 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.extras'),
+      label: 'Extras',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+H',
+      isEnabled: () => true,
+      run: () => {
+        run().toggleExtras();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.newGuideLayout'),
       label: 'New Guide Layout…',
       menuPath: ['View'],

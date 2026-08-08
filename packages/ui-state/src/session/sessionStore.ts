@@ -129,6 +129,11 @@ export interface SessionState {
   readonly snapEnabled: boolean;
   /** View ▸ Lock Guides — blocks drag/delete of existing guides. */
   readonly guidesLocked: boolean;
+  /**
+   * View ▸ Extras (⌘H) — master show for selection edges, guides, grid chrome.
+   * Does not delete guides/selection; only hides overlays.
+   */
+  readonly extrasVisible: boolean;
   /** Active document guides (mirror of active tab). */
   readonly guides: readonly DocumentGuide[];
   /** Live pointer in document space (status bar); null when outside canvas. */
@@ -190,6 +195,7 @@ export interface SessionState {
   toggleGuidesVisible: () => void;
   toggleSnap: () => void;
   toggleGuidesLocked: () => void;
+  toggleExtras: () => void;
   addGuide: (orientation: 'h' | 'v', position: number) => void;
   /** Replace active tab guides (e.g. New Guide Layout). */
   setGuides: (guides: readonly DocumentGuide[]) => void;
@@ -306,6 +312,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   guidesVisible: true,
   snapEnabled: true,
   guidesLocked: false,
+  extrasVisible: true,
   guides: [],
   pointerDoc: null,
   statusMessage: 'Ready — File › New or Open a PSD/PNG',
@@ -638,6 +645,12 @@ export const useSessionStore = create<SessionState>((set) => ({
       statusMessage: !s.guidesLocked ? 'Guides locked' : 'Guides unlocked',
     }));
   },
+  toggleExtras: () => {
+    set((s) => ({
+      extrasVisible: !s.extrasVisible,
+      statusMessage: !s.extrasVisible ? 'Extras on' : 'Extras off (⌘H)',
+    }));
+  },
   addGuide: (orientation, position) => {
     set((s) => {
       if (!s.activeTabId) return s;
@@ -943,6 +956,7 @@ export const selectGridVisible = (s: SessionState): boolean => s.gridVisible;
 export const selectGuidesVisible = (s: SessionState): boolean => s.guidesVisible;
 export const selectSnapEnabled = (s: SessionState): boolean => s.snapEnabled;
 export const selectGuidesLocked = (s: SessionState): boolean => s.guidesLocked;
+export const selectExtrasVisible = (s: SessionState): boolean => s.extrasVisible;
 export const selectGuides = (s: SessionState): readonly DocumentGuide[] =>
   s.guides;
 export const selectPointerDoc = (
@@ -989,6 +1003,7 @@ export function resetSessionStore(): void {
     guidesVisible: true,
     snapEnabled: true,
     guidesLocked: false,
+    extrasVisible: true,
     guides: [],
     pointerDoc: null,
     statusMessage: 'Ready',

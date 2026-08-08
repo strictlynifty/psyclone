@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Lock Guides + Guide Layout + drag guides + status pointer;
+Extras (⌘H); Lock Guides; Guide Layout; guide drag; status pointer;
 Grid/Guides/Snap; Rulers; Export Layers; transform suite.
 Exit product-complete: NO.
 ```
@@ -15,7 +15,7 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **View** | Lock Guides · New Guide Layout · drag move/delete guides · status x,y |
+| **View** | Extras · Lock Guides · Guide Layout · drag guides · status x,y |
 | **View** | Grid/Guides/Snap · ruler-drag · pixel grid @600% |
 | Deploy | https://ps.strictlynifty.xyz |
 

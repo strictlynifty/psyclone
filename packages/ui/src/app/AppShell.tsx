@@ -475,6 +475,11 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('view.lockGuides'));
       }
+      // ⌘H — Extras (hide selection edges / guides / grid chrome).
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        void runCommand(asCommandId('view.extras'));
+      }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "'" || e.code === 'Quote')) {
         e.preventDefault();
         void runCommand(asCommandId('view.grid'));

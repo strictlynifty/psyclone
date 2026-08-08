@@ -42,6 +42,7 @@ function ensureOverlay(docCanvas: HTMLCanvasElement): HTMLCanvasElement {
 
 export function useMarchingAnts(): void {
   const selection = useSessionStore((s) => s.selection);
+  const extrasVisible = useSessionStore((s) => s.extrasVisible);
   const width = useSessionStore((s) => s.document.width);
   const height = useSessionStore((s) => s.document.height);
   const zoom = useSessionStore((s) => s.view.zoom);
@@ -52,7 +53,7 @@ export function useMarchingAnts(): void {
   const revRef = useRef(0);
 
   useEffect(() => {
-    if (!selection || !isCorePaintAvailable()) {
+    if (!extrasVisible || !selection || !isCorePaintAvailable()) {
       segsRef.current = [];
       const ov = document.getElementById(OVERLAY_ID) as HTMLCanvasElement | null;
       if (ov) {
@@ -84,7 +85,7 @@ export function useMarchingAnts(): void {
     return () => {
       cancelled = true;
     };
-  }, [selection, width, height]);
+  }, [selection, width, height, extrasVisible]);
 
   useEffect(() => {
     let raf = 0;
@@ -95,6 +96,14 @@ export function useMarchingAnts(): void {
 
     const tick = (now: number): void => {
       raf = requestAnimationFrame(tick);
+      if (!useSessionStore.getState().extrasVisible) {
+        const ov = document.getElementById(OVERLAY_ID) as HTMLCanvasElement | null;
+        if (ov) {
+          const ctx = ov.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, ov.width, ov.height);
+        }
+        return;
+      }
       const dt = now - last;
       last = now;
       acc += dt;

@@ -24,6 +24,7 @@ export {
   selectGuidesVisible,
   selectSnapEnabled,
   selectGuidesLocked,
+  selectExtrasVisible,
   selectGuides,
   selectPointerDoc,
   selectPerfHudOpen,

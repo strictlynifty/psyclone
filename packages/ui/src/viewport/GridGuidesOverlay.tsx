@@ -7,6 +7,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import {
   selectDocument,
+  selectExtrasVisible,
   selectGridVisible,
   selectGuides,
   selectGuidesVisible,
@@ -18,8 +19,9 @@ import { fitDocumentScale } from './paintSurface.js';
 import { gridLinePositions } from './guidesGrid.js';
 
 export function GridGuidesOverlay(): ReactNode {
-  const gridOn = useSessionStore(selectGridVisible);
-  const guidesOn = useSessionStore(selectGuidesVisible);
+  const extras = useSessionStore(selectExtrasVisible);
+  const gridOn = useSessionStore(selectGridVisible) && extras;
+  const guidesOn = useSessionStore(selectGuidesVisible) && extras;
   const guides = useSessionStore(selectGuides);
   const doc = useSessionStore(selectDocument);
   const view = useSessionStore(selectView);
@@ -28,7 +30,7 @@ export function GridGuidesOverlay(): ReactNode {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (!gridOn && !(guidesOn && guides.length > 0)) {
+    if (!gridOn && !(guidesOn && guides.length > 0) && !(extras && view.zoom >= 6)) {
       canvas.width = 0;
       canvas.height = 0;
       return;
@@ -96,7 +98,7 @@ export function GridGuidesOverlay(): ReactNode {
     }
 
     // Pixel grid at ≥ 600 % zoom (`02` §6.4) — 1 device px lines, 25% alpha.
-    if (view.zoom >= 6) {
+    if (extras && view.zoom >= 6) {
       const dprLocal = window.devicePixelRatio || 1;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
       ctx.lineWidth = 1 / dprLocal;
@@ -143,6 +145,7 @@ export function GridGuidesOverlay(): ReactNode {
       }
     }
   }, [
+    extras,
     gridOn,
     guidesOn,
     guides,
@@ -153,7 +156,8 @@ export function GridGuidesOverlay(): ReactNode {
     view.panY,
   ]);
 
-  if (!gridOn && !(guidesOn && guides.length > 0)) return null;
+  if (!extras) return null;
+  if (!gridOn && !(guidesOn && guides.length > 0) && view.zoom < 6) return null;
 
   return (
     <canvas
