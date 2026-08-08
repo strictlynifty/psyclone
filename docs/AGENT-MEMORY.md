@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (smart-object Actions + dodgeBurn/definePattern)
-**Tip commit:** `efceffc` · branch `main`
+**Last updated:** 2026-08-08 (dup/delete dual-write + smart-object Actions)
+**Tip commit:** `9746c20` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **snapshot/clear/restoreSmartSource**, **reevalSmartFilters**, **set/clearSmartFilterMask** |
+| 9746c20 | duplicateLayer / deleteLayer core dual-write |
+| efceffc | **snapshot/clear/restoreSmartSource**, **reevalSmartFilters**, **set/clearSmartFilterMask** |
 | 5c73b92 | dodgeBurn / definePaintPattern |
 | 5f89356 | smudge / redEye / backgroundEraser |
 | bd931c1 | cloneStamp / healBrush / spotHeal |
