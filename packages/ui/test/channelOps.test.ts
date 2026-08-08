@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addAlphaChannel,
   addSpotChannel,
+  buildChannelRowsWithExtras,
   canDeleteChannel,
   canSplitChannels,
   defaultRgbChannels,
@@ -83,6 +84,17 @@ describe('channelOps P3-24', () => {
     expect(ch.find((c) => c.id === spot.id)?.solidity).toBe(100);
     ch = setSpotSolidity(ch, spot.id, -5);
     expect(ch.find((c) => c.id === spot.id)?.solidity).toBe(0);
+  });
+
+  it('buildChannelRowsWithExtras keeps RGB and appends extras', () => {
+    const rows = buildChannelRowsWithExtras([
+      { id: 'ch-a1', name: 'Alpha 1', channelKind: 'alpha' },
+      { id: 'ch-s1', name: 'PMS', channelKind: 'spot', solidity: 60 },
+    ]);
+    expect(rows.some((c) => c.kind === 'composite')).toBe(true);
+    expect(rows.find((c) => c.id === 'ch-a1')?.kind).toBe('alpha');
+    expect(rows.find((c) => c.id === 'ch-s1')?.solidity).toBe(60);
+    expect(rows).toHaveLength(defaultRgbChannels().length + 2);
   });
 
   it('duplicateExtraChannel clones alpha/spot only', () => {

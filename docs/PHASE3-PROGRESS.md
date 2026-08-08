@@ -6,18 +6,17 @@
 ## Resume
 
 ```
-PSD alpha/spot write+open round-trip (IR 1006 + composite planes).
-Extra channel UI/core + overlay. Multi-select/Move, workspaces.
-Exit product-complete: NO.
+Channels open sync; DisplayInfo 1007 write; heal source crosshair;
+Red Eye strength; Patch…. PSD alpha/spot 1006 write+open. Exit: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **PSD** | Extra A8 write + open → paint-host · IR 1006 names |
-| **Channels** | ExtraChannelList · LoadA8 · overlay · brush |
-| **Select** | Feather Shift+F6 |
+| **Channels** | Open rebuild from core · DisplayInfo 1007 write |
+| **Heal** | Source crosshair · Red Eye strength · Patch custom |
+| **PSD** | Alpha/spot planes write+open (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

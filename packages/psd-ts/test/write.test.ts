@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   emptyPreserveBag,
   encodeAlphaChannelNames,
+  encodeDisplayInfo,
   encodeImageResource,
   ingestPsd,
   layersToTree,
@@ -417,6 +418,23 @@ describe('PSD write Tier 2 P2-32', () => {
     expect(r.extraChannels[0]?.a8[0]).toBe(200);
     expect(r.extraChannels[1]?.kind).toBe('spot');
     expect(r.extraChannels[1]?.a8[0]).toBe(100);
+
+    // DisplayInfo 1007: version + 2×14-byte records.
+    const di = encodeDisplayInfo([
+      { name: 'A', kind: 'alpha', a8 },
+      {
+        name: 'S',
+        kind: 'spot',
+        a8: a8spot,
+        solidity: 75,
+        colorRgb: [255, 0, 255],
+      },
+    ]);
+    expect(di.byteLength).toBe(4 + 14 * 2);
+    const dv = new DataView(di.buffer);
+    expect(dv.getUint32(0)).toBe(1);
+    expect(di[4 + 12]).toBe(0); // alpha kind
+    expect(di[4 + 14 + 12]).toBe(2); // spot kind
   });
 
   it('writes group markers (lsct) and rebuilds a group tree', () => {

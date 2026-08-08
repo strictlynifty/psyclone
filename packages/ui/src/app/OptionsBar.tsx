@@ -496,12 +496,30 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : toolId === 'heal' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Alt-click source · drag seamless heal
+          Alt-click source (cyan crosshair) · drag seamless heal
         </span>
       ) : toolId === 'redEye' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Click pupil · desaturate red · size from brush
-        </span>
+        <>
+          <label className="psy-options-control" data-control="redeye-strength">
+            <span className="psy-options-label">Strength</span>
+            <input
+              type="range"
+              min={5}
+              max={100}
+              defaultValue={85}
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setRedEyeStrength }) => {
+                    setRedEyeStrength(Number(e.target.value) / 100);
+                  },
+                );
+              }}
+            />
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Click pupil · desaturate red · size from brush
+          </span>
+        </>
       ) : toolId === 'smudge' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag to smear · size/flow from options

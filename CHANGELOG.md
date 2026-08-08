@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### Channels open sync · P3-22 heal polish · DisplayInfo 1007 (2026-08-08)
+
+- **Open PSD:** single `psy:channels-from-core` rebuilds Channels panel from ExtraChannelList (no row race / active steal).
+- **Healing Brush:** cyan source crosshair after Alt-click; shared `healSource` module.
+- **Red Eye:** Strength slider in options bar.
+- **Patch Selection…:** custom offset + feather prompt.
+- **PSD write:** IR **1007** DisplayInfo for extra channels (spot kind=2, solidity, RGB16).
+
 ### PSD document alpha/spot channel write + open (2026-08-08)
 
 - Multi-layer PSD export includes paint-host **extra channel A8 planes** (header channels = 3+N).

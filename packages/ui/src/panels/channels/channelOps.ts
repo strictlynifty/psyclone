@@ -15,6 +15,38 @@ export function defaultRgbChannels(): ChannelRow[] {
   ];
 }
 
+export interface ExtraChannelListItem {
+  readonly id: string;
+  readonly name: string;
+  readonly channelKind: string;
+  readonly solidity?: number;
+}
+
+/**
+ * Rebuild Channels panel rows from RGB defaults + paint-host extras (**P3-24** open).
+ * Pure: does not touch pixels.
+ */
+export function buildChannelRowsWithExtras(
+  extras: readonly ExtraChannelListItem[],
+): ChannelRow[] {
+  const rows: ChannelRow[] = [...defaultRgbChannels()];
+  for (const e of extras) {
+    const kind = e.channelKind === 'spot' ? 'spot' : 'alpha';
+    rows.push({
+      id: e.id,
+      name: e.name || (kind === 'spot' ? 'Spot' : 'Alpha'),
+      kind,
+      visible: false,
+      solidity: kind === 'spot' ? (e.solidity ?? 100) : undefined,
+      colorRgb: kind === 'spot' ? ([255, 0, 255] as const) : undefined,
+    });
+  }
+  return rows;
+}
+
+/** Event name: AppShell rebuilds channel rows from core list. */
+export const CHANNELS_FROM_CORE_EVENT = 'psy:channels-from-core';
+
 export function canSplitChannels(channels: readonly ChannelRow[]): boolean {
   const hasComp = channels.some((c) => c.kind === 'composite');
   const hasRgb =

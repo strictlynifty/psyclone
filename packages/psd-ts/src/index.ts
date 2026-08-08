@@ -86,6 +86,7 @@ export {
   buildShapeFillStrokeTagged,
   encodeAlphaChannelNames,
   decodeAlphaChannelNames,
+  encodeDisplayInfo,
   encodeImageResource,
 } from './write/index.js';
 export type {

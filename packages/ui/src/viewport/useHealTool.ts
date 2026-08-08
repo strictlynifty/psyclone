@@ -13,6 +13,7 @@ import {
   coreHealDabs,
   isCorePaintAvailable,
 } from './corePaint.js';
+import { getHealSource, setHealSource } from './healSource.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 type Dab = {
@@ -32,7 +33,6 @@ export function useHealTool(): void {
   const panX = useSessionStore((s) => s.view.panX);
   const panY = useSessionStore((s) => s.view.panY);
 
-  const sourceRef = useRef<{ x: number; y: number } | null>(null);
   const painting = useRef(false);
   const destOrigin = useRef<{ x: number; y: number } | null>(null);
   const sourceOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -47,6 +47,46 @@ export function useHealTool(): void {
       '[data-testid="document-canvas"]',
     );
     if (!canvas) return;
+
+    // Source crosshair on ants overlay (doc space → view).
+    let raf = 0;
+    const drawSource = (): void => {
+      raf = requestAnimationFrame(drawSource);
+      const src = getHealSource();
+      const ov = document.getElementById('psy-ants-overlay') as HTMLCanvasElement | null;
+      if (!ov || !src || width < 1) return;
+      // Light mark only when ants overlay exists; ants tick clears — re-stamp after.
+      const ctx = ov.getContext('2d');
+      if (!ctx) return;
+      const dpr = window.devicePixelRatio || 1;
+      const { scale, ox, oy } = fitDocumentScale(
+        ov.width / dpr,
+        ov.height / dpr,
+        width,
+        height,
+        zoom,
+        24,
+        panX,
+        panY,
+      );
+      const vx = ox + src.x * scale;
+      const vy = oy + src.y * scale;
+      const r = 8 * dpr;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 230, 255, 0.95)';
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(vx - r, vy);
+      ctx.lineTo(vx + r, vy);
+      ctx.moveTo(vx, vy - r);
+      ctx.lineTo(vx, vy + r);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(vx, vy, r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+    raf = requestAnimationFrame(drawSource);
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
       if (width < 1 || height < 1) return null;
@@ -114,7 +154,7 @@ export function useHealTool(): void {
       const p = map(e);
       if (!p || !activeLayerId || !isCorePaintAvailable()) return;
       if (e.altKey) {
-        sourceRef.current = { x: p.x, y: p.y };
+        setHealSource({ x: p.x, y: p.y });
         useSessionStore
           .getState()
           .setStatusMessage(
@@ -122,14 +162,15 @@ export function useHealTool(): void {
           );
         return;
       }
-      if (!sourceRef.current) {
+      const src = getHealSource();
+      if (!src) {
         useSessionStore.getState().setStatusMessage('Alt-click to set heal source');
         return;
       }
       painting.current = true;
       residual.current = 0;
       destOrigin.current = { x: p.x, y: p.y };
-      sourceOrigin.current = { x: sourceRef.current.x, y: sourceRef.current.y };
+      sourceOrigin.current = { x: src.x, y: src.y };
       last.current = p;
       canvas.setPointerCapture(e.pointerId);
       queueAt(p);
@@ -185,6 +226,7 @@ export function useHealTool(): void {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
       if (flushTimer.current) clearTimeout(flushTimer.current);
+      cancelAnimationFrame(raf);
     };
   }, [tool, activeLayerId, width, height, zoom, panX, panY]);
 }

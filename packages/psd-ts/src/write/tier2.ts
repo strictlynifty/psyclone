@@ -303,6 +303,41 @@ export function decodeAlphaChannelNames(data: Uint8Array): string[] {
   return out;
 }
 
+/**
+ * Image resource 1007 DisplayInfo — one 14-byte record per **extra** channel.
+ * Layout (version 1): colorSpace u16 + 4×u16 color + opacity u16 + kind u8 + pad1.
+ * Kind: 0 selected, 1 protected, 2 spot. Colour is 16-bit RGB (0..65535).
+ */
+export function encodeDisplayInfo(
+  channels: readonly WriteExtraChannel[],
+): Uint8Array {
+  const n = channels.length;
+  const body = new Uint8Array(4 + n * 14);
+  const v = new DataView(body.buffer);
+  v.setUint32(0, 1); // version
+  let o = 4;
+  for (const ch of channels) {
+    const rgb = ch.colorRgb ?? [128, 128, 128];
+    const sol = Math.max(0, Math.min(100, ch.solidity ?? 100));
+    v.setUint16(o, 0); // RGB colour space
+    o += 2;
+    for (let c = 0; c < 3; c++) {
+      const u8c = rgb[c] ?? 0;
+      v.setUint16(o, Math.round((u8c / 255) * 65535));
+      o += 2;
+    }
+    v.setUint16(o, 0); // fourth component unused for RGB
+    o += 2;
+    v.setUint16(o, sol);
+    o += 2;
+    body[o] = ch.kind === 'spot' ? 2 : 0;
+    o += 1;
+    body[o] = 0; // pad
+    o += 1;
+  }
+  return body;
+}
+
 /** One 8BIM image resource block (even-padded data). */
 export function encodeImageResource(
   id: number,
@@ -387,14 +422,14 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
   // Photoshop expects: if compression is 0, all channels follow as raw planar.
   const composite = cat([u16(0), ...planes]);
 
-  // Image resources: alpha channel names (1006) — spot plates currently export as
-  // named alphas (DisplayInfo 1007 spot colour metadata deferred; OQ print plate).
+  // Image resources: alpha names (1006) + DisplayInfo (1007) for spot colour/solidity.
   const resourceParts: Uint8Array[] = [];
   if (extraCount > 0) {
     const names = extras.map((c) =>
       c.kind === 'spot' ? `${c.name || 'Spot'} (spot)` : c.name || 'Alpha',
     );
     resourceParts.push(encodeImageResource(1006, encodeAlphaChannelNames(names)));
+    resourceParts.push(encodeImageResource(1007, encodeDisplayInfo(extras)));
   }
   const resourcesBody = cat(resourceParts);
   const resources = cat([u32(resourcesBody.length), resourcesBody]);

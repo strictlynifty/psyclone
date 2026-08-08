@@ -3502,6 +3502,48 @@ export function registerShellFileCommands(): void {
   }
 
   // Patch Normal: fill selection from nearby source (P3-22).
+  try {
+    registerCommand({
+      id: asCommandId('edit.patchCustom'),
+      label: 'Patch Selection…',
+      menuPath: ['Edit'],
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().document.activeLayerId &&
+        !!run().selection,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const rawOff = window.prompt(
+          'Source offset as dx,dy (e.g. -40,0 or 0,-32)',
+          '-32,0',
+        );
+        if (rawOff == null) return;
+        const parts = rawOff.split(/[, ]+/).map((s) => Number(s.trim()));
+        const offX = Number.isFinite(parts[0]) ? parts[0]! : -32;
+        const offY = Number.isFinite(parts[1]) ? parts[1]! : 0;
+        const rawF = window.prompt('Edge feather (px)', '2');
+        if (rawF == null) return;
+        const feather = Math.max(0, Math.round(Number(rawF) || 0));
+        const ok = await corePatchSelection(
+          d.activeLayerId,
+          offX,
+          offY,
+          feather,
+        );
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Patch Selection offset ${offX},${offY} · feather ${feather}`
+            : 'Patch failed — need active selection in core',
+        );
+        if (ok) run().markDirty();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   for (const patch of [
     {
       id: 'edit.patchLeft',

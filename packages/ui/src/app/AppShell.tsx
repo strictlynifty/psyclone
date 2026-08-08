@@ -900,36 +900,6 @@ export function AppShell() {
     return () => window.removeEventListener(DOCK_CHANGED_EVENT, onDockEvt);
   }, []);
 
-  // Select ▸ Save Selection creates a core plane; append Channels row.
-  useEffect(() => {
-    const onExtra = (ev: Event): void => {
-      const d = (ev as CustomEvent<{
-        id: string;
-        name: string;
-        kind: 'alpha' | 'spot';
-        action?: string;
-      }>).detail;
-      if (!d?.id || !d.name) return;
-      setChannels((prev) => {
-        if (prev.some((c) => c.id === d.id)) return prev;
-        return [
-          ...prev,
-          {
-            id: d.id,
-            name: d.name,
-            kind: d.kind === 'spot' ? 'spot' : 'alpha',
-            visible: false,
-            solidity: d.kind === 'spot' ? 100 : undefined,
-            colorRgb: d.kind === 'spot' ? ([255, 0, 255] as const) : undefined,
-          },
-        ];
-      });
-      setActiveChannelId(d.id);
-    };
-    window.addEventListener('psy:extra-channel', onExtra);
-    return () => window.removeEventListener('psy:extra-channel', onExtra);
-  }, []);
-
   const syncChannelPresent = useCallback(
     (rows: ChannelRow[], activeId: string | null) => {
       const active = rows.find((c) => c.id === activeId);
@@ -959,6 +929,61 @@ export function AppShell() {
     },
     [],
   );
+
+  // Save Selection: append one row. Open PSD: full rebuild from core list.
+  useEffect(() => {
+    const onExtra = (ev: Event): void => {
+      const d = (ev as CustomEvent<{
+        id: string;
+        name: string;
+        kind: 'alpha' | 'spot';
+        action?: string;
+      }>).detail;
+      if (!d?.id || !d.name) return;
+      // Open path uses psy:channels-from-core; ignore per-id open noise.
+      if (d.action === 'open') return;
+      setChannels((prev) => {
+        if (prev.some((c) => c.id === d.id)) return prev;
+        return [
+          ...prev,
+          {
+            id: d.id,
+            name: d.name,
+            kind: d.kind === 'spot' ? 'spot' : 'alpha',
+            visible: false,
+            solidity: d.kind === 'spot' ? 100 : undefined,
+            colorRgb: d.kind === 'spot' ? ([255, 0, 255] as const) : undefined,
+          },
+        ];
+      });
+      setActiveChannelId(d.id);
+    };
+    const onFromCore = (): void => {
+      void import('../viewport/corePaint.js').then(
+        async ({ coreExtraChannelList, isCorePaintAvailable }) => {
+          if (!isCorePaintAvailable()) {
+            setChannels(defaultChannelRows().map((c) => ({ ...c })));
+            setActiveChannelId('ch-rgb');
+            return;
+          }
+          const { buildChannelRowsWithExtras } = await import(
+            '../panels/channels/channelOps.js'
+          );
+          const list = await coreExtraChannelList();
+          const rows = buildChannelRowsWithExtras(list);
+          setChannels(rows);
+          setActiveChannelId('ch-rgb');
+          syncChannelPresent(rows, 'ch-rgb');
+        },
+      );
+    };
+    window.addEventListener('psy:extra-channel', onExtra);
+    window.addEventListener('psy:channels-from-core', onFromCore);
+    return () => {
+      window.removeEventListener('psy:extra-channel', onExtra);
+      window.removeEventListener('psy:channels-from-core', onFromCore);
+    };
+  }, [syncChannelPresent]);
 
   // Pen close / path tools → Paths list (structure only).
   useEffect(() => {

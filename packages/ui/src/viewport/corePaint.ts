@@ -2563,16 +2563,12 @@ export async function coreLoadIngestedDocument(
         ),
       },
     ]);
-    // Notify Channels panel to append rows.
-    try {
-      window.dispatchEvent(
-        new CustomEvent('psy:extra-channel', {
-          detail: { id, name: ch.name, kind, action: 'open' },
-        }),
-      );
-    } catch {
-      /* ignore */
-    }
+  }
+  // Single rebuild of Channels panel (avoids per-channel race + active steal).
+  try {
+    window.dispatchEvent(new CustomEvent('psy:channels-from-core'));
+  } catch {
+    /* ignore */
   }
   return { loaded, failed };
 }
