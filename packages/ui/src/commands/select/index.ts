@@ -92,7 +92,7 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
     },
     {
       id: 'select.colourRange',
-      label: 'Color Range (FG)…',
+      label: 'Color Range…',
       accel: null,
       run: h.colourRangeFromFg,
     },

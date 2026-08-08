@@ -58,6 +58,7 @@ export function OptionsBar(): ReactNode {
   );
   const [eyeSample, setEyeSample] = useState(eyedropperSettings.sampleSize);
   const [wandContiguous, setWandContiguous] = useState(wandSettings.contiguous);
+  const [wandAntiAlias, setWandAntiAlias] = useState(wandSettings.antiAlias);
   const [bucketContiguous, setBucketContiguous] = useState(
     bucketSettings.contiguous,
   );
@@ -717,6 +718,23 @@ export function OptionsBar(): ReactNode {
               }}
             />
             <span className="psy-options-label">Contiguous</span>
+          </label>
+          <label
+            className="psy-options-control"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+          >
+            <input
+              type="checkbox"
+              checked={wandAntiAlias}
+              data-testid="wand-anti-alias"
+              aria-label="Anti-alias"
+              onChange={(e) => {
+                const v = e.target.checked;
+                wandSettings.antiAlias = v;
+                setWandAntiAlias(v);
+              }}
+            />
+            <span className="psy-options-label">Anti-alias</span>
           </label>
           {sampleAllCheckbox}
           <span className="psy-options-label" style={{ opacity: 0.7 }}>

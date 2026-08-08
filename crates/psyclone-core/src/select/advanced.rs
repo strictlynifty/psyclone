@@ -328,6 +328,48 @@ pub fn colour_range_preset_mask(
     m
 }
 
+/// Soften a hard (0/255) selection edge for Magic Wand Anti-alias (`06` §3.6 approx).
+///
+/// Spec wants 4×4 boundary sub-samples; this is a cheap geometric approx:
+/// each pixel's coverage becomes the fraction of selected 3×3 neighbors
+/// (including self), which only softens the boundary band.
+#[must_use]
+pub fn soft_selection_edge(mask: &CoverageBuffer) -> CoverageBuffer {
+    let w = mask.width as i32;
+    let h = mask.height as i32;
+    let mut out = CoverageBuffer::new(mask.width, mask.height);
+    if w < 1 || h < 1 {
+        return out;
+    }
+    for y in 0..h {
+        for x in 0..w {
+            let mut sum = 0u32;
+            let mut n = 0u32;
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let sx = x + dx;
+                    let sy = y + dy;
+                    if sx < 0 || sy < 0 || sx >= w || sy >= h {
+                        continue;
+                    }
+                    n += 1;
+                    let v = mask.data[(sy * w + sx) as usize];
+                    if v >= 128 {
+                        sum += 1;
+                    }
+                }
+            }
+            let cov = if n == 0 {
+                0
+            } else {
+                ((sum * 255) / n) as u8
+            };
+            out.data[(y * w + x) as usize] = cov;
+        }
+    }
+    out
+}
+
 /// Grow selection by morphological max (dilate).
 pub fn grow_selection(mask: &mut CoverageBuffer, radius: i32) {
     if radius <= 0 {
@@ -667,6 +709,21 @@ mod tests {
         assert_eq!(ColourRangePreset::parse("Reds"), Some(ColourRangePreset::Reds));
         assert_eq!(ColourRangePreset::parse("skin_tones"), Some(ColourRangePreset::SkinTones));
         assert_eq!(ColourRangePreset::parse("nope"), None);
+    }
+
+    #[test]
+    fn soft_selection_edge_softens_boundary() {
+        let mut m = CoverageBuffer::new(4, 4);
+        for y in 0..4 {
+            for x in 0..2 {
+                m.data[y * 4 + x] = 255;
+            }
+        }
+        let s = soft_selection_edge(&m);
+        // Interior left should stay high; right interior low; boundary mid.
+        assert!(s.data[1 * 4 + 0] > 200);
+        assert!(s.data[1 * 4 + 3] < 80);
+        assert!(s.data[1 * 4 + 1] > 100 && s.data[1 * 4 + 1] < 255);
     }
 
     #[test]

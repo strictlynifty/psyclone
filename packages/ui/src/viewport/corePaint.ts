@@ -307,6 +307,7 @@ export async function coreMagicWand(
   contiguous = true,
   mode: string = 'new',
   sampleAllLayers = false,
+  antiAlias = true,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -326,6 +327,7 @@ export async function coreMagicWand(
         contiguous,
         mode,
         sample_all_layers: sampleAllLayers,
+        anti_alias: antiAlias,
       },
     ],
     deadlineMs: null,

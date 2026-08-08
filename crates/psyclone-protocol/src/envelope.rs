@@ -326,6 +326,9 @@ pub enum Command {
         /// When true, match against the visible composite (Sample All Layers).
         #[serde(default)]
         sample_all_layers: bool,
+        /// When true, soften binary edge (`06` §3.6 Anti-alias approx).
+        #[serde(default)]
+        anti_alias: bool,
     },
     /// Merge upper layer into the layer below (**P2-07**).
     MergePaintDown {

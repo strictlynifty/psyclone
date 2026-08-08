@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Colour Range dialog + Wand Anti-alias (2026-08-08)
+
+- **Select ▸ Color Range…:** dialog with grayscale live preview (imperative canvas), fuzziness slider, presets, invert, localized range; OK applies via core.
+- **Magic Wand Anti-alias:** softens binary edge via 3×3 neighbor fraction (`soft_selection_edge`, `06` §3.6 approx); options checkbox (default on). Protocol `anti_alias`.
+
 ### Magic Eraser tool (2026-08-08)
 
 - **Magic Eraser:** click erases similar region to transparent via flood-fill (tolerance, contiguous, sample all layers). Toolbar + options bar.

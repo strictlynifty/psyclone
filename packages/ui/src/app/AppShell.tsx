@@ -43,6 +43,7 @@ import { useMagneticLassoTool } from '../viewport/useMagneticLassoTool.js';
 import { useQuickSelectTool } from '../viewport/useQuickSelectTool.js';
 import { useBackgroundEraserTool } from '../viewport/useBackgroundEraserTool.js';
 import { useMagicEraserTool } from '../viewport/useMagicEraserTool.js';
+import { ColourRangeDialog } from '../dialogs/ColourRangeDialog.js';
 import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
@@ -681,72 +682,17 @@ function useRegisterCommands(): void {
         );
       },
       colourRangeFromFg: () => {
-        const id = useSessionStore.getState().document.activeLayerId;
-        if (!id) return;
-        void import('../color/colourRangePresets.js').then(({ hexToRgbTriple }) => {
-          void import('../color/colorRangeSession.js').then((sess) => {
-            const [r, g, b] = hexToRgbTriple(
-              useSessionStore.getState().foregroundHex ?? '#000000',
-            );
-            // Seed primary position from document centre when unset.
-            if (!sess.getPrimarySampleXy()) {
-              const d = useSessionStore.getState().document;
-              sess.setPrimarySampleXy(d.width / 2, d.height / 2);
-            }
-            void import('../tools/type/selectAmount.js').then(
-              ({ promptSelectAmount }) => {
-                const fuzz = promptSelectAmount(
-                  'Color Range fuzziness (0–200)',
-                  sess.getColourRangeFuzz(),
-                  { min: 0, max: 200, integer: true },
-                );
-                if (fuzz == null) return;
-                sess.setColourRangeFuzz(fuzz);
-                let localizedRange = 0;
-                if (sess.getLocalizedEnabled()) {
-                  const lr = promptSelectAmount(
-                    'Localized range % of diagonal (0–100)',
-                    sess.getLocalizedRange(),
-                    { min: 1, max: 100, integer: true },
-                  );
-                  if (lr == null) return;
-                  sess.setLocalizedRange(lr);
-                  localizedRange = lr;
-                }
-                const extras = sess.packColourRangeExtras();
-                const invert = sess.getColourRangeInvert();
-                const sampleXy = sess.packSampleXy();
-                void import('../viewport/corePaint.js').then(
-                  async ({ coreColourRange, isCorePaintAvailable }) => {
-                    if (!isCorePaintAvailable()) return;
-                    const ok = await coreColourRange(id, r, g, b, fuzz, {
-                      extraRgb: extras,
-                      invert,
-                      sampleXy,
-                      localizedRange,
-                    });
-                    if (ok) {
-                      await syncBounds();
-                      useSessionStore
-                        .getState()
-                        .setStatusMessage(
-                          `Color Range FG rgb(${r},${g},${b})` +
-                            (extras.length
-                              ? ` +${extras.length / 3} sample(s)`
-                              : '') +
-                            ` fuzz ${fuzz}` +
-                            (localizedRange > 0
-                              ? ` localized ${localizedRange}%`
-                              : '') +
-                            (invert ? ' invert' : ''),
-                        );
-                    }
-                  },
-                );
-              },
-            );
-          });
+        // Open dialog with live grayscale preview (P3-21 chrome).
+        const d = useSessionStore.getState().document;
+        void import('../color/colorRangeSession.js').then((sess) => {
+          if (!sess.getPrimarySampleXy()) {
+            sess.setPrimarySampleXy(d.width / 2, d.height / 2);
+          }
         });
+        // Use store flag so register-once effect can still open later mounts.
+        (
+          globalThis as unknown as { __psyOpenColourRange?: () => void }
+        ).__psyOpenColourRange?.();
       },
       colourRangePreset: (preset: string) => {
         const id = useSessionStore.getState().document.activeLayerId;
@@ -919,6 +865,17 @@ export function AppShell() {
     defaultChannelRows().map((c) => ({ ...c })),
   );
   const [activeChannelId, setActiveChannelId] = useState<string | null>('rgb');
+  /** P3-21 Colour Range dialog. */
+  const [colourRangeOpen, setColourRangeOpen] = useState(false);
+  useEffect(() => {
+    const g = globalThis as unknown as { __psyOpenColourRange?: () => void };
+    g.__psyOpenColourRange = () => {
+      setColourRangeOpen(true);
+    };
+    return () => {
+      delete g.__psyOpenColourRange;
+    };
+  }, []);
   /** P3-14 Paths panel (structure until path engine is paint-host wired). */
   const [paths, setPaths] = useState<PathListItem[]>([]);
   const [activePathId, setActivePathId] = useState<string | null>(null);
@@ -1897,6 +1854,11 @@ export function AppShell() {
           }}
         />
       ) : null}
+
+      <ColourRangeDialog
+        open={colourRangeOpen}
+        onClose={() => setColourRangeOpen(false)}
+      />
 
       <LayerStyleDialog
         open={styleOpen}

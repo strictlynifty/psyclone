@@ -26,8 +26,8 @@ use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
     border_selection, colour_range_mask_samples_localized, colour_range_preset_mask,
-    contract_selection, grow_selection, quick_select_expand, similar_selection, smooth_selection,
-    ColourRangePreset,
+    contract_selection, grow_selection, quick_select_expand, similar_selection, soft_selection_edge,
+    smooth_selection, ColourRangePreset,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
@@ -2533,6 +2533,7 @@ impl PaintWorkspace {
     ///
     /// `mode`: `"new"` | `"add"` | `"subtract"` | `"intersect"` | `"exclude"` (`06` §3.3).
     /// When `sample_all_layers`, colour is matched on the visible composite.
+    /// When `anti_alias`, softens the binary edge (`06` §3.6 geometric approx).
     pub fn magic_wand(
         &mut self,
         id: LayerId,
@@ -2542,6 +2543,7 @@ impl PaintWorkspace {
         contiguous: bool,
         mode: &str,
         sample_all_layers: bool,
+        anti_alias: bool,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2611,6 +2613,14 @@ impl PaintWorkspace {
                     mask[idx] = 255;
                 }
             }
+        }
+        if anti_alias {
+            let hard = CoverageBuffer {
+                width: w as u32,
+                height: h as u32,
+                data: mask,
+            };
+            mask = soft_selection_edge(&hard).data;
         }
         self.apply_selection_combine(&mask, mode);
         Ok(())
@@ -4633,7 +4643,7 @@ mod tests {
         // Transparent top (active) — single-layer wand would miss red.
         w.ensure_layer(top, false).unwrap();
         // Sample all: match red from composite while selection is document-level.
-        w.magic_wand(top, 2, 2, 30, true, "new", true).unwrap();
+        w.magic_wand(top, 2, 2, 30, true, "new", true, false).unwrap();
         assert!(
             w.has_selection(),
             "sample-all wand should select composite red"
@@ -4778,7 +4788,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.magic_wand(layer, 2, 2, 0, true, "new", false).unwrap();
+        w.magic_wand(layer, 2, 2, 0, true, "new", false, false).unwrap();
         assert!(w.has_selection());
         w.fill_layer_masked(layer, 255, 0, 0, 255).unwrap();
         let rgba = w

@@ -1,8 +1,8 @@
-# Agent memory â€” durable handoff (read first every session)
+# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Magic Eraser Â· Sample All Layers Â· prior select suite)
-**Tip:** `64477a4` Â· branch `main`
-**Contract:** README Â· _SPINE Â· CLAUDE.md Â· mockup/ Â· task IDs from docs/09 Â§4
+**Last updated:** 2026-08-08 (Colour Range dialog · wand AA · Magic Eraser · Sample All)
+**Tip:** _(pin after push)_ · branch `main`
+**Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
 
@@ -11,14 +11,14 @@
 ## Session rule
 
 Never FlattenRgba on pan. **Never bless style goldens from self.**
-Undo: paint tiles only â€” never openDocument/mirrorFromCoreLayers.
+Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
 ## Deploy
 
-**https://ps.strictlynifty.xyz** Â· `github.com/strictlynifty/psyclone` `main`
-Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs`
+**https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
+Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
@@ -26,18 +26,18 @@ Deploy: `pnpm build:wasm` â†’ web build â†’ `node tools/web-deploy.mjs
 
 | Piece | Status |
 |-------|--------|
-| Magic Eraser (click flood â†’ transparent) | LIVE |
-| Sample All Layers (wand/bucket/quickSelect) | LIVE + cargo |
-| Marquee Single Row/Column Â· QS combine Â· prior | LIVE |
+| Colour Range dialog + grayscale preview | LIVE + vitest |
+| Magic Wand Anti-alias (soft edge) | LIVE + cargo |
+| Magic Eraser · Sample All Layers | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens Â· #6 3-OS glyphs Â· #9 packagedGuiKill OPEN
+- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-magic_wand_sample_all* Â· flood_fill Â· sampleScope
+colorRangePreview · soft_selection_edge · magic_wand*
 
 ## Next unblocked
-- Colour Range live preview dialog chrome
 - P3-24 channel plane paint host depth
-- Anti-alias flag for wand (if not present)
+- Wand sample size (shared eyedropper sizes)
+- Magic Eraser opacity/partial erase

@@ -66,6 +66,7 @@ export function useMagicWandTool(): void {
       const tol = useSessionStore.getState().bucket.tolerance;
       const contiguous = wandSettings.contiguous;
       const sampleAll = sampleScopeSettings.sampleAllLayers;
+      const antiAlias = wandSettings.antiAlias;
       const mode = combineModeFromModifiers(e.shiftKey, e.altKey);
       void coreMagicWand(
         activeLayerId,
@@ -75,6 +76,7 @@ export function useMagicWandTool(): void {
         contiguous,
         mode,
         sampleAll,
+        antiAlias,
       ).then(async (ok) => {
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Magic wand failed');
@@ -86,7 +88,7 @@ export function useMagicWandTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}${sampleAll ? ' · all layers' : ''}`,
+              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}${sampleAll ? ' · all layers' : ''}${antiAlias ? ' · AA' : ''}`,
             );
         } else {
           useSessionStore.getState().setSelection(null);

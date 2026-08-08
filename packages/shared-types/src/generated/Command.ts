@@ -371,6 +371,10 @@ export type Command =
        * When true, match against the visible composite (Sample All Layers).
        */
       sample_all_layers: boolean;
+      /**
+       * When true, soften binary edge (`06` §3.6 Anti-alias approx).
+       */
+      anti_alias: boolean;
     }
   | {
       op: 'MergePaintDown';

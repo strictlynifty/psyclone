@@ -6,8 +6,9 @@
 ## Resume
 
 ```
-Magic Eraser; Sample All Layers (wand/bucket/QS);
-Marquee Single Row/Column; selection combine suite.
+Colour Range dialog + live grayscale preview;
+Magic Wand Anti-alias; Magic Eraser; Sample All Layers;
+selection combine suite.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +16,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Tools** | Magic Eraser (click similar → transparent) |
-| **Select/Paint** | Sample All Layers on composite |
+| **Select** | Colour Range dialog (preview + apply) |
+| **Wand** | Anti-alias soft edge |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
