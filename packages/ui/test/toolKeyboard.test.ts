@@ -90,6 +90,13 @@ describe('toolKeyboard', () => {
     expect(resolveToolLetter('u', 'shapePolygon', true)).toBe('shapeLine');
     expect(resolveToolLetter('u', 'shapeLine', true)).toBe('shape');
   });
+
+  it('Shift+T cycles type flyout variants', () => {
+    expect(resolveToolLetter('t', 'type', true)).toBe('typeVertical');
+    expect(resolveToolLetter('t', 'typeVertical', true)).toBe('typeMask');
+    expect(resolveToolLetter('t', 'typeMask', true)).toBe('typeVerticalMask');
+    expect(resolveToolLetter('t', 'typeVerticalMask', true)).toBe('type');
+  });
 });
 
 

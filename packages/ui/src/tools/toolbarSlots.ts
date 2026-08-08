@@ -134,7 +134,12 @@ export const TOOLBAR_SLOTS: readonly ToolbarSlot[] = [
   {
     id: 'type',
     groupKey: 't',
-    members: [{ id: 'type', labelKey: 'tool.type', cursor: 'text' }],
+    members: [
+      { id: 'type', labelKey: 'tool.typeHorizontal', cursor: 'text' },
+      { id: 'typeVertical', labelKey: 'tool.typeVertical', cursor: 'text' },
+      { id: 'typeMask', labelKey: 'tool.typeMask', cursor: 'text' },
+      { id: 'typeVerticalMask', labelKey: 'tool.typeVerticalMask', cursor: 'text' },
+    ],
   },
   {
     id: 'pathSelect',

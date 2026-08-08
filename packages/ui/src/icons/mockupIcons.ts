@@ -148,6 +148,9 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   shapeEllipse: 'ellipse',
   shapePolygon: 'shape',
   shapeLine: 'shape',
+  typeVertical: 'type',
+  typeMask: 'type',
+  typeVerticalMask: 'type',
   hand: 'hand',
   zoom: 'zoom',
 };

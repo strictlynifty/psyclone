@@ -29,7 +29,14 @@ export function useSpaceHand(): void {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const st = useSessionStore.getState();
       // Don't steal Space from type tool text entry (canvas type uses contenteditable sometimes)
-      if (st.activeToolId === 'type') return;
+      if (
+        st.activeToolId === 'type' ||
+        st.activeToolId === 'typeVertical' ||
+        st.activeToolId === 'typeMask' ||
+        st.activeToolId === 'typeVerticalMask'
+      ) {
+        return;
+      }
       e.preventDefault();
       if (holding.current) return;
       holding.current = true;

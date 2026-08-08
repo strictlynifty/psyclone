@@ -47,6 +47,10 @@ import {
   type AntiAliasMethod,
 } from '../tools/type/typeConvert.js';
 import {
+  applyTypeToolIdToSettings,
+  isTypeToolId,
+} from '../tools/typeToolIds.js';
+import {
   coerceRunsForText,
   primaryRunStyle,
 } from '../tools/type/typeStyleRuns.js';
@@ -1050,7 +1054,7 @@ export function useTypeTool(): void {
   const committing = useRef(false);
 
   useEffect(() => {
-    if (tool !== 'type') {
+    if (!isTypeToolId(tool)) {
       // Leaving Type: commit if mid-edit (Photoshop tool-switch).
       const s = sessionRef.current;
       sessionRef.current = null;
@@ -1064,6 +1068,8 @@ export function useTypeTool(): void {
       }
       return;
     }
+    // Toolbar flyout: horizontal / vertical / type-mask variants.
+    applyTypeToolIdToSettings(tool, typeToolSettings);
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-testid="document-canvas"]',
     );

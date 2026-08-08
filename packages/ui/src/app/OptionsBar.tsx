@@ -23,6 +23,7 @@ import {
   shapeKindFromToolId,
   toolIdFromShapeKind,
 } from '../tools/shapeToolIds.js';
+import { toolIdFromTypeSettings } from '../tools/typeToolIds.js';
 import { rememberToolSelection } from '../tools/toolKeyboard.js';
 import {
   listRecentColors,
@@ -293,7 +294,10 @@ export function OptionsBar(): ReactNode {
             />
           </label>
         </>
-      ) : toolId === 'type' ? (
+      ) : toolId === 'type' ||
+        toolId === 'typeVertical' ||
+        toolId === 'typeMask' ||
+        toolId === 'typeVerticalMask' ? (
         <>
           <label className="psy-options-control" data-control="type-family">
             <span className="psy-options-label">{t('a11y.typeFamily')}</span>
@@ -351,8 +355,12 @@ export function OptionsBar(): ReactNode {
                 checked={typeMask}
                 data-testid="options-type-mask"
                 onChange={(e) => {
-                  setTypeMask(e.target.checked);
-                  typeToolSettings.typeMask = e.target.checked;
+                  const mask = e.target.checked;
+                  setTypeMask(mask);
+                  typeToolSettings.typeMask = mask;
+                  const id = toolIdFromTypeSettings(typeToolSettings.vertical, mask);
+                  rememberToolSelection(id);
+                  useSessionStore.getState().setActiveTool(id);
                 }}
               />{' '}
               Mask
@@ -365,8 +373,12 @@ export function OptionsBar(): ReactNode {
                 checked={typeVertical}
                 data-testid="options-type-vertical"
                 onChange={(e) => {
-                  setTypeVertical(e.target.checked);
-                  typeToolSettings.vertical = e.target.checked;
+                  const vert = e.target.checked;
+                  setTypeVertical(vert);
+                  typeToolSettings.vertical = vert;
+                  const id = toolIdFromTypeSettings(vert, typeToolSettings.typeMask);
+                  rememberToolSelection(id);
+                  useSessionStore.getState().setActiveTool(id);
                 }}
               />{' '}
               Vertical
