@@ -139,6 +139,16 @@ export type TypeOnPathRaster = {
   readonly pixels: Uint8ClampedArray;
 };
 
+export type TypeOnPathRasterOpts = {
+  /** Character anti-alias method (**P3-18**). Applied after fillText. */
+  readonly antiAlias?: 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth';
+  /** Tracking (letter-spacing) in CSS px, added to each advance. */
+  readonly tracking?: number;
+  readonly fauxBold?: boolean;
+  readonly fauxItalic?: boolean;
+  readonly allCaps?: boolean;
+};
+
 /**
  * Rasterize characters along path into a tight document-space RGBA buffer.
  * Uses canvas 2D; returns null if 2d unavailable.
@@ -149,13 +159,20 @@ export function rasterizeTypeOnPath(
   family: string,
   sizePx: number,
   rgba: [number, number, number, number],
+  opts: TypeOnPathRasterOpts = {},
 ): TypeOnPathRaster | null {
   if (typeof document === 'undefined') return null;
+  const body = opts.allCaps ? text.toUpperCase() : text;
+  if (!body) return null;
   const measure = document.createElement('canvas').getContext('2d');
   if (!measure) return null;
-  measure.font = `600 ${sizePx}px "${family}", sans-serif`;
-  const plan = planTypeOnPathForText(coords, text, (ch) =>
-    measure.measureText(ch).width,
+  const weight = opts.fauxBold ? '700' : '600';
+  const style = opts.fauxItalic ? 'italic' : 'normal';
+  const font = `${style} ${weight} ${sizePx}px "${family}", sans-serif`;
+  measure.font = font;
+  const tracking = Math.max(0, opts.tracking ?? 0);
+  const plan = planTypeOnPathForText(coords, body, (ch) =>
+    measure.measureText(ch).width + tracking,
   );
   if (!plan.ok || plan.samples.length === 0) return null;
 
@@ -181,7 +198,8 @@ export function rasterizeTypeOnPath(
   const ctx = c.getContext('2d');
   if (!ctx) return null;
   ctx.clearRect(0, 0, w, h);
-  ctx.font = `600 ${sizePx}px "${family}", sans-serif`;
+  ctx.font = font;
+  ctx.imageSmoothingEnabled = (opts.antiAlias ?? 'smooth') !== 'none';
   ctx.fillStyle = `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${rgba[3]! / 255})`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';

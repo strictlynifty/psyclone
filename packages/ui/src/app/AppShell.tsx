@@ -1482,26 +1482,29 @@ export function AppShell() {
                 }
               : undefined;
           void (async () => {
-            // Pattern Overlay: push last defined pattern into paint host so flatten can tile it.
+            // Pattern Overlay: push chosen/last defined pattern into paint host so flatten can tile it.
             let patternNote = '';
             if (enabled && effect === 'patternOverlay') {
               const { listPatterns, getPatternPixels } = await import(
                 '../patterns/patternStore.js'
               );
               const list = listPatterns();
-              const last = list[list.length - 1];
-              if (last) {
-                const px = getPatternPixels(last.id);
+              const wantId = params?.patternId;
+              const chosen =
+                (wantId ? list.find((p) => p.id === wantId) : undefined) ??
+                list[list.length - 1];
+              if (chosen) {
+                const px = getPatternPixels(chosen.id);
                 if (px) {
                   const okDef = await coreDefinePaintPattern(
-                    last.id,
-                    last.name,
-                    last.width,
-                    last.height,
+                    chosen.id,
+                    chosen.name,
+                    chosen.width,
+                    chosen.height,
                     px,
                   );
                   patternNote = okDef
-                    ? ` · pattern “${last.name}”`
+                    ? ` · pattern “${chosen.name}”`
                     : ' · pattern define failed';
                 } else {
                   patternNote = ' · pattern has no pixel tile';

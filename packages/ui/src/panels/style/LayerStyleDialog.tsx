@@ -4,7 +4,9 @@
  * **Only effects with a paint-host path.** Distance / size / opacity override
  * default presets on OK.
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
+
+import { listPatterns } from "../../patterns/patternStore.js";
 
 /** Effects the paint host understands today (**P3-03…P3-07**). */
 export type PaintStyleEffect =
@@ -31,6 +33,11 @@ export interface StyleApplyParams {
   colorHex: string;
   /** Add to existing effects instead of replacing the stack. */
   merge?: boolean;
+  /**
+   * Pattern Overlay: id from Edit ▸ Define Pattern store (**P3-30**).
+   * Empty → last defined pattern.
+   */
+  patternId?: string;
 }
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
@@ -81,12 +88,19 @@ export function LayerStyleDialog({
   const [merge, setMerge] = useState(false);
   const [globalAngle, setGlobalAngle] = useState(30);
   const [globalAltitude, setGlobalAltitude] = useState(30);
+  const [patternId, setPatternId] = useState("");
   /** Per-effect visibility checkmarks (**P3-07**). Master `enabled` still gates OK apply. */
   const [effectVis, setEffectVis] = useState<Record<StyleEffectTab, boolean>>(() => {
     const m = {} as Record<StyleEffectTab, boolean>;
     for (const t of TABS) m[t.id] = true;
     return m;
   });
+  // Re-read pattern store when dialog is open (module singleton — not React state).
+  const patterns = useMemo(
+    () => (open ? listPatterns() : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional open-tick refresh
+    [open, tab],
+  );
 
   if (!open) return null;
 
@@ -96,6 +110,7 @@ export function LayerStyleDialog({
     opacityPct,
     colorHex,
     merge,
+    patternId: patternId || undefined,
   };
 
   return (
@@ -207,9 +222,36 @@ export function LayerStyleDialog({
               {tab === "bevelEmboss"
                 ? " (P3-08 Smooth only; Chisel not implemented.)"
                 : tab === "patternOverlay"
-                  ? " (uses last Edit ▸ Define Pattern tile from paint host.)"
+                  ? " (tiles a defined pattern on the leaf during FlattenRgba.)"
                   : null}
             </p>
+            {tab === "patternOverlay" ? (
+              <label
+                className="psy-options-control"
+                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              >
+                <span className="psy-options-label" style={{ minWidth: 72 }}>
+                  Pattern
+                </span>
+                <select
+                  data-testid="style-pattern-id"
+                  value={patternId}
+                  onChange={(e) => setPatternId(e.target.value)}
+                  style={{ flex: 1 }}
+                >
+                  <option value="">
+                    {patterns.length === 0
+                      ? "(none defined — Edit ▸ Define Pattern)"
+                      : "Last defined"}
+                  </option>
+                  {patterns.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.width}×{p.height})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label
               className="psy-options-control"
               style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}

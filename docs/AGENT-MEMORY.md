@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (type-on-path stamp · pattern overlay bitmap · Fade 25/50/75)
-**Tip:** `379b3e5` · branch `main`
+**Last updated:** 2026-08-07 (type-on-path AA · pattern picker · redefine-last)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -30,13 +30,15 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | `planTypeOnPath` / `planTypeOnPathForText` | LIVE + vitest |
 | `rasterizeTypeOnPath` (canvas rotate fillText) | LIVE |
 | Type ▸ Type on Path → live type layer | LIVE (addLayer + typeMeta; committed path preferred) |
+| Character AA / tracking / faux / allCaps on stamp | LIVE |
 
 ### P3-05/P3-30 pattern overlay from host
 | Piece | Status |
 |-------|--------|
 | `apply_pattern_overlay_rgba8` wired in style apply | LIVE |
 | Flatten resolves PatternStore bitmap | LIVE + rust unit |
-| Layer Style Pattern Overlay → DefinePaintPattern last | LIVE |
+| Layer Style Pattern Overlay picker + DefinePaintPattern | LIVE |
+| PatternStore.define moves to end (last = chosen) | LIVE |
 
 ### Edit Fade amounts
 | Piece | Status |

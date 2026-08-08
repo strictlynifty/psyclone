@@ -45,12 +45,12 @@ impl PatternStore {
     }
 
     /// Define Pattern: insert or replace by id.
+    ///
+    /// Re-defining moves the entry to the end so "last defined" (Pattern Overlay
+    /// default) matches the most recently applied pattern.
     pub fn define(&mut self, def: PatternDef) {
-        if let Some(slot) = self.patterns.iter_mut().find(|p| p.id.id == def.id.id) {
-            *slot = def;
-        } else {
-            self.patterns.push(def);
-        }
+        self.patterns.retain(|p| p.id.id != def.id.id);
+        self.patterns.push(def);
     }
 
     #[must_use]
@@ -105,6 +105,64 @@ pub fn sample_pattern_rgba(
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redefine_moves_to_end() {
+        let mut store = PatternStore::new();
+        store.define(PatternDef {
+            id: PatternId {
+                id: "a".into(),
+                name: "A".into(),
+            },
+            width: 1,
+            height: 1,
+            tiles: None,
+            rgba: Some(vec![1, 0, 0, 255]),
+            bounds: DocRect {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+        });
+        store.define(PatternDef {
+            id: PatternId {
+                id: "b".into(),
+                name: "B".into(),
+            },
+            width: 1,
+            height: 1,
+            tiles: None,
+            rgba: Some(vec![0, 1, 0, 255]),
+            bounds: DocRect {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+        });
+        assert_eq!(store.patterns.last().unwrap().id.id, "b");
+        // Re-define A → becomes last for Pattern Overlay default.
+        store.define(PatternDef {
+            id: PatternId {
+                id: "a".into(),
+                name: "A2".into(),
+            },
+            width: 1,
+            height: 1,
+            tiles: None,
+            rgba: Some(vec![0, 0, 1, 255]),
+            bounds: DocRect {
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+            },
+        });
+        assert_eq!(store.patterns.len(), 2);
+        assert_eq!(store.patterns.last().unwrap().id.id, "a");
+        assert_eq!(store.patterns.last().unwrap().id.name, "A2");
+    }
 
     #[test]
     fn define_and_sample() {

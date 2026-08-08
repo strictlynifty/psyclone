@@ -2726,6 +2726,13 @@ export function registerShellFileCommands(): void {
           typeToolSettings.family,
           typeToolSettings.sizePx,
           rgba,
+          {
+            antiAlias: typeToolSettings.antiAlias,
+            tracking: typeToolSettings.tracking,
+            fauxBold: typeToolSettings.fauxBold,
+            fauxItalic: typeToolSettings.fauxItalic,
+            allCaps: typeToolSettings.allCaps,
+          },
         );
         if (!baked) {
           const plan = planTypeOnPath(coords, Math.max(2, text.length));
@@ -2735,6 +2742,18 @@ export function registerShellFileCommands(): void {
               : `Type on Path: ${plan.reason}`,
           );
           return;
+        }
+        // Post-raster anti-alias (**P3-18** Character panel methods).
+        if (typeToolSettings.antiAlias !== 'none') {
+          const { applyAntiAliasRgba } = await import(
+            '../../tools/type/typeConvert.js'
+          );
+          applyAntiAliasRgba(
+            baked.pixels,
+            baked.width,
+            baked.height,
+            typeToolSettings.antiAlias,
+          );
         }
         // Match useTypeTool: addLayer → coreEnsureLayer → load pixels → patch typeMeta.
         // Never construct a partial MirrorLayer with `as never` (missing parent/clipping/colorLabel).
