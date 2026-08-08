@@ -2074,6 +2074,8 @@ impl PaintWorkspace {
     ///
     /// Contiguous (default): 4-connected seed fill. Non-contiguous: every pixel
     /// within tolerance of the seed colour is filled (Paint Bucket Contiguous off).
+    /// When `sample_all_layers`, seed colour is taken from the visible composite;
+    /// writes still go to `id` only (`06` §4 Paint Bucket All Layers).
     pub fn flood_fill(
         &mut self,
         id: LayerId,
@@ -2085,6 +2087,7 @@ impl PaintWorkspace {
         a: u8,
         tolerance: u8,
         contiguous: bool,
+        sample_all_layers: bool,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2101,33 +2104,50 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "flood: store missing")
-        })?;
-        let mut buf = flatten_store_roi(store, roi).map_err(|e| {
-            PsyError::new(PsyErrorCode::Internal, "flood flatten failed")
-                .with_context("detail", e.to_string())
-        })?;
+        // Match buffer: composite or active layer.
+        let match_buf = if sample_all_layers {
+            self.flatten_rgba(roi)?
+        } else {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "flood: store missing")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "flood flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        // Write buffer is always the target layer.
+        let mut buf = if sample_all_layers {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "flood: store missing")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "flood layer flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        } else {
+            match_buf.clone()
+        };
         let seed_i = (sy as usize * w + sx as usize) * 4;
-        let sr = buf[seed_i];
-        let sg = buf[seed_i + 1];
-        let sb = buf[seed_i + 2];
-        let sa = buf[seed_i + 3];
+        let sr = match_buf[seed_i];
+        let sg = match_buf[seed_i + 1];
+        let sb = match_buf[seed_i + 2];
+        let sa = match_buf[seed_i + 3];
         let tol = i16::from(tolerance);
-        let pixel_matches = |buf: &[u8], i: usize| -> bool {
-            let dr = (i16::from(buf[i]) - i16::from(sr)).abs();
-            let dg = (i16::from(buf[i + 1]) - i16::from(sg)).abs();
-            let db = (i16::from(buf[i + 2]) - i16::from(sb)).abs();
-            let da = (i16::from(buf[i + 3]) - i16::from(sa)).abs();
+        let pixel_matches = |src: &[u8], i: usize| -> bool {
+            let dr = (i16::from(src[i]) - i16::from(sr)).abs();
+            let dg = (i16::from(src[i + 1]) - i16::from(sg)).abs();
+            let db = (i16::from(src[i + 2]) - i16::from(sb)).abs();
+            let da = (i16::from(src[i + 3]) - i16::from(sa)).abs();
             dr <= tol && dg <= tol && db <= tol && da <= tol
         };
-        if pixel_matches(&buf, seed_i)
+        if pixel_matches(&match_buf, seed_i)
             && buf[seed_i] == r
             && buf[seed_i + 1] == g
             && buf[seed_i + 2] == b
             && buf[seed_i + 3] == a
         {
-            return Ok(()); // already fill colour
+            return Ok(()); // already fill colour on write layer at seed
         }
         if contiguous {
             let mut stack = vec![(sx, sy)];
@@ -2141,7 +2161,7 @@ impl PaintWorkspace {
                     continue;
                 }
                 let i = idx * 4;
-                if !pixel_matches(&buf, i) {
+                if !pixel_matches(&match_buf, i) {
                     continue;
                 }
                 visited[idx] = true;
@@ -2155,11 +2175,11 @@ impl PaintWorkspace {
                 stack.push((x, y - 1));
             }
         } else {
-            // Non-contiguous: fill every similar pixel on the layer.
+            // Non-contiguous: fill every similar pixel (match on sample buffer).
             let n = w * h;
             for idx in 0..n {
                 let i = idx * 4;
-                if pixel_matches(&buf, i) {
+                if pixel_matches(&match_buf, i) {
                     buf[i] = r;
                     buf[i + 1] = g;
                     buf[i + 2] = b;
@@ -2512,6 +2532,7 @@ impl PaintWorkspace {
     /// Magic wand: flood from seed on `layer` into selection mask (**P2-15 / P3-21**).
     ///
     /// `mode`: `"new"` | `"add"` | `"subtract"` | `"intersect"` | `"exclude"` (`06` §3.3).
+    /// When `sample_all_layers`, colour is matched on the visible composite.
     pub fn magic_wand(
         &mut self,
         id: LayerId,
@@ -2520,6 +2541,7 @@ impl PaintWorkspace {
         tolerance: u8,
         contiguous: bool,
         mode: &str,
+        sample_all_layers: bool,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2536,13 +2558,17 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "wand: store missing")
-        })?;
-        let buf = flatten_store_roi(store, roi).map_err(|e| {
-            PsyError::new(PsyErrorCode::Internal, "wand flatten failed")
-                .with_context("detail", e.to_string())
-        })?;
+        let buf = if sample_all_layers {
+            self.flatten_rgba(roi)?
+        } else {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "wand: store missing")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "wand flatten failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
         let seed_i = (sy as usize * w + sx as usize) * 4;
         let sr = buf[seed_i];
         let sg = buf[seed_i + 1];
@@ -2866,6 +2892,7 @@ impl PaintWorkspace {
         fuzziness: f32,
         radius: i32,
         mode: &str,
+        sample_all_layers: bool,
     ) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let w = self.width as u32;
@@ -2878,7 +2905,9 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let rgba = {
+        let rgba = if sample_all_layers {
+            self.flatten_rgba(roi)?
+        } else {
             let store = self.stores.get_mut(&id).ok_or_else(|| {
                 PsyError::new(PsyErrorCode::Internal, "quick select store")
             })?;
@@ -4581,10 +4610,33 @@ mod tests {
         w.set_selection_rect(0, 0, 16, 16, "new").unwrap();
         assert!(w.has_selection());
         // Subtract with high fuzz expands to full black → carves entire selection.
-        w.quick_select(layer, 8, 8, 50.0, 4, "subtract").unwrap();
+        w.quick_select(layer, 8, 8, 50.0, 4, "subtract", false).unwrap();
         assert!(
             !w.has_selection(),
             "subtract of full similar region should empty selection"
+        );
+    }
+
+    #[test]
+    fn magic_wand_sample_all_layers_uses_composite() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let bottom = lid(100);
+        let top = lid(101);
+        w.ensure_layer(bottom, true).unwrap();
+        // Red bottom layer.
+        let mut red = vec![0u8; 8 * 8 * 4];
+        for px in red.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(bottom, 0, 0, 8, 8, &red).unwrap();
+        // Transparent top (active) — single-layer wand would miss red.
+        w.ensure_layer(top, false).unwrap();
+        // Sample all: match red from composite while selection is document-level.
+        w.magic_wand(top, 2, 2, 30, true, "new", true).unwrap();
+        assert!(
+            w.has_selection(),
+            "sample-all wand should select composite red"
         );
     }
 
@@ -4599,7 +4651,7 @@ mod tests {
         }
         w.load_layer_rgba(layer, 0, 0, 16, 16, &patch).unwrap();
         w.set_selection_rect(0, 0, 2, 2, "new").unwrap();
-        w.quick_select(layer, 1, 1, 50.0, 2, "add").unwrap();
+        w.quick_select(layer, 1, 1, 50.0, 2, "add", false).unwrap();
         let b = w.selection_bounds().unwrap();
         assert!(
             b.width >= 2 && b.height >= 2,
@@ -4643,7 +4695,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true).unwrap();
+        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true, false).unwrap();
         let rgba = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -4726,7 +4778,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.magic_wand(layer, 2, 2, 0, true, "new").unwrap();
+        w.magic_wand(layer, 2, 2, 0, true, "new", false).unwrap();
         assert!(w.has_selection());
         w.fill_layer_masked(layer, 255, 0, 0, 255).unwrap();
         let rgba = w

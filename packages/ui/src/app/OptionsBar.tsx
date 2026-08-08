@@ -31,6 +31,7 @@ import {
   marqueeSettings,
   type MarqueeStyle,
 } from '../viewport/marqueeSettings.js';
+import { sampleScopeSettings } from '../viewport/sampleScope.js';
 import {
   SAMPLE_SIZES,
   type SampleSize,
@@ -61,6 +62,30 @@ export function OptionsBar(): ReactNode {
     bucketSettings.contiguous,
   );
   const [marqueeStyle, setMarqueeStyle] = useState(marqueeSettings.style);
+  const [sampleAllLayers, setSampleAllLayers] = useState(
+    sampleScopeSettings.sampleAllLayers,
+  );
+
+  const sampleAllCheckbox = (
+    <label
+      className="psy-options-control"
+      data-control="sample-all-layers"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+    >
+      <input
+        type="checkbox"
+        checked={sampleAllLayers}
+        data-testid="sample-all-layers"
+        aria-label="Sample All Layers"
+        onChange={(e) => {
+          const v = e.target.checked;
+          sampleScopeSettings.sampleAllLayers = v;
+          setSampleAllLayers(v);
+        }}
+      />
+      <span className="psy-options-label">Sample All Layers</span>
+    </label>
+  );
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -420,6 +445,7 @@ export function OptionsBar(): ReactNode {
             />
             <span className="psy-options-label">Contiguous</span>
           </label>
+          {sampleAllCheckbox}
         </>
       ) : toolId === 'marquee' ? (
         <>
@@ -487,9 +513,12 @@ export function OptionsBar(): ReactNode {
           Drag edges · start+Shift add · Alt sub · Enter close
         </span>
       ) : toolId === 'quickSelect' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag grow · Alt subtract · Shift+Alt new · size + tolerance = fuzz
-        </span>
+        <>
+          {sampleAllCheckbox}
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Drag grow · Alt subtract · Shift+Alt new · size + tolerance = fuzz
+          </span>
+        </>
       ) : toolId === 'backgroundEraser' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag · erase colour under brush · tolerance from bucket
@@ -649,6 +678,7 @@ export function OptionsBar(): ReactNode {
             />
             <span className="psy-options-label">Contiguous</span>
           </label>
+          {sampleAllCheckbox}
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Shift add · Alt sub · Shift+Alt intersect
           </span>

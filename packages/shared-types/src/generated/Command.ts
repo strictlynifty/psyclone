@@ -367,6 +367,10 @@ export type Command =
        * Combine mode: new|add|subtract|intersect|exclude (`06` §3.3).
        */
       mode: string;
+      /**
+       * When true, match against the visible composite (Sample All Layers).
+       */
+      sample_all_layers: boolean;
     }
   | {
       op: 'MergePaintDown';
@@ -505,6 +509,10 @@ export type Command =
        * Combine: add (grow, default) | subtract | new.
        */
       mode: string;
+      /**
+       * When true, expand using the visible composite colours.
+       */
+      sample_all_layers: boolean;
     }
   | {
       op: 'ApplyGradientPaint';
@@ -881,6 +889,10 @@ export type Command =
        * When true (default), 4-connected flood only; false = all similar pixels.
        */
       contiguous: boolean;
+      /**
+       * When true, match seed colour on the visible composite; write still targets `layer`.
+       */
+      sample_all_layers: boolean;
     }
   | {
       op: 'DuplicatePaintLayer';

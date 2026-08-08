@@ -306,6 +306,7 @@ export async function coreMagicWand(
   tolerance: number,
   contiguous = true,
   mode: string = 'new',
+  sampleAllLayers = false,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -324,6 +325,7 @@ export async function coreMagicWand(
         tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
         contiguous,
         mode,
+        sample_all_layers: sampleAllLayers,
       },
     ],
     deadlineMs: null,
@@ -613,6 +615,7 @@ export async function coreQuickSelect(
   fuzziness: number,
   radius: number,
   mode: string = 'add',
+  sampleAllLayers = false,
 ): Promise<boolean> {
   return submitPaint(`qs-${mirrorLayerId}-${x},${y}`, [
     {
@@ -623,6 +626,7 @@ export async function coreQuickSelect(
       fuzziness,
       radius: Math.max(1, Math.floor(radius)),
       mode,
+      sample_all_layers: sampleAllLayers,
     },
   ]);
 }
@@ -1128,6 +1132,7 @@ export async function coreFloodFill(
   a: number,
   tolerance: number,
   contiguous = true,
+  sampleAllLayers = false,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -1149,6 +1154,7 @@ export async function coreFloodFill(
         a: a & 255,
         tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
         contiguous,
+        sample_all_layers: sampleAllLayers,
       },
     ],
     deadlineMs: null,

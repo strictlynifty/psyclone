@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Sample All Layers (wand / bucket / quick select) (2026-08-08)
+
+- Shared **Sample All Layers** checkbox: match on visible composite (`flatten_rgba`); bucket still writes the active layer only (`06` §3.6 / Paint Bucket All Layers).
+- Protocol `sample_all_layers` on MagicWandSelect, FloodFillPaint, QuickSelect. Cargo test for composite wand.
+
 ### Marquee Single Row / Single Column (2026-08-08)
 
 - **Marquee style** options: Normal · Single Row · Single Column (click selects full span; combine modifiers still apply).

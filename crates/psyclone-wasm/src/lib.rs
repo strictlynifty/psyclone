@@ -1090,6 +1090,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     a,
                     tolerance,
                     contiguous,
+                    sample_all_layers,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1110,6 +1111,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                             *a,
                             *tolerance,
                             *contiguous,
+                            *sample_all_layers,
                         )
                         .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
@@ -1191,6 +1193,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     tolerance,
                     contiguous,
                     mode,
+                    sample_all_layers,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1200,8 +1203,16 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "MagicWandSelect: no paint workspace",
                             ))
                         })?;
-                        ws.magic_wand(*layer, *x, *y, *tolerance, *contiguous, mode)
-                            .map_err(cmd_err)?;
+                        ws.magic_wand(
+                            *layer,
+                            *x,
+                            *y,
+                            *tolerance,
+                            *contiguous,
+                            mode,
+                            *sample_all_layers,
+                        )
+                        .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(), PsyError>(())
                     })?;
@@ -1373,12 +1384,21 @@ pub fn psy_submit(batch_json: &str) -> String {
                     fuzziness,
                     radius,
                     mode,
+                    sample_all_layers,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.quick_select(*layer, *x, *y, *fuzziness, *radius, mode)
-                                .map_err(cmd_err)?;
+                            ws.quick_select(
+                                *layer,
+                                *x,
+                                *y,
+                                *fuzziness,
+                                *radius,
+                                mode,
+                                *sample_all_layers,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

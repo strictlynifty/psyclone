@@ -323,6 +323,9 @@ pub enum Command {
         /// Combine mode: new|add|subtract|intersect|exclude (`06` §3.3).
         #[serde(default)]
         mode: String,
+        /// When true, match against the visible composite (Sample All Layers).
+        #[serde(default)]
+        sample_all_layers: bool,
     },
     /// Merge upper layer into the layer below (**P2-07**).
     MergePaintDown {
@@ -415,6 +418,9 @@ pub enum Command {
         /// Combine: add (grow, default) | subtract | new.
         #[serde(default)]
         mode: String,
+        /// When true, expand using the visible composite colours.
+        #[serde(default)]
+        sample_all_layers: bool,
     },
     /// Two-stop gradient fill on a layer (**P2-25**).
     ApplyGradientPaint {
@@ -634,6 +640,9 @@ pub enum Command {
         /// When true (default), 4-connected flood only; false = all similar pixels.
         #[serde(default = "default_true")]
         contiguous: bool,
+        /// When true, match seed colour on the visible composite; write still targets `layer`.
+        #[serde(default)]
+        sample_all_layers: bool,
     },
     /// Duplicate a paint layer's tiles into a new LayerId (client-minted).
     DuplicatePaintLayer {

@@ -6,8 +6,9 @@
 ## Resume
 
 ```
+Sample All Layers for wand/bucket/quickSelect;
 Marquee Single Row/Column; Quick Select Alt-subtract;
-Magnetic Lasso combine; Colour Range localized; selection combine suite.
+selection combine suite; Colour Range localized.
 Exit product-complete: NO.
 ```
 
@@ -15,9 +16,7 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Marquee Single Row / Single Column styles |
-| **Select** | Quick Select grow/subtract/new |
-| **Select** | Magnetic Lasso combine |
+| **Select/Paint** | Sample All Layers → composite match |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

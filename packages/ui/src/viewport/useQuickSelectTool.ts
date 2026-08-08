@@ -18,6 +18,7 @@ import {
   quickSelectModeFromModifiers,
   type SelectionCombineMode,
 } from '../layers/selectionCombine.js';
+import { sampleScopeSettings } from './sampleScope.js';
 
 export function useQuickSelectTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -73,6 +74,7 @@ export function useQuickSelectTool(): void {
         fuzz,
         radius,
         mode.current,
+        sampleScopeSettings.sampleAllLayers,
       ).then(async (ok) => {
         busy.current = false;
         if (!ok) return;

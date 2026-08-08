@@ -14,6 +14,7 @@ import {
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { wandSettings } from './wandSettings.js';
+import { sampleScopeSettings } from './sampleScope.js';
 import {
   combineModeFromModifiers,
   combineModeLabel,
@@ -64,6 +65,7 @@ export function useMagicWandTool(): void {
       e.preventDefault();
       const tol = useSessionStore.getState().bucket.tolerance;
       const contiguous = wandSettings.contiguous;
+      const sampleAll = sampleScopeSettings.sampleAllLayers;
       const mode = combineModeFromModifiers(e.shiftKey, e.altKey);
       void coreMagicWand(
         activeLayerId,
@@ -72,6 +74,7 @@ export function useMagicWandTool(): void {
         tol,
         contiguous,
         mode,
+        sampleAll,
       ).then(async (ok) => {
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Magic wand failed');
@@ -83,7 +86,7 @@ export function useMagicWandTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}`,
+              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}${sampleAll ? ' · all layers' : ''}`,
             );
         } else {
           useSessionStore.getState().setSelection(null);
