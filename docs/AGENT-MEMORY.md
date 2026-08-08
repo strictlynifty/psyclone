@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-14 vector mask retain · P3-12 freeform/curvature · named paths)
-**Tip:** `b6b8901` · branch `main`
+**Last updated:** 2026-08-07 (P3-12 add/delete/convert anchor · type align · font-tofu multi-OS)
+**Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -21,35 +21,37 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
-## This batch (2026-08-07)
+## This batch
 
-### P3-14 Vector mask (stronger)
+### P3-12 Path edit tools
 | Piece | Status |
 |-------|--------|
-| `work_path_to_layer_mask` atomic op | LIVE |
-| Retained `layer_vector_paths` + re-rasterize | LIVE |
-| Commands `WorkPathToLayerMask` / `RerasterizeVectorMask` | LIVE |
-| UI uses atomic path (not sel two-step) | LIVE |
+| Add / Delete / Convert Anchor tools | LIVE toolbar + pathSelect hook |
+| insert/delete/convert helpers + tests | green |
 
-### P3-12 Pen family
+### P3-15 Type layout
 | Piece | Status |
 |-------|--------|
-| Freeform Pen (drag sample + spacing residual) | LIVE toolbar |
-| Curvature Pen (auto-smooth handles) | LIVE toolbar |
-| Named path library save/list/load | LIVE Paths panel **Save Path** |
+| `TextAlign` Left/Center/Right + `layout_lines_aligned` | LIVE core |
+
+### P3-14
+| Piece | Status |
+|-------|--------|
+| `layer_vector_path_coords` for PSD vmsk write path | LIVE |
+
+### Exit #6
+| Piece | Status |
+|-------|--------|
+| `font-tofu-host` scans Win + macOS + Linux font dirs | LIVE (filename heuristic) |
+| This host (Windows) zeroTofuLikely **true** | measured |
+| Full glyph rendering on 3 OS | still open |
 
 ### Prior still true
-P3-13 stroke · .cube LUT · P3-25 workspaces · Auto* · Smart Sharpen · exit #3/#11
+vector mask retain · freeform/curvature · .cube · workspaces · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS fonts · #9 packaged kill
+- #1 PS goldens · #9 packaged kill · #6 glyph proof on 3 OS
 
 ## Tests
-core: **447** · ui: **327**
-
-## Still open
-1. PSYCLONE_STYLE_GOLDENS
-2. True live vector mask (non-raster) composite
-3. EngineData full grammar (P4)
-4. Packaged GUI taskkill
+core: **448** · ui path tests green

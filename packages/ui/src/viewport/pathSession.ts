@@ -176,6 +176,126 @@ export function smoothCurvatureHandles(pts: PenAnchor[]): PenAnchor[] {
   return out;
 }
 
+/** Convert anchor to corner (zero handles) or smooth (mirrored handles). */
+export function convertAnchorKind(
+  a: PenAnchor,
+  to: 'corner' | 'smooth',
+): PenAnchor {
+  if (to === 'corner') {
+    return { ...a, outX: a.x, outY: a.y, inX: a.x, inY: a.y };
+  }
+  // Smooth: if already has handles, keep; else invent small horizontal handles.
+  const has =
+    a.outX !== a.x || a.outY !== a.y || a.inX !== a.x || a.inY !== a.y;
+  if (has) {
+    // Mirror out about anchor to re-link.
+    const ox = a.outX - a.x;
+    const oy = a.outY - a.y;
+    return { ...a, inX: a.x - ox, inY: a.y - oy };
+  }
+  return {
+    ...a,
+    outX: a.x + 12,
+    outY: a.y,
+    inX: a.x - 12,
+    inY: a.y,
+  };
+}
+
+export function deleteCommittedAnchor(index: number): boolean {
+  if (!committed || index < 0 || index >= committed.length) return false;
+  if (committed.length <= 2) return false; // keep path viable
+  committed = committed.filter((_, i) => i !== index);
+  return true;
+}
+
+/**
+ * Insert anchor on the closest segment to (x,y). Returns new index or -1.
+ * Parametric projection onto chord of segment i→i+1.
+ */
+export function insertAnchorOnClosestSegment(
+  x: number,
+  y: number,
+  threshold: number,
+): number {
+  if (!committed || committed.length < 2) return -1;
+  const n = committed.length;
+  const segs = committedClosed ? n : n - 1;
+  let bestI = -1;
+  let bestD = threshold * threshold;
+  let bestT = 0.5;
+  for (let i = 0; i < segs; i++) {
+    const a = committed[i]!;
+    const b = committed[(i + 1) % n]!;
+    const vx = b.x - a.x;
+    const vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy;
+    let t = 0.5;
+    if (len2 > 1e-8) {
+      t = ((x - a.x) * vx + (y - a.y) * vy) / len2;
+      t = Math.max(0.05, Math.min(0.95, t));
+    }
+    const px = a.x + vx * t;
+    const py = a.y + vy * t;
+    const d = (px - x) * (px - x) + (py - y) * (py - y);
+    if (d < bestD) {
+      bestD = d;
+      bestI = i;
+      bestT = t;
+    }
+  }
+  if (bestI < 0) return -1;
+  const a = committed[bestI]!;
+  const b = committed[(bestI + 1) % n]!;
+  const nx = a.x + (b.x - a.x) * bestT;
+  const ny = a.y + (b.y - a.y) * bestT;
+  const neu = corner(nx, ny);
+  committed = [
+    ...committed.slice(0, bestI + 1),
+    neu,
+    ...committed.slice(bestI + 1),
+  ];
+  return bestI + 1;
+}
+
+export function convertCommittedAnchor(
+  index: number,
+  to: 'corner' | 'smooth',
+): boolean {
+  if (!committed || index < 0 || index >= committed.length) return false;
+  committed[index] = convertAnchorKind(committed[index]!, to);
+  return true;
+}
+
+/** Distance from point to segment chord (for add-anchor hit radius). */
+export function distanceToPathSegments(
+  pts: readonly PenAnchor[],
+  closed: boolean,
+  x: number,
+  y: number,
+): number {
+  if (pts.length < 2) return Infinity;
+  const n = pts.length;
+  const segs = closed ? n : n - 1;
+  let best = Infinity;
+  for (let i = 0; i < segs; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % n]!;
+    const vx = b.x - a.x;
+    const vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy;
+    let t = 0;
+    if (len2 > 1e-8) {
+      t = ((x - a.x) * vx + (y - a.y) * vy) / len2;
+      t = Math.max(0, Math.min(1, t));
+    }
+    const px = a.x + vx * t;
+    const py = a.y + vy * t;
+    best = Math.min(best, Math.hypot(px - x, py - y));
+  }
+  return best;
+}
+
 /** Flatten cubic Bézier (de Casteljau) — mirrors core path.rs. */
 export function flattenCubic(
   p0: [number, number],

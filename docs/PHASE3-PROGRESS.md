@@ -6,16 +6,16 @@
 ## Resume
 
 ```
-P3-14 WorkPathToLayerMask retains vector path + re-raster.
-P3-12 Freeform/Curvature pens + named path library.
-Exit product-complete: NO. Deploy after wasm+web.
+P3-12 Add/Delete/Convert Anchor tools live.
+P3-15 TextAlign center/right layout.
+font-tofu-host multi-OS dirs. Exit product-complete: NO.
 ```
 
 ## Task depth
 
 | ID | Depth |
 |----|-------|
-| P3-12 | pen + freeform + curvature LIVE; add/delete/convert anchor still light |
-| P3-14 | atomic vector mask + retained path; composite still uses A8 user mask |
-| P3-19 | .cube + built-ins LIVE |
-| P3-25 | workspace capture options LIVE |
+| P3-12 | pen family + freeform/curvature + add/delete/convert LIVE |
+| P3-14 | vector mask retain + coords export helper |
+| P3-15 | rustybuzz shape + wrap + align |
+| P3-16 | fallback chain + multi-OS font dir probe |

@@ -862,6 +862,23 @@ impl PaintWorkspace {
         self.layer_vector_paths.contains_key(&id)
     }
 
+    /// Flatten retained vector-mask path to polyline coords for PSD `vmsk` write.
+    #[must_use]
+    pub fn layer_vector_path_coords(&self, id: LayerId) -> Option<Vec<f32>> {
+        let path = self.layer_vector_paths.get(&id)?;
+        let polys = crate::vector::flatten_path(path, 0.75);
+        let poly = polys.first()?;
+        if poly.len() < 3 {
+            return None;
+        }
+        let mut coords = Vec::with_capacity(poly.len() * 2);
+        for p in poly {
+            coords.push(p[0]);
+            coords.push(p[1]);
+        }
+        Some(coords)
+    }
+
     /// Re-rasterize a retained vector mask path into the user mask A8.
     pub fn reraasterize_vector_mask(&mut self, id: LayerId, soft: f32) -> PsyResult<()> {
         let Some(path) = self.layer_vector_paths.get(&id).cloned() else {
@@ -5183,6 +5200,8 @@ mod tests {
         ws.work_path_to_layer_mask(id, 0.0).unwrap();
         ws.reraasterize_vector_mask(id, 0.0).unwrap();
         assert!(ws.has_layer_mask(id));
+        let coords = ws.layer_vector_path_coords(id).expect("vector coords");
+        assert!(coords.len() >= 6);
     }
 
     #[test]

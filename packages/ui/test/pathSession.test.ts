@@ -4,10 +4,14 @@ import {
   appendFreeformSample,
   clearNamedPaths,
   commitPath,
+  convertCommittedAnchor,
   corner,
+  deleteCommittedAnchor,
+  distanceToPathSegments,
   flattenPenAnchors,
   getCommittedPath,
   hitTestAnchor,
+  insertAnchorOnClosestSegment,
   listNamedPaths,
   saveCommittedAsNamedPath,
   smoothCurvatureHandles,
@@ -52,5 +56,26 @@ describe('pathSession P3-12', () => {
       corner(20, 20),
     ]);
     expect(smooth[1]!.outX).not.toBe(smooth[1]!.x);
+  });
+
+  it('add/delete/convert anchor on committed path', () => {
+    commitPath(
+      [corner(0, 0), corner(40, 0), corner(40, 40), corner(0, 40)],
+      true,
+    );
+    expect(distanceToPathSegments(getCommittedPath()!.anchors, true, 20, 0)).toBeLessThan(
+      2,
+    );
+    const idx = insertAnchorOnClosestSegment(20, 0, 20);
+    expect(idx).toBeGreaterThan(0);
+    expect(getCommittedPath()!.anchors.length).toBe(5);
+    expect(deleteCommittedAnchor(idx)).toBe(true);
+    expect(getCommittedPath()!.anchors.length).toBe(4);
+    convertCommittedAnchor(0, 'smooth');
+    const a0 = getCommittedPath()!.anchors[0]!;
+    expect(a0.outX !== a0.x || a0.outY !== a0.y).toBe(true);
+    convertCommittedAnchor(0, 'corner');
+    const c0 = getCommittedPath()!.anchors[0]!;
+    expect(c0.outX).toBe(c0.x);
   });
 });

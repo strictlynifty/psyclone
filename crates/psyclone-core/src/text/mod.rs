@@ -53,7 +53,17 @@ pub fn layout_lines(runs: &[GlyphRun], origin: [f32; 2], max_width: Option<f32>)
     layout_lines_ex(runs, origin, max_width, 0.0)
 }
 
-/// Layout with optional leading (extra px between baselines).
+/// Horizontal alignment for paragraph layout (**P3-15**).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TextAlign {
+    #[default]
+    Left,
+    Center,
+    Right,
+}
+
+/// Layout with optional leading (extra px between baselines). Left-aligned.
 #[must_use]
 pub fn layout_lines_ex(
     runs: &[GlyphRun],
@@ -61,9 +71,25 @@ pub fn layout_lines_ex(
     max_width: Option<f32>,
     leading: f32,
 ) -> Vec<[f32; 2]> {
-    let mut positions = Vec::new();
+    layout_lines_aligned(runs, origin, max_width, leading, TextAlign::Left)
+}
+
+/// Layout with horizontal alignment within `max_width` (or content width).
+#[must_use]
+pub fn layout_lines_aligned(
+    runs: &[GlyphRun],
+    origin: [f32; 2],
+    max_width: Option<f32>,
+    leading: f32,
+    align: TextAlign,
+) -> Vec<[f32; 2]> {
+    // First pass: left-aligned positions + track line breaks + advances.
+    let mut raw: Vec<[f32; 2]> = Vec::new();
+    let mut line_of: Vec<usize> = Vec::new();
+    let mut advs: Vec<f32> = Vec::new();
     let mut x = origin[0];
     let mut y = origin[1];
+    let mut line = 0usize;
     let max_w = max_width.unwrap_or(f32::INFINITY);
     let line_h = runs
         .iter()
@@ -75,12 +101,36 @@ pub fn layout_lines_ex(
             if x - origin[0] + adv > max_w && x > origin[0] {
                 x = origin[0];
                 y += line_h;
+                line += 1;
             }
-            positions.push([x, y]);
+            raw.push([x, y]);
+            line_of.push(line);
+            advs.push(*adv);
             x += adv;
         }
     }
-    positions
+    if matches!(align, TextAlign::Left) || raw.is_empty() {
+        return raw;
+    }
+    // Per-line content width from advances.
+    let mut line_w: Vec<f32> = vec![0.0; line + 1];
+    for (i, a) in advs.iter().enumerate() {
+        let ln = line_of[i];
+        line_w[ln] += a;
+    }
+    let box_w = max_width.unwrap_or_else(|| line_w.iter().copied().fold(0.0_f32, f32::max));
+    let mut out = raw;
+    for (i, p) in out.iter_mut().enumerate() {
+        let ln = line_of[i];
+        let w = line_w.get(ln).copied().unwrap_or(0.0);
+        let shift = match align {
+            TextAlign::Left => 0.0,
+            TextAlign::Center => ((box_w - w) * 0.5).max(0.0),
+            TextAlign::Right => (box_w - w).max(0.0),
+        };
+        p[0] += shift;
+    }
+    out
 }
 
 #[cfg(test)]
@@ -122,5 +172,19 @@ mod tests {
         assert_eq!(pos.len(), 4);
         // Third glyph should wrap (20 already used by two glyphs at width 25)
         assert!(pos[2][1] > pos[0][1], "expected wrap to next baseline");
+    }
+
+    #[test]
+    fn layout_center_shifts_x() {
+        let run = GlyphRun {
+            glyph_ids: vec![1, 2],
+            advances: vec![10.0, 10.0],
+            font_size: 12.0,
+        };
+        let left = layout_lines_aligned(&[run.clone()], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Left);
+        let center =
+            layout_lines_aligned(&[run], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Center);
+        assert!(center[0][0] > left[0][0], "center should shift right of left");
+        assert!((center[0][0] - 40.0).abs() < 1.0, " (100-20)/2 = 40");
     }
 }

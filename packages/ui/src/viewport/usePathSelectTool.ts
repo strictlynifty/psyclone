@@ -19,9 +19,13 @@ import {
 } from './corePaint.js';
 import { emitWorkPathChanged } from './pathEvents.js';
 import {
+  convertCommittedAnchor,
+  deleteCommittedAnchor,
+  distanceToPathSegments,
   flattenPenAnchors,
   getCommittedPath,
   hitTestAnchor,
+  insertAnchorOnClosestSegment,
   rasterizeStrokeRgba,
   updateCommittedAnchor,
 } from './pathSession.js';
@@ -155,6 +159,13 @@ export async function strokeCommittedPath(
   return coreLoadLayerPixels(layerId, x, y, tw, th, px, { sourceOver: true });
 }
 
+const PATH_EDIT_TOOLS = new Set([
+  'pathSelect',
+  'addAnchor',
+  'deleteAnchor',
+  'convertAnchor',
+]);
+
 export function usePathSelectTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
   const width = useSessionStore((s) => s.document.width);
@@ -166,7 +177,7 @@ export function usePathSelectTool(): void {
   const dragging = useRef(false);
 
   useEffect(() => {
-    if (tool !== 'pathSelect') return;
+    if (!PATH_EDIT_TOOLS.has(tool)) return;
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-testid="document-canvas"]',
     );
@@ -176,13 +187,18 @@ export function usePathSelectTool(): void {
     if (!path) {
       useSessionStore
         .getState()
-        .setStatusMessage('Direct Select: no path — close a Pen path first');
+        .setStatusMessage(`${tool}: no path — close a Pen path first`);
     } else {
+      const hints: Record<string, string> = {
+        pathSelect:
+          'Direct Select: drag anchors · Enter update path · Ctrl+Enter stroke',
+        addAnchor: 'Add Anchor: click near a segment to insert',
+        deleteAnchor: 'Delete Anchor: click an anchor (min 2 remain)',
+        convertAnchor: 'Convert Anchor: click to toggle corner ↔ smooth',
+      };
       useSessionStore
         .getState()
-        .setStatusMessage(
-          'Direct Select: drag anchors · Enter update path · Ctrl+Enter stroke',
-        );
+        .setStatusMessage(hints[tool] ?? tool);
       void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY).then((ok) => {
         if (ok) redrawPath(canvas, width, height, zoom, panX, panY, selected.current);
       });
@@ -218,7 +234,75 @@ export function usePathSelectTool(): void {
       const pathNow = getCommittedPath();
       if (!p || !pathNow) return;
       e.preventDefault();
-      const hit = hitTestAnchor(pathNow.anchors, p.x, p.y, 12 / Math.max(0.01, zoom));
+      const thr = 12 / Math.max(0.01, zoom);
+
+      if (tool === 'addAnchor') {
+        const d = distanceToPathSegments(
+          pathNow.anchors,
+          pathNow.closed,
+          p.x,
+          p.y,
+        );
+        if (d > thr * 1.5) {
+          useSessionStore
+            .getState()
+            .setStatusMessage('Add Anchor: click closer to a segment');
+          return;
+        }
+        const idx = insertAnchorOnClosestSegment(p.x, p.y, thr * 2);
+        selected.current = idx;
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            idx >= 0
+              ? `Add Anchor: inserted #${idx} · Enter to update work path`
+              : 'Add Anchor: no segment hit',
+          );
+        paintOverlay();
+        return;
+      }
+
+      if (tool === 'deleteAnchor') {
+        const hit = hitTestAnchor(pathNow.anchors, p.x, p.y, thr);
+        if (hit < 0) {
+          useSessionStore.getState().setStatusMessage('Delete Anchor: miss');
+          return;
+        }
+        const ok = deleteCommittedAnchor(hit);
+        selected.current = -1;
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            ok
+              ? `Delete Anchor: removed #${hit} · Enter to update work path`
+              : 'Delete Anchor: need ≥3 anchors',
+          );
+        paintOverlay();
+        return;
+      }
+
+      if (tool === 'convertAnchor') {
+        const hit = hitTestAnchor(pathNow.anchors, p.x, p.y, thr);
+        if (hit < 0) {
+          useSessionStore.getState().setStatusMessage('Convert Anchor: miss');
+          return;
+        }
+        const a = pathNow.anchors[hit]!;
+        const isCorner =
+          a.outX === a.x && a.outY === a.y && a.inX === a.x && a.inY === a.y;
+        convertCommittedAnchor(hit, isCorner ? 'smooth' : 'corner');
+        selected.current = hit;
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            `Convert Anchor: #${hit} → ${isCorner ? 'smooth' : 'corner'} · Enter to update`,
+          );
+        paintOverlay();
+        return;
+      }
+
+      // pathSelect (default): drag anchors
+      const hit = hitTestAnchor(pathNow.anchors, p.x, p.y, thr);
       selected.current = hit;
       dragging.current = hit >= 0;
       if (hit >= 0) {
@@ -232,6 +316,7 @@ export function usePathSelectTool(): void {
     };
 
     const onMove = (e: PointerEvent): void => {
+      if (tool !== 'pathSelect') return;
       if (!dragging.current || selected.current < 0) return;
       const p = mapEvent(e);
       if (!p) return;

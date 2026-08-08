@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-12 path anchors + type align + multi-OS font probe (2026-08-07)
+
+- **P3-12:** Add / Delete / Convert Anchor tools (toolbar + path edit hook).
+- **P3-15:** `TextAlign` + centered/right paragraph layout.
+- **P3-14:** `layer_vector_path_coords` for retained vector mask export.
+- **Exit #6:** `font-tofu-host` probes Windows, macOS, and Linux font directories.
+
 ### P3-14 vector mask retain + P3-12 freeform/curvature (2026-08-07)
 
 - **P3-14:** `WorkPathToLayerMask` / `RerasterizeVectorMask`; paint-host retains vector path source; atomic UI path.
