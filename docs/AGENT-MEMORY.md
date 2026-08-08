@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (OptionsBar labels · full toolbar · layers)
-**Tip:** 5bfa6b4 · branch `main`
+**Last updated:** 2026-08-08 (Adjust titles · Navigator · es stubs · OptionsBar)
+**Tip:** 0aa438b · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 5bfa6b4 | **OptionsBar** brush/heal/patch/shape labels + select options |
+| 0aa438b | Adjust dialog titles + Navigator + **es** tool/tabs stubs |
+| `5bfa6b4` | OptionsBar brush/heal/patch/shape labels + selects |
 | `86591c5` | Full toolbar tool.* labels |
 | `d6c6fd2` | Layers footer/mask; shape stroke; SF; channels; info |
 | `6696255` | Shell chrome tabs/dock/status/quick |
 
 ## Tests
 
-i18n **10** · layers · channelOps · AppShell
+i18n **10**
 
 ## Phase map (honest)
 
@@ -53,6 +54,6 @@ See **`docs/human-required.md`**.
 
 - Opacity/fill Actions: pointerup/blur/keyup commit once per value (`lastCommitted*`).
 - Spanish stubs must not re-declare keys already in the es catalog (duplicate keys break vite/esbuild).
-- Move-options artboard preset dual-writes core and records `newArtboard`.
 - Toolbar LIVE_TOOLS always resolves labels via i18n keys (no null labelKey).
 - OptionsBar control labels reuse a11y.* where identical; options.* for tool-specific chrome.
+- Adjust dialog visible titles use same `dlgLabel(dialog.*)` as aria-labels.
