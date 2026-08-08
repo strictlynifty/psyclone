@@ -159,6 +159,13 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "ClearLayerRect",
             &["layerId", "x", "y", "width", "height"],
         ),
+        rec("selectAll", "SelectAll", &[]),
+        rec("deselect", "Deselect", &[]),
+        rec(
+            "selectRect",
+            "SelectRect",
+            &["x", "y", "width", "height"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

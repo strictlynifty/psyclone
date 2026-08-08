@@ -570,6 +570,31 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'selectAll': {
+        const w = Math.max(1, st.document.width);
+        const h = Math.max(1, st.document.height);
+        st.setSelection({ x: 0, y: 0, width: w, height: h });
+        n += 1;
+        break;
+      }
+      case 'deselect': {
+        st.setSelection(null);
+        n += 1;
+        break;
+      }
+      case 'selectRect': {
+        const x = Math.round(num('x', 0));
+        const y = Math.round(num('y', 0));
+        const width = Math.max(0, Math.round(num('width', 0)));
+        const height = Math.max(0, Math.round(num('height', 0)));
+        if (width < 1 || height < 1) {
+          st.setSelection(null);
+        } else {
+          st.setSelection({ x, y, width, height });
+        }
+        n += 1;
+        break;
+      }
       case 'flipDocument':
       case 'flipLayer': {
         // Canvas size unchanged; paint dual-write owns pixels.

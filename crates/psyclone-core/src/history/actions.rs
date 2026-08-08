@@ -122,6 +122,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         "newGroup" => Ok(()),
         // Pixel ops accepted on DocTree; paint dual-write in play_action_with_paint.
         "fillLayer" | "floodFill" | "clearLayerRect" => Ok(()),
+        // Selection is paint/host; accept for structural play fidelity.
+        "selectAll" | "deselect" | "selectRect" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -790,6 +792,41 @@ pub fn play_action_with_paint(
                 let width = i32_param(p, "width").unwrap_or(1).max(1);
                 let height = i32_param(p, "height").unwrap_or(1).max(1);
                 if let Err(e) = ws.crop_to_rect(x, y, width, height) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectAll" => {
+                let w = ws.width();
+                let h = ws.height();
+                if let Err(e) = ws.set_selection_rect(0, 0, w, h, "new") {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "deselect" => {
+                ws.clear_selection();
+            }
+            "selectRect" => {
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(0);
+                let height = i32_param(p, "height").unwrap_or(0);
+                let mode = p
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("new");
+                if width < 1 || height < 1 {
+                    ws.clear_selection();
+                    continue;
+                }
+                if let Err(e) = ws.set_selection_rect(x, y, width, height, mode) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2117,6 +2154,55 @@ mod tests {
         let i = (0 * 8 + 7) * 4;
         assert_eq!(flat[i], 255, "red moved to right edge");
         assert_eq!(flat[i + 3], 255);
+    }
+
+    #[test]
+    fn play_with_paint_select_all_and_deselect() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 12, 16).unwrap();
+        let action = Action {
+            name: "sel".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "selectAll".into(),
+                    params: serde_json::json!({}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "deselect".into(),
+                    params: serde_json::json!({}),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(!ws.has_selection(), "deselect clears paint selection");
+    }
+
+    #[test]
+    fn play_with_paint_select_rect() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let action = Action {
+            name: "sr".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectRect".into(),
+                params: serde_json::json!({
+                    "x": 2,
+                    "y": 3,
+                    "width": 4,
+                    "height": 5
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
     }
 
     #[test]

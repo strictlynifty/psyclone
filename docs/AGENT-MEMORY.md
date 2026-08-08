@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (toolbar flyouts + footer + shape/type flyouts)
-**Tip commit:** `6014f0e` · branch `main`
+**Last updated:** 2026-08-08 (selectAll/deselect/selectRect + toolbar flyouts)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,16 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 6014f0e | **Type flyout** H/V + type-mask variants (Shift+T) |
-| 61917fd | **Toolbar footer** + **shape flyout** kinds |
-| 1d49253 | Footer FG/BG · QM · F · column toggle |
-| 11887a3 | **Toolbar flyouts** — pen/heal/eraser/… share one slot |
-| 2c46955 | **clearLayerRect** record/play |
-| Prior | flip/rotate/fill/flood/crop/newGroup + Actions residual |
+| (this) | **selectAll / deselect / selectRect** Actions record/play + mirror |
+| 6014f0e | Type flyout H/V + type-mask |
+| 61917fd | Toolbar footer + shape flyout |
+| 11887a3 | Toolbar flyouts (pen/heal/eraser…) |
+| Prior | clearLayerRect / fill-flood-crop / flip-rotate + Actions residual |
 
 ## Tests
 
-toolbarSlots **6** · toolKeyboard **13** · shapeToolIds **2** · recordability **50**
+actionsSession **14** · recordability **53** · script smoke **43** · play_with_paint select **2**
 
 ## Phase map (honest)
 
@@ -53,9 +52,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Toolbar: `TOOLBAR_SLOTS` canonical; flyout = long-press 400ms / RMB / drag 4px; Alt-click cycles; Shift+letter cycles.
-- Toolbar footer: FG/BG (D/X), Quick Mask (`psy:quick-mask` sync), screen mode F (0–2 + fullscreen API).
-- Column toggle: `psy.toolbar.columns` → `--psy-dim-toolbar` 44|84.
-- Shape flyout: `shape*` → `shapeToolSettings.kind` via `shapeToolIds.ts`.
-- Type flyout: `type*` → `typeToolSettings.vertical` / `typeMask` via `typeToolIds.ts`.
-- After corePlayAction: mirror re-read store each step; fill/flood/crop/flip/clearLayerRect dual-write.
+- Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
+- selectAll / deselect / selectRect: paint dual-write; session mirror; marquee uses selectRect via coreSetSelectionRect; Select All records `selectAll` (not selectRect).
+- After corePlayAction: mirror re-read store each step.

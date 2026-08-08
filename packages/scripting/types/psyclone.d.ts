@@ -74,7 +74,10 @@ export type ScriptCommandId =
   | 'flipDocument'
   | 'rotateDocument'
   | 'flipLayer'
-  | 'clearLayerRect';
+  | 'clearLayerRect'
+  | 'selectAll'
+  | 'deselect'
+  | 'selectRect';
 
 declare const psyclone: Psyclone;
 export default psyclone;

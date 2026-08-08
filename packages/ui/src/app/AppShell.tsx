@@ -705,7 +705,32 @@ function useRegisterCommands(): void {
         void import('../viewport/corePaint.js').then(
           ({ coreSetSelectionRect, isCorePaintAvailable }) => {
             if (isCorePaintAvailable()) {
-              void coreSetSelectionRect(0, 0, d.width, d.height);
+              // coreSetSelectionRect records selectRect; also pin selectAll label.
+              void coreSetSelectionRect(0, 0, d.width, d.height, 'new', {
+                record: false,
+              }).then(() => {
+                void import('../panels/actions/actionsSession.js').then(
+                  ({ isActionsRecording, recordActionStep }) => {
+                    if (isActionsRecording()) {
+                      recordActionStep('selectAll', 'Select All', {
+                        width: d.width,
+                        height: d.height,
+                      });
+                    }
+                  },
+                );
+              });
+            } else {
+              void import('../panels/actions/actionsSession.js').then(
+                ({ isActionsRecording, recordActionStep }) => {
+                  if (isActionsRecording()) {
+                    recordActionStep('selectAll', 'Select All', {
+                      width: d.width,
+                      height: d.height,
+                    });
+                  }
+                },
+              );
             }
           },
         );
@@ -717,7 +742,17 @@ function useRegisterCommands(): void {
         useSessionStore.getState().setSelection(null);
         void import('../viewport/corePaint.js').then(
           ({ coreClearSelection, isCorePaintAvailable }) => {
-            if (isCorePaintAvailable()) void coreClearSelection();
+            if (isCorePaintAvailable()) {
+              void coreClearSelection(); // auto-records deselect
+            } else {
+              void import('../panels/actions/actionsSession.js').then(
+                ({ isActionsRecording, recordActionStep }) => {
+                  if (isActionsRecording()) {
+                    recordActionStep('deselect', 'Deselect', {});
+                  }
+                },
+              );
+            }
           },
         );
         useSessionStore.getState().setStatusMessage('Deselect');

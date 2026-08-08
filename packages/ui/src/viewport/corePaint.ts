@@ -299,17 +299,26 @@ export async function coreFillLayer(
   return ok;
 }
 
+/**
+ * Rectangular selection. Records `selectRect` when Actions Record is on
+ * (mode `new` only — compound marquee modes stay live-session).
+ */
 export async function coreSetSelectionRect(
   x: number,
   y: number,
   width: number,
   height: number,
   mode: string = 'new',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const sx = Math.floor(x);
+  const sy = Math.floor(y);
+  const sw = Math.floor(width);
+  const sh = Math.floor(height);
   const batch: CommandBatch = {
-    batchId: `sel-rect-${x},${y},${width}x${height}`,
+    batchId: `sel-rect-${sx},${sy},${sw}x${sh}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
@@ -317,10 +326,10 @@ export async function coreSetSelectionRect(
     commands: [
       {
         op: 'SetSelectionRect',
-        x: Math.floor(x),
-        y: Math.floor(y),
-        width: Math.floor(width),
-        height: Math.floor(height),
+        x: sx,
+        y: sy,
+        width: sw,
+        height: sh,
         mode,
       },
     ],
@@ -328,10 +337,36 @@ export async function coreSetSelectionRect(
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  return isOk(res) && res.value.ok;
+  const ok = isOk(res) && res.value.ok;
+  if (
+    ok &&
+    opts?.record !== false &&
+    mode === 'new' &&
+    sw >= 1 &&
+    sh >= 1
+  ) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectRect',
+          `Select ${sw}×${sh} @ (${sx},${sy})`,
+          { x: sx, y: sy, width: sw, height: sh, mode },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-export async function coreClearSelection(): Promise<boolean> {
+/** Clear selection. Records `deselect` when Actions Record is on. */
+export async function coreClearSelection(
+  opts?: { record?: boolean },
+): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -345,7 +380,20 @@ export async function coreClearSelection(): Promise<boolean> {
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  return isOk(res) && res.value.ok;
+  const ok = isOk(res) && res.value.ok;
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('deselect', 'Deselect', {});
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreMagicWand(

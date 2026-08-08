@@ -374,6 +374,56 @@ describe('actionsSession P6-02', () => {
     expect(d.height).toBe(64);
   });
 
+  it('session mirror selectAll / deselect / selectRect', () => {
+    useSessionStore.getState().newDocument(64, 48, 'SelPlay');
+    let n = applyActionStepsToSessionMirror([
+      {
+        id: 'a1',
+        label: 'all',
+        enabled: true,
+        modal: false,
+        commandId: 'selectAll',
+        params: {},
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(useSessionStore.getState().selection).toEqual({
+      x: 0,
+      y: 0,
+      width: 64,
+      height: 48,
+    });
+    n = applyActionStepsToSessionMirror([
+      {
+        id: 'r1',
+        label: 'rect',
+        enabled: true,
+        modal: false,
+        commandId: 'selectRect',
+        params: { x: 4, y: 8, width: 10, height: 12 },
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(useSessionStore.getState().selection).toEqual({
+      x: 4,
+      y: 8,
+      width: 10,
+      height: 12,
+    });
+    n = applyActionStepsToSessionMirror([
+      {
+        id: 'd1',
+        label: 'off',
+        enabled: true,
+        modal: false,
+        commandId: 'deselect',
+        params: {},
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(useSessionStore.getState().selection).toBeNull();
+  });
+
   it('session mirror flipDocument marks dirty without size change', () => {
     useSessionStore.getState().newDocument(40, 40, 'FlipPlay');
     const n = applyActionStepsToSessionMirror([

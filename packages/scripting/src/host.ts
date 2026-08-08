@@ -52,6 +52,9 @@ const RECORDABLE = new Set([
   'rotateDocument',
   'flipLayer',
   'clearLayerRect',
+  'selectAll',
+  'deselect',
+  'selectRect',
 ]);
 
 const FS_COMMANDS = new Set([

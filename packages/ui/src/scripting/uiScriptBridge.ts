@@ -676,6 +676,71 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'selectAll': {
+        const w = Math.max(1, d.width);
+        const h = Math.max(1, d.height);
+        st.setSelection({ x: 0, y: 0, width: w, height: h });
+        const {
+          coreSetSelectionRect,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (isCorePaintAvailable()) {
+          await coreSetSelectionRect(0, 0, w, h, 'new', { record: false });
+        }
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('selectAll', 'Select All', {
+              width: w,
+              height: h,
+            });
+          }
+        } catch {
+          /* optional */
+        }
+        return;
+      }
+      case 'deselect': {
+        st.setSelection(null);
+        const { coreClearSelection, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (isCorePaintAvailable()) {
+          await coreClearSelection({ record: false });
+        }
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('deselect', 'Deselect', {});
+          }
+        } catch {
+          /* optional */
+        }
+        return;
+      }
+      case 'selectRect': {
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(0, Math.floor(num('width', 0)));
+        const height = Math.max(0, Math.floor(num('height', 0)));
+        if (width < 1 || height < 1) {
+          st.setSelection(null);
+          return;
+        }
+        st.setSelection({ x, y, width, height });
+        const {
+          coreSetSelectionRect,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (isCorePaintAvailable()) {
+          await coreSetSelectionRect(x, y, width, height, 'new');
+        }
+        return;
+      }
       case 'clearLayerRect': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('clearLayerRect: layerId required');
