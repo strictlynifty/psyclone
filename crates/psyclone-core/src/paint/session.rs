@@ -1413,6 +1413,14 @@ impl PaintWorkspace {
                 if let Some(o) = opacity {
                     g.common.opacity = o;
                 }
+                if let Some(d) = distance {
+                    // Distance slider → gradient angle (degrees).
+                    g.angle_deg = d.rem_euclid(360.0);
+                }
+                if let Some(s) = size {
+                    // Size slider → scale percent (10..150 PSD-ish).
+                    g.scale = s.clamp(10.0, 150.0);
+                }
                 if merge {
                     style.gradient_overlay.push(g);
                 } else {
@@ -6959,6 +6967,33 @@ mod tests {
             "explicit pat-a must sample red not blue: {:?}",
             &flat[0..4]
         );
+    }
+
+    #[test]
+    fn gradient_overlay_maps_distance_angle_and_size_scale() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let id = lid(194);
+        w.ensure_layer(id, false).unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "gradientOverlay",
+            true,
+            Some(45.0),
+            Some(120.0),
+            Some(200),
+            None,
+            false,
+            None,
+        )
+        .unwrap();
+        let go = w
+            .styles
+            .get(&id)
+            .and_then(|s| s.gradient_overlay.first())
+            .expect("gradient overlay");
+        assert!((go.angle_deg - 45.0).abs() < 0.01);
+        assert!((go.scale - 120.0).abs() < 0.01);
+        assert_eq!(go.common.opacity, 200);
     }
 
     #[test]

@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Gradient Overlay angle/scale from style dialog (2026-08-08)
+
+- **P3-05** Gradient Overlay maps Distance→angle°, Size→scale% (same dialog reuse as Pattern Overlay).
+
 ### Pattern Overlay scale/angle/offset sampling (2026-08-08)
 
 - **P3-05** Pattern Overlay tiles honour scale %, angle°, offset, and pattern alpha.

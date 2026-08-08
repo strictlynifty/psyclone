@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Pattern Overlay scale/angle + pattern_id + font fallback)
-**Tip:** `2ad0ea2` · branch `main`
+**Last updated:** 2026-08-08 (Gradient Overlay angle/scale · Pattern Overlay sampling)
+**Tip:** *(pending)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,14 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-05 Pattern Overlay sample** | scale % / angle° / offset / pattern-α LIVE |
-| **P3-05/30 pattern_id** | Explicit SetPaintLayerStyle.pattern_id (prior commit) |
+| **P3-05 Gradient Overlay** | Distance→angle, Size→scale LIVE |
+| **P3-05 Pattern Overlay** | scale/angle/offset/α + pattern_id LIVE |
 | **P3-16 multi-script fallback** | Core + host stacks + typePreviewFontStack |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-pattern_overlay_* (8) · scale_and_angle_from_preset · exit6 · platform fonts
+gradient_overlay_maps · pattern_overlay_* · exit6 · platform fonts
 
 ## Exit honesty
 

@@ -205,6 +205,9 @@ export function LayerStyleDialog({
                     if (t.id === 'patternOverlay') {
                       setSize((s) => (s <= 10 ? 100 : s));
                       setDistance((d) => (d === 5 ? 0 : d));
+                    } else if (t.id === 'gradientOverlay') {
+                      setSize((s) => (s <= 10 ? 100 : s));
+                      setDistance((d) => (d === 5 ? 90 : d));
                     }
                   }}
                   style={{
@@ -231,7 +234,9 @@ export function LayerStyleDialog({
                 ? " (P3-08 Smooth only; Chisel not implemented.)"
                 : tab === "patternOverlay"
                   ? " (tiles defined pattern; Size=scale%, Distance=angle°.)"
-                  : null}
+                  : tab === "gradientOverlay"
+                    ? " (Size=scale%, Distance=angle°.)"
+                    : null}
             </p>
             {tab === "patternOverlay" ? (
               <label
@@ -265,12 +270,16 @@ export function LayerStyleDialog({
               style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
-                {tab === "patternOverlay" ? "Angle" : "Distance"}
+                {tab === "patternOverlay" || tab === "gradientOverlay"
+                  ? "Angle"
+                  : "Distance"}
               </span>
               <input
                 type="range"
                 min={0}
-                max={tab === "patternOverlay" ? 359 : 100}
+                max={
+                  tab === "patternOverlay" || tab === "gradientOverlay" ? 359 : 100
+                }
                 value={distance}
                 data-testid="style-distance"
                 onChange={(e) => setDistance(Number(e.target.value))}
@@ -278,7 +287,7 @@ export function LayerStyleDialog({
               />
               <span className="psy-options-label">
                 {distance}
-                {tab === "patternOverlay" ? "°" : "px"}
+                {tab === "patternOverlay" || tab === "gradientOverlay" ? "°" : "px"}
               </span>
             </label>
             <label
@@ -286,12 +295,22 @@ export function LayerStyleDialog({
               style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
-                {tab === "patternOverlay" ? "Scale" : "Size"}
+                {tab === "patternOverlay" || tab === "gradientOverlay"
+                  ? "Scale"
+                  : "Size"}
               </span>
               <input
                 type="range"
-                min={tab === "patternOverlay" ? 1 : 0}
-                max={tab === "patternOverlay" ? 400 : 100}
+                min={
+                  tab === "patternOverlay" || tab === "gradientOverlay" ? 1 : 0
+                }
+                max={
+                  tab === "patternOverlay"
+                    ? 400
+                    : tab === "gradientOverlay"
+                      ? 150
+                      : 100
+                }
                 value={size}
                 data-testid="style-size"
                 onChange={(e) => setSize(Number(e.target.value))}
@@ -299,7 +318,7 @@ export function LayerStyleDialog({
               />
               <span className="psy-options-label">
                 {size}
-                {tab === "patternOverlay" ? "%" : "px"}
+                {tab === "patternOverlay" || tab === "gradientOverlay" ? "%" : "px"}
               </span>
             </label>
             <label
