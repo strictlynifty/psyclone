@@ -1,6 +1,6 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-18 type convert · P3-24 channel split · style fingerprint · KEY_OSTYPE growth)
+**Last updated:** 2026-08-07 (P3-31 rasterize plans · Custom filter · Paragraph depth · preserve ordinal)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -23,41 +23,41 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch
 
-### P3-18 Type convert / anti-alias
+### P3-31 Rasterize
 | Piece | Status |
 |-------|--------|
-| Type ▸ Convert to Shape | LIVE (mirror shapeMeta fromType) |
-| Type ▸ Convert to Work Path | LIVE (coreSetWorkPathRect bounds) |
-| applyAntiAliasRgba kernel | LIVE + tests |
-| Character anti-alias select testid | LIVE |
+| `rasterizePlan` Photopea-style warnings | LIVE |
+| Rasterize Layer/Type/Shape/Fill/Mask commands | use plan |
+| Rasterize Fill Content / Layer Mask menus | LIVE |
 
-### P3-24 Channels split/merge structure
+### P3-20 Custom filter
 | Piece | Status |
 |-------|--------|
-| channelOps planSplit/planMerge | LIVE |
-| Channels panel Split/Merge buttons | LIVE (structure plans) |
+| KernelId::Custom 3×3 convolve | LIVE |
+| Filter ▸ Custom identity menu | LIVE |
+| identity kernel unit test | green |
 
-### Exit #1 style self-oracle
+### P3-18 Paragraph
 | Piece | Status |
 |-------|--------|
-| style_suite_fingerprint FNV-1a | stable self-regression (NOT PS golden) |
+| space before/after + hyphenate UI | LIVE + test |
 
-### P3-27 descriptor table
+### Preserve ordinal
 | Piece | Status |
 |-------|--------|
-| KEY_OSTYPE growth for P3-29 adj keys | LIVE |
+| opaque keys re-emit sorted by ordinal | test green |
 
-### Prior
-Exit #3 15.96ms · #11 baselines · #9 FS kill · #6 Win fonts · P3-29 modelled write · Global Light
+### Prior still true
+Exit #3 15.96ms · #11 baselines · #9 FS kill · type convert · channel split · P3-29 modelled write
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS ±2/255 goldens
-- #6 3-OS glyph proof  
+- #1 PS goldens ±2/255
+- #6 3-OS glyph proof
 - #9 packaged GUI kill
 
 ## Tests
-core: 428 · ui+psd-ts+desktop: 305
+core: 429 · ui+psd-ts+desktop: 314
 
 ## Verify
 

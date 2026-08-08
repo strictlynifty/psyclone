@@ -6,13 +6,12 @@
 ## Resume
 
 ```
-P3-18: Convert to Shape/Work Path + anti-alias kernel.
-P3-24: channel split/merge structure UI.
-Style suite fingerprint self-regression; KEY_OSTYPE growth.
+P3-31 rasterize plans + fill/mask commands. Custom 3×3 filter.
+Paragraph space before/after. Preserve ordinal fidelity test.
 Exit #3/#11 recorded. Product-complete Phase 3: NO.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-core: 428 · ui suites: 305 · wasm/web redeployed
+core: 429 · ui: 314 · wasm/web redeployed

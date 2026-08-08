@@ -42,6 +42,43 @@ describe('preserve ingest/write P4-01', () => {
     expect(layers[1]!.extraTagged?.cust).toEqual(new Uint8Array([1]));
   });
 
+  it('preserves ordinal order of opaque keys on re-emit', () => {
+    let bag = emptyPreserveBag();
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'aaaA',
+      ordinal: 2,
+      largeLength: false,
+      data: new Uint8Array([2]),
+      attachment: 'layer',
+      ownerId: 'layer:0:L',
+    });
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'bbbB',
+      ordinal: 0,
+      largeLength: false,
+      data: new Uint8Array([0]),
+      attachment: 'layer',
+      ownerId: 'layer:0:L',
+    });
+    bag = pushBlock(bag, {
+      signature: '8BIM',
+      key: 'cccC',
+      ordinal: 1,
+      largeLength: false,
+      data: new Uint8Array([1]),
+      attachment: 'layer',
+      ownerId: 'layer:0:L',
+    });
+    const layers = applyPreserveToWriteLayers([{ name: 'L' }], bag);
+    const keys = Object.keys(layers[0]!.extraTagged ?? {});
+    // applyPreserve sorts by ordinal before merge — lowest ordinal first.
+    expect(keys[0]).toBe('bbbB');
+    expect(keys[1]).toBe('cccC');
+    expect(keys[2]).toBe('aaaA');
+  });
+
   it('writeModelledPsd accepts preserve bag', () => {
     const rgba = new Uint8Array(4 * 4 * 4);
     rgba.fill(255);

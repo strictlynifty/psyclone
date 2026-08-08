@@ -54,6 +54,8 @@ pub enum KernelId {
     RadialBlur,
     /// P3-20 Dust & Scratches (median + threshold).
     DustAndScratches,
+    /// P3-20 Custom 3×3 convolution (params: k0..k8, scale, offset).
+    Custom,
 }
 
 pub fn dispatch_rgba8(
@@ -291,8 +293,66 @@ pub fn dispatch_rgba8(
             // Median is the classical dust-and-scratches stand-in.
             median_rgba8(width, height, src, dst, radius.clamp(0, 3));
         }
+        KernelId::Custom => {
+            // 3×3 kernel k0..k8 row-major; scale/offset Photoshop-like.
+            let mut k = [0.0f32; 9];
+            for (i, slot) in k.iter_mut().enumerate() {
+                let key = format!("k{i}");
+                *slot = params
+                    .get(&key)
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(if i == 4 { 1.0 } else { 0.0 }) as f32;
+            }
+            let scale = params
+                .get("scale")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1.0) as f32;
+            let offset = params
+                .get("offset")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            custom_convolve_rgba8(width, height, src, dst, &k, scale.max(1e-6), offset);
+        }
     }
     Ok(())
+}
+
+/// 3×3 convolution on RGB (alpha copied).
+fn custom_convolve_rgba8(
+    w: u32,
+    h: u32,
+    src: &[u8],
+    dst: &mut [u8],
+    k: &[f32; 9],
+    scale: f32,
+    offset: f32,
+) {
+    let wi = w as i32;
+    let hi = h as i32;
+    for y in 0..hi {
+        for x in 0..wi {
+            let mut acc = [0.0f32; 3];
+            let mut ki = 0usize;
+            for oy in -1..=1 {
+                for ox in -1..=1 {
+                    let sx = (x + ox).clamp(0, wi - 1) as u32;
+                    let sy = (y + oy).clamp(0, hi - 1) as u32;
+                    let o = ((sy * w + sx) * 4) as usize;
+                    let kv = k[ki];
+                    acc[0] += f32::from(src[o]) * kv;
+                    acc[1] += f32::from(src[o + 1]) * kv;
+                    acc[2] += f32::from(src[o + 2]) * kv;
+                    ki += 1;
+                }
+            }
+            let o = ((y as u32 * w + x as u32) * 4) as usize;
+            for c in 0..3 {
+                let v = (acc[c] / scale + offset).round().clamp(0.0, 255.0) as u8;
+                dst[o + c] = v;
+            }
+            dst[o + 3] = src[o + 3];
+        }
+    }
 }
 
 fn apply_params_rgba8(
@@ -739,6 +799,28 @@ mod tests {
         dispatch_rgba8(KernelId::AddNoise, &p, w, h, &src, &mut a).unwrap();
         dispatch_rgba8(KernelId::AddNoise, &p, w, h, &src, &mut b).unwrap();
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn custom_identity_kernel_preserves_rgb() {
+        let w = 3u32;
+        let h = 3u32;
+        let mut src = vec![0u8; (w * h * 4) as usize];
+        for i in 0..(w * h) as usize {
+            src[i * 4] = 40;
+            src[i * 4 + 1] = 80;
+            src[i * 4 + 2] = 120;
+            src[i * 4 + 3] = 255;
+        }
+        let mut dst = vec![0u8; src.len()];
+        let p = serde_json::json!({
+            "k0": 0, "k1": 0, "k2": 0,
+            "k3": 0, "k4": 1, "k5": 0,
+            "k6": 0, "k7": 0, "k8": 0,
+            "scale": 1, "offset": 0
+        });
+        dispatch_rgba8(KernelId::Custom, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst, src);
     }
 
     #[test]

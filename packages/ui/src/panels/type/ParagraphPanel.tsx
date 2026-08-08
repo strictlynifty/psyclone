@@ -27,10 +27,15 @@ export interface ParagraphPanelProps {
 
 export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
   return (
-    <div className="psy-paragraph-panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div
+      className="psy-paragraph-panel"
+      data-testid="paragraph-panel"
+      style={{ display: "flex", flexDirection: "column", gap: 8 }}
+    >
       <label>
         Align
         <select
+          data-testid="para-align"
           value={value.align}
           onChange={(e) => onChange({ ...value, align: e.target.value as ParagraphAlign })}
         >
@@ -44,13 +49,33 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
         First-line indent
         <input
           type="number"
+          data-testid="para-first-indent"
           value={value.firstLineIndent}
           onChange={(e) => onChange({ ...value, firstLineIndent: Number(e.target.value) || 0 })}
         />
       </label>
       <label>
+        Space before
+        <input
+          type="number"
+          data-testid="para-space-before"
+          value={value.spaceBefore}
+          onChange={(e) => onChange({ ...value, spaceBefore: Number(e.target.value) || 0 })}
+        />
+      </label>
+      <label>
+        Space after
+        <input
+          type="number"
+          data-testid="para-space-after"
+          value={value.spaceAfter}
+          onChange={(e) => onChange({ ...value, spaceAfter: Number(e.target.value) || 0 })}
+        />
+      </label>
+      <label>
         <input
           type="checkbox"
+          data-testid="para-hyphenate"
           checked={value.hyphenate}
           onChange={(e) => onChange({ ...value, hyphenate: e.target.checked })}
         />

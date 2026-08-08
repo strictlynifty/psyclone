@@ -3615,6 +3615,7 @@ impl PaintWorkspace {
             "surfaceblur" | "surface_blur" | "surface" => KernelId::SurfaceBlur,
             "radialblur" | "radial_blur" | "radial" => KernelId::RadialBlur,
             "dustandscratches" | "dust_and_scratches" | "dust" => KernelId::DustAndScratches,
+            "custom" | "customfilter" | "custom_filter" => KernelId::Custom,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -3656,6 +3657,15 @@ impl PaintWorkspace {
             }
             KernelId::RadialBlur => {
                 serde_json::json!({ "amount": param.max(1.0) })
+            }
+            KernelId::Custom => {
+                // Identity 3×3 — adversarial: should not change opaque solid.
+                serde_json::json!({
+                    "k0": 0.0, "k1": 0.0, "k2": 0.0,
+                    "k3": 0.0, "k4": 1.0, "k5": 0.0,
+                    "k6": 0.0, "k7": 0.0, "k8": 0.0,
+                    "scale": 1.0, "offset": 0.0
+                })
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),
         };

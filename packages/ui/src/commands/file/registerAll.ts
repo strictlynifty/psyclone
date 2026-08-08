@@ -897,6 +897,7 @@ export function registerShellFileCommands(): void {
       { id: 'filter.surfaceBlur', label: 'Surface Blur', filter: 'surfaceBlur', param: 2 },
       { id: 'filter.radialBlur', label: 'Radial Blur', filter: 'radialBlur', param: 12 },
       { id: 'filter.dustAndScratches', label: 'Dust & Scratches', filter: 'dustAndScratches', param: 1 },
+      { id: 'filter.custom', label: 'Custom… (identity 3×3)', filter: 'custom', param: 1 },
       { id: 'filter.posterize', label: 'Posterize', filter: 'posterize', param: 4 },
       { id: 'filter.threshold', label: 'Threshold', filter: 'threshold', param: 128 },
       { id: 'filter.invert', label: 'Invert', filter: 'invert', param: 1 },
@@ -2007,7 +2008,16 @@ export function registerShellFileCommands(): void {
   }
 
   // **P3-31** Rasterize family — mirror-kind → pixel; paint host already holds tiles.
-  function rasterizeActiveToPixel(reason: string): void {
+  async function rasterizeActiveToPixel(
+    reason: string,
+    target:
+      | 'layer'
+      | 'type'
+      | 'shape'
+      | 'fill'
+      | 'smartObject'
+      | 'vectorMask' = 'layer',
+  ): Promise<void> {
     const d = run().document;
     const id = d.activeLayerId;
     if (!id) {
@@ -2016,12 +2026,34 @@ export function registerShellFileCommands(): void {
     }
     const layer = d.layers[id];
     if (!layer) return;
-    if (layer.kind === 'pixel') {
-      run().setStatusMessage(`Rasterize: “${layer.name}” already pixel`);
+    const { planMirrorRasterize, formatRasterizeWarnings } = await import(
+      '../../layers/rasterizePlan.js'
+    );
+    const plan = planMirrorRasterize(
+      {
+        id,
+        name: layer.name,
+        kind: layer.kind,
+        hasLayerMask: layer.hasLayerMask,
+        typeMeta: layer.typeMeta,
+        shapeMeta: layer.shapeMeta,
+        smartFilters: layer.smartFilters,
+      },
+      target,
+    );
+    if (!plan.canProceed) {
+      run().setStatusMessage(formatRasterizeWarnings(plan));
       return;
     }
     if (layer.kind === 'smartObject' && isCorePaintAvailable()) {
       void coreClearSmartSource(id);
+    }
+    // Vector mask: already A8 in host — clear hasLayerMask meta only after apply if requested.
+    if (target === 'vectorMask') {
+      run().setStatusMessage(
+        formatRasterizeWarnings(plan) + ' · mask stays paint-host A8',
+      );
+      return;
     }
     const cleanName = layer.name
       .replace(/^Type:\s*/i, '')
@@ -2045,7 +2077,11 @@ export function registerShellFileCommands(): void {
       revision: d.revision + 1,
       dirty: true,
     });
-    run().setStatusMessage(`Rasterized “${layer.name}” → pixel (${reason})`);
+    const warn =
+      plan.warnings.length > 0 ? ` · ${formatRasterizeWarnings(plan)}` : '';
+    run().setStatusMessage(
+      `Rasterized “${layer.name}” → pixel (${reason})${warn}`,
+    );
   }
 
   try {
@@ -2054,8 +2090,8 @@ export function registerShellFileCommands(): void {
       label: 'Rasterize Layer',
       menuPath: ['Layer', 'Rasterize'],
       isEnabled: () => !!run().document.activeLayerId,
-      run: () => {
-        rasterizeActiveToPixel('layer');
+      run: async () => {
+        await rasterizeActiveToPixel('layer', 'layer');
       },
     });
   } catch {
@@ -2074,8 +2110,8 @@ export function registerShellFileCommands(): void {
         const n = L?.name ?? '';
         return L?.kind === 'type' || /^Type:/i.test(n);
       },
-      run: () => {
-        rasterizeActiveToPixel('type — clear live meta, keep tiles');
+      run: async () => {
+        await rasterizeActiveToPixel('type — clear live meta, keep tiles', 'type');
       },
     });
   } catch {
@@ -2094,8 +2130,44 @@ export function registerShellFileCommands(): void {
         const n = L?.name ?? '';
         return L?.kind === 'shape' || /^Shape:/i.test(n);
       },
-      run: () => {
-        rasterizeActiveToPixel('shape — clear live meta, keep tiles');
+      run: async () => {
+        await rasterizeActiveToPixel('shape — clear live meta, keep tiles', 'shape');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeFill'),
+      label: 'Rasterize Fill Content',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return run().document.layers[id]?.kind === 'fill';
+      },
+      run: async () => {
+        await rasterizeActiveToPixel('fill content', 'fill');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rasterizeVectorMask'),
+      label: 'Rasterize Layer Mask',
+      menuPath: ['Layer', 'Rasterize'],
+      isEnabled: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return false;
+        return Boolean(run().document.layers[id]?.hasLayerMask);
+      },
+      run: async () => {
+        await rasterizeActiveToPixel('layer mask', 'vectorMask');
       },
     });
   } catch {
