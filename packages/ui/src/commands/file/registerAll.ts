@@ -5410,29 +5410,36 @@ export function registerShellFileCommands(): void {
   }
 
   // Tool accelerators (V/B/H/…) — live toolbar tools only.
-  for (const [id, toolId, label] of [
-    ['tool.move', 'move', 'Move Tool'],
-    ['tool.hand', 'hand', 'Hand Tool'],
-    ['tool.zoom', 'zoom', 'Zoom Tool'],
-    ['tool.brush', 'brush', 'Brush Tool'],
-    ['tool.spotHeal', 'spotHeal', 'Spot Healing Tool'],
-    ['tool.clone', 'clone', 'Clone Stamp Tool'],
-    ['tool.marquee', 'marquee', 'Marquee Tool'],
-    ['tool.pen', 'pen', 'Pen Tool'],
-    ['tool.freeformPen', 'freeformPen', 'Freeform Pen Tool'],
-    ['tool.curvaturePen', 'curvaturePen', 'Curvature Pen Tool'],
-    ['tool.addAnchor', 'addAnchor', 'Add Anchor Tool'],
-    ['tool.deleteAnchor', 'deleteAnchor', 'Delete Anchor Tool'],
-    ['tool.convertAnchor', 'convertAnchor', 'Convert Anchor Tool'],
-    ['tool.pathSelect', 'pathSelect', 'Direct Selection'],
-    ['tool.type', 'type', 'Type Tool'],
-    ['tool.shape', 'shape', 'Shape Tool'],
+  for (const [id, toolId, label, accel] of [
+    ['tool.move', 'move', 'Move Tool', 'V'],
+    ['tool.hand', 'hand', 'Hand Tool', 'H'],
+    ['tool.zoom', 'zoom', 'Zoom Tool', 'Z'],
+    ['tool.brush', 'brush', 'Brush Tool', 'B'],
+    ['tool.pencil', 'pencil', 'Pencil Tool', 'Y'],
+    ['tool.eraser', 'eraser', 'Eraser Tool', 'E'],
+    ['tool.spotHeal', 'spotHeal', 'Spot Healing Tool', 'J'],
+    ['tool.clone', 'clone', 'Clone Stamp Tool', 'S'],
+    ['tool.bucket', 'bucket', 'Paint Bucket', 'G'],
+    ['tool.wand', 'wand', 'Magic Wand', 'W'],
+    ['tool.marquee', 'marquee', 'Marquee Tool', 'M'],
+    ['tool.lasso', 'lasso', 'Lasso Tool', 'L'],
+    ['tool.eyedropper', 'eyedropper', 'Eyedropper', 'I'],
+    ['tool.pen', 'pen', 'Pen Tool', 'P'],
+    ['tool.freeformPen', 'freeformPen', 'Freeform Pen Tool', null],
+    ['tool.curvaturePen', 'curvaturePen', 'Curvature Pen Tool', null],
+    ['tool.addAnchor', 'addAnchor', 'Add Anchor Tool', null],
+    ['tool.deleteAnchor', 'deleteAnchor', 'Delete Anchor Tool', null],
+    ['tool.convertAnchor', 'convertAnchor', 'Convert Anchor Tool', null],
+    ['tool.pathSelect', 'pathSelect', 'Direct Selection', 'A'],
+    ['tool.type', 'type', 'Type Tool', 'T'],
+    ['tool.shape', 'shape', 'Shape Tool', 'U'],
   ] as const) {
     try {
       registerCommand({
         id: asCommandId(id),
         label,
         menuPath: ['Tools'],
+        accelerator: accel,
         isEnabled: () => true,
         run: () => {
           run().setActiveTool(toolId);
@@ -5441,6 +5448,43 @@ export function registerShellFileCommands(): void {
     } catch {
       /* already */
     }
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('brush.sizeDown'),
+      label: 'Decrease Brush Size',
+      menuPath: ['Tools'],
+      accelerator: '[',
+      isEnabled: () => true,
+      run: async () => {
+        const { stepBrushSize } = await import('../../tools/toolKeyboard.js');
+        const b = run().brush;
+        const s = stepBrushSize(b.sizePx, -1);
+        run().setBrush({ sizePx: s });
+        run().setStatusMessage(`Size ${s}px`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+  try {
+    registerCommand({
+      id: asCommandId('brush.sizeUp'),
+      label: 'Increase Brush Size',
+      menuPath: ['Tools'],
+      accelerator: ']',
+      isEnabled: () => true,
+      run: async () => {
+        const { stepBrushSize } = await import('../../tools/toolKeyboard.js');
+        const b = run().brush;
+        const s = stepBrushSize(b.sizePx, 1);
+        run().setBrush({ sizePx: s });
+        run().setStatusMessage(`Size ${s}px`);
+      },
+    });
+  } catch {
+    /* already */
   }
 
   async function exportFlattened(

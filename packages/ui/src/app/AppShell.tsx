@@ -90,6 +90,7 @@ import { useFreeTransformTool } from '../viewport/useFreeTransform.js';
 import { useMoveTool } from '../viewport/useMoveTool.js';
 import { useGuideInteraction } from '../viewport/GuideInteraction.js';
 import { usePointerDocStatus } from '../viewport/usePointerDocStatus.js';
+import { useToolKeyboard } from './useToolKeyboard.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
@@ -722,6 +723,7 @@ export function AppShell() {
   useMoveTool();
   useGuideInteraction();
   usePointerDocStatus();
+  useToolKeyboard();
   useFreeTransformTool();
   useTransformSelectionTool();
   useMarqueeTool();

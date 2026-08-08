@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Extras (⌘H); Lock Guides; Guide Layout; guide drag; status pointer;
+Tool/brush keyboard (02 §10); Extras; Lock Guides; Guide Layout;
 Grid/Guides/Snap; Rulers; Export Layers; transform suite.
 Exit product-complete: NO.
 ```
@@ -15,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **View** | Extras · Lock Guides · Guide Layout · drag guides · status x,y |
-| **View** | Grid/Guides/Snap · ruler-drag · pixel grid @600% |
+| **Tools** | Letters V/B/E/… · size [ ] · hardness ⇧[ ] · opacity digits · blend ⇧+/− |
+| **View** | Extras · Lock Guides · Guide Layout · Grid/Snap/Rulers |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

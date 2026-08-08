@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (extras · lock guides · layout · pointer · grid/snap)
-**Tip:** `a072013` � branch `main`
+**Last updated:** 2026-08-07 (tool keyboard · extras · guides · grid · snap)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,13 +26,13 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| View ▸ Extras (⌘H) hide ants/guides/grid chrome | LIVE |
-| Lock Guides · New Guide Layout · guide drag · status x,y | LIVE + vitest |
-| Grid/Guides/Snap · rulers · export layers · transform | LIVE |
+| Tool letters + brush [ ] hardness + opacity digits | LIVE + vitest |
+| View Extras · Lock Guides · Guide Layout · Grid/Snap | LIVE |
+| Status pointer · Export Layers · Transform suite | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-guidesGrid · sessionStore lock/extras · prior green
+toolKeyboard · guidesGrid · sessionStore · prior green

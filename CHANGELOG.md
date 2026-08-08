@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Tool / brush keyboard (`02` §10) (2026-08-07)
+
+- Tool letters V/B/E/S/J/G/W/M/L/P/A/T/U/I/H/Z/Y and more.
+- Brush size `[`/`]`, hardness `Shift+[`/`]`, opacity digits `1`…`0` (two-digit buffer).
+- Shift++/− cycles layer blend mode; layer opacity digits when non-paint tool.
+
 ### Lock Guides, Guide Layout, status pointer, guide drag, Extras (2026-08-07)
 
 - **View ▸ Lock Guides** (⌥⌘;), **New Guide Layout…** (cols/rows/margin).

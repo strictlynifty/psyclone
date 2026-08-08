@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  commitOpacityDigitBuf,
+  isPaintingTool,
+  opacityDigitStep,
+  stepBrushHardness,
+  stepBrushSize,
+  TOOL_LETTER_MAP,
+} from '../src/tools/toolKeyboard.js';
+
+describe('toolKeyboard', () => {
+  it('maps common tool letters', () => {
+    expect(TOOL_LETTER_MAP['v']).toBe('move');
+    expect(TOOL_LETTER_MAP['b']).toBe('brush');
+    expect(TOOL_LETTER_MAP['m']).toBe('marquee');
+  });
+
+  it('steps brush size with growing increments', () => {
+    expect(stepBrushSize(5, 1)).toBe(6);
+    expect(stepBrushSize(20, 1)).toBe(22);
+    expect(stepBrushSize(80, 1)).toBe(85);
+    expect(stepBrushSize(5, -1)).toBe(4);
+    expect(stepBrushSize(1, -1)).toBe(1);
+  });
+
+  it('steps hardness by 25', () => {
+    expect(stepBrushHardness(100, -1)).toBe(75);
+    expect(stepBrushHardness(10, -1)).toBe(0);
+    expect(stepBrushHardness(0, 1)).toBe(25);
+  });
+
+  it('opacity two-digit commit', () => {
+    expect(opacityDigitStep('', '3')).toEqual({ buf: '3', commitPct: null });
+    expect(opacityDigitStep('3', '5')).toEqual({ buf: '', commitPct: 35 });
+    expect(opacityDigitStep('1', '0')).toEqual({ buf: '', commitPct: 10 });
+  });
+
+  it('single-digit timeout commit', () => {
+    expect(commitOpacityDigitBuf('0')).toBe(100);
+    expect(commitOpacityDigitBuf('5')).toBe(50);
+    expect(commitOpacityDigitBuf('')).toBeNull();
+    expect(commitOpacityDigitBuf('12')).toBeNull();
+  });
+
+  it('classifies painting tools', () => {
+    expect(isPaintingTool('brush')).toBe(true);
+    expect(isPaintingTool('move')).toBe(false);
+  });
+});
