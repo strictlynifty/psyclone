@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (selection Actions: all/deselect/rect/inverse)
-**Tip commit:** `b6e581a` · branch `main`
+**Last updated:** 2026-08-08 (selectModify + selectMagicWand + prior selection)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,16 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| b6e581a | **selectInverse** + options bar i18n tool labels |
-| 8bc964c | **selectAll / deselect / selectRect** record/play |
-| 6014f0e | Type flyout H/V + type-mask |
-| 61917fd | Toolbar footer + shape flyout |
-| 11887a3 | Toolbar flyouts (pen/heal/eraser…) |
-| Prior | clearLayerRect / fill-flood-crop / flip-rotate + Actions residual |
+| (this) | **selectModify** (expand/contract/feather/…) + **selectMagicWand** |
+| b6e581a | selectInverse + options bar i18n tool labels |
+| 8bc964c | selectAll / deselect / selectRect |
+| Prior | toolbar flyouts/footer/shape/type + fill-flood-crop/flip |
 
 ## Tests
 
-actionsSession **14** · recordability **54** · script smoke **44** · play_with_paint select **3**
+actionsSession **15** · recordability **56** · script smoke **46** · play_with_paint select **5**
 
 ## Phase map (honest)
 
@@ -54,5 +52,6 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- selectAll / deselect / selectRect / selectInverse: paint dual-write; session mirror AABB is best-effort for soft invert; marquee → selectRect; Select All records `selectAll`.
+- Selection Actions: selectAll, deselect, selectRect, selectInverse, selectModify {op,param,atCanvasBounds}, selectMagicWand {layerId,x,y,tolerance,…}.
+- coreModifySelection records invert → selectInverse; other ops → selectModify. Marquee/wand mode `new` only auto-record.
 - After corePlayAction: mirror re-read store each step.

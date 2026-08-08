@@ -167,6 +167,16 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             &["x", "y", "width", "height"],
         ),
         rec("selectInverse", "SelectInverse", &[]),
+        rec(
+            "selectModify",
+            "SelectModify",
+            &["op", "param"],
+        ),
+        rec(
+            "selectMagicWand",
+            "SelectMagicWand",
+            &["layerId", "x", "y", "tolerance"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

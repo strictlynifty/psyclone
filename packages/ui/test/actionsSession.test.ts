@@ -424,6 +424,45 @@ describe('actionsSession P6-02', () => {
     expect(useSessionStore.getState().selection).toBeNull();
   });
 
+  it('session mirror selectModify expand/contract adjusts AABB', () => {
+    useSessionStore.getState().newDocument(64, 64, 'ModSel');
+    useSessionStore.getState().setSelection({ x: 10, y: 10, width: 20, height: 20 });
+    const n = applyActionStepsToSessionMirror([
+      {
+        id: 'e1',
+        label: 'exp',
+        enabled: true,
+        modal: false,
+        commandId: 'selectModify',
+        params: { op: 'expand', param: 2 },
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(useSessionStore.getState().selection).toEqual({
+      x: 8,
+      y: 8,
+      width: 24,
+      height: 24,
+    });
+    const n2 = applyActionStepsToSessionMirror([
+      {
+        id: 'c1',
+        label: 'con',
+        enabled: true,
+        modal: false,
+        commandId: 'selectModify',
+        params: { op: 'contract', param: 2 },
+      },
+    ]);
+    expect(n2).toBe(1);
+    expect(useSessionStore.getState().selection).toEqual({
+      x: 10,
+      y: 10,
+      width: 20,
+      height: 20,
+    });
+  });
+
   it('session mirror flipDocument marks dirty without size change', () => {
     useSessionStore.getState().newDocument(40, 40, 'FlipPlay');
     const n = applyActionStepsToSessionMirror([

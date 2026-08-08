@@ -761,6 +761,73 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'selectModify': {
+        const op = String(params.op ?? params.mode ?? 'expand');
+        const param = num('param', num('px', 1));
+        const atCanvasBounds =
+          params.atCanvasBounds === undefined
+            ? true
+            : Boolean(params.atCanvasBounds);
+        const {
+          coreModifySelection,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectModify: core not ready');
+          return;
+        }
+        const ok = await coreModifySelection(op, param, atCanvasBounds);
+        if (!ok) throw new Error(`script selectModify ${op} failed`);
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          st.setSelection(b.bounds);
+        } else {
+          st.setSelection(null);
+        }
+        return;
+      }
+      case 'selectMagicWand': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('selectMagicWand: layerId required');
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const tolerance = Math.round(num('tolerance', 32));
+        const contiguous =
+          params.contiguous === undefined ? true : Boolean(params.contiguous);
+        const sampleAllLayers = Boolean(params.sampleAllLayers);
+        const antiAlias =
+          params.antiAlias === undefined ? true : Boolean(params.antiAlias);
+        const sampleSize = Math.round(num('sampleSize', 1));
+        const {
+          coreMagicWand,
+          isCorePaintAvailable,
+          coreSelectionBounds,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script selectMagicWand: core not ready');
+          return;
+        }
+        const ok = await coreMagicWand(
+          id,
+          x,
+          y,
+          tolerance,
+          contiguous,
+          'new',
+          sampleAllLayers,
+          antiAlias,
+          sampleSize,
+        );
+        if (!ok) throw new Error('script selectMagicWand failed');
+        const b = await coreSelectionBounds();
+        if (b?.has && b.bounds) {
+          st.setSelection(b.bounds);
+        } else {
+          st.setSelection(null);
+        }
+        return;
+      }
       case 'clearLayerRect': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('clearLayerRect: layerId required');

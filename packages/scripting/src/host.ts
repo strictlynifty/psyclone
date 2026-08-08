@@ -56,6 +56,8 @@ const RECORDABLE = new Set([
   'deselect',
   'selectRect',
   'selectInverse',
+  'selectModify',
+  'selectMagicWand',
 ]);
 
 const FS_COMMANDS = new Set([

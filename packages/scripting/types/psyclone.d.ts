@@ -78,7 +78,9 @@ export type ScriptCommandId =
   | 'selectAll'
   | 'deselect'
   | 'selectRect'
-  | 'selectInverse';
+  | 'selectInverse'
+  | 'selectModify'
+  | 'selectMagicWand';
 
 declare const psyclone: Psyclone;
 export default psyclone;

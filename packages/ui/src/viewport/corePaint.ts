@@ -396,6 +396,10 @@ export async function coreClearSelection(
   return ok;
 }
 
+/**
+ * Magic Wand selection. Records `selectMagicWand` when Actions Record is on
+ * and mode is `new`.
+ */
 export async function coreMagicWand(
   mirrorLayerId: string,
   x: number,
@@ -406,12 +410,16 @@ export async function coreMagicWand(
   sampleAllLayers = false,
   antiAlias = true,
   sampleSize: number = 1,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const sz = [1, 3, 5, 11, 31, 51, 101].includes(sampleSize) ? sampleSize : 1;
+  const fx = Math.floor(x);
+  const fy = Math.floor(y);
+  const tol = Math.max(0, Math.min(255, Math.floor(tolerance)));
   const batch: CommandBatch = {
-    batchId: `wand-${mirrorLayerId}-${x},${y}`,
+    batchId: `wand-${mirrorLayerId}-${fx},${fy}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
@@ -420,9 +428,9 @@ export async function coreMagicWand(
       {
         op: 'MagicWandSelect',
         layer: layerIdFromMirrorKey(mirrorLayerId),
-        x: Math.floor(x),
-        y: Math.floor(y),
-        tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
+        x: fx,
+        y: fy,
+        tolerance: tol,
         contiguous,
         mode,
         sample_all_layers: sampleAllLayers,
@@ -434,7 +442,34 @@ export async function coreMagicWand(
     seq: nextSeq(),
   };
   const res = await handle.submit(batch);
-  return isOk(res) && res.value.ok;
+  const ok = isOk(res) && res.value.ok;
+  if (ok && opts?.record !== false && mode === 'new') {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'selectMagicWand',
+          `Wand @ ${fx},${fy} tol ${tol}`,
+          {
+            layerId: mirrorLayerId,
+            x: fx,
+            y: fy,
+            tolerance: tol,
+            contiguous,
+            mode,
+            sampleAllLayers,
+            antiAlias,
+            sampleSize: sz,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreMergeDown(upperMirrorId: string): Promise<boolean> {
@@ -676,8 +711,8 @@ export async function coreSetSelectionPolygon(
 }
 
 /**
- * Modify selection mask (invert/expand/…).
- * Records `selectInverse` when mode is invert and Actions Record is on.
+ * Modify selection mask (invert/expand/contract/feather/…).
+ * Records `selectInverse` or `selectModify` when Actions Record is on.
  */
 export async function coreModifySelection(
   mode: string,
@@ -685,21 +720,35 @@ export async function coreModifySelection(
   atCanvasBounds = true,
   opts?: { record?: boolean },
 ): Promise<boolean> {
-  const ok = await submitPaint(`sel-${mode}`, [
+  const m = String(mode || 'expand');
+  const p = Number.isFinite(param) ? param : 0;
+  const ok = await submitPaint(`sel-${m}`, [
     {
       op: 'ModifySelection',
-      mode,
-      param,
+      mode: m,
+      param: p,
       at_canvas_bounds: atCanvasBounds,
     },
   ]);
-  if (ok && opts?.record !== false && mode === 'invert') {
+  if (ok && opts?.record !== false) {
     try {
       const { isActionsRecording, recordActionStep } = await import(
         '../panels/actions/actionsSession.js'
       );
       if (isActionsRecording()) {
-        recordActionStep('selectInverse', 'Inverse selection', {});
+        if (m === 'invert') {
+          recordActionStep('selectInverse', 'Inverse selection', {});
+        } else {
+          recordActionStep(
+            'selectModify',
+            `Selection ${m} ${p}`,
+            {
+              op: m,
+              param: p,
+              atCanvasBounds,
+            },
+          );
+        }
       }
     } catch {
       /* optional */

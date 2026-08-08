@@ -123,7 +123,12 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         // Pixel ops accepted on DocTree; paint dual-write in play_action_with_paint.
         "fillLayer" | "floodFill" | "clearLayerRect" => Ok(()),
         // Selection is paint/host; accept for structural play fidelity.
-        "selectAll" | "deselect" | "selectRect" | "selectInverse" => Ok(()),
+        "selectAll"
+        | "deselect"
+        | "selectRect"
+        | "selectInverse"
+        | "selectModify"
+        | "selectMagicWand" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -836,6 +841,84 @@ pub fn play_action_with_paint(
             }
             "selectInverse" => {
                 if let Err(e) = ws.modify_selection("invert", 0.0) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectModify" => {
+                let op = p
+                    .get("op")
+                    .or_else(|| p.get("mode"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("expand");
+                let param = p
+                    .get("param")
+                    .and_then(|v| v.as_f64())
+                    .or_else(|| p.get("px").and_then(|v| v.as_f64()))
+                    .unwrap_or(1.0) as f32;
+                let at_bounds = p
+                    .get("atCanvasBounds")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                // Prefer ex path when available (canvas-bounds flag).
+                let res = ws.modify_selection_ex(op, param, at_bounds);
+                if let Err(e) = res {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "selectMagicWand" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let tolerance = u8_param(p, "tolerance").unwrap_or(32);
+                let contiguous = p
+                    .get("contiguous")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let mode = p
+                    .get("mode")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("new");
+                let sample_all = p
+                    .get("sampleAllLayers")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let anti_alias = p
+                    .get("antiAlias")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let sample_size = p
+                    .get("sampleSize")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(1)
+                    .min(255) as u8;
+                if let Err(e) = ws.magic_wand(
+                    layer,
+                    x,
+                    y,
+                    tolerance,
+                    contiguous,
+                    mode,
+                    sample_all,
+                    anti_alias,
+                    sample_size,
+                ) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2233,6 +2316,63 @@ mod tests {
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
         assert!(ws.has_selection(), "inverse of partial keeps a selection");
+    }
+
+    #[test]
+    fn play_with_paint_select_modify_expand() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, _, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        ws.set_selection_rect(8, 8, 8, 8, "new").unwrap();
+        let action = Action {
+            name: "exp".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectModify".into(),
+                params: serde_json::json!({
+                    "op": "expand",
+                    "param": 2.0,
+                    "atCanvasBounds": true
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
+    }
+
+    #[test]
+    fn play_with_paint_select_magic_wand() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, true).unwrap();
+        // Black seed on white.
+        let mut rgba = vec![255u8; 16 * 16 * 4];
+        let o = (4 * 16 + 4) * 4;
+        rgba[o] = 0;
+        rgba[o + 1] = 0;
+        rgba[o + 2] = 0;
+        rgba[o + 3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 16, 16, &rgba).unwrap();
+        let action = Action {
+            name: "wand".into(),
+            steps: vec![RecordedStep {
+                command_id: "selectMagicWand".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x": 4,
+                    "y": 4,
+                    "tolerance": 0,
+                    "contiguous": true
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        assert!(ws.has_selection());
     }
 
     #[test]

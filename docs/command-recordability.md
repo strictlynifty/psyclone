@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T22:35:37.837Z
+Generated: 2026-08-08T22:39:49.724Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -30,6 +30,8 @@ Generated: 2026-08-08T22:35:37.837Z
 | deselect | yes | — |
 | selectRect | yes | — |
 | selectInverse | yes | — |
+| selectModify | yes | — |
+| selectMagicWand | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

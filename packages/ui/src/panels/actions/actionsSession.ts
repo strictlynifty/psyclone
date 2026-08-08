@@ -616,6 +616,51 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'selectModify': {
+        // AABB chrome for expand/contract only; soft ops leave AABB unchanged.
+        const op = String(p.op ?? p.mode ?? 'expand').toLowerCase();
+        const param = Math.max(0, Math.round(num('param', num('px', 1))));
+        const sel = st.selection;
+        if (sel && (op === 'expand' || op === 'contract')) {
+          const dw = st.document.width;
+          const dh = st.document.height;
+          if (op === 'expand') {
+            const x = Math.max(0, sel.x - param);
+            const y = Math.max(0, sel.y - param);
+            const x1 = Math.min(dw, sel.x + sel.width + param);
+            const y1 = Math.min(dh, sel.y + sel.height + param);
+            st.setSelection({
+              x,
+              y,
+              width: Math.max(1, x1 - x),
+              height: Math.max(1, y1 - y),
+            });
+          } else {
+            const half = Math.min(
+              param,
+              Math.floor(sel.width / 2),
+              Math.floor(sel.height / 2),
+            );
+            st.setSelection({
+              x: sel.x + half,
+              y: sel.y + half,
+              width: Math.max(1, sel.width - half * 2),
+              height: Math.max(1, sel.height - half * 2),
+            });
+          }
+        }
+        // feather/grow/smooth/border: paint owns mask; leave chrome AABB.
+        n += 1;
+        break;
+      }
+      case 'selectMagicWand': {
+        // Seed-only chrome: paint owns the soft mask; mark a 1×1 seed AABB.
+        const x = Math.round(num('x', 0));
+        const y = Math.round(num('y', 0));
+        st.setSelection({ x, y, width: 1, height: 1 });
+        n += 1;
+        break;
+      }
       case 'flipDocument':
       case 'flipLayer': {
         // Canvas size unchanged; paint dual-write owns pixels.
