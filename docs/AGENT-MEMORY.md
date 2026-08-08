@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (density · split/merge · prefs)
-**Tip:** `1845c09` · branch `main`
+**Last updated:** 2026-08-08 (Apply Image · density · prefs)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,17 +26,17 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| UI density compact/default/comfortable | LIVE + vitest |
-| Split/Merge Channels → grayscale layers | LIVE + vitest |
-| Preferences brightness + SetPaintUndoMax | LIVE (prior) |
+| Image ▸ Apply Image channel math | LIVE + vitest |
+| UI density + right dock width prefs | LIVE |
+| Split/Merge Channels · SetPaintUndoMax · brightness | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-channelOps extract/merge · applyChromePrefs · prefs · history max_entries
+applyImage · channelOps · applyChromePrefs · prefs · history max_entries
 
 ## Next unblocked
-- Phase 3 exit external blockers
+- Phase 3 exit external blockers (#1/#6/#9)
 - Remaining inventory polish

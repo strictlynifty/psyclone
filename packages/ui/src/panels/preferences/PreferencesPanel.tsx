@@ -59,6 +59,9 @@ export function PreferencesPanel(): ReactNode {
     if (patch.optionsBarVisible !== undefined) {
       useSessionStore.getState().setOptionsBarVisible(next.optionsBarVisible);
     }
+    if (patch.rightDockPx !== undefined) {
+      useSessionStore.getState().setRightDockPx(next.rightDockPx);
+    }
     if (patch.historyStates !== undefined) {
       void import('../../viewport/corePaint.js').then(({ coreSetPaintUndoMax }) => {
         void coreSetPaintUndoMax(next.historyStates);
@@ -126,6 +129,20 @@ export function PreferencesPanel(): ReactNode {
           }}
         />
         Show options bar
+      </label>
+      <label className="psy-prefs-row">
+        Right dock width (px)
+        <input
+          type="number"
+          min={200}
+          max={640}
+          step={10}
+          data-testid="prefs-right-dock"
+          value={prefs.rightDockPx}
+          onChange={(e) => {
+            update({ rightDockPx: Number(e.target.value) });
+          }}
+        />
       </label>
       <label className="psy-prefs-row">
         History states

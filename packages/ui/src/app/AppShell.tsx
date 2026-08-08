@@ -1101,6 +1101,7 @@ export function AppShell() {
         const p = store.get();
         applyChromePrefs(p);
         useSessionStore.getState().setOptionsBarVisible(p.optionsBarVisible);
+        useSessionStore.getState().setRightDockPx(p.rightDockPx);
         const { coreSetPaintUndoMax } = await import('../viewport/corePaint.js');
         void coreSetPaintUndoMax(p.historyStates);
       },

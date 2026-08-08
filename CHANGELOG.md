@@ -1,12 +1,11 @@
 
 ## Unreleased
 
-### UI density prefs + Channels Split/Merge (2026-08-08)
+### Apply Image + density + dock width (2026-08-08)
 
-- **UI density** compact/default/comfortable (20/24/28px rows) via `data-density` + prefs.
-- Options bar visibility from prefs on boot.
-- **Split Channels:** composite → Red/Green/Blue grayscale layers; **Merge** by layer name.
-- Pure extract/merge helpers + vitest.
+- **Image ▸ Apply Image…:** channel math (normal/multiply/screen/add/subtract/difference × rgb|r|g|b|gray) onto active layer from layer below or composite.
+- **UI density** compact/default/comfortable (20/24/28px rows); right dock width + options bar from prefs.
+- **Split/Merge Channels** (prior in this session).
 
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
 

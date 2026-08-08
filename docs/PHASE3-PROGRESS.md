@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-UI density + Channels Split/Merge; Preferences brightness +
+Apply Image; UI density; Channels Split/Merge; Preferences +
 SetPaintUndoMax; Sampler; Guides; Histogram; Heal. Exit complete: NO.
 ```
 
@@ -14,9 +14,9 @@ SetPaintUndoMax; Sampler; Guides; Histogram; Heal. Exit complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Density** | compact/default/comfortable · data-density · row heights 20/24/28 |
-| **Channels** | Split → Red/Green/Blue layers · Merge by name → RGB (Merged) |
-| **Prefs** | Brightness · scale · history states → paint undo · options bar |
+| **Apply Image** | Image ▸ Apply Image… blend modes × channels onto active |
+| **Density** | compact/default/comfortable · right dock width prefs |
+| **Channels** | Split → R/G/B layers · Merge by name |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
