@@ -6,6 +6,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t as tr } from '../../i18n/index.js';
+
 export type SamTool = 'brush' | 'refine' | 'quick' | 'hand' | 'object';
 
 export interface SamSettings {
@@ -58,27 +60,32 @@ export function SelectAndMaskWorkspace({
 }: SelectAndMaskProps): ReactNode {
   if (!open) return null;
   return (
-    <div role="dialog" data-testid="select-and-mask" aria-label="Select and Mask" className="sam-workspace">
+    <div
+      role="dialog"
+      data-testid="select-and-mask"
+      aria-label={tr('dialog.selectAndMask')}
+      className="sam-workspace"
+    >
       <header>
-        <strong>Select and Mask</strong>
+        <strong>{tr('dialog.selectAndMask')}</strong>
         <span data-testid="sam-view">{settings.viewMode}</span>
       </header>
-      <nav aria-label="Select and Mask tools">
-        {TOOLS.map((t) => (
+      <nav aria-label={tr('sam.toolsAria')}>
+        {TOOLS.map((toolId) => (
           <button
-            key={t}
+            key={toolId}
             type="button"
-            aria-pressed={tool === t}
-            data-testid={`sam-tool-${t}`}
-            onClick={() => onTool(t)}
+            aria-pressed={tool === toolId}
+            data-testid={`sam-tool-${toolId}`}
+            onClick={() => onTool(toolId)}
           >
-            {t}
+            {toolId}
           </button>
         ))}
       </nav>
-      <section aria-label="Refine edge" data-testid="sam-settings">
+      <section aria-label={tr('sam.refineAria')} data-testid="sam-settings">
         <label>
-          Grow
+          {tr('sam.grow')}
           <input
             type="range"
             min={0}
@@ -88,7 +95,7 @@ export function SelectAndMaskWorkspace({
           />
         </label>
         <label>
-          Sample
+          {tr('sam.sample')}
           <input
             type="range"
             min={1}
@@ -98,7 +105,7 @@ export function SelectAndMaskWorkspace({
           />
         </label>
         <label>
-          Feather
+          {tr('sam.feather')}
           <input
             type="range"
             min={0}
@@ -108,7 +115,7 @@ export function SelectAndMaskWorkspace({
           />
         </label>
         <label>
-          Decontaminate
+          {tr('sam.decontaminate')}
           <input
             type="range"
             min={0}
@@ -120,35 +127,35 @@ export function SelectAndMaskWorkspace({
           />
         </label>
         <label>
-          View
+          {tr('sam.view')}
           <select
             value={settings.viewMode}
             onChange={(e) =>
               onSettings({ viewMode: e.target.value as SamSettings['viewMode'] })
             }
           >
-            <option value="onion">Onion skin</option>
-            <option value="onWhite">On white</option>
-            <option value="onBlack">On black</option>
-            <option value="bw">Black &amp; white</option>
-            <option value="overlay">Overlay</option>
+            <option value="onion">{tr('sam.viewOnion')}</option>
+            <option value="onWhite">{tr('sam.viewWhite')}</option>
+            <option value="onBlack">{tr('sam.viewBlack')}</option>
+            <option value="bw">{tr('sam.viewBw')}</option>
+            <option value="overlay">{tr('sam.viewOverlay')}</option>
           </select>
         </label>
       </section>
       <div className="sam-actions">
         <button type="button" data-testid="sam-refine" onClick={onRefine}>
-          Refine Edge
+          {tr('sam.refineEdge')}
         </button>
         <button type="button" data-testid="sam-decon" onClick={onDecontaminate}>
-          Decontaminate Colours
+          {tr('sam.deconColours')}
         </button>
       </div>
       <footer>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {tr('common.cancel')}
         </button>
         <button type="button" onClick={onOk}>
-          OK
+          {tr('common.ok')}
         </button>
       </footer>
     </div>

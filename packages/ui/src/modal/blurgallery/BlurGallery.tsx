@@ -6,6 +6,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
+
 export type BlurGalleryKind = 'field' | 'iris' | 'tiltShift' | 'path' | 'spin';
 
 export type BlurGalleryPaintFilter =
@@ -52,17 +54,17 @@ export function BlurGalleryWorkspace(p: BlurGalleryProps): ReactNode {
   return (
     <div
       role="dialog"
-      aria-label="Blur Gallery"
+      aria-label={t('dialog.blurGallery')}
       data-testid="blur-gallery"
       className="psy-blur-gallery"
     >
       <header>
-        <strong>Blur Gallery</strong>
+        <strong>{t('dialog.blurGallery')}</strong>
         <span role="note" data-testid="blur-gallery-map">
           → {blurGalleryToPaintFilter(p.kind)}
         </span>
       </header>
-      <nav aria-label="Blur types">
+      <nav aria-label={t('blurGallery.typesAria')}>
         {KINDS.map((k) => (
           <button
             key={k}
@@ -77,7 +79,7 @@ export function BlurGalleryWorkspace(p: BlurGalleryProps): ReactNode {
         ))}
       </nav>
       <label>
-        Blur radius
+        {t('blurGallery.radius')}
         <input
           type="range"
           min={0}
@@ -89,10 +91,10 @@ export function BlurGalleryWorkspace(p: BlurGalleryProps): ReactNode {
       </label>
       <footer>
         <button type="button" data-testid="blur-gallery-cancel" onClick={p.onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" data-testid="blur-gallery-ok" onClick={p.onOk}>
-          OK
+          {t('common.ok')}
         </button>
       </footer>
     </div>

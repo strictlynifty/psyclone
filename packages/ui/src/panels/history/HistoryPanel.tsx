@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { asCommandId, runCommand, useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   formatSnapshotSize,
   listPaintSnapshots,
@@ -150,18 +151,14 @@ export function HistoryPanel(): ReactNode {
   return (
     <div className="psy-history-panel" data-testid="history-panel">
       <div className="psy-layers-header">
-        <span>History</span>
+        <span>{t('panel.history')}</span>
       </div>
-      <p className="psy-panel-hint">
-        Undo/Redo restores paint tiles only (Ctrl+Z / Ctrl+Shift+Z). Does not
-        rewrite layer names, blend modes, or structure. Empty stack: status only.
-        Snapshots pin full paint-host workspace bytes (P3-26).
-      </p>
+      <p className="psy-panel-hint">{t('history.hint')}</p>
       <div data-testid="history-status" className="psy-history-status">
         {msg || '—'}
       </div>
       <p className="psy-panel-hint" data-testid="history-undo-depth">
-        Paint undo: {undoInfo ? undoInfo.undoDepth : '—'} / max{' '}
+        {t('history.paintUndo')}: {undoInfo ? undoInfo.undoDepth : '—'} / max{' '}
         {undoInfo ? undoInfo.maxDepth : '—'}
         {undoInfo
           ? ` · redo ${undoInfo.redoDepth} · ~${formatSnapshotSize(undoInfo.undoBytes)}`
@@ -170,7 +167,7 @@ export function HistoryPanel(): ReactNode {
       <ul
         className="psy-history-states"
         data-testid="history-states"
-        aria-label="Paint history states"
+        aria-label={t('history.statesAria')}
         style={{
           listStyle: 'none',
           margin: '0 0 8px',
@@ -181,7 +178,7 @@ export function HistoryPanel(): ReactNode {
         }}
       >
         {labels.length === 0 ? (
-          <li className="psy-panel-hint">No undo states</li>
+          <li className="psy-panel-hint">{t('history.noUndo')}</li>
         ) : (
           labels.map((L, i) => (
             <li
@@ -213,7 +210,7 @@ export function HistoryPanel(): ReactNode {
             void runCommand(asCommandId('edit.undo'));
           }}
         >
-          Undo
+          {t('cmd.edit.undo')}
         </button>
         <button
           type="button"
@@ -223,7 +220,7 @@ export function HistoryPanel(): ReactNode {
             void runCommand(asCommandId('edit.redo'));
           }}
         >
-          Redo
+          {t('cmd.edit.redo')}
         </button>
         <button
           type="button"
@@ -232,7 +229,7 @@ export function HistoryPanel(): ReactNode {
             void makeSnapshot();
           }}
         >
-          Make Snapshot
+          {t('history.makeSnapshot')}
         </button>
         <button
           type="button"
@@ -241,7 +238,7 @@ export function HistoryPanel(): ReactNode {
             void runCommand(asCommandId('file.journalCheckpoint'));
           }}
         >
-          Journal CP
+          {t('history.journalCp')}
         </button>
         <button
           type="button"
@@ -250,17 +247,23 @@ export function HistoryPanel(): ReactNode {
             void runCommand(asCommandId('file.journalRecover'));
           }}
         >
-          Recover
+          {t('history.recover')}
         </button>
       </div>
       <p className="psy-panel-hint" data-testid="history-journal-status">
-        Journal: {journalInfo.commits} commit(s)
-        {journalInfo.needsRecovery ? ' · needs recovery' : ' · clean/empty'}
+        {t('history.journal')}: {journalInfo.commits} {t('history.commits')}
+        {journalInfo.needsRecovery
+          ? ` · ${t('history.needsRecovery')}`
+          : ` · ${t('history.clean')}`}
         {journalInfo.lastLabel ? ` · last “${journalInfo.lastLabel}”` : ''}
       </p>
-      <ul className="psy-history-pins" data-testid="history-pins" aria-label="Pinned snapshots">
+      <ul
+        className="psy-history-pins"
+        data-testid="history-pins"
+        aria-label={t('history.pinsAria')}
+      >
         {pins.length === 0 ? (
-          <li className="psy-panel-hint">No pinned snapshots yet.</li>
+          <li className="psy-panel-hint">{t('history.noPins')}</li>
         ) : (
           pins.map((p) => (
             <li key={p.id} className="psy-history-pin-row">
@@ -271,7 +274,7 @@ export function HistoryPanel(): ReactNode {
                 onClick={() => {
                   void restore(p.id);
                 }}
-                title="Restore this snapshot"
+                title={t('history.restoreTitle')}
               >
                 <span className="psy-channel-name">{p.label}</span>
                 <span className="psy-layer-meta">{formatSnapshotSize(p.byteLength)}</span>
@@ -279,7 +282,7 @@ export function HistoryPanel(): ReactNode {
               <button
                 type="button"
                 className="psy-channel-action"
-                aria-label={`Delete ${p.label}`}
+                aria-label={`${t('common.delete')} ${p.label}`}
                 onClick={() => {
                   unpinPaintSnapshot(p.id);
                   refresh();

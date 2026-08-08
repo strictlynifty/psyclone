@@ -197,6 +197,21 @@ function LayerRow({
               return;
             }
             useSessionStore.getState().renameLayer(layer.id, name);
+            // P6-01: panel rename is recordable (same as layer.rename command).
+            try {
+              void import('../actions/actionsSession.js').then(
+                ({ isActionsRecording, recordActionStep }) => {
+                  if (isActionsRecording()) {
+                    recordActionStep('setLayerName', `Rename “${name}”`, {
+                      layerId: layer.id,
+                      name,
+                    });
+                  }
+                },
+              );
+            } catch {
+              /* optional */
+            }
             useSessionStore.getState().setStatusMessage(`Renamed “${name}”`);
           }
         }}

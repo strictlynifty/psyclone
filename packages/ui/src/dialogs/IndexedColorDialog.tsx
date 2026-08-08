@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
 import {
   buildGrayPalette,
   clampColors,
@@ -88,7 +89,7 @@ export function IndexedColorDialog({
       className="psy-modal-backdrop"
       data-testid="indexed-color-dialog"
       role="dialog"
-      aria-label="Indexed Color"
+      aria-label={t('dialog.indexedColor')}
       style={{
         position: 'fixed',
         inset: 0,
@@ -116,14 +117,11 @@ export function IndexedColorDialog({
           gap: 10,
         }}
       >
-        <strong data-testid="indexed-color-title">Indexed Color</strong>
-        <p style={{ margin: 0, fontSize: 12, opacity: 0.8 }}>
-          Destructive quantise of the active layer. Adaptive builds a palette from
-          image colours; Custom edits the colour table below.
-        </p>
+        <strong data-testid="indexed-color-title">{t('dialog.indexedColor')}</strong>
+        <p style={{ margin: 0, fontSize: 12, opacity: 0.8 }}>{t('indexed.hint')}</p>
 
         <label className="psy-prefs-row">
-          Colors
+          {t('indexed.colors')}
           <input
             type="number"
             min={2}
@@ -135,7 +133,7 @@ export function IndexedColorDialog({
         </label>
 
         <label className="psy-prefs-row">
-          Palette
+          {t('indexed.palette')}
           <select
             data-testid="indexed-source"
             value={source === 'custom' ? 'custom' : source}
@@ -145,26 +143,26 @@ export function IndexedColorDialog({
               if (v === 'gray') setTable(buildGrayPalette(colors));
             }}
           >
-            <option value="adaptive">Adaptive (from image)</option>
-            <option value="gray">Exact gray ramp</option>
-            <option value="custom">Custom table</option>
+            <option value="adaptive">{t('indexed.adaptive')}</option>
+            <option value="gray">{t('indexed.gray')}</option>
+            <option value="custom">{t('indexed.custom')}</option>
           </select>
         </label>
 
         <label className="psy-prefs-row">
-          Dither
+          {t('indexed.dither')}
           <select
             data-testid="indexed-dither"
             value={dither}
             onChange={(e) => setDither(e.target.value as IndexedDither)}
           >
-            <option value="none">None (nearest)</option>
-            <option value="floydSteinberg">Diffusion (Floyd–Steinberg)</option>
+            <option value="none">{t('indexed.ditherNone')}</option>
+            <option value="floydSteinberg">{t('indexed.ditherFs')}</option>
           </select>
         </label>
 
         <div>
-          <div style={{ fontSize: 12, marginBottom: 6 }}>Colour table</div>
+          <div style={{ fontSize: 12, marginBottom: 6 }}>{t('indexed.colorTable')}</div>
           <div
             data-testid="indexed-color-table"
             style={{
@@ -211,7 +209,7 @@ export function IndexedColorDialog({
 
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -233,7 +231,7 @@ export function IndexedColorDialog({
               onApply(opts);
             }}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>
@@ -274,7 +272,7 @@ export function BitmapDialog({
       className="psy-modal-backdrop"
       data-testid="bitmap-dialog"
       role="dialog"
-      aria-label="Bitmap"
+      aria-label={t('dialog.bitmap')}
       style={{
         position: 'fixed',
         inset: 0,
@@ -300,24 +298,22 @@ export function BitmapDialog({
           gap: 10,
         }}
       >
-        <strong data-testid="bitmap-title">Bitmap</strong>
-        <p style={{ margin: 0, fontSize: 12, opacity: 0.8 }}>
-          Destructive 1-bit conversion of the active layer.
-        </p>
+        <strong data-testid="bitmap-title">{t('dialog.bitmap')}</strong>
+        <p style={{ margin: 0, fontSize: 12, opacity: 0.8 }}>{t('bitmap.hint')}</p>
         <label className="psy-prefs-row">
-          Method
+          {t('bitmap.method')}
           <select
             data-testid="bitmap-method"
             value={method}
             onChange={(e) => setMethod(e.target.value as BitmapMethod)}
           >
-            <option value="threshold">50% Threshold</option>
-            <option value="bayer">Ordered dither (Bayer 4×4)</option>
-            <option value="halftone">Halftone screen (round dots)</option>
+            <option value="threshold">{t('bitmap.methodThreshold')}</option>
+            <option value="bayer">{t('bitmap.methodBayer')}</option>
+            <option value="halftone">{t('bitmap.methodHalftone')}</option>
           </select>
         </label>
         <label className="psy-prefs-row">
-          Threshold / bias
+          {t('bitmap.threshold')}
           <input
             type="range"
             min={0}
@@ -363,7 +359,7 @@ export function BitmapDialog({
         ) : null}
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -373,7 +369,7 @@ export function BitmapDialog({
               onApply({ threshold, method, cellSize, angleDeg })
             }
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>

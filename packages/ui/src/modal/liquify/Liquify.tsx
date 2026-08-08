@@ -5,6 +5,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t as tr } from '../../i18n/index.js';
+
 export type LiquifyTool =
   | 'forwardWarp'
   | 'reconstruct'
@@ -59,30 +61,30 @@ export function LiquifyWorkspace(p: LiquifyProps): ReactNode {
   return (
     <div
       role="dialog"
-      aria-label="Liquify"
+      aria-label={tr('dialog.liquify')}
       data-testid="liquify-workspace"
       className="psy-liquify-workspace"
     >
       <header>
-        <strong>Liquify</strong>
-        <span role="note">No Face tool</span>
+        <strong>{tr('dialog.liquify')}</strong>
+        <span role="note">{tr('liquify.noFace')}</span>
         {p.hasDisplacement ? (
-          <span data-testid="liquify-has-mesh">mesh dirty</span>
+          <span data-testid="liquify-has-mesh">{tr('liquify.meshDirty')}</span>
         ) : (
-          <span data-testid="liquify-mesh-clean">identity mesh</span>
+          <span data-testid="liquify-mesh-clean">{tr('liquify.meshClean')}</span>
         )}
       </header>
-      <nav aria-label="Liquify tools">
-        {TOOLS.map((t) => (
+      <nav aria-label={tr('liquify.toolsAria')}>
+        {TOOLS.map((tool) => (
           <button
-            key={t}
+            key={tool}
             type="button"
-            aria-pressed={p.tool === t}
-            data-testid={`liquify-tool-${t}`}
+            aria-pressed={p.tool === tool}
+            data-testid={`liquify-tool-${tool}`}
             style={{ minWidth: 44, minHeight: 44 }}
-            onClick={() => p.onTool(t)}
+            onClick={() => p.onTool(tool)}
           >
-            {t}
+            {tool}
           </button>
         ))}
       </nav>
@@ -90,7 +92,7 @@ export function LiquifyWorkspace(p: LiquifyProps): ReactNode {
         className="psy-liquify-pad"
         data-testid="liquify-pad"
         role="application"
-        aria-label="Liquify brush pad"
+        aria-label={tr('liquify.padAria')}
         onPointerDown={(e) => {
           (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
           padPointer(e.clientX, e.clientY, e.currentTarget);
@@ -101,7 +103,7 @@ export function LiquifyWorkspace(p: LiquifyProps): ReactNode {
         }}
       />
       <label>
-        Size
+        {tr('liquify.size')}
         <input
           type="range"
           min={1}
@@ -112,7 +114,7 @@ export function LiquifyWorkspace(p: LiquifyProps): ReactNode {
         />
       </label>
       <label>
-        Density
+        {tr('liquify.density')}
         <input
           type="range"
           min={0}
@@ -123,7 +125,7 @@ export function LiquifyWorkspace(p: LiquifyProps): ReactNode {
         />
       </label>
       <label>
-        Pressure
+        {tr('liquify.pressure')}
         <input
           type="range"
           min={0}
@@ -134,14 +136,14 @@ export function LiquifyWorkspace(p: LiquifyProps): ReactNode {
         />
       </label>
       <button type="button" data-testid="liquify-reconstruct" onClick={p.onReconstructAll}>
-        Reconstruct All
+        {tr('liquify.reconstructAll')}
       </button>
       <footer>
         <button type="button" data-testid="liquify-cancel" onClick={p.onCancel}>
-          Cancel
+          {tr('common.cancel')}
         </button>
         <button type="button" data-testid="liquify-ok" onClick={p.onOk}>
-          OK
+          {tr('common.ok')}
         </button>
       </footer>
     </div>

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Filter Gallery + Missing Fonts i18n)
-**Tip:** `39e2839` · branch `main`
+**Last updated:** 2026-08-08 (History/PsdPreflight/modals i18n + layer rename record)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,12 +28,16 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Filter Gallery / Missing Fonts i18n** | Dialog chrome via `t()` |
-| Prior (`9d14da2`) | batch `{action}` fix · play action on batch · Automate/recovery/palette i18n |
+| **Layer rename record** | Layers panel double-click rename → `setLayerName` while Record on |
+| **History i18n** | Panel header, actions, journal/pins chrome |
+| **PsdPreflight i18n** | Dialog + message table via catalog (EN fallback) |
+| **Indexed/Bitmap i18n** | Titles, options, OK/Cancel |
+| **Liquify / Blur Gallery / SaM i18n** | Modal chrome + aria |
+| Prior | batch `{action}` · Filter Gallery · Automate dialogs |
 
 ## Tests
 
-filterGallery **2** · missingFontDetect **3** · i18n **7**
+i18n **7** · liquify **6** · blurGallery **2** · indexedHost **10** · layers **3** · filterGallery **2**
 
 ## Phase map (honest)
 
@@ -49,5 +53,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Web Batch is **plan + optional single play** on the active document; multi-file FS write stays CLI/Electron.
-- `{action}` in file naming is never a hard-coded `"action"` literal.
+- Preflight messages use catalog keys with English TABLE_EN fallback when `t()` returns the key.
+- Tool-kind labels in Liquify/SaM stay English product tokens (forwardWarp, brush, …).
