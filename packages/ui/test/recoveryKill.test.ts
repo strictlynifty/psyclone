@@ -68,6 +68,46 @@ describe('crash recovery kill simulation P3-26 / exit #9', () => {
     expect(journalNeedsRecovery(j)).toBe(false);
   });
 
+  it('planRecovery restores checkpoint when dirty + psy present', async () => {
+    const {
+      planRecovery,
+      emptyJournal,
+      journalOpen,
+      journalCommit,
+      journalCheckpoint,
+      clearJournalStorage,
+    } = await import('../src/history/crashJournal.js');
+    clearJournalStorage();
+    let j = emptyJournal('plan');
+    j = journalOpen(j, 'plan', 0, 1);
+    j = journalCommit(j, 'paint-stroke', 1, {}, 2);
+    j = journalCheckpoint(j, 1, new Uint8Array([1, 2, 3, 4]), 3);
+    j = journalCommit(j, 'paint-stroke-mid', 2, {}, 4);
+    const plan = planRecovery(j, new Uint8Array([9, 9]));
+    expect(plan.kind).toBe('restoreCheckpoint');
+    if (plan.kind === 'restoreCheckpoint') {
+      expect(plan.commitsAfterCheckpoint).toBe(1);
+      expect(plan.labelsAfterCheckpoint).toContain('paint-stroke-mid');
+      expect(plan.hasPsyBytes).toBe(true);
+    }
+  });
+
+  it('planRecovery journalOnly when dirty without psy', async () => {
+    const {
+      planRecovery,
+      emptyJournal,
+      journalOpen,
+      journalCommit,
+      clearJournalStorage,
+    } = await import('../src/history/crashJournal.js');
+    clearJournalStorage();
+    let j = emptyJournal('no-psy');
+    j = journalOpen(j, 'no-psy', 0, 1);
+    j = journalCommit(j, 'paint', 1, {}, 2);
+    const plan = planRecovery(j, null);
+    expect(plan.kind).toBe('journalOnly');
+  });
+
   it('maybeAutoCheckpoint after everyN commits stores psy', () => {
     let j = emptyJournal('doc-auto');
     j = journalOpen(j, 'doc-auto', 0, 1);

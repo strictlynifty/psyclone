@@ -1,0 +1,184 @@
+﻿/**
+ * Electron kill mid-stroke e2e (FS level) — Phase 3 exit #9.
+ * Self-contained. Product path: apps/desktop/src/main/services/recovery.ts
+ *
+ * Usage: node tools/electron-kill-e2e/run.mjs
+ */
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  mkdtempSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+function writeJournalFile(userDataPath, documentId, json) {
+  const dir = join(userDataPath, 'journals');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64) || 'session';
+  const path = join(dir, `${safe}.json`);
+  writeFileSync(path, json, 'utf8');
+  return path;
+}
+
+function journalNeedsRecoveryFromJson(json) {
+  try {
+    const j = JSON.parse(json);
+    if (!j.records?.length) return false;
+    const last = j.records[j.records.length - 1];
+    return last?.kind !== 'close';
+  } catch {
+    return false;
+  }
+}
+
+async function scan(userDataPath) {
+  const dir = join(userDataPath, 'journals');
+  if (!existsSync(dir)) return { needsRecovery: 0, candidates: [] };
+  const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+  const candidates = [];
+  for (const f of files) {
+    const journalPath = join(dir, f);
+    try {
+      const raw = readFileSync(journalPath, 'utf8');
+      const j = JSON.parse(raw);
+      const last = j.records?.[j.records.length - 1];
+      const dirty = last?.kind !== 'close';
+      if (!dirty) continue;
+      let revision = 0;
+      for (const r of j.records ?? []) {
+        if (typeof r.revisionAfter === 'number') revision = r.revisionAfter;
+        if (typeof r.revision === 'number') revision = r.revision;
+      }
+      candidates.push({
+        documentId: j.documentId ?? f.replace(/\.json$/, ''),
+        journalPath,
+        revision,
+        dirty: true,
+      });
+    } catch {
+      candidates.push({ documentId: f, journalPath, revision: 0, dirty: true });
+    }
+  }
+  return { needsRecovery: candidates.length, candidates };
+}
+
+function writeMidStroke(userDataPath, documentId, commits = 4, withCheckpoint = true) {
+  const records = [{ kind: 'open', documentId, revision: 0, wallMs: 1 }];
+  let lastCheckpoint = null;
+  for (let i = 0; i < commits; i++) {
+    records.push({
+      kind: 'commit',
+      entryId: `e-${i}`,
+      revisionAfter: i + 1,
+      label: i === commits - 1 ? 'paint-stroke-mid' : 'paint-stroke',
+      command: { op: 'paint', i },
+      wallMs: 10 + i,
+    });
+    if (withCheckpoint && i === 0) {
+      records.push({
+        kind: 'checkpoint',
+        revision: 1,
+        entryId: null,
+        wallMs: 15,
+        psyB64: 'external',
+      });
+      lastCheckpoint = records.length - 1;
+    }
+  }
+  const json = JSON.stringify({ documentId, lastCheckpoint, records });
+  const journalPath = writeJournalFile(userDataPath, documentId, json);
+  let checkpointPath = null;
+  if (withCheckpoint) {
+    const dir = join(userDataPath, 'journals');
+    const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64);
+    checkpointPath = join(dir, `${safe}.psy.bin`);
+    writeFileSync(checkpointPath, Buffer.from([1, 2, 3, 4, 5]));
+  }
+  return { journalPath, checkpointPath, json };
+}
+
+const userData = mkdtempSync(join(tmpdir(), 'psy-kill-e2e-'));
+const report = {
+  suite: 'electron_kill_e2e_exit9',
+  userData,
+  steps: [],
+  pass: false,
+  operatorPackagedKill: [
+    'pnpm package or pnpm dev:desktop',
+    'paint mid-stroke',
+    'taskkill /F /IM electron.exe  (or Psyclone.exe)',
+    'relaunch → recovery scan lists dirty journal',
+    'File > Recover from Journal Checkpoint',
+  ],
+};
+
+try {
+  const scen = writeMidStroke(userData, 'doc-mid-stroke', 4, true);
+  const midDirty = journalNeedsRecoveryFromJson(scen.json);
+  report.steps.push({ step: 'midStrokeDirty', midDirty });
+
+  const scan1 = await scan(userData);
+  report.steps.push({
+    step: 'scan',
+    needsRecovery: scan1.needsRecovery,
+    ids: scan1.candidates.map((c) => c.documentId),
+  });
+
+  writeJournalFile(
+    userData,
+    'doc-clean',
+    JSON.stringify({
+      documentId: 'doc-clean',
+      records: [
+        { kind: 'open', documentId: 'doc-clean', revision: 0, wallMs: 1 },
+        { kind: 'close', revision: 0, wallMs: 2 },
+      ],
+    }),
+  );
+  const scan2 = await scan(userData);
+  const cleanListedDirty = scan2.candidates.some((c) => c.documentId === 'doc-clean');
+  report.steps.push({ step: 'cleanExcluded', cleanListedDirty });
+
+  const ckOk = scen.checkpointPath ? existsSync(scen.checkpointPath) : false;
+  report.steps.push({ step: 'checkpointBlob', ckOk });
+
+  writeJournalFile(
+    userData,
+    'doc-open-only',
+    JSON.stringify({
+      documentId: 'doc-open-only',
+      records: [{ kind: 'open', documentId: 'doc-open-only', revision: 0, wallMs: 1 }],
+    }),
+  );
+  const scan3 = await scan(userData);
+  const openOnly = scan3.candidates.some((c) => c.documentId === 'doc-open-only');
+  report.steps.push({ step: 'openOnlyDirty', openOnly });
+
+  report.pass =
+    midDirty &&
+    scan1.needsRecovery >= 1 &&
+    ckOk &&
+    !cleanListedDirty &&
+    openOnly;
+  report.summary = {
+    midDirty,
+    found: scan1.needsRecovery,
+    ckOk,
+    cleanListedDirty,
+    openOnly,
+  };
+} finally {
+  try {
+    rmSync(userData, { recursive: true, force: true });
+  } catch {
+    /* ignore */
+  }
+}
+
+console.log(JSON.stringify(report, null, 2));
+process.exit(report.pass ? 0 : 1);

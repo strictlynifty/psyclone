@@ -3,21 +3,21 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (cargo free · style_stack recorded · 60L interactive measured)
+**Last updated:** 2026-08-07 (kill e2e tool · planRecovery · Win font host · smart-filter 12-stack)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
-| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case **determinism green** (`style::fidelity`); lfx2 shallow + bevel/pattern; **±2/255 vs PS still needs `PSYCLONE_STYLE_GOLDENS`** |
-| 2 | 12-filter smart stack, one shared mask | **Partial→stronger** | 12-stack reopen + shared mask cardinality |
-| 3 | 60-layer / 20-adj interactive <100 ms | **Pass (paint-host release)** | **Measured ROI p50=15.96 ms / p95=16.34 ms** on Ryzen 5 1600 release (`interactive_60_layer_20_adj_roi_under_100ms`). Full 2k canvas ~2.1 s (not claimed interactive). See `tools/interactive-budget/measured.json`. Browser/wasm present overhead not included. |
+| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case **determinism green** (cargo via `tools/style-fidelity`); lfx2+bevel; **±2/255 needs `PSYCLONE_STYLE_GOLDENS`** |
+| 2 | 12-filter smart stack, one shared mask | **Pass (unit)** | 12-stack reopen/params/toggle/clear-last + **one shared mask** cardinality; adversarial array-mask reject |
+| 3 | 60-layer / 20-adj interactive <100 ms | **Pass (paint-host release)** | ROI p50=**15.96 ms** / p95=16.34 ms (Ryzen 5 1600). Full 2k ~2.1 s not claimed. `tools/interactive-budget/measured.json` |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |
-| 5 | Type round-trip corpus cat 7 | **Partial→stronger** | Authoring + re-edit + **`typeCorpusCat7` 8 structural kinds** (INV-30); EngineData composites still open |
-| 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Policy + **`FallbackMetrics`** unit tests; **3-OS real faces not proven** |
+| 5 | Type round-trip corpus cat 7 | **Partial→stronger** | Authoring + re-edit + cat-7 structural; EngineData composites open |
+| 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Policy unit tests + **Windows host Fonts probe PASS** (emoji+CJK+latin files present); **macOS/Linux not proven** |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
-| 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops — re-verified `random_boolean_property` |
-| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | Kill-sim + auto-checkpoint + **Electron FS recovery e2e**; packaged process-kill still open |
+| 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
+| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | **`planRecovery`** + auto-checkpoint + FS **`tools/electron-kill-e2e` PASS** + desktop mid-stroke scenario; **packaged GUI taskkill still open** |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
-| 11 | No bench regression + style-stack | **Pass (recorded)** | **Baselines locked** on Ryzen 5 1600 / 16 GB / Win11 — see `crates/psyclone-bench/baselines/style_stack.json` |
+| 11 | No bench regression + style-stack | **Pass (recorded)** | Baselines on Ryzen 5 1600 — `crates/psyclone-bench/baselines/style_stack.json` |
 
 **Export fidelity (supporting P2-32/P4-01, not a numbered exit row):** multi-layer PSD Export/Save writes **real per-layer paint pixels** via `Query::LayerRgba`, **lsct groups**, **user masks (channel −2)** + density/feather + preserve re-emit (incl. **raw lfx2**). Channel planes use **PackBits RLE** when smaller. Mask UX dens/feath sliders + paint-on-mask. Styles: **`psyS` + shallow lfx2 import**. Multi-layer fidelity harness in `psd-ts/test/fidelityHarness.test.ts`. PS open-without-repair not yet proven in CI.
 

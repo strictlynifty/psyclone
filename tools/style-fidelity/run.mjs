@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Style fidelity suite driver — exit #1.
  * - Always documents 40-case Rust harness (determinism).
@@ -9,7 +9,24 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { spawnSync } from 'node:child_process';
+
 const goldensDir = process.env.PSYCLONE_STYLE_GOLDENS ?? '';
+const runCargo = process.env.PSYCLONE_STYLE_SKIP_CARGO !== '1';
+let cargoDeterminism = null;
+if (runCargo) {
+  const r = spawnSync(
+    'cargo',
+    ['test', '-p', 'psyclone-core', '--lib', 'style::fidelity', '--', '--quiet'],
+    { encoding: 'utf8', env: process.env, shell: true },
+  );
+  cargoDeterminism = {
+    status: r.status,
+    pass: r.status === 0,
+    stderrTail: (r.stderr || r.stdout || '').split('\n').slice(-5).join('\n'),
+  };
+}
+
 const manifest = {
   suite: 'style_fidelity_cases',
   cases: 40,
@@ -18,6 +35,7 @@ const manifest = {
   command: 'cargo test -p psyclone-core style::fidelity -- --nocapture',
   bench: 'cargo bench -p psyclone-bench --bench style_stack',
   exit1: 'partial-harness',
+  cargoDeterminism,
   goldensDir: goldensDir || null,
   goldensFound: 0,
   goldensCompared: 0,
@@ -66,3 +84,4 @@ if (goldensDir && existsSync(goldensDir) && statSync(goldensDir).isDirectory()) 
 
 console.log(JSON.stringify(manifest, null, 2));
 if (manifest.goldensPass === false) process.exit(1);
+if (cargoDeterminism && cargoDeterminism.pass === false) process.exit(1);

@@ -320,3 +320,52 @@ export function replayLabelsFromCheckpoint(j: CrashJournalState): string[] {
   }
   return labels;
 }
+
+/**
+ * Structured recovery plan after a kill mid-stroke — **P3-26 / exit #9**.
+ * Pure decision; host applies psy restore + optional commit replay labels.
+ */
+export type RecoveryPlan =
+  | { kind: 'clean'; reason: string }
+  | {
+      kind: 'restoreCheckpoint';
+      reason: string;
+      commitsAfterCheckpoint: number;
+      labelsAfterCheckpoint: string[];
+      hasPsyBytes: boolean;
+    }
+  | {
+      kind: 'journalOnly';
+      reason: string;
+      commits: number;
+      lastLabel: string | null;
+      hasPsyBytes: boolean;
+    };
+
+export function planRecovery(
+  j: CrashJournalState,
+  psyBytes: Uint8Array | null = loadCheckpointPsy(),
+): RecoveryPlan {
+  if (!journalNeedsRecovery(j) && !psyBytes) {
+    return { kind: 'clean', reason: 'journal closed or empty' };
+  }
+  const labels = replayLabelsFromCheckpoint(j);
+  const sum = journalSummary(j);
+  if (psyBytes && psyBytes.byteLength > 0) {
+    return {
+      kind: 'restoreCheckpoint',
+      reason: 'dirty journal with psy checkpoint — restore tiles then note post-checkpoint commits',
+      commitsAfterCheckpoint: labels.length,
+      labelsAfterCheckpoint: labels,
+      hasPsyBytes: true,
+    };
+  }
+  return {
+    kind: 'journalOnly',
+    reason:
+      'dirty journal without psy checkpoint — cannot restore pixels; surface commit list only',
+    commits: sum.commits,
+    lastLabel: sum.lastLabel,
+    hasPsyBytes: false,
+  };
+}

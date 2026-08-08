@@ -2163,10 +2163,13 @@ export function registerShellFileCommands(): void {
           loadJournal,
           journalClose,
           journalSummary,
+          planRecovery,
         } = await import('../../history/crashJournal.js');
         const j = loadJournal();
         const sum = journalSummary(j);
-        if (!journalNeedsRecovery(j) && !loadCheckpointPsy()) {
+        const bytes = loadCheckpointPsy();
+        const plan = planRecovery(j, bytes);
+        if (plan.kind === 'clean') {
           run().setStatusMessage(
             sum.commits === 0
               ? 'Journal: nothing to recover'
@@ -2174,12 +2177,13 @@ export function registerShellFileCommands(): void {
           );
           return;
         }
-        const bytes = loadCheckpointPsy();
-        if (!bytes || !isCorePaintAvailable()) {
+        if (plan.kind === 'journalOnly' || !bytes || !isCorePaintAvailable()) {
           run().setStatusMessage(
             `Journal needs recovery (${sum.commits} commits` +
               (sum.lastLabel ? ` · last “${sum.lastLabel}”` : '') +
-              ') but no psy checkpoint stored',
+              (plan.kind === 'journalOnly'
+                ? ') but no psy checkpoint stored'
+                : '; core paint unavailable'),
           );
           return;
         }

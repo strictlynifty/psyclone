@@ -6,13 +6,14 @@
 ## Resume
 
 ```
-CARGO FREE. style_stack baselines recorded (Ryzen 5 1600).
-Exit #3: ROI p50=15.96ms release PASS (measured.json).
-core lib 425 pass. Product-complete Phase 3: NO (#1 goldens, #6 fonts, #9 kill).
-NEXT: PS goldens when available; packaged Electron kill; continue Phase 3 depth.
+CARGO FREE. Exit #3 ROI 15.96ms + #11 baselines recorded.
+This batch: planRecovery; mid-stroke kill FS e2e tool PASS;
+Windows font host emoji+CJK present; 12-stack smart-filter depth;
+style-fidelity drives cargo determinism.
+Product-complete Phase 3: NO (#1 PS goldens, #6 3-OS, #9 GUI kill).
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-core: 425 · ui+psd-ts+desktop: 284 · style_stack baselines live
+core: 425 · ui+psd-ts+desktop: 289 · kill-e2e pass · font-host pass

@@ -48,6 +48,28 @@ export function setSmartFilterEnabled(
   return stack.map((f) => (f.id === id ? { ...f, enabled } : f));
 }
 
+/** Update params for one filter (re-open dialog path). */
+export function setSmartFilterParam(
+  stack: readonly SmartFilterEntry[],
+  id: string,
+  param: number,
+): SmartFilterEntry[] {
+  return stack.map((f) => (f.id === id ? { ...f, param } : f));
+}
+
+/** Remove last filter (PS "clear last"). */
+export function clearLastSmartFilter(
+  stack: readonly SmartFilterEntry[],
+): SmartFilterEntry[] {
+  if (stack.length === 0) return [];
+  return stack.slice(0, -1);
+}
+
+/** Clear entire stack; shared mask remains singular host-side. */
+export function clearSmartFilterStack(): SmartFilterEntry[] {
+  return [];
+}
+
 export function reorderSmartFilter(
   stack: readonly SmartFilterEntry[],
   from: number,

@@ -3,7 +3,14 @@
  * Host persists journals under userData; on launch detects dirty journals.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  unlinkSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 export interface RecoveryCandidate {
@@ -143,4 +150,67 @@ export async function scanRecoveryOnLaunch(userDataPath: string): Promise<{
     candidates,
     skipped,
   };
+}
+
+/**
+ * Mid-stroke kill scenario builder — exit #9 / P5-12.
+ * Writes a dirty journal + optional checkpoint blob, then scans.
+ * Used by `tools/electron-kill-e2e` and unit tests (no GUI required).
+ */
+export function writeMidStrokeKillScenario(
+  userDataPath: string,
+  documentId: string,
+  opts: {
+    commits?: number;
+    withCheckpoint?: boolean;
+    checkpointBytes?: Uint8Array;
+  } = {},
+): {
+  journalPath: string;
+  checkpointPath: string | null;
+  json: string;
+} {
+  const commits = opts.commits ?? 3;
+  const records: Record<string, unknown>[] = [
+    { kind: 'open', documentId, revision: 0, wallMs: 1 },
+  ];
+  let lastCheckpoint: number | null = null;
+  for (let i = 0; i < commits; i++) {
+    records.push({
+      kind: 'commit',
+      entryId: `e-${i}`,
+      revisionAfter: i + 1,
+      label: i === commits - 1 ? 'paint-stroke-mid' : 'paint-stroke',
+      command: { op: 'paint', i },
+      wallMs: 10 + i,
+    });
+    // Checkpoint after first commit when requested.
+    if (opts.withCheckpoint && i === 0) {
+      records.push({
+        kind: 'checkpoint',
+        revision: 1,
+        entryId: null,
+        wallMs: 15,
+        psyB64: 'external',
+      });
+      lastCheckpoint = records.length - 1;
+    }
+  }
+  // No close — content process killed.
+  const json = JSON.stringify({
+    documentId,
+    lastCheckpoint,
+    records,
+  });
+  const journalPath = writeJournalFile(userDataPath, documentId, json);
+  let checkpointPath: string | null = null;
+  if (opts.withCheckpoint) {
+    const dir = join(userDataPath, 'journals');
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64) || 'session';
+    checkpointPath = join(dir, `${safe}.psy.bin`);
+    const bytes = opts.checkpointBytes ?? new Uint8Array([0x50, 0x53, 0x59, 0x00]); // "PSY\0" bait
+    writeFileSync(checkpointPath, Buffer.from(bytes));
+  }
+  return { journalPath, checkpointPath, json };
 }

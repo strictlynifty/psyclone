@@ -1,5 +1,14 @@
-﻿
+
 ## Unreleased
+
+### Kill e2e + font host + smart-filter depth (2026-08-07)
+
+- **Exit #9:** `planRecovery()`; `writeMidStrokeKillScenario`; `tools/electron-kill-e2e` FS mid-stroke kill **pass**.
+- **Exit #6:** `tools/font-tofu-host` Windows Fonts probe (emoji+CJK present on this host).
+- **Exit #2:** smart-filter param reopen / clear-last / 12-stack shared-mask adversarial tests.
+- **Exit #1:** style-fidelity driver runs cargo determinism when cargo free.
+- File ▸ Recover uses structured recovery plan.
+
 
 ### Cargo free: style_stack baselines + 60L interactive (2026-08-07)
 

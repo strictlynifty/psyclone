@@ -2,12 +2,15 @@ import { describe, expect, it, beforeEach } from 'vitest';
 
 import {
   assertSharedMaskCardinality,
+  clearLastSmartFilter,
+  clearSmartFilterStack,
   enabledSmartFilters,
   pushSmartFilter,
   reopenSmartFilterStack,
   reorderSmartFilter,
   resetSmartFilterIdSeqForTests,
   setSmartFilterEnabled,
+  setSmartFilterParam,
 } from '../src/layers/smartFilters.js';
 
 describe('smartFilters stack (P3-10)', () => {
@@ -74,5 +77,42 @@ describe('smartFilters stack (P3-10)', () => {
     );
     // One mask — not 12
     expect(Array.isArray(reopened.mask)).toBe(false);
+  });
+
+  it('12-stack: reopen params, toggle, reorder, clear-last, shared mask stable', () => {
+    let s: ReturnType<typeof pushSmartFilter> = [];
+    for (let i = 0; i < 12; i++) {
+      s = pushSmartFilter(s, `filt${i}`, i * 0.5, `id${i}`);
+    }
+    const mask = { present: true, invert: true, density: 55 };
+    // Re-open: change param on filter 3
+    s = setSmartFilterParam(s, 'id3', 99);
+    expect(s.find((e) => e.id === 'id3')?.param).toBe(99);
+    // Toggle two off
+    s = setSmartFilterEnabled(s, 'id0', false);
+    s = setSmartFilterEnabled(s, 'id11', false);
+    expect(enabledSmartFilters(s)).toHaveLength(10);
+    // Reorder
+    s = reorderSmartFilter(s, 5, 0);
+    expect(s[0]?.id).toBe('id5');
+    // Clear last
+    const before = s.length;
+    s = clearLastSmartFilter(s);
+    expect(s).toHaveLength(before - 1);
+    // Full clear stack — mask still singular
+    const empty = clearSmartFilterStack();
+    const chk = assertSharedMaskCardinality(empty, mask);
+    expect(chk.ok).toBe(true);
+    const reopened = reopenSmartFilterStack(s, mask);
+    expect(reopened.mask.invert).toBe(true);
+    expect(reopened.mask.density).toBe(55);
+    // Cardinality: never N masks for N filters
+    expect(Array.isArray(reopened.mask)).toBe(false);
+  });
+
+  it('adversarial: array mask fails cardinality', () => {
+    const s = pushSmartFilter([], 'gaussianBlur', 1, 'a');
+    const chk = assertSharedMaskCardinality(s, [{ present: true }] as never);
+    expect(chk.ok).toBe(false);
   });
 });
