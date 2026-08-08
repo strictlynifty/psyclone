@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (rotate/nudge · flip · fill slider · fill opacity · menu)
-**Tip:** `61ee3ba` � branch `main`
+**Last updated:** 2026-08-07 (export layers · menu expand · rotate/nudge · flip · fill)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,14 +26,14 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Rotate Layer 90° CW/CCW / 180° | LIVE + vitest |
-| Move tool arrow nudge (1 / Shift+10) | LIVE |
-| Flip Layer H/V · Fill slider · Fit Layers · fill opacity | LIVE |
-| Native menu · clipboard · trim · FG/BG · viaCut | LIVE |
+| Export Layers as PNG… | LIVE + filename vitest |
+| Native menu expanded (transform/via/fill/flip) | LIVE |
+| Rotate Layer 90/180 · Move arrow nudge | LIVE |
+| Flip Layer · Fill O/F · fill opacity · clipboard · FG/BG | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens (0 found) · #6 3-OS glyphs · #9 packagedGuiKill OPEN
+- #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-rotateLayer (5) · flipLayer · viewCommands · fill_opacity rust · ui suite 336 green
+rasterExportNames · rotateLayer · buildMenu · flipLayer · prior suite green

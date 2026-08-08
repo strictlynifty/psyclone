@@ -208,3 +208,16 @@ export async function exportRgbaViaCanvas(
 export function baseName(title: string): string {
   return (title || 'document').replace(/\.[^.]+$/, '') || 'document';
 }
+
+/** Safe fragment for layer export filenames (no path separators). */
+export function safeLayerFilename(name: string, index: number): string {
+  const cleaned = (name || '')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .replace(/\s+/g, '-')
+    .replace(/\.+/g, '.')
+    .replace(/-+/g, '-')
+    .slice(0, 64)
+    .replace(/^[-.]+|[-.]+$/g, '');
+  const base = cleaned.length > 0 ? cleaned : `layer-${index}`;
+  return `${String(index).padStart(2, '0')}-${base}`;
+}

@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Rotate Layer 90/180 + Move arrow nudge; Flip Layer; Fill O/F;
-fill opacity host; native menu; clipboard; trim; FG/BG.
+Export Layers as PNG; expanded native menu; rotate/nudge;
+flip; fill opacity; clipboard; trim; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,13 +15,13 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Edit Transform** | Rotate Layer 90° CW/CCW, 180°; Flip H/V |
-| **Move** | Arrow-key nudge 1px / Shift 10px |
-| **Layers UI** | O + F sliders · fill opacity paint path |
+| **Export** | Export Layers as PNG (visible pixel layers) |
+| **Desktop** | Menu: transform flip/rotate, via copy/cut, fill opacity, copy merged |
+| **Edit/Move** | Rotate 90/180 · arrow nudge |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
-1. PSYCLONE_STYLE_GOLDENS — never self-bless (goldensFound: 0)
+1. PSYCLONE_STYLE_GOLDENS — never self-bless
 2. Packaged Electron taskkill — packagedGuiKill OPEN
 3. Glyph render proof on macOS/Linux

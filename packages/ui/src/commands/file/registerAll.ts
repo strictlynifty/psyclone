@@ -1121,6 +1121,77 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('file.exportLayers'),
+      label: 'Export Layers as PNG…',
+      menuPath: ['File', 'Export'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && collectMirrorPixelIds(run().document).length > 0,
+      run: async () => {
+        // One PNG per pixel-bearing layer (document-sized canvas with layer content).
+        const d = run().document;
+        const ids = collectMirrorPixelIds(d);
+        if (ids.length === 0) {
+          run().setStatusMessage('Export Layers: no pixel layers');
+          return;
+        }
+        const {
+          baseName,
+          downloadBytes,
+          exportRgbaViaCanvas,
+          safeLayerFilename,
+        } = await import('../../export/rasterExport.js');
+        const root = baseName(d.title);
+        let n = 0;
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i]!;
+          const L = d.layers[id];
+          if (!L || L.visible === false) continue;
+          const exp = await coreLayerRgba(id, false);
+          if (!exp || exp.width < 1 || !exp.rgba) continue;
+          // Place layer into full document canvas so positions match PSD exports.
+          const canvas = new Uint8ClampedArray(d.width * d.height * 4);
+          for (let row = 0; row < exp.height; row++) {
+            for (let col = 0; col < exp.width; col++) {
+              const dx = exp.left + col;
+              const dy = exp.top + row;
+              if (dx < 0 || dy < 0 || dx >= d.width || dy >= d.height) continue;
+              const si = (row * exp.width + col) * 4;
+              const di = (dy * d.width + dx) * 4;
+              canvas[di] = exp.rgba[si]!;
+              canvas[di + 1] = exp.rgba[si + 1]!;
+              canvas[di + 2] = exp.rgba[si + 2]!;
+              canvas[di + 3] = exp.rgba[si + 3]!;
+            }
+          }
+          const blob = await exportRgbaViaCanvas(
+            d.width,
+            d.height,
+            canvas,
+            'png',
+            1,
+          );
+          if (!blob) continue;
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          const name = safeLayerFilename(L.name, i + 1);
+          downloadBytes(buf, `${root}-${name}.png`, 'image/png');
+          n++;
+          // Yield so the browser can process downloads without stacking.
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        run().setStatusMessage(
+          n > 0
+            ? `Exported ${n} layer PNG(s)`
+            : 'Export Layers: nothing to export',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.colorLabel'),
       label: 'Colour Label…',
       menuPath: ['Layer'],

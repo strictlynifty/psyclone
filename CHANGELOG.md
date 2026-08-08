@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Export Layers as PNG + expanded native menu (2026-08-07)
+
+- **File ▸ Export ▸ Export Layers as PNG…** — one document-sized PNG per visible pixel layer.
+- **Desktop menu:** Transform (flip/rotate), via Copy/Cut, merge/stamp, opacity/fill, copy merged, canvas flip.
+
 ### Layer rotate 90°/180° + Move arrow nudge (2026-08-07)
 
 - **Edit ▸ Transform:** Rotate Layer 90° CW/CCW and 180° (content centre fixed via TransformPaintLayer).
