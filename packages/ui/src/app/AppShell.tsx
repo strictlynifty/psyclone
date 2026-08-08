@@ -42,6 +42,7 @@ import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
+  coreDefinePaintPattern,
   coreDocumentHasPixels,
   coreEnsureLayer,
   coreFlattenToCanvas,
@@ -1480,33 +1481,65 @@ export function AppShell() {
                   })(),
                 }
               : undefined;
-          void coreSetPaintLayerStyle(layerId, effect, enabled, styleParams).then(
-            (ok) => {
-              const canvas = document.querySelector<HTMLCanvasElement>(
-                '[data-testid="document-canvas"]',
+          void (async () => {
+            // Pattern Overlay: push last defined pattern into paint host so flatten can tile it.
+            let patternNote = '';
+            if (enabled && effect === 'patternOverlay') {
+              const { listPatterns, getPatternPixels } = await import(
+                '../patterns/patternStore.js'
               );
-              if (ok && canvas && coreDocumentHasPixels()) {
-                const v = useSessionStore.getState().view;
-                // Style changes can expand exterior — force full flatten.
-                void coreFlattenToCanvas(
-                  canvas,
-                  d.width,
-                  d.height,
-                  v.zoom,
-                  v.panX,
-                  v.panY,
-                  { preferDirty: false },
-                );
+              const list = listPatterns();
+              const last = list[list.length - 1];
+              if (last) {
+                const px = getPatternPixels(last.id);
+                if (px) {
+                  const okDef = await coreDefinePaintPattern(
+                    last.id,
+                    last.name,
+                    last.width,
+                    last.height,
+                    px,
+                  );
+                  patternNote = okDef
+                    ? ` · pattern “${last.name}”`
+                    : ' · pattern define failed';
+                } else {
+                  patternNote = ' · pattern has no pixel tile';
+                }
+              } else {
+                patternNote = ' · no defined pattern (Edit ▸ Define Pattern first)';
               }
-              useSessionStore.getState().setStatusMessage(
-                ok
-                  ? enabled
-                    ? `Layer Style: ${effect} (d=${params?.distance ?? '—'} s=${params?.size ?? '—'})`
-                    : 'Layer Style cleared'
-                  : 'Layer Style failed',
+            }
+            const ok = await coreSetPaintLayerStyle(
+              layerId,
+              effect,
+              enabled,
+              styleParams,
+            );
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (ok && canvas && coreDocumentHasPixels()) {
+              const v = useSessionStore.getState().view;
+              // Style changes can expand exterior — force full flatten.
+              void coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                v.zoom,
+                v.panX,
+                v.panY,
+                { preferDirty: false },
               );
-            },
-          );
+            }
+            useSessionStore.getState().setStatusMessage(
+              ok
+                ? enabled
+                  ? `Layer Style: ${effect} (d=${params?.distance ?? '—'} s=${params?.size ?? '—'})${patternNote}`
+                  : 'Layer Style cleared'
+                : 'Layer Style failed',
+            );
+          })();
         }}
         onCommand={(cmd) => {
           if (cmd.type === 'SetGlobalLight') {

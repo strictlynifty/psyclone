@@ -6,12 +6,19 @@
 ## Resume
 
 ```
-Paint-host Define/Fill pattern + Edit Fade.
-Type on path baseline plan. Exit product-complete: NO.
+Type-on-path stamps live type layers along work path.
+Pattern Overlay tiles host PatternStore on flatten.
+Edit Fade 25/50/75. Exit product-complete: NO.
 ```
+
+## This wave (shipped)
+
+- **P3-18:** rasterize + layer stamp (committed path / horizontal midline fallback)
+- **P3-05+30:** pattern overlay bitmap path (was placeholder)
+- **Edit Fade:** three menu amounts
 
 ## External blockers
 
-1. PSYCLONE_STYLE_GOLDENS
-2. Packaged taskkill
-3. Glyph render 3-OS
+1. PSYCLONE_STYLE_GOLDENS (never self-bless)
+2. Packaged taskkill (FS kill e2e already PASS)
+3. Glyph render proof on macOS/Linux hosts

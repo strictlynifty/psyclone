@@ -2669,31 +2669,125 @@ export function registerShellFileCommands(): void {
   try {
     registerCommand({
       id: asCommandId('type.typeOnPath'),
-      label: 'Type on Work Path (sample baselines)…',
+      label: 'Type on Path…',
       menuPath: ['Type'],
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const { planTypeOnPath } = await import('../../tools/type/typeOnPath.js');
-        // Use a default work-path-like rect outline if no committed path coords.
+        const { rasterizeTypeOnPath, planTypeOnPath } = await import(
+          '../../tools/type/typeOnPath.js'
+        );
+        const { flattenPenAnchors, getCommittedPath } = await import(
+          '../../viewport/pathSession.js'
+        );
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
+        const {
+          coreEnsureLayer,
+          coreLoadLayerPixels,
+        } = await import('../../viewport/corePaint.js');
         const d = run().document;
-        const margin = Math.max(8, Math.floor(Math.min(d.width, d.height) * 0.15));
-        const coords = [
-          margin,
-          margin,
-          d.width - margin,
-          margin,
-          d.width - margin,
-          d.height - margin,
-          margin,
-          d.height - margin,
-        ];
-        const plan = planTypeOnPath(coords, 8);
-        if (!plan.ok) {
-          run().setStatusMessage(`Type on Path: ${plan.reason}`);
+        let coords: number[];
+        const committed = getCommittedPath();
+        if (committed && committed.anchors.length >= 2) {
+          coords = flattenPenAnchors(
+            committed.anchors,
+            committed.closed,
+            0.75,
+          );
+        } else {
+          const margin = Math.max(
+            8,
+            Math.floor(Math.min(d.width, d.height) * 0.15),
+          );
+          coords = [
+            margin,
+            d.height / 2,
+            d.width - margin,
+            d.height / 2,
+          ];
+        }
+        const text =
+          typeToolSettings.sample?.trim() ||
+          typeToolSettings.sample ||
+          'Psyclone';
+        const fg = run().foregroundHex ?? '#00cae3';
+        const hex = fg.replace('#', '');
+        const rgba: [number, number, number, number] =
+          hex.length === 6
+            ? [
+                parseInt(hex.slice(0, 2), 16),
+                parseInt(hex.slice(2, 4), 16),
+                parseInt(hex.slice(4, 6), 16),
+                255,
+              ]
+            : [0, 202, 227, 255];
+        const baked = rasterizeTypeOnPath(
+          coords,
+          text,
+          typeToolSettings.family,
+          typeToolSettings.sizePx,
+          rgba,
+        );
+        if (!baked) {
+          const plan = planTypeOnPath(coords, Math.max(2, text.length));
+          run().setStatusMessage(
+            plan.ok
+              ? `Type on Path: ${plan.samples.length} samples (raster unavailable in this host)`
+              : `Type on Path: ${plan.reason}`,
+          );
           return;
         }
+        // Match useTypeTool: addLayer → coreEnsureLayer → load pixels → patch typeMeta.
+        // Never construct a partial MirrorLayer with `as never` (missing parent/clipping/colorLabel).
+        const label = text.slice(0, 16);
+        run().addLayer(`Type on Path “${label}”`, '#00cae3');
+        const layerId = run().document.activeLayerId;
+        if (!layerId) {
+          run().setStatusMessage('Type on Path: no layer');
+          return;
+        }
+        await coreEnsureLayer(layerId, false);
+        const ok = await coreLoadLayerPixels(
+          layerId,
+          baked.x,
+          baked.y,
+          baked.width,
+          baked.height,
+          baked.pixels,
+          { sourceOver: true },
+        );
+        if (ok) {
+          const doc = run().document;
+          const L = doc.layers[layerId];
+          if (L) {
+            run().setDocument({
+              ...doc,
+              layers: {
+                ...doc.layers,
+                [layerId]: {
+                  ...L,
+                  name: `Type on Path “${label}”`,
+                  kind: 'type',
+                  typeMeta: {
+                    text,
+                    family: typeToolSettings.family,
+                    sizePx: typeToolSettings.sizePx,
+                    originX: baked.x,
+                    originY: baked.y,
+                    boxW: baked.width,
+                    boxH: baked.height,
+                  },
+                },
+              },
+              revision: doc.revision + 1,
+              dirty: true,
+            });
+          }
+          presentCore(doc.width, doc.height);
+        }
         run().setStatusMessage(
-          `Type on Path: ${plan.samples.length} baseline samples (first @ ${Math.round(plan.samples[0]!.x)},${Math.round(plan.samples[0]!.y)} · ${plan.samples[0]!.angleDeg.toFixed(0)}°)`,
+          ok
+            ? `Type on Path: “${text}” · ${baked.width}×${baked.height} @ ${baked.x},${baked.y}`
+            : 'Type on Path: load failed',
         );
       },
     });
@@ -3646,25 +3740,32 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  try {
-    registerCommand({
-      id: asCommandId('edit.fade'),
-      label: 'Fade…',
-      menuPath: ['Edit'],
-      accelerator: 'CmdOrCtrl+Shift+F',
-      isEnabled: () => isCorePaintAvailable(),
-      run: async () => {
-        // Default 50% blend toward pre-filter (user can re-run for other amounts later).
-        const { coreFadeLastOp } = await import('../../viewport/corePaint.js');
-        const ok = await coreFadeLastOp(50);
-        presentCore(run().document.width, run().document.height);
-        run().setStatusMessage(
-          ok ? 'Fade 50% (pre-filter ↔ post-filter)' : 'Fade: no prior filter/fill',
-        );
-      },
-    });
-  } catch {
-    /* already */
+  for (const [amt, label, accel] of [
+    [25, 'Fade 25%…', null as string | null],
+    [50, 'Fade…', 'CmdOrCtrl+Shift+F' as string | null],
+    [75, 'Fade 75%…', null as string | null],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(`edit.fade${amt}`),
+        label,
+        menuPath: ['Edit'],
+        accelerator: accel,
+        isEnabled: () => isCorePaintAvailable(),
+        run: async () => {
+          const { coreFadeLastOp } = await import('../../viewport/corePaint.js');
+          const ok = await coreFadeLastOp(amt);
+          presentCore(run().document.width, run().document.height);
+          run().setStatusMessage(
+            ok
+              ? `Fade ${amt}% (pre-filter ↔ post-filter)`
+              : 'Fade: no prior filter/fill',
+          );
+        },
+      });
+    } catch {
+      /* already */
+    }
   }
 
   async function convertActiveLayerProfile(

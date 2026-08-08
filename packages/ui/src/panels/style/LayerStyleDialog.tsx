@@ -207,7 +207,7 @@ export function LayerStyleDialog({
               {tab === "bevelEmboss"
                 ? " (P3-08 Smooth only; Chisel not implemented.)"
                 : tab === "patternOverlay"
-                  ? " (pattern id placeholder until pattern bitmaps resolve.)"
+                  ? " (uses last Edit ▸ Define Pattern tile from paint host.)"
                   : null}
             </p>
             <label

@@ -10,7 +10,8 @@ use crate::style::engine::LayerStyle;
 use crate::style::glow::{apply_inner_glow_alpha, apply_outer_glow_alpha};
 use crate::style::ops::GlobalLight;
 use crate::style::overlay::{
-    apply_color_overlay_rgba8, apply_gradient_overlay_rgba8, apply_satin_alpha,
+    apply_color_overlay_rgba8, apply_gradient_overlay_rgba8, apply_pattern_overlay_rgba8,
+    apply_satin_alpha,
 };
 use crate::style::shadow::{
     apply_drop_shadow_alpha, apply_inner_shadow_alpha, composite_shadow_under_rgba8,
@@ -27,6 +28,14 @@ fn extract_alpha(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
     a
 }
 
+/// Optional pattern bitmap bound for Pattern Overlay (**P3-30** + **P3-05**).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StylePatternBind<'a> {
+    pub rgba: Option<&'a [u8]>,
+    pub width: u32,
+    pub height: u32,
+}
+
 /// Apply enabled effects to a layer RGBA8 tile (in place).
 ///
 /// Order approximates `05` section 12.2 (bottom exterior first for under-paint, then fill
@@ -38,6 +47,18 @@ pub fn apply_layer_style_rgba8(
     h: u32,
     style: &LayerStyle,
     light: GlobalLight,
+) {
+    apply_layer_style_rgba8_with_pattern(rgba, w, h, style, light, StylePatternBind::default());
+}
+
+/// Same as [`apply_layer_style_rgba8`] with a resolved pattern bitmap for Pattern Overlay.
+pub fn apply_layer_style_rgba8_with_pattern(
+    rgba: &mut [u8],
+    w: u32,
+    h: u32,
+    style: &LayerStyle,
+    light: GlobalLight,
+    pattern: StylePatternBind<'_>,
 ) {
     if !style.enabled || w == 0 || h == 0 {
         return;
@@ -66,12 +87,23 @@ pub fn apply_layer_style_rgba8(
         }
     }
 
-    // 3. Colour / gradient overlays (replace fill colours)
+    // 3. Colour / gradient / pattern overlays (replace fill colours)
     for co in &style.color_overlay {
         apply_color_overlay_rgba8(rgba, w, h, co);
     }
     for go in &style.gradient_overlay {
         apply_gradient_overlay_rgba8(rgba, w, h, go);
+    }
+    if let Some(po) = &style.pattern_overlay {
+        apply_pattern_overlay_rgba8(
+            rgba,
+            w,
+            h,
+            po,
+            pattern.rgba,
+            pattern.width,
+            pattern.height,
+        );
     }
 
     // 4. Satin
@@ -186,5 +218,39 @@ mod tests {
         // Interior still opaque
         let o = ((8 * w + 8) * 4) as usize;
         assert_eq!(rgba[o + 3], 255);
+    }
+
+    #[test]
+    fn pattern_overlay_tints_with_bitmap() {
+        use crate::style::overlay::PatternOverlayParams;
+        let w = 2u32;
+        let h = 1u32;
+        let mut rgba = vec![200u8, 200, 200, 255, 200, 200, 200, 255];
+        let mut style = LayerStyle::default();
+        style.pattern_overlay = Some(PatternOverlayParams {
+            common: EffectCommon {
+                enabled: true,
+                opacity: 255,
+                ..Default::default()
+            },
+            pattern_id: "p".into(),
+            pattern_name: "p".into(),
+            ..Default::default()
+        });
+        let tile = [255u8, 0, 0, 255, 0, 255, 0, 255];
+        apply_layer_style_rgba8_with_pattern(
+            &mut rgba,
+            w,
+            h,
+            &style,
+            GlobalLight::default(),
+            StylePatternBind {
+                rgba: Some(&tile),
+                width: 2,
+                height: 1,
+            },
+        );
+        assert!(rgba[0] > 200 && rgba[1] < 50);
+        assert!(rgba[5] > 200 && rgba[4] < 50);
     }
 }

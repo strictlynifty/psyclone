@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (paint-host pattern · Edit Fade · type-on-path plan)
-**Tip:** `2465415` · branch `main`
+**Last updated:** 2026-08-07 (type-on-path stamp · pattern overlay bitmap · Fade 25/50/75)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -18,37 +18,38 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 ## Deploy
 
 **https://ps.strictlynifty.xyz** · `github.com/strictlynifty/psyclone` `main`
+Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
 ## This batch
 
-### P3-30 paint-host pattern
+### P3-18 type on path (stamp)
 | Piece | Status |
 |-------|--------|
-| `define_pattern_rgba` / `fill_layer_pattern` | LIVE core |
-| Commands DefinePaintPattern / FillPaintPattern | LIVE |
-| UI Fill prefers host table + Fade base | LIVE |
+| `planTypeOnPath` / `planTypeOnPathForText` | LIVE + vitest |
+| `rasterizeTypeOnPath` (canvas rotate fillText) | LIVE |
+| Type ▸ Type on Path → live type layer | LIVE (addLayer + typeMeta; committed path preferred) |
 
-### Edit Fade
+### P3-05/P3-30 pattern overlay from host
 | Piece | Status |
 |-------|--------|
-| `fade_base` before filter/fill · `fade_last_op` | LIVE |
-| Edit ▸ Fade (50%) menu | LIVE |
-| unit: fade consumes base | green |
+| `apply_pattern_overlay_rgba8` wired in style apply | LIVE |
+| Flatten resolves PatternStore bitmap | LIVE + rust unit |
+| Layer Style Pattern Overlay → DefinePaintPattern last | LIVE |
 
-### P3-18 type on path
+### Edit Fade amounts
 | Piece | Status |
 |-------|--------|
-| `planTypeOnPath` baseline samples | LIVE + test |
-| Type ▸ Type on Work Path menu | LIVE (samples status) |
+| `fade_base` · `FadeLastOp` | LIVE |
+| Edit ▸ Fade 25% / 50% (⌘⇧F) / 75% | LIVE |
 
 ### Prior still true
-multi-island path · channel plane sel · style-emit · vmsk · exit #3/#11
+Define/Fill pattern · multi-island path · channel plane · style-emit · vmsk · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packaged kill
 
 ## Tests
-core: **453** · ui: **338**
+core: **455** · typeOnPath + patternStore vitest green

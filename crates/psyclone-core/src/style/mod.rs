@@ -16,7 +16,9 @@ pub mod overlay;
 pub mod shadow;
 pub mod stroke;
 
-pub use apply::apply_layer_style_rgba8;
+pub use apply::{
+    apply_layer_style_rgba8, apply_layer_style_rgba8_with_pattern, StylePatternBind,
+};
 pub use bevel::{BevelDirection, BevelEmbossParams, BevelStyle, BevelTechnique, apply_bevel_smooth_alpha};
 pub use engine::{
     EffectCommon, EffectKind, EffectStack, LayerStyle, effect_expand_px, fill_scales_effects,

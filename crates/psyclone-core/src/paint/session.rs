@@ -30,7 +30,7 @@ use crate::select::advanced::{
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
-use crate::style::apply::apply_layer_style_rgba8;
+use crate::style::apply::{apply_layer_style_rgba8_with_pattern, StylePatternBind};
 use crate::vector::{
     path_to_selection, polyline_to_path, selection_to_path, CoverageBuffer, PathData, Subpath,
 };
@@ -1190,9 +1190,14 @@ impl PaintWorkspace {
                     // size → scale percent
                     p.scale = s.clamp(1.0, 1000.0);
                 }
-                // Pattern bitmap not resolved in Phases 1–3 (name/id placeholder).
-                p.pattern_name = "Defined Pattern".into();
-                p.pattern_id = "psy.pattern.default".into();
+                // Bind last defined paint-host pattern when available (**P3-30**).
+                if let Some(last) = self.patterns.patterns.last() {
+                    p.pattern_id = last.id.id.clone();
+                    p.pattern_name = last.id.name.clone();
+                } else {
+                    p.pattern_name = "Defined Pattern".into();
+                    p.pattern_id = "psy.pattern.default".into();
+                }
                 style.pattern_overlay = Some(p);
             }
             other => {
@@ -3567,6 +3572,7 @@ impl PaintWorkspace {
             ));
         }
         let style = self.styles.get(&id).cloned();
+        let pattern_bind = style.as_ref().and_then(|st| self.pattern_bind_for(st));
         let (left, top, width, height, mut rgba) = if tight {
             match self.layer_content_bounds(id)? {
                 None => (0, 0, 0, 0, Vec::new()),
@@ -3589,10 +3595,38 @@ impl PaintWorkspace {
             if let Some(ref st) = style {
                 let w = u32::try_from(width).unwrap_or(0);
                 let h = u32::try_from(height).unwrap_or(0);
-                apply_layer_style_rgba8(&mut rgba, w, h, st, self.global_light);
+                apply_layer_style_rgba8_with_pattern(
+                    &mut rgba,
+                    w,
+                    h,
+                    st,
+                    self.global_light,
+                    StylePatternBind {
+                        rgba: pattern_bind.as_ref().map(|(b, _, _)| b.as_slice()),
+                        width: pattern_bind.as_ref().map(|(_, pw, _)| *pw).unwrap_or(0),
+                        height: pattern_bind.as_ref().map(|(_, _, ph)| *ph).unwrap_or(0),
+                    },
+                );
             }
         }
         Ok((left, top, width, height, rgba))
+    }
+
+    /// Resolve Pattern Overlay bitmap from the paint-host pattern table.
+    fn pattern_bind_for(&self, st: &LayerStyle) -> Option<(Vec<u8>, u32, u32)> {
+        let po = st.pattern_overlay.as_ref()?;
+        if !po.common.enabled {
+            return None;
+        }
+        let def = self.patterns.get(&po.pattern_id).or_else(|| {
+            // Fallback: last defined when style still has placeholder id.
+            self.patterns.patterns.last()
+        })?;
+        let rgba = def.rgba.as_ref()?;
+        if def.width == 0 || def.height == 0 {
+            return None;
+        }
+        Some((rgba.clone(), def.width, def.height))
     }
 
     fn reload_layer_rgba(&mut self, id: LayerId, rgba: &[u8]) -> PsyResult<()> {
@@ -4084,6 +4118,8 @@ impl PaintWorkspace {
             let blend = self.layer_blend(id);
             let is_clip = self.layer_clipping(id);
             let style = self.styles.get(&id).cloned();
+            // Resolve pattern bitmap *before* mutably borrowing the tile store.
+            let pattern_bind = style.as_ref().and_then(|st| self.pattern_bind_for(st));
             let Some(store) = self.stores.get_mut(&id) else {
                 continue;
             };
@@ -4109,8 +4145,20 @@ impl PaintWorkspace {
                 }
             }
             // P3-07: styles on the leaf before compositing into the stack.
+            // Pattern Overlay resolves from paint-host PatternStore (**P3-30**).
             if let Some(ref st) = style {
-                apply_layer_style_rgba8(&mut flat, w, h, st, self.global_light);
+                apply_layer_style_rgba8_with_pattern(
+                    &mut flat,
+                    w,
+                    h,
+                    st,
+                    self.global_light,
+                    StylePatternBind {
+                        rgba: pattern_bind.as_ref().map(|(b, _, _)| b.as_slice()),
+                        width: pattern_bind.as_ref().map(|(_, pw, _)| *pw).unwrap_or(0),
+                        height: pattern_bind.as_ref().map(|(_, _, ph)| *ph).unwrap_or(0),
+                    },
+                );
             }
             // User layer mask (PSD −2): multiplies leaf alpha after styles.
             // Density scales strength; feather averages a small neighbourhood.
@@ -4876,6 +4924,7 @@ mod tests {
             "colorOverlay",
             "stroke",
             "outerGlow",
+            "patternOverlay",
         ] {
             w.set_layer_style_preset(id, name, true)
                 .unwrap_or_else(|e| panic!("preset {name}: {e}"));
@@ -5405,6 +5454,49 @@ mod tests {
         w.fade_last_op(0.0).unwrap(); // restore pre-filter
         // Second fade should fail (consumed)
         assert!(w.fade_last_op(50.0).is_err());
+    }
+
+    #[test]
+    fn pattern_overlay_uses_host_pattern_bitmap() {
+        // White opaque leaf + red/green 2×1 pattern overlay at full opacity
+        // should recolour leaf pixels from the tile.
+        let mut w = PaintWorkspace::new(4, 2, 64).unwrap();
+        let id = lid(92);
+        let mut white = vec![0u8; 4 * 2 * 4];
+        for px in white.chunks_exact_mut(4) {
+            px[0] = 255;
+            px[1] = 255;
+            px[2] = 255;
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 4, 2, &white).unwrap();
+        let tile = vec![255u8, 0, 0, 255, 0, 255, 0, 255]; // R, G
+        w.define_pattern_rgba("p-ov", "stripe", 2, 1, &tile).unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "patternOverlay",
+            true,
+            None,
+            Some(100.0),
+            Some(255),
+            None,
+            false,
+        )
+        .unwrap();
+        let st = w.styles.get(&id).expect("style");
+        let po = st.pattern_overlay.as_ref().expect("pattern overlay");
+        assert_eq!(po.pattern_id, "p-ov");
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 2,
+            })
+            .unwrap();
+        // x=0 samples red tile; x=1 samples green
+        assert!(flat[0] > 200 && flat[1] < 50, "x0 red: {:?}", &flat[0..4]);
+        assert!(flat[4 + 1] > 200 && flat[4] < 50, "x1 green: {:?}", &flat[4..8]);
     }
 
     #[test]

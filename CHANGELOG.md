@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Type-on-path stamp + pattern overlay bitmap + Fade amounts (2026-08-07)
+
+- **P3-18:** `planTypeOnPathForText` + `rasterizeTypeOnPath`; Type ▸ Type on Path stamps a live type layer (addLayer → coreEnsureLayer → load pixels → typeMeta). Uses committed work path when present.
+- **P3-05/P3-30:** Pattern Overlay applies host PatternStore bitmap on FlattenRgba (no longer a placeholder). Layer Style OK pushes last Define Pattern into the paint host.
+- **Edit Fade:** menu amounts 25% / 50% (⌘⇧F) / 75% via `FadeLastOp`.
+
 ### Paint-host pattern + Edit Fade + type on path (2026-08-07)
 
 - **P3-30:** paint-host `DefinePaintPattern` / `FillPaintPattern`; UI fill uses host table.
