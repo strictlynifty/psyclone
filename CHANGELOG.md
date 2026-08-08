@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-25 tab-insert reorder + dock body drop (2026-08-08)
+
+- **Tab-insert** (`02` §3.3 priority 1): drag over tab strip reorders / moves panels; insert accent mark.
+- **Dock body** drop appends as last tab; edge bands + float still work; Ctrl force tear-off.
+- `placePanelAt` + `collectDockGeometry` + pure `tabInsertIndexFromMids` tests.
+
 ### P3-25 icon rail, dock drop hit-test, Lock Workspace (2026-08-08)
 
 - **Icon rail** (44 px) when a dock column is collapsed; chevron collapse/expand.

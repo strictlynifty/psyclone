@@ -365,6 +365,55 @@ export function redockPanel(
   return movePanel(model, panelId, zone, maxOrder + 1);
 }
 
+/**
+ * Place `panelId` into `zone` at 0-based tab index among panels in that zone
+ * (**P3-25** tab-insert / reorder — `02` §3.3 priority 1).
+ */
+export function placePanelAt(
+  model: DockModel,
+  panelId: string,
+  zone: Exclude<DockZone, "float">,
+  insertIndex: number,
+): DockModel {
+  const others = model.panels
+    .filter((p) => p.id !== panelId && p.zone === zone)
+    .sort((a, b) => a.order - b.order);
+  const clamped = Math.max(0, Math.min(Math.floor(insertIndex), others.length));
+  const orderById = new Map<string, number>();
+  let o = 0;
+  for (let i = 0; i <= others.length; i++) {
+    if (i === clamped) {
+      orderById.set(panelId, o);
+      o += 1;
+    }
+    const other = others[i];
+    if (other) {
+      orderById.set(other.id, o);
+      o += 1;
+    }
+  }
+  if (!orderById.has(panelId)) {
+    orderById.set(panelId, o);
+  }
+  const panels = model.panels.map((p) => {
+    if (p.id === panelId) {
+      return {
+        ...p,
+        zone,
+        order: orderById.get(panelId) ?? clamped,
+        collapsed: false,
+        floatX: undefined,
+        floatY: undefined,
+      };
+    }
+    if (p.zone === zone && orderById.has(p.id)) {
+      return { ...p, order: orderById.get(p.id)! };
+    }
+    return p;
+  });
+  return { ...model, panels };
+}
+
 /** True when the model has any non-collapsed panels in `zone`. */
 export function hasPanelsInZone(model: DockModel, zone: DockZone): boolean {
   return panelsInZone(model, zone).length > 0;

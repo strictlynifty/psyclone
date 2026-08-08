@@ -6,15 +6,15 @@
 ## Resume
 
 ```
-P3-25 icon rail + edge dock drop + Lock Workspace LIVE.
-Exit complete: NO (#1/#6/#9). Full 8-zone group DnD still partial.
+P3-25 tab-insert reorder + dock body drop LIVE.
+Exit complete: NO (#1/#6/#9). Group-edge/stack-seam still open.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-25** | rail collapse, hitTestDockDrop, tab drag proxy, lock, Photography WS |
+| **P3-25** | placePanelAt, tab strip insert, body append, insert mark, collectDockGeometry |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

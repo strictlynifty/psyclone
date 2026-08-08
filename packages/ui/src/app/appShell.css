@@ -677,6 +677,16 @@ body {
   color: var(--psy-accent, #4af);
 }
 
+/* Tab-insert accent line (`02` §3.3 priority 1). */
+.psy-dock-insert-mark {
+  display: inline-block;
+  width: 2px;
+  align-self: stretch;
+  background: var(--psy-accent, #4af);
+  flex: 0 0 2px;
+  margin: 0 1px;
+}
+
 .psy-panel-tabs {
   display: flex;
   flex-wrap: wrap;

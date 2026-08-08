@@ -23,14 +23,17 @@ import {
   isRailCollapsed,
   panelsForRail,
   panelsInZone,
-  redockPanel,
+  placePanelAt,
   setPanelCollapsed,
   setRailCollapsed,
 } from './DockModel.js';
 import {
+  collectDockGeometry,
+  dropTargetHint,
   hitTestDockDrop,
   measureShellRect,
   pastDragThreshold,
+  type DockDropTarget,
 } from './dockDrop.js';
 import type { PanelDescriptor, PanelId } from '../panelContract.js';
 
@@ -135,12 +138,45 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     x: number;
     y: number;
     hint: string;
+    target: DockDropTarget;
+  } | null>(null);
+  const [insertMark, setInsertMark] = useState<{
+    zone: string;
+    index: number;
   } | null>(null);
 
   const endDrag = useCallback(() => {
     dragRef.current = null;
     setDragProxy(null);
+    setInsertMark(null);
   }, []);
+
+  const resolveTarget = useCallback(
+    (clientX: number, clientY: number, force: boolean): DockDropTarget => {
+      const shell = measureShellRect();
+      const { strips, bodies } = collectDockGeometry(document);
+      return hitTestDockDrop(clientX, clientY, shell, force, strips, bodies);
+    },
+    [],
+  );
+
+  const applyDrop = useCallback(
+    (panelId: string, target: DockDropTarget) => {
+      if (target.kind === 'tab-insert') {
+        onDockChange(placePanelAt(dock, panelId, target.zone, target.index));
+        return;
+      }
+      if (target.kind === 'zone') {
+        // Append as last tab in that zone.
+        const n = panelsInZone(dock, target.zone).filter((p) => p.id !== panelId)
+          .length;
+        onDockChange(placePanelAt(dock, panelId, target.zone, n));
+        return;
+      }
+      onFloat(panelId, target.x, target.y);
+    },
+    [dock, onDockChange, onFloat],
+  );
 
   const onTabPointerDown = useCallback(
     (e: ReactPointerEvent, id: string) => {
@@ -167,23 +203,24 @@ export function DockColumn(props: DockColumnProps): ReactNode {
         }
         d.dragging = true;
       }
-      const shell = measureShellRect();
       const force = e.ctrlKey || e.metaKey;
-      const target = hitTestDockDrop(e.clientX, e.clientY, shell, force);
+      const target = resolveTarget(e.clientX, e.clientY, force);
       const desc = byId.get(d.id);
-      const hint =
-        target.kind === 'zone'
-          ? `Dock ${target.zone}`
-          : 'Float';
       setDragProxy({
         id: d.id,
         title: desc?.title ?? d.id,
         x: e.clientX + 8,
         y: e.clientY + 8,
-        hint,
+        hint: dropTargetHint(target),
+        target,
       });
+      if (target.kind === 'tab-insert') {
+        setInsertMark({ zone: target.zone, index: target.index });
+      } else {
+        setInsertMark(null);
+      }
     },
-    [locked, byId],
+    [locked, byId, resolveTarget],
   );
 
   const onTabPointerUp = useCallback(
@@ -194,19 +231,12 @@ export function DockColumn(props: DockColumnProps): ReactNode {
         endDrag();
         return;
       }
-      const shell = measureShellRect();
       const force = e.ctrlKey || e.metaKey;
-      const target = hitTestDockDrop(e.clientX, e.clientY, shell, force);
-      if (target.kind === 'zone') {
-        if (target.zone !== zone) {
-          onDockChange(redockPanel(dock, d.id, target.zone));
-        }
-      } else {
-        onFloat(d.id, target.x, target.y);
-      }
+      const target = resolveTarget(e.clientX, e.clientY, force);
+      applyDrop(d.id, target);
       endDrag();
     },
-    [locked, endDrag, zone, dock, onDockChange, onFloat],
+    [locked, endDrag, resolveTarget, applyDrop],
   );
 
   // Nothing assigned to this zone at all → hide column.
@@ -320,9 +350,17 @@ export function DockColumn(props: DockColumnProps): ReactNode {
           isBottom ? 'psy-panel-tabs psy-panel-tabs-bottom' : 'psy-panel-tabs'
         }
         role="tablist"
+        data-dock-tabstrip=""
       >
-        {docked.map((p) => (
+        {docked.map((p, tabIndex) => (
           <div key={p.id} className="psy-panel-tab-wrap">
+            {insertMark?.zone === zone && insertMark.index === tabIndex ? (
+              <span
+                className="psy-dock-insert-mark"
+                data-testid={`dock-insert-${zone}-${tabIndex}`}
+                aria-hidden
+              />
+            ) : null}
             <button
               type="button"
               role="tab"
@@ -332,6 +370,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
                   ? 'psy-panel-tab psy-panel-tab-active'
                   : 'psy-panel-tab'
               }
+              data-dock-tab-id={p.id}
               data-testid={
                 zone === 'right' ? `panel-tab-${p.id}` : `panel-tab-${zone}-${p.id}`
               }
@@ -355,7 +394,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
               title={
                 locked
                   ? 'Workspace locked — drag disabled'
-                  : 'Drag to dock edge or float · double-click to float'
+                  : 'Drag to reorder / dock edge / float · double-click to float'
               }
             >
               {p.title}
@@ -379,10 +418,18 @@ export function DockColumn(props: DockColumnProps): ReactNode {
             </button>
           </div>
         ))}
+        {insertMark?.zone === zone && insertMark.index === docked.length ? (
+          <span
+            className="psy-dock-insert-mark"
+            data-testid={`dock-insert-${zone}-end`}
+            aria-hidden
+          />
+        ) : null}
       </div>
       <div
         className="psy-panel-body"
         role="tabpanel"
+        data-dock-body=""
         data-testid={zone === 'right' ? 'panel-body' : `panel-body-${zone}`}
       >
         {current?.render() ?? null}
