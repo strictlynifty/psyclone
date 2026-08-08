@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (P3-14 vector mask retain · P3-12 freeform/curvature · named paths)
-**Tip:** `git log -1` · branch `main`
+**Tip:** `b6b8901` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
