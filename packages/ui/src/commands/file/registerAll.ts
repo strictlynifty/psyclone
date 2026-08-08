@@ -3449,30 +3449,141 @@ export function registerShellFileCommands(): void {
     }
   }
 
-  // **P3-30** Define Pattern
+  // **P3-30** Define Pattern (+ optional pixel tile cache, not in React state)
   try {
     registerCommand({
       id: asCommandId('edit.definePattern'),
       label: 'Define Pattern…',
       menuPath: ['Edit'],
-      isEnabled: () => run().document.width > 0,
+      isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
       run: async () => {
-        const { definePattern, nextPatternName, patternCount } = await import(
-          '../../patterns/patternStore.js'
+        const {
+          definePattern,
+          nextPatternName,
+          patternCount,
+          MAX_PATTERN_EDGE,
+          hasPatternPixels,
+        } = await import('../../patterns/patternStore.js');
+        const { coreLayerRgba, coreFlattenRgbaBytes } = await import(
+          '../../viewport/corePaint.js'
         );
         const d = run().document;
         const sel = run().selection;
-        const w = sel?.width ?? d.width;
-        const h = sel?.height ?? d.height;
         const name = nextPatternName();
-        const p = definePattern({
-          name,
-          width: Math.max(1, w),
-          height: Math.max(1, h),
-          sourceRef: d.activeLayerId ?? 'document',
-        });
+        let w = Math.max(1, sel?.width ?? Math.min(d.width, MAX_PATTERN_EDGE));
+        let h = Math.max(1, sel?.height ?? Math.min(d.height, MAX_PATTERN_EDGE));
+        w = Math.min(w, MAX_PATTERN_EDGE);
+        h = Math.min(h, MAX_PATTERN_EDGE);
+        let rgba: Uint8Array | null = null;
+        // Prefer active layer tight content; fall back to composite crop of selection.
+        if (d.activeLayerId) {
+          const exp = await coreLayerRgba(d.activeLayerId, true);
+          if (exp && exp.width > 0 && exp.height > 0) {
+            w = Math.min(exp.width, MAX_PATTERN_EDGE);
+            h = Math.min(exp.height, MAX_PATTERN_EDGE);
+            // Subsample if oversized.
+            if (exp.width === w && exp.height === h) {
+              rgba = exp.rgba;
+            } else {
+              const tile = new Uint8Array(w * h * 4);
+              for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                  const sx = Math.floor((x / w) * exp.width);
+                  const sy = Math.floor((y / h) * exp.height);
+                  const si = (sy * exp.width + sx) * 4;
+                  const di = (y * w + x) * 4;
+                  tile[di] = exp.rgba[si]!;
+                  tile[di + 1] = exp.rgba[si + 1]!;
+                  tile[di + 2] = exp.rgba[si + 2]!;
+                  tile[di + 3] = exp.rgba[si + 3]!;
+                }
+              }
+              rgba = tile;
+            }
+          }
+        }
+        if (!rgba) {
+          const flat = await coreFlattenRgbaBytes(d.width, d.height);
+          if (flat) {
+            const sx0 = sel?.x ?? 0;
+            const sy0 = sel?.y ?? 0;
+            const tile = new Uint8Array(w * h * 4);
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                const sx = Math.min(d.width - 1, sx0 + x);
+                const sy = Math.min(d.height - 1, sy0 + y);
+                const si = (sy * d.width + sx) * 4;
+                const di = (y * w + x) * 4;
+                tile[di] = flat[si]!;
+                tile[di + 1] = flat[si + 1]!;
+                tile[di + 2] = flat[si + 2]!;
+                tile[di + 3] = flat[si + 3]!;
+              }
+            }
+            rgba = tile;
+          }
+        }
+        const p = definePattern(
+          {
+            name,
+            width: w,
+            height: h,
+            sourceRef: d.activeLayerId ?? 'document',
+          },
+          rgba,
+        );
         run().setStatusMessage(
-          `Defined “${p.name}” ${p.width}×${p.height} · ${patternCount()} pattern(s) (structure; pixels stay in paint host)`,
+          `Defined “${p.name}” ${p.width}×${p.height} · ${patternCount()} pattern(s)` +
+            (hasPatternPixels(p.id) ? ' · pixel tile cached' : ' · structure only'),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.fillPattern'),
+      label: 'Fill with Last Pattern…',
+      menuPath: ['Edit', 'Fill'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const {
+          listPatterns,
+          fillRectWithPattern,
+          hasPatternPixels,
+        } = await import('../../patterns/patternStore.js');
+        const list = listPatterns();
+        const last = list[list.length - 1];
+        if (!last || !hasPatternPixels(last.id)) {
+          run().setStatusMessage(
+            'Fill Pattern: define a pattern with pixels first (Edit ▸ Define Pattern)',
+          );
+          return;
+        }
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        const sel = run().selection;
+        const x = sel?.x ?? 0;
+        const y = sel?.y ?? 0;
+        const w = Math.max(1, sel?.width ?? d.width);
+        const h = Math.max(1, sel?.height ?? d.height);
+        const buf = new Uint8ClampedArray(w * h * 4);
+        if (!fillRectWithPattern(buf, w, h, last.id)) {
+          run().setStatusMessage('Fill Pattern: tile missing');
+          return;
+        }
+        const { coreLoadLayerPixels } = await import('../../viewport/corePaint.js');
+        const ok = await coreLoadLayerPixels(id, x, y, w, h, buf, {
+          sourceOver: true,
+        });
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Filled ${w}×${h} with “${last.name}”`
+            : 'Fill Pattern failed',
         );
       },
     });

@@ -35,6 +35,8 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
     { id: 'select.reselect', label: 'Reselect', accel: 'CmdOrCtrl+Shift+D', run: h.reselect },
     { id: 'select.inverse', label: 'Inverse', accel: 'CmdOrCtrl+Shift+I', run: h.inverse },
     { id: 'select.expand', label: 'Expand…', accel: null, run: () => h.expand(1) },
+    /** Photoshop Grow ≡ morphological expand on active selection (**P3-21**). */
+    { id: 'select.grow', label: 'Grow', accel: null, run: () => h.expand(1) },
     { id: 'select.contract', label: 'Contract…', accel: null, run: () => h.contract(1) },
     { id: 'select.feather', label: 'Feather…', accel: null, run: () => h.feather(2) },
     { id: 'select.border', label: 'Border…', accel: null, run: () => h.border(2) },

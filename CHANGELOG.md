@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-17 type caret/IME + P3-30 pattern fill (2026-08-07)
+
+- **P3-17:** caret delete/move/extend/word-jump + IME compose/commit/cancel pure model + tests.
+- **P3-30:** Define Pattern caches RGBA tile (module, not React); Fill with Last Pattern.
+- **P3-21:** Select ▸ Grow. Style `emit-candidates` helper (never writes goldens).
+
 ### P3-28 vmsk polyline export + exit harness docs (2026-08-07)
 
 - **P3-28/14:** `encodeVmskPolyline`; Query `LayerVectorPath`; PSD Export emits retained vector-mask `vmsk`.

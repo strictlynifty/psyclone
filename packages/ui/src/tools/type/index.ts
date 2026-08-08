@@ -53,6 +53,20 @@ export function selectAll(state: TypeToolState, textLength: number): TypeToolSta
   };
 }
 
+function clampOffset(offset: number, textLength: number): number {
+  return Math.max(0, Math.min(textLength, offset));
+}
+
+function normalizedRange(
+  a: number,
+  b: number,
+  textLength: number,
+): TypeSelectionRange {
+  const s = clampOffset(Math.min(a, b), textLength);
+  const e = clampOffset(Math.max(a, b), textLength);
+  return { start: s, end: e };
+}
+
 /** Apply a committed text insert at caret/selection (returns new text + state). */
 export function insertText(
   text: string,
@@ -72,4 +86,142 @@ export function insertText(
       imeComposing: null,
     },
   };
+}
+
+/** Delete backward (Backspace) or forward (Delete). */
+export function deleteText(
+  text: string,
+  state: TypeToolState,
+  direction: 'backward' | 'forward',
+): { text: string; state: TypeToolState } {
+  if (state.selection && state.selection.start !== state.selection.end) {
+    return insertText(text, state, '');
+  }
+  const o = clampOffset(state.caret.offset, text.length);
+  if (direction === 'backward') {
+    if (o <= 0) return { text, state };
+    // UTF-16 safe-ish: delete one code unit; surrogate pairs need two steps.
+    const next = text.slice(0, o - 1) + text.slice(o);
+    return {
+      text: next,
+      state: {
+        ...state,
+        caret: { offset: o - 1, preferNext: false },
+        selection: null,
+        imeComposing: null,
+      },
+    };
+  }
+  if (o >= text.length) return { text, state };
+  const next = text.slice(0, o) + text.slice(o + 1);
+  return {
+    text: next,
+    state: {
+      ...state,
+      caret: { offset: o, preferNext: false },
+      selection: null,
+      imeComposing: null,
+    },
+  };
+}
+
+/** Move caret by delta code units; optionally extend selection (Shift). */
+export function moveCaret(
+  text: string,
+  state: TypeToolState,
+  delta: number,
+  extend: boolean,
+): TypeToolState {
+  const len = text.length;
+  const anchor = state.selection
+    ? state.selection.start === state.caret.offset
+      ? state.selection.end
+      : state.selection.start
+    : state.caret.offset;
+  const nextOff = clampOffset(state.caret.offset + delta, len);
+  if (!extend) {
+    return {
+      ...state,
+      caret: { offset: nextOff, preferNext: false },
+      selection: null,
+    };
+  }
+  const range = normalizedRange(anchor, nextOff, len);
+  return {
+    ...state,
+    caret: { offset: nextOff, preferNext: false },
+    selection: range.start === range.end ? null : range,
+  };
+}
+
+/** Begin IME composition at caret (replaces selection). */
+export function beginIme(
+  state: TypeToolState,
+  composing: string,
+): TypeToolState {
+  return {
+    ...state,
+    editing: true,
+    imeComposing: composing,
+  };
+}
+
+/** Update IME composition string. */
+export function updateIme(
+  state: TypeToolState,
+  composing: string,
+): TypeToolState {
+  return { ...state, imeComposing: composing };
+}
+
+/** Commit IME composition into text. */
+export function commitIme(
+  text: string,
+  state: TypeToolState,
+): { text: string; state: TypeToolState } {
+  const insert = state.imeComposing ?? '';
+  if (!insert) {
+    return { text, state: { ...state, imeComposing: null } };
+  }
+  return insertText(text, { ...state, imeComposing: null }, insert);
+}
+
+/** Cancel IME without inserting. */
+export function cancelIme(state: TypeToolState): TypeToolState {
+  return { ...state, imeComposing: null };
+}
+
+/**
+ * Display string for on-canvas preview: committed text with composition
+ * overlaid at caret/selection (does not mutate committed text).
+ */
+export function previewTextWithIme(text: string, state: TypeToolState): string {
+  const composing = state.imeComposing;
+  if (!composing) return text;
+  const start = state.selection?.start ?? state.caret.offset;
+  const end = state.selection?.end ?? state.caret.offset;
+  return text.slice(0, start) + composing + text.slice(end);
+}
+
+/** Word-boundary jump (space/newline separators). */
+export function moveCaretByWord(
+  text: string,
+  state: TypeToolState,
+  direction: -1 | 1,
+  extend: boolean,
+): TypeToolState {
+  const len = text.length;
+  let o = clampOffset(state.caret.offset, len);
+  if (direction < 0) {
+    if (o <= 0) return moveCaret(text, state, 0, extend);
+    o -= 1;
+    while (o > 0 && /\s/.test(text[o]!)) o -= 1;
+    while (o > 0 && !/\s/.test(text[o - 1]!)) o -= 1;
+  } else {
+    if (o >= len) return moveCaret(text, state, 0, extend);
+    while (o < len && !/\s/.test(text[o]!)) o += 1;
+    while (o < len && /\s/.test(text[o]!)) o += 1;
+  }
+  const delta = o - state.caret.offset;
+  return moveCaret(text, state, delta, extend);
 }

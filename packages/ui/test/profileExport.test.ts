@@ -15,6 +15,8 @@ import {
 import {
   clearPatterns,
   definePattern,
+  fillRectWithPattern,
+  hasPatternPixels,
   listPatterns,
   nextPatternName,
   patternCount,
@@ -82,5 +84,25 @@ describe('patternStore P3-30', () => {
     });
     expect(patternCount()).toBe(1);
     expect(listPatterns()[0]?.name).toBe(name);
+  });
+
+  it('tiles pixel cache into destination', () => {
+    // 2×2 checker
+    const tile = new Uint8ClampedArray([
+      255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+    ]);
+    const p = definePattern(
+      { name: 'chk', width: 2, height: 2, sourceRef: 't' },
+      tile,
+    );
+    expect(hasPatternPixels(p.id)).toBe(true);
+    const dst = new Uint8ClampedArray(4 * 4 * 4);
+    expect(fillRectWithPattern(dst, 4, 4, p.id)).toBe(true);
+    // (0,0) red from tile
+    expect(dst[0]).toBe(255);
+    expect(dst[1]).toBe(0);
+    // (1,0) green
+    expect(dst[4]).toBe(0);
+    expect(dst[5]).toBe(255);
   });
 });

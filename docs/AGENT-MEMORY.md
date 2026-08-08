@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-28 vmsk polyline export · style golden README · kill PACKAGED.md)
-**Tip:** `715b9df` · branch `main`
+**Last updated:** 2026-08-07 (P3-17 type caret/IME · P3-30 pattern fill · select grow)
+**Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -23,29 +23,36 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch
 
-### P3-28 / P3-14 PSD vmsk export
+### P3-17 Type caret / IME
 | Piece | Status |
 |-------|--------|
-| `encodeVmskPolyline` + `polylineBounds` | LIVE psd-ts |
-| Query `LayerVectorPath` + wasm | LIVE |
-| `coreLayerVectorPath` | LIVE |
-| Export PSD merges `vmsk` into layer tags | LIVE |
+| insert/delete/move/extend/word-jump | LIVE pure functions |
+| IME begin/update/commit/cancel + preview | LIVE + tests |
 
-### Exit harness honesty
+### P3-30 Pattern
 | Piece | Status |
 |-------|--------|
-| `tests/golden/style-fidelity/README.md` | no self-bless policy |
-| `tools/electron-kill-e2e/PACKAGED.md` | packaged kill still OPEN |
-| style-fidelity driver cargo determinism | green when cargo free |
+| Define Pattern captures pixel tile (module cache, not React) | LIVE |
+| Fill with Last Pattern (tile fill → coreLoadLayerPixels) | LIVE |
+| unit: checker tile | green |
+
+### P3-21
+| Piece | Status |
+|-------|--------|
+| Select ▸ Grow (= expand) | LIVE |
+
+### Exit harness
+| Piece | Status |
+|-------|--------|
+| `emit-candidates.mjs` (never writes goldens) | LIVE |
+| candidates/ gitignored | yes |
 
 ### Prior still true
-P3-12 anchors · freeform/curvature · vector mask retain · .cube · workspaces · exit #3/#11
+vmsk export · path tools · freeform · .cube · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 needs `PSYCLONE_STYLE_GOLDENS` from Photoshop
-- #6 glyph render on 3 OS
-- #9 packaged GUI taskkill
+- #1 PS goldens · #6 3-OS glyph render · #9 packaged kill
 
 ## Tests
-core: **448** · ui: **329** · kill-e2e FS PASS · style cargo determinism PASS
+core: **448** · ui: **336**

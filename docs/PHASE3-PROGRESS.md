@@ -6,13 +6,14 @@
 ## Resume
 
 ```
-PSD Export writes vmsk from retained vector paths.
-Style golden + packaged kill docs honest.
-Exit product-complete: NO (needs external goldens / packaged kill / 3-OS glyphs).
+P3-17 type caret/IME pure model + tests.
+P3-30 Define Pattern pixel cache + Fill with Pattern.
+Select Grow. style emit-candidates (no self-bless).
+Exit product-complete: NO.
 ```
 
-## Honest blocker list (do not invent Phase 4 IDs)
+## Honest external blockers
 
 1. PSYCLONE_STYLE_GOLDENS from Photoshop
-2. Packaged content-process taskkill automation
-3. Glyph render proof macOS/Linux
+2. Packaged content-process taskkill
+3. Glyph render on macOS/Linux

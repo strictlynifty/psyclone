@@ -1,8 +1,7 @@
 /**
  * Pattern store — **P3-30** Define Pattern.
- * Stores structure + optional small thumbnail dimensions only.
- * Pattern *pixels* live as paint-host layer snapshots (ExportPsy slice) or
- * deferred — never put full canvas ArrayBuffers in React state (Rule 2).
+ * Structure + optional tile cache live in this module singleton — **not** in
+ * React/Zustand (Spine Rule 2: no pixels in React state).
  */
 
 export interface PatternEntry {
@@ -15,33 +14,88 @@ export interface PatternEntry {
   readonly sourceRef: string;
 }
 
+/** Module-local RGBA tiles keyed by pattern id (never exported to React state). */
+const pixelTiles = new Map<string, Uint8ClampedArray>();
+
 const patterns: PatternEntry[] = [];
 const MAX = 32;
+/** Cap tile size so define never parks a full 2k canvas here. */
+export const MAX_PATTERN_EDGE = 256;
 
 export function listPatterns(): readonly PatternEntry[] {
   return patterns.slice();
 }
 
-export function definePattern(entry: Omit<PatternEntry, 'id' | 'createdAtMs'>): PatternEntry {
+export function definePattern(
+  entry: Omit<PatternEntry, 'id' | 'createdAtMs'>,
+  /** Optional straight RGBA8 length width*height*4 — stored outside React. */
+  rgba?: Uint8ClampedArray | Uint8Array | null,
+): PatternEntry {
   const p: PatternEntry = {
     ...entry,
     id: `pat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     createdAtMs: Date.now(),
   };
   patterns.push(p);
-  while (patterns.length > MAX) patterns.shift();
+  while (patterns.length > MAX) {
+    const dropped = patterns.shift();
+    if (dropped) pixelTiles.delete(dropped.id);
+  }
+  if (rgba && rgba.length >= p.width * p.height * 4) {
+    pixelTiles.set(p.id, new Uint8ClampedArray(rgba));
+  }
   return p;
+}
+
+export function getPatternPixels(id: string): Uint8ClampedArray | null {
+  return pixelTiles.get(id) ?? null;
+}
+
+export function hasPatternPixels(id: string): boolean {
+  return pixelTiles.has(id);
+}
+
+/**
+ * Tile a pattern into a destination buffer (straight RGBA).
+ * Returns false when no pixel tile is cached.
+ */
+export function fillRectWithPattern(
+  dst: Uint8ClampedArray,
+  dstW: number,
+  dstH: number,
+  patternId: string,
+): boolean {
+  const tile = pixelTiles.get(patternId);
+  const meta = patterns.find((p) => p.id === patternId);
+  if (!tile || !meta || meta.width < 1 || meta.height < 1) return false;
+  const tw = meta.width;
+  const th = meta.height;
+  for (let y = 0; y < dstH; y++) {
+    for (let x = 0; x < dstW; x++) {
+      const sx = x % tw;
+      const sy = y % th;
+      const si = (sy * tw + sx) * 4;
+      const di = (y * dstW + x) * 4;
+      dst[di] = tile[si]!;
+      dst[di + 1] = tile[si + 1]!;
+      dst[di + 2] = tile[si + 2]!;
+      dst[di + 3] = tile[si + 3]!;
+    }
+  }
+  return true;
 }
 
 export function deletePattern(id: string): boolean {
   const i = patterns.findIndex((p) => p.id === id);
   if (i < 0) return false;
   patterns.splice(i, 1);
+  pixelTiles.delete(id);
   return true;
 }
 
 export function clearPatterns(): void {
   patterns.length = 0;
+  pixelTiles.clear();
 }
 
 export function patternCount(): number {
