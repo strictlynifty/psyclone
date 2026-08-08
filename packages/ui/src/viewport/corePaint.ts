@@ -1859,7 +1859,10 @@ export async function coreCloneStampDab(
   ]);
 }
 
-/** Flush many clone dabs in one batch (one undo entry). */
+/**
+ * Flush many clone dabs in one batch (one undo entry).
+ * Records `cloneStamp` when Actions Record is on.
+ */
 export async function coreCloneStampDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{
@@ -1872,6 +1875,7 @@ export async function coreCloneStampDabs(
     flow: number;
   }>,
   sampleAllLayers = false,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1887,15 +1891,48 @@ export async function coreCloneStampDabs(
     flow: d.flow,
     sample_all_layers: sampleAllLayers,
   }));
-  return submitPaint(`clone-batch-${dabs.length}`, commands);
+  const ok = await submitPaint(`clone-batch-${dabs.length}`, commands);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'cloneStamp',
+          `Clone stamp (${dabs.length})`,
+          {
+            layerId: mirrorLayerId,
+            sampleAllLayers,
+            dabs: dabs.map((d) => ({
+              dx: d.dx,
+              dy: d.dy,
+              sx: d.sx,
+              sy: d.sy,
+              radius: d.radius,
+              hardness: d.hardness,
+              flow: d.flow,
+            })),
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Spot healing dabs — proximity match or create texture (**P3-22**). */
+/**
+ * Spot healing dabs — proximity match or create texture (**P3-22**).
+ * Records `spotHeal` when Actions Record is on.
+ */
 export async function coreSpotHealDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{ x: number; y: number; radius: number }>,
   createTexture = false,
   diffusion = 5,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1908,10 +1945,31 @@ export async function coreSpotHealDabs(
     create_texture: createTexture,
     diffusion,
   }));
-  return submitPaint(`spot-heal-${dabs.length}`, commands);
+  const ok = await submitPaint(`spot-heal-${dabs.length}`, commands);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('spotHeal', `Spot heal (${dabs.length})`, {
+          layerId: mirrorLayerId,
+          createTexture,
+          diffusion,
+          dabs: dabs.map((d) => ({ x: d.x, y: d.y, radius: d.radius })),
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Healing brush dabs — seamless clone from source (**P3-22**). */
+/**
+ * Healing brush dabs — seamless clone from source (**P3-22**).
+ * Records `healBrush` when Actions Record is on.
+ */
 export async function coreHealDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{
@@ -1925,6 +1983,7 @@ export async function coreHealDabs(
   diffusion = 5,
   usePattern = false,
   patternId = '',
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1941,7 +2000,33 @@ export async function coreHealDabs(
     use_pattern: usePattern,
     pattern_id: patternId,
   }));
-  return submitPaint(`heal-${dabs.length}`, commands);
+  const ok = await submitPaint(`heal-${dabs.length}`, commands);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('healBrush', `Heal brush (${dabs.length})`, {
+          layerId: mirrorLayerId,
+          sampleAllLayers,
+          diffusion,
+          usePattern,
+          patternId,
+          dabs: dabs.map((d) => ({
+            dx: d.dx,
+            dy: d.dy,
+            sx: d.sx,
+            sy: d.sy,
+            radius: d.radius,
+          })),
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Red-eye correction dabs (**P3-22**). */

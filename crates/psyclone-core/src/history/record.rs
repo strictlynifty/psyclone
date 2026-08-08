@@ -284,6 +284,21 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "ExtraChannelToSelection",
             &["channelId"],
         ),
+        rec(
+            "cloneStamp",
+            "CloneStamp",
+            &["layerId", "dabs"],
+        ),
+        rec(
+            "healBrush",
+            "HealBrush",
+            &["layerId", "dabs"],
+        ),
+        rec(
+            "spotHeal",
+            "SpotHeal",
+            &["layerId", "dabs"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

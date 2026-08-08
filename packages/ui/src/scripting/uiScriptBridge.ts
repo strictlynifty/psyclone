@@ -1320,6 +1320,103 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script rasterizeLayerStyle failed');
         return;
       }
+      case 'cloneStamp': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('cloneStamp: layerId required');
+        const raw = Array.isArray(params.dabs) ? params.dabs : [];
+        const dabs = raw
+          .map((d) => {
+            const o = d as Record<string, unknown>;
+            return {
+              dx: Number(o.dx) || 0,
+              dy: Number(o.dy) || 0,
+              sx: Number(o.sx) || Number(o.dx) || 0,
+              sy: Number(o.sy) || Number(o.dy) || 0,
+              radius: Number(o.radius) || 8,
+              hardness: Number(o.hardness) || 0.8,
+              flow: Number(o.flow) || 1,
+            };
+          })
+          .filter((d) => Number.isFinite(d.dx) && Number.isFinite(d.dy));
+        const { coreCloneStampDabs, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script cloneStamp: core not ready');
+          return;
+        }
+        const ok = await coreCloneStampDabs(
+          id,
+          dabs,
+          Boolean(params.sampleAllLayers),
+        );
+        if (!ok) throw new Error('script cloneStamp failed');
+        return;
+      }
+      case 'healBrush': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('healBrush: layerId required');
+        const raw = Array.isArray(params.dabs) ? params.dabs : [];
+        const dabs = raw
+          .map((d) => {
+            const o = d as Record<string, unknown>;
+            return {
+              dx: Number(o.dx) || 0,
+              dy: Number(o.dy) || 0,
+              sx: Number(o.sx) || Number(o.dx) || 0,
+              sy: Number(o.sy) || Number(o.dy) || 0,
+              radius: Number(o.radius) || 8,
+            };
+          })
+          .filter((d) => Number.isFinite(d.dx) && Number.isFinite(d.dy));
+        const { coreHealDabs, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script healBrush: core not ready');
+          return;
+        }
+        const ok = await coreHealDabs(
+          id,
+          dabs,
+          Boolean(params.sampleAllLayers),
+          Math.max(0, Math.min(255, Math.round(num('diffusion', 5)))),
+          Boolean(params.usePattern),
+          str('patternId') || '',
+        );
+        if (!ok) throw new Error('script healBrush failed');
+        return;
+      }
+      case 'spotHeal': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('spotHeal: layerId required');
+        const raw = Array.isArray(params.dabs) ? params.dabs : [];
+        const dabs = raw
+          .map((d) => {
+            const o = d as Record<string, unknown>;
+            return {
+              x: Number(o.x) || 0,
+              y: Number(o.y) || 0,
+              radius: Number(o.radius) || 8,
+            };
+          })
+          .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
+        const { coreSpotHealDabs, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script spotHeal: core not ready');
+          return;
+        }
+        const ok = await coreSpotHealDabs(
+          id,
+          dabs,
+          Boolean(params.createTexture),
+          Math.max(0, Math.min(255, Math.round(num('diffusion', 5)))),
+        );
+        if (!ok) throw new Error('script spotHeal failed');
+        return;
+      }
       case 'selectionToExtraChannel': {
         const channelId = str('channelId') || str('id');
         if (!channelId) throw new Error('selectionToExtraChannel: channelId required');

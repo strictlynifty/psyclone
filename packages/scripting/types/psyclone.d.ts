@@ -107,7 +107,10 @@ export type ScriptCommandId =
   | 'setLayerStyle'
   | 'rasterizeLayerStyle'
   | 'selectionToExtraChannel'
-  | 'extraChannelToSelection';
+  | 'extraChannelToSelection'
+  | 'cloneStamp'
+  | 'healBrush'
+  | 'spotHeal';
 
 declare const psyclone: Psyclone;
 export default psyclone;

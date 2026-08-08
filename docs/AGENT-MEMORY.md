@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (rasterizeStyle + extra channels + setLayerStyle + prior)
-**Tip commit:** `c8806a0` · branch `main`
+**Last updated:** 2026-08-08 (clone/heal/spot + rasterize/channels/style + prior)
+**Tip commit:** `(pending)` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **rasterizeLayerStyle**, **selectionToExtraChannel**, **extraChannelToSelection** |
-| cac9e03 | **setLayerStyle** |
+| (this) | **cloneStamp**, **healBrush**, **spotHeal** |
+| c8806a0 | rasterizeLayerStyle + extra channels |
+| cac9e03 | setLayerStyle |
 | 9fe74ba | selectLayerChannel / patch / globalLight / fillPaintPattern |
-| Prior | selectQuick/colour/path-bool + path/fade/stroke/transform/masks/gradient |
+| Prior | selectQuick/colour/path-bool + path/fade/stroke/transform/masks |
 
 ## Tests
 
-recordability **83** · script smoke **73** · rasterize + extra-channel play green
+recordability **86** · script smoke **76** · clone/spot-heal play green
 
 ## Phase map (honest)
 
@@ -58,4 +59,5 @@ See **`docs/human-required.md`**.
 - fillPaintPattern optional inline define (`tileWidth`/`tileHeight`/`rgbaB64`) for self-contained Actions.
 - setLayerStyle paints style stack on play; optional pattern inline for patternOverlay.
 - rasterizeLayerStyle best-effort when no style; extraChannelToSelection best-effort if missing.
+- cloneStamp / healBrush / spotHeal record dab arrays per stroke batch; play best-effort per dab.
 - After corePlayAction: mirror re-read store each step.

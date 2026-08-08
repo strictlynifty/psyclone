@@ -85,6 +85,9 @@ const RECORDABLE = new Set([
   'rasterizeLayerStyle',
   'selectionToExtraChannel',
   'extraChannelToSelection',
+  'cloneStamp',
+  'healBrush',
+  'spotHeal',
 ]);
 
 const FS_COMMANDS = new Set([

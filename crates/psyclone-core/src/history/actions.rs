@@ -154,7 +154,10 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "setLayerStyle"
         | "rasterizeLayerStyle"
         | "selectionToExtraChannel"
-        | "extraChannelToSelection" => Ok(()),
+        | "extraChannelToSelection"
+        | "cloneStamp"
+        | "healBrush"
+        | "spotHeal" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -494,6 +497,33 @@ pub fn play_action_with_paint(
             }
             "paintStroke" => {
                 if let Err(e) = play_paint_stroke(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "cloneStamp" => {
+                if let Err(e) = play_clone_stamp(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "healBrush" => {
+                if let Err(e) = play_heal_brush(ws, p) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e,
+                    });
+                }
+            }
+            "spotHeal" => {
+                if let Err(e) = play_spot_heal(ws, p) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -1991,6 +2021,161 @@ fn play_paint_stroke(
     };
     crate::paint::stamp_dabs(store, &dabs, tip, color, flow.clamp(0.0, 1.0), erase)
         .map_err(|e| e.message.clone())?;
+    Ok(())
+}
+
+fn play_clone_stamp(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let sample_all = p
+        .get("sampleAllLayers")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
+        return Ok(());
+    };
+    let _ = ws.ensure_layer(layer, false);
+    for dab in arr {
+        let dx = dab
+            .get("dx")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let dy = dab
+            .get("dy")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let sx = dab
+            .get("sx")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(dx) as f32;
+        let sy = dab
+            .get("sy")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(dy) as f32;
+        let radius = dab
+            .get("radius")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(8.0) as f32;
+        let hardness = dab
+            .get("hardness")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.8) as f32;
+        let flow = dab
+            .get("flow")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1.0) as f32;
+        let dx = dx as f32;
+        let dy = dy as f32;
+        // Best-effort per dab (out of bounds / empty store).
+        let _ = ws.clone_stamp_dab(
+            layer,
+            dx,
+            dy,
+            sx,
+            sy,
+            radius,
+            hardness,
+            flow,
+            sample_all,
+        );
+    }
+    Ok(())
+}
+
+fn play_heal_brush(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let sample_all = p
+        .get("sampleAllLayers")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let diffusion = p
+        .get("diffusion")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(5)
+        .min(255) as u8;
+    let use_pattern = p
+        .get("usePattern")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let pattern_id = p
+        .get("patternId")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
+        return Ok(());
+    };
+    let _ = ws.ensure_layer(layer, false);
+    for dab in arr {
+        let dx = dab
+            .get("dx")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let dy = dab
+            .get("dy")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+        let sx = dab
+            .get("sx")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(dx) as f32;
+        let sy = dab
+            .get("sy")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(dy) as f32;
+        let radius = dab
+            .get("radius")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(8.0) as f32;
+        let dx = dx as f32;
+        let dy = dy as f32;
+        let _ = ws.heal_dab(
+            layer,
+            dx,
+            dy,
+            sx,
+            sy,
+            radius,
+            sample_all,
+            diffusion,
+            use_pattern,
+            pattern_id,
+        );
+    }
+    Ok(())
+}
+
+fn play_spot_heal(
+    ws: &mut crate::paint::PaintWorkspace,
+    p: &JsonValue,
+) -> Result<(), String> {
+    let layer = layer_id(p, "layerId")?;
+    let create_texture = p
+        .get("createTexture")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let diffusion = p
+        .get("diffusion")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(5)
+        .min(255) as u8;
+    let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
+        return Ok(());
+    };
+    let _ = ws.ensure_layer(layer, false);
+    for dab in arr {
+        let x = dab.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        let y = dab.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        let radius = dab
+            .get("radius")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(8.0) as f32;
+        let _ = ws.spot_heal_dab(layer, x, y, radius, create_texture, diffusion);
+    }
     Ok(())
 }
 
@@ -3644,6 +3829,68 @@ mod tests {
             }],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &clear).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_clone_stamp() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        // Red pixel at (2,2); clone onto (10,10).
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        let o = (2 * 16 + 2) * 4;
+        rgba[o] = 255;
+        rgba[o + 3] = 255;
+        ws.load_layer_rgba(layer, 0, 0, 16, 16, &rgba).unwrap();
+        let action = Action {
+            name: "clone".into(),
+            steps: vec![RecordedStep {
+                command_id: "cloneStamp".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "sampleAllLayers": false,
+                    "dabs": [{
+                        "dx": 10.0,
+                        "dy": 10.0,
+                        "sx": 2.0,
+                        "sy": 2.0,
+                        "radius": 2.0,
+                        "hardness": 1.0,
+                        "flow": 1.0
+                    }]
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_spot_heal() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 100, 100, 100, 255).unwrap();
+        let action = Action {
+            name: "spot".into(),
+            steps: vec![RecordedStep {
+                command_id: "spotHeal".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "createTexture": false,
+                    "diffusion": 5,
+                    "dabs": [{ "x": 8.0, "y": 8.0, "radius": 3.0 }]
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
     }
 
     #[test]

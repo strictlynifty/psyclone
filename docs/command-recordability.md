@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T23:11:02.366Z
+Generated: 2026-08-08T23:13:48.180Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -59,6 +59,9 @@ Generated: 2026-08-08T23:11:02.366Z
 | rasterizeLayerStyle | yes | — |
 | selectionToExtraChannel | yes | — |
 | extraChannelToSelection | yes | — |
+| cloneStamp | yes | — |
+| healBrush | yes | — |
+| spotHeal | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |
