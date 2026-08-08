@@ -36,6 +36,7 @@ const REGISTRY = [
   { id: 'flipDocument', recordable: true, reason: null },
   { id: 'rotateDocument', recordable: true, reason: null },
   { id: 'flipLayer', recordable: true, reason: null },
+  { id: 'clearLayerRect', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

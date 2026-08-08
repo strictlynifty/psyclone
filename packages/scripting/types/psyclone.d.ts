@@ -73,7 +73,8 @@ export type ScriptCommandId =
   | 'cropDocument'
   | 'flipDocument'
   | 'rotateDocument'
-  | 'flipLayer';
+  | 'flipLayer'
+  | 'clearLayerRect';
 
 declare const psyclone: Psyclone;
 export default psyclone;

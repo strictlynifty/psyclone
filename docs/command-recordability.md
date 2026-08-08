@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T21:43:14.897Z
+Generated: 2026-08-08T21:45:03.358Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -25,6 +25,7 @@ Generated: 2026-08-08T21:43:14.897Z
 | flipDocument | yes | — |
 | rotateDocument | yes | — |
 | flipLayer | yes | — |
+| clearLayerRect | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

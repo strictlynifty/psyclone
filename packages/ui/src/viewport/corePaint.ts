@@ -200,17 +200,42 @@ export async function coreSetDisplayLut(
   return isOk(r) && r.value.ok;
 }
 
-/** Clear a rectangular region on a layer (transparent) — marquee Delete. */
+/**
+ * Clear a rectangular region on a layer (transparent) — marquee Delete / Cut hole.
+ * Records `clearLayerRect` when Actions Record is on (params only — no pixel payload).
+ */
 export async function coreClearLayerRect(
   mirrorLayerId: string,
   x: number,
   y: number,
   width: number,
   height: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   if (width < 1 || height < 1) return false;
-  const rgba = new Uint8Array(width * height * 4); // transparent
-  return coreLoadLayerPixels(mirrorLayerId, x, y, width, height, rgba);
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  const cw = Math.floor(width);
+  const ch = Math.floor(height);
+  const rgba = new Uint8Array(cw * ch * 4); // transparent
+  const ok = await coreLoadLayerPixels(mirrorLayerId, cx, cy, cw, ch, rgba);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'clearLayerRect',
+          `Clear ${cw}×${ch} @ (${cx},${cy})`,
+          { layerId: mirrorLayerId, x: cx, y: cy, width: cw, height: ch },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

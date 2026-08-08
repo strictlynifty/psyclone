@@ -5229,12 +5229,14 @@ export function registerShellFileCommands(): void {
           );
           // Transform flip: same content AABB, pixels mirrored about centre.
           // (Image ▸ Flip Horizontal/Vertical still flips the whole canvas.)
+          // Skip clearLayerRect record — whole op records as flipLayer below.
           await coreClearLayerRect(
             layerId,
             exp.left,
             exp.top,
             exp.width,
             exp.height,
+            { record: false },
           );
           const ok = await coreLoadLayerPixels(
             layerId,

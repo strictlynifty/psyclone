@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (flipLayer + flip/rotate document + fill/flood/crop/newGroup)
-**Tip commit:** `4074f8f` · branch `main`
+**Last updated:** 2026-08-08 (clearLayerRect + flipLayer + flip/rotate + fill/flood/crop)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,6 +28,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
+| (this) | **clearLayerRect** record/play (Cut / marquee clear) |
 | 4074f8f | **flipLayer** + prior flip/rotate document; resize paint dual-write |
 | e9630f9 | **flipDocument / rotateDocument** record/play; resizeDocument paint dual-write |
 | cf4bb7b | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
@@ -37,7 +38,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ## Tests
 
-actionsSession **13** · recordability **49** · play_with_paint **16** · uiScriptBridge **14**
+actionsSession **13** · recordability **50** · play_with_paint **17** · uiScriptBridge **14**
 
 ## Phase map (honest)
 
@@ -60,4 +61,5 @@ See **`docs/human-required.md`**.
 - cropDocument: coreCropWorkspace records; DocTree resize_document_canvas + paint crop_to_rect; session width/height + clear selection.
 - flipDocument {horizontal, vertical}; rotateDocument {quarters} (odd → swap w/h); resizeDocument paint `ws.resize`.
 - flipLayer {layerId, horizontal, vertical} — single-layer paint flip; Edit ▸ Transform records.
+- clearLayerRect {layerId,x,y,w,h} — transparent rect; params-only (no pixel payload in action JSON).
 - setLayerColorLabel 0–7 host chrome; setSmartPlacement paint SO + session.

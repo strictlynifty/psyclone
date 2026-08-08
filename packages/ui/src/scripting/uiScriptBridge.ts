@@ -676,6 +676,48 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'clearLayerRect': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('clearLayerRect: layerId required');
+        const x = Math.floor(num('x', 0));
+        const y = Math.floor(num('y', 0));
+        const width = Math.max(1, Math.floor(num('width', 1)));
+        const height = Math.max(1, Math.floor(num('height', 1)));
+        const {
+          coreClearLayerRect,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script clearLayerRect: core not ready');
+          return;
+        }
+        const ok = await coreClearLayerRect(id, x, y, width, height);
+        if (!ok) throw new Error('script clearLayerRect failed');
+        st.setDocument({
+          ...useSessionStore.getState().document,
+          revision: useSessionStore.getState().document.revision + 1,
+          dirty: true,
+        });
+        {
+          const doc = useSessionStore.getState().document;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas) {
+            const v = useSessionStore.getState().view;
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+            );
+          }
+        }
+        return;
+      }
       case 'flipLayer': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('flipLayer: layerId required');
@@ -704,7 +746,9 @@ export function createUiScriptHandler(): CommandHandler {
           horizontal,
           vertical,
         );
-        await coreClearLayerRect(id, exp.left, exp.top, exp.width, exp.height);
+        await coreClearLayerRect(id, exp.left, exp.top, exp.width, exp.height, {
+          record: false,
+        });
         const ok = await coreLoadLayerPixels(
           id,
           exp.left,

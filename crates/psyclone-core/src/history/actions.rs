@@ -121,7 +121,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         "newLayer" => Ok(()),
         "newGroup" => Ok(()),
         // Pixel ops accepted on DocTree; paint dual-write in play_action_with_paint.
-        "fillLayer" | "floodFill" => Ok(()),
+        "fillLayer" | "floodFill" | "clearLayerRect" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -681,6 +681,51 @@ pub fn play_action_with_paint(
                 let b = u8_param(p, "b").unwrap_or(0);
                 let a = u8_param(p, "a").unwrap_or(255);
                 if let Err(e) = ws.fill_layer_solid(layer, r, g, b, a) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "clearLayerRect" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let x = i32_param(p, "x").unwrap_or(0);
+                let y = i32_param(p, "y").unwrap_or(0);
+                let width = i32_param(p, "width").unwrap_or(0).max(0);
+                let height = i32_param(p, "height").unwrap_or(0).max(0);
+                if width < 1 || height < 1 {
+                    continue;
+                }
+                // Transparent rect write (matches UI coreClearLayerRect).
+                let n = (width as usize)
+                    .saturating_mul(height as usize)
+                    .saturating_mul(4);
+                if n > 64 * 1024 * 1024 {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: "clearLayerRect: rect too large".into(),
+                    });
+                }
+                let rgba = vec![0u8; n];
+                if let Err(e) = ws.ensure_layer(layer, false) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+                if let Err(e) = ws.load_layer_rgba(layer, x, y, width, height, &rgba) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -2072,6 +2117,44 @@ mod tests {
         let i = (0 * 8 + 7) * 4;
         assert_eq!(flat[i], 255, "red moved to right edge");
         assert_eq!(flat[i + 3], 255);
+    }
+
+    #[test]
+    fn play_with_paint_clear_layer_rect() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 200, 100, 50, 255).unwrap();
+        let action = Action {
+            name: "clr".into(),
+            steps: vec![RecordedStep {
+                command_id: "clearLayerRect".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "x": 2,
+                    "y": 2,
+                    "width": 2,
+                    "height": 2
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        let i = (2 * 8 + 2) * 4;
+        assert_eq!(flat[i + 3], 0, "cleared pixel is transparent");
+        // Corner still solid
+        assert_eq!(flat[3], 255, "uncleared corner stays opaque");
     }
 
     #[test]
