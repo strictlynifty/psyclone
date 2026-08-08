@@ -77,8 +77,19 @@ import {
 } from '../viewport/paintSurface.js';
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
+import { ProxyViewBadge } from '../viewport/ProxyViewBadge.js';
 import { RulersOverlay } from '../viewport/RulersOverlay.js';
 import { GridGuidesOverlay } from '../viewport/GridGuidesOverlay.js';
+import { createHudSources } from '../perf/hud/hudSources.js';
+import {
+  getProxySession,
+  requestProxyFullResolution,
+  setProxyBudgetBytes,
+  setProxyPinnedBytes,
+  subscribeProxySession,
+} from '../services/proxySession.js';
+import { estimatePinnedAtZoom } from '../services/proxyView.js';
+import type { ProxySessionSnapshot } from '../services/proxySession.js';
 import { registerSelectCommands } from '../commands/select/index.js';
 import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
@@ -953,6 +964,10 @@ export function AppShell() {
     RecoveryOffer,
     { kind: 'offer' }
   > | null>(null);
+  /** P5-08 Proxy View badge (gate 4) — numbers only in React. */
+  const [proxySnap, setProxySnap] = useState<ProxySessionSnapshot>(() =>
+    getProxySession(),
+  );
   /** P3-20 Filter Gallery dialog. */
   const [filterGalleryOpen, setFilterGalleryOpen] = useState(false);
   /** P3-20 single-param filter dialog (e.g. Gaussian Blur radius). */
@@ -1157,6 +1172,60 @@ export function AppShell() {
       window.removeEventListener('psy:missing-fonts', onMissing);
     };
   }, [fontReplacements]);
+
+  // P5-08: Proxy View — pin budget/pinned from HUD or host estimate; badge non-dismissable.
+  useEffect(() => {
+    const unsub = subscribeProxySession(() => {
+      setProxySnap(getProxySession());
+    });
+    setProxySnap(getProxySession());
+    // Prefer live TileCache from frame ring; fall back to host estimate (Rule 2 numbers).
+    const sources = createHudSources(() => 0);
+    const tick = (): void => {
+      const st = useSessionStore.getState();
+      const d = st.document;
+      const v = st.view;
+      const layerCount = Object.keys(d.layers).length;
+      const cache = sources.tileCache();
+      const budget =
+        cache.wired && cache.budgetBytes > 0
+          ? cache.budgetBytes
+          : getProxySession().budgetBytes;
+      const pinned =
+        cache.wired && cache.pinnedBytes > 0
+          ? cache.pinnedBytes
+          : estimatePinnedAtZoom({
+              docW: d.width,
+              docH: d.height,
+              zoom: v.zoom,
+              layerCount,
+            });
+      setProxyBudgetBytes(budget);
+      setProxyPinnedBytes(pinned);
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => {
+      unsub();
+      window.clearInterval(id);
+    };
+  }, []);
+
+  // Re-estimate when doc/view dimensions change (zoom out can clear engagement).
+  useEffect(() => {
+    const layerCount = Object.keys(doc.layers).length;
+    const cache = createHudSources(() => 0).tileCache();
+    if (!(cache.wired && cache.pinnedBytes > 0)) {
+      setProxyPinnedBytes(
+        estimatePinnedAtZoom({
+          docW: doc.width,
+          docH: doc.height,
+          zoom: view.zoom,
+          layerCount,
+        }),
+      );
+    }
+  }, [doc.width, doc.height, doc.layers, view.zoom]);
 
   // P3-26: recovery dialog when core boot detects dirty journal.
   useEffect(() => {
@@ -2549,6 +2618,35 @@ export function AppShell() {
               />
               <GridGuidesOverlay />
               <RulersOverlay />
+              <ProxyViewBadge
+                view={proxySnap.view}
+                forceFullResolution={proxySnap.forceFullResolution}
+                onRequestFullResolution={() => {
+                  requestProxyFullResolution();
+                  setProxySnap(getProxySession());
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      'Proxy View: rendering this viewport at full resolution',
+                    );
+                  // Re-blit so override takes effect immediately.
+                  const canvas = document.querySelector(
+                    '[data-testid="document-canvas"]',
+                  ) as HTMLCanvasElement | null;
+                  if (canvas && doc.width > 0) {
+                    void import('../viewport/viewPresent.js').then((m) => {
+                      m.blitDocCacheToViewport(
+                        canvas,
+                        doc.width,
+                        doc.height,
+                        view.zoom,
+                        view.panX,
+                        view.panY,
+                      );
+                    });
+                  }
+                }}
+              />
               <div className="psy-core-chip" aria-live="polite">
                 <span data-testid="core-status">{status}</span>
                 <output className="psy-banner-inline" data-testid="core-banner">

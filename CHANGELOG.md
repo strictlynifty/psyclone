@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### P5-08 Proxy View UI + present path (2026-08-08)
+
+- **Pure TS** `evaluateProxyView` / `suggestProxyMode` mirror `composite/proxy.rs` (threshold 0.8, OQ-08-06).
+- **Non-dismissable badge** in viewport (`ProxyViewBadge`) + one-click “Render this viewport at full resolution”.
+- **proxySession** drives present: when engaged and not overridden, `blitDocCacheToViewport` half-linear upsample path.
+- **Preferences ▸ Memory** shows Proxy View pressure; budget slider updates session.
+- Host estimate when TileCache HUD not wired; live HUD pinned/budget preferred.
+
 ### P4-13 MissingFonts wire + exit #1/#6 handoff (2026-08-08)
 
 - **MissingFonts dialog** mounted in AppShell; Type ▸ Check Missing Fonts…; type commit probes ink and opens dialog when tofu.

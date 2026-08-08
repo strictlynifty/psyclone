@@ -21,6 +21,30 @@ export type {
 } from './perf/hud/perfHud.js';
 export { createHudSources, resetBackendProbe } from './perf/hud/hudSources.js';
 export {
+  DEFAULT_PROXY_VIEW_THRESHOLD,
+  estimatePinnedAtZoom,
+  evaluateProxyView,
+  fullResolutionActionLabel,
+  proxyModeIsProxy,
+  proxyModeScale,
+  proxyViewBadgeText,
+  suggestProxyMode,
+} from './services/proxyView.js';
+export type { ProxyMode, ProxyViewState } from './services/proxyView.js';
+export {
+  clearProxyFullResolution,
+  getProxySession,
+  proxyPresentReduced,
+  requestProxyFullResolution,
+  setProxyBudgetBytes,
+  setProxyMode,
+  setProxyPinnedBytes,
+  setProxyThreshold,
+  subscribeProxySession,
+} from './services/proxySession.js';
+export type { ProxySessionSnapshot } from './services/proxySession.js';
+export { ProxyViewBadge } from './viewport/ProxyViewBadge.js';
+export {
   DEFAULT_SPARKLINE_PALETTE,
   drawSparkline,
   FRAME_BUDGET_US,

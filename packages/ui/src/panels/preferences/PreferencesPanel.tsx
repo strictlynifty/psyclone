@@ -17,6 +17,12 @@ import {
   applyChromePrefs,
   loadPrefsJson,
 } from '../../prefs/applyChromePrefs.js';
+import { createHudSources } from '../../perf/hud/hudSources.js';
+import {
+  getProxySession,
+  setProxyBudgetBytes,
+  subscribeProxySession,
+} from '../../services/proxySession.js';
 import { MemoryPrefs } from './memory.js';
 import { ScratchPrefs } from './scratch.js';
 
@@ -41,7 +47,11 @@ export function PreferencesPanel(): ReactNode {
       : new PrefsStore('user', DEFAULT_PREFS);
   }, []);
   const [prefs, setPrefs] = useState<PrefsV1>(() => store.get());
-  const [budgetBytes, setBudgetBytes] = useState(1024 * 1024 * 1024);
+  const [budgetBytes, setBudgetBytes] = useState(
+    () => getProxySession().budgetBytes || 1024 * 1024 * 1024,
+  );
+  const [residentBytes, setResidentBytes] = useState(0);
+  const [pinnedBytes, setPinnedBytes] = useState(0);
   const [fsyncPolicy, setFsyncPolicy] = useState<'batch' | 'everyPut' | 'never'>(
     'batch',
   );
@@ -51,6 +61,35 @@ export function PreferencesPanel(): ReactNode {
   useEffect(() => {
     applyChromePrefs(store.get());
   }, [store]);
+
+  // P5-07/P5-08: live TileCache + proxy session budget (numbers only).
+  useEffect(() => {
+    const sources = createHudSources(() => 0);
+    const tick = (): void => {
+      const cache = sources.tileCache();
+      if (cache.wired) {
+        setResidentBytes(cache.residentBytes);
+        setPinnedBytes(cache.pinnedBytes);
+        if (cache.budgetBytes > 0) {
+          setBudgetBytes(cache.budgetBytes);
+        }
+      } else {
+        const snap = getProxySession();
+        setPinnedBytes(snap.pinnedBytes);
+        setResidentBytes(Math.max(snap.pinnedBytes, cache.residentBytes));
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 750);
+    const unsub = subscribeProxySession(() => {
+      const snap = getProxySession();
+      setPinnedBytes(snap.pinnedBytes);
+    });
+    return () => {
+      window.clearInterval(id);
+      unsub();
+    };
+  }, []);
 
   const update = (patch: Partial<PrefsV1>): void => {
     const next = store.set(patch);
@@ -191,10 +230,13 @@ export function PreferencesPanel(): ReactNode {
       </h3>
       <MemoryPrefs
         budgetBytes={budgetBytes}
-        residentBytes={0}
-        pinnedBytes={0}
+        residentBytes={residentBytes}
+        pinnedBytes={pinnedBytes}
         isIpad={false}
-        onBudgetChange={setBudgetBytes}
+        onBudgetChange={(bytes) => {
+          setBudgetBytes(bytes);
+          setProxyBudgetBytes(bytes);
+        }}
       />
       <label className="psy-prefs-row">
         Dab cache precision (1–5)

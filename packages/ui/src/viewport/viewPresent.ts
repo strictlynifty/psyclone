@@ -7,6 +7,7 @@
  * (1s drag → multi-minute 1-frame/~5s playback).
  */
 
+import { proxyPresentReduced } from '../services/proxySession.js';
 import { filterPresentPixels } from './channelPresent.js';
 import { fitDocumentScale } from './paintSurface.js';
 
@@ -14,6 +15,8 @@ import { fitDocumentScale } from './paintSurface.js';
 let docCache: HTMLCanvasElement | null = null;
 let cacheW = 0;
 let cacheH = 0;
+/** Half-res scratch for Proxy View present (transient FixedBuffer-class; not a layer). */
+let proxyScratch: HTMLCanvasElement | null = null;
 
 /** Reused checker pattern so pan does not nest thousands of fillRect calls. */
 let checkerPattern: CanvasPattern | null = null;
@@ -27,6 +30,7 @@ export function clearDocCache(): void {
   docCache = null;
   cacheW = 0;
   cacheH = 0;
+  proxyScratch = null;
 }
 
 function fillChecker(
@@ -134,6 +138,10 @@ export function patchDocCacheRoi(
 /**
  * Blit cached document into the viewport with letterbox + pan + zoom.
  * Synchronous — safe to call every pointermove / rAF during Hand drag.
+ *
+ * **P5-08 Proxy View:** when `proxyPresentReduced()` is true, blit via a ½-linear
+ * intermediate (mip-ish upsample) so the viewport shows reduced fidelity until the
+ * one-click full-resolution override. Numbers/flags live in `proxySession` (Rule 2).
  */
 export function blitDocCacheToViewport(
   canvas: HTMLCanvasElement,
@@ -160,8 +168,29 @@ export function blitDocCacheToViewport(
     panX,
     panY,
   );
-  ctx.imageSmoothingEnabled = zoom < 1.01;
-  ctx.drawImage(docCache, 0, 0, cacheW, cacheH, ox, oy, dw, dh);
+  const reduced = proxyPresentReduced();
+  ctx.imageSmoothingEnabled = zoom < 1.01 || reduced;
+  if (reduced) {
+    // Half-linear intermediate ≈ mip L+1 then upsample (B.2.3 gate 4 visual).
+    const halfW = Math.max(1, Math.floor(cacheW / 2));
+    const halfH = Math.max(1, Math.floor(cacheH / 2));
+    if (!proxyScratch || proxyScratch.width !== halfW || proxyScratch.height !== halfH) {
+      proxyScratch = document.createElement('canvas');
+      proxyScratch.width = halfW;
+      proxyScratch.height = halfH;
+    }
+    const sctx = proxyScratch.getContext('2d');
+    if (sctx) {
+      sctx.imageSmoothingEnabled = true;
+      sctx.clearRect(0, 0, halfW, halfH);
+      sctx.drawImage(docCache, 0, 0, cacheW, cacheH, 0, 0, halfW, halfH);
+      ctx.drawImage(proxyScratch, 0, 0, halfW, halfH, ox, oy, dw, dh);
+    } else {
+      ctx.drawImage(docCache, 0, 0, cacheW, cacheH, ox, oy, dw, dh);
+    }
+  } else {
+    ctx.drawImage(docCache, 0, 0, cacheW, cacheH, ox, oy, dw, dh);
+  }
   ctx.strokeStyle = '#888';
   ctx.lineWidth = dpr;
   ctx.strokeRect(ox + 0.5, oy + 0.5, dw - 1, dh - 1);

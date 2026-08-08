@@ -1,9 +1,14 @@
 ﻿/**
- * Preferences ▸ Performance — memory/cache budget — **P5-07**.
+ * Preferences ▸ Performance — memory/cache budget — **P5-07** + Proxy View **P5-08**.
  * Live usage is host-supplied (core TileCache snapshot); React holds numbers only (Rule 2).
  */
 
 import type { ReactNode } from 'react';
+
+import {
+  DEFAULT_PROXY_VIEW_THRESHOLD,
+  evaluateProxyView,
+} from '../../services/proxyView.js';
 
 export interface MemoryPrefsProps {
   /** User-configured budget (desktop only). */
@@ -18,6 +23,8 @@ export interface MemoryPrefsProps {
   minBytes?: number;
   maxBytes?: number;
   onBudgetChange: (bytes: number) => void;
+  /** Proxy View threshold (OQ-08-06 default 0.8). */
+  proxyThreshold?: number;
 }
 
 function fmtMiB(n: number): string {
@@ -32,8 +39,10 @@ export function MemoryPrefs({
   minBytes = 256 * 1024 * 1024,
   maxBytes = 8 * 1024 * 1024 * 1024,
   onBudgetChange,
+  proxyThreshold = DEFAULT_PROXY_VIEW_THRESHOLD,
 }: MemoryPrefsProps): ReactNode {
   const pressure = budgetBytes > 0 ? residentBytes / budgetBytes : 0;
+  const proxy = evaluateProxyView(pinnedBytes, budgetBytes, proxyThreshold);
   return (
     <section data-testid="prefs-memory" aria-label="Memory and cache">
       <h3>Memory / cache</h3>
@@ -42,6 +51,11 @@ export function MemoryPrefs({
         {(pressure * 100).toFixed(0)}%)
       </p>
       <p>Pinned {fmtMiB(pinnedBytes)}</p>
+      <p data-testid="prefs-proxy-pressure" role="status">
+        Proxy View pressure {(proxy.pressure * 100).toFixed(0)}% (threshold{' '}
+        {(proxy.threshold * 100).toFixed(0)}%)
+        {proxy.engaged ? ' — engaged' : ' — idle'}
+      </p>
       {isIpad ? (
         <p role="status">
           iPad tile budget is fixed at 400 MiB and cannot be raised (Spine C3).
@@ -56,6 +70,7 @@ export function MemoryPrefs({
             step={64 * 1024 * 1024}
             value={budgetBytes}
             onChange={(e) => onBudgetChange(Number(e.target.value))}
+            data-testid="prefs-cache-budget"
           />
           <span>{fmtMiB(budgetBytes)}</span>
         </label>

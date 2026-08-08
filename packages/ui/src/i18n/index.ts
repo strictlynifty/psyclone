@@ -6,6 +6,8 @@ const en = {
   'menu.edit': 'Edit',
   'prefs.memory': 'Memory / cache',
   'proxy.badge': 'Proxy View — viewport at reduced fidelity',
+  'proxy.fullRes': 'Render this viewport at full resolution',
+  'proxy.mode': 'Proxy Mode',
 };
 
 const catalogs = { en };

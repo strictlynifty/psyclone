@@ -1156,6 +1156,52 @@ body {
 .psy-viewport-wrap {
   display: block;
 }
+
+/* P5-08 Proxy View — non-dismissable badge (`08` §B.2.3 gate 4). */
+.psy-proxy-view-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: min(92%, 520px);
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--psy-accent, #5b9bd5);
+  background: color-mix(in srgb, var(--psy-bg-panel, #2a2a2e) 92%, var(--psy-accent, #5b9bd5));
+  color: var(--psy-text-primary, #eee);
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+.psy-proxy-view-badge-text {
+  font-weight: 600;
+}
+.psy-proxy-view-badge-action {
+  cursor: pointer;
+  color: var(--psy-bg-panel, #1e1e22);
+  background: var(--psy-accent, #5b9bd5);
+  border: none;
+  border-radius: 3px;
+  padding: 3px 8px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.psy-proxy-view-badge-action:hover {
+  filter: brightness(1.08);
+}
+.psy-proxy-view-badge-hint {
+  opacity: 0.9;
+  font-size: 11px;
+}
+
 .psy-document-canvas {
   display: block;
   width: 100%;

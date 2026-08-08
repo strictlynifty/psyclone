@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (MissingFonts wire · exit #1/#6 handoff tools)
-**Tip:** `1b92563` · branch `main`
+**Last updated:** 2026-08-08 (P5-08 Proxy View UI wire)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,15 +27,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P4-13 MissingFonts** | Dialog LIVE in AppShell; type commit probes ink; Type ▸ Check Missing Fonts… |
-| **Display substitute** | `__psyFontReplacements` · original family preserved in typeMeta |
+| **P5-08 Proxy View UI** | LIVE: `services/proxyView.ts` + `proxySession.ts` + `ProxyViewBadge` + present reduced blit + Memory prefs pressure |
+| **P4-13 MissingFonts** | Dialog LIVE; type commit probes ink |
 | **Exit #6 tooling** | `tools/font-tofu-host/report-host.mjs` multi-OS JSON handoff |
 | **Exit #1 handoff** | `tools/style-fidelity/HANDOFF.md` operator steps |
 | **Prior P3** | type chrome · path Subtract · style params · dock depth |
 
 ## Tests
 
-missingFontDetect · typeTool · paragraph/type reedit (prior)
+`packages/ui/test/proxyView.test.ts` (16) · missingFontDetect · typeTool (prior)
 
 ## Phase map (honest)
 
@@ -43,8 +43,8 @@ missingFontDetect · typeTool · paragraph/type reedit (prior)
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — external #1/#6/#9 |
 | **4** | Progress doc marks DONE (synthetic corpus; PS human gate Manual) | Partial vs real PS |
-| **5** | Desktop code DONE; iPad packaging **SCAFFOLD** (needs macOS) | Unmeasured B.1 host |
-| **6** | Synthetic CLI/actions DONE; CAF OUT | No public PS corpus |
+| **5** | Desktop code + Proxy UI DONE; iPad packaging **SCAFFOLD** | Unmeasured B.1 host |
+| **6** | Synthetic CLI/actions DONE; CAF OUT; **actions paint no-ops residual** | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -55,6 +55,12 @@ missingFontDetect · typeTool · paragraph/type reedit (prior)
 
 Also: Pattern Stamp / Content-Aware = Phase 6 · FreeType outline = ADR-025
 
-## Next unblocked
+## Next unblocked (ranked)
+
+1. **Actions/DocTree honesty** — `document/ops` merge_down/flatten stubs; `history/actions.rs` paint/filter no-ops (P6-01/02)
+2. **P5-11** real Windows display ICC bytes + soft-proof UI wire
+3. **P5-09** Image ▸ Mode ▸ 16 Bits product path
+4. **P6-16** Liquify menu/AppShell wire
+5. Part B product benches harness (not reference host)
 
 external **#1/#6/#9** for Phase 3 product-complete; iPad packaging (human/macOS); real PS corpus for Phase 4 gates

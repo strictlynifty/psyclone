@@ -1,6 +1,6 @@
 ﻿# Phase 5 progress — Performance & iPad
 
-**Last updated:** 2026-08-07  
+**Last updated:** 2026-08-08  
 **Tip:** `git log -1`
 
 | ID | Status | Notes |
@@ -11,8 +11,8 @@
 | P5-04 Dab cache + precision dial | **DONE** | `paint/dabcache.rs` default precision 3 |
 | P5-05 Predicted input | **DONE** | `viewport/input/predict.ts` retractable IDs |
 | P5-06 Scratch hardening + UI | **DONE** | checksum, free-hint Full, fsync policy, `scratch.tsx` |
-| P5-07 Memory budget + MemoryBroker | **DONE** | active bias 1.5×, `memory.tsx` |
-| P5-08 Proxy Mode / View | **DONE** | `composite/proxy.rs` threshold 0.8 |
+| P5-07 Memory budget + MemoryBroker | **DONE** | active bias 1.5×, `memory.tsx` + live HUD wire |
+| P5-08 Proxy Mode / View | **DONE (UI+core)** | `proxy.rs` + TS evaluate + non-dismissable badge + full-res action + reduced blit; core TileCache still preferred over host estimate |
 | P5-09 16-bit pipeline | **DONE** | `tiles/depth.rs` 8↔16 + A6 formats |
 | P5-10 Lr16/Lr32 ZIP prediction | **DONE** | `psd-ts/src/read/deep.ts` |
 | P5-11 Display ICC napi | **DONE** | `display_profile.rs` + honest Wayland message |
