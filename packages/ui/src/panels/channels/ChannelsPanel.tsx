@@ -42,6 +42,8 @@ export interface ChannelsPanelProps {
   onSaveSelection?: (id: string) => void;
   /** Spot solidity 0..=100. */
   onSetSolidity?: (id: string, solidity: number) => void;
+  /** Duplicate active alpha/spot (plane + row). */
+  onDuplicate?: () => void;
   onNewAlpha?: () => void;
   onNewSpot?: () => void;
   /** Delete active alpha/spot channel. */
@@ -65,6 +67,7 @@ export function ChannelsPanel({
   onLoadAsSelection,
   onSaveSelection,
   onSetSolidity,
+  onDuplicate,
   onNewAlpha,
   onNewSpot,
   onDelete,
@@ -90,6 +93,20 @@ export function ChannelsPanel({
         </button>
         <button type="button" className="psy-layer-blend" onClick={onNewSpot} data-testid="channel-new-spot">
           + Spot
+        </button>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onDuplicate}
+          disabled={!deleteEnabled}
+          data-testid="channel-duplicate"
+          title={
+            deleteEnabled
+              ? 'Duplicate active alpha/spot channel'
+              : 'Select an alpha or spot channel to duplicate'
+          }
+        >
+          Dup
         </button>
         <button
           type="button"
@@ -226,7 +243,7 @@ export function ChannelsPanel({
         ))}
       </ul>
       <p className="psy-panel-hint psy-channels-footer">
-        Split/Merge: structure plans only — full multi-channel paint-host docs later.
+        Alpha/spot: paint-host A8 planes · Split/Merge still structure-only multi-doc.
       </p>
     </div>
   );

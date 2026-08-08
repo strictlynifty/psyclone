@@ -1184,6 +1184,56 @@ export function AppShell() {
             });
           }}
           deleteEnabled={canDeleteChannel(channels, activeChannelId)}
+          onDuplicate={() => {
+            if (!activeChannelId) return;
+            void import('../panels/channels/channelOps.js').then(
+              async ({ duplicateExtraChannel }) => {
+                const result = duplicateExtraChannel(channels, activeChannelId);
+                if (!result.ok) {
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(`Duplicate channel: ${result.reason}`);
+                  return;
+                }
+                const src = channels.find((c) => c.id === activeChannelId);
+                if (!src) return;
+                // Copy plane: load src → selection → save to new id.
+                const {
+                  coreExtraChannelToSelection,
+                  coreSelectionToExtraChannel,
+                  coreUpsertExtraChannel,
+                  isCorePaintAvailable,
+                } = await import('../viewport/corePaint.js');
+                if (isCorePaintAvailable()) {
+                  await coreUpsertExtraChannel(
+                    result.newId,
+                    `${src.name} copy`,
+                    src.kind === 'spot' ? 'spot' : 'alpha',
+                    src.solidity ?? 100,
+                    src.kind === 'spot'
+                      ? [255, 0, 255, 255]
+                      : [128, 128, 128, 255],
+                  );
+                  const loaded = await coreExtraChannelToSelection(
+                    activeChannelId,
+                    false,
+                  );
+                  if (loaded) {
+                    await coreSelectionToExtraChannel(
+                      result.newId,
+                      `${src.name} copy`,
+                      src.kind === 'spot' ? 'spot' : 'alpha',
+                    );
+                  }
+                }
+                setChannels(result.channels);
+                setActiveChannelId(result.newId);
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(`Duplicated channel “${src.name} copy”`);
+              },
+            );
+          }}
           onDelete={() => {
             if (!activeChannelId) return;
             const result = deleteChannel(channels, activeChannelId);

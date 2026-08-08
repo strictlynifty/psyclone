@@ -10,6 +10,7 @@ import {
   canSplitChannels,
   defaultRgbChannels,
   deleteChannel,
+  duplicateExtraChannel,
   planMergeChannels,
   planSplitChannels,
   setSpotSolidity,
@@ -82,5 +83,19 @@ describe('channelOps P3-24', () => {
     expect(ch.find((c) => c.id === spot.id)?.solidity).toBe(100);
     ch = setSpotSolidity(ch, spot.id, -5);
     expect(ch.find((c) => c.id === spot.id)?.solidity).toBe(0);
+  });
+
+  it('duplicateExtraChannel clones alpha/spot only', () => {
+    const ch = addAlphaChannel(defaultRgbChannels());
+    const alphaId = ch.find((c) => c.kind === 'alpha')!.id;
+    const dup = duplicateExtraChannel(ch, alphaId);
+    expect(dup.ok).toBe(true);
+    if (dup.ok) {
+      expect(dup.channels).toHaveLength(ch.length + 1);
+      const row = dup.channels.find((c) => c.id === dup.newId);
+      expect(row?.kind).toBe('alpha');
+      expect(row?.name.endsWith(' copy')).toBe(true);
+    }
+    expect(duplicateExtraChannel(ch, 'ch-rgb').ok).toBe(false);
   });
 });

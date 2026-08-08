@@ -1168,11 +1168,11 @@ export function statusChannelComposite(): string {
 }
 
 export function statusNewAlpha(name: string): string {
-  return `Added channel “${name}” (structure; no pixel store in React)`;
+  return `Added alpha “${name}” · paint-host A8 plane (brush when selected)`;
 }
 
 export function statusNewSpot(name: string): string {
-  return `Added spot “${name}” (structure; paint host later)`;
+  return `Added spot “${name}” · paint-host A8 plane + solidity (brush when selected)`;
 }
 
 export function statusFloatPanel(title: string): string {

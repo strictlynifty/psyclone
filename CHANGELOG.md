@@ -7,6 +7,7 @@
 - Channels panel: save selection into channel, spot solidity %, load from plane (Alt invert).
 - Select ▸ Save Selection… / Load Selection…; protocol Upsert/Delete/SelectionTo/ExtraToSelection/Solidity/Paint dab.
 - **Brush routes into active alpha/spot** when that channel is selected (eraser clears plane).
+- **Duplicate** alpha/spot channel (row + plane copy via selection).
 
 ### Layers multi-select + live workspaces (2026-08-08)
 

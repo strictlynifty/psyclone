@@ -98,6 +98,33 @@ export function setSpotSolidity(
 }
 
 /**
+ * Duplicate an alpha/spot channel row (new id). Pure structure;
+ * core plane copy is a separate SelectionToExtraChannel round-trip.
+ */
+export function duplicateExtraChannel(
+  channels: readonly ChannelRow[],
+  id: string,
+): { ok: true; channels: ChannelRow[]; newId: string } | { ok: false; reason: string } {
+  const src = channels.find((c) => c.id === id);
+  if (!src) return { ok: false, reason: 'channel not found' };
+  if (src.kind !== 'alpha' && src.kind !== 'spot') {
+    return { ok: false, reason: 'only alpha/spot can be duplicated' };
+  }
+  // Unique vs source: Date.now alone collides when add+dup in same ms.
+  const newId = `${src.kind === 'spot' ? 'ch-spot' : 'ch-a'}-dup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const copyName = `${src.name} copy`;
+  const copy: ChannelRow = {
+    id: newId,
+    name: copyName,
+    kind: src.kind,
+    visible: src.visible,
+    solidity: src.solidity,
+    colorRgb: src.colorRgb,
+  };
+  return { ok: true, channels: [...channels, copy], newId };
+}
+
+/**
  * Delete alpha or spot channel by id. Composite/RGB component rows are protected.
  */
 export function deleteChannel(
