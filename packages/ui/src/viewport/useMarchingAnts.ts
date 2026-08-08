@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { listColorSamplers } from '../color/colorSamplers.js';
 import {
   coreExtraChannel,
   coreSelectionContour,
@@ -31,8 +32,41 @@ let extraChCache: {
   height: number;
   a8: Uint8Array;
   color: [number, number, number];
+  /** Pre-baked coloured plane (dirty-rect: rebuild only when dirty changes). */
+  baked: HTMLCanvasElement | null;
 } | null = null;
 let extraChFetch: Promise<void> | null = null;
+
+function bakeExtraChannelPlane(ex: {
+  width: number;
+  height: number;
+  a8: Uint8Array;
+  color: [number, number, number];
+}): HTMLCanvasElement | null {
+  try {
+    const off = document.createElement('canvas');
+    off.width = ex.width;
+    off.height = ex.height;
+    const octx = off.getContext('2d');
+    if (!octx) return null;
+    const img = octx.createImageData(ex.width, ex.height);
+    const [cr, cg, cb] = ex.color;
+    const data = img.data;
+    const n = ex.width * ex.height;
+    for (let i = 0; i < n; i++) {
+      const a = ex.a8[i] ?? 0;
+      const o = i * 4;
+      data[o] = cr;
+      data[o + 1] = cg;
+      data[o + 2] = cb;
+      data[o + 3] = Math.round((a / 255) * 160);
+    }
+    octx.putImageData(img, 0, 0);
+    return off;
+  } catch {
+    return null;
+  }
+}
 
 function scheduleExtraChannelFetch(): void {
   const id =
@@ -44,6 +78,10 @@ function scheduleExtraChannelFetch(): void {
   const g = globalThis as unknown as { __psyExtraChDirty?: number };
   const dirty = g.__psyExtraChDirty ?? 0;
   if (extraChCache && extraChCache.id === id && extraChCache.dirty === dirty) {
+    // Ensure bake exists even if prior fetch set a8 without canvas.
+    if (!extraChCache.baked && extraChCache.a8.length > 0) {
+      extraChCache.baked = bakeExtraChannelPlane(extraChCache);
+    }
     return;
   }
   if (extraChFetch) return;
@@ -53,14 +91,21 @@ function scheduleExtraChannelFetch(): void {
         extraChCache = null;
         return;
       }
-      extraChCache = {
+      const entry = {
         id,
         dirty,
         width: ex.width,
         height: ex.height,
         a8: ex.a8,
-        color: [ex.colorRgb[0], ex.colorRgb[1], ex.colorRgb[2]],
+        color: [ex.colorRgb[0], ex.colorRgb[1], ex.colorRgb[2]] as [
+          number,
+          number,
+          number,
+        ],
+        baked: null as HTMLCanvasElement | null,
       };
+      entry.baked = bakeExtraChannelPlane(entry);
+      extraChCache = entry;
     })
     .finally(() => {
       extraChFetch = null;
@@ -199,54 +244,58 @@ export function useMarchingAnts(): void {
           );
         }
       }
-      // Active alpha/spot channel plane overlay (**P3-24**).
+      // Active alpha/spot channel plane overlay (**P3-24**) — bake once per dirty stamp.
       scheduleExtraChannelFetch();
       const ex = extraChCache;
       if (
         ex &&
+        ex.baked &&
         getPaintTarget() === 'extraChannel' &&
         getExtraChannelPaintId() === ex.id &&
         ex.width > 0 &&
-        ex.height > 0 &&
-        ex.a8.length >= ex.width * ex.height
+        ex.height > 0
       ) {
-        // Build a temporary ImageData at doc size then draw scaled (no React pixels).
         try {
-          const off = document.createElement('canvas');
-          off.width = ex.width;
-          off.height = ex.height;
-          const octx = off.getContext('2d');
-          if (octx) {
-            const img = octx.createImageData(ex.width, ex.height);
-            const [cr, cg, cb] = ex.color;
-            const data = img.data;
-            const n = ex.width * ex.height;
-            for (let i = 0; i < n; i++) {
-              const a = ex.a8[i] ?? 0;
-              const o = i * 4;
-              data[o] = cr;
-              data[o + 1] = cg;
-              data[o + 2] = cb;
-              data[o + 3] = Math.round((a / 255) * 160);
-            }
-            octx.putImageData(img, 0, 0);
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(
-              off,
-              0,
-              0,
-              ex.width,
-              ex.height,
-              ox,
-              oy,
-              width * scale,
-              height * scale,
-            );
-          }
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(
+            ex.baked,
+            0,
+            0,
+            ex.width,
+            ex.height,
+            ox,
+            oy,
+            width * scale,
+            height * scale,
+          );
         } catch {
           /* overlay optional */
         }
       }
+
+      // Colour Sampler pins (positions + RGB numbers from module — Rule 2).
+      const pins = listColorSamplers();
+      if (pins.length > 0) {
+        ctx.save();
+        for (let i = 0; i < pins.length; i++) {
+          const s = pins[i]!;
+          const vx = ox + s.x * scale;
+          const vy = oy + s.y * scale;
+          const r = 6 * dpr;
+          ctx.strokeStyle = 'rgba(255,255,0,0.95)';
+          ctx.fillStyle = `rgb(${s.r},${s.g},${s.b})`;
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.beginPath();
+          ctx.arc(vx, vy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx.font = `${10 * dpr}px sans-serif`;
+          ctx.fillText(String(i + 1), vx + r + 2 * dpr, vy + 3 * dpr);
+        }
+        ctx.restore();
+      }
+
       if (segsRef.current.length === 0) return;
 
       phaseRef.current = (phaseRef.current + 1.2) % 16;

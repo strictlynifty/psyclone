@@ -1117,6 +1117,29 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.clearColorSamplers'),
+      label: 'Clear Colour Samplers',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { clearColorSamplers, listColorSamplers } = await import(
+          '../../color/colorSamplers.js'
+        );
+        clearColorSamplers();
+        run().setStatusMessage(
+          listColorSamplers().length === 0
+            ? 'Colour Samplers cleared'
+            : 'Clear samplers failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('window.histogram'),
       label: 'Histogram',
       menuPath: ['Window'],

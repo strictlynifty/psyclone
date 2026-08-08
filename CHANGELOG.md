@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Colour Samplers + channel overlay bake (2026-08-08)
+
+- **Colour Samplers (max 4):** Eyedropper Shift-click places pin; Info panel lists RGB/hex; yellow markers on overlay; clear via Info or View ▸ Clear Colour Samplers.
+- **Channel plane overlay:** bake coloured A8 once per dirty stamp (no per-frame ImageData rebuild).
+
 ### Histogram Colors/cache · Heal Sample All Layers (2026-08-08)
 
 - **Histogram:** Colors (R+G+B overlay), cache levels 0–3 (stride subsample), source Entire/Layer.

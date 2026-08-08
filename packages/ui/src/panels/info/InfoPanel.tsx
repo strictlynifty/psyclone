@@ -1,6 +1,7 @@
 /**
  * Info panel — **P3 / 02 §4**: live document readouts (no pixels in React).
  * Sample under pointer via core FlattenRgba 1×1 (throttled).
+ * Colour Samplers: up to 4 pins (Eyedropper Shift+click).
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -14,13 +15,22 @@ import {
 } from '@psyclone/ui-state';
 
 import {
+  COLOR_SAMPLERS_CHANGED,
+  clearColorSamplers,
+  listColorSamplers,
+  MAX_COLOR_SAMPLERS,
+  removeColorSampler,
+  updateColorSamplerRgba,
+  type ColorSampler,
+} from '../../color/colorSamplers.js';
+import {
   coreSamplePixel,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
+import { formatHex, formatRgbLine } from './infoFormat.js';
 
 function rgbaToHex(r: number, g: number, b: number): string {
-  const h = (n: number) => n.toString(16).padStart(2, '0');
-  return `#${h(r)}${h(g)}${h(b)}`;
+  return formatHex(r, g, b);
 }
 
 export function InfoPanel(): ReactNode {
@@ -36,6 +46,33 @@ export function InfoPanel(): ReactNode {
     b: number;
     a: number;
   } | null>(null);
+  const [samplers, setSamplers] = useState<readonly ColorSampler[]>(() =>
+    listColorSamplers(),
+  );
+
+  // Sync sampler list when pins change.
+  useEffect(() => {
+    const sync = (): void => setSamplers([...listColorSamplers()]);
+    window.addEventListener(COLOR_SAMPLERS_CHANGED, sync);
+    return () => window.removeEventListener(COLOR_SAMPLERS_CHANGED, sync);
+  }, []);
+
+  // Refresh sampler RGB on document revision (numbers only).
+  useEffect(() => {
+    if (!isCorePaintAvailable() || samplers.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      for (const s of listColorSamplers()) {
+        if (cancelled) return;
+        const px = await coreSamplePixel(s.x, s.y);
+        if (px) updateColorSamplerRgba(s.id, [px[0], px[1], px[2], px[3]]);
+      }
+      if (!cancelled) setSamplers([...listColorSamplers()]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [doc.revision, samplers.length]);
 
   // Throttled sample under pointer (chrome numbers only — Rule 2).
   useEffect(() => {
@@ -85,7 +122,7 @@ export function InfoPanel(): ReactNode {
           <dt>RGB</dt>
           <dd data-testid="info-rgb">
             {sample
-              ? `${sample.r}, ${sample.g}, ${sample.b}`
+              ? formatRgbLine(sample.r, sample.g, sample.b, sample.a)
               : '—'}
           </dd>
           <dt>Hex</dt>
@@ -111,6 +148,73 @@ export function InfoPanel(): ReactNode {
             )}
           </dd>
         </dl>
+      </div>
+      <div className="psy-panel-section" data-testid="info-samplers">
+        <h3 className="psy-panel-heading">
+          Colour Samplers ({samplers.length}/{MAX_COLOR_SAMPLERS})
+        </h3>
+        <p className="psy-panel-hint">
+          Eyedropper + Shift-click to place · max {MAX_COLOR_SAMPLERS}
+        </p>
+        {samplers.length === 0 ? (
+          <p className="psy-panel-hint">No samplers</p>
+        ) : (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {samplers.map((s, i) => (
+              <li
+                key={s.id}
+                data-testid={`info-sampler-${i}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  marginBottom: 4,
+                  fontSize: 11,
+                }}
+              >
+                <span
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: 2,
+                    background: rgbaToHex(s.r, s.g, s.b),
+                    border: '1px solid var(--psy-border, #555)',
+                    flexShrink: 0,
+                  }}
+                />
+                <span style={{ flex: 1 }}>
+                  #{i + 1} ({s.x},{s.y}) {formatRgbLine(s.r, s.g, s.b, s.a)}{' '}
+                  {rgbaToHex(s.r, s.g, s.b)}
+                </span>
+                <button
+                  type="button"
+                  className="psy-layer-blend"
+                  data-testid={`info-sampler-remove-${i}`}
+                  onClick={() => {
+                    removeColorSampler(s.id);
+                    setSamplers([...listColorSamplers()]);
+                  }}
+                  title="Remove sampler"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {samplers.length > 0 ? (
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="info-samplers-clear"
+            onClick={() => {
+              clearColorSamplers();
+              setSamplers([]);
+            }}
+          >
+            Clear Samplers
+          </button>
+        ) : null}
       </div>
       <div className="psy-panel-section">
         <h3 className="psy-panel-heading">Selection</h3>

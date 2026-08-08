@@ -6,16 +6,17 @@
 ## Resume
 
 ```
-Histogram Colors + cache levels; Heal Sample All Layers;
-spot-heal widen; DisplayInfo 1007. Exit product-complete: NO.
+Colour Samplers (Info + Shift-eyedropper); channel overlay bake;
+Histogram Colors/cache; Heal Sample All. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Histogram** | Colors RGB overlay · cache 0–3 · Entire/Layer |
-| **Heal** | Sample All Layers from composite · ring widen |
+| **Info** | Colour Samplers max 4 · overlay pins · View clear |
+| **Channels** | Plane overlay baked once per dirty stamp |
+| **Histogram/Heal** | Colors/cache · Sample All Layers (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
