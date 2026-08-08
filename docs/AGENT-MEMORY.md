@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Actions auto-record + wasm playAction)
-**Tip:** `3c23e30` · branch `main`
+**Last updated:** 2026-08-08 (paintStroke auto-record + wasm playAction)
+**Tip:** `c333eb6` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,9 +27,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Actions auto-record** | visibility / filter / liquify while recording |
-| **wasm playAction** | `psy_play_action` + CoreClient + `corePlayAction` |
-| **Prior** | `dc037c4` Actions panel + liquify mesh play |
+| **paintStroke auto-record** | EndStroke records sparse dab centres + brush when Actions recording |
+| **Prior** | `3c23e30` wasm playAction · auto-record vis/filter/liquify |
 
 ## Tests
 
