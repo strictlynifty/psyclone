@@ -465,3 +465,52 @@ export function collectArtboardsFromTagged(
   }
   return out;
 }
+
+/**
+ * Walk file layer order: layers between artboard open (artb + lsct=1) and
+ * matching close (lsct=3) become members of that board.
+ *
+ * Returns Map of **layer name → artboard id** (ids synthetic ab-1.. when only
+ * artb names available). Host remaps names → mirror ids after open.
+ */
+export function collectMembershipFromLayerOrder(
+  layers: readonly {
+    readonly name: string;
+    readonly taggedBlocks: Readonly<Record<string, Uint8Array>>;
+    readonly sectionDivider: 1 | 2 | 3 | null;
+  }[],
+  boards: readonly ArtboardExport[],
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (boards.length === 0) return out;
+  // name → id (first match)
+  const byName = new Map<string, string>();
+  for (const b of boards) byName.set(b.name, b.id);
+
+  let stack: string[] = [];
+  let boardOrdinal = 0;
+  for (const L of layers) {
+    const artb = L.taggedBlocks['artb'];
+    if (L.sectionDivider === 1 && artb && artb.length >= 8) {
+      const decoded = decodeArtb(artb, boards[boardOrdinal]?.id ?? `ab-${boardOrdinal + 1}`);
+      boardOrdinal += 1;
+      const bid =
+        (decoded && byName.get(decoded.name)) ||
+        decoded?.id ||
+        boards[boardOrdinal - 1]?.id;
+      if (bid) stack.push(bid);
+      continue;
+    }
+    if (L.sectionDivider === 3 && stack.length > 0) {
+      stack.pop();
+      continue;
+    }
+    // Pixel / content layers under current open artboard
+    if (L.sectionDivider == null && stack.length > 0) {
+      const bid = stack[stack.length - 1]!;
+      // Prefer unique names; later layers with same name overwrite (honest).
+      out.set(L.name, bid);
+    }
+  }
+  return out;
+}

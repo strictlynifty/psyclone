@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Core artboard membership + menu i18n + open nest seed (2026-08-08)
+
+- **P6-15**: `Document.artboards.membership` + `set_layer_membership` / `auto_nest_layer` / `members_of` in core.
+- Open seeds membership from PSD open/close nesting (name → mirror id remap).
+- Electron native menu top-level + common items use `@psyclone/ui` `t()` (**P6-20**).
+
 ### Artboard nested export + i18n/a11y residual (2026-08-08)
 
 - **P6-15**: PSD export **nests member layers** inside artboard open/close groups (`nestLayersIntoArtboardGroups`).

@@ -14,6 +14,7 @@ import {
   encodeArtd,
   nestLayersIntoArtboardGroups,
   buildArtboardGroupMarkers as buildMarkers,
+  collectMembershipFromLayerOrder,
 } from '../src/write/artboards.js';
 
 describe('artboards PSD artb/artd', () => {
@@ -118,6 +119,38 @@ describe('artboards PSD artb/artd', () => {
     expect(names[4]).toBe('C');
     expect(names[5]).toBe('</Phone>');
     expect(names[6]).toBe('B');
+  });
+
+  it('collects membership from open/close nesting', () => {
+    const boards = [sample];
+    const artb = encodeArtb(sample);
+    const mem = collectMembershipFromLayerOrder(
+      [
+        {
+          name: 'Web',
+          sectionDivider: 1,
+          taggedBlocks: { artb },
+        },
+        {
+          name: 'Inner',
+          sectionDivider: null,
+          taggedBlocks: {},
+        },
+        {
+          name: '</Web>',
+          sectionDivider: 3,
+          taggedBlocks: {},
+        },
+        {
+          name: 'Outer',
+          sectionDivider: null,
+          taggedBlocks: {},
+        },
+      ],
+      boards,
+    );
+    expect(mem.get('Inner')).toBe('ab-1');
+    expect(mem.has('Outer')).toBe(false);
   });
 
   it('collect prefers artd then artb', () => {

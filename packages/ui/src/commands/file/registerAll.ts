@@ -369,13 +369,27 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
-          // P6-15: seed Artboards panel from artb/artd.
+          // P6-15: seed Artboards panel from artb/artd + nest membership.
           try {
-            const { seedArtboardsFromIngest, clearArtboardsSession } =
+            const { seedArtboardsFromIngest, clearArtboardsSession, listMembers } =
               await import('../../panels/artboards/artboardsSession.js');
             if (result.psd.artboards && result.psd.artboards.length > 0) {
-              const n = seedArtboardsFromIngest(result.psd.artboards);
-              run().setStatusMessage(`Artboards: ${n} from PSD`);
+              const nameToMirror = new Map<string, string>();
+              for (const [id, L] of Object.entries(doc.layers)) {
+                if (L.name) nameToMirror.set(L.name, id);
+              }
+              const n = seedArtboardsFromIngest(result.psd.artboards, {
+                membershipByName: result.psd.artboardMembershipByName,
+                nameToMirrorId: nameToMirror,
+              });
+              let memberN = 0;
+              for (const b of result.psd.artboards) {
+                memberN += listMembers(b.id).length;
+              }
+              run().setStatusMessage(
+                `Artboards: ${n} from PSD` +
+                  (memberN > 0 ? ` · ${memberN} nested member(s)` : ''),
+              );
               globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
             } else {
               clearArtboardsSession();

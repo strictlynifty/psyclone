@@ -89,6 +89,18 @@ export { ScrubbySlider } from './widgets/ScrubbySlider.js';
 export { parseNumericExpression } from './widgets/numeric.js';
 export { PreferencesPanel } from './panels/preferences/PreferencesPanel.js';
 export * from './modal/ModalSession.js';
+export {
+  t,
+  setLocale,
+  getLocale,
+  initLocale,
+  formatNumber,
+  formatUnit,
+  SUPPORTED_LOCALES,
+  catalogCoverage,
+  englishKeys,
+} from './i18n/index.js';
+export type { LocaleId, MessageCatalog } from './i18n/index.js';
 export { antsMode, drawAnts, ANTS_SEGMENT_BUDGET } from './viewport/overlay/ants.js';
 export { CurveEditor, pointsToLut } from './widgets/CurveEditor.js';
 export type { CurvePoint, CurveEditorProps } from './widgets/CurveEditor.js';

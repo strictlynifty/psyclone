@@ -26,6 +26,14 @@ import {
   type WebContents,
 } from 'electron';
 
+import { t } from '@psyclone/ui';
+
+/** Localize with English fallback when catalog key missing. */
+function ml(key: string, fallback: string): string {
+  const s = t(key);
+  return s === key ? fallback : s;
+}
+
 /** Shell-owned ids (not all are dotted). */
 export const MENU_COMMANDS = {
   quitApp: 'QuitApp',
@@ -146,33 +154,37 @@ export function buildApplicationMenu(
         ] satisfies MenuItemConstructorOptions[])
       : []),
     {
-      label: '&File',
+      label: `&${ml('menu.file', 'File')}`,
       submenu: [
-        live('New…', 'file.new', 'CommandOrControl+N'),
-        live('Open…', 'file.open', 'CommandOrControl+O'),
+        live(ml('cmd.file.new', 'New…'), 'file.new', 'CommandOrControl+N'),
+        live(ml('cmd.file.open', 'Open…'), 'file.open', 'CommandOrControl+O'),
         { type: 'separator' },
-        live('Save', 'file.save', 'CommandOrControl+S'),
-        live('Save As…', 'file.saveAs', 'CommandOrControl+Shift+S'),
+        live(ml('cmd.file.save', 'Save'), 'file.save', 'CommandOrControl+S'),
+        live(ml('cmd.file.saveAs', 'Save As…'), 'file.saveAs', 'CommandOrControl+Shift+S'),
         { type: 'separator' },
-        live('Export As…', 'file.exportAs', 'CommandOrControl+Alt+Shift+W'),
+        live(ml('cmd.file.exportAs', 'Export As…'), 'file.exportAs', 'CommandOrControl+Alt+Shift+W'),
         ...(isMac
           ? []
           : ([
               { type: 'separator' },
-              { id: MENU_COMMANDS.quitApp, role: 'quit', label: 'E&xit' },
+              {
+                id: MENU_COMMANDS.quitApp,
+                role: 'quit',
+                label: ml('cmd.file.exit', 'E&xit'),
+              },
             ] satisfies MenuItemConstructorOptions[])),
       ],
     },
     {
-      label: '&Edit',
+      label: `&${ml('menu.edit', 'Edit')}`,
       submenu: [
-        live('Undo', 'edit.undo', 'CommandOrControl+Z'),
-        live('Redo', 'edit.redo', 'CommandOrControl+Shift+Z'),
+        live(ml('cmd.edit.undo', 'Undo'), 'edit.undo', 'CommandOrControl+Z'),
+        live(ml('cmd.edit.redo', 'Redo'), 'edit.redo', 'CommandOrControl+Shift+Z'),
         { type: 'separator' },
-        live('Cut', 'edit.cut', 'CommandOrControl+X'),
-        live('Copy', 'edit.copy', 'CommandOrControl+C'),
+        live(ml('cmd.edit.cut', 'Cut'), 'edit.cut', 'CommandOrControl+X'),
+        live(ml('cmd.edit.copy', 'Copy'), 'edit.copy', 'CommandOrControl+C'),
         live('Copy Merged', 'edit.copyMerged', 'CommandOrControl+Shift+C'),
-        live('Paste', 'edit.paste', 'CommandOrControl+V'),
+        live(ml('cmd.edit.paste', 'Paste'), 'edit.paste', 'CommandOrControl+V'),
         { type: 'separator' },
         live('Free Transform', 'edit.freeTransform', 'CommandOrControl+T'),
         live('Flip Layer Horizontal', 'edit.flipLayerH'),
@@ -182,7 +194,7 @@ export function buildApplicationMenu(
       ],
     },
     {
-      label: '&Image',
+      label: `&${ml('menu.image', 'Image')}`,
       submenu: [
         live('Image Size…', 'image.imageSize'),
         live('Canvas Size…', 'image.canvasSize'),
@@ -193,11 +205,11 @@ export function buildApplicationMenu(
       ],
     },
     {
-      label: '&Layer',
+      label: `&${ml('menu.layer', 'Layer')}`,
       submenu: [
-        live('New Layer', 'layer.new', 'CommandOrControl+Shift+N'),
-        live('Duplicate Layer', 'layer.duplicate'),
-        live('Delete Layer', 'layer.delete'),
+        live(ml('cmd.layer.new', 'New Layer'), 'layer.new', 'CommandOrControl+Shift+N'),
+        live(ml('cmd.layer.duplicate', 'Duplicate Layer'), 'layer.duplicate'),
+        live(ml('cmd.layer.delete', 'Delete Layer'), 'layer.delete'),
         live('Layer via Copy', 'layer.viaCopy', 'CommandOrControl+J'),
         live('Layer via Cut', 'layer.viaCut', 'CommandOrControl+Shift+J'),
         { type: 'separator' },
@@ -210,26 +222,26 @@ export function buildApplicationMenu(
       ],
     },
     {
-      label: '&Select',
+      label: `&${ml('menu.select', 'Select')}`,
       submenu: [
-        live('All', 'select.all', 'CommandOrControl+A'),
-        live('Deselect', 'select.deselect', 'CommandOrControl+D'),
+        live(ml('cmd.select.all', 'All'), 'select.all', 'CommandOrControl+A'),
+        live(ml('cmd.select.deselect', 'Deselect'), 'select.deselect', 'CommandOrControl+D'),
         live('Inverse', 'select.inverse', 'CommandOrControl+Shift+I'),
       ],
     },
     {
-      label: 'Fi&lter',
+      label: ml('menu.filter', 'Fi&lter'),
       submenu: [
         live('Gaussian Blur…', 'filter.gaussianBlur'),
         live('Unsharp Mask…', 'filter.unsharpMask'),
       ],
     },
     {
-      label: '&View',
+      label: `&${ml('menu.view', 'View')}`,
       submenu: [
-        live('Zoom In', 'view.zoomIn', 'CommandOrControl+='),
-        live('Zoom Out', 'view.zoomOut', 'CommandOrControl+-'),
-        live('Fit on Screen', 'view.fit', 'CommandOrControl+0'),
+        live(ml('cmd.view.zoomIn', 'Zoom In'), 'view.zoomIn', 'CommandOrControl+='),
+        live(ml('cmd.view.zoomOut', 'Zoom Out'), 'view.zoomOut', 'CommandOrControl+-'),
+        live(ml('cmd.view.fit', 'Fit on Screen'), 'view.fit', 'CommandOrControl+0'),
         live('Rulers', 'view.rulers', 'CommandOrControl+R'),
         live('Extras', 'view.extras', 'CommandOrControl+H'),
         live('Guides', 'view.guides', 'CommandOrControl+;'),
@@ -252,19 +264,19 @@ export function buildApplicationMenu(
       ],
     },
     {
-      label: '&Window',
+      label: `&${ml('menu.window', 'Window')}`,
       submenu: [
-        live('Layers', 'window.layers', 'F7'),
-        live('Info', 'window.info', 'F8'),
-        live('Navigator', 'window.navigator'),
-        live('History', 'window.history', 'Alt+F10'),
+        live(ml('panel.layers', 'Layers'), 'window.layers', 'F7'),
+        live(ml('panel.info', 'Info'), 'window.info', 'F8'),
+        live(ml('panel.navigator', 'Navigator'), 'window.navigator'),
+        live(ml('panel.history', 'History'), 'window.history', 'Alt+F10'),
         { type: 'separator' },
         { role: 'minimize' },
         { role: 'zoom' },
       ],
     },
     {
-      label: '&Help',
+      label: `&${ml('menu.help', 'Help')}`,
       submenu: isMac
         ? [live('Psyclone Help', 'help.about')]
         : [

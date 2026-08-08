@@ -17,7 +17,10 @@ import {
 import { extractLfx2StyleJson } from './read/lfx2Style.js';
 import type { LayerTreeNode, PsdLayerRecord } from './read/tier2.js';
 import { layersToTree, readPsdTier2 } from './read/tier2.js';
-import { collectArtboardsFromTagged } from './write/artboards.js';
+import {
+  collectArtboardsFromTagged,
+  collectMembershipFromLayerOrder,
+} from './write/artboards.js';
 import type { ArtboardExport } from './write/artboards.js';
 import { decodeLayerCmls, extractCmlsFromShmd } from './write/layerComps.js';
 
@@ -109,6 +112,11 @@ export interface IngestedDocument {
   }[];
   /** Artboards from `artd` / per-layer `artb` (**P6-15** progressive). */
   readonly artboards?: readonly ArtboardExport[];
+  /**
+   * layer **name** → artboard id from open/close nesting in file order.
+   * Host remaps names → mirror ids after open (**P6-15**).
+   */
+  readonly artboardMembershipByName?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -230,6 +238,13 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   if (artboards.length > 0) {
     notes.push(`artboards: ${artboards.length} (artb/artd)`);
   }
+  const artboardMembershipByName =
+    artboards.length > 0
+      ? collectMembershipFromLayerOrder(r.layers, artboards)
+      : new Map<string, string>();
+  if (artboardMembershipByName.size > 0) {
+    notes.push(`artboard members: ${artboardMembershipByName.size} by name`);
+  }
   return {
     width: dw,
     height: dh,
@@ -252,6 +267,8 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
     layerCompEnables:
       layerCompEnables.length > 0 ? layerCompEnables : undefined,
     artboards: artboards.length > 0 ? artboards : undefined,
+    artboardMembershipByName:
+      artboardMembershipByName.size > 0 ? artboardMembershipByName : undefined,
   };
 }
 

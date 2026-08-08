@@ -16,6 +16,7 @@ export {
   buildArtboardGroupMarkers,
   codeToBackground,
   collectArtboardsFromTagged,
+  collectMembershipFromLayerOrder,
   decodeArtb,
   decodeArtd,
   encodeArtb,

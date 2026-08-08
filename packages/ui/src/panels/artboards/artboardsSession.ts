@@ -75,6 +75,9 @@ export function clearArtboardsSession(): void {
 /**
  * Seed host session from PSD `artb`/`artd` decode (**P6-15**).
  * Returns number of boards loaded.
+ *
+ * @param membershipByName layer name → artboard id from file nesting
+ * @param nameToMirrorId host remap of layer names → mirror layer ids
  */
 export function seedArtboardsFromIngest(
   rows: readonly {
@@ -89,6 +92,10 @@ export function seedArtboardsFromIngest(
     preventAutoNest?: boolean;
     presetName?: string;
   }[],
+  opts?: {
+    readonly membershipByName?: ReadonlyMap<string, string>;
+    readonly nameToMirrorId?: ReadonlyMap<string, string>;
+  },
 ): number {
   clearArtboardsSession();
   let maxSerial = 0;
@@ -114,6 +121,15 @@ export function seedArtboardsFromIngest(
   }
   nextSerial = maxSerial + 1;
   activeId = boards[0]?.id ?? null;
+
+  if (opts?.membershipByName) {
+    for (const [layerName, boardId] of opts.membershipByName) {
+      if (!boards.some((b) => b.id === boardId)) continue;
+      const mirrorId = opts.nameToMirrorId?.get(layerName);
+      if (mirrorId) membership.set(mirrorId, boardId);
+      else membership.set(layerName, boardId); // fallback until mirror remap
+    }
+  }
   return boards.length;
 }
 

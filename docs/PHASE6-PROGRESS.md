@@ -11,8 +11,8 @@
 | P6-10 HDR / A2 | **Stronger** | F32 host + linear flatten + 32-bit preview + HDR Toning filter |
 | P6-14 Layer Comps | **Stronger** | UI + **1065+cmls write** + **1065+cmls decode on open** (seed panel with visibility maps); Adobe field-for-field progressive |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
-| P6-15 Artboards | **Stronger** | Core + host panel/overlay; artb/artd R/W; membership map; **export nests members in groups**; Adobe field-for-field progressive |
-| P6-20 / P6-22 | **Stronger** | Tool i18n + shell a11y labels from catalogs |
+| P6-15 Artboards | **Stronger** | Core **membership map** + host map + export nest + open nest seed; Adobe field-for-field progressive |
+| P6-20 / P6-22 | **Stronger** | Tool i18n + shell a11y + **Electron menu** top-level/common via `t()` |
 | P6-11 Formats TGA/ICO | **Stronger** | TGA + ICO **read+write**; EXR still ADR-025 |
 | P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards panel uses `t()` |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |

@@ -89,6 +89,28 @@ describe('artboardsSession P6-15', () => {
     expect(id).toBe('ab-4');
   });
 
+  it('seeds membership by layer name → mirror id', () => {
+    seedArtboardsFromIngest(
+      [
+        {
+          id: 'ab-1',
+          name: 'Web',
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 100,
+          background: 'white',
+        },
+      ],
+      {
+        membershipByName: new Map([['Inner', 'ab-1']]),
+        nameToMirrorId: new Map([['Inner', 'mirror-ulid']]),
+      },
+    );
+    expect(getLayerArtboard('mirror-ulid')).toBe('ab-1');
+    expect(listMembers('ab-1')).toContain('mirror-ulid');
+  });
+
   it('auto-nest membership records layer→board', () => {
     newArtboard({ name: 'Big', x: 0, y: 0, width: 400, height: 400 });
     const small = newArtboard({

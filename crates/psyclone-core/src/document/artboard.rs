@@ -7,8 +7,14 @@
 //!
 //! Pixel paint remains on the host; this module owns geometry + membership
 //! rules so PSD export and UI share one source of truth.
+//!
+//! Membership (`layer_id → artboard_id`) is a **parallel map**, not a layer-tree
+//! parent pointer — web paint host may not reparent the arena yet. Export uses
+//! the map to nest write-order groups.
 
 #![allow(missing_docs)]
+
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -106,6 +112,10 @@ pub struct Artboards {
     /// Active / selected artboard id for UI chrome.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_id: Option<String>,
+    /// Parallel membership: layer id string → artboard id (**P6-15**).
+    /// LayerId is a ULID; stored as string for serde/host parity.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub membership: HashMap<String, String>,
 }
 
 /// Mint a new artboard on the document. Returns the id.
@@ -137,8 +147,69 @@ pub fn delete_artboard(doc: &mut super::Document, id: &str) -> bool {
     if doc.artboards.active_id.as_deref() == Some(id) {
         doc.artboards.active_id = doc.artboards.boards.first().map(|b| b.id.clone());
     }
+    doc.artboards.membership.retain(|_, bid| bid != id);
     doc.revision = doc.revision.saturating_add(1);
     true
+}
+
+/// Assign `layer_id` to `artboard_id`, or clear when `artboard_id` is `None`.
+/// Returns false if artboard id is unknown (when Some).
+pub fn set_layer_membership(
+    doc: &mut super::Document,
+    layer_id: &str,
+    artboard_id: Option<&str>,
+) -> bool {
+    match artboard_id {
+        None => {
+            doc.artboards.membership.remove(layer_id);
+            doc.revision = doc.revision.saturating_add(1);
+            true
+        }
+        Some(bid) => {
+            if !doc.artboards.boards.iter().any(|b| b.id == bid) {
+                return false;
+            }
+            doc.artboards
+                .membership
+                .insert(layer_id.to_string(), bid.to_string());
+            doc.revision = doc.revision.saturating_add(1);
+            true
+        }
+    }
+}
+
+/// Layer ids currently nested under `artboard_id`.
+#[must_use]
+pub fn members_of(doc: &super::Document, artboard_id: &str) -> Vec<String> {
+    doc.artboards
+        .membership
+        .iter()
+        .filter(|(_, bid)| *bid == artboard_id)
+        .map(|(lid, _)| lid.clone())
+        .collect()
+}
+
+/// Auto-nest a layer by document-space centre; records membership.
+/// Returns artboard id when nested, `None` when cleared / no target.
+pub fn auto_nest_layer(
+    doc: &mut super::Document,
+    layer_id: &str,
+    centre_x: i32,
+    centre_y: i32,
+) -> Option<String> {
+    let target_id = auto_nest_target(doc, centre_x, centre_y).map(|b| b.id.clone());
+    match &target_id {
+        Some(bid) => {
+            doc.artboards
+                .membership
+                .insert(layer_id.to_string(), bid.clone());
+        }
+        None => {
+            doc.artboards.membership.remove(layer_id);
+        }
+    }
+    doc.revision = doc.revision.saturating_add(1);
+    target_id
 }
 
 /// Update bounds. Returns false if missing.
@@ -407,5 +478,78 @@ mod tests {
         let u = canvas_union_with_artboards(&d);
         assert_eq!(u.x, -100);
         assert!(u.width >= 900);
+    }
+
+    #[test]
+    fn membership_set_and_clear() {
+        let mut d = doc();
+        new_artboard(
+            &mut d,
+            "ab1",
+            "Main",
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 200,
+                height: 200,
+            },
+        );
+        assert!(set_layer_membership(&mut d, "L1", Some("ab1")));
+        assert!(!set_layer_membership(&mut d, "L1", Some("missing")));
+        assert_eq!(members_of(&d, "ab1"), vec!["L1".to_string()]);
+        assert!(set_layer_membership(&mut d, "L1", None));
+        assert!(members_of(&d, "ab1").is_empty());
+    }
+
+    #[test]
+    fn auto_nest_layer_records() {
+        let mut d = doc();
+        new_artboard(
+            &mut d,
+            "big",
+            "Big",
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 400,
+                height: 400,
+            },
+        );
+        new_artboard(
+            &mut d,
+            "small",
+            "Small",
+            DocRect {
+                x: 50,
+                y: 50,
+                width: 100,
+                height: 100,
+            },
+        );
+        let id = auto_nest_layer(&mut d, "layer-a", 60, 60);
+        assert_eq!(id.as_deref(), Some("small"));
+        assert_eq!(d.artboards.membership.get("layer-a").map(String::as_str), Some("small"));
+        let gone = auto_nest_layer(&mut d, "layer-a", 500, 500);
+        assert!(gone.is_none());
+        assert!(!d.artboards.membership.contains_key("layer-a"));
+    }
+
+    #[test]
+    fn delete_clears_membership() {
+        let mut d = doc();
+        new_artboard(
+            &mut d,
+            "ab1",
+            "Main",
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 100,
+                height: 100,
+            },
+        );
+        set_layer_membership(&mut d, "L1", Some("ab1"));
+        assert!(delete_artboard(&mut d, "ab1"));
+        assert!(d.artboards.membership.is_empty());
     }
 }
