@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P6-15 artboards host + core)
-**Tip:** `c73b641` · branch `main`
+**Last updated:** 2026-08-08 (P6-15 artboards host + Move presets)
+**Tip:** `d8c55b7` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,7 +27,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-15 Artboards** | Core model + auto-nest rules; host panel/overlay/presets; Layer ▸ New Artboard |
+| **P6-15 Artboards** | Core + panel/overlay; Move options presets; move release nest→ status |
 | **P6-14 Layer Comps R/W** | 1065+cmls write/decode; open seeds visibility maps |
 | **P6-13 palette + halftone** | Indexed dialog; Bitmap threshold/Bayer/halftone |
 
