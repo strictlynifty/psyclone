@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (FG/BG · viaCut · pixel clipboard · stroke selection)
-**Tip:** pending commit on `main` (after deploy)
+**Last updated:** 2026-08-07 (stamp/merge visible · canvas size · paste into · FG/BG · clipboard)
+**Tip:** pending (after this commit on `main`)
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,33 +24,29 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### Colours (Photoshop X/D)
+### Layers
 | Piece | Status |
 |-------|--------|
-| `backgroundHex` + OptionsBar BG picker | LIVE |
-| Swap FG/BG (X) · Default black/white (D) | LIVE + vitest |
-| Edit ▸ Fill FG (Alt+Backspace) / BG (⌘⌫) | LIVE · syncs host selection → core |
+| Stamp Visible (⇧⌥⌘E) | LIVE |
+| Merge Visible (⇧⌘E) | LIVE |
+| viaCopy ⌘J · viaCut ⇧⌘J | LIVE |
 
-### Layer
+### Image
 | Piece | Status |
 |-------|--------|
-| Layer via Copy ⌘J (no sel → duplicate) | LIVE |
-| Layer via Cut ⇧⌘J (copy + clear source) | LIVE |
-| Duplicate Layer menu-only (accel owned by viaCopy) | LIVE |
+| Canvas Size… (anchor + shrink crop / expand export-reload) | LIVE + vitest |
 
-### Edit clipboard (host module — Rule 2)
+### Edit
 | Piece | Status |
 |-------|--------|
-| Copy / Copy Merged / Cut / Paste | LIVE · `clipboard/pixelClipboard.ts` |
-| Stroke Selection… (FG hollow frame) | LIVE + vitest |
-| Pixels never in Zustand | asserted |
+| FG/BG X/D · Fill FG/BG · Copy/Merged/Cut/Paste · Paste Into · Stroke Selection | LIVE |
 
 ### Prior still true
-View zoom · opacity · cycle blend · JPEG q · solo/show · arrange · Image Size · recovery
+View zoom · opacity · cycle blend · JPEG · solo · arrange · Image Size · recovery
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-pixelClipboard (6) + sessionStore FG/BG (2) + prior green
+canvasSize (7) + pixelClipboard (6) + sessionStore FG/BG + prior green

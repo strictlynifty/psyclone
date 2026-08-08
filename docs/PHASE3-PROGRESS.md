@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-FG/BG colours (X/D); Fill BG; Layer via Cut (⇧⌘J);
-host pixel clipboard Copy/Merged/Cut/Paste; Stroke Selection.
+Stamp/Merge Visible; Canvas Size (anchor); Paste Into;
+plus prior FG/BG, viaCut, pixel clipboard, Stroke Selection.
 Exit product-complete: NO.
 ```
 
@@ -15,14 +15,14 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Colours** | `backgroundHex`, OptionsBar BG, Swap (X), Default (D), Fill FG/BG |
-| **Layers** | viaCopy ⌘J, viaCut ⇧⌘J (source hole), duplicate menu-only |
-| **Edit** | Host pixel clipboard + Stroke Selection… |
+| **Layers** | Stamp Visible, Merge Visible |
+| **Image** | Canvas Size… (anchor, shrink crop, expand export/reload) |
+| **Edit** | Paste Into (selection clip) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)
 
-View zoom suite · Layer Opacity/Cycle Blend · via Copy · JPEG quality · solo/show · arrange · Image Size
+FG/BG · viaCut · host clipboard · Stroke Selection · view zoom · opacity · JPEG
 
 ## External blockers (honest)
 

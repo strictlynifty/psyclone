@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Stamp/Merge Visible, Canvas Size, Paste Into (2026-08-07)
+
+- **Layers:** Stamp Visible (new flattened snapshot layer); Merge Visible (flatten into bottom visible, drop others).
+- **Image:** Canvas Size… with compass anchor — pure shrink via crop; expand via export tiles → reset workspace → reload with offset.
+- **Edit:** Paste Into clips host clipboard into the active selection AABB.
+
 ### FG/BG colours, Layer via Cut, pixel clipboard, stroke selection (2026-08-07)
 
 - **Colours:** Session `backgroundHex` (default white); OptionsBar BG picker + ⇄/D; Edit ▸ Swap (X) / Default Colours (D); Fill with Foreground (Alt+Backspace) / Background (⌘⌫); fill re-syncs host marquee into core selection.

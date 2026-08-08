@@ -32,6 +32,7 @@ import {
   coreLoadIngestedDocument,
   coreLoadLayerPixels,
   coreLayerContentBounds,
+  coreLayerRgba,
   coreClearLayerRect,
   coreApplyPaintFilter,
   coreMergeDown,
@@ -1231,6 +1232,80 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.stampVisible'),
+      label: 'Stamp Visible',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+Alt+Shift+E',
+      isEnabled: () => isCorePaintAvailable() && run().document.roots.length > 0,
+      run: async () => {
+        // Photoshop: create a new layer with a flattened snapshot; keep sources.
+        const d = run().document;
+        const flat = await coreFlattenRgbaBytes(d.width, d.height);
+        if (!flat) {
+          run().setStatusMessage('Stamp Visible: flatten failed');
+          return;
+        }
+        run().addLayer('Stamp Visible', '#99aabb');
+        const destId = run().document.activeLayerId;
+        if (!destId) return;
+        await coreEnsureLayer(destId, false);
+        const ok = await coreLoadLayerPixels(
+          destId,
+          0,
+          0,
+          d.width,
+          d.height,
+          flat,
+          { sourceOver: false },
+        );
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok ? 'Stamped visible layers' : 'Stamp Visible load failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.mergeVisible'),
+      label: 'Merge Visible',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+Shift+E',
+      isEnabled: () => isCorePaintAvailable() && run().document.roots.length > 1,
+      run: async () => {
+        // Flatten into the bottom-most visible pixel layer; drop other roots.
+        const d = run().document;
+        const dest =
+          d.roots.find((id) => {
+            const L = d.layers[id];
+            return L && L.visible && L.kind !== 'group';
+          }) ?? d.roots[0];
+        if (!dest) return;
+        const ok = await coreFlattenVisible(dest);
+        if (!ok) {
+          run().setStatusMessage('Merge Visible failed');
+          return;
+        }
+        // Remove other root layers from mirror (core flatten already collapsed paint).
+        const remove = d.roots.filter((id) => id !== dest);
+        for (const id of remove) {
+          run().setActiveLayer(id);
+          run().removeActiveLayer();
+        }
+        run().setActiveLayer(dest);
+        presentCore(d.width, d.height);
+        run().setStatusMessage('Merged visible layers');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.flatten'),
       label: 'Flatten Image',
       menuPath: ['Layer'],
@@ -1545,6 +1620,71 @@ export function registerShellFileCommands(): void {
           ok
             ? `Pasted ${clip.width}×${clip.height} @ ${clip.originX},${clip.originY}`
             : 'Paste load failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.pasteInto'),
+      label: 'Paste Into',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+Alt+Shift+V',
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().selection &&
+        (run().selection?.width ?? 0) > 0,
+      run: async () => {
+        // Paste clipped to the current selection AABB (Photoshop-ish).
+        const {
+          getPixelClipboard,
+          hasPixelClipboard,
+        } = await import('../../clipboard/pixelClipboard.js');
+        if (!hasPixelClipboard()) {
+          run().setStatusMessage('Paste Into: clipboard empty');
+          return;
+        }
+        const clip = getPixelClipboard()!;
+        const sel = run().selection;
+        if (!sel || sel.width < 1) return;
+        const d = run().document;
+        run().addLayer('Pasted Into', '#88aacc');
+        const destId = run().document.activeLayerId;
+        if (!destId) return;
+        // Align clipboard top-left to selection top-left; clip to selection.
+        const sx = Math.floor(sel.x);
+        const sy = Math.floor(sel.y);
+        const sw = Math.floor(sel.width);
+        const sh = Math.floor(sel.height);
+        const cw = Math.min(sw, clip.width);
+        const ch = Math.min(sh, clip.height);
+        if (cw < 1 || ch < 1) {
+          run().setStatusMessage('Paste Into: empty intersection');
+          return;
+        }
+        const cropped = new Uint8ClampedArray(cw * ch * 4);
+        for (let row = 0; row < ch; row++) {
+          for (let col = 0; col < cw; col++) {
+            const si = (row * clip.width + col) * 4;
+            const di = (row * cw + col) * 4;
+            cropped[di] = clip.rgba[si]!;
+            cropped[di + 1] = clip.rgba[si + 1]!;
+            cropped[di + 2] = clip.rgba[si + 2]!;
+            cropped[di + 3] = clip.rgba[si + 3]!;
+          }
+        }
+        await coreEnsureLayer(destId, false);
+        const ok = await coreLoadLayerPixels(destId, sx, sy, cw, ch, cropped, {
+          sourceOver: true,
+        });
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Paste Into ${cw}×${ch} @ ${sx},${sy}`
+            : 'Paste Into load failed',
         );
       },
     });
@@ -2151,6 +2291,159 @@ export function registerShellFileCommands(): void {
         } else {
           run().setStatusMessage('Image Size failed');
         }
+      },
+    },
+    {
+      id: 'image.canvasSize',
+      label: 'Canvas Size…',
+      run: async () => {
+        const d = run().document;
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'Canvas size WIDTH×HEIGHT (px) — does not scale pixels',
+                `${d.width}×${d.height}`,
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Canvas Size cancelled');
+          return;
+        }
+        const { parseDimensionPair } = await import('@psyclone/ui-state');
+        const dims = parseDimensionPair(raw);
+        if (!dims) {
+          run().setStatusMessage('Canvas Size: invalid size');
+          return;
+        }
+        const anchorRaw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'Anchor: c / nw / n / ne / w / e / sw / s / se',
+                'c',
+              )
+            : 'c';
+        if (anchorRaw === null) {
+          run().setStatusMessage('Canvas Size cancelled');
+          return;
+        }
+        const {
+          parseCanvasAnchor,
+          canvasShrinkCrop,
+          canvasContentOffset,
+        } = await import('../../layers/canvasSize.js');
+        const anchor = parseCanvasAnchor(anchorRaw);
+        const { width: nw, height: nh } = dims;
+        // Pure shrink → crop path.
+        const crop = canvasShrinkCrop(d.width, d.height, nw, nh, anchor);
+        if (crop) {
+          const ok = await coreCropWorkspace(crop.x, crop.y, crop.width, crop.height);
+          if (ok) {
+            run().setDocument({
+              ...d,
+              width: nw,
+              height: nh,
+              revision: d.revision + 1,
+              dirty: true,
+            });
+            presentCore(nw, nh);
+            run().setStatusMessage(
+              `Canvas Size ${nw}×${nh} (crop @ ${crop.x},${crop.y} · ${anchor})`,
+            );
+          } else {
+            run().setStatusMessage('Canvas Size crop failed');
+          }
+          return;
+        }
+        // Expand (or mixed): export pixels → reset workspace → reload with offset.
+        if (nw < d.width || nh < d.height) {
+          // Mixed shrink on one axis + expand on other: crop first to min, then expand.
+          const midW = Math.min(d.width, nw);
+          const midH = Math.min(d.height, nh);
+          const midCrop = canvasShrinkCrop(d.width, d.height, midW, midH, anchor);
+          if (midCrop) {
+            const okMid = await coreCropWorkspace(
+              midCrop.x,
+              midCrop.y,
+              midCrop.width,
+              midCrop.height,
+            );
+            if (!okMid) {
+              run().setStatusMessage('Canvas Size mixed crop failed');
+              return;
+            }
+            run().setDocument({
+              ...run().document,
+              width: midW,
+              height: midH,
+              revision: run().document.revision + 1,
+              dirty: true,
+            });
+          }
+        }
+        const cur = run().document;
+        const { dx, dy } = canvasContentOffset(cur.width, cur.height, nw, nh, anchor);
+        const pixelIds = collectMirrorPixelIds(cur);
+        const snaps: {
+          id: string;
+          left: number;
+          top: number;
+          width: number;
+          height: number;
+          rgba: Uint8Array;
+        }[] = [];
+        for (const id of pixelIds) {
+          const exp = await coreLayerRgba(id, false);
+          if (exp && exp.width > 0 && exp.rgba) {
+            snaps.push({
+              id,
+              left: exp.left,
+              top: exp.top,
+              width: exp.width,
+              height: exp.height,
+              rgba: exp.rgba,
+            });
+          }
+        }
+        const bgId = cur.roots[0] ?? cur.activeLayerId;
+        if (!bgId) {
+          run().setStatusMessage('Canvas Size: no layers');
+          return;
+        }
+        const resetOk = await coreSyncNewDocument(null, nw, nh, bgId);
+        if (!resetOk) {
+          run().setStatusMessage('Canvas Size: reset workspace failed');
+          return;
+        }
+        // Reload all captured layers (including bg) at offset.
+        for (const s of snaps) {
+          await coreEnsureLayer(s.id, false);
+          await coreLoadLayerPixels(
+            s.id,
+            s.left + dx,
+            s.top + dy,
+            s.width,
+            s.height,
+            s.rgba,
+            { sourceOver: true },
+          );
+        }
+        // Ensure mirror-only layers still have tile stores.
+        for (const id of pixelIds) {
+          if (!snaps.some((s) => s.id === id)) {
+            await coreEnsureLayer(id, false);
+          }
+        }
+        run().setDocument({
+          ...cur,
+          width: nw,
+          height: nh,
+          revision: cur.revision + 1,
+          dirty: true,
+        });
+        presentCore(nw, nh);
+        run().setStatusMessage(
+          `Canvas Size ${nw}×${nh} (expand Δ${dx},${dy} · ${anchor})`,
+        );
       },
     },
   ];
