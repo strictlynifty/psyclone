@@ -5,6 +5,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
+
 export interface CompRow {
   readonly id: number;
   readonly name: string;
@@ -34,7 +36,7 @@ export function CompsPanel({
     <div data-testid="comps-panel" role="region" aria-label="Layer Comps">
       <header>
         <button type="button" onClick={() => onNew(`Comp ${comps.length + 1}`)}>
-          New Comp
+          {t('comps.new')}
         </button>
       </header>
       <ul>
@@ -57,10 +59,7 @@ export function CompsPanel({
           </li>
         ))}
       </ul>
-      <p role="note">
-        Export writes image resource 1065 and per-layer cmls together; one without the other
-        is a defect.
-      </p>
+      <p role="note">{t('comps.note')}</p>
     </div>
   );
 }

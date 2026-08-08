@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Artboard artb/artd PSD progressive R/W (P6-15) (2026-08-08)
+
+- Encode/decode per-layer **`artb`** and document **`artd`** (self-round-trip).
+- Export prepends top-level group markers with artb (+ artd on first); open seeds Artboards panel.
+- Adobe field-for-field still progressive; nest prohibition host-enforced.
+
 ### i18n scaffolding + language switcher (P6-20) (2026-08-08)
 
 - Typed catalogs (`en` full chrome keys; `es`/`fr`/`de`/`ja` stubs with English fallback).

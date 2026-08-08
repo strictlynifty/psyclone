@@ -69,6 +69,56 @@ export function clearArtboardsSession(): void {
   nextSerial = 1;
 }
 
+/**
+ * Seed host session from PSD `artb`/`artd` decode (**P6-15**).
+ * Returns number of boards loaded.
+ */
+export function seedArtboardsFromIngest(
+  rows: readonly {
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    background: ArtboardBackground;
+    backgroundRgba?: readonly [number, number, number, number];
+    preventAutoNest?: boolean;
+    presetName?: string;
+  }[],
+): number {
+  clearArtboardsSession();
+  let maxSerial = 0;
+  for (const row of rows) {
+    const m = /^ab-(\d+)$/.exec(row.id);
+    if (m) maxSerial = Math.max(maxSerial, Number(m[1]));
+    boards.push({
+      id: row.id,
+      name: row.name || 'Artboard',
+      x: row.x | 0,
+      y: row.y | 0,
+      width: Math.max(1, row.width | 0),
+      height: Math.max(1, row.height | 0),
+      background: row.background,
+      backgroundRgba: row.backgroundRgba
+        ? [row.backgroundRgba[0], row.backgroundRgba[1], row.backgroundRgba[2], row.backgroundRgba[3]]
+        : [255, 255, 255, 255],
+      rulerOriginX: 0,
+      rulerOriginY: 0,
+      presetName: row.presetName,
+      preventAutoNest: row.preventAutoNest ?? false,
+    });
+  }
+  nextSerial = maxSerial + 1;
+  activeId = boards[0]?.id ?? null;
+  return boards.length;
+}
+
+/** Snapshot for PSD export (**P6-15**). */
+export function getArtboardsForExport(): readonly ArtboardRecord[] {
+  return getArtboards();
+}
+
 /** Preset sizes (mockup Options bar). */
 export function artboardPresetBounds(
   name: string,

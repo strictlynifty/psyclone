@@ -10,10 +10,12 @@ import {
   deleteArtboard,
   listArtboards,
   newArtboard,
+  seedArtboardsFromIngest,
   setArtboardBounds,
   setPreventAutoNest,
   activeArtboardId,
   artboardPresetBounds,
+  getArtboardsForExport,
 } from '../src/panels/artboards/artboardsSession.js';
 
 describe('artboardsSession P6-15', () => {
@@ -62,5 +64,25 @@ describe('artboardsSession P6-15', () => {
     expect(setArtboardBounds(id, 10, 20, 50, 60)).toBe(true);
     expect(deleteArtboard(id)).toBe(true);
     expect(listArtboards()).toHaveLength(0);
+  });
+
+  it('seeds from ingest artb/artd rows', () => {
+    const n = seedArtboardsFromIngest([
+      {
+        id: 'ab-3',
+        name: 'From PSD',
+        x: 0,
+        y: 0,
+        width: 800,
+        height: 600,
+        background: 'white',
+      },
+    ]);
+    expect(n).toBe(1);
+    expect(listArtboards()[0]!.name).toBe('From PSD');
+    expect(getArtboardsForExport()).toHaveLength(1);
+    // next serial continues past ab-3
+    const id = newArtboard({ name: 'Next' });
+    expect(id).toBe('ab-4');
   });
 });

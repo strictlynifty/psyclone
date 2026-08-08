@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P6-15 artboards · P6-20 i18n)
-**Tip:** `a6e7ecb` · branch `main`
+**Last updated:** 2026-08-08 (P6-15 artb/artd R/W · i18n)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-15 Artboards** | Core + panel/overlay; Move options presets; nest→ status |
-| **P6-20 i18n** | Typed catalogs + language switcher (stub locales; EN full chrome keys) |
-| **P6-14 Layer Comps R/W** | 1065+cmls write/decode; open seeds visibility maps |
+| **P6-15 artb/artd** | Progressive encode/decode; export group markers; open seeds panel |
+| **P6-15 Artboards host** | Panel/overlay/presets/Move nest status |
+| **P6-20 i18n** | Catalogs + language switcher; Artboards/Comps `t()` |
+| **P6-14 Layer Comps** | 1065+cmls R/W + open seed |
 
 ## Tests
 
-artboard core (8) · artboardsSession (6) · cargo test core 564 · dockWorkspaces
+artboards PSD (5) · artboardsSession (7) · i18n (6) · artboard core (8)
 
 ## Phase map (honest)
 
@@ -41,7 +42,7 @@ artboard core (8) · artboardsSession (6) · cargo test core 564 · dockWorkspac
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Actions · comps · Indexed · **artboards host** · HDR; CAF OUT | PSD artb/artd still opaque preserve |
+| **6** | Actions · comps · Indexed · artboards R/W progressive · i18n · HDR; CAF OUT | Adobe artb field-for-field progressive |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -49,16 +50,15 @@ artboard core (8) · artboardsSession (6) · cargo test core 564 · dockWorkspac
 
 ## Next unblocked
 
-1. Artboard ↔ PSD `artb`/`artd` progressive parse/write (still Tier B preserve)
-2. Expand i18n coverage beyond stubs (full UI string pass)
+1. Expand i18n `t()` across menus/panels (coverage residual)
+2. Artboard group reparent of paint layers (auto-nest membership, not just markers)
 3. B.1 on B.4.6 reference host; EXR (ADR-025)
-4. Adobe 1065 field-for-field smoke when PS available
+4. Adobe artb/artd + 1065 open smoke when PS available
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
 ## Decisions this wave
 
-- Artboards live as a **parallel list** on `Document` (not forcing every doc through group reparent) so web/host paint can adopt without rewriting layer arena.
-- Auto-nest picks **smallest area** board containing the point; `prevent_auto_nest` skips.
-- Artboards never nest (`can_nest_inside_artboard == false`).
-- PSD `artb`/`artd` remain R2 Tier B opaque preserve until a progressive encoder lands.
+- Artboards still a **parallel host list**; PSD export emits **empty top-level group markers** with `artb`/`artd` so structure round-trips without forcing layer-arena reparent.
+- Decode prefers document **`artd`**, falls back to per-layer **`artb`**.
+- Original Adobe artb/artd also remain in preserve bag when unmodelled (opaque re-emit path).

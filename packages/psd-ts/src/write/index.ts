@@ -11,6 +11,21 @@ export {
   wrapCmlsInShmd,
 } from './layerComps.js';
 export type { CompExport, LayerCompExportState } from './layerComps.js';
+export {
+  backgroundToCode,
+  buildArtboardGroupMarkers,
+  codeToBackground,
+  collectArtboardsFromTagged,
+  decodeArtb,
+  decodeArtd,
+  encodeArtb,
+  encodeArtd,
+} from './artboards.js';
+export type {
+  ArtboardBgExport,
+  ArtboardExport,
+  ArtboardGroupMarker,
+} from './artboards.js';
 export type {
   WriteDocument,
   WriteLayer,

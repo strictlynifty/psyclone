@@ -369,6 +369,21 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
+          // P6-15: seed Artboards panel from artb/artd.
+          try {
+            const { seedArtboardsFromIngest, clearArtboardsSession } =
+              await import('../../panels/artboards/artboardsSession.js');
+            if (result.psd.artboards && result.psd.artboards.length > 0) {
+              const n = seedArtboardsFromIngest(result.psd.artboards);
+              run().setStatusMessage(`Artboards: ${n} from PSD`);
+              globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
+            } else {
+              clearArtboardsSession();
+              globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
+            }
+          } catch {
+            /* optional */
+          }
           let pixelNote = 'structure only';
           if (isCorePaintAvailable()) {
             const pixelIds = collectMirrorPixelIds(doc);
@@ -8713,6 +8728,7 @@ export function registerShellFileCommands(): void {
       writeModelledPsd,
       encodeVmskPolyline,
       buildCompsPairingFromSession,
+      buildArtboardGroupMarkers,
     } = await import('@psyclone/psd-ts');
     const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
     const { flattenMirrorToPsdWriteOrder } = await import(
@@ -8742,7 +8758,7 @@ export function registerShellFileCommands(): void {
       } | null;
       extraTagged?: Readonly<Record<string, Uint8Array>>;
     };
-    const layers: WriteLayer[] = [];
+    let layers: WriteLayer[] = [];
     let groupMarkers = 0;
     let maskCount = 0;
     let styleCount = 0;
@@ -8916,6 +8932,7 @@ export function registerShellFileCommands(): void {
 
     // P6-14: Layer comps — write 1065 + per-layer cmls together or neither.
     let compsNote = '';
+    let artboardsNote = '';
     let extraImageResources: Uint8Array[] | undefined;
     try {
       const { getCompsForExport } = await import(
@@ -8958,6 +8975,57 @@ export function registerShellFileCommands(): void {
       /* optional */
     }
 
+    // P6-15: Artboards — emit top-level group markers with artb (+ artd on first).
+    try {
+      const { getArtboardsForExport } = await import(
+        '../../panels/artboards/artboardsSession.js'
+      );
+      const hostBoards = getArtboardsForExport();
+      if (hostBoards.length > 0) {
+        const markers = buildArtboardGroupMarkers(
+          hostBoards.map((b) => ({
+            id: b.id,
+            name: b.name,
+            x: b.x,
+            y: b.y,
+            width: b.width,
+            height: b.height,
+            background: b.background,
+            backgroundRgba: b.backgroundRgba,
+            preventAutoNest: b.preventAutoNest,
+            presetName: b.presetName,
+          })),
+        );
+        const artLayers: typeof layers = [];
+        for (const m of markers) {
+          groupMarkers += 1;
+          const tags: Record<string, Uint8Array> = {};
+          if (m.artb) tags.artb = m.artb;
+          if (m.artd) tags.artd = m.artd;
+          artLayers.push({
+            name: m.name,
+            top: 0,
+            left: 0,
+            bottom: 0,
+            right: 0,
+            opacity: 255,
+            blendMode: 'pass',
+            visible: true,
+            clipping: false,
+            rgba: null,
+            kind: 'group',
+            sectionDivider: m.sectionDivider,
+            extraTagged: Object.keys(tags).length ? tags : undefined,
+          });
+        }
+        // Prepend artboard groups (top-level containers).
+        layers = [...artLayers, ...layers];
+        artboardsNote = ` · ${hostBoards.length} artboard(s) artb/artd`;
+      }
+    } catch {
+      /* optional */
+    }
+
     const { psd, taggedByLayerIndex } = writeModelledPsd({
       width: d.width,
       height: d.height,
@@ -8976,10 +9044,11 @@ export function registerShellFileCommands(): void {
     const pixelCount = layers.filter((L) => L.kind === 'pixel').length;
     run().setStatusMessage(
       `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${vmskCount} vmsk + ${styleCount} style · ${extraChannels.length} alpha/spot (${psd.byteLength} B)` +
+        compsNote +
+        artboardsNote +
         (getSessionPreserveCount() > 0
           ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
-          : ' · empty preserve bag') +
-        compsNote,
+          : ' · empty preserve bag'),
     );
   };
 

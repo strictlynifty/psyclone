@@ -98,8 +98,21 @@ export {
   encodeLayerCompsResource1065,
   extractCmlsFromShmd,
   wrapCmlsInShmd,
+  backgroundToCode,
+  buildArtboardGroupMarkers,
+  codeToBackground,
+  collectArtboardsFromTagged,
+  decodeArtb,
+  decodeArtd,
+  encodeArtb,
+  encodeArtd,
 } from './write/index.js';
 export type { CompExport, LayerCompExportState } from './write/index.js';
+export type {
+  ArtboardBgExport,
+  ArtboardExport,
+  ArtboardGroupMarker,
+} from './write/index.js';
 export type {
   WriteDocument,
   WriteLayer,

@@ -17,6 +17,8 @@ import {
 import { extractLfx2StyleJson } from './read/lfx2Style.js';
 import type { LayerTreeNode, PsdLayerRecord } from './read/tier2.js';
 import { layersToTree, readPsdTier2 } from './read/tier2.js';
+import { collectArtboardsFromTagged } from './write/artboards.js';
+import type { ArtboardExport } from './write/artboards.js';
 import { decodeLayerCmls, extractCmlsFromShmd } from './write/layerComps.js';
 
 /** One ingested pixel layer ready for core `LayerSpec` JSON. */
@@ -105,6 +107,8 @@ export interface IngestedDocument {
     readonly layerIndex: number;
     readonly enabledByComp: ReadonlyMap<number, boolean>;
   }[];
+  /** Artboards from `artd` / per-layer `artb` (**P6-15** progressive). */
+  readonly artboards?: readonly ArtboardExport[];
 }
 
 /**
@@ -221,6 +225,11 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   if (layerCompEnables.length > 0) {
     notes.push(`layer comps cmls: ${layerCompEnables.length} layer(s)`);
   }
+  // P6-15: artboards from artd / artb tagged blocks (progressive decode).
+  const artboards = collectArtboardsFromTagged(r.layers);
+  if (artboards.length > 0) {
+    notes.push(`artboards: ${artboards.length} (artb/artd)`);
+  }
   return {
     width: dw,
     height: dh,
@@ -242,6 +251,7 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
     layerComps: r.layerComps.length > 0 ? r.layerComps : undefined,
     layerCompEnables:
       layerCompEnables.length > 0 ? layerCompEnables : undefined,
+    artboards: artboards.length > 0 ? artboards : undefined,
   };
 }
 
