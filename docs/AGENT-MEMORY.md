@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (flip layer · fill slider · fit layers · fill opacity · menu)
-**Tip:** pending
+**Tip:** `4424e34` � branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
