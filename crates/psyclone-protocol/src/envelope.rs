@@ -701,6 +701,39 @@ pub enum Command {
         /// Channel index 0..3.
         channel: u8,
     },
+    /// Define a paint-host pattern tile from base64 RGBA8 (**P3-30**).
+    DefinePaintPattern {
+        /// Pattern id (stable key).
+        pattern_id: String,
+        /// Display name.
+        name: String,
+        /// Tile width.
+        width: u32,
+        /// Tile height.
+        height: u32,
+        /// Standard base64 of `width*height*4` straight RGBA8.
+        rgba_b64: String,
+    },
+    /// Fill a layer rect by tiling a defined pattern (**P3-30**).
+    FillPaintPattern {
+        /// Target layer.
+        layer: crate::id::LayerId,
+        /// Pattern id from DefinePaintPattern.
+        pattern_id: String,
+        /// Rect origin x.
+        x: i32,
+        /// Rect origin y.
+        y: i32,
+        /// Rect width.
+        width: i32,
+        /// Rect height.
+        height: i32,
+    },
+    /// Edit ▸ Fade last filter/fill (**amount** 0..=100, 100 = keep post-op).
+    FadeLastOp {
+        /// Fade amount percent.
+        amount: f32,
+    },
     /// Rasterize current work path onto a layer user mask and retain the path
     /// as the vector-mask source (**P3-14**).
     WorkPathToLayerMask {

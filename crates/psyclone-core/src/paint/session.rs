@@ -111,6 +111,11 @@ pub struct PaintWorkspace {
     /// Vector mask source path per layer (**P3-14**) — retained for re-raster / PSD vmsk.
     /// Rasterized A8 still lives in `layer_masks` for compositing.
     layer_vector_paths: HashMap<LayerId, PathData>,
+    /// Document pattern table (**P3-30**).
+    patterns: crate::document::PatternStore,
+    /// Pre-op layer RGBA for Edit ▸ Fade (**P3-26 / Edit Fade** stand-in).
+    /// Captured before destructive filters / fills on one layer.
+    fade_base: Option<(LayerId, Vec<u8>)>,
     /// Document global light for layer styles (**P3-07**, PSD IR 1037).
     global_light: GlobalLight,
 }
@@ -171,6 +176,8 @@ impl PaintWorkspace {
             layer_masks: HashMap::new(),
             layer_mask_meta: HashMap::new(),
             layer_vector_paths: HashMap::new(),
+            patterns: crate::document::PatternStore::new(),
+            fade_base: None,
             global_light: GlobalLight::default(),
         })
     }
@@ -1229,6 +1236,8 @@ impl PaintWorkspace {
         self.layer_masks.clear();
         self.layer_mask_meta.clear();
         self.layer_vector_paths.clear();
+        self.patterns = crate::document::PatternStore::new();
+        self.fade_base = None;
         self.global_light = GlobalLight::default();
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -3864,6 +3873,8 @@ impl PaintWorkspace {
             PsyError::new(PsyErrorCode::Internal, "flatten for filter failed")
                 .with_context("detail", e.to_string())
         })?;
+        // Capture pre-filter for Edit ▸ Fade.
+        self.fade_base = Some((id, src.clone()));
         let w = u32::try_from(self.width).unwrap_or(0);
         let h = u32::try_from(self.height).unwrap_or(0);
         let mut dst = vec![0u8; src.len()];
@@ -3880,6 +3891,169 @@ impl PaintWorkspace {
         self.load_layer_rgba(id, 0, 0, self.width, self.height, &dst)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Define a paint-host pattern from straight RGBA8 (**P3-30**).
+    pub fn define_pattern_rgba(
+        &mut self,
+        pattern_id: &str,
+        name: &str,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) -> PsyResult<()> {
+        if width == 0 || height == 0 || width > 512 || height > 512 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "DefinePattern: size must be 1..=512",
+            ));
+        }
+        let need = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+        if rgba.len() < need {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "DefinePattern: rgba buffer short",
+            ));
+        }
+        use crate::document::{PatternDef, PatternId};
+        self.patterns.define(PatternDef {
+            id: PatternId {
+                id: pattern_id.to_string(),
+                name: name.to_string(),
+            },
+            width,
+            height,
+            tiles: None,
+            rgba: Some(rgba[..need].to_vec()),
+            bounds: DocRect {
+                x: 0,
+                y: 0,
+                width: width as i32,
+                height: height as i32,
+            },
+        });
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Fill a layer rect by tiling a defined pattern (**P3-30**).
+    pub fn fill_layer_pattern(
+        &mut self,
+        id: LayerId,
+        pattern_id: &str,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    ) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "FillPattern: missing layer",
+            ));
+        }
+        let def = self.patterns.get(pattern_id).cloned().ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                format!("FillPattern: unknown pattern {pattern_id}"),
+            )
+        })?;
+        if width < 1 || height < 1 {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "FillPattern: empty rect",
+            ));
+        }
+        // Capture fade base (full canvas of layer).
+        let roi_full = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        if let Some(store) = self.stores.get_mut(&id) {
+            if let Ok(src) = flatten_store_roi(store, roi_full) {
+                self.fade_base = Some((id, src));
+            }
+        }
+        let mut buf = vec![0u8; (width as usize) * (height as usize) * 4];
+        for py in 0..height {
+            for px in 0..width {
+                let c = crate::document::sample_pattern_rgba(
+                    &def,
+                    px as f32,
+                    py as f32,
+                    1.0,
+                );
+                let o = ((py * width + px) * 4) as usize;
+                buf[o] = c[0];
+                buf[o + 1] = c[1];
+                buf[o + 2] = c[2];
+                buf[o + 3] = c[3];
+            }
+        }
+        self.load_layer_rgba(id, x, y, width, height, &buf)?;
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
+    /// Edit ▸ Fade: blend current layer with pre-op snapshot (**opacity** 0..=100).
+    ///
+    /// `amount` 100 = keep current (post-filter); 0 = restore pre-op.
+    pub fn fade_last_op(&mut self, amount: f32) -> PsyResult<()> {
+        let Some((id, base)) = self.fade_base.clone() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "Fade: no prior filter/fill to fade",
+            ));
+        };
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "Fade: layer missing",
+            ));
+        }
+        let t = (amount / 100.0).clamp(0.0, 1.0);
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let cur = {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "fade store")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "fade flatten")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        if cur.len() != base.len() {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "Fade: size mismatch",
+            ));
+        }
+        let mut out = vec![0u8; cur.len()];
+        for i in 0..cur.len() {
+            let a = f32::from(base[i]);
+            let b = f32::from(cur[i]);
+            out[i] = (a + (b - a) * t).round().clamp(0.0, 255.0) as u8;
+        }
+        let op = self.layer_opacity(id);
+        let bl = self.layer_blend(id);
+        let vis = self.layer_visible(id);
+        self.stores.remove(&id);
+        self.order.retain(|x| *x != id);
+        self.ensure_layer(id, false)?;
+        self.load_layer_rgba(id, 0, 0, self.width, self.height, &out)?;
+        self.set_layer_blend_params(id, Some(op), Some(bl));
+        self.set_layer_visible(id, vis);
+        // Consumed — second Fade needs a new op.
+        self.fade_base = None;
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -5212,6 +5386,25 @@ mod tests {
         assert_eq!(sel[(9 * 32 + 10) as usize], 255);
         ws.selection_to_work_path().unwrap();
         assert!(ws.has_work_path());
+    }
+
+    #[test]
+    fn define_pattern_fill_and_fade() {
+        let mut w = PaintWorkspace::new(8, 8, 64).unwrap();
+        let id = lid(91);
+        w.ensure_layer(id, false).unwrap();
+        // red 2×1 pattern
+        let tile = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
+        w.define_pattern_rgba("p1", "chk", 2, 1, &tile).unwrap();
+        w.fill_layer_pattern(id, "p1", 0, 0, 4, 2).unwrap();
+        // After fill, fade base should exist from fill path
+        assert!(w.fade_base.is_some());
+        // Apply a filter to set fade base to pre-filter
+        w.apply_filter(id, "invert", 1.0).unwrap();
+        assert!(w.fade_base.is_some());
+        w.fade_last_op(0.0).unwrap(); // restore pre-filter
+        // Second fade should fail (consumed)
+        assert!(w.fade_last_op(50.0).is_err());
     }
 
     #[test]

@@ -3,7 +3,7 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (multi-island path · SelectLayerChannel · style emit bin)
+**Last updated:** 2026-08-07 (paint-host pattern · Edit Fade · type-on-path plan)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|

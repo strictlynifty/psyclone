@@ -2668,6 +2668,41 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('type.typeOnPath'),
+      label: 'Type on Work Path (sample baselines)…',
+      menuPath: ['Type'],
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { planTypeOnPath } = await import('../../tools/type/typeOnPath.js');
+        // Use a default work-path-like rect outline if no committed path coords.
+        const d = run().document;
+        const margin = Math.max(8, Math.floor(Math.min(d.width, d.height) * 0.15));
+        const coords = [
+          margin,
+          margin,
+          d.width - margin,
+          margin,
+          d.width - margin,
+          d.height - margin,
+          margin,
+          d.height - margin,
+        ];
+        const plan = planTypeOnPath(coords, 8);
+        if (!plan.ok) {
+          run().setStatusMessage(`Type on Path: ${plan.reason}`);
+          return;
+        }
+        run().setStatusMessage(
+          `Type on Path: ${plan.samples.length} baseline samples (first @ ${Math.round(plan.samples[0]!.x)},${Math.round(plan.samples[0]!.y)} · ${plan.samples[0]!.angleDeg.toFixed(0)}°)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('type.convertToWorkPath'),
       label: 'Convert to Work Path',
       menuPath: ['Type'],
@@ -3551,9 +3586,14 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const {
           listPatterns,
-          fillRectWithPattern,
+          getPatternPixels,
           hasPatternPixels,
         } = await import('../../patterns/patternStore.js');
+        const {
+          coreDefinePaintPattern,
+          coreFillPaintPattern,
+          coreLoadLayerPixels,
+        } = await import('../../viewport/corePaint.js');
         const list = listPatterns();
         const last = list[list.length - 1];
         if (!last || !hasPatternPixels(last.id)) {
@@ -3570,20 +3610,56 @@ export function registerShellFileCommands(): void {
         const y = sel?.y ?? 0;
         const w = Math.max(1, sel?.width ?? d.width);
         const h = Math.max(1, sel?.height ?? d.height);
-        const buf = new Uint8ClampedArray(w * h * 4);
-        if (!fillRectWithPattern(buf, w, h, last.id)) {
-          run().setStatusMessage('Fill Pattern: tile missing');
-          return;
+        // Prefer paint-host pattern table (survives for Fade); fall back to client tile.
+        const px = getPatternPixels(last.id);
+        let ok = false;
+        if (px) {
+          await coreDefinePaintPattern(
+            last.id,
+            last.name,
+            last.width,
+            last.height,
+            px,
+          );
+          ok = await coreFillPaintPattern(id, last.id, x, y, w, h);
         }
-        const { coreLoadLayerPixels } = await import('../../viewport/corePaint.js');
-        const ok = await coreLoadLayerPixels(id, x, y, w, h, buf, {
-          sourceOver: true,
-        });
+        if (!ok && px) {
+          const { fillRectWithPattern } = await import(
+            '../../patterns/patternStore.js'
+          );
+          const buf = new Uint8ClampedArray(w * h * 4);
+          if (fillRectWithPattern(buf, w, h, last.id)) {
+            ok = await coreLoadLayerPixels(id, x, y, w, h, buf, {
+              sourceOver: true,
+            });
+          }
+        }
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok
             ? `Filled ${w}×${h} with “${last.name}”`
             : 'Fill Pattern failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('edit.fade'),
+      label: 'Fade…',
+      menuPath: ['Edit'],
+      accelerator: 'CmdOrCtrl+Shift+F',
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        // Default 50% blend toward pre-filter (user can re-run for other amounts later).
+        const { coreFadeLastOp } = await import('../../viewport/corePaint.js');
+        const ok = await coreFadeLastOp(50);
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          ok ? 'Fade 50% (pre-filter ↔ post-filter)' : 'Fade: no prior filter/fill',
         );
       },
     });

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Paint-host pattern + Edit Fade + type on path (2026-08-07)
+
+- **P3-30:** paint-host `DefinePaintPattern` / `FillPaintPattern`; UI fill uses host table.
+- **Edit Fade:** pre-filter/fill snapshot + `FadeLastOp` (0..=100%).
+- **P3-18:** `planTypeOnPath` + Type menu sample baselines.
+
 ### Multi-island path + channel plane selection (2026-08-07)
 
 - **P3-14:** selection→path traces every solid island (Moore + DP).

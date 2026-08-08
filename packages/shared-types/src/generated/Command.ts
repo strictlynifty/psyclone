@@ -985,6 +985,63 @@ export type Command =
       channel: number;
     }
   | {
+      op: 'DefinePaintPattern';
+      /**
+       * Pattern id (stable key).
+       */
+      pattern_id: string;
+      /**
+       * Display name.
+       */
+      name: string;
+      /**
+       * Tile width.
+       */
+      width: number;
+      /**
+       * Tile height.
+       */
+      height: number;
+      /**
+       * Standard base64 of `width*height*4` straight RGBA8.
+       */
+      rgba_b64: string;
+    }
+  | {
+      op: 'FillPaintPattern';
+      /**
+       * Target layer.
+       */
+      layer: LayerId;
+      /**
+       * Pattern id from DefinePaintPattern.
+       */
+      pattern_id: string;
+      /**
+       * Rect origin x.
+       */
+      x: number;
+      /**
+       * Rect origin y.
+       */
+      y: number;
+      /**
+       * Rect width.
+       */
+      width: number;
+      /**
+       * Rect height.
+       */
+      height: number;
+    }
+  | {
+      op: 'FadeLastOp';
+      /**
+       * Fade amount percent.
+       */
+      amount: number;
+    }
+  | {
       op: 'WorkPathToLayerMask';
       /**
        * Target paint layer.

@@ -1722,6 +1722,54 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::DefinePaintPattern {
+                    pattern_id,
+                    name,
+                    width,
+                    height,
+                    rgba_b64,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            let bytes = b64_decode(rgba_b64).map_err(cmd_err)?;
+                            ws.define_pattern_rgba(pattern_id, name, *width, *height, &bytes)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::FillPaintPattern {
+                    layer,
+                    pattern_id,
+                    x,
+                    y,
+                    width,
+                    height,
+                } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.fill_layer_pattern(*layer, pattern_id, *x, *y, *width, *height)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
+                Command::FadeLastOp { amount } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.fade_last_op(*amount).map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::WorkPathToLayerMask { layer, soft } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();

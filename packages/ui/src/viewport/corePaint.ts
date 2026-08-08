@@ -507,6 +507,64 @@ export async function coreSelectLayerChannel(
   ]);
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    s += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(s);
+}
+
+/** Define paint-host pattern tile (**P3-30**). */
+export async function coreDefinePaintPattern(
+  patternId: string,
+  name: string,
+  width: number,
+  height: number,
+  rgba: Uint8Array | Uint8ClampedArray,
+): Promise<boolean> {
+  const flat =
+    rgba instanceof Uint8Array ? rgba : new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
+  return submitPaint(`def-pat-${patternId}`, [
+    {
+      op: 'DefinePaintPattern',
+      pattern_id: patternId,
+      name,
+      width,
+      height,
+      rgba_b64: bytesToBase64(flat),
+    },
+  ]);
+}
+
+/** Tile fill rect with defined pattern (**P3-30**). */
+export async function coreFillPaintPattern(
+  mirrorLayerId: string,
+  patternId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Promise<boolean> {
+  return submitPaint(`fill-pat-${patternId}`, [
+    {
+      op: 'FillPaintPattern',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      pattern_id: patternId,
+      x,
+      y,
+      width,
+      height,
+    },
+  ]);
+}
+
+/** Edit ▸ Fade last filter/fill (**P3-26** stand-in). amount 0..=100. */
+export async function coreFadeLastOp(amount: number): Promise<boolean> {
+  return submitPaint(`fade-${amount}`, [{ op: 'FadeLastOp', amount }]);
+}
+
 export async function coreColourRange(
   mirrorLayerId: string,
   r: number,
