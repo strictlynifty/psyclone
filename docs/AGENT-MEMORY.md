@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (opacity commit-once · hist/patterns/clone i18n)
-**Tip:** `abe04ad` · branch `main`
+**Last updated:** 2026-08-08 (opacity commit-once · hist/clone/shape i18n)
+**Tip:** `4d672b8` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,18 +24,17 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This batch
+## This session (landed)
 
-| Piece | Status |
-|-------|--------|
-| **Opacity commit-once** | pointerup + blur + keyup; `lastCommitted*` skips double steps |
-| **Menu opacity host record** | Layer ▸ Opacity when core fails |
-| **Histogram / Patterns / Clone** | Panel chrome via `t()` |
-| Prior | scrub `record:false` · script fallbacks · Info i18n |
+| Commit | Piece |
+|--------|--------|
+| `abe04ad` | Opacity/fill commit-once (pointerup/blur/keyup + lastCommitted dedupe); menu opacity host record; Histogram/Patterns/Clone i18n |
+| `4d672b8` | Shape properties panel chrome i18n |
+| Prior | scrub record:false · script fallbacks · Info |
 
 ## Tests
 
-layers **3** · histogramBins **6** · cloneSource **2** · patternStore **2** · i18n **7**
+layers · histogramBins · cloneSource · patternStore · shapeReedit · i18n
 
 ## Phase map (honest)
 
