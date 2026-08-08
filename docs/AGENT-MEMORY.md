@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (remirror · guides from sel)
-**Tip:** `a4230fc` · branch `main`
+**Tip:** `2a3fef1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
