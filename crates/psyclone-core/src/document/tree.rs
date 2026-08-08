@@ -8,6 +8,7 @@ use psyclone_protocol::{
 
 use super::arena::{Layer, LayerArena, LayerBody};
 use super::blend::BlendMode;
+use super::comps::LayerComps;
 use super::validate::{Violation, validate_document};
 use crate::tiles::BitDepth;
 use psyclone_protocol::DocRect;
@@ -74,7 +75,9 @@ pub struct Document {
     pub color_space: ColorSpace,
     pub layers: LayerArena,
     /// DERIVED. Rebuilt from `Layer.position`.
-        pub tree: LayerTree,
+    pub tree: LayerTree,
+    /// Layer comps (04 §3.2 / P6-14). Capture list + last applied.
+    pub layer_comps: LayerComps,
     pub meta: DocumentMeta,
 }
 
@@ -105,6 +108,7 @@ impl Document {
             color_space: ColorSpace::Srgb,
             layers: LayerArena::new(),
             tree: LayerTree::default(),
+            layer_comps: LayerComps::default(),
             meta: DocumentMeta::default(),
         };
         doc.rebuild_tree();

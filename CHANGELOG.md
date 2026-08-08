@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P6-02 Actions play depth (2026-08-08)
+
+- **resizeDocument** mutates canvas size; **newLayerComp / applyLayerComp** capture and restore visibility on `Document.layer_comps`.
+- **convertProfile** sets colour-space tag (sRGB / Display P3 / Adobe RGB).
+- Fingerprint includes canvas + last-applied comp; honesty: paint/filter/liquify/gallery still DocTree no-ops (pixels on PaintWorkspace).
+- Fix `last_dirty_tracks_load` for P3-02 ±1px style expand.
+
 ### P5-08 Proxy View UI + present path (2026-08-08)
 
 - **Pure TS** `evaluateProxyView` / `suggestProxyMode` mirror `composite/proxy.rs` (threshold 0.8, OQ-08-06).

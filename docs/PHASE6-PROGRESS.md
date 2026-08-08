@@ -1,12 +1,13 @@
 ﻿# Phase 6 progress — exit-criteria hardening
 
-**Last updated:** 2026-08-07  
+**Last updated:** 2026-08-08  
 **Tip:** `git log -1`
 
 | ID | Status | Notes |
 |---|---|---|
 | P6-01..22 | **DONE** (CAF OUT) | See prior depth pass |
-| **Exit: Actions fidelity** | **DONE** | `history/actions.rs` 30-step play identical on two docs |
+| **Exit: Actions fidelity** | **DONE (structural)** | 30-step + resize/comps/profile play identical; **pixel** paint/filter/liquify/gallery remain param-accepted no-ops on DocTree (pixels: PaintWorkspace) |
+| P6-02 play depth | **Stronger** | `resizeDocument`, `newLayerComp`/`applyLayerComp` (visibility), `convertProfile` tag; `Document.layer_comps` |
 | **Exit: CLI 200** | **DONE** | `REQUIRE_CLI_200=1` processes 200 synthetic PSDs, 0 crashes |
 | **Exit: Sandbox** | **DONE** | CLI + script host smoke |
 | **Exit: Recordability CI** | **DONE** | report.mjs + rust seed_audits_clean |

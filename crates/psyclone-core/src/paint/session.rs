@@ -7106,10 +7106,14 @@ mod tests {
         let rgba = vec![255u8; 8 * 8 * 4];
         w.load_layer_rgba(id, 4, 4, 8, 8, &rgba).unwrap();
         let d = w.last_dirty().expect("dirty after load");
-        assert_eq!(d.x, 4);
-        assert_eq!(d.y, 4);
-        assert_eq!(d.width, 8);
-        assert_eq!(d.height, 8);
+        // P3-02: load marks dirty with style + 1px AA expand (no style → ±1).
+        assert!(d.x <= 4 && d.y <= 4, "dirty origin pads ink: {:?}", d);
+        assert!(
+            d.x + d.width >= 12 && d.y + d.height >= 12,
+            "dirty must cover ink 4,4 8×8: {:?}",
+            d
+        );
+        assert!(d.width >= 8 && d.height >= 8, "dirty too small: {:?}", d);
     }
 
     #[test]

@@ -82,6 +82,8 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             layer_ops::delete_layer(doc, id).map_err(|e| e.message.clone())
         }
         "mergeDown" => {
+            // DocTree structural merge (name fold + delete upper).
+            // Pixel composite lives on PaintWorkspace::merge_down (UI Layer ▸ Merge Down).
             let id = layer_id(p, "layerId")?;
             layer_ops::merge_down(doc, id)
                 .map(|_| ())
@@ -90,12 +92,65 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         "flattenVisible" => layer_ops::flatten_visible(doc)
             .map(|_| ())
             .map_err(|e| e.message.clone()),
-        // Structural no-ops for record/play fidelity of param round-trip
-        "paintStroke" | "applyFilter" | "resizeDocument" | "convertProfile"
-        | "applyLayerComp" | "newLayerComp" | "liquifyCommit" | "galleryFilter"
-        | "exportPng" | "openDocument" | "closeDocument" => Ok(()),
+        "resizeDocument" => {
+            let width = i32_param(p, "width")?;
+            let height = i32_param(p, "height")?;
+            crate::document::resize_document_canvas(doc, width, height)
+        }
+        "newLayerComp" => {
+            let name = str_param(p, "name")?;
+            let flags = p.get("flags");
+            let vis = flags
+                .and_then(|f| f.get("visibility"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+            let pos = flags
+                .and_then(|f| f.get("position"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let app = flags
+                .and_then(|f| f.get("appearance"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let _id = crate::document::new_layer_comp(doc, name, vis, pos, app);
+            Ok(())
+        }
+        "applyLayerComp" => {
+            let comp_id = u32_param(p, "compId")?;
+            crate::document::apply_layer_comp(doc, comp_id)
+        }
+        "convertProfile" => {
+            // Structural colour-space tag only (matrix Convert is host; lcms demoted).
+            let profile = str_param(p, "profileId").unwrap_or("srgb");
+            doc.color_space = match profile.to_ascii_lowercase().as_str() {
+                "displayp3" | "display-p3" | "p3" => crate::document::ColorSpace::DisplayP3,
+                "adobergb" | "adobe-rgb" | "adobe rgb" => crate::document::ColorSpace::AdobeRgb,
+                _ => crate::document::ColorSpace::Srgb,
+            };
+            doc.revision = doc.revision.saturating_add(1);
+            Ok(())
+        }
+        // Pixel-backed commands: params accepted for record/play structural fidelity.
+        // Real stroke/filter/liquify/gallery pixels require PaintWorkspace (not DocTree).
+        "paintStroke" | "applyFilter" | "liquifyCommit" | "galleryFilter" => Ok(()),
+        // I/O / session boundaries — no document mutation on play alone.
+        "exportPng" | "openDocument" | "closeDocument" => Ok(()),
         other => Err(format!("unhandled command {other}")),
     }
+}
+
+fn i32_param(p: &JsonValue, key: &str) -> Result<i32, String> {
+    p.get(key)
+        .and_then(|v| v.as_i64().or_else(|| v.as_u64().map(|n| n as i64)))
+        .map(|n| n as i32)
+        .ok_or_else(|| format!("missing i32 {key}"))
+}
+
+fn u32_param(p: &JsonValue, key: &str) -> Result<u32, String> {
+    p.get(key)
+        .and_then(|v| v.as_u64())
+        .map(|n| n as u32)
+        .ok_or_else(|| format!("missing u32 {key}"))
 }
 
 fn set_opacity(doc: &mut Document, id: LayerId, opacity: u8) -> PsyResult<()> {
@@ -165,9 +220,13 @@ fn bool_param(p: &JsonValue, key: &str) -> Result<bool, String> {
 pub struct DocFingerprint {
     pub revision: u64,
     pub layers: Vec<(String, bool, u8, String)>,
+    pub canvas_w: i32,
+    pub canvas_h: i32,
+    pub last_comp: Option<u32>,
+    pub color_space: String,
 }
 
-/// Fingerprint layer name, visible, opacity, blend mode key.
+/// Fingerprint layer name, visible, opacity, blend mode key + canvas/comps.
 #[must_use]
 pub fn fingerprint(doc: &Document) -> DocFingerprint {
     let mut layers: Vec<_> = doc
@@ -186,6 +245,10 @@ pub fn fingerprint(doc: &Document) -> DocFingerprint {
     DocFingerprint {
         revision: doc.revision,
         layers,
+        canvas_w: doc.canvas.width,
+        canvas_h: doc.canvas.height,
+        last_comp: doc.layer_comps.last_applied,
+        color_space: format!("{:?}", doc.color_space),
     }
 }
 
@@ -309,5 +372,121 @@ mod tests {
             }],
         };
         assert!(play_action(&mut doc, &action).is_err());
+    }
+
+    #[test]
+    fn play_resize_and_comps_and_profile() {
+        let (mut d1, a, b) = two_layer_doc();
+        let (mut d2, _, _) = two_layer_doc();
+        // Hide B then capture comp
+        play_action(
+            &mut d1,
+            &Action {
+                name: "prep".into(),
+                steps: vec![RecordedStep {
+                    command_id: "setLayerVisible".into(),
+                    params: serde_json::json!({"layerId": b, "visible": false}),
+                    enabled: true,
+                    modal: false,
+                }],
+            },
+        )
+        .unwrap();
+        let action = Action {
+            name: "struct".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "newLayerComp".into(),
+                    params: serde_json::json!({
+                        "name": "hide-b",
+                        "flags": {"visibility": true, "position": false, "appearance": false}
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "setLayerVisible".into(),
+                    params: serde_json::json!({"layerId": b, "visible": true}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "applyLayerComp".into(),
+                    params: serde_json::json!({"compId": 1}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "resizeDocument".into(),
+                    params: serde_json::json!({"width": 128, "height": 96, "mode": "nearest"}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "convertProfile".into(),
+                    params: serde_json::json!({"profileId": "display-p3", "intent": "relative"}),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "setLayerName".into(),
+                    params: serde_json::json!({"layerId": a, "name": "kept"}),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        // Replay prep on d2 then same structural action
+        play_action(
+            &mut d2,
+            &Action {
+                name: "prep".into(),
+                steps: vec![RecordedStep {
+                    command_id: "setLayerVisible".into(),
+                    params: serde_json::json!({"layerId": b, "visible": false}),
+                    enabled: true,
+                    modal: false,
+                }],
+            },
+        )
+        .unwrap();
+        play_action(&mut d1, &action).unwrap();
+        play_action(&mut d2, &action).unwrap();
+        let f1 = fingerprint(&d1);
+        let f2 = fingerprint(&d2);
+        assert_eq!(f1, f2);
+        assert_eq!(f1.canvas_w, 128);
+        assert_eq!(f1.canvas_h, 96);
+        assert_eq!(f1.last_comp, Some(1));
+        assert!(!d1.layers.get_by_id(lid(11)).unwrap().visible);
+        assert!(matches!(
+            d1.color_space,
+            crate::document::ColorSpace::DisplayP3
+        ));
+    }
+
+    #[test]
+    fn merge_down_structural_reduces_layers() {
+        // mergeDown needs a layer with something below (higher index in frac order).
+        let (mut doc, _a, b) = two_layer_doc();
+        // Give B a higher frac so it sits above A.
+        let below = lid(10);
+        let upper = lid(11);
+        let _ = (below, upper, b);
+        // Use upper layer id string "L11"
+        play_action(
+            &mut doc,
+            &Action {
+                name: "m".into(),
+                steps: vec![RecordedStep {
+                    command_id: "mergeDown".into(),
+                    params: serde_json::json!({"layerId": "L11"}),
+                    enabled: true,
+                    modal: false,
+                }],
+            },
+        )
+        .unwrap();
+        assert_eq!(doc.layers.iter().count(), 1);
     }
 }

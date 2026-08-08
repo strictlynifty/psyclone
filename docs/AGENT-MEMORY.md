@@ -1,6 +1,6 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P5-08 Proxy View UI wire)
+**Last updated:** 2026-08-08 (P5-08 Proxy View + P6-02 actions depth)
 **Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -27,11 +27,11 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P5-08 Proxy View UI** | LIVE: `services/proxyView.ts` + `proxySession.ts` + `ProxyViewBadge` + present reduced blit + Memory prefs pressure |
+| **P5-08 Proxy View UI** | LIVE: evaluate + badge + full-res action + reduced blit + Memory prefs pressure (`bd3401c`) |
+| **P6-02 Actions depth** | resize/comps/profile play on DocTree; layer_comps on Document; pixel cmds still paint-host |
 | **P4-13 MissingFonts** | Dialog LIVE; type commit probes ink |
 | **Exit #6 tooling** | `tools/font-tofu-host/report-host.mjs` multi-OS JSON handoff |
 | **Exit #1 handoff** | `tools/style-fidelity/HANDOFF.md` operator steps |
-| **Prior P3** | type chrome · path Subtract · style params · dock depth |
 
 ## Tests
 
@@ -57,10 +57,10 @@ Also: Pattern Stamp / Content-Aware = Phase 6 · FreeType outline = ADR-025
 
 ## Next unblocked (ranked)
 
-1. **Actions/DocTree honesty** — `document/ops` merge_down/flatten stubs; `history/actions.rs` paint/filter no-ops (P6-01/02)
-2. **P5-11** real Windows display ICC bytes + soft-proof UI wire
-3. **P5-09** Image ▸ Mode ▸ 16 Bits product path
-4. **P6-16** Liquify menu/AppShell wire
-5. Part B product benches harness (not reference host)
+1. **P5-11** real Windows display ICC bytes + soft-proof UI wire
+2. **P5-09** Image ▸ Mode ▸ 16 Bits product path
+3. **P6-16** Liquify menu/AppShell wire
+4. Part B product benches harness (not reference host)
+5. Pixel action play (paintStroke/filter) would need Action↔PaintWorkspace bridge (scope/ADR if cross-boundary)
 
 external **#1/#6/#9** for Phase 3 product-complete; iPad packaging (human/macOS); real PS corpus for Phase 4 gates

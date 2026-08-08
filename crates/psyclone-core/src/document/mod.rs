@@ -37,7 +37,10 @@ mod validate;
 pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
 pub use artboard::Artboard;
-pub use comps::{LayerComp, LayerComps, write_pairing_complete};
+pub use comps::{
+    LayerComp, LayerCompState, LayerComps, apply_layer_comp, new_layer_comp,
+    resize_document_canvas, write_pairing_complete,
+};
 pub use gray::{ga_to_rgba, rgba_to_gray_rgba};
 pub use linked::{
     LinkedBadge, LinkedSmartObjectStatus, badge_for_state, mark_linked_missing, mark_linked_modified,
