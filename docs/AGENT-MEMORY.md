@@ -28,7 +28,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **selectAll / deselect / selectRect / selectInverse** record/play |
+| b6e581a | **selectInverse** + options bar i18n tool labels |
+| 8bc964c | **selectAll / deselect / selectRect** record/play |
 | 6014f0e | Type flyout H/V + type-mask |
 | 61917fd | Toolbar footer + shape flyout |
 | 11887a3 | Toolbar flyouts (pen/heal/eraser…) |
