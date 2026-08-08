@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (colorLabel + setSmartPlacement + mirror fix)
-**e0bfa2b:** e0bfa2b · branch `main`
+**Last updated:** 2026-08-08 (colorLabel + smartPlacement + newLayer)
+**fb13871:** fb13871 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| e0bfa2b | **setLayerColorLabel** + **setSmartPlacement** record/play; mirror re-getState per step |
-| `6f51fb4` | translateLayer |
-| `02966dc` | flattenVisible + setLayerLocked |
+| fb13871 | **newLayer** record/play (fixed layerId) |
+| `e0bfa2b` | setLayerColorLabel + setSmartPlacement; mirror re-getState per step |
+| Prior | translate, flatten, lock, reorder |
 
 ## Tests
 
-actionsSession **22** · play_color_label · recordability **41** · smoke **31**
+actionsSession **23** · recordability **42** · smoke **32**
 
 ## Phase map (honest)
 
@@ -51,6 +51,5 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - After corePlayAction: applyActionStepsToSessionMirror + present (**re-read store each step**).
-- setLayerColorLabel: host chrome 0–7.
-- setSmartPlacement: paint SO placement + session smartPlacement; filters reeval on host path.
-- translateLayer / reorderLayer / flattenVisible as prior.
+- newLayer {layerId, name, previewColor?} — fixed id for re-play + paint ensure.
+- setLayerColorLabel 0–7 host chrome; setSmartPlacement paint SO + session.
