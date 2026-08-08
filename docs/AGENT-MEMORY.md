@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Adjust titles · Navigator · es stubs · OptionsBar)
-**Tip:** 0aa438b · branch `main`
+**Last updated:** 2026-08-08 (Properties type-meta · Adjust · OptionsBar · toolbar)
+**Tip:** 0481a37 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,10 +28,11 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 0aa438b | Adjust dialog titles + Navigator + **es** tool/tabs stubs |
-| `5bfa6b4` | OptionsBar brush/heal/patch/shape labels + selects |
+| 0481a37 | Properties type-meta labels (props.*) |
+| `0aa438b` | Adjust dialog titles + Navigator + es tool/tabs |
+| `5bfa6b4` | OptionsBar tool control labels + selects |
 | `86591c5` | Full toolbar tool.* labels |
-| `d6c6fd2` | Layers footer/mask; shape stroke; SF; channels; info |
+| `d6c6fd2` | Layers footer/mask; shape stroke; SF; channels |
 | `6696255` | Shell chrome tabs/dock/status/quick |
 
 ## Tests
@@ -44,11 +45,11 @@ i18n **10**
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 · residual polish (P6-20 chrome) |
+| **6** | CAF OUT · ADR-025 · residual polish (P6-20 chrome largely wired) |
 
 ## Blocked
 
-See **`docs/human-required.md`**.
+See **`docs/human-required.md`** — Phase 3 product-complete needs PS style goldens, 3-OS fonts, packaged kill.
 
 ## Decisions
 
