@@ -16,7 +16,7 @@ Exit complete: NO — blocked on external #1/#6/#9.
 |------|--------|
 | **P3-11** | path_boolean Subtract no longer stub; AABB exact + GH general |
 | **Prior** | style spread/choke · dock ghosts · Character fonts |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `1f488b0` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
