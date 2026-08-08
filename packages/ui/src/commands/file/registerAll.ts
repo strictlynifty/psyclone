@@ -1939,6 +1939,27 @@ export function registerShellFileCommands(): void {
             y: 0,
           });
           const row = listArtboards().find((b) => b.id === id);
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep(
+                'newArtboard',
+                row
+                  ? `New Artboard ${row.width}×${row.height}`
+                  : `New Artboard ${id}`,
+                {
+                  artboardId: id,
+                  name: row?.name ?? 'Artboard 1',
+                  width: row?.width ?? (d.width || 800),
+                  height: row?.height ?? (d.height || 600),
+                },
+              );
+            }
+          } catch {
+            /* optional */
+          }
           run().setStatusMessage(
             row
               ? `New Artboard ${row.width}×${row.height}`
@@ -1967,6 +1988,24 @@ export function registerShellFileCommands(): void {
           // Default to first web preset (dialog residual = panel preset select).
           const preset = ARTBOARD_PRESETS[0];
           const id = newArtboard({ presetName: preset, name: preset });
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep(
+                'newArtboard',
+                `Artboard preset “${preset}”`,
+                {
+                  artboardId: id,
+                  name: preset,
+                  presetName: preset,
+                },
+              );
+            }
+          } catch {
+            /* optional */
+          }
           run().setStatusMessage(`Artboard preset “${preset}” (${id})`);
           globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
         })();
@@ -9182,6 +9221,13 @@ export function registerShellFileCommands(): void {
   });
 
   // **P3-30 / P6-11** explicit export formats
+  // Script seed maps only exportPng / exportJpeg / exportTiff (P6-01 recordability).
+  const exportScriptCmd: Record<string, string> = {
+    png: 'exportPng',
+    jpeg: 'exportJpeg',
+    tiff: 'exportTiff',
+    tiffRgba: 'exportTiff',
+  };
   for (const [id, label, fmt] of [
     ['file.exportPng', 'Export as PNG…', 'png'],
     ['file.exportJpeg', 'Export as JPEG…', 'jpeg'],
@@ -9203,6 +9249,20 @@ export function registerShellFileCommands(): void {
         isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
         run: async () => {
           await exportFlattened(fmt);
+          const scriptId = exportScriptCmd[fmt];
+          if (!scriptId) return;
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep(scriptId, `Export ${fmt.toUpperCase()}`, {
+                format: fmt,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         },
       });
     } catch {

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (actions new/import/export · rename/resize record)
-**Tip:** `eccd890` · branch `main`
+**Last updated:** 2026-08-08 (comps/artboard/export Actions record hooks)
+**Tip:** *(set after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,16 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Actions panel** | New / Import JSON / Export JSON / Clear / Delete / current selection |
-| **Record hooks** | rename → setLayerName; image size → resizeDocument |
-| Prior | command palette · Actions↔script bridge · human-required |
+| **Layer Comps record** | Panel New/Apply → `newLayerComp` / `applyLayerComp` while Record on |
+| **Artboards record** | Panel New + Layer ▸ New Artboard/Preset → `newArtboard` |
+| **Script applyLayerComp** | Dual-writes core visibility + flatten; records when recording |
+| **Script artboard** | `newArtboard` + `setArtboardMembership` record hooks |
+| **Export record** | PNG/JPEG/TIFF menu exports → seed script ids when recording |
+| Prior | Actions new/import/export · command palette · rename/resize record |
 
 ## Tests
 
-actionsSession **3**
+`@psyclone/ui` **656** green (actionsSession + uiScriptBridge expanded)
 
 ## Phase map (honest)
 
@@ -42,7 +45,7 @@ actionsSession **3**
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 codecs |
+| **6** | CAF OUT · ADR-025 codecs · residual polish OK |
 
 ## Blocked
 
@@ -51,4 +54,6 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Action JSON export uses the same step shape as Run Script for round-trip.
-- Recording only while Record is on; play does not re-record.
+- Recording only while Record is on; play does not re-record (recording off during play).
+- Panel Apply Comp records **before** async core dual-write so a failed flatten still leaves a step.
+- Export WebP/GIF/BMP/TGA/ICO/HDR remain UI-only (not on P6-01 script seed) — only png/jpeg/tiff map to recordable ids.

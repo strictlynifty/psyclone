@@ -228,11 +228,56 @@ export function createUiScriptHandler(): CommandHandler {
         const { applyComp } = await import('../panels/comps/compsSession.js');
         const map = applyComp(id);
         if (!map) throw new Error(`applyLayerComp: unknown ${id}`);
-        for (const [layerId, visible] of map) {
-          st.setLayerVisible(layerId, visible);
+        try {
+          const {
+            coreSetLayerVisible,
+            isCorePaintAvailable,
+            coreFlattenToCanvas,
+          } = await import('../viewport/corePaint.js');
+          const coreUp = isCorePaintAvailable();
+          for (const [layerId, visible] of map) {
+            st.setLayerVisible(layerId, visible);
+            if (coreUp) {
+              await coreSetLayerVisible(layerId, visible);
+            }
+          }
+          const doc = useSessionStore.getState().document;
+          const v = useSessionStore.getState().view;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvas && coreUp && doc.width > 0) {
+            await coreFlattenToCanvas(
+              canvas,
+              doc.width,
+              doc.height,
+              v.zoom,
+              v.panX,
+              v.panY,
+              { preferDirty: false },
+            );
+          }
+        } catch {
+          // Session visibility still applied above on the host path.
+          for (const [layerId, visible] of map) {
+            st.setLayerVisible(layerId, visible);
+          }
         }
         st.setStatusMessage(`script applied Layer Comp #${id}`);
         globalThis.dispatchEvent(new CustomEvent('psy:comps-changed'));
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          // Play does not re-record (recording is off during playNamedAction host path).
+          if (isActionsRecording()) {
+            recordActionStep('applyLayerComp', `Apply Comp #${id}`, {
+              compId: id,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'newLayerComp': {
@@ -309,13 +354,27 @@ export function createUiScriptHandler(): CommandHandler {
       }
       case 'newArtboard': {
         const { newArtboard } = await import('../panels/artboards/artboardsSession.js');
-        const id = newArtboard({
-          name: str('name') || undefined,
-          width: num('width', 800) || undefined,
-          height: num('height', 600) || undefined,
-        });
+        const name = str('name') || undefined;
+        const width = num('width', 800) || undefined;
+        const height = num('height', 600) || undefined;
+        const id = newArtboard({ name, width, height });
         st.setStatusMessage(`script newArtboard ${id}`);
         globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep('newArtboard', `New Artboard “${name ?? id}”`, {
+              artboardId: id,
+              name: name ?? 'Artboard',
+              width,
+              height,
+            });
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'setArtboardMembership': {
@@ -329,6 +388,20 @@ export function createUiScriptHandler(): CommandHandler {
         st.setStatusMessage(
           `script membership ${lid} → ${bid || '(clear)'}`,
         );
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep(
+              'setArtboardMembership',
+              `Membership ${lid} → ${bid || '(clear)'}`,
+              { layerId: lid, artboardId: bid || null },
+            );
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'convertProfile': {

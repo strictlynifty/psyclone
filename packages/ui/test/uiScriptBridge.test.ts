@@ -6,12 +6,21 @@ import { createUiScriptHandler } from '../src/scripting/uiScriptBridge.js';
 import {
   clearCompsSession,
   listComps,
+  newComp,
 } from '../src/panels/comps/compsSession.js';
+import {
+  clearActionSteps,
+  getActionSetsRaw,
+  getCurrentActionNames,
+  newBlankAction,
+  toggleActionsRecording,
+} from '../src/panels/actions/actionsSession.js';
 
 describe('uiScriptBridge P6-05', () => {
   beforeEach(() => {
     clearCompsSession();
     useSessionStore.getState().newDocument(64, 64, 'ScriptTest');
+    if (toggleActionsRecording()) toggleActionsRecording(); // ensure off
   });
 
   it('sets layer opacity and renames', async () => {
@@ -31,6 +40,40 @@ describe('uiScriptBridge P6-05', () => {
     const h = createUiScriptHandler();
     await h('newLayerComp', { name: 'ScriptComp' });
     expect(listComps().some((c) => c.name === 'ScriptComp')).toBe(true);
+  });
+
+  it('applyLayerComp restores captured visibility', async () => {
+    const st = useSessionStore.getState();
+    const lid = st.document.activeLayerId!;
+    st.setLayerVisible(lid, true);
+    const cid = newComp('HideMe', new Map([[lid, false]]));
+    const h = createUiScriptHandler();
+    await h('applyLayerComp', { compId: cid });
+    expect(useSessionStore.getState().document.layers[lid]?.visible).toBe(
+      false,
+    );
+  });
+
+  it('records applyLayerComp and newArtboard while Actions recording', async () => {
+    newBlankAction('RecCompArt');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    const lid = useSessionStore.getState().document.activeLayerId!;
+    const cid = newComp('R', new Map([[lid, true]]));
+    await h('applyLayerComp', { compId: cid });
+    await h('newArtboard', { name: 'AB', width: 100, height: 80 });
+    toggleActionsRecording();
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.map((s) => s.commandId)).toEqual([
+      'applyLayerComp',
+      'newArtboard',
+    ]);
+    expect(steps[0]?.params.compId).toBe(cid);
   });
 
   it('resizeDocument updates session size without core', async () => {

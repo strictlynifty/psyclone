@@ -47,10 +47,14 @@ describe('actionsSession P6-02', () => {
     toggleActionsRecording();
     recordActionStep('setLayerOpacity', 'op', { opacity: 128 });
     recordActionStep('newLayerComp', 'comp', { name: 'A' });
+    recordActionStep('applyLayerComp', 'apply', { compId: 1 });
+    recordActionStep('newArtboard', 'ab', { name: 'Board', width: 200 });
     toggleActionsRecording();
     const json = exportActionJson(cur.setName, cur.actionName);
     expect(json).toBeTruthy();
     expect(json!).toContain('setLayerOpacity');
+    expect(json!).toContain('applyLayerComp');
+    expect(json!).toContain('newArtboard');
     const r = importActionJson(json!);
     expect(r.ok).toBe(true);
     const names = getCurrentActionNames();

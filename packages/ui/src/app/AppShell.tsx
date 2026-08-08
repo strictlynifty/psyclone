@@ -113,6 +113,7 @@ import {
   isActionsRecording,
   newBlankAction,
   playNamedAction,
+  recordActionStep,
   setActionPlayHandler,
   setCurrentAction,
   toggleActionStep,
@@ -2393,6 +2394,13 @@ export function AppShell() {
             }
             const id = newComp(name, vis);
             st.setStatusMessage(`Layer Comp “${name}” (#${id}) captured visibility`);
+            // P6-01/P6-02: panel New is recordable (same command as script newLayerComp).
+            if (isActionsRecording()) {
+              recordActionStep('newLayerComp', `New Comp “${name}”`, {
+                name,
+                compId: id,
+              });
+            }
             setCompsTick((n) => n + 1);
           }}
           onApply={(id) => {
@@ -2402,6 +2410,12 @@ export function AppShell() {
               return;
             }
             const st = useSessionStore.getState();
+            // Record apply before async core dual-write (play uses applyLayerComp).
+            if (isActionsRecording()) {
+              recordActionStep('applyLayerComp', `Apply Comp #${id}`, {
+                compId: id,
+              });
+            }
             void (async () => {
               const {
                 coreSetLayerVisible,
@@ -2492,6 +2506,22 @@ export function AppShell() {
                   height: full.height,
                 });
               });
+            }
+            // P6-01: newArtboard is on the recordability seed list.
+            if (isActionsRecording()) {
+              recordActionStep(
+                'newArtboard',
+                full
+                  ? `New Artboard “${full.name}” ${full.width}×${full.height}`
+                  : `New Artboard ${id}`,
+                {
+                  artboardId: id,
+                  name: full?.name ?? preset ?? 'Artboard',
+                  width: full?.width,
+                  height: full?.height,
+                  presetName: preset ?? undefined,
+                },
+              );
             }
             useSessionStore
               .getState()
