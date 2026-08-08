@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (applyGradient + ellipse/mask Actions)
-**Tip commit:** `be79e71` · branch `main`
+**Last updated:** 2026-08-08 (applyGradient + ellipse/polygon + layer masks)
+**Tip commit:** `2978ba5` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **selectEllipse / selectPolygon** + **add/reveal/hide/apply/delete LayerMask** |
+| 2978ba5 | **applyGradient** linear/radial record/play |
+| be79e71 | **selectEllipse / selectPolygon** + layer mask CRUD |
 | 0ec8b53 | selectTransparency |
 | 23990f3 | selectModify + selectMagicWand |
 | Prior | selectAll/deselect/rect/inverse + toolbar flyouts |
 
 ## Tests
 
-actionsSession **16** · recordability **64** · script smoke **54** · selection play suite green
+actionsSession **16** · recordability **65** · script smoke **55**
 
 ## Phase map (honest)
 
@@ -52,6 +53,7 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- Selection Actions suite: all/deselect/rect/ellipse/polygon/inverse/modify/wand/transparency.
-- Layer mask Actions: addLayerMask (selection→mask), revealAll/hideAll/apply/delete; session `hasLayerMask` mirror.
+- Selection Actions: all/deselect/rect/ellipse/polygon/inverse/modify/wand/transparency.
+- Layer mask Actions: addLayerMask, revealAll/hideAll/apply/delete; session `hasLayerMask`.
+- applyGradient {layerId,x0,y0,x1,y1,c0,c1,radial} via coreApplyGradient auto-record.
 - After corePlayAction: mirror re-read store each step.
