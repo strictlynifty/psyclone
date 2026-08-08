@@ -4,6 +4,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 export interface RadialItem {
   readonly id: string;
   readonly label: string;
@@ -37,7 +39,7 @@ export function RadialMenu({ open, x, y, items, onSelect, onClose }: RadialMenuP
     >
       <button
         type="button"
-        aria-label="Close radial menu"
+        aria-label={t('a11y.closeRadial')}
         style={{
           position: 'absolute',
           left: -22,

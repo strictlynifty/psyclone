@@ -5,6 +5,8 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 export interface FilterParamDialogProps {
   readonly open: boolean;
   readonly title: string;
@@ -89,7 +91,7 @@ export function FilterParamDialog({
         </label>
         <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" className="psy-layer-blend" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -97,7 +99,7 @@ export function FilterParamDialog({
             data-testid="filter-param-apply"
             onClick={() => onApply(value)}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>

@@ -15,6 +15,8 @@ import {
   type MirrorLayer,
 } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
+
 /** Pixel layer ids under a group (inclusive walk). */
 function collectPixelDescendants(doc: DocumentMirror, groupId: string): string[] {
   const out: string[] = [];
@@ -418,6 +420,21 @@ function LayerRow({
                   void coreSetLayerBlend(layer.id, { blendMode: mode }).then((ok) => {
                     if (ok) presentActive();
                   });
+                } else {
+                  try {
+                    void import('../actions/actionsSession.js').then(
+                      ({ isActionsRecording, recordActionStep }) => {
+                        if (isActionsRecording()) {
+                          recordActionStep('setBlendMode', `Blend ${mode}`, {
+                            layerId: layer.id,
+                            blendMode: mode,
+                          });
+                        }
+                      },
+                    );
+                  } catch {
+                    /* optional */
+                  }
                 }
               }}
             >
@@ -456,6 +473,23 @@ function LayerRow({
                     void coreSetLayerBlend(layer.id, { opacity: op }).then((ok) => {
                       if (ok) presentActive();
                     });
+                  } else {
+                    // Host-only path still recordable (**P6-01** adversarial).
+                    try {
+                      void import('../actions/actionsSession.js').then(
+                        ({ isActionsRecording, recordActionStep }) => {
+                          if (isActionsRecording()) {
+                            recordActionStep(
+                              'setLayerOpacity',
+                              `Opacity ${op}`,
+                              { layerId: layer.id, opacity: op },
+                            );
+                          }
+                        },
+                      );
+                    } catch {
+                      /* optional */
+                    }
                   }
                 }}
               />
@@ -543,7 +577,7 @@ export function LayersPanel(): ReactNode {
         <span>Layers</span>
         <span className="psy-layers-doc">{doc.title}</span>
       </div>
-      <div className="psy-layers-list" role="listbox" aria-label="Layers">
+      <div className="psy-layers-list" role="listbox" aria-label={t('a11y.layersList')}>
         {order.map((id) => {
           const layer = doc.layers[id];
           return layer ? <LayerRow key={id} layer={layer} depth={0} /> : null;

@@ -13,6 +13,8 @@ import {
   type MirrorSmartFilter,
 } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
+
 import {
   coreClearSmartFilterMask,
   coreFlattenToCanvas,
@@ -175,7 +177,7 @@ export function SmartFiltersPanel(): ReactNode {
       {stack.length === 0 ? (
         <p className="psy-panel-hint">No smart filters yet — use Filter menu.</p>
       ) : (
-        <ul className="psy-sf-list" role="listbox" aria-label="Smart filters">
+        <ul className="psy-sf-list" role="listbox" aria-label={t('a11y.smartFiltersList')}>
           {stack.map((f, i) => (
             <li
               key={f.id}

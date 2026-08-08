@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Color Range i18n · History/modals · layer rename record)
-**Tip:** `692b7e5` · branch `main`
+**Last updated:** 2026-08-08 (host opacity/blend record · Layer Style · panel a11y)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,17 +24,20 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This session (landed)
+## This batch
 
-| Commit | Piece |
-|--------|--------|
-| `cca0c74` | Layer rename record; History/PsdPreflight/Indexed/Bitmap/Liquify/BlurGallery/SaM i18n |
-| `692b7e5` | Color Range dialog i18n |
-| Prior | batch `{action}` · Filter Gallery · Automate dialogs |
+| Piece | Status |
+|-------|--------|
+| **Host opacity/blend record** | Layers panel records when core is down (not only via coreSetLayerBlend) |
+| **Layer Style i18n** | Dialog chrome, Enabled, merge, Global Light, OK/Cancel |
+| **FilterParamDialog** | Cancel/OK via `t()` |
+| **Touch search** | Menu search placeholder localised |
+| **Panel list a11y** | Layers/Channels/Paths/Smart filters/Radial close via catalog |
+| Prior | Color Range · History · modals · rename record |
 
 ## Tests
 
-i18n **7** · liquify **6** · blurGallery **2** · indexedHost **10** · layers **3** · colorRange **3**
+i18n **7** · layerStyleDialog **3** · filterParam **1** · layers **3** · smartFilters **6**
 
 ## Phase map (honest)
 
@@ -50,6 +53,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Preflight messages use catalog keys with English TABLE_EN fallback when `t()` returns the key.
-- Tool-kind labels in Liquify/SaM stay English product tokens (forwardWarp, brush, …).
-- Layers panel rename records `setLayerName` while Actions Record is on.
+- Opacity/blend recording: core path still records on successful `coreSetLayerBlend`; host-only fallback records when core is unavailable so Record stays useful without wasm.
+- Layer Style effect **names** stay English product labels (Drop Shadow, …).

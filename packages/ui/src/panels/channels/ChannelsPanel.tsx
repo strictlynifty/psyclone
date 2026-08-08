@@ -9,6 +9,7 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
 import { MockupIcon } from '../../icons/toolIcons.js';
 import {
   canLoadChannelAsSelection,
@@ -151,7 +152,7 @@ export function ChannelsPanel({
           Merge
         </button>
       </div>
-      <ul className="psy-channels-list" role="listbox" aria-label="Channels">
+      <ul className="psy-channels-list" role="listbox" aria-label={t('a11y.channelsList')}>
         {channels.map((ch) => (
           <li
             key={ch.id}

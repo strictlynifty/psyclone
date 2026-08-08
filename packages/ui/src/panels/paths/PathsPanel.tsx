@@ -5,6 +5,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
+
 export interface PathListItem {
   id: string;
   name: string;
@@ -197,7 +199,7 @@ export function PathsPanel({
           Exclude
         </button>
       </ActionGroup>
-      <ul className="psy-paths-list" role="listbox" aria-label="Paths">
+      <ul className="psy-paths-list" role="listbox" aria-label={t('a11y.pathsList')}>
         {paths.map((p) => (
           <li
             key={p.id}

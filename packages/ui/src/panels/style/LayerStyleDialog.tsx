@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from "react";
 
+import { t } from "../../i18n/index.js";
 import { listPatterns } from "../../patterns/patternStore.js";
 
 /** Effects the paint host understands today (**P3-03…P3-07**). */
@@ -137,7 +138,7 @@ export function LayerStyleDialog({
   return (
     <div
       role="dialog"
-      aria-label="Layer Style"
+      aria-label={t('dialog.layerStyle')}
       data-testid="layer-style-dialog"
       style={{
         position: "fixed",
@@ -168,7 +169,7 @@ export function LayerStyleDialog({
             borderBottom: "1px solid var(--psy-border-subtle, #444)",
           }}
         >
-          <strong>Layer Style</strong>
+          <strong>{t('dialog.layerStyle')}</strong>
           <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input
               type="checkbox"
@@ -181,7 +182,7 @@ export function LayerStyleDialog({
                 });
               }}
             />
-            Enabled
+            {t('layerStyle.enabled')}
           </label>
         </header>
         <div style={{ display: "flex", minHeight: 280 }}>
@@ -192,27 +193,27 @@ export function LayerStyleDialog({
               overflow: "auto",
             }}
           >
-            {TABS.map((t) => (
+            {TABS.map((row) => (
               <div
-                key={t.id}
+                key={row.id}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  background: tab === t.id ? 'var(--psy-bg-control, #3a3a3a)' : 'transparent',
+                  background: tab === row.id ? 'var(--psy-bg-control, #3a3a3a)' : 'transparent',
                 }}
               >
                 <input
                   type="checkbox"
-                  checked={effectVis[t.id] !== false}
-                  data-testid={`style-vis-${t.id}`}
-                  title={`Show ${t.label}`}
-                  aria-label={`${t.label} visibility`}
+                  checked={effectVis[row.id] !== false}
+                  data-testid={`style-vis-${row.id}`}
+                  title={`${t('layerStyle.show')} ${row.label}`}
+                  aria-label={`${row.label} ${t('layerStyle.visibility')}`}
                   onChange={(e) => {
                     const on = e.target.checked;
-                    setEffectVis((prev) => ({ ...prev, [t.id]: on }));
+                    setEffectVis((prev) => ({ ...prev, [row.id]: on }));
                     onCommand?.({
                       type: 'SetEffectVisibility',
-                      payload: { effect: t.id, visible: on },
+                      payload: { effect: row.id, visible: on },
                     });
                   }}
                   style={{ marginLeft: 6 }}
@@ -220,12 +221,12 @@ export function LayerStyleDialog({
                 <button
                   type="button"
                   onClick={() => {
-                    setTab(t.id);
+                    setTab(row.id);
                     // Pattern Overlay uses Size as scale % — default 100 not shadow-ish 5.
-                    if (t.id === 'patternOverlay') {
+                    if (row.id === 'patternOverlay') {
                       setSize((s) => (s <= 10 ? 100 : s));
                       setDistance((d) => (d === 5 ? 0 : d));
-                    } else if (t.id === 'gradientOverlay') {
+                    } else if (row.id === 'gradientOverlay') {
                       setSize((s) => (s <= 10 ? 100 : s));
                       setDistance((d) => (d === 5 ? 90 : d));
                     }
@@ -239,10 +240,10 @@ export function LayerStyleDialog({
                     border: 'none',
                     color: 'inherit',
                     cursor: 'pointer',
-                    opacity: effectVis[t.id] === false ? 0.45 : 1,
+                    opacity: effectVis[row.id] === false ? 0.45 : 1,
                   }}
                 >
-                  {t.label}
+                  {row.label}
                 </button>
               </div>
             ))}
@@ -481,12 +482,9 @@ export function LayerStyleDialog({
                 data-testid="style-merge"
                 onChange={(e) => setMerge(e.target.checked)}
               />
-              Add to existing effects (multi-effect stack)
+              {t('layerStyle.merge')}
             </label>
-            <p style={{ fontSize: 12, opacity: 0.65 }}>
-              Uncheck Enabled and OK to clear the style on the active layer.
-              Menu: Layer ▸ Layer Style ▸ Copy / Paste / Clear.
-            </p>
+            <p style={{ fontSize: 12, opacity: 0.65 }}>{t('layerStyle.clearHint')}</p>
             <div
               data-testid="global-light-panel"
               style={{
@@ -495,7 +493,7 @@ export function LayerStyleDialog({
                 borderTop: '1px solid var(--psy-border-subtle, #444)',
               }}
             >
-              <strong style={{ fontSize: 12 }}>Global Light</strong>
+              <strong style={{ fontSize: 12 }}>{t('layerStyle.globalLight')}</strong>
               <label
                 className="psy-options-control"
                 style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}
@@ -543,7 +541,7 @@ export function LayerStyleDialog({
                 }}
                 style={{ fontSize: 12, padding: '4px 10px' }}
               >
-                Apply Global Light
+                {t('layerStyle.applyGlobalLight')}
               </button>
             </div>
           </div>
@@ -558,7 +556,7 @@ export function LayerStyleDialog({
           }}
         >
           <button type="button" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -588,7 +586,7 @@ export function LayerStyleDialog({
               onClose();
             }}
           >
-            OK
+            {t('common.ok')}
           </button>
         </footer>
       </div>

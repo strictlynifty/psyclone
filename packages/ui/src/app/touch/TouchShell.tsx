@@ -79,7 +79,7 @@ export function TouchShell({
         <div role="dialog" data-testid="touch-menu-sheet" aria-label={t('a11y.appMenu')}>
           <input
             type="search"
-            placeholder="Search menu"
+            placeholder={t('touch.searchMenu')}
             value={menuSearch}
             onChange={(e) => onMenuSearch(e.target.value)}
             style={{ minHeight: HIT, width: '100%' }}
