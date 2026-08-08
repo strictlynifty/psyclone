@@ -1,13 +1,18 @@
-﻿{
+{
   "bench": "style_stack",
   "schema": 1,
-  "refMachine": null,
-  "recordedAt": null,
-  "note": "Not gated until ref machine records. Do not invent numbers.",
+  "refMachine": {
+    "os": "Windows NT 10.0.26200",
+    "cpu": "AMD Ryzen 5 1600 Six-Core Processor",
+    "ramGb": 15.9,
+    "note": "Operator workstation; recorded after SAC Off reboot 2026-08-07"
+  },
+  "recordedAt": "2026-08-07T20:00:00Z",
+  "note": "Criterion [lower estimate upper] mapped to p50=estimate, p95=upper. Gate: p50 +10% / p95 +20%.",
   "cases": {
-    "ten_effects_256": { "p50_ns": null, "p95_ns": null },
-    "twenty_layers_ten_effects_128": { "p50_ns": null, "p95_ns": null },
-    "forty_case_64": { "p50_ns": null, "p95_ns": null }
+    "ten_effects_256": { "p50_ns": 138950000, "p95_ns": 141130000, "criterion": "style-stack/ten-effects/256" },
+    "twenty_layers_ten_effects_128": { "p50_ns": 693280000, "p95_ns": 695360000, "criterion": "style-stack/20-layers-ten-effects/128" },
+    "forty_case_64": { "p50_ns": 20947000, "p95_ns": 20979000, "criterion": "style-fidelity/40-case/64" }
   },
   "regressionGate": { "p50_pct": 10, "p95_pct": 20 }
 }

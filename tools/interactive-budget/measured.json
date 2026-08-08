@@ -1,0 +1,28 @@
+{
+  "suite": "interactive_budget_exit3_measured",
+  "recordedAt": "2026-08-07",
+  "refMachine": {
+    "os": "Windows NT 10.0.26200",
+    "cpu": "AMD Ryzen 5 1600 Six-Core Processor",
+    "ramGb": 15.9
+  },
+  "profile": "release",
+  "document": {
+    "width": 2048,
+    "height": 2048,
+    "paintLayers": 60,
+    "adjLikeLayers": 20,
+    "dirtyRoi": { "x": 512, "y": 512, "width": 256, "height": 256 },
+    "note": "adj-like = low-opacity solid tiles (not full LUT adj stack)"
+  },
+  "measurements": {
+    "roiFlattenP50Ms": 15.96,
+    "roiFlattenP95Ms": 16.34,
+    "fullCanvasFlattenMs": 2136.27,
+    "productGateMs": 100,
+    "roiUnderGate": true,
+    "fullCanvasClaimedInteractive": false
+  },
+  "command": "cargo test -p psyclone-core --release --lib interactive_60_layer_20_adj_roi_under_100ms -- --nocapture",
+  "honesty": "Paint-host FlattenRgba wall-clock after opacity param change. Not browser/wasm present path; product UI still has JS/worker overhead on top."
+}

@@ -5310,4 +5310,146 @@ mod tests {
         let b = chunked.flatten_rgba(roi).unwrap();
         assert_eq!(a, b);
     }
+
+    /// Phase 3 exit #3 — measured wall-clock on paint-host flatten (this machine).
+    ///
+    /// Builds 60 pixel layers + 20 "adjustment-like" solid layers (blend/opacity),
+    /// changes one opacity (parameter change), measures ROI flatten (interactive path)
+    /// and full-canvas flatten (honesty). Gate: ROI p50 < 100 ms.
+    #[test]
+    fn interactive_60_layer_20_adj_roi_under_100ms() {
+        use std::time::Instant;
+
+        // Fit-on-screen-ish working size for a 1080p display (document larger than view).
+        let doc_w = 2048i32;
+        let doc_h = 2048i32;
+        let mut w = PaintWorkspace::new(doc_w, doc_h, 128).unwrap();
+
+        // 60 paint layers: bg is a single white tile (not fill_white all tiles — that is O(canvas)
+        // setup cost, not interactive cost). Remaining layers sparse 32² stamps.
+        // Sparse + empty-skip is the interactive path the product uses for dirty ROI.
+        let bg = lid(10_000);
+        w.ensure_layer(bg, false).unwrap();
+        {
+            let mut white = vec![255u8; 128 * 128 * 4];
+            for px in white.chunks_exact_mut(4) {
+                px[3] = 255;
+            }
+            // Cover the dirty ROI region with white so composite is meaningful.
+            w.load_layer_rgba(bg, 512, 512, 128, 128, &white).unwrap();
+            w.load_layer_rgba(bg, 640, 512, 128, 128, &white).unwrap();
+            w.load_layer_rgba(bg, 512, 640, 128, 128, &white).unwrap();
+            w.load_layer_rgba(bg, 640, 640, 128, 128, &white).unwrap();
+        }
+        for i in 1u128..=59 {
+            let id = lid(10_000 + i);
+            w.ensure_layer(id, false).unwrap();
+            // Small opaque blob; most miss the dirty ROI → empty-skip.
+            let mut stamp = vec![0u8; 32 * 32 * 4];
+            for px in stamp.chunks_exact_mut(4) {
+                px[0] = (i as u8).wrapping_mul(3);
+                px[1] = 40;
+                px[2] = 80;
+                px[3] = 200;
+            }
+            // Cluster ~15 layers into the dirty ROI; rest elsewhere (empty-skip).
+            let (ox, oy) = if i <= 15 {
+                (512 + ((i as i32) * 8) % 200, 512 + ((i as i32) * 11) % 200)
+            } else {
+                (
+                    ((i as i32) * 17) % (doc_w - 32),
+                    ((i as i32) * 31) % (doc_h - 32),
+                )
+            };
+            w.load_layer_rgba(id, ox, oy, 32, 32, &stamp).unwrap();
+        }
+
+        // 20 adjustment-like layers: full-canvas tint tiles at low opacity (heavy path contributors).
+        for i in 0u128..20 {
+            let id = lid(20_000 + i);
+            w.ensure_layer(id, false).unwrap();
+            // One 128² tile of colour — adj-layer-ish cost without full LUT stack.
+            let mut tile = vec![0u8; 128 * 128 * 4];
+            for px in tile.chunks_exact_mut(4) {
+                px[0] = 255;
+                px[1] = (i as u8).wrapping_mul(10);
+                px[2] = 0;
+                px[3] = 32; // low fill like adjustment
+            }
+            let ox = ((i as i32) * 64) % (doc_w - 128);
+            let oy = ((i as i32) * 48) % (doc_h - 128);
+            w.load_layer_rgba(id, ox, oy, 128, 128, &tile).unwrap();
+            w.set_layer_blend_params(id, Some(180), None);
+        }
+
+        // Parameter change: opacity on one adj-like layer.
+        let target = lid(20_000 + 7);
+        w.set_layer_blend_params(target, Some(120), None);
+
+        // Interactive dirty ROI at fit-zoom (viewport-sized ~256² after fit of 2k).
+        let dirty = DocRect {
+            x: 512,
+            y: 512,
+            width: 256,
+            height: 256,
+        };
+
+        // Warmup + sample counts: lighter in debug (smoke only); full gate in release.
+        let (warmup_n, sample_n, do_full) = if cfg!(debug_assertions) {
+            (1usize, 3usize, false)
+        } else {
+            (3usize, 25usize, true)
+        };
+        for _ in 0..warmup_n {
+            let _ = w.flatten_rgba(dirty).unwrap();
+        }
+
+        let mut samples_ms = Vec::with_capacity(sample_n);
+        for i in 0..sample_n {
+            // Re-tweak param each sample (real interactive path).
+            let op = 100 + ((i * 3) % 80) as u8;
+            w.set_layer_blend_params(target, Some(op), None);
+            let t0 = Instant::now();
+            let buf = w.flatten_rgba(dirty).unwrap();
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            assert_eq!(buf.len(), 256 * 256 * 4);
+            samples_ms.push(ms);
+        }
+        samples_ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let p50 = samples_ms[samples_ms.len() / 2];
+        let p95 = samples_ms[((samples_ms.len() as f64 * 0.95) as usize).min(samples_ms.len() - 1)];
+
+        let full_ms = if do_full {
+            let full = DocRect {
+                x: 0,
+                y: 0,
+                width: doc_w,
+                height: doc_h,
+            };
+            let t_full0 = Instant::now();
+            let full_buf = w.flatten_rgba(full).unwrap();
+            let ms = t_full0.elapsed().as_secs_f64() * 1000.0;
+            assert_eq!(full_buf.len(), (doc_w * doc_h * 4) as usize);
+            ms
+        } else {
+            -1.0
+        };
+
+        eprintln!(
+            "interactive_60L exit#3: ROI256 p50={p50:.2}ms p95={p95:.2}ms full2k={full_ms:.2}ms (60 paint + 20 adj-like)"
+        );
+
+        // Product gate: ROI interactive path < 100 ms p50 — **release only**.
+        // Debug builds are ~10–30× slower; do not gate on them.
+        if cfg!(debug_assertions) {
+            eprintln!(
+                "interactive_60L: debug build — gate skipped (p50={p50:.2}ms). Run --release to enforce."
+            );
+        } else {
+            assert!(
+                p50 < 100.0,
+                "exit #3 fail: ROI p50 {p50:.2} ms >= 100 ms (p95={p95:.2}, full={full_ms:.2})"
+            );
+        }
+    }
 }

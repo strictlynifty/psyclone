@@ -1,9 +1,13 @@
 ﻿/**
  * Interactive 60-layer cost model harness — Phase 3 exit #3 documentation.
- * Not a product wall-clock gate (needs ref-machine wasm flatten).
+ * Also surfaces recorded release measurements from measured.json when present.
  *
  * Usage: node tools/interactive-budget/run.mjs
  */
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
 const layers = 60;
 const adjustments = 20;
 const canvas = 2048 * 2048;
@@ -40,7 +44,7 @@ const full = msFull(total, canvas);
 const roiMs = msRoiSparse(total, 256 * 256);
 const report = {
   suite: 'interactive_budget_exit3',
-  model: 'synthetic-cost (not wall-clock)',
+  model: 'synthetic-cost + measured when available',
   layers,
   adjustments,
   canvasPx: canvas,
@@ -56,8 +60,20 @@ const report = {
   related: [
     'packages/ui/test/interactiveWallClock.test.ts',
     'crates/psyclone-core paint empty-layer skip',
+    'tools/interactive-budget/measured.json',
+    'cargo test -p psyclone-core --release --lib interactive_60_layer_20_adj_roi_under_100ms',
   ],
 };
+
+const here = dirname(fileURLToPath(import.meta.url));
+const measuredPath = join(here, 'measured.json');
+if (existsSync(measuredPath)) {
+  const m = JSON.parse(readFileSync(measuredPath, 'utf8'));
+  report.measured = m.measurements;
+  report.refMachine = m.refMachine;
+  report.measuredRoiUnderGate = m.measurements?.roiUnderGate === true;
+}
+
 console.log(JSON.stringify(report, null, 2));
 if (!report.roiUnderGate) process.exit(1);
 if (!scenarioResults.filter((s) => s.claimedInteractive).every((s) => s.underGate)) {

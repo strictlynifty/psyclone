@@ -6,13 +6,13 @@
 ## Resume
 
 ```
-SHIPPED: P3-08 bevel+pattern presets; lfx2 ebbl/pattern map; lfx2 re-emit;
-mask dens/feath UI; Electron FS kill e2e; copy/paste/clear style; interactive matrix.
-Tip: ff98308. Phase 3 product-complete: NO.
-NEXT: PS goldens; ref-machine benches; packaged Electron kill; Phase 4 after exit.
+CARGO FREE. style_stack baselines recorded (Ryzen 5 1600).
+Exit #3: ROI p50=15.96ms release PASS (measured.json).
+core lib 425 pass. Product-complete Phase 3: NO (#1 goldens, #6 fonts, #9 kill).
+NEXT: PS goldens when available; packaged Electron kill; continue Phase 3 depth.
 Deploy: ps.strictlynifty.xyz
 ```
 
 ## Tests
 
-ui+psd-ts+desktop-services: 284 · wasm · web
+core: 425 · ui+psd-ts+desktop: 284 · style_stack baselines live

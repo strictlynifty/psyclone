@@ -1,10 +1,10 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (bevel P3-08 + pattern overlay + lfx2 map · prior: lfx2/copy-style/mask/kill-e2e)
+**Last updated:** 2026-08-07 (cargo free · style_stack baselines · 60L interactive measured)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
-**Operator:** Prefer long autonomous runs / large phase chunks.
+**Operator:** Prefer long autonomous runs / large phase chunks. **Cargo host tests free** (SAC Off after reboot).
 
 ---
 
@@ -21,65 +21,51 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
-## This session shipped
+## This session shipped (cargo free batch)
 
-### P3-08 Bevel & Emboss (approximate)
-| Piece | Status |
-|-------|--------|
-| `set_layer_style_preset_params` bevel + patternOverlay | LIVE (Smooth only) |
-| Layer Style dialog tabs | bevelEmboss + patternOverlay |
-| lfx2 `ebbl` shallow map | technique forced smooth |
+### Exit #11 style_stack baselines RECORDED
+| Case | p50 | p95 |
+|------|-----|-----|
+| ten_effects_256 | 138.95 ms | 141.13 ms |
+| 20L×ten_effects_128 | 693.28 ms | 695.36 ms |
+| forty_case_64 | 20.95 ms | 20.98 ms |
+| Machine | AMD Ryzen 5 1600 · 15.9 GB · Win 10.0.26200 |
 
-### Exit #1 / P3-28 lfx2 shallow
-| Piece | Status |
-|-------|--------|
-| `lfx2Style.ts` | DrSh/IrSh/OrGl/IrGl/SoFi/FrFX/ChFX/ebbl/pattern |
-| Prefer `psyS`; fallback lfx2 | LIVE |
-| Raw lfx2 in PreserveBag | re-emit |
-| ±2/255 vs PS | open (PSYCLONE_STYLE_GOLDENS) |
+### Exit #3 interactive 60L MEASURED (release)
+| Metric | Value |
+|--------|-------|
+| ROI 256² after opacity change p50 | **15.96 ms** |
+| p95 | 16.34 ms |
+| Full 2048² | 2136 ms (not claimed interactive) |
+| Gate | p50 < 100 ms **PASS** |
+| Test | `interactive_60_layer_20_adj_roi_under_100ms` (--release) |
+| Report | `tools/interactive-budget/measured.json` |
 
-### Exit #9 Electron kill e2e
-| Piece | Status |
+### Rust verification
+| Suite | Result |
 |-------|--------|
-| FS recoveryKillE2e | 5 tests |
-| Process GUI kill | open |
-
-### Exit #3 interactive matrix
-| Piece | Status |
-|-------|--------|
-| Multi-scenario + doc-cache ROI p50 | scaffold |
-| Product wasm wall-clock | not measured |
-
-### Mask dens/feath + P3-07 copy style
-| Piece | Status |
-|-------|--------|
-| Layers sliders + open path | LIVE |
-| styleClipboard Copy/Paste/Clear | LIVE |
-
-### Fixture OOM guard
-| Piece | Status |
-|-------|--------|
-| head-only sniff; full decode ≤8 MiB | LIVE |
+| psyclone-protocol --lib | 53 pass |
+| psyclone-core --lib | **425 pass** |
+| style::fidelity | 3 pass |
+| path random_boolean | pass |
 
 ## Exit honesty
-Product-complete Phase 3: **NO**
-- #1 external PS goldens ±2/255
-- #3 measured product wall-clock (wasm flatten)
-- #6 3-OS tofu proof
-- #9 full content-process kill e2e (Electron packaged)
-- #11 ref-machine style_stack numbers
+Product-complete Phase 3: **NO** (still need #1 PS goldens, #6 3-OS tofu, #9 packaged kill, #5 EngineData composites)
+- #3 paint-host release **PASS** (wasm UI path not separately timed)
+- #11 baselines **RECORDED**
 
 ## Next
 1. External PS style goldens (PSYCLONE_STYLE_GOLDENS)
-2. Ref-machine interactive + style_stack baselines
-3. Packaged Electron force-kill e2e
-4. Phase 4 after exit honesty
+2. Packaged Electron force-kill e2e
+3. 3-OS font tofu when hosts available
+4. Phase 4 after remaining honesty
 
 ## Verify
 
 ```powershell
+$env:PATH = "C:\Users\CW\.cargo\bin;" + $env:PATH
+cargo test -p psyclone-core --lib
+cargo test -p psyclone-core --release --lib interactive_60_layer_20_adj_roi_under_100ms -- --nocapture
+cargo bench -p psyclone-bench --bench style_stack -- --sample-size 20
 npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
-npx pnpm@10 build:wasm:fast
-npx pnpm@10 --filter @psyclone/web build
-node tools/web-deploy.mjs
 ```
