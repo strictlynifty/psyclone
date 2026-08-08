@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (soft type-mask A8 · Fade custom · pattern list/delete)
-**Tip:** `8433406` � branch `main`
+**Last updated:** 2026-08-07 (recovery dialog · honest rasterize · shape props · adj menus)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,33 +24,33 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### P3-18 soft Type Mask (A8) + vertical
+### P3-26 recovery product loop
 | Piece | Status |
 |-------|--------|
-| `applySoftTypeMaskFromRaster` temp layer + SelectLayerTransparency | LIVE + vitest mock |
-| Type tool + Type on Path use soft A8 (AABB fallback) | LIVE |
-| Rust: select_layer_transparency soft edge + survives remove_layer | green |
-| Vertical Type (options + Type ▸ Vertical Type) | LIVE |
-| Filter ▸ Offset | LIVE |
+| `buildRecoveryOffer` + RecoveryOfferDialog on boot | LIVE + vitest |
+| Restore → `file.journalRecover` | LIVE |
+| Electron dual-write checkpoint `.psy.bin` IPC | LIVE (desktop) |
+| `loadCheckpointPsyAsync` Electron fallback | LIVE |
 
-### P3-18 type on path (prior + still true)
+### P3-31 honest rasterize
 | Piece | Status |
 |-------|--------|
-| raster stamp · path · Character AA · Type Mask soft | LIVE |
+| Adjustment layers **blocked** (no empty shell) | LIVE + vitest |
+| Confirm dialog on warnings | LIVE |
+| Vector mask clears hasLayerMask meta | LIVE |
 
-### Edit Fade + patterns
+### P3-13 / P3-19
 | Piece | Status |
 |-------|--------|
-| Fade 25/50/75 + **Fade Amount…** (prompt, parseFadeAmount) | LIVE |
-| List Patterns / Delete Last Pattern | LIVE |
-| Pattern Overlay host bitmap + picker | LIVE |
+| Shape Properties panel (right dock) | LIVE |
+| Image ▸ Adjustments Photo Filter + Gradient Map | LIVE |
 
 ### Prior still true
-Define/Fill pattern · multi-island path · channel plane · style-emit · vmsk · exit #3/#11
+Soft Type Mask A8 · Vertical Type · Fade amounts · Pattern Overlay · Offset filter
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #6 3-OS glyphs · #9 packaged kill
+- #1 PS goldens · #6 3-OS glyphs · #9 packaged GUI taskkill (dialog+FS e2e stronger)
 
 ## Tests
-core: **457** · typeMaskSelect + fadeAmount + typeOnPath vitest green
+recoveryOffer + rasterizePlan + typeMaskSelect + fadeAmount vitest green

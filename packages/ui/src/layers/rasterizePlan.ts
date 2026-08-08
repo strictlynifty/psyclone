@@ -109,7 +109,11 @@ export function planMirrorRasterize(
     }
   }
   if (k === 'adjustment') {
-    warnings.push('Adjustment layer rasterize: bake not implemented — becomes empty pixel shell.');
+    // Honest block: empty-shell “success” was a product lie (**P3-31**).
+    warnings.push(
+      'Adjustment layer rasterize is not implemented — bake via Merge or Flatten first.',
+    );
+    canProceed = false;
   }
 
   if (canProceed && warnings.length === 0 && k !== 'pixel') {

@@ -38,6 +38,7 @@ export const DEFAULT_DOCK: DockModel = {
     { id: "history", zone: "right", order: 3, width: 280 },
     { id: "type", zone: "right", order: 4, width: 280 },
     { id: "paths", zone: "right", order: 5, width: 280 },
+    { id: "properties", zone: "right", order: 6, width: 280 },
   ],
   workspaces: [],
   activeWorkspaceId: null,

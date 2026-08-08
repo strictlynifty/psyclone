@@ -6,19 +6,19 @@
 ## Resume
 
 ```
-Soft Type Mask A8; Vertical Type; Fade Amount…; Offset filter.
-Exit product-complete: NO — #1 PS goldens / #6 glyphs / #9 packaged kill.
+Recovery offer dialog + durable checkpoint IPC.
+Honest rasterize; Shape Properties; Image Photo Filter/Gradient Map.
+Exit product-complete: NO — #1/#6/#9 packaged kill still open.
 ```
 
-## Latest wave (main tip ~`8433406`)
+## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-18 soft mask** | `typeMaskSelect.applySoftTypeMaskFromRaster` — Type tool + Type on Path; AABB fallback |
-| **P3-18 vertical** | Options bar + Type ▸ Vertical Type — character columns |
-| **Edit Fade** | Fade Amount… + parseFadeAmount; List/Delete Last Pattern menus |
-| **P3-20** | Filter ▸ Offset menu |
-| Tests | core **457**; typeMaskSelect + fadeAmount vitest |
+| **P3-26** | Boot RecoveryOfferDialog; Electron writeCheckpoint/readCheckpoint |
+| **P3-31** | Block adjustment empty-shell; confirm warnings; vector mask meta clear |
+| **P3-13** | Shape Properties right-dock panel |
+| **P3-19** | Photo Filter + Gradient Map under Image ▸ Adjustments |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

@@ -22,7 +22,9 @@ import { NativeAddonHost } from './native/NativeAddonHost.js';
 import { registerPsySchemeHandler, registerPsySchemePrivileges } from './protocol/psyScheme.js';
 import {
   createFsRecoveryStore,
+  readCheckpointFile,
   scanRecoveryOnLaunch,
+  writeCheckpointFile,
   writeJournalFile,
 } from './services/recovery.js';
 import {
@@ -111,6 +113,21 @@ app
       'psyclone:journal-write',
       async (_e, documentId: string, json: string) => {
         return writeJournalFile(app.getPath('userData'), documentId, json);
+      },
+    );
+    ipcMain.handle(
+      'psyclone:checkpoint-write',
+      async (_e, documentId: string, bytes: Uint8Array | number[]) => {
+        const u8 =
+          bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as number[]);
+        return writeCheckpointFile(app.getPath('userData'), documentId, u8);
+      },
+    );
+    ipcMain.handle(
+      'psyclone:checkpoint-read',
+      async (_e, documentId: string) => {
+        const data = readCheckpointFile(app.getPath('userData'), documentId);
+        return data ? Array.from(data) : null;
       },
     );
     ipcMain.handle('psyclone:recovery-delete', async (_e, path: string) => {

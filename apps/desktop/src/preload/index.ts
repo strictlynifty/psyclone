@@ -52,6 +52,10 @@ export interface PsycloneBridge {
    * Returns absolute path written.
    */
   writeJournal(documentId: string, json: string): Promise<string>;
+  /** Dual-write .psy checkpoint next to journal (**P3-26**). */
+  writeCheckpoint(documentId: string, bytes: Uint8Array): Promise<string>;
+  /** Read durable checkpoint bytes if present. */
+  readCheckpoint(documentId: string): Promise<number[] | null>;
   /** Scan dirty journals on disk. */
   recoveryScan(): Promise<{
     needsRecovery: number;
@@ -88,6 +92,10 @@ const bridge: PsycloneBridge = {
   },
   writeJournal: (documentId: string, json: string) =>
     ipcRenderer.invoke('psyclone:journal-write', documentId, json) as Promise<string>,
+  writeCheckpoint: (documentId: string, bytes: Uint8Array) =>
+    ipcRenderer.invoke('psyclone:checkpoint-write', documentId, bytes) as Promise<string>,
+  readCheckpoint: (documentId: string) =>
+    ipcRenderer.invoke('psyclone:checkpoint-read', documentId) as Promise<number[] | null>,
   recoveryScan: () =>
     ipcRenderer.invoke('psyclone:recovery-scan') as Promise<{
       needsRecovery: number;

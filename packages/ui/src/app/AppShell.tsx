@@ -39,6 +39,9 @@ import { useQuickSelectTool } from '../viewport/useQuickSelectTool.js';
 import { useBackgroundEraserTool } from '../viewport/useBackgroundEraserTool.js';
 import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
+import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
+import { buildRecoveryOffer, type RecoveryOffer } from '../history/recoveryOffer.js';
+import { ShapePropertiesPanel } from '../panels/shape/ShapePropertiesPanel.js';
 import { PerfHudHost } from '../perf/PerfHudHost.js';
 import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
@@ -259,7 +262,7 @@ function useCoreBoot(): void {
           protocol: info.protocol,
           topology: info.topology,
         });
-        // Exit #9: surface dirty crash journal after core is up (non-blocking).
+        // Exit #9 / P3-26: offer recovery dialog when dirty journal exists.
         try {
           const {
             loadJournal,
@@ -271,9 +274,16 @@ function useCoreBoot(): void {
           const j = loadJournal();
           const localDirty = journalNeedsRecovery(j);
           const sum = journalSummary(j);
-          const hasCkpt = Boolean(loadCheckpointPsy());
+          const psy = loadCheckpointPsy();
+          const hasCkpt = Boolean(psy && psy.byteLength > 0);
           const electron = await scanElectronRecovery();
-          if (localDirty || electron.needsRecovery > 0) {
+          const offer = buildRecoveryOffer(j, psy, electron.needsRecovery);
+          if (offer.kind === 'offer') {
+            // Broadcast for AppShell dialog (module event — no Zustand pixels).
+            (
+              globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }
+            ).__psyRecoveryOffer = offer;
+            window.dispatchEvent(new CustomEvent('psy-recovery-offer'));
             useSessionStore.getState().setStatusMessage(
               `Recovery available` +
                 (localDirty
@@ -284,7 +294,7 @@ function useCoreBoot(): void {
                 (electron.needsRecovery > 0
                   ? ` · Electron ${electron.needsRecovery} dirty`
                   : '') +
-                ' — File ▸ Recover from Journal Checkpoint',
+                ' — dialog open or File ▸ Recover',
             );
           }
         } catch {
@@ -647,6 +657,11 @@ export function AppShell() {
   const [viewportSize, setViewportSize] = useState({ width: 640, height: 400 });
   /** P3-07 Layer Style dialog → paint host presets. */
   const [styleOpen, setStyleOpen] = useState(false);
+  /** P3-26 crash recovery offer (exit #9 product half). */
+  const [recoveryOffer, setRecoveryOffer] = useState<Extract<
+    RecoveryOffer,
+    { kind: 'offer' }
+  > | null>(null);
   /** P3-24 Channels panel structure (no pixels in React). */
   const [channels, setChannels] = useState<ChannelRow[]>(() =>
     defaultChannelRows().map((c) => ({ ...c })),
@@ -716,6 +731,21 @@ export function AppShell() {
     });
     return () => {
       unsub();
+    };
+  }, []);
+
+  // P3-26: recovery dialog when core boot detects dirty journal.
+  useEffect(() => {
+    const onOffer = (): void => {
+      const o = (globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer })
+        .__psyRecoveryOffer;
+      if (o && o.kind === 'offer') setRecoveryOffer(o);
+    };
+    window.addEventListener('psy-recovery-offer', onOffer);
+    // Late subscriber: offer may already be stashed.
+    onOffer();
+    return () => {
+      window.removeEventListener('psy-recovery-offer', onOffer);
     };
   }, []);
 
@@ -945,6 +975,11 @@ export function AppShell() {
     },
     { id: 'history', title: 'History', render: () => <HistoryPanel /> },
     { id: 'type', title: 'Type', render: () => <TypePanel /> },
+    {
+      id: 'properties',
+      title: 'Shape',
+      render: () => <ShapePropertiesPanel />,
+    },
     {
       id: 'paths',
       title: 'Paths',
@@ -1447,6 +1482,28 @@ export function AppShell() {
           HUD {perfHudOpen ? 'on' : 'off'} · Ctrl/⌘+Alt+P
         </span>
       </footer>
+
+      {recoveryOffer ? (
+        <RecoveryOfferDialog
+          offer={recoveryOffer}
+          onDismiss={() => {
+            setRecoveryOffer(null);
+            (
+              globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }
+            ).__psyRecoveryOffer = undefined;
+            useSessionStore
+              .getState()
+              .setStatusMessage('Recovery dismissed — continue editing');
+          }}
+          onRestore={() => {
+            setRecoveryOffer(null);
+            (
+              globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }
+            ).__psyRecoveryOffer = undefined;
+            void runCommand(asCommandId('file.journalRecover'));
+          }}
+        />
+      ) : null}
 
       <LayerStyleDialog
         open={styleOpen}

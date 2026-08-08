@@ -135,6 +135,32 @@ export function writeJournalFile(
   return path;
 }
 
+/** Persist a .psy checkpoint blob next to the journal (**P3-26** durable). */
+export function writeCheckpointFile(
+  userDataPath: string,
+  documentId: string,
+  bytes: Uint8Array,
+): string {
+  const dir = join(userDataPath, 'journals');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64) || 'session';
+  const path = join(dir, `${safe}.psy.bin`);
+  writeFileSync(path, Buffer.from(bytes));
+  return path;
+}
+
+/** Read durable checkpoint if present. */
+export function readCheckpointFile(
+  userDataPath: string,
+  documentId: string,
+): Uint8Array | null {
+  const dir = join(userDataPath, 'journals');
+  const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64) || 'session';
+  const path = join(dir, `${safe}.psy.bin`);
+  if (!existsSync(path)) return null;
+  return new Uint8Array(readFileSync(path));
+}
+
 /**
  * Boot-time scan: log recovery candidates. Returns summary for IPC.
  */

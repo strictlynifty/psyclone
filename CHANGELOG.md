@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### Recovery dialog + honest rasterize + shape props (2026-08-07)
+
+- **P3-26 / exit #9:** Boot `RecoveryOfferDialog` when dirty journal; restore runs `file.journalRecover`. Electron IPC `checkpoint-write` / `checkpoint-read` dual-writes `.psy.bin` under userData.
+- **P3-31:** Rasterize blocks adjustment layers (no empty-shell success); confirm on warnings; vector-mask rasterize clears `hasLayerMask` meta.
+- **P3-13:** Shape Properties panel in right dock (live meta + tool defaults).
+- **P3-19:** Image ▸ Adjustments ▸ Photo Filter / Gradient Map.
+
 ### Soft Type Mask A8 + Fade Amount + pattern list (2026-08-07)
 
 - **P3-18:** Type Mask uses temp paint layer + `SelectLayerTransparency` for **soft A8** selection (not hard AABB). Type tool + Type on Path. Rust unit: soft edge + selection survives layer remove.

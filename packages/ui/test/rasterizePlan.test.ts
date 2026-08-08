@@ -76,4 +76,13 @@ describe('rasterizePlan P3-31', () => {
     );
     expect(formatRasterizeWarnings(p).length).toBeGreaterThan(5);
   });
+
+  it('blocks adjustment layers (no empty-shell success)', () => {
+    const p = planMirrorRasterize(
+      { id: 'a', name: 'Curves', kind: 'adjustment' },
+      'layer',
+    );
+    expect(p.canProceed).toBe(false);
+    expect(p.warnings.join(' ')).toMatch(/not implemented|Merge|Flatten/i);
+  });
 });

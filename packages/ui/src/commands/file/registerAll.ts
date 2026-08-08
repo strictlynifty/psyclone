@@ -2047,13 +2047,24 @@ export function registerShellFileCommands(): void {
       run().setStatusMessage(formatRasterizeWarnings(plan));
       return;
     }
+    // Photopea-style confirm when there are non-empty warnings.
+    if (plan.warnings.length > 0 && typeof window !== 'undefined') {
+      const ok = window.confirm(
+        `Rasterize “${layer.name}”?\n\n${plan.warnings.join('\n')}`,
+      );
+      if (!ok) {
+        run().setStatusMessage('Rasterize cancelled');
+        return;
+      }
+    }
     if (layer.kind === 'smartObject' && isCorePaintAvailable()) {
       void coreClearSmartSource(id);
     }
-    // Vector mask: already A8 in host — clear hasLayerMask meta only after apply if requested.
+    // Vector mask: already A8 in host — clear mask meta (structural “rasterize”).
     if (target === 'vectorMask') {
+      useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: false });
       run().setStatusMessage(
-        formatRasterizeWarnings(plan) + ' · mask stays paint-host A8',
+        `Rasterized vector/user mask link on “${layer.name}” · A8 retained in paint host until deleted`,
       );
       return;
     }
@@ -2910,6 +2921,26 @@ export function registerShellFileCommands(): void {
   }
 
   // Image ▸ Adjustments — P3-19 full-res destructive via ApplyPaintFilter kernels.
+  for (const [id, label, filter, param] of [
+    ['image.applyPhotoFilter', 'Photo Filter… (active layer)', 'photoFilter', 25],
+    ['image.applyGradientMap', 'Gradient Map… (active layer)', 'gradientMap', 1],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Image', 'Adjustments'],
+        accelerator: null,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+        run: async () => {
+          await applyFilterOnActive(filter, param, label.replace('… (active layer)', ''));
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   try {
     registerCommand({
       id: asCommandId('image.applyPosterize'),

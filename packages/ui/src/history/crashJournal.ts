@@ -59,6 +59,8 @@ export function loadJournal(): CrashJournalState {
 /** Optional Electron bridge (preload). */
 type PsyBridge = {
   writeJournal?: (documentId: string, json: string) => Promise<string>;
+  writeCheckpoint?: (documentId: string, bytes: Uint8Array) => Promise<string>;
+  readCheckpoint?: (documentId: string) => Promise<number[] | null>;
   recoveryScan?: () => Promise<{
     needsRecovery: number;
     candidates: Array<{ documentId: string; journalPath: string; dirty: boolean }>;
@@ -226,6 +228,15 @@ export function journalCheckpoint(
     } catch {
       psyB64 = undefined;
     }
+    // Dual-write durable .psy.bin under Electron userData (**P3-26**).
+    const bridge = electronBridge();
+    if (bridge?.writeCheckpoint && psyBytes) {
+      void bridge
+        .writeCheckpoint(j.documentId || 'session', psyBytes)
+        .catch(() => {
+          /* main unavailable */
+        });
+    }
   }
   const rec: JournalRecord = {
     kind: 'checkpoint',
@@ -242,6 +253,25 @@ export function journalCheckpoint(
   };
   saveJournal(next);
   return next;
+}
+
+/**
+ * Prefer localStorage checkpoint; fall back to Electron userData .psy.bin.
+ */
+export async function loadCheckpointPsyAsync(
+  documentId?: string,
+): Promise<Uint8Array | null> {
+  const local = loadCheckpointPsy();
+  if (local && local.byteLength > 0) return local;
+  const bridge = electronBridge();
+  if (!bridge?.readCheckpoint) return null;
+  try {
+    const arr = await bridge.readCheckpoint(documentId || loadJournal().documentId || 'session');
+    if (!arr || arr.length === 0) return null;
+    return new Uint8Array(arr);
+  } catch {
+    return null;
+  }
 }
 
 export function journalClose(
