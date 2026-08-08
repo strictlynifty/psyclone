@@ -5,7 +5,7 @@
 
 - **P3-13:** Shape stroke Cap/Join/Align/dash options (raster + OptionsBar + meta re-edit).
 - **P3-14:** Work Path as Layer Mask command + Paths panel Path→Mask + Exclude boolean.
-- **P3-28:** Minimal `vmsk` encode/decode/round-trip in `@psyclone/psd-ts`.
+- **P3-28:** Minimal `vmsk` encode/decode/round-trip; modelled shape write emits `vmsk` from layer bounds.
 - **P3-19:** Auto Tone / Auto Contrast / Auto Color; Shadows/Highlights; Replace Color; Color Lookup (built-in LUTs); Selective Color + Image menus.
 - **P3-20:** Smart Sharpen (thresholded unsharp) + Filter menu.
 

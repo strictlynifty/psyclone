@@ -42,6 +42,7 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 | Piece | Status |
 |-------|--------|
 | `encodeVmskRect` / `decodeVmskRect` / record count | LIVE in `@psyclone/psd-ts` |
+| Shape modelled write emits `vmsk` from layer bounds | LIVE |
 | unit: `vmsk.test.ts` encode+round-trip | green |
 
 ### P3-19 adjustments

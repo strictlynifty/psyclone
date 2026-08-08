@@ -12,6 +12,7 @@ import {
   applyPreserveToWriteLayers,
   type PreserveBag,
 } from '../preserve.js';
+import { encodeVmskRect } from '../read/vmsk.js';
 import { writePsdTier2, type WriteDocument, type WriteLayer } from './tier2.js';
 
 export type ModelledLayerKind = 'pixel' | 'adjustment' | 'fill' | 'shape' | 'group';
@@ -140,11 +141,18 @@ export function buildGradientFillTagged(opts: {
   return withVersion16(writeDescriptor('null', items));
 }
 
-/** Shape layer vector stroke/fill minimal descriptors (**P3-29**). */
+/** Shape layer vector stroke/fill minimal descriptors (**P3-29** + **P3-28** vmsk). */
 export function buildShapeFillStrokeTagged(opts: {
   fillRgb?: readonly [number, number, number];
   strokeRgb?: readonly [number, number, number];
   strokeWidth?: number;
+  /** When set, emit a closed-rect `vmsk` path block for the shape bounds. */
+  vectorMaskRect?: {
+    readonly top: number;
+    readonly left: number;
+    readonly bottom: number;
+    readonly right: number;
+  };
 }): Record<string, Uint8Array> {
   const tags: Record<string, Uint8Array> = {};
   if (opts.fillRgb) {
@@ -165,6 +173,9 @@ export function buildShapeFillStrokeTagged(opts: {
       }),
     ];
     tags.vstk = withVersion16(writeDescriptor('null', items));
+  }
+  if (opts.vectorMaskRect) {
+    tags.vmsk = encodeVmskRect(opts.vectorMaskRect);
   }
   return tags;
 }
@@ -214,6 +225,13 @@ export function writeModelledPsd(doc: ModelledWriteDocument): {
           fillRgb: L.fillRgb,
           strokeRgb: L.strokeRgb,
           strokeWidth: L.strokeWidth,
+          // Rect vector mask from layer bounds (**P3-28** write path).
+          vectorMaskRect: {
+            top: L.top,
+            left: L.left,
+            bottom: L.bottom,
+            right: L.right,
+          },
         }),
       );
     }

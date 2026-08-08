@@ -36,14 +36,17 @@ describe('modelled PSD write P3-29', () => {
     expect(g[3]).toBe(16);
   });
 
-  it('buildShapeFillStrokeTagged produces SoCo and vstk', () => {
+  it('buildShapeFillStrokeTagged produces SoCo, vstk, and optional vmsk', () => {
     const tags = buildShapeFillStrokeTagged({
       fillRgb: [255, 0, 0],
       strokeRgb: [0, 0, 0],
       strokeWidth: 2,
+      vectorMaskRect: { top: 0, left: 0, bottom: 10, right: 20 },
     });
     expect(tags.SoCo).toBeDefined();
     expect(tags.vstk).toBeDefined();
+    expect(tags.vmsk).toBeDefined();
+    expect(tags.vmsk!.byteLength).toBeGreaterThan(4 + 26);
     expect(tags.SoCo!.byteLength).toBeGreaterThan(4);
   });
 
