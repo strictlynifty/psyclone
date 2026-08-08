@@ -17,7 +17,7 @@ Exit complete: NO — blocked on external #1/#6/#9.
 | **P3-25** | multi-column (p5) · stacks · group-edge · height resize · tab/body/float |
 | **P3-17/18** | warp H/V · grapheme delete · AA/meta/preview/convert |
 | **Exit #1** | candidates + manifest tooling — needs PS goldens |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `d16c1e5` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
