@@ -14,6 +14,7 @@
 | P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |
 | P6-20 / P6-22 | **Stronger** | Tool/shell a11y + **full Electron menu** via `t()` |
 | P6-11 Formats TGA/ICO/HDR | **Stronger** | TGA + ICO + BMP + **HDR R/W** + host export; EXR/AVIF/APNG still ADR-025 |
+| P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host open→shape layers + export; core parser expanded |
 | P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards panel uses `t()` |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds ? field/iris/tilt/path/spin paint filters ? `blur_gallery` |

@@ -63,7 +63,7 @@ export function Toolbar(): ReactNode {
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
 
   return (
-    <nav className="psy-toolbar" data-testid="toolbar" aria-label="Tools">
+    <nav className="psy-toolbar" data-testid="toolbar" aria-label={i18n('a11y.tools')}>
       {LIVE_TOOLS.map((tool) => {
         const label = toolLabel(tool);
         return (

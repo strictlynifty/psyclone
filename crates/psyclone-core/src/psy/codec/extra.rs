@@ -733,7 +733,7 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
             name: "JPEG",
             read: false,
             write: false,
-            notes: "sniff only; zune-jpeg ADR-025",
+            notes: "core sniff only ADR-025; host open ImageBitmap; write canvas",
         },
         FormatMatrixRow {
             name: "TIFF",
@@ -787,7 +787,13 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
             name: "WebP/GIF",
             read: false,
             write: false,
-            notes: "sniff; decode refuse until ADR-025",
+            notes: "core refuse ADR-025; host open ImageBitmap; write canvas",
+        },
+        FormatMatrixRow {
+            name: "SVG",
+            read: true,
+            write: true,
+            notes: "path geometry only (no resvg); host import/export P6-12",
         },
     ]
 }

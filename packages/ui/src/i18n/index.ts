@@ -125,6 +125,23 @@ const en: MessageCatalog = {
   'tool.eraser': 'Eraser',
   'tool.hand': 'Hand',
   'tool.zoom': 'Zoom',
+  'a11y.tools': 'Tools',
+  'a11y.zoomIn': 'Zoom in',
+  'a11y.zoomOut': 'Zoom out',
+  'a11y.zoomReset': 'Reset zoom',
+  'a11y.fgColor': 'Foreground colour',
+  'a11y.bgColor': 'Background colour',
+  'a11y.brushSize': 'Size',
+  'a11y.brushHardness': 'Hardness',
+  'a11y.opacity': 'Opacity',
+  'a11y.flow': 'Flow',
+  'a11y.tolerance': 'Tolerance',
+  'a11y.contiguous': 'Contiguous',
+  'a11y.antiAlias': 'Anti-alias',
+  'a11y.sampleAllLayers': 'Sample All Layers',
+  'a11y.typeFamily': 'Type family',
+  'a11y.typeSize': 'Type size',
+  'a11y.autoSelect': 'Auto-Select Layer',
 };
 
 /** Spanish stub — high-visibility chrome only. */

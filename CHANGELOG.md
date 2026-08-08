@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### SVG path import/export + a11y i18n residual (2026-08-08)
+
+- **P6-12**: Expanded core SVG path parser (M/L/H/V/C/Q/S/T/Z, relative, multi-subpath) + document extract/wrap.
+- Host open SVG → shape layers (`pathD` on `MirrorShapeMeta`) + stroke bake; **Export as SVG**.
+- Format matrix: SVG R/W; JPEG/WebP/GIF notes honest about host ImageBitmap vs core ADR-025.
+- **P6-20/22**: OptionsBar/Toolbar/status zoom a11y labels via `t()`.
+
 ### HDR write + BMP/TGA/ICO/HDR host export (2026-08-08)
 
 - **P6-11**: `encode_hdr_rgba8` Radiance RGBE write (flat); matrix HDR write=yes.

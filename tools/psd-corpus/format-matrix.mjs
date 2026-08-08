@@ -11,7 +11,7 @@ const root = join(__dirname, '../..');
 // Keep aligned with psy/codec/extra.rs format_matrix()
 const rows = [
   ['PNG', 'yes', 'yes', 'workspace png crate'],
-  ['JPEG', 'no', 'no', 'sniff only; zune-jpeg ADR-025'],
+  ['JPEG', 'no', 'no', 'core sniff only ADR-025; host open ImageBitmap; write canvas'],
   ['TIFF', 'yes', 'yes', 'uncompressed RGB scaffold'],
   ['BMP', 'yes', 'yes', '32bpp'],
   ['TGA', 'yes', 'yes', 'uncompressed + RLE true-color 16/24/32'],
@@ -20,7 +20,8 @@ const rows = [
   ['AVIF', 'no', 'no', 'sniff only; ADR-025'],
   ['APNG', 'no', 'no', 'sniff acTL only'],
   ['EXR', 'no', 'no', 'deferred with 32-bit deps'],
-  ['WebP/GIF', 'no', 'no', 'sniff; decode refuse until ADR-025'],
+  ['WebP/GIF', 'no', 'no', 'core refuse ADR-025; host open ImageBitmap; write canvas'],
+  ['SVG', 'yes', 'yes', 'path geometry only (no resvg); host import/export P6-12'],
 ];
 
 let md = `# Format matrix (generated)\n\nGenerated: ${new Date().toISOString()}\n\n`;

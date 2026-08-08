@@ -21,6 +21,7 @@ export type OpenFormat =
   | 'hdr'
   | 'tga'
   | 'ico'
+  | 'svg'
   | 'unknown';
 
 export interface OpenResult {
@@ -42,6 +43,8 @@ export interface OpenResult {
    * (**P6-11**); host may also decode HDR via `decodeHdrRgba8`.
    */
   readonly coreDecode?: boolean;
+  /** SVG path geometry import (**P6-12**) — no resvg; path→shape host path. */
+  readonly svgImport?: boolean;
 }
 
 /** Sniff magic bytes only — never the file extension. */
@@ -120,6 +123,20 @@ export function sniffFormat(bytes: Uint8Array): OpenFormat {
   ) {
     return 'ico';
   }
+  // SVG (ASCII/XML) — before weak TGA
+  {
+    const n = Math.min(bytes.length, 256);
+    let ascii = '';
+    for (let i = 0; i < n; i++) {
+      const b = bytes[i] ?? 0;
+      if (b === 0) break;
+      ascii += String.fromCharCode(b);
+    }
+    const t = ascii.trimStart().toLowerCase();
+    if (t.startsWith('<svg') || (t.startsWith('<?xml') && t.includes('<svg'))) {
+      return 'svg';
+    }
+  }
   // TGA true-color (type 2 / 10) — weak sniff; after stronger magics.
   if (
     bytes.length >= 18 &&
@@ -182,6 +199,11 @@ export function openBySignature(bytes: Uint8Array): OpenResult {
       return {
         format,
         coreDecode: true, // host BITMAP ICO
+      };
+    case 'svg':
+      return {
+        format,
+        svgImport: true,
       };
     default:
       return { format: 'unknown', error: 'unrecognized file signature' };

@@ -81,6 +81,11 @@ export interface MirrorShapeMeta {
   readonly strokeJoin?: 'miter' | 'round' | 'bevel';
   readonly strokeAlign?: 'center' | 'inside' | 'outside';
   readonly dash?: boolean;
+  /**
+   * Free path data from SVG import (**P6-12**). When set, geometry is path `d`
+   * rather than parametric rect/ellipse; bounds still frame the path.
+   */
+  readonly pathD?: string;
 }
 
 export interface MirrorLayer {

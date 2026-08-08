@@ -41,6 +41,7 @@ import {
   SAMPLE_SIZES,
   type SampleSize,
 } from '../color/sampleAverage.js';
+import { t } from '../i18n/index.js';
 
 export function OptionsBar(): ReactNode {
   const toolId = useSessionStore(selectActiveToolId);
@@ -83,7 +84,7 @@ export function OptionsBar(): ReactNode {
         type="checkbox"
         checked={sampleAllLayers}
         data-testid="sample-all-layers"
-        aria-label="Sample All Layers"
+        aria-label={t('a11y.sampleAllLayers')}
         onChange={(e) => {
           const v = e.target.checked;
           sampleScopeSettings.sampleAllLayers = v;
@@ -120,7 +121,7 @@ export function OptionsBar(): ReactNode {
         <input
           type="color"
           value={fg}
-          aria-label="Foreground colour"
+          aria-label={t('a11y.fgColor')}
           data-testid="foreground-color"
           onChange={(e) => {
             setForegroundHex(e.target.value);
@@ -134,7 +135,7 @@ export function OptionsBar(): ReactNode {
         <input
           type="color"
           value={bg}
-          aria-label="Background colour"
+          aria-label={t('a11y.bgColor')}
           data-testid="background-color"
           onChange={(e) => {
             setBackgroundHex(e.target.value);
@@ -220,7 +221,7 @@ export function OptionsBar(): ReactNode {
               min={1}
               max={500}
               value={brush.sizePx}
-              aria-label="Size"
+              aria-label={t('a11y.brushSize')}
               className="psy-options-number"
               data-testid="brush-size"
               onChange={(e) => {
@@ -235,7 +236,7 @@ export function OptionsBar(): ReactNode {
               min={0}
               max={100}
               value={brush.hardness}
-              aria-label="Hardness"
+              aria-label={t('a11y.brushHardness')}
               className="psy-options-number"
               data-testid="brush-hardness"
               onChange={(e) => {
@@ -250,7 +251,7 @@ export function OptionsBar(): ReactNode {
               min={0}
               max={100}
               value={brush.opacity}
-              aria-label="Opacity"
+              aria-label={t('a11y.opacity')}
               className="psy-options-number"
               data-testid="brush-opacity"
               onChange={(e) => {
@@ -265,7 +266,7 @@ export function OptionsBar(): ReactNode {
               min={1}
               max={100}
               value={brush.flow}
-              aria-label="Flow"
+              aria-label={t('a11y.flow')}
               className="psy-options-number"
               data-testid="brush-flow"
               onChange={(e) => {
@@ -281,7 +282,7 @@ export function OptionsBar(): ReactNode {
             <input
               type="text"
               value={typeFamily}
-              aria-label="Type family"
+              aria-label={t('a11y.typeFamily')}
               className="psy-options-number"
               style={{ width: 120, textAlign: 'left' }}
               data-testid="options-type-family"
@@ -299,7 +300,7 @@ export function OptionsBar(): ReactNode {
               min={4}
               max={512}
               value={typeSize}
-              aria-label="Type size"
+              aria-label={t('a11y.typeSize')}
               className="psy-options-number"
               data-testid="options-type-size"
               onChange={(e) => {
@@ -478,7 +479,7 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               checked={moveAutoSelect}
               data-testid="move-auto-select"
-              aria-label="Auto-Select Layer"
+              aria-label={t('a11y.autoSelect')}
               onChange={(e) => {
                 const v = e.target.checked;
                 moveToolSettings.autoSelect = v;
@@ -545,7 +546,7 @@ export function OptionsBar(): ReactNode {
               min={0}
               max={255}
               value={bucket.tolerance}
-              aria-label="Tolerance"
+              aria-label={t('a11y.tolerance')}
               className="psy-options-number"
               data-testid="bucket-tolerance"
               onChange={(e) => {
@@ -562,7 +563,7 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               checked={bucketContiguous}
               data-testid="bucket-contiguous"
-              aria-label="Contiguous"
+              aria-label={t('a11y.contiguous')}
               onChange={(e) => {
                 const v = e.target.checked;
                 bucketSettings.contiguous = v;
@@ -994,7 +995,7 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               checked={bucketContiguous}
               data-testid="magic-eraser-contiguous"
-              aria-label="Contiguous"
+              aria-label={t('a11y.contiguous')}
               onChange={(e) => {
                 const v = e.target.checked;
                 bucketSettings.contiguous = v;
@@ -1154,7 +1155,7 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               checked={wandContiguous}
               data-testid="wand-contiguous"
-              aria-label="Contiguous"
+              aria-label={t('a11y.contiguous')}
               onChange={(e) => {
                 const v = e.target.checked;
                 wandSettings.contiguous = v;
@@ -1171,7 +1172,7 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               checked={wandAntiAlias}
               data-testid="wand-anti-alias"
-              aria-label="Anti-alias"
+              aria-label={t('a11y.antiAlias')}
               onChange={(e) => {
                 const v = e.target.checked;
                 wandSettings.antiAlias = v;

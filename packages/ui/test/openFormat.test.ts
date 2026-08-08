@@ -18,4 +18,11 @@ describe('openBySignature hdr/bmp', () => {
     const bytes = new Uint8Array([0x42, 0x4d, 0, 0]);
     expect(sniffFormat(bytes)).toBe('bmp');
   });
+
+  it('sniffs svg', () => {
+    const bytes = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    expect(sniffFormat(bytes)).toBe('svg');
+    const r = openBySignature(bytes);
+    expect(r.svgImport).toBe(true);
+  });
 });

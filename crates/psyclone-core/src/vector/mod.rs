@@ -17,4 +17,7 @@ pub use path::{
 pub use shape::{
     FillRule, LiveShape, ShapeLayer, ShapeStroke, StrokeAlign, StrokeCap, StrokeJoin,
 };
-pub use svg::{parse_svg_path_d, rect_to_svg_d};
+pub use svg::{
+    extract_svg_path_d_list, parse_svg_document, parse_svg_path_d, path_to_svg_d, rect_to_svg_d,
+    sniff_svg, wrap_svg_document,
+};

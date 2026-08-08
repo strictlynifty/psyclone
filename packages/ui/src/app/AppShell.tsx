@@ -3173,7 +3173,7 @@ export function AppShell() {
         <span className="psy-scrubby" data-testid="status-zoom">
           <button
             type="button"
-            aria-label="Zoom out"
+            aria-label={t('a11y.zoomOut')}
             onClick={() => {
               setView(zoomAt(view, 1 / 1.25, doc.width / 2, doc.height / 2));
             }}
@@ -3183,7 +3183,7 @@ export function AppShell() {
           <span>{Math.round(view.zoom * 100)}%</span>
           <button
             type="button"
-            aria-label="Zoom in"
+            aria-label={t('a11y.zoomIn')}
             onClick={() => {
               setView(zoomAt(view, 1.25, doc.width / 2, doc.height / 2));
             }}
@@ -3192,7 +3192,7 @@ export function AppShell() {
           </button>
           <button
             type="button"
-            aria-label="Reset zoom"
+            aria-label={t('a11y.zoomReset')}
             onClick={() => {
               setView({ ...view, zoom: 1, panX: 0, panY: 0 });
             }}

@@ -314,7 +314,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const file = await pickFile(
-          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,.bmp,.hdr,.tga,.ico,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/bmp,image/vnd.radiance,image/x-targa,image/x-tga,image/x-icon',
+          '.psd,.psb,.png,.jpg,.jpeg,.webp,.gif,.tif,.tiff,.bmp,.hdr,.tga,.ico,.svg,image/png,image/jpeg,image/webp,image/gif,image/tiff,image/bmp,image/vnd.radiance,image/x-targa,image/x-tga,image/x-icon,image/svg+xml',
         );
         if (!file) return;
         const buf = new Uint8Array(await file.arrayBuffer());
@@ -629,6 +629,79 @@ export function registerShellFileCommands(): void {
           } catch (e) {
             run().setStatusMessage(
               `ICO open failed: ${e instanceof Error ? e.message : String(e)}`,
+            );
+          }
+          return;
+        }
+        // **P6-12** SVG → shape layers (geometry; host stroke bake for present).
+        if (result.svgImport && result.format === 'svg') {
+          try {
+            const text = new TextDecoder().decode(buf);
+            const { importSvgDocument, rasterizeSvgPaths } = await import(
+              '../../file/svgImport.js'
+            );
+            const imp = importSvgDocument(text);
+            if (!imp || imp.paths.length === 0) {
+              run().setStatusMessage('SVG open failed: no path data');
+              return;
+            }
+            const layerNames = imp.paths.map((_, i) => `Path ${i + 1}`);
+            const doc = mirrorFromPsdIngest({
+              title: file.name,
+              width: imp.width,
+              height: imp.height,
+              layerNames,
+            });
+            // Attach path metas (shapeKind=path + pathD).
+            const layers = { ...doc.layers };
+            const rootIds = [...doc.roots];
+            for (let i = 0; i < imp.paths.length; i++) {
+              const id = rootIds[i];
+              const p = imp.paths[i]!;
+              if (!id || !layers[id]) continue;
+              layers[id] = {
+                ...layers[id]!,
+                kind: 'shape',
+                name: layerNames[i] ?? `Path ${i + 1}`,
+                shapeMeta: {
+                  shapeKind: 'path',
+                  x: p.bounds.x,
+                  y: p.bounds.y,
+                  width: p.bounds.width,
+                  height: p.bounds.height,
+                  fill: false,
+                  stroke: true,
+                  strokeWidth: 1,
+                  pathD: p.d,
+                },
+              };
+            }
+            const withMeta = { ...doc, layers };
+            if (doc.documentId) setPaintDocumentId(doc.documentId);
+            run().openDocument(withMeta);
+            if (isCorePaintAvailable() && rootIds[0]) {
+              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
+                '../../viewport/corePaint.js'
+              );
+              await coreResetWorkspace(imp.width, imp.height);
+              // Flattened stroke bake on first layer for present (Rule 2: temp canvas only).
+              const rgba = rasterizeSvgPaths(imp.width, imp.height, imp.paths);
+              await coreLoadLayerPixels(
+                rootIds[0],
+                0,
+                0,
+                imp.width,
+                imp.height,
+                rgba,
+              );
+              presentCore(imp.width, imp.height);
+            }
+            run().setStatusMessage(
+              `Opened SVG: ${file.name} (${imp.width}×${imp.height}; ${imp.paths.length} path(s) → shape layers)`,
+            );
+          } catch (e) {
+            run().setStatusMessage(
+              `SVG open failed: ${e instanceof Error ? e.message : String(e)}`,
             );
           }
           return;
@@ -8901,6 +8974,45 @@ export function registerShellFileCommands(): void {
     } catch {
       /* already */
     }
+  }
+
+  // **P6-12** SVG export (shape pathD / parametric → path geometry; no resvg).
+  try {
+    registerCommand({
+      id: asCommandId('file.exportSvg'),
+      label: 'Export as SVG…',
+      menuPath: ['File', 'Export'],
+      accelerator: null,
+      isEnabled: () => run().document.width > 0,
+      run: async () => {
+        const d = run().document;
+        const { exportSvgDocument, shapeMetaToPathD } = await import(
+          '../../file/svgImport.js'
+        );
+        const { downloadBytes, baseName } = await import('../../export/rasterExport.js');
+        const pathDs: string[] = [];
+        for (const id of Object.keys(d.layers)) {
+          const L = d.layers[id];
+          if (!L || L.kind !== 'shape' || !L.shapeMeta) continue;
+          const pd = shapeMetaToPathD(L.shapeMeta);
+          if (pd) pathDs.push(pd);
+        }
+        if (pathDs.length === 0) {
+          // Fallback: document bounds as a rect so export is never empty silence.
+          pathDs.push(
+            `M 0 0 L ${d.width} 0 L ${d.width} ${d.height} L 0 ${d.height} Z`,
+          );
+        }
+        const svg = exportSvgDocument(d.width, d.height, pathDs);
+        const bytes = new TextEncoder().encode(svg);
+        downloadBytes(bytes, `${baseName(d.title)}.svg`, 'image/svg+xml');
+        run().setStatusMessage(
+          `Exported SVG ${d.width}×${d.height} (${pathDs.length} path(s))`,
+        );
+      },
+    });
+  } catch {
+    /* already */
   }
 
   // **P4-01 / P2-32 / P2-35** Multi-layer Export PSD + groups + preserve bag.
