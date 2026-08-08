@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-17/18 type honesty polish (2026-08-08)
+
+- **Anti-alias methods** (Sharp/Crisp/Strong/Smooth) applied on the main type commit path via `applyAntiAliasRgba`.
+- **typeMeta chrome** persists leading/tracking/align/indent/space/AA/warp/vertical/fill for re-edit restore.
+- **Paragraph** spaceBefore/spaceAfter/hyphenate wire into `typeToolSettings` + block spacing on bake.
+- **Justify** uses real word-gap distribution (`justifiedWordPositions`), not tracking+20.
+
 ### P3-25 stack height drag resize (2026-08-08)
 
 - **Seam splitters** (4 px, `02` §3.1): drag transfers flex weight between adjacent accordion stacks.

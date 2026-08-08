@@ -40,9 +40,38 @@ import {
 import { applySoftTypeMaskFromRaster } from '../tools/type/typeMaskSelect.js';
 import { wrapTextWithAdvances } from '../tools/type/textLayout.js';
 import {
+  applyAntiAliasRgba,
+  type AntiAliasMethod,
+} from '../tools/type/typeConvert.js';
+import {
   coerceRunsForText,
   primaryRunStyle,
 } from '../tools/type/typeStyleRuns.js';
+
+/**
+ * Justify a single line by distributing extra width across word gaps
+ * (`06` §4.12 greedy justify). Pure helper — unit-tested.
+ */
+export function justifiedWordPositions(
+  words: readonly string[],
+  wordWidths: readonly number[],
+  targetWidth: number,
+  letterSpacing = 0,
+): number[] {
+  if (words.length === 0) return [];
+  if (words.length === 1) return [0];
+  const natural =
+    wordWidths.reduce((a, b) => a + b, 0) + letterSpacing * (words.length - 1);
+  const extra = Math.max(0, targetWidth - natural);
+  const gap = letterSpacing + extra / (words.length - 1);
+  const xs: number[] = [0];
+  let x = 0;
+  for (let i = 0; i < words.length - 1; i++) {
+    x += (wordWidths[i] ?? 0) + gap;
+    xs.push(x);
+  }
+  return xs;
+}
 
 // Re-export warp types for panels.
 export type { WarpStyle };
@@ -64,6 +93,10 @@ export const typeToolSettings = {
   /** Paragraph (**P3-18**). */
   align: 'left' as 'left' | 'center' | 'right' | 'justify',
   firstLineIndent: 0,
+  spaceBefore: 0,
+  spaceAfter: 0,
+  /** Soft-hyphen / opportunity breaks only (no dictionary) — **P3-18**. */
+  hyphenate: false,
   /** Warp Text (**P3-18**). */
   warpStyle: 'none' as WarpStyle,
   warpBend: 50,
@@ -273,6 +306,8 @@ export function rasterizeTextRgba(
       ? typeToolSettings.leading
       : sizePx * 1.25;
   const lineH = Math.ceil(lead);
+  const spaceBefore = Math.max(0, typeToolSettings.spaceBefore);
+  const spaceAfter = Math.max(0, typeToolSettings.spaceAfter);
   const tracking = typeToolSettings.tracking;
   const vertical = typeToolSettings.vertical;
   const measureLine = (line: string): number => {
@@ -313,8 +348,12 @@ export function rasterizeTextRgba(
     }
     maxW = Math.max(maxW, maxW + indent);
     w = Math.max(1, Math.ceil(maxW) + pad * 2);
-    h = Math.max(1, lineH * lines.length + pad * 2);
-    baseline0 = pad + sizePx;
+    // Paragraph space before/after is applied once (block spacing), not per line.
+    h = Math.max(
+      1,
+      lineH * lines.length + pad * 2 + spaceBefore + spaceAfter,
+    );
+    baseline0 = pad + sizePx + spaceBefore;
   }
   const c = document.createElement('canvas');
   c.width = w;
@@ -363,21 +402,36 @@ export function rasterizeTextRgba(
       if (align === 'center') x = pad + (contentW - lw) / 2;
       else if (align === 'right') x = pad + contentW - lw;
       const y = baseline0 + i * lineH;
-      const track =
-        align === 'justify' && i < lines.length - 1 && line.trim().length > 1
-          ? tracking + 20
-          : tracking;
+      const justifyLine =
+        align === 'justify' &&
+        i < lines.length - 1 &&
+        line.trim().length > 1 &&
+        maxWidth !== undefined &&
+        maxWidth > 0;
+      if (justifyLine && !multi) {
+        // Real word-gap justify (`06` §4.12), not tracking bump.
+        const words = line.trim().split(/\s+/);
+        if (words.length > 1) {
+          const letterSp = (tracking / 1000) * sizePx;
+          const widths = words.map((wd) => mctx.measureText(wd).width);
+          const target = contentW - (i === 0 ? indent : 0);
+          const xs = justifiedWordPositions(words, widths, target, letterSp);
+          const baseX = pad + (i === 0 ? indent : 0);
+          for (let wi = 0; wi < words.length; wi++) {
+            ctx.fillText(words[wi]!, baseX + (xs[wi] ?? 0), y);
+          }
+          continue;
+        }
+      }
       if (multi) {
         // Align globalCursor to first occurrence of line in remaining body.
         const rest = body.slice(globalCursor);
         const at = rest.indexOf(line);
         const g0 = at >= 0 ? globalCursor + at : globalCursor;
-        drawStyledLine(ctx, line, x, y, track, g0, styleRuns, useFamily, sizePx);
+        drawStyledLine(ctx, line, x, y, tracking, g0, styleRuns, useFamily, sizePx);
         globalCursor = g0 + line.length;
-      } else if (align === 'justify' && i < lines.length - 1 && line.trim().length > 1) {
-        applyTracking(ctx, line, pad + (i === 0 ? indent : 0), y, track, sizePx);
       } else {
-        applyTracking(ctx, line, x, y, track, sizePx);
+        applyTracking(ctx, line, x, y, tracking, sizePx);
       }
     }
   }
@@ -397,6 +451,11 @@ export function rasterizeTextRgba(
     width = warped.width;
     height = warped.height;
     pixels = warped.pixels;
+  }
+  // Character anti-alias methods (**P3-18**) — distinct kernels after bake.
+  const aa = typeToolSettings.antiAlias as AntiAliasMethod;
+  if (aa !== 'none') {
+    applyAntiAliasRgba(pixels, width, height, aa);
   }
   return { width, height, pixels, baseline: baseline0 };
 }
@@ -486,6 +545,19 @@ export function typeReeditSessionFromMeta(
       readonly bold?: boolean;
       readonly italic?: boolean;
     }[];
+    leading?: number;
+    tracking?: number;
+    align?: 'left' | 'center' | 'right' | 'justify';
+    firstLineIndent?: number;
+    spaceBefore?: number;
+    spaceAfter?: number;
+    antiAlias?: 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth';
+    allCaps?: boolean;
+    fauxBold?: boolean;
+    fauxItalic?: boolean;
+    vertical?: boolean;
+    warpStyle?: string;
+    warpBend?: number;
   },
 ): Session {
   // Seed pending multi-style runs for Character panel apply-to-range.
@@ -503,6 +575,28 @@ export function typeReeditSessionFromMeta(
   }
   typeToolSettings.family = meta.family;
   typeToolSettings.sizePx = meta.sizePx;
+  // Restore full chrome so re-edit matches committed look (**P3-17/18**).
+  if (meta.leading !== undefined) typeToolSettings.leading = meta.leading;
+  if (meta.tracking !== undefined) typeToolSettings.tracking = meta.tracking;
+  if (meta.align !== undefined) typeToolSettings.align = meta.align;
+  if (meta.firstLineIndent !== undefined) {
+    typeToolSettings.firstLineIndent = meta.firstLineIndent;
+  }
+  if (meta.spaceBefore !== undefined) {
+    typeToolSettings.spaceBefore = meta.spaceBefore;
+  }
+  if (meta.spaceAfter !== undefined) {
+    typeToolSettings.spaceAfter = meta.spaceAfter;
+  }
+  if (meta.antiAlias !== undefined) typeToolSettings.antiAlias = meta.antiAlias;
+  if (meta.allCaps !== undefined) typeToolSettings.allCaps = meta.allCaps;
+  if (meta.fauxBold !== undefined) typeToolSettings.fauxBold = meta.fauxBold;
+  if (meta.fauxItalic !== undefined) typeToolSettings.fauxItalic = meta.fauxItalic;
+  if (meta.vertical !== undefined) typeToolSettings.vertical = meta.vertical;
+  if (meta.warpStyle !== undefined && meta.warpStyle) {
+    typeToolSettings.warpStyle = meta.warpStyle as WarpStyle;
+  }
+  if (meta.warpBend !== undefined) typeToolSettings.warpBend = meta.warpBend;
   return {
     originX: meta.originX,
     originY: meta.originY,
@@ -1134,7 +1228,7 @@ export function useTypeTool(): void {
                     typeToolSettings.sizePx,
                   );
                   const primary = primaryRunStyle(runs);
-                  // Store raster/advance box for re-edit clear (P3-15 metrics).
+                  // Full chrome for re-edit truth (**P3-17/18**).
                   return {
                     text,
                     family: primary.family,
@@ -1144,6 +1238,21 @@ export function useTypeTool(): void {
                     originX: s.originX,
                     originY: s.originY,
                     styleRuns: runs.length > 1 ? runs : undefined,
+                    leading: typeToolSettings.leading,
+                    tracking: typeToolSettings.tracking,
+                    align: typeToolSettings.align,
+                    firstLineIndent: typeToolSettings.firstLineIndent,
+                    spaceBefore: typeToolSettings.spaceBefore,
+                    spaceAfter: typeToolSettings.spaceAfter,
+                    antiAlias: typeToolSettings.antiAlias,
+                    allCaps: typeToolSettings.allCaps,
+                    fauxBold: typeToolSettings.fauxBold,
+                    fauxItalic: typeToolSettings.fauxItalic,
+                    vertical: typeToolSettings.vertical,
+                    warpStyle: typeToolSettings.warpStyle,
+                    warpBend: typeToolSettings.warpBend,
+                    fillHex:
+                      useSessionStore.getState().foregroundHex ?? undefined,
                   };
                 })(),
               },

@@ -54,6 +54,9 @@ function syncParaFromSettings(): ParagraphStyleVM {
     ...DEFAULT_PARAGRAPH,
     align: typeToolSettings.align,
     firstLineIndent: typeToolSettings.firstLineIndent,
+    spaceBefore: typeToolSettings.spaceBefore,
+    spaceAfter: typeToolSettings.spaceAfter,
+    hyphenate: typeToolSettings.hyphenate,
   };
 }
 
@@ -129,6 +132,9 @@ export function TypePanel(): ReactNode {
     setPara(next);
     typeToolSettings.align = next.align;
     typeToolSettings.firstLineIndent = next.firstLineIndent;
+    typeToolSettings.spaceBefore = next.spaceBefore;
+    typeToolSettings.spaceAfter = next.spaceAfter;
+    typeToolSettings.hyphenate = next.hyphenate;
   };
 
   return (

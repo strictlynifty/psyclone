@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyAntiAliasRgba,
   countOpaquePixels,
   convertTypeToShape,
   convertTypeToWorkPath,
@@ -74,5 +75,38 @@ describe('typeConvert P3-18 contour helpers', () => {
     expect(countOpaquePixels(baked.pixels)).toBeGreaterThan(0);
     const b = opaqueBounds(baked.pixels, baked.width, baked.height);
     expect(b).not.toBeNull();
+  });
+
+  it('applyAntiAliasRgba methods differ on semi-transparent edges', () => {
+    const w = 4;
+    const h = 4;
+    const make = (): Uint8ClampedArray => {
+      const p = new Uint8ClampedArray(w * h * 4);
+      // Center soft edge
+      for (let i = 0; i < w * h; i++) {
+        p[i * 4 + 3] = 128;
+      }
+      p[0 * 4 + 3] = 255;
+      p[(w * h - 1) * 4 + 3] = 0;
+      return p;
+    };
+    const sharp = make();
+    const smooth = make();
+    const strong = make();
+    applyAntiAliasRgba(sharp, w, h, 'sharp');
+    applyAntiAliasRgba(smooth, w, h, 'smooth');
+    applyAntiAliasRgba(strong, w, h, 'strong');
+    // Sharp thresholds mid alpha; smooth blurs — not identical.
+    let sharpMid = 0;
+    let smoothMid = 0;
+    for (let i = 0; i < w * h; i++) {
+      sharpMid += sharp[i * 4 + 3] ?? 0;
+      smoothMid += smooth[i * 4 + 3] ?? 0;
+    }
+    expect(sharpMid).not.toBe(smoothMid);
+    // Strong amplifies vs smooth average
+    let strongMid = 0;
+    for (let i = 0; i < w * h; i++) strongMid += strong[i * 4 + 3] ?? 0;
+    expect(strongMid).toBeGreaterThanOrEqual(smoothMid);
   });
 });

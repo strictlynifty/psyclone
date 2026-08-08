@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-25 accordion stacks + group-edge + stack height resize LIVE.
+P3-25 docking depth LIVE; P3-17/18 type honesty (AA/meta/justify/para space) LIVE.
 Exit complete: NO (#1/#6/#9).
 ```
 
@@ -14,8 +14,9 @@ Exit complete: NO (#1/#6/#9).
 
 | Area | Detail |
 |------|--------|
-| **P3-25** | stacks · group-edge · seam height resize (`stackWeights`) |
-| Tip | `618b0a5` · deploy https://ps.strictlynifty.xyz |
+| **P3-17/18** | AA kernels on commit · full typeMeta chrome · para spacing · word justify |
+| **P3-25** | stacks · group-edge · seam height resize |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 

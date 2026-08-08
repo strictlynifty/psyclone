@@ -20,6 +20,53 @@ describe('type re-edit seed P3-17', () => {
     expect(s.boxW).toBe(200);
     expect(s.originX).toBe(10);
   });
+
+  it('restores character/paragraph chrome into typeToolSettings', async () => {
+    const { typeToolSettings, typeReeditSessionFromMeta: seed } = await import(
+      '../src/viewport/useTypeTool.js'
+    );
+    seed('L2', {
+      text: 'Ab',
+      family: 'Arial',
+      sizePx: 40,
+      originX: 0,
+      originY: 0,
+      tracking: 80,
+      leading: 48,
+      align: 'justify',
+      firstLineIndent: 12,
+      spaceBefore: 6,
+      spaceAfter: 8,
+      antiAlias: 'crisp',
+      allCaps: true,
+      warpStyle: 'arc',
+      warpBend: 40,
+    });
+    expect(typeToolSettings.family).toBe('Arial');
+    expect(typeToolSettings.tracking).toBe(80);
+    expect(typeToolSettings.leading).toBe(48);
+    expect(typeToolSettings.align).toBe('justify');
+    expect(typeToolSettings.firstLineIndent).toBe(12);
+    expect(typeToolSettings.spaceBefore).toBe(6);
+    expect(typeToolSettings.spaceAfter).toBe(8);
+    expect(typeToolSettings.antiAlias).toBe('crisp');
+    expect(typeToolSettings.allCaps).toBe(true);
+    expect(typeToolSettings.warpStyle).toBe('arc');
+    expect(typeToolSettings.warpBend).toBe(40);
+  });
+});
+
+describe('justify word positions P3-18', () => {
+  it('distributes extra width across gaps', async () => {
+    const { justifiedWordPositions } = await import(
+      '../src/viewport/useTypeTool.js'
+    );
+    const xs = justifiedWordPositions(['a', 'b', 'c'], [10, 10, 10], 60, 0);
+    expect(xs).toHaveLength(3);
+    expect(xs[0]).toBe(0);
+    expect(xs[2]).toBeCloseTo(50, 5); // 10+20 + 10+20 = 50
+    expect(xs[1]).toBeCloseTo(25, 5);
+  });
 });
 
 describe('journal dirty P3-26 adversarial', () => {

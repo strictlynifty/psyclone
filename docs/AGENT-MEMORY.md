@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P3-25 stack height resize)
-**Tip:** `618b0a5` · branch `main`
+**Last updated:** 2026-08-08 (P3-17/18 type honesty + P3-25 resize)
+**Tip:** *(pending type honesty)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-25 stacks** | LIVE accordion stacks + group-edge + **height resize** |
-| **P3-25 resize** | 4 px seam drag · `stackWeights` · transferStackWeight |
-| **Prior** | tab-insert · body append · rail · lock · edges |
+| **P3-17/18 type** | AA on commit · typeMeta chrome re-edit · para space · real justify |
+| **P3-25 stacks** | accordion + group-edge + **height resize** LIVE |
+| **Prior** | tab-insert · body · rail · lock · edges |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-dockDrop (22) · placePanelInNewStack · transferStackWeight · layers select sync
+typeConvert AA · typeReedit chrome · justifiedWordPositions · dockDrop (22)
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 - Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025
-- Dock `02` §3.1–3.3 largely covered (tab/body/edge/split/float/**resize**)
+- Dock `02` §3.1–3.3 largely covered
 
 ## Next unblocked
 
-Type residual polish · external #1/#6/#9 for product-complete
+Live type preview fidelity · overset · Properties type row · external #1/#6/#9

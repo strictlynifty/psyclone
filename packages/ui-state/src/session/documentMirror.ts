@@ -39,6 +39,21 @@ export interface MirrorTypeMeta {
    * Not full EngineData grammar — Phase 4 owns that.
    */
   readonly styleRuns?: readonly MirrorTypeStyleRun[];
+  /** Character / Paragraph / Warp chrome for re-edit (**P3-17/18**). Optional on older mirrors. */
+  readonly leading?: number;
+  readonly tracking?: number;
+  readonly align?: 'left' | 'center' | 'right' | 'justify';
+  readonly firstLineIndent?: number;
+  readonly spaceBefore?: number;
+  readonly spaceAfter?: number;
+  readonly antiAlias?: 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth';
+  readonly allCaps?: boolean;
+  readonly fauxBold?: boolean;
+  readonly fauxItalic?: boolean;
+  readonly vertical?: boolean;
+  readonly warpStyle?: string;
+  readonly warpBend?: number;
+  readonly fillHex?: string;
 }
 
 /** Live shape authoring metadata (geometry still bakes to tiles). */
