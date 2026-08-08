@@ -2,7 +2,10 @@
  * Electron kill mid-stroke e2e (FS level) — Phase 3 exit #9.
  * Self-contained. Product path: apps/desktop/src/main/services/recovery.ts
  *
- * Usage: node tools/electron-kill-e2e/run.mjs
+ * Usage:
+ *   node tools/electron-kill-e2e/run.mjs
+ *   node tools/electron-kill-e2e/run.mjs --checklist   # print packaged GUI steps
+ *   node tools/electron-kill-e2e/run.mjs --assert-journal <userDataPath>
  */
 import {
   existsSync,
@@ -102,6 +105,44 @@ function writeMidStroke(userDataPath, documentId, commits = 4, withCheckpoint = 
   return { journalPath, checkpointPath, json };
 }
 
+const argv = process.argv.slice(2);
+if (argv.includes('--checklist')) {
+  console.log(
+    JSON.stringify(
+      {
+        suite: 'electron_kill_e2e_packaged_checklist',
+        packagedGuiKill: 'OPEN',
+        steps: [
+          'pnpm package (or signed install)',
+          'Launch Psyclone; open document; begin paint stroke (hold pointer)',
+          'taskkill /F /PID <renderer/content process> — not parent only',
+          'Relaunch Psyclone',
+          'Expect recovery offer / File ▸ Journal Recover',
+          'Recover → paints without empty workspace',
+        ],
+        note: 'FS suite (default run) is green; this checklist is operator/CI display-gated',
+        doc: 'tools/electron-kill-e2e/PACKAGED.md',
+      },
+      null,
+      2,
+    ),
+  );
+  process.exit(0);
+}
+
+if (argv[0] === '--assert-journal' && argv[1]) {
+  const scanResult = await scan(argv[1]);
+  const pass = scanResult.needsRecovery >= 1;
+  console.log(
+    JSON.stringify(
+      { suite: 'assert_journal', pass, ...scanResult },
+      null,
+      2,
+    ),
+  );
+  process.exit(pass ? 0 : 1);
+}
+
 const userData = mkdtempSync(join(tmpdir(), 'psy-kill-e2e-'));
 const report = {
   suite: 'electron_kill_e2e_exit9',
@@ -110,6 +151,7 @@ const report = {
   pass: false,
   operatorPackagedKill: [
     'See tools/electron-kill-e2e/PACKAGED.md',
+    'node tools/electron-kill-e2e/run.mjs --checklist',
     'pnpm package → paint mid-stroke → taskkill content process',
     'relaunch → recovery scan lists dirty journal',
     'File > Recover from Journal Checkpoint',

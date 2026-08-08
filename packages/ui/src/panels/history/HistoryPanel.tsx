@@ -21,6 +21,12 @@ import {
   loadJournal,
 } from '../../history/crashJournal.js';
 import {
+  listPaintRedoLabels,
+  listPaintUndoLabels,
+  PAINT_UNDO_LABELS_CHANGED,
+  syncPaintUndoDepths,
+} from '../../history/paintUndoLabels.js';
+import {
   coreExportPsy,
   coreFlattenToCanvas,
   coreImportPsy,
@@ -36,9 +42,24 @@ export function HistoryPanel(): ReactNode {
     listPaintSnapshots(),
   );
   const [undoInfo, setUndoInfo] = useState<PaintUndoInfo | null>(null);
+  const [labels, setLabels] = useState<readonly string[]>(() =>
+    listPaintUndoLabels(),
+  );
+  const [redoLabels, setRedoLabels] = useState<readonly string[]>(() =>
+    listPaintRedoLabels(),
+  );
   const journalInfo = journalSummary(loadJournal());
   const refresh = useCallback(() => {
     setPins(listPaintSnapshots());
+  }, []);
+
+  useEffect(() => {
+    const sync = (): void => {
+      setLabels(listPaintUndoLabels());
+      setRedoLabels(listPaintRedoLabels());
+    };
+    window.addEventListener(PAINT_UNDO_LABELS_CHANGED, sync);
+    return () => window.removeEventListener(PAINT_UNDO_LABELS_CHANGED, sync);
   }, []);
 
   useEffect(() => {
@@ -48,7 +69,11 @@ export function HistoryPanel(): ReactNode {
     }
     let cancelled = false;
     void corePaintUndoInfo().then((info) => {
-      if (!cancelled) setUndoInfo(info);
+      if (cancelled || !info) return;
+      setUndoInfo(info);
+      syncPaintUndoDepths(info.undoDepth, info.redoDepth);
+      setLabels(listPaintUndoLabels());
+      setRedoLabels(listPaintRedoLabels());
     });
     return () => {
       cancelled = true;
@@ -142,6 +167,43 @@ export function HistoryPanel(): ReactNode {
           ? ` · redo ${undoInfo.redoDepth} · ~${formatSnapshotSize(undoInfo.undoBytes)}`
           : ''}
       </p>
+      <ul
+        className="psy-history-states"
+        data-testid="history-states"
+        aria-label="Paint history states"
+        style={{
+          listStyle: 'none',
+          margin: '0 0 8px',
+          padding: 0,
+          maxHeight: 140,
+          overflow: 'auto',
+          fontSize: 11,
+        }}
+      >
+        {labels.length === 0 ? (
+          <li className="psy-panel-hint">No undo states</li>
+        ) : (
+          labels.map((L, i) => (
+            <li
+              key={`${i}-${L}`}
+              data-testid={`history-state-${i}`}
+              style={{
+                padding: '2px 6px',
+                opacity: i === labels.length - 1 ? 1 : 0.75,
+                fontWeight: i === labels.length - 1 ? 600 : 400,
+              }}
+            >
+              {i + 1}. {L}
+              {i === labels.length - 1 ? ' ←' : ''}
+            </li>
+          ))
+        )}
+        {redoLabels.length > 0 ? (
+          <li className="psy-panel-hint" data-testid="history-redo-hint">
+            Redo: {redoLabels.slice().reverse().join(' · ')}
+          </li>
+        ) : null}
+      </ul>
       <div className="psy-history-actions">
         <button
           type="button"

@@ -15,7 +15,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Policy unit tests + **host Fonts probe** + **`glyphInk` canvas smoke** (Type ▸ Glyph Ink Probe); **this Windows host file probe PASS**; full 3-OS glyph render proof still open |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
 | 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
-| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | **`planRecovery`** + auto-checkpoint + FS **`tools/electron-kill-e2e` PASS** + **boot RecoveryOfferDialog** + Electron **`.psy.bin` dual-write**; operator steps in `PACKAGED.md`; **packaged GUI taskkill still open** |
+| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | **`planRecovery`** + auto-checkpoint + FS **`tools/electron-kill-e2e` PASS** + **`--checklist` / `--assert-journal` helpers** + **boot RecoveryOfferDialog** + Electron **`.psy.bin` dual-write**; operator steps in `PACKAGED.md`; **packaged GUI taskkill still open** |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Pass (recorded)** | Baselines on Ryzen 5 1600 — `crates/psyclone-bench/baselines/style_stack.json` |
 

@@ -195,6 +195,15 @@ export function registerShellFileCommands(): void {
     const layer = d.layers[id];
     if (!layer) return;
 
+    try {
+      const { notePaintUndoLabel } = await import(
+        '../../history/paintUndoLabels.js'
+      );
+      notePaintUndoLabel(label);
+    } catch {
+      /* optional */
+    }
+
     if (layer.kind === 'smartObject') {
       const { pushSmartFilter } = await import('../../layers/smartFilters.js');
       const stack = pushSmartFilter(layer.smartFilters ?? [], filter, param);
@@ -530,6 +539,14 @@ export function registerShellFileCommands(): void {
         if (!restored) {
           run().setStatusMessage('Purge History: re-import failed');
           return;
+        }
+        try {
+          const { clearPaintUndoLabels } = await import(
+            '../../history/paintUndoLabels.js'
+          );
+          clearPaintUndoLabels();
+        } catch {
+          /* optional */
         }
         const prefsRaw =
           typeof localStorage !== 'undefined'
@@ -1701,6 +1718,29 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  const openPrefsSection = (section: 'general' | 'interface' | 'performance'): void => {
+    const tab = document.querySelector<HTMLElement>(
+      '[data-panel-id="preferences"], [data-testid="panel-tab-preferences"]',
+    );
+    if (tab) tab.click();
+    else {
+      globalThis.dispatchEvent(
+        new CustomEvent('psy:focus-panel', {
+          detail: { id: 'preferences' },
+        }),
+      );
+    }
+    globalThis.setTimeout(() => {
+      document.getElementById(`prefs-${section}`)?.scrollIntoView({
+        block: 'start',
+        behavior: 'smooth',
+      });
+    }, 50);
+    run().setStatusMessage(
+      `Preferences · ${section[0]!.toUpperCase()}${section.slice(1)}`,
+    );
+  };
+
   try {
     registerCommand({
       id: asCommandId('window.preferences'),
@@ -1708,23 +1748,51 @@ export function registerShellFileCommands(): void {
       menuPath: ['Edit'],
       accelerator: 'CmdOrCtrl+K',
       isEnabled: () => true,
+      run: () => openPrefsSection('interface'),
+    });
+  } catch {
+    /* already */
+  }
+
+  for (const [id, label, section] of [
+    ['edit.preferencesGeneral', 'General…', 'general'],
+    ['edit.preferencesInterface', 'Interface…', 'interface'],
+    ['edit.preferencesPerformance', 'Performance…', 'performance'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Edit', 'Preferences'],
+        accelerator: null,
+        isEnabled: () => true,
+        run: () => openPrefsSection(section),
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.color'),
+      label: 'Color',
+      menuPath: ['Window'],
+      accelerator: 'F6',
+      isEnabled: () => true,
       run: () => {
         const tab = document.querySelector<HTMLElement>(
-          '[data-panel-id="preferences"], [data-testid="panel-tab-preferences"]',
+          '[data-panel-id="color"], [data-testid="panel-tab-color"]',
         );
         if (tab) {
           tab.click();
-          run().setStatusMessage('Preferences');
+          run().setStatusMessage('Color panel');
           return;
         }
         globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', {
-            detail: { id: 'preferences' },
-          }),
+          new CustomEvent('psy:focus-panel', { detail: { id: 'color' } }),
         );
-        run().setStatusMessage(
-          'Preferences — open Preferences tab in the right dock',
-        );
+        run().setStatusMessage('Color panel — open Color tab');
       },
     });
   } catch {
@@ -2810,6 +2878,16 @@ export function registerShellFileCommands(): void {
       );
       return;
     }
+    try {
+      const {
+        notePaintUndo,
+        notePaintRedo,
+      } = await import('../../history/paintUndoLabels.js');
+      if (label === 'Undo') notePaintUndo();
+      else notePaintRedo();
+    } catch {
+      /* optional */
+    }
     // CRITICAL: never openDocument / mirrorFromCoreLayers here.
     // Structure (names, blend modes, groups) stays in the UI mirror.
     // Only paint tiles change in the core.
@@ -2884,6 +2962,23 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('filter.gallery'),
+      label: 'Filter Gallery…',
+      menuPath: ['Filter'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: () => {
+        globalThis.dispatchEvent(new CustomEvent('psy:open-filter-gallery'));
+        run().setStatusMessage('Filter Gallery');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('edit.fillForeground'),
       label: 'Fill with Foreground…',
       menuPath: ['Edit'],
@@ -2900,6 +2995,14 @@ export function registerShellFileCommands(): void {
         const g = (n >> 8) & 255;
         const b = n & 255;
         await syncHostSelectionToCore();
+        try {
+          const { notePaintUndoLabel } = await import(
+            '../../history/paintUndoLabels.js'
+          );
+          notePaintUndoLabel('Fill FG');
+        } catch {
+          /* */
+        }
         const ok = await coreFillLayer(d.activeLayerId, r, g, b, 255);
         presentCore(d.width, d.height);
         run().setStatusMessage(

@@ -21,7 +21,23 @@
 
 Until this is automated in CI (needs a display + packaged artifact), exit #9 stays **Partial→stronger**, not Pass.
 
+## Automation helpers (still not a full GUI kill)
+
+```bash
+# FS mid-stroke journal (CI-green)
+node tools/electron-kill-e2e/run.mjs
+
+# Print packaged operator checklist as JSON
+node tools/electron-kill-e2e/run.mjs --checklist
+
+# Assert a real userData journals/ dir has dirty recovery candidates
+node tools/electron-kill-e2e/run.mjs --assert-journal "%APPDATA%\\psyclone"
+```
+
+`--assert-journal` is for post-kill verification on a machine that already ran the GUI steps; it does **not** launch Electron.
+
 ## Adversarial notes
 
 - Killing only `electron.exe` parent may leave zombie GPU processes — kill content/renderer specifically when testing.
 - Journal without close **must** remain after kill; if Close is written on SIGTERM cleanup, recovery will not trigger (that would be a product bug).
+- Never self-bless recovery by writing a close record after a kill test fails.

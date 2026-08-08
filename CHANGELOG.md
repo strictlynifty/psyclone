@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### Color/Swatches · Filter Gallery · History labels · kill-e2e helpers (2026-08-08)
+
+- **Color** dock panel: swatches (persist), recent, FG/BG swap, hex/picker; Window ▸ Color (F6).
+- **Filter ▸ Filter Gallery…:** category browser; apply to active layer with param.
+- **History:** client-side paint undo labels list + redo hint; filter/fill note labels.
+- **Edit ▸ Preferences ▸** General / Interface / Performance section jump.
+- **tools/electron-kill-e2e:** `--checklist` and `--assert-journal` (packaged GUI kill still OPEN).
+
 ### Export GIF · Document Title · float focus · Purge History (2026-08-08)
 
 - **File ▸ Export as GIF…:** pure TS GIF89a (≤256 colours, transparency); vitest.

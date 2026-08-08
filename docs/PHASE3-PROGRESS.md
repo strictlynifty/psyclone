@@ -6,17 +6,19 @@
 ## Resume
 
 ```
-Export GIF + Document Title + float focus; Clone Source; Place;
-Show menu. Exit product-complete: NO.
+Color/Swatches + Filter Gallery + History labels + Prefs sections +
+kill-e2e checklist helpers. Exit product-complete: NO (#1/#6/#9).
 ```
 
-## Latest wave
+## Latest wave (large batch)
 
 | Area | Detail |
 |------|--------|
-| **Export** | GIF89a pure encoder (≤256 + transparency) |
-| **Image** | Document Title… |
-| **Dock** | focus-panel re-docks floated panels |
+| **Color** | Swatches panel, persist, recent, FG/BG, Window ▸ Color (F6) |
+| **Filter** | Filter Gallery dialog + categories + apply |
+| **History** | Client undo labels list; sync to PaintUndoInfo depth |
+| **Prefs** | Edit ▸ Preferences ▸ General/Interface/Performance scroll |
+| **#9 tooling** | `--checklist` + `--assert-journal` (GUI kill still OPEN) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

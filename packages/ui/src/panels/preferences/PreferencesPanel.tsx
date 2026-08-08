@@ -71,7 +71,16 @@ export function PreferencesPanel(): ReactNode {
 
   return (
     <div className="psy-prefs" data-testid="preferences-panel">
-      <h3 className="psy-panel-heading">Interface</h3>
+      <h3 className="psy-panel-heading" id="prefs-general">
+        General
+      </h3>
+      <p className="psy-panel-hint" data-testid="prefs-general-hint">
+        GPU backend and history depth affect new sessions. Options bar and dock
+        width apply immediately.
+      </p>
+      <h3 className="psy-panel-heading" id="prefs-interface">
+        Interface
+      </h3>
       <label className="psy-prefs-row">
         Brightness
         <select
@@ -177,6 +186,9 @@ export function PreferencesPanel(): ReactNode {
         in localStorage.
       </p>
       <hr />
+      <h3 className="psy-panel-heading" id="prefs-performance">
+        Performance
+      </h3>
       <MemoryPrefs
         budgetBytes={budgetBytes}
         residentBytes={0}

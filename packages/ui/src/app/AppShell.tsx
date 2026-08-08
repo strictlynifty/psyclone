@@ -79,7 +79,10 @@ import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
 import { HistogramPanel } from '../panels/histogram/HistogramPanel.js';
 import { PreferencesPanel } from '../panels/preferences/PreferencesPanel.js';
+import { ColorSwatchesPanel } from '../panels/color/ColorSwatchesPanel.js';
 import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
+import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
+import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import {
   PathsPanel,
   type PathListItem,
@@ -868,6 +871,8 @@ export function AppShell() {
     RecoveryOffer,
     { kind: 'offer' }
   > | null>(null);
+  /** P3-20 Filter Gallery dialog. */
+  const [filterGalleryOpen, setFilterGalleryOpen] = useState(false);
   /** P3-24 Channels panel structure (no pixels in React). */
   const [channels, setChannels] = useState<ChannelRow[]>(() =>
     defaultChannelRows().map((c) => ({ ...c })),
@@ -1111,10 +1116,22 @@ export function AppShell() {
     );
   }, []);
 
+  useEffect(() => {
+    const open = (): void => setFilterGalleryOpen(true);
+    globalThis.addEventListener('psy:open-filter-gallery', open);
+    return () =>
+      globalThis.removeEventListener('psy:open-filter-gallery', open);
+  }, []);
+
   const panels: PanelDescriptor[] = [
     { id: 'layers', title: 'Layers', render: () => <LayersPanel /> },
     { id: 'info', title: 'Info', render: () => <InfoPanel /> },
     { id: 'navigator', title: 'Navigator', render: () => <NavigatorPanel /> },
+    {
+      id: 'color',
+      title: 'Color',
+      render: () => <ColorSwatchesPanel />,
+    },
     {
       id: 'preferences',
       title: 'Preferences',
@@ -2261,6 +2278,62 @@ export function AppShell() {
       <ColourRangeDialog
         open={colourRangeOpen}
         onClose={() => setColourRangeOpen(false)}
+      />
+
+      <FilterGalleryDialog
+        open={filterGalleryOpen}
+        onClose={() => setFilterGalleryOpen(false)}
+        onApply={(item: FilterGalleryItem, param: number) => {
+          void (async () => {
+            const id = useSessionStore.getState().document.activeLayerId;
+            if (!id || !isCorePaintAvailable()) {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Filter Gallery: need active layer + core');
+              return;
+            }
+            try {
+              const { notePaintUndoLabel } = await import(
+                '../history/paintUndoLabels.js'
+              );
+              notePaintUndoLabel(item.label);
+            } catch {
+              /* */
+            }
+            const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
+              '../viewport/corePaint.js'
+            );
+            const ok = await coreApplyPaintFilter(
+              id,
+              item.filter as import('../viewport/corePaint.js').PaintFilterName,
+              param,
+            );
+            const d = useSessionStore.getState().document;
+            const v = useSessionStore.getState().view;
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvas) {
+              await coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                v.zoom,
+                v.panX,
+                v.panY,
+                { preferDirty: false },
+              );
+            }
+            useSessionStore.getState().markDirty();
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                ok
+                  ? `Filter Gallery: ${item.label} (p=${param})`
+                  : `Filter Gallery failed: ${item.label}`,
+              );
+          })();
+        }}
       />
 
       <LayerStyleDialog

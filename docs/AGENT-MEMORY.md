@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (GIF export · Document Title · float focus)
-**Tip:** `96aa117` · branch `main`
+**Last updated:** 2026-08-08 (Color/Swatches · Filter Gallery · History labels · kill-e2e)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -22,21 +22,25 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
-## This batch
+## This batch (large)
 
 | Piece | Status |
 |-------|--------|
-| Export GIF (pure GIF89a) | LIVE + vitest |
-| Document Title · float re-dock · Purge History | LIVE |
-| Clone Source · Place · Show menu (prior) | LIVE |
+| Color / Swatches panel (persist, recent, FG/BG) | LIVE + vitest |
+| Filter Gallery dialog (Filter ▸) | LIVE + vitest |
+| History paint-state labels + list | LIVE + vitest |
+| Prefs General/Interface/Performance anchors | LIVE |
+| kill-e2e `--checklist` / `--assert-journal` | LIVE (GUI kill still OPEN) |
+| Prior: GIF, Purge, Clone Source, Place, multi-doc… | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-gifEncode · cloneSource · recentDocuments · prefs
+swatches · paintUndoLabels · filterGallery · gifEncode · electron-kill-e2e
 
 ## Next unblocked
-- Phase 3 exit external blockers (#1/#6/#9)
-- Remaining inventory polish
+- #1 needs external PSYCLONE_STYLE_GOLDENS (never self-bless)
+- #9 needs display + packaged GUI taskkill automation
+- #6 needs macOS/Linux glyph proof
