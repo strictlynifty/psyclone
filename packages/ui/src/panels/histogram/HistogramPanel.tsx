@@ -25,6 +25,7 @@ const CHANNEL_OPTS: { id: Exclude<HistogramChannel, 'rgb'>; label: string; color
 export function HistogramPanel(): ReactNode {
   const doc = useSessionStore(selectDocument);
   const [channel, setChannel] = useState<Exclude<HistogramChannel, 'rgb'>>('luma');
+  const [source, setSource] = useState<'composite' | 'layer'>('composite');
   const [result, setResult] = useState<HistogramResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,17 +40,30 @@ export function HistogramPanel(): ReactNode {
     setBusy(true);
     setError(null);
     try {
-      const { coreFlattenRgbaBytes, isCorePaintAvailable } = await import(
-        '../../viewport/corePaint.js'
-      );
+      const {
+        coreFlattenRgbaBytes,
+        coreLayerRgba,
+        isCorePaintAvailable,
+      } = await import('../../viewport/corePaint.js');
       if (!isCorePaintAvailable()) {
         setError('Paint host offline');
         setResult(null);
         return;
       }
-      const rgba = await coreFlattenRgbaBytes(doc.width, doc.height);
+      let rgba: Uint8Array | Uint8ClampedArray | null = null;
+      if (source === 'layer' && doc.activeLayerId) {
+        const exp = await coreLayerRgba(doc.activeLayerId, false);
+        if (exp && exp.rgba.length >= 4) {
+          rgba = exp.rgba;
+        }
+      }
+      if (!rgba) {
+        rgba = await coreFlattenRgbaBytes(doc.width, doc.height);
+      }
       if (!rgba || rgba.length < 4) {
-        setError('No composite pixels');
+        setError(
+          source === 'layer' ? 'No active layer pixels' : 'No composite pixels',
+        );
         setResult(null);
         return;
       }
@@ -63,7 +77,7 @@ export function HistogramPanel(): ReactNode {
     } finally {
       setBusy(false);
     }
-  }, [channel, doc.width, doc.height, doc.revision]);
+  }, [channel, source, doc.width, doc.height, doc.revision, doc.activeLayerId]);
 
   // Auto-refresh when document revision advances (debounced).
   useEffect(() => {
@@ -86,10 +100,22 @@ export function HistogramPanel(): ReactNode {
   return (
     <div className="psy-histogram-panel" data-testid="histogram-panel">
       <p className="psy-panel-hint">
-        Composite source · bins only in UI · refresh on edit
+        Bins only in UI · refresh on edit
         {stale ? ' · uncached' : ''}
       </p>
       <div className="psy-channels-toolbar">
+        <select
+          className="psy-layer-blend"
+          data-testid="histogram-source"
+          value={source}
+          onChange={(e) =>
+            setSource(e.target.value === 'layer' ? 'layer' : 'composite')
+          }
+          title="Histogram source"
+        >
+          <option value="composite">Entire Image</option>
+          <option value="layer">Active Layer</option>
+        </select>
         <select
           className="psy-layer-blend"
           data-testid="histogram-channel"
