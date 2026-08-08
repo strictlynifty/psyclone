@@ -82,31 +82,31 @@ export function PropertiesPanel(): ReactNode {
             <dd data-testid="props-type-family">{tm.family}</dd>
             <dt>{t('props.size')}</dt>
             <dd data-testid="props-type-size">{tm.sizePx}px</dd>
-            <dt>Leading</dt>
+            <dt>{t('props.leading')}</dt>
             <dd data-testid="props-type-leading">
               {tm.leading && tm.leading > 0 ? `${tm.leading}px` : 'auto'}
             </dd>
-            <dt>Tracking</dt>
+            <dt>{t('props.tracking')}</dt>
             <dd data-testid="props-type-tracking">{tm.tracking ?? 0}</dd>
-            <dt>Baseline</dt>
+            <dt>{t('props.baseline')}</dt>
             <dd data-testid="props-type-baseline">{tm.baselineShift ?? 0}px</dd>
-            <dt>Scale</dt>
+            <dt>{t('props.scale')}</dt>
             <dd data-testid="props-type-scale">
               {tm.scaleX ?? 100}% / {tm.scaleY ?? 100}%
             </dd>
-            <dt>Color</dt>
+            <dt>{t('props.color')}</dt>
             <dd data-testid="props-type-color">{tm.fillHex ?? '—'}</dd>
-            <dt>Align</dt>
+            <dt>{t('props.align')}</dt>
             <dd data-testid="props-type-align">{tm.align ?? 'left'}</dd>
-            <dt>Indent L/R</dt>
+            <dt>{t('props.indentLR')}</dt>
             <dd data-testid="props-type-indent">
               {tm.leftIndent ?? 0} / {tm.rightIndent ?? 0}
             </dd>
-            <dt>AA</dt>
+            <dt>{t('props.aa')}</dt>
             <dd data-testid="props-type-aa">{tm.antiAlias ?? 'smooth'}</dd>
             {(tm.underline || tm.strikethrough || tm.smallCaps) && (
               <>
-                <dt>Decor</dt>
+                <dt>{t('props.decor')}</dt>
                 <dd data-testid="props-type-decor">
                   {[
                     tm.smallCaps ? 'SC' : null,
@@ -120,13 +120,13 @@ export function PropertiesPanel(): ReactNode {
             )}
             {tm.warpStyle && tm.warpStyle !== 'none' ? (
               <>
-                <dt>Warp</dt>
+                <dt>{t('props.warp')}</dt>
                 <dd data-testid="props-type-warp">
                   {tm.warpStyle} {tm.warpBend ?? 50}%
                 </dd>
               </>
             ) : null}
-            <dt>Text</dt>
+            <dt>{t('props.text')}</dt>
             <dd data-testid="props-type-text">
               {(tm.text ?? '').slice(0, 48)}
               {(tm.text?.length ?? 0) > 48 ? '…' : ''}
