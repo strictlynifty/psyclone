@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-Freehand + polygonal Lasso; eyedropper sample size;
+Wand Contiguous; freehand+polygonal Lasso; eyedropper sample size;
 marquee Shift/Alt; zoom marquee + Fit dbl-click;
 Colour Range 06 §3.8; Move auto-select + checkbox.
 Exit product-complete: NO.
@@ -16,11 +16,11 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Lasso** | Freehand drag close + polygonal click + Backspace undo point |
+| **Wand** | Contiguous checkbox → MagicWandSelect |
+| **Lasso** | Freehand drag close + polygonal click + Backspace |
 | **Eyedropper** | Sample Size average (point…31×31) |
-| **Select** | Marquee Shift/Alt modifiers |
+| **Select** | Marquee Shift/Alt; Colour Range `06` §3.8 |
 | **View** | Zoom marquee; Hand/Zoom double-click Fit |
-| **Select** | Colour Range `06` §3.8 metric |
 | **Move** | Auto-select + checkbox |
 | Deploy | https://ps.strictlynifty.xyz |
 

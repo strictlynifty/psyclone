@@ -25,6 +25,7 @@ import {
 } from '../color/recentColors.js';
 import { moveToolSettings } from '../viewport/moveToolSettings.js';
 import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
+import { wandSettings } from '../viewport/wandSettings.js';
 import {
   SAMPLE_SIZES,
   type SampleSize,
@@ -50,6 +51,7 @@ export function OptionsBar(): ReactNode {
     moveToolSettings.autoSelect,
   );
   const [eyeSample, setEyeSample] = useState(eyedropperSettings.sampleSize);
+  const [wandContiguous, setWandContiguous] = useState(wandSettings.contiguous);
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -555,21 +557,41 @@ export function OptionsBar(): ReactNode {
           </label>
         </>
       ) : toolId === 'wand' ? (
-        <label className="psy-options-control" data-control="tolerance">
-          <span className="psy-options-label">Tolerance</span>
-          <input
-            type="number"
-            min={0}
-            max={255}
-            value={bucket.tolerance}
-            aria-label="Wand tolerance"
-            className="psy-options-number"
-            data-testid="wand-tolerance"
-            onChange={(e) => {
-              setBucket({ tolerance: Number(e.target.value) || 0 });
-            }}
-          />
-        </label>
+        <>
+          <label className="psy-options-control" data-control="tolerance">
+            <span className="psy-options-label">Tolerance</span>
+            <input
+              type="number"
+              min={0}
+              max={255}
+              value={bucket.tolerance}
+              aria-label="Wand tolerance"
+              className="psy-options-number"
+              data-testid="wand-tolerance"
+              onChange={(e) => {
+                setBucket({ tolerance: Number(e.target.value) || 0 });
+              }}
+            />
+          </label>
+          <label
+            className="psy-options-control"
+            data-control="contiguous"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+          >
+            <input
+              type="checkbox"
+              checked={wandContiguous}
+              data-testid="wand-contiguous"
+              aria-label="Contiguous"
+              onChange={(e) => {
+                const v = e.target.checked;
+                wandSettings.contiguous = v;
+                setWandContiguous(v);
+              }}
+            />
+            <span className="psy-options-label">Contiguous</span>
+          </label>
+        </>
       ) : toolId === 'crop' ? (
         <span className="psy-options-hint" data-testid="crop-hint">
           Drag crop · Enter commit · Esc cancel

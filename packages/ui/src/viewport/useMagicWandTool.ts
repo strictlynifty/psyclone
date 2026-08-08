@@ -12,6 +12,7 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import { wandSettings } from './wandSettings.js';
 
 export function useMagicWandTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -57,12 +58,13 @@ export function useMagicWandTool(): void {
       if (!p) return;
       e.preventDefault();
       const tol = useSessionStore.getState().bucket.tolerance;
+      const contiguous = wandSettings.contiguous;
       void coreMagicWand(
         activeLayerId,
         Math.floor(p.x),
         Math.floor(p.y),
         tol,
-        true,
+        contiguous,
       ).then(async (ok) => {
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Magic wand failed');
@@ -74,7 +76,7 @@ export function useMagicWandTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · Fill uses mask`,
+              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${contiguous ? 'contiguous' : 'global'} · Fill uses mask`,
             );
         } else {
           useSessionStore.getState().setSelection(null);

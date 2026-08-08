@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Magic Wand Contiguous toggle (2026-08-08)
+
+- **Wand (W):** Contiguous checkbox on options bar (default on); passes through to `MagicWandSelect`.
+
 ### Freehand + polygonal Lasso (2026-08-08)
 
 - **Lasso (L):** drag freehand (release closes polygon); click adds polygonal points (Enter/dbl-click close); Backspace undoes last poly point.
