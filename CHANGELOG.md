@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### UI script bridge + Image Mode menu + proof status (2026-08-08)
+
+- **P6-05**: `@psyclone/scripting` workspace package; `uiScriptBridge` maps allow-listed steps to session/core.
+- **File ▸ Automate ▸ Run Script (JSON)…** executes `{ steps: [...] }` via ScriptHost.
+- Electron **Image ▸ Mode** (RGB/Gray/8/16/32/Indexed/Bitmap).
+- Status bar **proof** chrome (on/gamut/paper) subscribed to proofSession.
+
 ### Soft proof / filter native menu + recordability sync (2026-08-08)
 
 - Electron **View**: Proof Colors, Gamut Warning, Paper White, Display Profile, 100%.

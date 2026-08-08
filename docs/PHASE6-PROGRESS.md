@@ -15,7 +15,7 @@
 | P6-03 Batch | **Stronger** | Dialog + **native menu** Automate; multi-file picker plan; CLI FS |
 | P6-04 Image Processor | **Stronger** | Dialog + **native menu** Automate; JPEG quality plan |
 | P6-09 Plugin seams | **Stronger** | Built-in inventories expanded (formats/tools/panels/filters); external still closed |
-| P6-05/06 Scripting | **Stronger** | DocumentHandle facade + expanded RECORDABLE; hostile smoke 23 cmds; no marketplace |
+| P6-05/06 Scripting | **Stronger** | DocumentHandle + **UI bridge** + Automate Run Script (JSON); smoke 23; no marketplace |
 | P6-01 Recordability | **Stronger** | seed+report 33 cmds; export/artboard rec; proof/batch chrome non-rec + reasons |
 | P6-19 Soft proof menu | **Stronger** | Native View ▸ Proof Colors / Gamut / Paper White / Display Profile |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |

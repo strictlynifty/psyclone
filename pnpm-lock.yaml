@@ -157,6 +157,8 @@ importers:
         specifier: workspace:*
         version: link:../shared-types
 
+  packages/scripting: {}
+
   packages/shared-types: {}
 
   packages/tokens: {}
@@ -175,6 +177,9 @@ importers:
       '@psyclone/psd-ts':
         specifier: workspace:*
         version: link:../psd-ts
+      '@psyclone/scripting':
+        specifier: workspace:*
+        version: link:../scripting
       '@psyclone/shared-types':
         specifier: workspace:*
         version: link:../shared-types

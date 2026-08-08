@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (proof/filter menu · recordability 33)
-**Tip:** `54799a1` · branch `main`
+**Last updated:** 2026-08-08 (UI script bridge · Image Mode menu · proof status)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,15 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-19 View menu** | Proof Colors / Gamut / Paper White / Display Profile on native menu |
-| **P6-16/17 Filter menu** | Liquify + Blur Gallery + Filter Gallery on native menu |
-| **File Recent** | Open Recent + Clear Recent on native menu |
-| **P6-01 recordability** | Rust seed + TS report + md (33 cmds); proof/batch chrome reasoned non-recordable |
-| Prior | Script DocumentHandle · Window panels · Export/Automate · human-required |
+| **P6-05 UI script bridge** | `createUiScriptHandler` + `runUiScriptJson`; Automate ▸ Run Script (JSON) |
+| **@psyclone/scripting** | workspace package.json; ui depends on it |
+| **Image Mode menu** | Electron Mode submenu (RGB/Gray/bits/Indexed/Bitmap) |
+| **Proof status** | Status bar `proof off` / `proof+gamut+paper` |
+| Prior | proof/filter menu · recordability 33 · Export/Automate · human-required |
 
 ## Tests
 
-history::record · recordability report · buildMenu
+uiScriptBridge **3** · buildMenu · scripting smoke
 
 ## Phase map (honest)
 
@@ -52,6 +52,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Soft-proof toggles are **non-recordable** display chrome (P6-19), not history steps.
-- Recordability TS report must stay byte-aligned in spirit with `history/record.rs` seed.
-- Proof/recent menu items stay enabled without an open document where chrome-only.
+- Scripts are **JSON steps only** (no eval); allow-list is security boundary.
+- UI bridge best-effort: pixel paintStroke/liquify accepted as status no-ops on headless path.
+- Workspace `@psyclone/scripting` is internal (not ADR-025 third-party dep).

@@ -1036,6 +1036,12 @@ export function AppShell() {
   const [proxySnap, setProxySnap] = useState<ProxySessionSnapshot>(() =>
     getProxySession(),
   );
+  /** P6-19 soft-proof status chrome (no pixels). */
+  const [proofSnap, setProofSnap] = useState({
+    enabled: false,
+    gamutWarning: false,
+    simulatePaperWhite: false,
+  });
   /** P3-20 Filter Gallery dialog. */
   const [filterGalleryOpen, setFilterGalleryOpen] = useState(false);
   /** P6-16 Liquify modal (mesh in session module). */
@@ -1653,6 +1659,28 @@ export function AppShell() {
     };
     globalThis.addEventListener('psy:open-variables', open);
     return () => globalThis.removeEventListener('psy:open-variables', open);
+  }, []);
+
+  // P6-19: re-render status when soft-proof toggles (chrome only).
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    void import('../color/proofSession.js').then(
+      ({ subscribeProof, getProofSettings }) => {
+        const pull = (): void => {
+          const s = getProofSettings();
+          setProofSnap({
+            enabled: s.enabled,
+            gamutWarning: s.gamutWarning,
+            simulatePaperWhite: s.simulatePaperWhite,
+          });
+        };
+        pull();
+        unsub = subscribeProof(pull);
+      },
+    );
+    return () => {
+      unsub?.();
+    };
   }, []);
 
   // P6-03 / P6-04 Automate dialogs.
@@ -3267,6 +3295,16 @@ export function AppShell() {
         </span>
         <span data-testid="status-profile" title="Colour profile">
           {doc.colorSpace ?? 'srgb'}
+        </span>
+        <span
+          data-testid="status-proof"
+          title="Soft proof (View ▸ Proof Colors)"
+        >
+          {proofSnap.enabled
+            ? `proof${proofSnap.gamutWarning ? '+gamut' : ''}${
+                proofSnap.simulatePaperWhite ? '+paper' : ''
+              }`
+            : 'proof off'}
         </span>
         <span data-testid="status-bit-depth" title="Bits/channel (working)">
           {doc.bitDepth ?? 8}-bit

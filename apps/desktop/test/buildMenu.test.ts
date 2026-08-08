@@ -35,8 +35,10 @@ describe('native menu command map (C03)', () => {
     expect(MENU_DOC_COMMANDS).toContain('view.proofColors');
     expect(MENU_DOC_COMMANDS).toContain('filter.liquify');
     expect(MENU_DOC_COMMANDS).toContain('file.openRecent');
+    expect(MENU_DOC_COMMANDS).toContain('file.runScript');
+    expect(MENU_DOC_COMMANDS).toContain('image.mode16Bits');
     // No legacy disabled-only stubs left as the only path.
-    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(45);
+    expect(MENU_DOC_COMMANDS.length).toBeGreaterThanOrEqual(50);
   });
 
   it('doc list has unique ids', () => {

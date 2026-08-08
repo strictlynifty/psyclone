@@ -23,6 +23,7 @@
     "@psyclone/gpu": "workspace:*",
     "@psyclone/psd-ts": "workspace:*",
     "@psyclone/platform": "workspace:*",
+    "@psyclone/scripting": "workspace:*",
     "@psyclone/shared-types": "workspace:*",
     "@psyclone/tokens": "workspace:*",
     "@psyclone/ui-state": "workspace:*",

@@ -3132,6 +3132,54 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P6-05** Run JSON script steps through allow-listed ScriptHost + UI bridge.
+  try {
+    registerCommand({
+      id: asCommandId('file.runScript'),
+      label: 'Run Script (JSON)…',
+      menuPath: ['File', 'Automate'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const sample = JSON.stringify(
+          {
+            steps: [
+              { commandId: 'setLayerVisible', params: { visible: true } },
+              { commandId: 'newLayerComp', params: { name: 'From Script' } },
+            ],
+          },
+          null,
+          2,
+        );
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'Paste JSON script ({ "steps": [ { "commandId", "params?" } ] }). Allow-listed commands only.',
+                sample,
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Run Script cancelled');
+          return;
+        }
+        try {
+          const { runUiScriptJson } = await import('../../scripting/uiScriptBridge.js');
+          const r = await runUiScriptJson(raw);
+          run().setStatusMessage(
+            `Script: ${r.ok} ok · ${r.failed} failed` +
+              (r.log[0] ? ` · ${r.log.slice(0, 3).join('; ')}` : ''),
+          );
+        } catch (e) {
+          run().setStatusMessage(
+            `Script failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.rename'),
