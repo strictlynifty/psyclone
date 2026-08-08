@@ -2755,6 +2755,34 @@ export function registerShellFileCommands(): void {
             typeToolSettings.antiAlias,
           );
         }
+        // Type Mask mode: seed selection from glyph alpha AABB — no new layer (**P3-18**).
+        if (typeToolSettings.typeMask) {
+          const { typeMaskSelectionFromRaster, typeMaskStatus } = await import(
+            '../../tools/type/textWarp.js'
+          );
+          const { coreSetSelectionRect } = await import('../../viewport/corePaint.js');
+          const maskRect = typeMaskSelectionFromRaster(
+            baked.pixels,
+            baked.width,
+            baked.height,
+            baked.x,
+            baked.y,
+          );
+          if (maskRect) {
+            await coreSetSelectionRect(
+              maskRect.x,
+              maskRect.y,
+              maskRect.width,
+              maskRect.height,
+            );
+            run().setSelection(maskRect);
+          }
+          run().setStatusMessage(
+            `Type on Path Mask: ${typeMaskStatus(maskRect)} · “${text.slice(0, 24)}”`,
+          );
+          return;
+        }
+
         // Match useTypeTool: addLayer → coreEnsureLayer → load pixels → patch typeMeta.
         // Never construct a partial MirrorLayer with `as never` (missing parent/clipping/colorLabel).
         const label = text.slice(0, 16);

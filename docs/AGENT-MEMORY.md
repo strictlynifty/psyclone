@@ -31,6 +31,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | `rasterizeTypeOnPath` (canvas rotate fillText) | LIVE |
 | Type ▸ Type on Path → live type layer | LIVE (addLayer + typeMeta; committed path preferred) |
 | Character AA / tracking / faux / allCaps on stamp | LIVE |
+| Type Mask mode → selection AABB (no layer) | LIVE |
 
 ### P3-05/P3-30 pattern overlay from host
 | Piece | Status |
