@@ -93,6 +93,12 @@ const RECORDABLE = new Set([
   'backgroundEraser',
   'dodgeBurn',
   'definePaintPattern',
+  'snapshotSmartSource',
+  'clearSmartSource',
+  'restoreSmartSource',
+  'reevalSmartFilters',
+  'setSmartFilterMask',
+  'clearSmartFilterMask',
 ]);
 
 const FS_COMMANDS = new Set([

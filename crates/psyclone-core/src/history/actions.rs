@@ -162,7 +162,13 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "redEye"
         | "backgroundEraser"
         | "dodgeBurn"
-        | "definePaintPattern" => Ok(()),
+        | "definePaintPattern"
+        | "snapshotSmartSource"
+        | "clearSmartSource"
+        | "restoreSmartSource"
+        | "reevalSmartFilters"
+        | "setSmartFilterMask"
+        | "clearSmartFilterMask" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -830,6 +836,95 @@ pub fn play_action_with_paint(
                     .unwrap_or(0.0) as f32;
                 // Best-effort: skip if no SO source (structural play still Ok).
                 let _ = ws.set_smart_placement(layer, x, y, width, height, rot);
+            }
+            "snapshotSmartSource" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let _ = ws.ensure_layer(layer, false);
+                if let Err(e) = ws.snapshot_smart_source(layer) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "clearSmartSource" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                ws.clear_smart_source(layer);
+            }
+            "restoreSmartSource" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                // Best-effort when no SO body on target.
+                let _ = ws.restore_smart_source(layer);
+            }
+            "reevalSmartFilters" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let filters = parse_smart_filters(p.get("filters"));
+                // Best-effort when no SO body.
+                let _ = ws.reeval_smart_filters(layer, &filters);
+            }
+            "setSmartFilterMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                // Requires SO source + selection; skip rather than abort.
+                let _ = ws.set_smart_filter_mask_from_selection(layer);
+            }
+            "clearSmartFilterMask" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                ws.clear_smart_filter_mask(layer);
             }
             "newLayer" => {
                 let layer = match layer_id(p, "layerId") {
@@ -2334,6 +2429,47 @@ fn play_red_eye(
         let _ = ws.red_eye_dab(layer, x, y, radius, strength);
     }
     Ok(())
+}
+
+/// Parse `filters: [{filter,param}|{name,amount}]` or parallel arrays.
+fn parse_smart_filters(v: Option<&JsonValue>) -> Vec<(String, f32)> {
+    let Some(v) = v else {
+        return Vec::new();
+    };
+    if let Some(arr) = v.as_array() {
+        return arr
+            .iter()
+            .filter_map(|item| {
+                let name = item
+                    .get("filter")
+                    .or_else(|| item.get("name"))
+                    .and_then(|x| x.as_str())?
+                    .to_string();
+                let param = item
+                    .get("param")
+                    .or_else(|| item.get("amount"))
+                    .and_then(|x| x.as_f64())
+                    .unwrap_or(1.0) as f32;
+                Some((name, param))
+            })
+            .collect();
+    }
+    // Alternate shape: { filters: string[], params: number[] }
+    if let (Some(names), Some(params)) = (
+        v.get("filters").and_then(|x| x.as_array()),
+        v.get("params").and_then(|x| x.as_array()),
+    ) {
+        return names
+            .iter()
+            .zip(params.iter())
+            .filter_map(|(n, p)| {
+                let name = n.as_str()?.to_string();
+                let param = p.as_f64().unwrap_or(1.0) as f32;
+                Some((name, param))
+            })
+            .collect();
+    }
+    Vec::new()
 }
 
 fn play_background_eraser(
@@ -4070,6 +4206,84 @@ mod tests {
                     "createTexture": false,
                     "diffusion": 5,
                     "dabs": [{ "x": 8.0, "y": 8.0, "radius": 3.0 }]
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_smart_object_snapshot_restore() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 40, 80, 120, 255).unwrap();
+        let snap = Action {
+            name: "so".into(),
+            steps: vec![RecordedStep {
+                command_id: "snapshotSmartSource".into(),
+                params: serde_json::json!({ "layerId": a }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &snap).unwrap();
+        assert!(ws.has_smart_source(layer));
+        // Mutate live pixels then restore.
+        ws.fill_layer_solid(layer, 0, 0, 0, 255).unwrap();
+        let restore = Action {
+            name: "restore".into(),
+            steps: vec![RecordedStep {
+                command_id: "restoreSmartSource".into(),
+                params: serde_json::json!({ "layerId": a }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &restore).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert_eq!(flat[0], 40);
+        assert_eq!(flat[1], 80);
+        // Clear is destructive of SO body.
+        let clear = Action {
+            name: "clear".into(),
+            steps: vec![RecordedStep {
+                command_id: "clearSmartSource".into(),
+                params: serde_json::json!({ "layerId": a }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &clear).unwrap();
+        assert!(!ws.has_smart_source(layer));
+    }
+
+    #[test]
+    fn play_with_paint_reeval_smart_filters_best_effort() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        // No SO body — reeval must not abort Action play.
+        let action = Action {
+            name: "reeval".into(),
+            steps: vec![RecordedStep {
+                command_id: "reevalSmartFilters".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "filters": [{ "filter": "gaussianBlur", "param": 1.0 }]
                 }),
                 enabled: true,
                 modal: false,

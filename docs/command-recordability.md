@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T23:19:14.111Z
+Generated: 2026-08-08T23:21:39.090Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -67,6 +67,12 @@ Generated: 2026-08-08T23:19:14.111Z
 | backgroundEraser | yes | — |
 | dodgeBurn | yes | — |
 | definePaintPattern | yes | — |
+| snapshotSmartSource | yes | — |
+| clearSmartSource | yes | — |
+| restoreSmartSource | yes | — |
+| reevalSmartFilters | yes | — |
+| setSmartFilterMask | yes | — |
+| clearSmartFilterMask | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

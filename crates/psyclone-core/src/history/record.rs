@@ -324,6 +324,36 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "DefinePaintPattern",
             &["patternId", "name", "tileWidth", "tileHeight", "rgbaB64"],
         ),
+        rec(
+            "snapshotSmartSource",
+            "SnapshotSmartSource",
+            &["layerId"],
+        ),
+        rec(
+            "clearSmartSource",
+            "ClearSmartSource",
+            &["layerId"],
+        ),
+        rec(
+            "restoreSmartSource",
+            "RestoreSmartSource",
+            &["layerId"],
+        ),
+        rec(
+            "reevalSmartFilters",
+            "ReevalSmartFilters",
+            &["layerId", "filters"],
+        ),
+        rec(
+            "setSmartFilterMask",
+            "SetSmartFilterMask",
+            &["layerId"],
+        ),
+        rec(
+            "clearSmartFilterMask",
+            "ClearSmartFilterMask",
+            &["layerId"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

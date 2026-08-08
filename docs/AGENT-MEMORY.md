@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (dodgeBurn/definePattern + prior tools)
-**Tip commit:** `5c73b92` · branch `main`
+**Last updated:** 2026-08-08 (smart-object Actions + dodgeBurn/definePattern)
+**Tip commit:** `(pending)` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,16 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **dodgeBurn**, **definePaintPattern** (+ mergeDown dual-write hook) |
+| (this) | **snapshot/clear/restoreSmartSource**, **reevalSmartFilters**, **set/clearSmartFilterMask** |
+| 5c73b92 | dodgeBurn / definePaintPattern |
 | 5f89356 | smudge / redEye / backgroundEraser |
 | bd931c1 | cloneStamp / healBrush / spotHeal |
-| c8806a0 | rasterizeLayerStyle + extra channels |
-| cac9e03 | setLayerStyle |
-| Prior | channel/patch/light/pattern + select suite + path/fade |
+| Prior | style/channels/patch/light/pattern + select suite |
 
 ## Tests
 
-recordability **91** · script smoke **81** · dodgeBurn + definePattern play green
+recordability **97** · script smoke **87** · SO snapshot/restore + reeval best-effort green
 
 ## Phase map (honest)
 
@@ -53,8 +52,8 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Toolbar flyouts; selection/masks/gradient/paths/fade/styles residual.
-- definePaintPattern records rgbaB64; fillPaintPattern may also inline-define.
-- dodgeBurn amount 0..=1; selection-masked on paint host.
-- mergeDown: core dual-write; menu path uses `record:false` + intoLayerId params.
+- Smart Object Actions: snapshot converts; clear rasterizes SO body; restore reloads source; reeval is best-effort without body.
+- setSmartFilterMask requires selection + SO source; best-effort on play.
+- definePaintPattern embeds rgbaB64; dodgeBurn amount 0..=1.
+- mergeDown: core dual-write; menu uses record:false + intoLayerId.
 - After corePlayAction: mirror re-read store each step.

@@ -115,7 +115,13 @@ export type ScriptCommandId =
   | 'redEye'
   | 'backgroundEraser'
   | 'dodgeBurn'
-  | 'definePaintPattern';
+  | 'definePaintPattern'
+  | 'snapshotSmartSource'
+  | 'clearSmartSource'
+  | 'restoreSmartSource'
+  | 'reevalSmartFilters'
+  | 'setSmartFilterMask'
+  | 'clearSmartFilterMask';
 
 declare const psyclone: Psyclone;
 export default psyclone;

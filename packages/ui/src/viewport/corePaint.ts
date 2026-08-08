@@ -2213,51 +2213,110 @@ export async function corePatchSelection(
   return ok;
 }
 
-/** Snapshot live tiles as SO source body (**P3-09**). */
+/**
+ * Snapshot live tiles as SO source body (**P3-09**).
+ * Records `snapshotSmartSource` when Actions Record is on.
+ */
 export async function coreSnapshotSmartSource(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`so-snap-${mirrorLayerId}`, [
+  const ok = await submitPaint(`so-snap-${mirrorLayerId}`, [
     {
       op: 'SnapshotSmartSource',
       layer: layerIdFromMirrorKey(mirrorLayerId),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('snapshotSmartSource', 'Convert to Smart Object', {
+          layerId: mirrorLayerId,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Clear SO source body (**P3-09** Rasterize). */
+/**
+ * Clear SO source body (**P3-09** Rasterize).
+ * Records `clearSmartSource` when Actions Record is on.
+ */
 export async function coreClearSmartSource(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`so-clear-${mirrorLayerId}`, [
+  const ok = await submitPaint(`so-clear-${mirrorLayerId}`, [
     {
       op: 'ClearSmartSource',
       layer: layerIdFromMirrorKey(mirrorLayerId),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('clearSmartSource', 'Rasterize Smart Object', {
+          layerId: mirrorLayerId,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Restore SO source body onto live tiles (**P3-09** Edit Contents). */
+/**
+ * Restore SO source body onto live tiles (**P3-09** Edit Contents).
+ * Records `restoreSmartSource` when Actions Record is on.
+ */
 export async function coreRestoreSmartSource(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`so-restore-${mirrorLayerId}`, [
+  const ok = await submitPaint(`so-restore-${mirrorLayerId}`, [
     {
       op: 'RestoreSmartSource',
       layer: layerIdFromMirrorKey(mirrorLayerId),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('restoreSmartSource', 'Restore Smart Source', {
+          layerId: mirrorLayerId,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**
  * Restore source + re-apply smart filter stack (**P3-09 / P3-10**).
  * `entries` use the same filter name tokens as ApplyPaintFilter.
+ * Records `reevalSmartFilters` when Actions Record is on.
  */
 export async function coreReevalSmartFilters(
   mirrorLayerId: string,
   entries: ReadonlyArray<{ filter: string; param: number }>,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`so-reeval-${mirrorLayerId}`, [
+  const ok = await submitPaint(`so-reeval-${mirrorLayerId}`, [
     {
       op: 'ReevalSmartFilters',
       layer: layerIdFromMirrorKey(mirrorLayerId),
@@ -2265,30 +2324,89 @@ export async function coreReevalSmartFilters(
       params: entries.map((e) => e.param),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('reevalSmartFilters', 'Re-evaluate Smart Filters', {
+          layerId: mirrorLayerId,
+          filters: entries.map((e) => ({
+            filter: e.filter,
+            param: e.param,
+          })),
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Capture selection as the shared smart-filter mask (**P3-10**). */
+/**
+ * Capture selection as the shared smart-filter mask (**P3-10**).
+ * Records `setSmartFilterMask` when Actions Record is on.
+ */
 export async function coreSetSmartFilterMaskFromSelection(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`so-mask-${mirrorLayerId}`, [
+  const ok = await submitPaint(`so-mask-${mirrorLayerId}`, [
     {
       op: 'SetSmartFilterMaskFromSelection',
       layer: layerIdFromMirrorKey(mirrorLayerId),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'setSmartFilterMask',
+          'Set Smart Filter Mask from Selection',
+          { layerId: mirrorLayerId },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
-/** Clear shared smart-filter mask. */
+/**
+ * Clear shared smart-filter mask.
+ * Records `clearSmartFilterMask` when Actions Record is on.
+ */
 export async function coreClearSmartFilterMask(
   mirrorLayerId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(`so-mask-clear-${mirrorLayerId}`, [
+  const ok = await submitPaint(`so-mask-clear-${mirrorLayerId}`, [
     {
       op: 'ClearSmartFilterMask',
       layer: layerIdFromMirrorKey(mirrorLayerId),
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('clearSmartFilterMask', 'Clear Smart Filter Mask', {
+          layerId: mirrorLayerId,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**

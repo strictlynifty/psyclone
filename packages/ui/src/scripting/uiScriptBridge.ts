@@ -1546,6 +1546,64 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script definePaintPattern failed');
         return;
       }
+      case 'snapshotSmartSource':
+      case 'clearSmartSource':
+      case 'restoreSmartSource':
+      case 'setSmartFilterMask':
+      case 'clearSmartFilterMask': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error(`${commandId}: layerId required`);
+        const {
+          coreSnapshotSmartSource,
+          coreClearSmartSource,
+          coreRestoreSmartSource,
+          coreSetSmartFilterMaskFromSelection,
+          coreClearSmartFilterMask,
+          isCorePaintAvailable,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage(`script ${commandId}: core not ready`);
+          return;
+        }
+        let ok = false;
+        if (commandId === 'snapshotSmartSource') {
+          ok = await coreSnapshotSmartSource(id);
+        } else if (commandId === 'clearSmartSource') {
+          ok = await coreClearSmartSource(id);
+        } else if (commandId === 'restoreSmartSource') {
+          ok = await coreRestoreSmartSource(id);
+        } else if (commandId === 'setSmartFilterMask') {
+          ok = await coreSetSmartFilterMaskFromSelection(id);
+        } else {
+          ok = await coreClearSmartFilterMask(id);
+        }
+        if (!ok) throw new Error(`script ${commandId} failed`);
+        return;
+      }
+      case 'reevalSmartFilters': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('reevalSmartFilters: layerId required');
+        const raw = Array.isArray(params.filters) ? params.filters : [];
+        const entries = raw
+          .map((e) => {
+            const o = e as Record<string, unknown>;
+            return {
+              filter: String(o.filter ?? o.name ?? ''),
+              param: Number(o.param ?? o.amount ?? 1),
+            };
+          })
+          .filter((e) => e.filter.length > 0);
+        const { coreReevalSmartFilters, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script reevalSmartFilters: core not ready');
+          return;
+        }
+        const ok = await coreReevalSmartFilters(id, entries);
+        if (!ok) throw new Error('script reevalSmartFilters failed');
+        return;
+      }
       case 'selectionToExtraChannel': {
         const channelId = str('channelId') || str('id');
         if (!channelId) throw new Error('selectionToExtraChannel: channelId required');
