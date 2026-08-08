@@ -5,11 +5,25 @@
 
 export type ShapeKind = 'rect' | 'ellipse' | 'line' | 'polygon';
 
+export type StrokeCap = 'butt' | 'round' | 'square';
+export type StrokeJoin = 'miter' | 'round' | 'bevel';
+/** Stroke alignment relative to path (canvas approximates center; inside/out noted). */
+export type StrokeAlign = 'center' | 'inside' | 'outside';
+
 export type ShapeStrokeOpts = {
   readonly enabled: boolean;
   readonly width: number;
   readonly color: string;
   readonly dash: boolean;
+  /** Cap style — **P3-13**. */
+  readonly cap?: StrokeCap;
+  /** Join style — **P3-13**. */
+  readonly join?: StrokeJoin;
+  /** Align — canvas 2D is center; inside/outside scale width for approx. */
+  readonly align?: StrokeAlign;
+  /** Explicit dash pattern in px; when set overrides boolean dash. */
+  readonly dashes?: readonly number[];
+  readonly dashOffset?: number;
 };
 
 export type ShapeFillOpts = {
@@ -75,12 +89,29 @@ export function rasterizeShape(
   const rw = Math.abs(lx1 - lx0);
   const rh = Math.abs(ly1 - ly0);
 
+  const applyStrokeStyle = (): void => {
+    ctx.strokeStyle = parseHex(stroke.color);
+    let lw = Math.max(1, stroke.width);
+    // Inside/outside: approximate by scaling line width (true offset needs path offset).
+    if (stroke.align === 'inside') lw = Math.max(1, lw * 0.5);
+    if (stroke.align === 'outside') lw = Math.max(1, lw * 1.5);
+    ctx.lineWidth = lw;
+    ctx.lineCap = stroke.cap ?? (kind === 'line' ? 'round' : 'butt');
+    ctx.lineJoin = stroke.join ?? 'miter';
+    ctx.miterLimit = 4;
+    if (stroke.dashes && stroke.dashes.length > 0) {
+      ctx.setLineDash([...stroke.dashes]);
+      ctx.lineDashOffset = stroke.dashOffset ?? 0;
+    } else if (stroke.dash) {
+      ctx.setLineDash([stroke.width * 2, stroke.width * 1.5]);
+    } else {
+      ctx.setLineDash([]);
+    }
+  };
+
   if (kind === 'line') {
     if (!stroke.enabled) return null;
-    ctx.strokeStyle = parseHex(stroke.color);
-    ctx.lineWidth = Math.max(1, stroke.width);
-    ctx.lineCap = 'round';
-    if (stroke.dash) ctx.setLineDash([stroke.width * 2, stroke.width * 1.5]);
+    applyStrokeStyle();
     ctx.beginPath();
     ctx.moveTo(lx0, ly0);
     ctx.lineTo(lx1, ly1);
@@ -114,9 +145,7 @@ export function rasterizeShape(
       ctx.fill();
     }
     if (stroke.enabled && stroke.width > 0) {
-      ctx.strokeStyle = parseHex(stroke.color);
-      ctx.lineWidth = Math.max(1, stroke.width);
-      if (stroke.dash) ctx.setLineDash([stroke.width * 2, stroke.width * 1.5]);
+      applyStrokeStyle();
       ctx.stroke();
     }
   }

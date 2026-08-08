@@ -1049,6 +1049,9 @@ export function AppShell() {
               },
             );
           }}
+          onWorkPathAsLayerMask={() => {
+            void runCommand(asCommandId('layer.workPathToLayerMask'));
+          }}
           onStashPathA={() => {
             void import('../viewport/pathSession.js').then(({ stashCommittedAsOperandA }) => {
               const ok = stashCommittedAsOperandA();

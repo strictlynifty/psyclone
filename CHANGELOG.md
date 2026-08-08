@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### P3-13/14 stroke + vector mask + P3-19 auto adj (2026-08-07)
+
+- **P3-13:** Shape stroke Cap/Join/Align/dash options (raster + OptionsBar + meta re-edit).
+- **P3-14:** Work Path as Layer Mask command + Paths panel Path→Mask + Exclude boolean.
+- **P3-28:** Minimal `vmsk` encode/decode/round-trip in `@psyclone/psd-ts`.
+- **P3-19:** Auto Tone / Auto Contrast / Auto Color; Shadows/Highlights; Replace Color kernels + Image menus.
+- **P3-20:** Smart Sharpen (thresholded unsharp) + Filter menu.
+
 ### P3-31 rasterize plans + Custom filter (2026-08-07)
 
 - **P3-31:** `rasterizePlan` warnings; Rasterize Fill/Mask menus; all rasterize paths use plan.

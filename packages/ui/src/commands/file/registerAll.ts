@@ -898,6 +898,7 @@ export function registerShellFileCommands(): void {
       { id: 'filter.radialBlur', label: 'Radial Blur', filter: 'radialBlur', param: 12 },
       { id: 'filter.dustAndScratches', label: 'Dust & Scratches', filter: 'dustAndScratches', param: 1 },
       { id: 'filter.custom', label: 'Custom… (identity 3×3)', filter: 'custom', param: 1 },
+      { id: 'filter.smartSharpen', label: 'Smart Sharpen', filter: 'smartSharpen', param: 1.5 },
       { id: 'filter.posterize', label: 'Posterize', filter: 'posterize', param: 4 },
       { id: 'filter.threshold', label: 'Threshold', filter: 'threshold', param: 128 },
       { id: 'filter.invert', label: 'Invert', filter: 'invert', param: 1 },
@@ -2174,6 +2175,60 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P3-14** Work path → user layer mask (vector mask stand-in).
+  try {
+    registerCommand({
+      id: asCommandId('layer.workPathToLayerMask'),
+      label: 'Work Path as Layer Mask',
+      menuPath: ['Layer', 'Vector Mask'],
+      isEnabled: () =>
+        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const { planWorkPathAsVectorMask } = await import(
+          '../../tools/pen/vectorMask.js'
+        );
+        const plan = planWorkPathAsVectorMask({
+          hasActiveLayer: true,
+          hasWorkPath: true, // host may no-op if empty
+          soft: 0,
+        });
+        if (!plan.ok) {
+          run().setStatusMessage(`Vector Mask: ${plan.reason}`);
+          return;
+        }
+        const {
+          coreWorkPathToSelection,
+          coreSelectionToLayerMask,
+        } = await import('../../viewport/corePaint.js');
+        const ok1 = await coreWorkPathToSelection(0);
+        if (!ok1) {
+          run().setStatusMessage(
+            'Vector Mask: work path empty — close a path or Sel→Path first',
+          );
+          return;
+        }
+        const ok2 = await coreSelectionToLayerMask(id);
+        if (ok2) {
+          useSessionStore.getState().setLayerMaskMeta(id, {
+            hasLayerMask: true,
+            maskDensity: 255,
+            maskFeather: 0,
+          });
+          presentCore(run().document.width, run().document.height);
+        }
+        run().setStatusMessage(
+          ok2
+            ? `Layer mask from work path (${plan.steps.join(' → ')})`
+            : 'Work Path as Layer Mask failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.rasterizeAll'),
@@ -2635,6 +2690,76 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         await applyFilterOnActive('equalize', 1, 'Equalize');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.autoTone'),
+      label: 'Auto Tone',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('autoTone', 1, 'Auto Tone');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.autoContrast'),
+      label: 'Auto Contrast',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('autoContrast', 1, 'Auto Contrast');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.autoColor'),
+      label: 'Auto Color',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('autoColor', 1, 'Auto Color');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.shadowsHighlights'),
+      label: 'Shadows/Highlights…',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('shadowsHighlights', 40, 'Shadows/Highlights');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.replaceColor'),
+      label: 'Replace Color…',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('replaceColor', 40, 'Replace Color');
       },
     });
   } catch {

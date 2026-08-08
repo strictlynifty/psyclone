@@ -47,6 +47,13 @@ export {
   readPsdTier3,
   tier3Summary,
 } from './read/tier3.js';
+export {
+  encodeVmskRect,
+  decodeVmskRect,
+  vmskRecordCount,
+  vmskRoundTripOk,
+} from './read/vmsk.js';
+export type { VmskRect } from './read/vmsk.js';
 export type {
   PsdTier3LayerExtras,
   PsdTier3Result,

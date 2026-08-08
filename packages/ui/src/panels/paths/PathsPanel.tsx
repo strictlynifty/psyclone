@@ -19,6 +19,8 @@ export interface PathsPanelProps {
   onPathToSelection?: () => void;
   onSelectionToPath?: () => void;
   onStrokePath?: () => void;
+  /** P3-14: work path → active layer user mask. */
+  onWorkPathAsLayerMask?: () => void;
   /** Stash current closed path as operand A for booleans. */
   onStashPathA?: () => void;
   /** Boolean op: combine | subtract | intersect | exclude with stashed A vs current. */
@@ -33,6 +35,7 @@ export function PathsPanel({
   onPathToSelection,
   onSelectionToPath,
   onStrokePath,
+  onWorkPathAsLayerMask,
   onStashPathA,
   onPathBoolean,
 }: PathsPanelProps): ReactNode {
@@ -50,6 +53,14 @@ export function PathsPanel({
         </button>
         <button type="button" data-testid="path-stroke" onClick={onStrokePath}>
           Stroke
+        </button>
+        <button
+          type="button"
+          data-testid="path-as-layer-mask"
+          title="Work path as layer mask (vector mask stand-in)"
+          onClick={onWorkPathAsLayerMask}
+        >
+          Path → Mask
         </button>
         <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
           Stash A
@@ -74,6 +85,13 @@ export function PathsPanel({
           onClick={() => onPathBoolean?.('intersect')}
         >
           Intersect
+        </button>
+        <button
+          type="button"
+          data-testid="path-bool-exclude"
+          onClick={() => onPathBoolean?.('exclude')}
+        >
+          Exclude
         </button>
       </div>
       <ul className="psy-paths-list" role="listbox" aria-label="Paths">

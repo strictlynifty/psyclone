@@ -29,6 +29,10 @@ export const shapeToolSettings = {
   strokeWidth: 2,
   dash: false,
   cornerRadius: 0,
+  /** P3-13 stroke options */
+  cap: 'butt' as 'butt' | 'round' | 'square',
+  join: 'miter' as 'miter' | 'round' | 'bevel',
+  align: 'center' as 'center' | 'inside' | 'outside',
 };
 
 /** Re-edit: commit replaces this layer instead of addLayer. */
@@ -44,6 +48,11 @@ export function shapeReeditSessionFromMeta(
     height: number;
     fill: boolean;
     stroke: boolean;
+    strokeWidth?: number;
+    strokeCap?: 'butt' | 'round' | 'square';
+    strokeJoin?: 'miter' | 'round' | 'bevel';
+    strokeAlign?: 'center' | 'inside' | 'outside';
+    dash?: boolean;
   },
 ): {
   layerId: string;
@@ -54,6 +63,11 @@ export function shapeReeditSessionFromMeta(
   y1: number;
   fill: boolean;
   stroke: boolean;
+  strokeWidth?: number;
+  strokeCap?: 'butt' | 'round' | 'square';
+  strokeJoin?: 'miter' | 'round' | 'bevel';
+  strokeAlign?: 'center' | 'inside' | 'outside';
+  dash?: boolean;
 } {
   const kind = (
     ['rect', 'ellipse', 'polygon', 'line'].includes(meta.shapeKind)
@@ -69,6 +83,11 @@ export function shapeReeditSessionFromMeta(
     y1: meta.y + meta.height,
     fill: meta.fill,
     stroke: meta.stroke,
+    strokeWidth: meta.strokeWidth,
+    strokeCap: meta.strokeCap,
+    strokeJoin: meta.strokeJoin,
+    strokeAlign: meta.strokeAlign,
+    dash: meta.dash,
   };
 }
 
@@ -105,6 +124,13 @@ export async function beginShapeReedit(layerId: string): Promise<boolean> {
   shapeToolSettings.kind = seed.kind;
   shapeToolSettings.fill = seed.fill;
   shapeToolSettings.stroke = seed.stroke;
+  if (seed.strokeWidth !== undefined) {
+    shapeToolSettings.strokeWidth = seed.strokeWidth;
+  }
+  if (seed.strokeCap) shapeToolSettings.cap = seed.strokeCap;
+  if (seed.strokeJoin) shapeToolSettings.join = seed.strokeJoin;
+  if (seed.strokeAlign) shapeToolSettings.align = seed.strokeAlign;
+  if (seed.dash !== undefined) shapeToolSettings.dash = seed.dash;
   pendingShapeReeditId = layerId;
   useSessionStore.getState().setActiveLayer(layerId);
   useSessionStore.getState().setActiveTool('shape');
@@ -348,6 +374,9 @@ export function useShapeTool(): void {
           width: shapeToolSettings.strokeWidth,
           color: fg,
           dash: shapeToolSettings.dash,
+          cap: shapeToolSettings.cap,
+          join: shapeToolSettings.join,
+          align: shapeToolSettings.align,
         },
       );
       if (!baked) {
@@ -431,6 +460,11 @@ export function useShapeTool(): void {
                     height: rh,
                     fill: shapeToolSettings.fill,
                     stroke: shapeToolSettings.stroke,
+                    strokeWidth: shapeToolSettings.strokeWidth,
+                    strokeCap: shapeToolSettings.cap,
+                    strokeJoin: shapeToolSettings.join,
+                    strokeAlign: shapeToolSettings.align,
+                    dash: shapeToolSettings.dash,
                   },
                 },
               },

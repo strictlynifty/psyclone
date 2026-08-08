@@ -1,6 +1,6 @@
-﻿# Agent memory — durable handoff (read first every session)
+# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-31 rasterize plans · Custom filter · Paragraph depth · preserve ordinal)
+**Last updated:** 2026-08-07 (P3-13 stroke · P3-14 vector mask · P3-19 auto/SH/replace · P3-20 smart sharpen · vmsk)
 **Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
@@ -21,34 +21,44 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ---
 
-## This batch
+## This batch (2026-08-07 late)
 
-### P3-31 Rasterize
+### P3-13 Shape stroke options
 | Piece | Status |
 |-------|--------|
-| `rasterizePlan` Photopea-style warnings | LIVE |
-| Rasterize Layer/Type/Shape/Fill/Mask commands | use plan |
-| Rasterize Fill Content / Layer Mask menus | LIVE |
+| Cap / Join / Align / dash array in `shapeRaster` | LIVE |
+| OptionsBar Cap/Join/Align (React state) | LIVE |
+| `MirrorShapeMeta` stroke fields + re-edit restore | LIVE |
+| unit: `shapeStrokeOptions.test.ts` | green |
 
-### P3-20 Custom filter
+### P3-14 Vector mask from work path
 | Piece | Status |
 |-------|--------|
-| KernelId::Custom 3×3 convolve | LIVE |
-| Filter ▸ Custom identity menu | LIVE |
-| identity kernel unit test | green |
+| `planWorkPathAsVectorMask` | LIVE |
+| Layer ▸ Vector Mask ▸ Work Path as Layer Mask | LIVE |
+| Paths panel **Path → Mask** + Exclude boolean | LIVE |
 
-### P3-18 Paragraph
+### P3-28 vmsk codec (partial)
 | Piece | Status |
 |-------|--------|
-| space before/after + hyphenate UI | LIVE + test |
+| `encodeVmskRect` / `decodeVmskRect` / record count | LIVE in `@psyclone/psd-ts` |
+| unit: `vmsk.test.ts` encode+round-trip | green |
 
-### Preserve ordinal
+### P3-19 adjustments
 | Piece | Status |
 |-------|--------|
-| opaque keys re-emit sorted by ordinal | test green |
+| Auto Tone / Contrast / Color kernels + Image menu | LIVE |
+| Shadows/Highlights + Replace Color kernels + menus | LIVE |
+| adversarial unit tests (stretch / WB / lift / swap) | green |
+
+### P3-20 filters
+| Piece | Status |
+|-------|--------|
+| Custom 3×3 (prior) | LIVE |
+| Smart Sharpen (thresholded unsharp) + Filter menu | LIVE |
 
 ### Prior still true
-Exit #3 15.96ms · #11 baselines · #9 FS kill · type convert · channel split · P3-29 modelled write
+Exit #3 15.96ms · #11 baselines · #9 FS kill · type convert · channel split · P3-29 modelled write · P3-31 rasterize plans
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
@@ -57,7 +67,7 @@ Product-complete Phase 3: **NO**
 - #9 packaged GUI kill
 
 ## Tests
-core: 429 · ui+psd-ts+desktop: 314
+core: **435** (was 429) · ui+psd-ts+desktop: **319** (was 314)
 
 ## Verify
 
@@ -66,3 +76,11 @@ $env:PATH = "C:\Users\CW\.cargo\bin;" + $env:PATH
 cargo test -p psyclone-core --lib
 npx pnpm@10 exec vitest run --project ui --project psd-ts --project desktop-services
 ```
+
+## Still open (do not mint Phase 4 for these)
+1. `PSYCLONE_STYLE_GOLDENS` for exit #1
+2. macOS/Linux font tofu host
+3. Packaged Electron taskkill e2e
+4. Full EngineData grammar (Phase 4)
+5. Colour Lookup table adj (P3-19 remainder)
+6. True vector-mask render (current is selection→user mask stand-in)

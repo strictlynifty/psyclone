@@ -56,6 +56,18 @@ pub enum KernelId {
     DustAndScratches,
     /// P3-20 Custom 3×3 convolution (params: k0..k8, scale, offset).
     Custom,
+    /// P3-19 Auto Tone: per-channel stretch to full range.
+    AutoTone,
+    /// P3-19 Auto Contrast: luminance stretch.
+    AutoContrast,
+    /// P3-19 Auto Color: gray-world white balance approx.
+    AutoColor,
+    /// P3-20 Smart Sharpen: unsharp with edge threshold (params: radius, amount, threshold).
+    SmartSharpen,
+    /// P3-19 Shadows/Highlights approx (params: shadows, highlights 0..=100).
+    ShadowsHighlights,
+    /// P3-19 Replace Color approx (params: targetR/G/B, repR/G/B, fuzziness).
+    ReplaceColor,
 }
 
 pub fn dispatch_rgba8(
@@ -313,8 +325,144 @@ pub fn dispatch_rgba8(
                 .unwrap_or(0.0) as f32;
             custom_convolve_rgba8(width, height, src, dst, &k, scale.max(1e-6), offset);
         }
+        KernelId::AutoTone => auto_tone_rgba8(width, height, src, dst),
+        KernelId::AutoContrast => auto_contrast_rgba8(width, height, src, dst),
+        KernelId::AutoColor => auto_color_rgba8(width, height, src, dst),
+        KernelId::SmartSharpen => {
+            let radius = params.get("radius").and_then(|v| v.as_f64()).unwrap_or(1.0) as i32;
+            let amount = params.get("amount").and_then(|v| v.as_f64()).unwrap_or(0.8) as f32;
+            let thr = params
+                .get("threshold")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(8.0) as i32;
+            smart_sharpen_rgba8(width, height, src, dst, radius.max(0), amount, thr.max(0));
+        }
+        KernelId::ShadowsHighlights => {
+            let shadows = params
+                .get("shadows")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(35.0) as f32;
+            let highlights = params
+                .get("highlights")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(25.0) as f32;
+            shadows_highlights_rgba8(width, height, src, dst, shadows, highlights);
+        }
+        KernelId::ReplaceColor => {
+            let tr = params.get("targetR").and_then(|v| v.as_f64()).unwrap_or(255.0) as u8;
+            let tg = params.get("targetG").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
+            let tb = params.get("targetB").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
+            let rr = params.get("repR").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
+            let rg = params.get("repG").and_then(|v| v.as_f64()).unwrap_or(255.0) as u8;
+            let rb = params.get("repB").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
+            let fuzz = params
+                .get("fuzziness")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(40.0) as i32;
+            replace_color_rgba8(width, height, src, dst, [tr, tg, tb], [rr, rg, rb], fuzz.max(1));
+        }
     }
     Ok(())
+}
+
+fn channel_min_max(src: &[u8], n: usize, ch: usize) -> (u8, u8) {
+    let mut lo = 255u8;
+    let mut hi = 0u8;
+    for i in 0..n {
+        let v = src[i * 4 + ch];
+        if v < lo {
+            lo = v;
+        }
+        if v > hi {
+            hi = v;
+        }
+    }
+    (lo, hi)
+}
+
+fn stretch_channel(v: u8, lo: u8, hi: u8) -> u8 {
+    if hi <= lo {
+        return v;
+    }
+    let t = (u32::from(v.saturating_sub(lo)) * 255) / u32::from(hi - lo);
+    t.min(255) as u8
+}
+
+/// Per-channel min/max stretch (Auto Tone approx).
+fn auto_tone_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8]) {
+    let n = (w as usize) * (h as usize);
+    let (rlo, rhi) = channel_min_max(src, n, 0);
+    let (glo, ghi) = channel_min_max(src, n, 1);
+    let (blo, bhi) = channel_min_max(src, n, 2);
+    for i in 0..n {
+        let o = i * 4;
+        dst[o] = stretch_channel(src[o], rlo, rhi);
+        dst[o + 1] = stretch_channel(src[o + 1], glo, ghi);
+        dst[o + 2] = stretch_channel(src[o + 2], blo, bhi);
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Luminance stretch (Auto Contrast approx).
+fn auto_contrast_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8]) {
+    let n = (w as usize) * (h as usize);
+    let mut lo = 255u8;
+    let mut hi = 0u8;
+    for i in 0..n {
+        let o = i * 4;
+        let y = ((u16::from(src[o]) * 30 + u16::from(src[o + 1]) * 59 + u16::from(src[o + 2]) * 11)
+            / 100) as u8;
+        if y < lo {
+            lo = y;
+        }
+        if y > hi {
+            hi = y;
+        }
+    }
+    for i in 0..n {
+        let o = i * 4;
+        dst[o] = stretch_channel(src[o], lo, hi);
+        dst[o + 1] = stretch_channel(src[o + 1], lo, hi);
+        dst[o + 2] = stretch_channel(src[o + 2], lo, hi);
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Gray-world white balance (Auto Color approx).
+fn auto_color_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8]) {
+    let n = (w as usize) * (h as usize);
+    let mut sr = 0u64;
+    let mut sg = 0u64;
+    let mut sb = 0u64;
+    let mut c = 0u64;
+    for i in 0..n {
+        let o = i * 4;
+        if src[o + 3] < 8 {
+            continue;
+        }
+        sr += u64::from(src[o]);
+        sg += u64::from(src[o + 1]);
+        sb += u64::from(src[o + 2]);
+        c += 1;
+    }
+    if c == 0 {
+        dst[..n * 4].copy_from_slice(&src[..n * 4]);
+        return;
+    }
+    let ar = (sr / c) as f32;
+    let ag = (sg / c) as f32;
+    let ab = (sb / c) as f32;
+    let gray = (ar + ag + ab) / 3.0;
+    let gr = if ar > 1.0 { gray / ar } else { 1.0 };
+    let gg = if ag > 1.0 { gray / ag } else { 1.0 };
+    let gb = if ab > 1.0 { gray / ab } else { 1.0 };
+    for i in 0..n {
+        let o = i * 4;
+        dst[o] = (f32::from(src[o]) * gr).round().clamp(0.0, 255.0) as u8;
+        dst[o + 1] = (f32::from(src[o + 1]) * gg).round().clamp(0.0, 255.0) as u8;
+        dst[o + 2] = (f32::from(src[o + 2]) * gb).round().clamp(0.0, 255.0) as u8;
+        dst[o + 3] = src[o + 3];
+    }
 }
 
 /// 3×3 convolution on RGB (alpha copied).
@@ -467,6 +615,113 @@ fn high_pass_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32) {
             let v = 128.0 + f32::from(src[o + c]) - f32::from(blur[o + c]);
             dst[o + c] = v.clamp(0.0, 255.0) as u8;
         }
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Smart Sharpen: unsharp only where |src−blur| exceeds threshold (edge-ish).
+fn smart_sharpen_rgba8(
+    w: u32,
+    h: u32,
+    src: &[u8],
+    dst: &mut [u8],
+    radius: i32,
+    amount: f32,
+    threshold: i32,
+) {
+    let mut blur = vec![0u8; src.len()];
+    box_blur_rgba8(w, h, src, &mut blur, radius);
+    let n = (w as usize) * (h as usize);
+    let thr = threshold.max(0) as f32;
+    for i in 0..n {
+        let o = i * 4;
+        // Luma delta as edge strength proxy.
+        let sy = 0.299 * f32::from(src[o])
+            + 0.587 * f32::from(src[o + 1])
+            + 0.114 * f32::from(src[o + 2]);
+        let by = 0.299 * f32::from(blur[o])
+            + 0.587 * f32::from(blur[o + 1])
+            + 0.114 * f32::from(blur[o + 2]);
+        let edge = (sy - by).abs();
+        if edge < thr {
+            dst[o..o + 4].copy_from_slice(&src[o..o + 4]);
+            continue;
+        }
+        // Soft ramp above threshold.
+        let t = ((edge - thr) / (thr + 16.0)).clamp(0.0, 1.0);
+        let am = amount * t;
+        for c in 0..3 {
+            let s = f32::from(src[o + c]);
+            let b = f32::from(blur[o + c]);
+            let v = s + (s - b) * am;
+            dst[o + c] = v.clamp(0.0, 255.0) as u8;
+        }
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Lift shadows / pull highlights by luminance curve (Photoshop-ish stand-in).
+fn shadows_highlights_rgba8(
+    w: u32,
+    h: u32,
+    src: &[u8],
+    dst: &mut [u8],
+    shadows: f32,
+    highlights: f32,
+) {
+    let n = (w as usize) * (h as usize);
+    let sh = (shadows / 100.0).clamp(0.0, 1.0);
+    let hi = (highlights / 100.0).clamp(0.0, 1.0);
+    for i in 0..n {
+        let o = i * 4;
+        let r = f32::from(src[o]);
+        let g = f32::from(src[o + 1]);
+        let b = f32::from(src[o + 2]);
+        let y = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+        // Shadow weight: high in darks; highlight weight: high in brights.
+        let w_sh = (1.0 - y).powf(1.6) * sh;
+        let w_hi = y.powf(1.6) * hi;
+        // Lift shadows toward mid; compress highlights toward mid.
+        let delta = w_sh * 0.45 * 255.0 - w_hi * 0.35 * 255.0;
+        dst[o] = (r + delta).clamp(0.0, 255.0) as u8;
+        dst[o + 1] = (g + delta).clamp(0.0, 255.0) as u8;
+        dst[o + 2] = (b + delta).clamp(0.0, 255.0) as u8;
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Soft-replace colors within fuzziness of target (RGB euclidean).
+fn replace_color_rgba8(
+    w: u32,
+    h: u32,
+    src: &[u8],
+    dst: &mut [u8],
+    target: [u8; 3],
+    replacement: [u8; 3],
+    fuzziness: i32,
+) {
+    let n = (w as usize) * (h as usize);
+    let fuzz = fuzziness.max(1) as f32;
+    let tr = f32::from(target[0]);
+    let tg = f32::from(target[1]);
+    let tb = f32::from(target[2]);
+    let rr = f32::from(replacement[0]);
+    let rg = f32::from(replacement[1]);
+    let rb = f32::from(replacement[2]);
+    for i in 0..n {
+        let o = i * 4;
+        let r = f32::from(src[o]);
+        let g = f32::from(src[o + 1]);
+        let b = f32::from(src[o + 2]);
+        let d = ((r - tr).powi(2) + (g - tg).powi(2) + (b - tb).powi(2)).sqrt();
+        if d >= fuzz {
+            dst[o..o + 4].copy_from_slice(&src[o..o + 4]);
+            continue;
+        }
+        let t = 1.0 - (d / fuzz);
+        dst[o] = (r + (rr - r) * t).round().clamp(0.0, 255.0) as u8;
+        dst[o + 1] = (g + (rg - g) * t).round().clamp(0.0, 255.0) as u8;
+        dst[o + 2] = (b + (rb - b) * t).round().clamp(0.0, 255.0) as u8;
         dst[o + 3] = src[o + 3];
     }
 }
@@ -799,6 +1054,130 @@ mod tests {
         dispatch_rgba8(KernelId::AddNoise, &p, w, h, &src, &mut a).unwrap();
         dispatch_rgba8(KernelId::AddNoise, &p, w, h, &src, &mut b).unwrap();
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn auto_tone_stretches_flat_mid_gray_range() {
+        let w = 4u32;
+        let h = 4u32;
+        let mut src = vec![0u8; (w * h * 4) as usize];
+        for i in 0..(w * h) as usize {
+            // compressed range 64..192
+            let v = if i % 2 == 0 { 64 } else { 192 };
+            src[i * 4] = v;
+            src[i * 4 + 1] = v;
+            src[i * 4 + 2] = v;
+            src[i * 4 + 3] = 255;
+        }
+        let mut dst = vec![0u8; src.len()];
+        dispatch_rgba8(KernelId::AutoTone, &serde_json::json!({}), w, h, &src, &mut dst)
+            .unwrap();
+        // After stretch, extremes should approach 0 and 255
+        let mut lo = 255u8;
+        let mut hi = 0u8;
+        for i in 0..(w * h) as usize {
+            lo = lo.min(dst[i * 4]);
+            hi = hi.max(dst[i * 4]);
+        }
+        assert!(lo <= 5, "lo={lo}");
+        assert!(hi >= 250, "hi={hi}");
+    }
+
+    #[test]
+    fn auto_contrast_stretches_luminance_range() {
+        let w = 4u32;
+        let h = 4u32;
+        let mut src = vec![0u8; (w * h * 4) as usize];
+        for i in 0..(w * h) as usize {
+            let v = if i % 2 == 0 { 80 } else { 160 };
+            src[i * 4] = v;
+            src[i * 4 + 1] = v;
+            src[i * 4 + 2] = v;
+            src[i * 4 + 3] = 255;
+        }
+        let mut dst = vec![0u8; src.len()];
+        dispatch_rgba8(
+            KernelId::AutoContrast,
+            &serde_json::json!({}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
+        let mut lo = 255u8;
+        let mut hi = 0u8;
+        for i in 0..(w * h) as usize {
+            lo = lo.min(dst[i * 4]);
+            hi = hi.max(dst[i * 4]);
+        }
+        assert!(lo <= 5, "lo={lo}");
+        assert!(hi >= 250, "hi={hi}");
+    }
+
+    #[test]
+    fn auto_color_neutralizes_red_cast() {
+        let w = 2u32;
+        let h = 2u32;
+        // Uniform warm cast: R high, G/B low → gray-world pulls toward neutral.
+        let mut src = vec![0u8; (w * h * 4) as usize];
+        for i in 0..(w * h) as usize {
+            src[i * 4] = 200;
+            src[i * 4 + 1] = 100;
+            src[i * 4 + 2] = 100;
+            src[i * 4 + 3] = 255;
+        }
+        let mut dst = vec![0u8; src.len()];
+        dispatch_rgba8(KernelId::AutoColor, &serde_json::json!({}), w, h, &src, &mut dst)
+            .unwrap();
+        // After WB, R should drop relative to G/B (not identical under integer math).
+        assert!(dst[0] < 200, "r should decrease from cast");
+        assert!(dst[1] > 100, "g should increase");
+        // Alpha preserved.
+        assert_eq!(dst[3], 255);
+    }
+
+    #[test]
+    fn smart_sharpen_leaves_flat_field_unchanged() {
+        let w = 4u32;
+        let h = 4u32;
+        let src = vec![128u8; (w * h * 4) as usize];
+        let mut dst = vec![0u8; src.len()];
+        // threshold high enough that zero edge never fires
+        let p = serde_json::json!({ "radius": 1, "amount": 2.0, "threshold": 20 });
+        dispatch_rgba8(KernelId::SmartSharpen, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst, src);
+    }
+
+    #[test]
+    fn shadows_highlights_lifts_dark_pixels() {
+        let w = 2u32;
+        let h = 1u32;
+        let src = vec![20u8, 20, 20, 255, 240, 240, 240, 255];
+        let mut dst = vec![0u8; 8];
+        let p = serde_json::json!({ "shadows": 80.0, "highlights": 80.0 });
+        dispatch_rgba8(KernelId::ShadowsHighlights, &p, w, h, &src, &mut dst).unwrap();
+        assert!(dst[0] > src[0], "shadows should lift");
+        assert!(dst[4] < src[4], "highlights should pull down");
+    }
+
+    #[test]
+    fn replace_color_swaps_exact_match() {
+        let w = 2u32;
+        let h = 1u32;
+        // pixel0 pure red → green; pixel1 blue stays
+        let src = vec![255u8, 0, 0, 255, 0, 0, 255, 255];
+        let mut dst = vec![0u8; 8];
+        let p = serde_json::json!({
+            "targetR": 255, "targetG": 0, "targetB": 0,
+            "repR": 0, "repG": 255, "repB": 0,
+            "fuzziness": 10
+        });
+        dispatch_rgba8(KernelId::ReplaceColor, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst[0], 0);
+        assert_eq!(dst[1], 255);
+        assert_eq!(dst[2], 0);
+        assert_eq!(&dst[4..8], &src[4..8]);
     }
 
     #[test]

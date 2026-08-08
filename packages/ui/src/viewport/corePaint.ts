@@ -1562,7 +1562,16 @@ export type PaintFilterName =
   | 'channelMixer'
   | 'surfaceBlur'
   | 'radialBlur'
-  | 'dustAndScratches';
+  | 'dustAndScratches'
+  | 'custom'
+  /** P3-19 Auto Tone / Contrast / Color */
+  | 'autoTone'
+  | 'autoContrast'
+  | 'autoColor'
+  /** P3-20 / P3-19 remaining */
+  | 'smartSharpen'
+  | 'shadowsHighlights'
+  | 'replaceColor';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,

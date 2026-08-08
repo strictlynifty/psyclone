@@ -3616,6 +3616,14 @@ impl PaintWorkspace {
             "radialblur" | "radial_blur" | "radial" => KernelId::RadialBlur,
             "dustandscratches" | "dust_and_scratches" | "dust" => KernelId::DustAndScratches,
             "custom" | "customfilter" | "custom_filter" => KernelId::Custom,
+            "autotone" | "auto_tone" | "tone" => KernelId::AutoTone,
+            "autocontrast" | "auto_contrast" | "contrast" => KernelId::AutoContrast,
+            "autocolor" | "auto_color" | "color" => KernelId::AutoColor,
+            "smartsharpen" | "smart_sharpen" | "smart" => KernelId::SmartSharpen,
+            "shadowshighlights" | "shadows_highlights" | "shadows" => {
+                KernelId::ShadowsHighlights
+            }
+            "replacecolor" | "replace_color" | "replace" => KernelId::ReplaceColor,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -3665,6 +3673,25 @@ impl PaintWorkspace {
                     "k3": 0.0, "k4": 1.0, "k5": 0.0,
                     "k6": 0.0, "k7": 0.0, "k8": 0.0,
                     "scale": 1.0, "offset": 0.0
+                })
+            }
+            KernelId::SmartSharpen => {
+                serde_json::json!({
+                    "radius": param.max(0.0),
+                    "amount": 0.9,
+                    "threshold": 6.0
+                })
+            }
+            KernelId::ShadowsHighlights => {
+                let a = param.clamp(0.0, 100.0);
+                serde_json::json!({ "shadows": a, "highlights": a * 0.7 })
+            }
+            KernelId::ReplaceColor => {
+                // Default: replace pure red-ish with green (demo-friendly).
+                serde_json::json!({
+                    "targetR": 255, "targetG": 0, "targetB": 0,
+                    "repR": 0, "repG": 255, "repB": 0,
+                    "fuzziness": param.max(10.0)
                 })
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),

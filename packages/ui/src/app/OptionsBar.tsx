@@ -38,6 +38,9 @@ export function OptionsBar(): ReactNode {
   const [shapeStroke, setShapeStroke] = useState(shapeToolSettings.stroke);
   const [shapeWidth, setShapeWidth] = useState(shapeToolSettings.strokeWidth);
   const [shapeDash, setShapeDash] = useState(shapeToolSettings.dash);
+  const [shapeCap, setShapeCap] = useState(shapeToolSettings.cap);
+  const [shapeJoin, setShapeJoin] = useState(shapeToolSettings.join);
+  const [shapeAlign, setShapeAlign] = useState(shapeToolSettings.align);
 
   return (
     <div className="psy-options-bar" data-testid="options-bar" data-tool={toolId}>
@@ -364,6 +367,57 @@ export function OptionsBar(): ReactNode {
               }}
             />
             <span className="psy-options-label">Dash</span>
+          </label>
+          <label className="psy-options-control" title="Stroke cap">
+            <span className="psy-options-label">Cap</span>
+            <select
+              data-testid="shape-stroke-cap"
+              className="psy-options-number"
+              value={shapeCap}
+              onChange={(e) => {
+                const v = e.target.value as 'butt' | 'round' | 'square';
+                setShapeCap(v);
+                shapeToolSettings.cap = v;
+              }}
+            >
+              <option value="butt">Butt</option>
+              <option value="round">Round</option>
+              <option value="square">Square</option>
+            </select>
+          </label>
+          <label className="psy-options-control" title="Stroke join">
+            <span className="psy-options-label">Join</span>
+            <select
+              data-testid="shape-stroke-join"
+              className="psy-options-number"
+              value={shapeJoin}
+              onChange={(e) => {
+                const v = e.target.value as 'miter' | 'round' | 'bevel';
+                setShapeJoin(v);
+                shapeToolSettings.join = v;
+              }}
+            >
+              <option value="miter">Miter</option>
+              <option value="round">Round</option>
+              <option value="bevel">Bevel</option>
+            </select>
+          </label>
+          <label className="psy-options-control" title="Stroke alignment">
+            <span className="psy-options-label">Align</span>
+            <select
+              data-testid="shape-stroke-align"
+              className="psy-options-number"
+              value={shapeAlign}
+              onChange={(e) => {
+                const v = e.target.value as 'center' | 'inside' | 'outside';
+                setShapeAlign(v);
+                shapeToolSettings.align = v;
+              }}
+            >
+              <option value="center">Center</option>
+              <option value="inside">Inside</option>
+              <option value="outside">Outside</option>
+            </select>
           </label>
         </>
       ) : toolId === 'ellipse' ? (

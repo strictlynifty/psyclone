@@ -35,6 +35,12 @@ export interface MirrorShapeMeta {
   readonly height: number;
   readonly fill: boolean;
   readonly stroke: boolean;
+  /** P3-13 stroke options (optional for older mirrors). */
+  readonly strokeWidth?: number;
+  readonly strokeCap?: 'butt' | 'round' | 'square';
+  readonly strokeJoin?: 'miter' | 'round' | 'bevel';
+  readonly strokeAlign?: 'center' | 'inside' | 'outside';
+  readonly dash?: boolean;
 }
 
 export interface MirrorLayer {

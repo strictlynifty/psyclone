@@ -3,7 +3,7 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (P3-31 rasterize plans · Custom filter · Paragraph depth)
+**Last updated:** 2026-08-07 (P3-13 stroke · P3-14 vector mask · P3-19 auto/SH/replace · Smart Sharpen · vmsk)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
