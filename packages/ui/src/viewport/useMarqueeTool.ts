@@ -24,6 +24,10 @@ import {
   clampMarqueeToDoc,
   marqueeRectFromDrag,
 } from '../layers/marqueeRect.js';
+import {
+  combineModeFromModifiers,
+  combineModeLabel,
+} from '../layers/selectionCombine.js';
 
 export function useMarqueeTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -79,6 +83,8 @@ export function useMarqueeTool(): void {
     let dragging = false;
     let x0 = 0;
     let y0 = 0;
+    /** Combine mode latched at pointerdown (PS: Shift add / Alt sub while starting). */
+    let combineMode: ReturnType<typeof combineModeFromModifiers> = 'new';
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
       if (width <= 0 || height <= 0) return null;
@@ -106,7 +112,10 @@ export function useMarqueeTool(): void {
       dragging = true;
       x0 = p.x;
       y0 = p.y;
+      // Latch combine at start so drag Shift (1:1) does not steal add/sub.
+      combineMode = combineModeFromModifiers(e.shiftKey, e.altKey);
       canvas.setPointerCapture(e.pointerId);
+      // Preview only the drag rect in session; core mask combine on release.
       useSessionStore.getState().setSelection({
         x: Math.floor(p.x),
         y: Math.floor(p.y),
@@ -139,17 +148,30 @@ export function useMarqueeTool(): void {
       }
       const sel = useSessionStore.getState().selection;
       if (sel) {
+        const mode = combineMode;
         if (isCorePaintAvailable()) {
           if (isEllipse) {
-            void coreSetSelectionEllipse(sel.x, sel.y, sel.width, sel.height);
+            void coreSetSelectionEllipse(
+              sel.x,
+              sel.y,
+              sel.width,
+              sel.height,
+              mode,
+            );
           } else {
-            void coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height);
+            void coreSetSelectionRect(
+              sel.x,
+              sel.y,
+              sel.width,
+              sel.height,
+              mode,
+            );
           }
         }
         useSessionStore
           .getState()
           .setStatusMessage(
-            `${isEllipse ? 'Ellipse' : 'Marquee'} ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · Delete / Fill / Enter crop`,
+            `${isEllipse ? 'Ellipse' : 'Marquee'} ${sel.width}×${sel.height} @ (${sel.x},${sel.y}) · ${combineModeLabel(mode)} · start+Shift add · start+Alt sub`,
           );
       }
     };

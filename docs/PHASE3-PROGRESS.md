@@ -6,9 +6,8 @@
 ## Resume
 
 ```
-Colour Range multi-sample + presets + invert (06 §3.8);
-Bucket Contiguous; Wand Contiguous; freehand lasso;
-eyedropper sample; marquee Shift/Alt; zoom marquee; Move auto-select.
+Marquee combine modes (06 §3.3); Colour Range multi+presets;
+Bucket Contiguous; prior tool depth.
 Exit product-complete: NO.
 ```
 
@@ -16,8 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Colour Range multi-sample, invert, 10 presets, menu wiring |
-| **Bucket** | Contiguous on/off → FloodFillPaint |
+| **Select** | Marquee/Ellipse combine mode on SetSelection* |
+| **Select** | Colour Range multi-sample, invert, 10 presets |
+| **Bucket** | Contiguous on/off |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -418,7 +418,8 @@ export function OptionsBar(): ReactNode {
         </>
       ) : toolId === 'marquee' || toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag · Shift 1:1 · Alt from centre · Esc clear · Delete cuts
+          Drag · Shift 1:1 · Alt centre · release+Shift add · Alt sub ·
+          Shift+Alt intersect
         </span>
       ) : toolId === 'clone' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

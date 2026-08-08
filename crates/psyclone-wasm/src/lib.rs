@@ -1162,11 +1162,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                     y,
                     width,
                     height,
+                    mode,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.set_selection_rect(*x, *y, *width, *height)
+                            ws.set_selection_rect(*x, *y, *width, *height, mode)
                                 .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
@@ -1289,11 +1290,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                     y,
                     width,
                     height,
+                    mode,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.set_selection_ellipse(*x, *y, *width, *height)
+                            ws.set_selection_ellipse(*x, *y, *width, *height, mode)
                                 .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }

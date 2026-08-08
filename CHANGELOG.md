@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Marquee selection combine modes (2026-08-08)
+
+- **Marquee/Ellipse:** pointer-down Shift/Alt latch combine (`new`/`add`/`subtract`/`intersect`) per `06` §3.3; core merges A8 masks. Protocol `SetSelectionRect/Ellipse.mode`.
+
 ### Colour Range multi-sample + presets · Bucket Contiguous (2026-08-08)
 
 - **Colour Range (`06` §3.8 / P3-21):** multi-sample min-chebyshev masks; invert; presets Reds…Magentas, Shadows/Midtones/Highlights (Dodge/Burn weights), Skin Tones. Protocol `extra_rgb` / `invert` / `preset`. Select ▸ Color Range Preset menu + Add FG Sample / Clear / Invert.

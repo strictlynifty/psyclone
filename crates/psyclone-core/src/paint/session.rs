@@ -2369,26 +2369,62 @@ impl PaintWorkspace {
         Ok((tw, th, out))
     }
 
-    /// Hard rectangular selection (**P2-14**). Replaces any prior mask.
-    pub fn set_selection_rect(&mut self, x: i32, y: i32, width: i32, height: i32) -> PsyResult<()> {
+    /// Hard rectangular selection (**P2-14**).
+    ///
+    /// `mode`: `"new"` | `"add"` | `"subtract"` | `"intersect"` | `"exclude"`
+    /// (`06` §3.3 combine modes; default new replaces).
+    pub fn set_selection_rect(
+        &mut self,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        mode: &str,
+    ) -> PsyResult<()> {
         if width < 1 || height < 1 {
-            self.selection = None;
+            if mode_is_new(mode) {
+                self.selection = None;
+            }
             return Ok(());
         }
         let w = self.width as usize;
         let h = self.height as usize;
-        let mut mask = vec![0u8; w * h];
+        let mut incoming = vec![0u8; w * h];
         let x0 = x.max(0) as usize;
         let y0 = y.max(0) as usize;
         let x1 = ((x + width).min(self.width).max(0)) as usize;
         let y1 = ((y + height).min(self.height).max(0)) as usize;
         for yy in y0..y1 {
             for xx in x0..x1 {
-                mask[yy * w + xx] = 255;
+                incoming[yy * w + xx] = 255;
             }
         }
-        self.selection = Some(mask);
+        self.apply_selection_combine(&incoming, mode);
         Ok(())
+    }
+
+    /// Merge `incoming` A8 mask into `self.selection` under `mode` (`06` §3.3).
+    fn apply_selection_combine(&mut self, incoming: &[u8], mode: &str) {
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let n = w * h;
+        let cm = parse_combine_mode(mode);
+        if matches!(cm, crate::select::CombineMode::New) || self.selection.is_none() {
+            self.selection = Some(incoming[..n.min(incoming.len())].to_vec());
+            if let Some(m) = self.selection.as_mut() {
+                m.resize(n, 0);
+            }
+            return;
+        }
+        let existing = self.selection.as_ref().map(|m| m.as_slice()).unwrap_or(&[]);
+        let mut out = vec![0u8; n];
+        for i in 0..n {
+            let a = f32::from(existing.get(i).copied().unwrap_or(0)) / 255.0;
+            let b = f32::from(incoming.get(i).copied().unwrap_or(0)) / 255.0;
+            let c = crate::select::combine_coverage(cm, a, b);
+            out[i] = (c * 255.0).round().clamp(0.0, 255.0) as u8;
+        }
+        self.selection = Some(out);
     }
 
     /// Drop selection mask.
@@ -2605,16 +2641,19 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Elliptical hard selection (**P2-14**).
+    /// Elliptical hard selection (**P2-14**). `mode` as in `set_selection_rect`.
     pub fn set_selection_ellipse(
         &mut self,
         x: i32,
         y: i32,
         width: i32,
         height: i32,
+        mode: &str,
     ) -> PsyResult<()> {
         if width < 1 || height < 1 {
-            self.selection = None;
+            if mode_is_new(mode) {
+                self.selection = None;
+            }
             return Ok(());
         }
         let w = self.width as usize;
@@ -2633,7 +2672,7 @@ impl PaintWorkspace {
                 }
             }
         }
-        self.selection = Some(mask);
+        self.apply_selection_combine(&mask, mode);
         Ok(())
     }
 
@@ -4312,6 +4351,23 @@ impl PaintWorkspace {
     }
 }
 
+fn mode_is_new(mode: &str) -> bool {
+    matches!(
+        mode.trim().to_ascii_lowercase().as_str(),
+        "" | "new" | "replace"
+    )
+}
+
+fn parse_combine_mode(mode: &str) -> crate::select::CombineMode {
+    match mode.trim().to_ascii_lowercase().as_str() {
+        "add" | "union" => crate::select::CombineMode::Add,
+        "subtract" | "sub" => crate::select::CombineMode::Subtract,
+        "intersect" | "and" => crate::select::CombineMode::Intersect,
+        "exclude" | "xor" => crate::select::CombineMode::Exclude,
+        _ => crate::select::CombineMode::New,
+    }
+}
+
 fn flip_rgba8(w: i32, h: i32, src: &[u8], horizontal: bool, vertical: bool) -> Vec<u8> {
     let wu = w as usize;
     let hu = h as usize;
@@ -4465,6 +4521,27 @@ mod tests {
         let last = ((32 * 16 - 1) * 4) as usize;
         assert_eq!(rgba[last], 10);
         assert_eq!(rgba[last + 3], 255);
+    }
+
+    #[test]
+    fn selection_combine_add_unions_rects() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        w.set_selection_rect(0, 0, 4, 4, "new").unwrap();
+        w.set_selection_rect(2, 2, 4, 4, "add").unwrap();
+        let b = w.selection_bounds().unwrap();
+        // Union of [0,0,4,4] and [2,2,4,4] → [0,0,6,6]
+        assert_eq!(b.x, 0);
+        assert_eq!(b.y, 0);
+        assert_eq!(b.width, 6);
+        assert_eq!(b.height, 6);
+    }
+
+    #[test]
+    fn selection_combine_subtract_carves() {
+        let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
+        w.set_selection_rect(0, 0, 8, 8, "new").unwrap();
+        w.set_selection_rect(0, 0, 8, 8, "subtract").unwrap();
+        assert!(!w.has_selection());
     }
 
     #[test]
@@ -4643,7 +4720,7 @@ mod tests {
     #[test]
     fn feather_softens_selection_mask() {
         let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
-        w.set_selection_rect(4, 4, 8, 8).unwrap();
+        w.set_selection_rect(4, 4, 8, 8, "new").unwrap();
         w.modify_selection("feather", 2.0).unwrap();
         let b = w.selection_bounds().unwrap();
         assert!(b.width >= 8);
@@ -4678,7 +4755,7 @@ mod tests {
     #[test]
     fn selection_contour_has_edges() {
         let mut w = PaintWorkspace::new(16, 16, 64).unwrap();
-        w.set_selection_rect(4, 4, 6, 6).unwrap();
+        w.set_selection_rect(4, 4, 6, 6, "new").unwrap();
         let (flat, warn) = w.selection_contour();
         assert!(!warn);
         assert!(flat.len() >= 8);
@@ -5225,7 +5302,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 8, 8, &rgba).unwrap();
         w.snapshot_smart_source(id).unwrap();
         // Left half selected as mask
-        w.set_selection_rect(0, 0, 4, 8).unwrap();
+        w.set_selection_rect(0, 0, 4, 8, "new").unwrap();
         w.set_smart_filter_mask_from_selection(id).unwrap();
         assert!(w.has_smart_filter_mask(id));
         // Re-eval with invert-ish filter: photoFilter or equalize
@@ -5325,7 +5402,7 @@ mod tests {
             }
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
-        w.set_selection_rect(12, 12, 6, 6).unwrap();
+        w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Source is selection origin + (-10,-10) → (2,2)
         w.patch_selection(id, -10, -10, 0).unwrap();
         let flat = w

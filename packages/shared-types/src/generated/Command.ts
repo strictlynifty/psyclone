@@ -335,6 +335,10 @@ export type Command =
        * Height.
        */
       height: number;
+      /**
+       * Combine mode: new|add|subtract|intersect|exclude (`06` §3.3).
+       */
+      mode: string;
     }
   | { op: 'ClearSelection' }
   | {
@@ -394,6 +398,10 @@ export type Command =
        * Height.
        */
       height: number;
+      /**
+       * Combine mode: new|add|subtract|intersect|exclude.
+       */
+      mode: string;
     }
   | {
       op: 'SetSelectionPolygon';

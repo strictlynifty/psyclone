@@ -302,6 +302,9 @@ pub enum Command {
         width: i32,
         /// Height.
         height: i32,
+        /// Combine mode: new|add|subtract|intersect|exclude (`06` §3.3).
+        #[serde(default)]
+        mode: String,
     },
     /// Clear paint-host selection mask.
     ClearSelection,
@@ -342,6 +345,9 @@ pub enum Command {
         width: i32,
         /// Height.
         height: i32,
+        /// Combine mode: new|add|subtract|intersect|exclude.
+        #[serde(default)]
+        mode: String,
     },
     /// Polygonal selection: flat `[x0,y0,x1,y1,…]` (≥3 points).
     SetSelectionPolygon {

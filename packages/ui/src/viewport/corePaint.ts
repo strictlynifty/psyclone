@@ -255,6 +255,7 @@ export async function coreSetSelectionRect(
   y: number,
   width: number,
   height: number,
+  mode: string = 'new',
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -271,6 +272,7 @@ export async function coreSetSelectionRect(
         y: Math.floor(y),
         width: Math.floor(width),
         height: Math.floor(height),
+        mode,
       },
     ],
     deadlineMs: null,
@@ -461,6 +463,7 @@ export async function coreSetSelectionEllipse(
   y: number,
   width: number,
   height: number,
+  mode: string = 'new',
 ): Promise<boolean> {
   return submitPaint(`sel-ell-${x},${y}`, [
     {
@@ -469,6 +472,7 @@ export async function coreSetSelectionEllipse(
       y: Math.floor(y),
       width: Math.floor(width),
       height: Math.floor(height),
+      mode,
     },
   ]);
 }
