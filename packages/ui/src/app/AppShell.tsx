@@ -75,6 +75,7 @@ import { GridGuidesOverlay } from '../viewport/GridGuidesOverlay.js';
 import { registerSelectCommands } from '../commands/select/index.js';
 import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
+import { HistogramPanel } from '../panels/histogram/HistogramPanel.js';
 import {
   PathsPanel,
   type PathListItem,
@@ -1092,6 +1093,11 @@ export function AppShell() {
       id: 'smartFilters',
       title: 'Smart Filters',
       render: () => <SmartFiltersPanel />,
+    },
+    {
+      id: 'histogram',
+      title: 'Histogram',
+      render: () => <HistogramPanel />,
     },
     {
       id: 'channels',

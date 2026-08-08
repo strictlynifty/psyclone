@@ -1,0 +1,162 @@
+/**
+ * Histogram panel — **P3 / 01 §6**.
+ * Bins only in React state; source RGBA leased briefly from core (Rule 2).
+ */
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { selectDocument, useSessionStore } from '@psyclone/ui-state';
+
+import {
+  computeHistogram,
+  paintHistogramCanvas,
+  type HistogramChannel,
+  type HistogramResult,
+} from './histogramBins.js';
+
+const CHANNEL_OPTS: { id: Exclude<HistogramChannel, 'rgb'>; label: string; color: string }[] = [
+  { id: 'luma', label: 'Luminosity', color: 'rgba(220,220,220,0.95)' },
+  { id: 'r', label: 'Red', color: 'rgba(255,80,80,0.9)' },
+  { id: 'g', label: 'Green', color: 'rgba(80,220,100,0.9)' },
+  { id: 'b', label: 'Blue', color: 'rgba(80,140,255,0.9)' },
+  { id: 'a', label: 'Alpha', color: 'rgba(180,180,255,0.85)' },
+];
+
+export function HistogramPanel(): ReactNode {
+  const doc = useSessionStore(selectDocument);
+  const [channel, setChannel] = useState<Exclude<HistogramChannel, 'rgb'>>('luma');
+  const [result, setResult] = useState<HistogramResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lastRev = useRef(-1);
+
+  const refresh = useCallback(async () => {
+    if (doc.width < 1 || doc.height < 1) {
+      setResult(null);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const { coreFlattenRgbaBytes, isCorePaintAvailable } = await import(
+        '../../viewport/corePaint.js'
+      );
+      if (!isCorePaintAvailable()) {
+        setError('Paint host offline');
+        setResult(null);
+        return;
+      }
+      const rgba = await coreFlattenRgbaBytes(doc.width, doc.height);
+      if (!rgba || rgba.length < 4) {
+        setError('No composite pixels');
+        setResult(null);
+        return;
+      }
+      // Adversarial: drop the buffer after binning — only bins stay in React.
+      const hist = computeHistogram(rgba, channel, true);
+      setResult(hist);
+      lastRev.current = doc.revision;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setResult(null);
+    } finally {
+      setBusy(false);
+    }
+  }, [channel, doc.width, doc.height, doc.revision]);
+
+  // Auto-refresh when document revision advances (debounced).
+  useEffect(() => {
+    if (doc.revision === lastRev.current && result) return;
+    const t = globalThis.setTimeout(() => {
+      void refresh();
+    }, 120);
+    return () => globalThis.clearTimeout(t);
+  }, [doc.revision, channel, refresh, result]);
+
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c || !result) return;
+    const opt = CHANNEL_OPTS.find((o) => o.id === channel);
+    paintHistogramCanvas(c, result.bins, opt?.color ?? 'rgba(200,200,200,0.9)');
+  }, [result, channel]);
+
+  const stale = result != null && lastRev.current !== doc.revision;
+
+  return (
+    <div className="psy-histogram-panel" data-testid="histogram-panel">
+      <p className="psy-panel-hint">
+        Composite source · bins only in UI · refresh on edit
+        {stale ? ' · uncached' : ''}
+      </p>
+      <div className="psy-channels-toolbar">
+        <select
+          className="psy-layer-blend"
+          data-testid="histogram-channel"
+          value={channel}
+          onChange={(e) =>
+            setChannel(e.target.value as Exclude<HistogramChannel, 'rgb'>)
+          }
+        >
+          {CHANNEL_OPTS.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          data-testid="histogram-refresh"
+          onClick={() => void refresh()}
+          disabled={busy}
+        >
+          {busy ? '…' : 'Refresh'}
+        </button>
+      </div>
+      <canvas
+        ref={canvasRef}
+        className="psy-histogram-canvas"
+        data-testid="histogram-canvas"
+        width={256}
+        height={96}
+        style={{
+          width: '100%',
+          height: 96,
+          display: 'block',
+          marginTop: 6,
+          borderRadius: 4,
+          border: '1px solid var(--psy-border-subtle, #333)',
+        }}
+      />
+      {error ? (
+        <p className="psy-panel-hint" data-testid="histogram-error">
+          {error}
+        </p>
+      ) : null}
+      {result && result.total > 0 ? (
+        <dl className="psy-info-grid" data-testid="histogram-stats" style={{ marginTop: 8 }}>
+          <dt>Mean</dt>
+          <dd>{result.mean.toFixed(1)}</dd>
+          <dt>Median</dt>
+          <dd>{result.median}</dd>
+          <dt>StdDev</dt>
+          <dd>{result.stdDev.toFixed(1)}</dd>
+          <dt>Range</dt>
+          <dd>
+            {result.min}–{result.max}
+          </dd>
+          <dt>Pixels</dt>
+          <dd>{result.total.toLocaleString()}</dd>
+          <dt>Cache</dt>
+          <dd>level {result.cacheLevel} (full)</dd>
+        </dl>
+      ) : (
+        !busy &&
+        !error && (
+          <p className="psy-panel-hint">No opaque samples</p>
+        )
+      )}
+    </div>
+  );
+}

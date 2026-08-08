@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Channels open sync; DisplayInfo 1007 write; heal source crosshair;
-Red Eye strength; Patch…. PSD alpha/spot 1006 write+open. Exit: NO.
+Histogram panel; spot-heal ring widen; DisplayInfo 1007 R/W;
+channels open sync; heal polish. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Channels** | Open rebuild from core · DisplayInfo 1007 write |
-| **Heal** | Source crosshair · Red Eye strength · Patch custom |
-| **PSD** | Alpha/spot planes write+open (prior) |
+| **Histogram** | Window panel · L/R/G/B/A bins + stats from composite |
+| **Heal** | Widened proximity ring when thin ring empty |
+| **Channels/PSD** | DisplayInfo 1007 · open sync (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

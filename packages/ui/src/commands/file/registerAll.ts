@@ -1117,6 +1117,32 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('window.histogram'),
+      label: 'Histogram',
+      menuPath: ['Window'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: () => {
+        const tab = document.querySelector<HTMLElement>(
+          '[data-panel-id="histogram"], [data-testid="panel-tab-histogram"]',
+        );
+        if (tab) {
+          tab.click();
+          run().setStatusMessage('Histogram panel');
+          return;
+        }
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:focus-panel', { detail: { id: 'histogram' } }),
+        );
+        run().setStatusMessage('Histogram — open Histogram tab in the right dock');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('window.layers'),
       label: 'Layers',
       menuPath: ['Window'],

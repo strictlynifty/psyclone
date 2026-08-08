@@ -24,6 +24,9 @@ export type PanelId =
   | 'actions'
   | 'comps'
   | 'cloneSource'
+  | 'histogram'
+  | 'info'
+  | 'navigator'
   | (string & {});
 
 export type PanelState = 'tab' | 'stacked' | 'rail' | 'floating' | 'closed';
