@@ -77,6 +77,9 @@ pub struct PaintWorkspace {
     visible: HashMap<LayerId, bool>,
     /// Per-layer opacity 0..=255 (PSD / SetLayerBlend).
     opacity: HashMap<LayerId, u8>,
+    /// Per-layer fill opacity 0..=255 (PSD). Scales **pixels** before styles;
+    /// does **not** scale layer effects (`05` §12.2 / `fill_scales_effects`).
+    fill_opacity: HashMap<LayerId, u8>,
     /// Per-layer blend mode (PSD 4-char wire key).
     blend: HashMap<LayerId, BlendMode>,
     /// Clip-to-base (PSD clipping bit) — clipped layers mask to the base below.
@@ -160,6 +163,7 @@ impl PaintWorkspace {
             order: Vec::new(),
             visible: HashMap::new(),
             opacity: HashMap::new(),
+            fill_opacity: HashMap::new(),
             blend: HashMap::new(),
             clipping: HashMap::new(),
             styles: HashMap::new(),
@@ -1226,6 +1230,7 @@ impl PaintWorkspace {
         self.order.clear();
         self.visible.clear();
         self.opacity.clear();
+        self.fill_opacity.clear();
         self.blend.clear();
         self.clipping.clear();
         self.styles.clear();
@@ -1404,6 +1409,7 @@ impl PaintWorkspace {
         self.order.retain(|x| *x != id);
         self.visible.remove(&id);
         self.opacity.remove(&id);
+        self.fill_opacity.remove(&id);
         self.blend.remove(&id);
         self.clipping.remove(&id);
         self.styles.remove(&id);
@@ -1792,20 +1798,34 @@ impl PaintWorkspace {
         self.visible.get(&id).copied().unwrap_or(true)
     }
 
-    /// Set opacity + blend + clipping for flatten (PSD open / SetLayerBlend).
+    /// Set opacity + fill opacity + blend for flatten (PSD open / SetLayerBlend).
     pub fn set_layer_blend_params(
         &mut self,
         id: LayerId,
         opacity: Option<u8>,
         blend_mode: Option<BlendMode>,
     ) {
+        self.set_layer_blend_params_full(id, opacity, None, blend_mode);
+    }
+
+    /// Full blend params including fill opacity (`05` §3 / §12.2).
+    pub fn set_layer_blend_params_full(
+        &mut self,
+        id: LayerId,
+        opacity: Option<u8>,
+        fill_opacity: Option<u8>,
+        blend_mode: Option<BlendMode>,
+    ) {
         if let Some(o) = opacity {
             self.opacity.insert(id, o);
+        }
+        if let Some(f) = fill_opacity {
+            self.fill_opacity.insert(id, f);
         }
         if let Some(m) = blend_mode {
             self.blend.insert(id, m);
         }
-        if opacity.is_some() || blend_mode.is_some() {
+        if opacity.is_some() || fill_opacity.is_some() || blend_mode.is_some() {
             self.revision = self.revision.saturating_add(1);
         }
     }
@@ -1818,6 +1838,11 @@ impl PaintWorkspace {
     #[must_use]
     pub fn layer_opacity(&self, id: LayerId) -> u8 {
         self.opacity.get(&id).copied().unwrap_or(255)
+    }
+
+    #[must_use]
+    pub fn layer_fill_opacity(&self, id: LayerId) -> u8 {
+        self.fill_opacity.get(&id).copied().unwrap_or(255)
     }
 
     #[must_use]
@@ -1888,6 +1913,7 @@ impl PaintWorkspace {
         }
         self.visible.entry(id).or_insert(true);
         self.opacity.entry(id).or_insert(255);
+        self.fill_opacity.entry(id).or_insert(255);
         self.blend.entry(id).or_insert(BlendMode::NORMAL);
         Ok(())
     }
@@ -4115,6 +4141,7 @@ impl PaintWorkspace {
                 continue;
             }
             let opacity = self.layer_opacity(id);
+            let fill_op = self.layer_fill_opacity(id);
             let blend = self.layer_blend(id);
             let is_clip = self.layer_clipping(id);
             let style = self.styles.get(&id).cloned();
@@ -4142,6 +4169,15 @@ impl PaintWorkspace {
                 }
                 if !any_alpha {
                     continue;
+                }
+            }
+            // Fill opacity scales **layer pixels only**, before styles expand effects
+            // (`05` §12.2 — fill does not scale Drop Shadow / Outer Glow / etc.).
+            if fill_op < 255 {
+                let fo = f32::from(fill_op) / 255.0;
+                for i in 0..pixels {
+                    let o = i * 4 + 3;
+                    flat[o] = (f32::from(flat[o]) * fo).round().clamp(0.0, 255.0) as u8;
                 }
             }
             // P3-07: styles on the leaf before compositing into the stack.
@@ -4206,7 +4242,7 @@ impl PaintWorkspace {
                 }
                 let _ = mh;
             }
-            // Pre-multiply layer opacity into alpha so clip mask matches PS shape.
+            // Layer opacity scales everything including styles (after fill).
             if opacity < 255 {
                 let op = f32::from(opacity) / 255.0;
                 for i in 0..pixels {
@@ -4752,6 +4788,45 @@ mod tests {
         assert_eq!(flat[i + 3], 255);
         // outside stays transparent
         assert_eq!(flat[0 + 3], 0);
+    }
+
+    #[test]
+    fn fill_opacity_scales_pixels_before_layer_opacity() {
+        let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
+        let layer = lid(7);
+        let mut rgba = vec![0u8; 16 * 16 * 4];
+        for i in 0..(16 * 16) {
+            rgba[i * 4] = 255;
+            rgba[i * 4 + 3] = 255;
+        }
+        w.load_layer_rgba(layer, 0, 0, 16, 16, &rgba).unwrap();
+        // Fill 50%, layer opacity 100% → alpha ~128
+        w.set_layer_blend_params_full(layer, Some(255), Some(128), None);
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert!((flat[3] as i32 - 128).abs() <= 1, "fill alone a={}", flat[3]);
+        // Fill 50% × opacity 50% → ~64
+        w.set_layer_blend_params_full(layer, Some(128), Some(128), None);
+        let flat2 = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 16,
+                height: 16,
+            })
+            .unwrap();
+        assert!(
+            (flat2[3] as i32 - 64).abs() <= 2,
+            "fill×op a={}",
+            flat2[3]
+        );
+        assert_eq!(w.layer_fill_opacity(layer), 128);
     }
 
     #[test]

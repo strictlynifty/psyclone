@@ -2012,7 +2012,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                 Command::SetLayerBlend {
                     layer,
                     opacity,
-                    fill_opacity: _,
+                    fill_opacity,
                     blend_mode,
                     clipping,
                 } => {
@@ -2029,7 +2029,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                                     None
                                 }
                             });
-                            ws.set_layer_blend_params(*layer, *opacity, mode);
+                            ws.set_layer_blend_params_full(
+                                *layer,
+                                *opacity,
+                                *fill_opacity,
+                                mode,
+                            );
                             if let Some(c) = clipping {
                                 ws.set_layer_clipping(*layer, *c);
                             }

@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Layer fill opacity (2026-08-07)
+
+- **Paint host:** `fill_opacity` per layer; Fill scales pixels **before** styles, layer opacity after (`05` §12.2). Wire `SetLayerBlend.fill_opacity` through wasm; Layer ▸ Fill Opacity… + mirror `fillOpacity`.
+
 ### Native Electron menu wired to live commands (2026-08-07)
 
 - **Desktop C03:** Application menu items dispatch real `CommandRegistry` ids (File/Edit/Image/Layer/Select/Filter/View) instead of disabled `notYet` stubs; `applyMenuState` enables doc items when a document is present; `ShowAbout` / `TogglePerformanceHud` / `help.about` registered in the shell command set.

@@ -792,6 +792,56 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.fillOpacity'),
+      label: 'Layer Fill Opacity…',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: async () => {
+        // Fill scales pixels only; layer styles remain full (`05` §12.2).
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        const { parseOpacityPercent } = await import(
+          '../../layers/blendCycle.js'
+        );
+        const cur = L.fillOpacity ?? 255;
+        const curPct = Math.round((cur / 255) * 100);
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'Fill opacity 0–100% (pixels only; styles unscaled)',
+                String(curPct),
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Fill opacity cancelled');
+          return;
+        }
+        const pct = parseOpacityPercent(raw);
+        if (pct == null) {
+          run().setStatusMessage('Fill opacity: invalid');
+          return;
+        }
+        const fo = Math.round((pct / 100) * 255);
+        run().setLayerFillOpacity(id, fo);
+        if (isCorePaintAvailable()) {
+          const { coreSetLayerBlend } = await import(
+            '../../viewport/corePaint.js'
+          );
+          await coreSetLayerBlend(id, { fillOpacity: fo });
+          presentCore(run().document.width, run().document.height);
+        }
+        run().setStatusMessage(`Fill opacity ${pct}%`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.cycleBlend'),
       label: 'Cycle Blend Mode',
       menuPath: ['Layer'],

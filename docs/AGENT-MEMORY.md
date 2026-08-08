@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (native menu live · layer nav · trim · clipboard · FG/BG)
-**Tip:** `9e614be` � branch `main`
+**Last updated:** 2026-08-07 (fill opacity · native menu · clipboard · trim · FG/BG)
+**Tip:** pending
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,18 +24,18 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### Desktop
+### Paint host / layers
 | Piece | Status |
 |-------|--------|
-| Native menu → live CommandRegistry ids (no notYet stubs) | LIVE |
-| ShowAbout / TogglePerformanceHud / help.about registered | LIVE |
+| Fill opacity (pixels before styles; opacity after) | LIVE + rust unit |
+| Layer ▸ Fill Opacity… · mirror `fillOpacity` · wasm SetLayerBlend | LIVE |
 
-### Layers / Image / Edit (prior this session)
-Select prev/next · delete hidden · stamp/merge · viaCut · canvas size · trim · FG/BG · host clipboard · stroke · paste into
+### Desktop / prior this session
+Native menu live · select prev/next · delete hidden · stamp/merge · viaCut · canvas/trim · FG/BG · host clipboard
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-buildMenu (3) + canvasSize (9) + pixelClipboard (6) + session FG/BG
+`fill_opacity_scales_pixels_before_layer_opacity` · buildMenu · canvasSize · pixelClipboard

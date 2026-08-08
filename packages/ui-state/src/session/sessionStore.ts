@@ -143,6 +143,8 @@ export interface SessionState {
   setDocument: (doc: DocumentMirror) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
   setLayerOpacity: (id: string, opacity: number) => void;
+  /** Fill opacity 0–255 (pixels only; styles unscaled). */
+  setLayerFillOpacity: (id: string, fillOpacity: number) => void;
   setLayerBlendMode: (id: string, blendMode: string) => void;
   setLayerClipping: (id: string, clipping: boolean) => void;
   /** User mask flag + density/feather (no A8 — Rule 2). */
@@ -400,6 +402,21 @@ export const useSessionStore = create<SessionState>((set) => ({
         return {
           ...d,
           layers: { ...d.layers, [id]: { ...layer, opacity: op } },
+          revision: d.revision + 1,
+          dirty: true,
+        };
+      }),
+    );
+  },
+  setLayerFillOpacity: (id, fillOpacity) => {
+    const fo = Math.max(0, Math.min(255, Math.round(fillOpacity)));
+    set((s) =>
+      updateActiveDoc(s, (d) => {
+        const layer = d.layers[id];
+        if (!layer) return d;
+        return {
+          ...d,
+          layers: { ...d.layers, [id]: { ...layer, fillOpacity: fo } },
           revision: d.revision + 1,
           dirty: true,
         };

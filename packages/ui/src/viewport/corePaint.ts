@@ -1993,10 +1993,16 @@ export async function coreSetLayerVisible(
   return isOk(r) && r.value.ok;
 }
 
-/** Opacity + PSD 4CC blend + clipping for paint flatten. */
+/** Opacity + fill opacity + PSD 4CC blend + clipping for paint flatten. */
 export async function coreSetLayerBlend(
   mirrorLayerId: string,
-  opts: { opacity?: number; blendMode?: string; clipping?: boolean },
+  opts: {
+    opacity?: number;
+    /** 0–255 fill opacity (pixels only; styles unscaled). */
+    fillOpacity?: number;
+    blendMode?: string;
+    clipping?: boolean;
+  },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2015,7 +2021,8 @@ export async function coreSetLayerBlend(
         op: 'SetLayerBlend',
         layer: layerIdFromMirrorKey(mirrorLayerId),
         opacity: opts.opacity !== undefined ? opts.opacity : null,
-        fill_opacity: null,
+        fill_opacity:
+          opts.fillOpacity !== undefined ? opts.fillOpacity & 255 : null,
         blend_mode: blend ?? null,
         clipping: opts.clipping !== undefined ? opts.clipping : null,
       },

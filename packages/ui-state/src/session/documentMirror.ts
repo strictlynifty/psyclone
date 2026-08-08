@@ -76,6 +76,11 @@ export interface MirrorLayer {
     | 'type'
     | 'shape';
   readonly opacity: number;
+  /**
+   * Fill opacity 0–255 (PSD). Scales layer **pixels** only; layer styles
+   * remain unscaled (`05` §12.2). Default 255 when omitted.
+   */
+  readonly fillOpacity?: number;
   readonly blendMode: string;
   readonly clipping: boolean;
   readonly children?: readonly MirrorLayerId[];

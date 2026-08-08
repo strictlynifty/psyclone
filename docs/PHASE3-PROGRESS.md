@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Native Electron menu live-wired; layer select/delete hidden;
-Image Trim/Canvas Size; stamp/merge; clipboard; FG/BG.
+Fill opacity (paint host + UI); native menu live;
+layer nav; trim/canvas; clipboard; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,10 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Desktop** | Native menu dispatches real commands (File…View); shell About/HUD cmds |
-| **Layers** | Select prev/next, Delete Hidden, Stamp/Merge, viaCut |
-| **Image** | Trim, Canvas Size |
-| **Edit** | Host clipboard, Stroke, FG/BG |
+| **P3-01/styles path** | Fill opacity: pixels before styles, opacity after; Layer ▸ Fill Opacity… |
+| **Desktop** | Native menu → live CommandRegistry |
+| **Layers / Image / Edit** | select, stamp, trim, canvas, clipboard, FG/BG |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
