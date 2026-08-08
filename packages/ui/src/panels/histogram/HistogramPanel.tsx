@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { selectDocument, useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   computeHistogram,
   computeRgbHistograms,
@@ -16,13 +17,17 @@ import {
   type HistogramResult,
 } from './histogramBins.js';
 
-const CHANNEL_OPTS: { id: HistogramChannel; label: string; color: string }[] = [
-  { id: 'rgb', label: 'Colors', color: 'rgba(220,220,220,0.95)' },
-  { id: 'luma', label: 'Luminosity', color: 'rgba(220,220,220,0.95)' },
-  { id: 'r', label: 'Red', color: 'rgba(255,80,80,0.9)' },
-  { id: 'g', label: 'Green', color: 'rgba(80,220,100,0.9)' },
-  { id: 'b', label: 'Blue', color: 'rgba(80,140,255,0.9)' },
-  { id: 'a', label: 'Alpha', color: 'rgba(180,180,255,0.85)' },
+const CHANNEL_OPTS: {
+  id: HistogramChannel;
+  labelKey: string;
+  color: string;
+}[] = [
+  { id: 'rgb', labelKey: 'hist.colors', color: 'rgba(220,220,220,0.95)' },
+  { id: 'luma', labelKey: 'hist.luminosity', color: 'rgba(220,220,220,0.95)' },
+  { id: 'r', labelKey: 'hist.red', color: 'rgba(255,80,80,0.9)' },
+  { id: 'g', labelKey: 'hist.green', color: 'rgba(80,220,100,0.9)' },
+  { id: 'b', labelKey: 'hist.blue', color: 'rgba(80,140,255,0.9)' },
+  { id: 'a', labelKey: 'hist.alpha', color: 'rgba(180,180,255,0.85)' },
 ];
 
 export function HistogramPanel(): ReactNode {
@@ -56,7 +61,7 @@ export function HistogramPanel(): ReactNode {
         isCorePaintAvailable,
       } = await import('../../viewport/corePaint.js');
       if (!isCorePaintAvailable()) {
-        setError('Paint host offline');
+        setError(t('hist.offline'));
         setResult(null);
         setRgbBins(null);
         return;
@@ -73,7 +78,7 @@ export function HistogramPanel(): ReactNode {
       }
       if (!rgba || rgba.length < 4) {
         setError(
-          source === 'layer' ? 'No active layer pixels' : 'No composite pixels',
+          source === 'layer' ? t('hist.noLayerPixels') : t('hist.noComposite'),
         );
         setResult(null);
         setRgbBins(null);
@@ -137,8 +142,8 @@ export function HistogramPanel(): ReactNode {
   return (
     <div className="psy-histogram-panel" data-testid="histogram-panel">
       <p className="psy-panel-hint">
-        Bins only in UI · refresh on edit
-        {stale ? ' · uncached' : ''}
+        {t('hist.hint')}
+        {stale ? ` · ${t('hist.uncached')}` : ''}
       </p>
       <div className="psy-channels-toolbar">
         <select
@@ -148,10 +153,10 @@ export function HistogramPanel(): ReactNode {
           onChange={(e) =>
             setSource(e.target.value === 'layer' ? 'layer' : 'composite')
           }
-          title="Histogram source"
+          title={t('hist.sourceTitle')}
         >
-          <option value="composite">Entire Image</option>
-          <option value="layer">Active Layer</option>
+          <option value="composite">{t('hist.entireImage')}</option>
+          <option value="layer">{t('hist.activeLayer')}</option>
         </select>
         <select
           className="psy-layer-blend"
@@ -161,7 +166,7 @@ export function HistogramPanel(): ReactNode {
         >
           {CHANNEL_OPTS.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.label}
+              {t(o.labelKey)}
             </option>
           ))}
         </select>
@@ -170,12 +175,12 @@ export function HistogramPanel(): ReactNode {
           data-testid="histogram-cache"
           value={cacheLevel}
           onChange={(e) => setCacheLevel(Number(e.target.value) || 0)}
-          title="Cache level (higher = faster, approximate)"
+          title={t('hist.cacheTitle')}
         >
-          <option value={0}>Cache 0 (full)</option>
-          <option value={1}>Cache 1 (½)</option>
-          <option value={2}>Cache 2 (¼)</option>
-          <option value={3}>Cache 3 (⅛)</option>
+          <option value={0}>{t('hist.cache0')}</option>
+          <option value={1}>{t('hist.cache1')}</option>
+          <option value={2}>{t('hist.cache2')}</option>
+          <option value={3}>{t('hist.cache3')}</option>
         </select>
         <button
           type="button"
@@ -184,7 +189,7 @@ export function HistogramPanel(): ReactNode {
           onClick={() => void refresh()}
           disabled={busy}
         >
-          {busy ? '…' : 'Refresh'}
+          {busy ? '…' : t('hist.refresh')}
         </button>
       </div>
       <canvas
@@ -209,13 +214,13 @@ export function HistogramPanel(): ReactNode {
       ) : null}
       {result && result.total > 0 ? (
         <dl className="psy-info-grid" data-testid="histogram-stats" style={{ marginTop: 8 }}>
-          <dt>Mean</dt>
+          <dt>{t('hist.mean')}</dt>
           <dd>{result.mean.toFixed(1)}</dd>
-          <dt>Median</dt>
+          <dt>{t('hist.median')}</dt>
           <dd>{result.median}</dd>
-          <dt>StdDev</dt>
+          <dt>{t('hist.stdDev')}</dt>
           <dd>{result.stdDev.toFixed(1)}</dd>
-          <dt>Range</dt>
+          <dt>{t('hist.range')}</dt>
           <dd>
             {result.min}–{result.max}
           </dd>

@@ -1841,12 +1841,28 @@ export function registerShellFileCommands(): void {
         }
         const op = Math.round((pct / 100) * 255);
         run().setLayerOpacity(id, op);
+        let coreOk = false;
         if (isCorePaintAvailable()) {
           const { coreSetLayerBlend } = await import(
             '../../viewport/corePaint.js'
           );
-          await coreSetLayerBlend(id, { opacity: op });
+          coreOk = await coreSetLayerBlend(id, { opacity: op });
           presentCore(run().document.width, run().document.height);
+        }
+        if (!coreOk) {
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('setLayerOpacity', `Opacity ${op}`, {
+                layerId: id,
+                opacity: op,
+              });
+            }
+          } catch {
+            /* optional */
+          }
         }
         run().setStatusMessage(`Opacity ${pct}%`);
       },

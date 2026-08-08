@@ -98,6 +98,50 @@ function LayerThumb({
   return <canvas ref={ref} className="psy-layer-thumb" width={28} height={28} aria-hidden />;
 }
 
+/** Last Actions-committed opacity/fill per layer — avoid pointerup+blur double steps. */
+const lastCommittedOpacity = new Map<string, number>();
+const lastCommittedFill = new Map<string, number>();
+
+async function commitLayerOpacity(
+  layerId: string,
+  op: number,
+  presentActive: () => void,
+): Promise<void> {
+  if (lastCommittedOpacity.get(layerId) === op) return;
+  lastCommittedOpacity.set(layerId, op);
+  if (isCorePaintAvailable()) {
+    const ok = await coreSetLayerBlend(layerId, { opacity: op });
+    if (ok) presentActive();
+    return;
+  }
+  try {
+    const { isActionsRecording, recordActionStep } = await import(
+      '../actions/actionsSession.js'
+    );
+    if (isActionsRecording()) {
+      recordActionStep('setLayerOpacity', `Opacity ${op}`, {
+        layerId,
+        opacity: op,
+      });
+    }
+  } catch {
+    /* optional */
+  }
+}
+
+async function commitLayerFill(
+  layerId: string,
+  fo: number,
+  presentActive: () => void,
+): Promise<void> {
+  if (lastCommittedFill.get(layerId) === fo) return;
+  lastCommittedFill.set(layerId, fo);
+  if (isCorePaintAvailable()) {
+    const ok = await coreSetLayerBlend(layerId, { fillOpacity: fo });
+    if (ok) presentActive();
+  }
+}
+
 function LayerRow({
   layer,
   depth,
@@ -469,7 +513,7 @@ function LayerRow({
                   const pct = Number(e.target.value);
                   const op = Math.round((pct / 100) * 255);
                   setLayerOpacity(layer.id, op);
-                  // Live scrub: no Actions record (record:false); commit on pointerup.
+                  // Live scrub: no Actions record; commit on pointerup/blur/keyup.
                   if (isCorePaintAvailable()) {
                     void coreSetLayerBlend(layer.id, {
                       opacity: op,
@@ -482,28 +526,23 @@ function LayerRow({
                 onPointerUp={(e) => {
                   const pct = Number((e.target as HTMLInputElement).value);
                   const op = Math.round((pct / 100) * 255);
-                  if (isCorePaintAvailable()) {
-                    void coreSetLayerBlend(layer.id, { opacity: op }).then(
-                      (ok) => {
-                        if (ok) presentActive();
-                      },
-                    );
-                  } else {
-                    try {
-                      void import('../actions/actionsSession.js').then(
-                        ({ isActionsRecording, recordActionStep }) => {
-                          if (isActionsRecording()) {
-                            recordActionStep(
-                              'setLayerOpacity',
-                              `Opacity ${op}`,
-                              { layerId: layer.id, opacity: op },
-                            );
-                          }
-                        },
-                      );
-                    } catch {
-                      /* optional */
-                    }
+                  void commitLayerOpacity(layer.id, op, presentActive);
+                }}
+                onBlur={(e) => {
+                  const pct = Number(e.target.value);
+                  const op = Math.round((pct / 100) * 255);
+                  void commitLayerOpacity(layer.id, op, presentActive);
+                }}
+                onKeyUp={(e) => {
+                  if (
+                    e.key === 'ArrowLeft' ||
+                    e.key === 'ArrowRight' ||
+                    e.key === 'Home' ||
+                    e.key === 'End'
+                  ) {
+                    const pct = Number((e.target as HTMLInputElement).value);
+                    const op = Math.round((pct / 100) * 255);
+                    void commitLayerOpacity(layer.id, op, presentActive);
                   }
                 }}
               />
@@ -543,12 +582,23 @@ function LayerRow({
                 onPointerUp={(e) => {
                   const pct = Number((e.target as HTMLInputElement).value);
                   const fo = Math.round((pct / 100) * 255);
-                  if (isCorePaintAvailable()) {
-                    void coreSetLayerBlend(layer.id, { fillOpacity: fo }).then(
-                      (ok) => {
-                        if (ok) presentActive();
-                      },
-                    );
+                  void commitLayerFill(layer.id, fo, presentActive);
+                }}
+                onBlur={(e) => {
+                  const pct = Number(e.target.value);
+                  const fo = Math.round((pct / 100) * 255);
+                  void commitLayerFill(layer.id, fo, presentActive);
+                }}
+                onKeyUp={(e) => {
+                  if (
+                    e.key === 'ArrowLeft' ||
+                    e.key === 'ArrowRight' ||
+                    e.key === 'Home' ||
+                    e.key === 'End'
+                  ) {
+                    const pct = Number((e.target as HTMLInputElement).value);
+                    const fo = Math.round((pct / 100) * 255);
+                    void commitLayerFill(layer.id, fo, presentActive);
                   }
                 }}
               />

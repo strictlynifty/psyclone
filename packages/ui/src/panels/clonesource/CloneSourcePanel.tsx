@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   CLONE_SOURCE_CHANGED,
   clearCloneSource,
@@ -34,19 +35,19 @@ export function CloneSourcePanel(): ReactNode {
 
   return (
     <div className="psy-clone-source" data-testid="clone-source-panel">
-      <h3 className="psy-panel-heading">Clone Source</h3>
+      <h3 className="psy-panel-heading">{t('clone.heading')}</h3>
       <p className="psy-panel-hint">
-        Clone Stamp (S): Alt-click sets source. Offset adjusts sample.
-        {tool === 'clone' ? ' · tool active' : ''}
+        {t('clone.hint')}
+        {tool === 'clone' ? ` · ${t('clone.toolActive')}` : ''}
       </p>
       <dl className="psy-info-grid">
-        <dt>Source</dt>
+        <dt>{t('clone.source')}</dt>
         <dd data-testid="clone-source-point">
           {src
             ? `${Math.round(src.x)}, ${Math.round(src.y)}`
-            : '— (Alt-click)'}
+            : t('clone.noSource')}
         </dd>
-        <dt>Offset X</dt>
+        <dt>{t('clone.offsetX')}</dt>
         <dd>
           <input
             type="number"
@@ -59,7 +60,7 @@ export function CloneSourcePanel(): ReactNode {
             }}
           />
         </dd>
-        <dt>Offset Y</dt>
+        <dt>{t('clone.offsetY')}</dt>
         <dd>
           <input
             type="number"
@@ -82,7 +83,7 @@ export function CloneSourcePanel(): ReactNode {
             setCloneShowOverlay(e.target.checked);
           }}
         />
-        Show source marker (status)
+        {t('clone.showMarker')}
       </label>
       <button
         type="button"
@@ -91,10 +92,10 @@ export function CloneSourcePanel(): ReactNode {
         disabled={!src}
         onClick={() => {
           clearCloneSource();
-          useSessionStore.getState().setStatusMessage('Clone source cleared');
+          useSessionStore.getState().setStatusMessage(t('clone.cleared'));
         }}
       >
-        Clear Source
+        {t('clone.clear')}
       </button>
     </div>
   );

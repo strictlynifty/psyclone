@@ -7,6 +7,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 
 import { asCommandId, runCommand, useSessionStore } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   getPatternPixels,
   hasPatternPixels,
@@ -23,11 +24,8 @@ export function PatternsPanel(): ReactNode {
 
   return (
     <div className="psy-patterns-panel" data-testid="patterns-panel">
-      <h3 className="psy-panel-heading">Patterns</h3>
-      <p className="psy-panel-hint">
-        Edit ▸ Define Pattern stores a tile (≤256px edge). Fill uses last
-        defined pixel tile.
-      </p>
+      <h3 className="psy-panel-heading">{t('patterns.heading')}</h3>
+      <p className="psy-panel-hint">{t('patterns.hint')}</p>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         <button
           type="button"
@@ -39,7 +37,7 @@ export function PatternsPanel(): ReactNode {
             globalThis.setTimeout(refresh, 200);
           }}
         >
-          Define…
+          {t('patterns.define')}
         </button>
         <button
           type="button"
@@ -49,7 +47,7 @@ export function PatternsPanel(): ReactNode {
             void runCommand(asCommandId('edit.fillPattern'));
           }}
         >
-          Fill Last
+          {t('patterns.fillLast')}
         </button>
         <button
           type="button"
@@ -57,7 +55,7 @@ export function PatternsPanel(): ReactNode {
           data-testid="patterns-refresh"
           onClick={refresh}
         >
-          Refresh
+          {t('hist.refresh')}
         </button>
       </div>
       <ul
@@ -65,7 +63,7 @@ export function PatternsPanel(): ReactNode {
         style={{ listStyle: 'none', margin: 0, padding: 0 }}
       >
         {patterns.length === 0 ? (
-          <li className="psy-panel-hint">No patterns defined</li>
+          <li className="psy-panel-hint">{t('patterns.empty')}</li>
         ) : (
           patterns.map((p: PatternEntry) => {
             const hasPx = hasPatternPixels(p.id);

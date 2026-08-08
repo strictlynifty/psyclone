@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (opacity scrub no-spam · script record · Info i18n)
-**Tip:** `1da6cf8` · branch `main`
+**Last updated:** 2026-08-08 (opacity commit-once · hist/patterns/clone i18n)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,17 +24,18 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This session (landed)
+## This batch
 
-| Commit | Piece |
-|--------|--------|
-| `2b70f44` | Opacity scrub no-spam (`record:false` + pointerup); script record fallbacks; Props/Color/Adjust i18n |
-| `1da6cf8` | Info panel document/pointer/sampler chrome i18n |
-| Prior | host opacity · Layer Style · Navigator |
+| Piece | Status |
+|-------|--------|
+| **Opacity commit-once** | pointerup + blur + keyup; `lastCommitted*` skips double steps |
+| **Menu opacity host record** | Layer ▸ Opacity when core fails |
+| **Histogram / Patterns / Clone** | Panel chrome via `t()` |
+| Prior | scrub `record:false` · script fallbacks · Info i18n |
 
 ## Tests
 
-uiScriptBridge **8** · adjustDialogs **15** · infoFormat **2** · i18n **7**
+layers **3** · histogramBins **6** · cloneSource **2** · patternStore **2** · i18n **7**
 
 ## Phase map (honest)
 
@@ -50,6 +51,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Slider scrub must not append one Actions step per `input` event; only commit (pointerup) records.
-- `coreSetLayerBlend({ record: false })` for live scrub; default `record` remains true for scripts/menus.
-- Script handlers record seed commands when Record is on and core did not already record.
+- Opacity/fill Actions steps commit on pointerup **or** blur/keyboard, but **once per value** (`lastCommittedOpacity` / `lastCommittedFill`).
+- Live scrub still uses `coreSetLayerBlend({ record: false })`.
