@@ -82,6 +82,54 @@ export function vmskRoundTripOk(rect: VmskRect): boolean {
 }
 
 /**
+ * Axis-aligned bounds from any vmsk body that has ≥4 knot records with integer coords.
+ * Used for ingest → selection/mask ROI hints (**P3-28**).
+ */
+export function vmskAxisBounds(raw: Uint8Array): VmskRect | null {
+  if (raw.byteLength < 4 + 26) return null;
+  let header = 4;
+  if ((raw.byteLength - 8) % 26 === 0 && raw.byteLength >= 8 + 26) {
+    // Prefer 8-byte Photoshop header when it aligns.
+    header = 8;
+  }
+  const body = raw.byteLength - header;
+  const nRec = Math.floor(body / 26);
+  if (nRec < 1) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let knots = 0;
+  for (let i = 0; i < nRec; i++) {
+    const base = header + i * 26;
+    const type = ((raw[base]! << 8) | raw[base + 1]!) & 0xffff;
+    // Knot types: 1 closed linked, 2 closed unlinked, 4 open linked, 5 open unlinked (common).
+    if (type !== 1 && type !== 2 && type !== 4 && type !== 5) continue;
+    const y =
+      ((raw[base + 2]! << 24) |
+        (raw[base + 3]! << 16) |
+        (raw[base + 4]! << 8) |
+        raw[base + 5]!) |
+      0;
+    const x =
+      ((raw[base + 6]! << 24) |
+        (raw[base + 7]! << 16) |
+        (raw[base + 8]! << 8) |
+        raw[base + 9]!) |
+      0;
+    const yf = y / 256;
+    const xf = x / 256;
+    minX = Math.min(minX, xf);
+    minY = Math.min(minY, yf);
+    maxX = Math.max(maxX, xf);
+    maxY = Math.max(maxY, yf);
+    knots += 1;
+  }
+  if (knots < 2 || !Number.isFinite(minX)) return null;
+  return { top: minY, left: minX, bottom: maxY, right: maxX };
+}
+
+/**
  * Decode a rect-style vmsk produced by `encodeVmskRect` (test/round-trip helper).
  * Returns null when layout is not our simplified encoder shape.
  */

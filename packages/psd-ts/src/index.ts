@@ -50,6 +50,7 @@ export {
 export {
   encodeVmskRect,
   decodeVmskRect,
+  vmskAxisBounds,
   vmskRecordCount,
   vmskRoundTripOk,
 } from './read/vmsk.js';

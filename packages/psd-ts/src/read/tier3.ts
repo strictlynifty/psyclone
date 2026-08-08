@@ -33,6 +33,9 @@ export type Tier3VectorData = {
   readonly raw: Uint8Array;
   /** Path records when we can decode the header; else null. */
   readonly pathRecordCount: number | null;
+  /** Descriptor parse for vstk/vscg/vogk when present. */
+  readonly descriptor: DescValue | null;
+  readonly parseError?: string;
 };
 
 export interface PsdTier3LayerExtras {
@@ -138,10 +141,23 @@ export function parseLayerTier3(layer: PsdLayerRecord, notes: string[] = []): Ps
         parseError: error,
       });
     } else if (VECTOR_KEYS.has(key) || key.startsWith('v')) {
+      const isPathMask = key === 'vmsk' || key === 'vsms';
+      const isDescVector =
+        key === 'vstk' || key === 'vscg' || key === 'vogk' || key === 'vogk';
+      let descriptor: DescValue | null = null;
+      let parseError: string | undefined;
+      if (isDescVector) {
+        const r = tryReadDescriptor(raw);
+        descriptor = r.value;
+        parseError = r.error;
+        if (parseError) notes.push(`layer "${layer.name}" ${key}: ${parseError}`);
+      }
       vectors.push({
         key,
         raw,
-        pathRecordCount: key === 'vmsk' || key === 'vsms' ? pathRecordCount(raw) : null,
+        pathRecordCount: isPathMask ? pathRecordCount(raw) : null,
+        descriptor,
+        parseError,
       });
     } else {
       otherTagged[key] = raw;

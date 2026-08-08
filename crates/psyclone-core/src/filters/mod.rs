@@ -6,6 +6,7 @@
 
 pub mod adjust;
 pub mod blur_gallery;
+pub mod cube;
 pub mod framework;
 pub mod gallery;
 pub mod kernels;
@@ -21,6 +22,7 @@ pub use framework::{
     FilterInstance, PreviewRequest, apply_filter_rgba8, apply_named_effect_rgba8,
 };
 pub use gallery::{GalleryFilter, GallerySet, apply_gallery_rgba8};
+pub use cube::{CubeLut, apply_cube_rgba8, parse_cube};
 pub use kernels::KernelId;
 pub use liquify::{LiquifyMode, WarpMesh, sample_warped_rgba8};
 pub use stack::{FilterId, SmartFilter, SmartFilterMask, SmartFilterStack};

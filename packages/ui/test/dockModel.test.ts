@@ -4,9 +4,12 @@ import {
   applyWorkspace,
   captureWorkspace,
   DEFAULT_DOCK,
+  deleteWorkspace,
   deserializeDock,
+  listWorkspacesNewestFirst,
   movePanel,
   panelsInZone,
+  renameWorkspace,
   serializeDock,
   setPanelCollapsed,
 } from '../src/app/docking/DockModel.js';
@@ -50,5 +53,26 @@ describe('DockModel P3-25', () => {
     expect(panelsInZone(m, 'right').some((p) => p.id === 'channels')).toBe(
       false,
     );
+  });
+
+  it('capture options can re-dock floats', () => {
+    let m = movePanel(DEFAULT_DOCK, 'layers', 'float', 0);
+    m = captureWorkspace(m, 'ws-d', 'Docked only', 100, {
+      includeFloating: false,
+    });
+    const captured = m.workspaces.find((w) => w.id === 'ws-d');
+    expect(captured?.panels.find((p) => p.id === 'layers')?.zone).toBe('right');
+  });
+
+  it('delete and rename workspaces', () => {
+    let m = captureWorkspace(DEFAULT_DOCK, 'a', 'A', 1);
+    m = captureWorkspace(m, 'b', 'B', 2);
+    m = renameWorkspace(m, 'a', 'Alpha');
+    expect(m.workspaces.find((w) => w.id === 'a')?.name).toBe('Alpha');
+    const newest = listWorkspacesNewestFirst(m);
+    expect(newest[0]?.id).toBe('b');
+    m = deleteWorkspace(m, 'b');
+    expect(m.workspaces).toHaveLength(1);
+    expect(m.activeWorkspaceId).toBeNull();
   });
 });

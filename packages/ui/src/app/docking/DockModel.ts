@@ -178,11 +178,49 @@ export function ensureDockPanels(
   return { ...model, panels: [...model.panels, ...extra] };
 }
 
-export function captureWorkspace(model: DockModel, id: string, name: string, nowMs: number): DockModel {
+export type CaptureWorkspaceOptions = {
+  /** When false, floating panels are re-docked to right on capture (default true = keep floats). */
+  readonly includeFloating?: boolean;
+  /** When false, strip width/height so defaults apply on restore (default true). */
+  readonly includePanelSizes?: boolean;
+};
+
+export function captureWorkspace(
+  model: DockModel,
+  id: string,
+  name: string,
+  nowMs: number,
+  opts: CaptureWorkspaceOptions = {},
+): DockModel {
+  const includeFloating = opts.includeFloating !== false;
+  const includePanelSizes = opts.includePanelSizes !== false;
+  let panels = model.panels.map((p) => ({ ...p }));
+  if (!includeFloating) {
+    let order = panels
+      .filter((p) => p.zone === 'right')
+      .reduce((m, p) => Math.max(m, p.order), -1);
+    panels = panels.map((p) => {
+      if (p.zone !== 'float') return p;
+      order += 1;
+      return {
+        ...p,
+        zone: 'right' as const,
+        order,
+        floatX: undefined,
+        floatY: undefined,
+      };
+    });
+  }
+  if (!includePanelSizes) {
+    panels = panels.map((p) => {
+      const { width: _w, height: _h, ...rest } = p;
+      return rest;
+    });
+  }
   const layout: WorkspaceLayout = {
     id,
     name,
-    panels: model.panels.map((p) => ({ ...p })),
+    panels,
     capturedAtMs: nowMs,
   };
   const rest = model.workspaces.filter((w) => w.id !== id);
@@ -201,4 +239,36 @@ export function applyWorkspace(model: DockModel, workspaceId: string): DockModel
     panels: ws.panels.map((p) => ({ ...p })),
     activeWorkspaceId: workspaceId,
   };
+}
+
+/** Remove a named workspace capture. */
+export function deleteWorkspace(model: DockModel, workspaceId: string): DockModel {
+  const workspaces = model.workspaces.filter((w) => w.id !== workspaceId);
+  return {
+    ...model,
+    workspaces,
+    activeWorkspaceId:
+      model.activeWorkspaceId === workspaceId ? null : model.activeWorkspaceId,
+  };
+}
+
+/** Rename a workspace; no-op if id missing. */
+export function renameWorkspace(
+  model: DockModel,
+  workspaceId: string,
+  name: string,
+): DockModel {
+  return {
+    ...model,
+    workspaces: model.workspaces.map((w) =>
+      w.id === workspaceId ? { ...w, name } : w,
+    ),
+  };
+}
+
+/** List workspaces newest-first (by capturedAtMs). */
+export function listWorkspacesNewestFirst(
+  model: DockModel,
+): readonly WorkspaceLayout[] {
+  return [...model.workspaces].sort((a, b) => b.capturedAtMs - a.capturedAtMs);
 }

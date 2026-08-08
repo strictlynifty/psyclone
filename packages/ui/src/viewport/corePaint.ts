@@ -1579,6 +1579,8 @@ export async function coreApplyPaintFilter(
   mirrorLayerId: string,
   filter: PaintFilterName,
   param: number,
+  /** Optional JSON extras (e.g. Color Lookup `{ cubeText }`). */
+  extraJson?: string | null,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -1594,6 +1596,9 @@ export async function coreApplyPaintFilter(
         layer: layerIdFromMirrorKey(mirrorLayerId),
         filter,
         param,
+        ...(extraJson
+          ? { extra_json: extraJson }
+          : { extra_json: null }),
       },
     ],
     deadlineMs: null,

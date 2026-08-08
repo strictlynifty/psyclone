@@ -2371,25 +2371,122 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const { captureWorkspace, DEFAULT_DOCK, serializeDock } = await import(
-          '../../app/docking/DockModel.js'
-        );
+        const {
+          captureWorkspace,
+          DEFAULT_DOCK,
+          deserializeDock,
+          serializeDock,
+        } = await import('../../app/docking/DockModel.js');
         const name = `Workspace ${new Date().toLocaleTimeString()}`;
         const id = `ws-${Date.now().toString(36)}`;
         const raw = sessionStorage.getItem('psy.dock');
         let model = DEFAULT_DOCK;
         if (raw) {
-          try {
-            model = JSON.parse(raw);
-          } catch {
-            model = DEFAULT_DOCK;
-          }
+          model = deserializeDock(raw) ?? DEFAULT_DOCK;
         }
-        const next = captureWorkspace(model, id, name, Date.now());
+        // Capture options: keep floats + sizes (Photopea-style full capture).
+        const next = captureWorkspace(model, id, name, Date.now(), {
+          includeFloating: true,
+          includePanelSizes: true,
+        });
         sessionStorage.setItem('psy.dock', serializeDock(next));
         run().setStatusMessage(
           `Workspace “${name}” captured · ${next.workspaces.length} saved`,
         );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.captureWorkspaceDockedOnly'),
+      label: 'New Workspace (Docked Panels Only)…',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          captureWorkspace,
+          DEFAULT_DOCK,
+          deserializeDock,
+          serializeDock,
+        } = await import('../../app/docking/DockModel.js');
+        const name = `Docked ${new Date().toLocaleTimeString()}`;
+        const id = `ws-d-${Date.now().toString(36)}`;
+        const raw = sessionStorage.getItem('psy.dock');
+        const model = raw ? (deserializeDock(raw) ?? DEFAULT_DOCK) : DEFAULT_DOCK;
+        const next = captureWorkspace(model, id, name, Date.now(), {
+          includeFloating: false,
+          includePanelSizes: true,
+        });
+        sessionStorage.setItem('psy.dock', serializeDock(next));
+        run().setStatusMessage(
+          `Workspace “${name}” (floats re-docked) · ${next.workspaces.length} saved`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.applyLastWorkspace'),
+      label: 'Apply Last Workspace',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          applyWorkspace,
+          DEFAULT_DOCK,
+          deserializeDock,
+          listWorkspacesNewestFirst,
+          serializeDock,
+        } = await import('../../app/docking/DockModel.js');
+        const raw = sessionStorage.getItem('psy.dock');
+        const model = raw ? (deserializeDock(raw) ?? DEFAULT_DOCK) : DEFAULT_DOCK;
+        const list = listWorkspacesNewestFirst(model);
+        const last = list[0];
+        if (!last) {
+          run().setStatusMessage('No saved workspace to apply');
+          return;
+        }
+        const next = applyWorkspace(model, last.id);
+        sessionStorage.setItem('psy.dock', serializeDock(next));
+        run().setStatusMessage(
+          `Applied workspace “${last.name}” · reload panels to refresh chrome`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.deleteLastWorkspace'),
+      label: 'Delete Last Workspace',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          DEFAULT_DOCK,
+          deleteWorkspace,
+          deserializeDock,
+          listWorkspacesNewestFirst,
+          serializeDock,
+        } = await import('../../app/docking/DockModel.js');
+        const raw = sessionStorage.getItem('psy.dock');
+        const model = raw ? (deserializeDock(raw) ?? DEFAULT_DOCK) : DEFAULT_DOCK;
+        const last = listWorkspacesNewestFirst(model)[0];
+        if (!last) {
+          run().setStatusMessage('No workspace to delete');
+          return;
+        }
+        const next = deleteWorkspace(model, last.id);
+        sessionStorage.setItem('psy.dock', serializeDock(next));
+        run().setStatusMessage(`Deleted workspace “${last.name}”`);
       },
     });
   } catch {
@@ -2774,6 +2871,58 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         await applyFilterOnActive('colorLookup', 1, 'Color Lookup');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.colorLookupCube'),
+      label: 'Color Lookup from .cube…',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.cube,text/plain';
+        const text = await new Promise<string | null>((resolve) => {
+          input.onchange = () => {
+            const f = input.files?.[0];
+            if (!f) {
+              resolve(null);
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result ?? ''));
+            reader.onerror = () => resolve(null);
+            reader.readAsText(f);
+          };
+          input.oncancel = () => resolve(null);
+          input.click();
+        });
+        if (!text) {
+          run().setStatusMessage('Color Lookup: cancelled');
+          return;
+        }
+        const { inspectCubeText } = await import('../../filters/cubeLut.js');
+        const info = inspectCubeText(text);
+        if (!info.ok) {
+          run().setStatusMessage(`Color Lookup: ${info.reason ?? 'invalid .cube'}`);
+          return;
+        }
+        const extra = JSON.stringify({ cubeText: text });
+        const ok = await coreApplyPaintFilter(id, 'colorLookup', 1, extra);
+        const d = run().document;
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Color Lookup “${info.title}” (${info.size}³) on active layer`
+            : 'Color Lookup from .cube failed',
+        );
       },
     });
   } catch {

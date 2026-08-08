@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   decodeVmskRect,
   encodeVmskRect,
+  vmskAxisBounds,
   vmskRecordCount,
   vmskRoundTripOk,
 } from '../src/read/vmsk.js';
@@ -30,6 +31,10 @@ describe('vmsk codec P3-28', () => {
     expect(back!.left).toBeCloseTo(rect.left, 5);
     expect(back!.bottom).toBeCloseTo(rect.bottom, 5);
     expect(back!.right).toBeCloseTo(rect.right, 5);
+    const bounds = vmskAxisBounds(raw);
+    expect(bounds).not.toBeNull();
+    expect(bounds!.left).toBeCloseTo(rect.left, 5);
+    expect(bounds!.right).toBeCloseTo(rect.right, 5);
   });
 
   it('adversarial empty buffer', () => {

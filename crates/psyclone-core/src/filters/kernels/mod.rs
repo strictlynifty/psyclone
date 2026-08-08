@@ -366,11 +366,21 @@ pub fn dispatch_rgba8(
             replace_color_rgba8(width, height, src, dst, [tr, tg, tb], [rr, rg, rb], fuzz.max(1));
         }
         KernelId::ColorLookup => {
-            let lut = params
-                .get("lut")
-                .and_then(|v| v.as_str())
-                .unwrap_or("warm");
-            color_lookup_rgba8(width, height, src, dst, lut);
+            // Prefer full .cube text when provided (**P3-19**).
+            if let Some(cube_text) = params.get("cubeText").and_then(|v| v.as_str()) {
+                match crate::filters::cube::parse_cube(cube_text) {
+                    Ok(lut) => {
+                        crate::filters::cube::apply_cube_rgba8(&lut, width, height, src, dst);
+                    }
+                    Err(e) => return Err(format!("cube LUT: {e}")),
+                }
+            } else {
+                let lut = params
+                    .get("lut")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("warm");
+                color_lookup_rgba8(width, height, src, dst, lut);
+            }
         }
         KernelId::SelectiveColor => {
             let c = params.get("cyan").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
@@ -1300,6 +1310,22 @@ mod tests {
         let p = serde_json::json!({ "lut": "identity" });
         dispatch_rgba8(KernelId::ColorLookup, &p, w, h, &src, &mut dst).unwrap();
         assert_eq!(dst, src);
+    }
+
+    #[test]
+    fn color_lookup_cube_text_identity_preserves() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = vec![64u8, 96, 160, 255];
+        let mut dst = vec![0u8; 4];
+        let p = serde_json::json!({
+            "cubeText": crate::filters::cube::identity_cube_2_text()
+        });
+        dispatch_rgba8(KernelId::ColorLookup, &p, w, h, &src, &mut dst).unwrap();
+        assert!((dst[0] as i32 - 64).abs() <= 1);
+        assert!((dst[1] as i32 - 96).abs() <= 1);
+        assert!((dst[2] as i32 - 160).abs() <= 1);
+        assert_eq!(dst[3], 255);
     }
 
     #[test]

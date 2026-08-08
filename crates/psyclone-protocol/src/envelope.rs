@@ -269,6 +269,10 @@ pub enum Command {
         filter: String,
         /// Kernel-specific parameter (radius / amount seed).
         param: f32,
+        /// Optional JSON object for multi-parameter kernels (e.g. Color Lookup `.cube` text).
+        /// Backward-compatible: older clients omit this field.
+        #[serde(default)]
+        extra_json: Option<String>,
     },
     /// Fill paint layer (respects selection mask when present).
     FillPaintLayer {

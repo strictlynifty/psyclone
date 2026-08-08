@@ -288,6 +288,11 @@ export type Command =
        * Kernel-specific parameter (radius / amount seed).
        */
       param: number;
+      /**
+       * Optional JSON object for multi-parameter kernels (e.g. Color Lookup `.cube` text).
+       * Backward-compatible: older clients omit this field.
+       */
+      extra_json: string | null;
     }
   | {
       op: 'FillPaintLayer';

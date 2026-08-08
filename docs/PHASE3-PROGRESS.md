@@ -6,22 +6,20 @@
 ## Resume
 
 ```
-P3-13 stroke cap/join/align. P3-14 work path → mask. vmsk codec.
-P3-19 Auto*/SH/Replace/ColorLookup/Selective. P3-20 Smart Sharpen.
+P3-19 .cube Color Lookup (parse+apply+file menu).
+P3-25 workspace capture options (float/size, delete/apply last).
+P3-28 vmskAxisBounds + vstk/vscg/vogk descriptors.
 Exit #3/#11 recorded. Product-complete Phase 3: NO.
-Deployed: ps.strictlynifty.xyz · tip abf2168
+Deploy: ps.strictlynifty.xyz after wasm+web.
 ```
-
-## Tests
-
-core: 441 · ui: 319
 
 ## Task depth (honest)
 
 | ID | Depth |
 |----|-------|
-| P3-13 | stroke options LIVE (geometry still bakes to tiles; live props = re-edit meta) |
-| P3-14 | path↔sel + Paths panel + work-path-as-mask plan; true vector mask render open |
-| P3-19 | Auto*/SH/Replace/Lookup/Selective LIVE; .cube parse still open |
-| P3-20 | Custom + Smart Sharpen + prior blur/noise set; not every gallery |
-| P3-28 | lfx2/SoLd shallow + vmsk rect codec; full path grammar open |
+| P3-13 | stroke options LIVE |
+| P3-14 | path→mask stand-in; true vector render open |
+| P3-19 | Auto* + SH + Replace + Selective + built-in LUT + **.cube file** LIVE |
+| P3-20 | Custom + Smart Sharpen + blur/noise set |
+| P3-25 | dock model + workspace capture options LIVE (float chrome partial) |
+| P3-28 | lfx2/SoLd + vmsk encode/decode/bounds + vector descriptors |

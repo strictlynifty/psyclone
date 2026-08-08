@@ -3579,6 +3579,17 @@ impl PaintWorkspace {
         filter: &str,
         param: f32,
     ) -> PsyResult<()> {
+        self.apply_filter_ex(id, filter, param, None)
+    }
+
+    /// Same as [`Self::apply_filter`] with optional JSON extras (e.g. `.cube` text).
+    pub fn apply_filter_ex(
+        &mut self,
+        id: LayerId,
+        filter: &str,
+        param: f32,
+        extra_json: Option<&str>,
+    ) -> PsyResult<()> {
         if !self.stores.contains_key(&id) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
@@ -3697,9 +3708,24 @@ impl PaintWorkspace {
                 })
             }
             KernelId::ColorLookup => {
-                // param unused — warm LUT is the default demo grade.
-                let _ = param;
-                serde_json::json!({ "lut": "warm" })
+                // Optional extra: `{ "cubeText": "..." }` or `{ "lut": "warm" }`.
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        if v.get("cubeText").and_then(|x| x.as_str()).is_some()
+                            || v.get("lut").and_then(|x| x.as_str()).is_some()
+                        {
+                            v
+                        } else {
+                            serde_json::json!({ "lut": "warm" })
+                        }
+                    } else {
+                        // Treat bare non-JSON as cube text body.
+                        serde_json::json!({ "cubeText": raw })
+                    }
+                } else {
+                    let _ = param;
+                    serde_json::json!({ "lut": "warm" })
+                }
             }
             KernelId::SelectiveColor => {
                 // Demo: modest cyan+ and black- for punch.

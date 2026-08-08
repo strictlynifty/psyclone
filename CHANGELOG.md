@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-19 .cube LUT + P3-25 workspace options (2026-08-07)
+
+- **P3-19:** Adobe `.cube` parse + trilinear apply in core; `ApplyPaintFilter.extra_json`; Image ▸ Color Lookup from .cube…
+- **P3-25:** Workspace capture options (include floats/sizes); delete/rename/list; Window menus for docked-only capture, apply/delete last.
+- **P3-28:** `vmskAxisBounds`; tier3 descriptor parse for vstk/vscg/vogk.
+
 ### P3-13/14 stroke + vector mask + P3-19 adj suite (2026-08-07)
 
 - **P3-13:** Shape stroke Cap/Join/Align/dash options (raster + OptionsBar + meta re-edit).
