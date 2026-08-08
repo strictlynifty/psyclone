@@ -5,8 +5,9 @@
 
 - **P6-15**: PSD open dual-writes boards+membership into core via `psy_artboard_op` `seed`/`clear`.
 - **P6-15**: `reparent_members_into_groups` mints top-level artboard groups and reparents ULID-parseable members.
-- **P6-15**: wasm `rename` op; AppShell new/rename dual-write with correct bounds (not 0,0).
-- Core artboard tests: 13 (seed/reparent covered).
+- **P6-15**: wasm `rename` / `setBackground` / `setPreventNest` ops; AppShell dual-writes new/rename/bg/preventNest.
+- **P6-20/22**: Artboards panel aria + background labels via `t()`.
+- Core artboard tests: 14 (seed/reparent/preventNest covered).
 
 ### Core artboard dual-write + full menu i18n (2026-08-08)
 

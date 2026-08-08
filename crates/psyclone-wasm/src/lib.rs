@@ -2574,6 +2574,12 @@ pub fn psy_artboard_op(request_json: &str) -> String {
             membership: Option<std::collections::HashMap<String, String>>,
             #[serde(default)]
             active_id: Option<String>,
+            /// setBackground: "transparent"|"white"|"black"|"custom"
+            #[serde(default)]
+            background: Option<String>,
+            /// setPreventNest
+            #[serde(default)]
+            prevent_auto_nest: Option<bool>,
         }
         let req: ArtboardReq = serde_json::from_str(request_json).map_err(|e| {
             PsyError::new(
@@ -2691,6 +2697,34 @@ pub fn psy_artboard_op(request_json: &str) -> String {
                     })?;
                     let name = req.name.as_deref().unwrap_or("");
                     let ok = psyclone_core::document::rename_artboard(doc, id, name);
+                    Ok(serde_json::json!({ "ok": ok }))
+                }
+                "setBackground" => {
+                    use psyclone_core::document::ArtboardBackground;
+                    let id = req.artboard_id.as_deref().ok_or_else(|| {
+                        PsyError::new(
+                            PsyErrorCode::InvalidDocument,
+                            "setBackground needs artboardId",
+                        )
+                    })?;
+                    let bg = match req.background.as_deref().unwrap_or("white") {
+                        "transparent" => ArtboardBackground::Transparent,
+                        "black" => ArtboardBackground::Black,
+                        "custom" => ArtboardBackground::Custom,
+                        _ => ArtboardBackground::White,
+                    };
+                    let ok = psyclone_core::document::set_artboard_background(doc, id, bg, None);
+                    Ok(serde_json::json!({ "ok": ok }))
+                }
+                "setPreventNest" => {
+                    let id = req.artboard_id.as_deref().ok_or_else(|| {
+                        PsyError::new(
+                            PsyErrorCode::InvalidDocument,
+                            "setPreventNest needs artboardId",
+                        )
+                    })?;
+                    let prevent = req.prevent_auto_nest.unwrap_or(true);
+                    let ok = psyclone_core::document::set_prevent_auto_nest(doc, id, prevent);
                     Ok(serde_json::json!({ "ok": ok }))
                 }
                 "seed" => {

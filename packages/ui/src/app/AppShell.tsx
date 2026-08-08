@@ -2418,6 +2418,9 @@ export function AppShell() {
           }}
           onBackground={(id, bg) => {
             if (setArtboardBackground(id, bg)) {
+              void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
+                void coreArtboardOp({ op: 'setBackground', artboardId: id, background: bg });
+              });
               useSessionStore
                 .getState()
                 .setStatusMessage(`Artboard background: ${bg}`);
@@ -2428,13 +2431,19 @@ export function AppShell() {
           onTogglePreventNest={(id) => {
             const b = getArtboards().find((x) => x.id === id);
             if (!b) return;
-            setPreventAutoNest(id, !b.preventAutoNest);
+            const next = !b.preventAutoNest;
+            setPreventAutoNest(id, next);
+            void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
+              void coreArtboardOp({
+                op: 'setPreventNest',
+                artboardId: id,
+                preventAutoNest: next,
+              });
+            });
             useSessionStore
               .getState()
               .setStatusMessage(
-                b.preventAutoNest
-                  ? 'Auto-nest enabled'
-                  : 'Prevent auto-nesting',
+                next ? 'Prevent auto-nesting' : 'Auto-nest enabled',
               );
             setArtboardsTick((n) => n + 1);
             notifyArtboardsOverlay();

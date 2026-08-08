@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (open seed + arena reparent dual-write)
-**Tip:** `117f1c4` · branch `main`
+**Last updated:** 2026-08-08 (artboard seed/reparent + bg/prevent dual-write + panel i18n)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -29,12 +29,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 |-------|--------|
 | **P6-15 open seed** | Host open → `psy_artboard_op` `seed` + `reparent` / `clear` into DocTree |
 | **P6-15 arena reparent** | `reparent_members_into_groups` mints top-level groups + reparents ULID members |
-| **P6-15 rename dual-write** | `rename` op + AppShell new/rename use full bounds |
+| **P6-15 dual-write surface** | new/delete/rename/setBackground/setPreventNest + Move autoNest |
+| **P6-20/22 panel** | Artboards aria + bg labels via `t()` |
 | Prior: membership dual-write · menu i18n · B.1 honesty GAP |
 
 ## Tests
 
-artboard core **13** (incl. seed_and_reparent_members, seed_artboards_replaces) · wasm compiles
+artboard core **14** · ui artboardsSession+i18n 15 · wasm compiles
 
 ## Phase map (honest)
 

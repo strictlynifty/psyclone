@@ -257,6 +257,16 @@ pub fn set_artboard_background(
     true
 }
 
+/// Toggle/set auto-nest prevention on a board.
+pub fn set_prevent_auto_nest(doc: &mut super::Document, id: &str, prevent: bool) -> bool {
+    let Some(b) = doc.artboards.boards.iter_mut().find(|b| b.id == id) else {
+        return false;
+    };
+    b.prevent_auto_nest = prevent;
+    doc.revision = doc.revision.saturating_add(1);
+    true
+}
+
 /**
  * Auto-nest target: among artboards that contain `(x,y)` and do not have
  * `prevent_auto_nest`, pick the **smallest** area board (most specific), then
@@ -747,5 +757,24 @@ mod tests {
         assert_eq!(d.artboards.membership.get("L").map(String::as_str), Some("x"));
         clear_artboards(&mut d);
         assert!(d.artboards.boards.is_empty());
+    }
+
+    #[test]
+    fn prevent_auto_nest_setter() {
+        let mut d = doc();
+        new_artboard(
+            &mut d,
+            "ab1",
+            "Main",
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 100,
+                height: 100,
+            },
+        );
+        assert!(set_prevent_auto_nest(&mut d, "ab1", true));
+        assert!(d.artboards.boards[0].prevent_auto_nest);
+        assert!(!set_prevent_auto_nest(&mut d, "missing", true));
     }
 }

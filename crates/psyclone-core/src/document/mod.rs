@@ -40,6 +40,7 @@ pub use artboard::{
     Artboard, ArtboardBackground, Artboards, artboard_nest_allowed, auto_nest_layer,
     auto_nest_target, canvas_union_with_artboards, clear_artboards, delete_artboard, members_of,
     new_artboard, preset_bounds, rename_artboard, reparent_members_into_groups, seed_artboards,
+    set_prevent_auto_nest,
     set_artboard_background, set_artboard_bounds, set_layer_membership,
 };
 pub use comps::{

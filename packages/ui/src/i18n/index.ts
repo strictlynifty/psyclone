@@ -44,6 +44,11 @@ const en: MessageCatalog = {
   'artboard.preventNest': 'Prevent auto-nesting',
   'artboard.background': 'Background',
   'artboard.preset': 'Preset…',
+  'artboard.layers': 'layer(s)',
+  'artboard.bg.white': 'White',
+  'artboard.bg.black': 'Black',
+  'artboard.bg.transparent': 'Transparent',
+  'artboard.bg.custom': 'Custom',
   'comps.new': 'New Comp',
   'comps.note':
     'Export writes image resource 1065 and per-layer cmls together; one without the other is a defect.',

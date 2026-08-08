@@ -31,7 +31,7 @@ export function ArtboardsPanel({
   onTogglePreventNest,
 }: ArtboardsPanelProps): ReactNode {
   return (
-    <div data-testid="artboards-panel" role="region" aria-label="Artboards">
+    <div data-testid="artboards-panel" role="region" aria-label={t('panel.artboards')}>
       <header style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         <button
           type="button"
@@ -44,7 +44,7 @@ export function ArtboardsPanel({
         <select
           data-testid="artboard-preset"
           defaultValue=""
-          aria-label="Artboard preset"
+          aria-label={t('artboard.preset')}
           onChange={(e) => {
             const v = e.target.value;
             if (v) onNew(v);
@@ -94,7 +94,7 @@ export function ArtboardsPanel({
                 <span style={{ fontSize: 11, opacity: 0.7 }}>
                   {b.width}×{b.height}
                   {b.presetName ? ` · ${b.presetName}` : ''}
-                  {` · ${listMembers(b.id).length} layer(s)`}
+                  {` · ${listMembers(b.id).length} ${t('artboard.layers')}`}
                 </span>
                 <button
                   type="button"
@@ -125,10 +125,10 @@ export function ArtboardsPanel({
                     onBackground(b.id, e.target.value as ArtboardBackground)
                   }
                 >
-                  <option value="white">White</option>
-                  <option value="black">Black</option>
-                  <option value="transparent">Transparent</option>
-                  <option value="custom">Custom</option>
+                  <option value="white">{t('artboard.bg.white')}</option>
+                  <option value="black">{t('artboard.bg.black')}</option>
+                  <option value="transparent">{t('artboard.bg.transparent')}</option>
+                  <option value="custom">{t('artboard.bg.custom')}</option>
                 </select>
               </label>
               <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
