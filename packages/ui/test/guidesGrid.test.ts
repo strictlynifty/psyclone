@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildGuideLayout,
   documentBoundTargets,
   gridLinePositions,
+  hitTestGuide,
+  parseGuideLayoutPrompt,
   parseGuidePrompt,
   snapScalar,
   snapTranslateDelta,
@@ -71,5 +74,37 @@ describe('guidesGrid', () => {
     );
     expect(r.snappedX).toBe(true);
     expect(r.dx).toBe(90); // 10+90=100
+  });
+
+  it('parses guide layout prompts', () => {
+    expect(parseGuideLayoutPrompt('3 2')).toEqual({
+      cols: 3,
+      rows: 2,
+      margin: 0,
+    });
+    expect(parseGuideLayoutPrompt('c:4 r:3 m:16')).toEqual({
+      cols: 4,
+      rows: 3,
+      margin: 16,
+    });
+    expect(parseGuideLayoutPrompt('bad')).toBeNull();
+  });
+
+  it('builds column/row dividers without outer edges when margin 0', () => {
+    const g = buildGuideLayout(300, 200, 3, 2, 0);
+    const vs = g.filter((x) => x.orientation === 'v').map((x) => x.position);
+    const hs = g.filter((x) => x.orientation === 'h').map((x) => x.position);
+    expect(vs).toEqual([100, 200]);
+    expect(hs).toEqual([100]);
+  });
+
+  it('hit-tests nearest guide', () => {
+    const guides = [
+      { id: 'a', orientation: 'v' as const, position: 50 },
+      { id: 'b', orientation: 'h' as const, position: 80 },
+    ];
+    expect(hitTestGuide(guides, 52, 10, 4)?.id).toBe('a');
+    expect(hitTestGuide(guides, 10, 82, 4)?.id).toBe('b');
+    expect(hitTestGuide(guides, 0, 0, 2)).toBeNull();
   });
 });

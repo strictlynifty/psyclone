@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Lock Guides, Guide Layout, status pointer, guide drag (2026-08-07)
+
+- **View ▸ Lock Guides** (⌥⌘;), **New Guide Layout…** (cols/rows/margin).
+- Drag existing guides to move; drag off canvas to delete (when unlocked).
+- Status bar shows live document pointer `x, y`.
+
 ### Grid, Guides, Snap (`02` §6.4) (2026-08-07)
 
 - **View ▸ Grid** (⌘'), **Guides** (⌘;), **Snap** (⇧⌘;), New Guide…, Clear Guides.

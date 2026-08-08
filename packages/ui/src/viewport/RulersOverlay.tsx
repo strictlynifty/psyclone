@@ -105,6 +105,7 @@ export function RulersOverlay(): ReactNode {
   const doc = useSessionStore(selectDocument);
   const view = useSessionStore(selectView);
   const addGuide = useSessionStore((s) => s.addGuide);
+  const guidesLocked = useSessionStore((s) => s.guidesLocked);
   const topRef = useRef<HTMLCanvasElement>(null);
   const leftRef = useRef<HTMLCanvasElement>(null);
 
@@ -131,7 +132,7 @@ export function RulersOverlay(): ReactNode {
 
   // Drag from top ruler → horizontal guide; left ruler → vertical guide.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || guidesLocked) return;
     const top = topRef.current;
     const left = leftRef.current;
     if (!top || !left) return;
@@ -210,6 +211,7 @@ export function RulersOverlay(): ReactNode {
     view.panX,
     view.panY,
     addGuide,
+    guidesLocked,
   ]);
 
   if (!visible) return null;

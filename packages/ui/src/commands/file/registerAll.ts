@@ -1045,9 +1045,70 @@ export function registerShellFileCommands(): void {
       label: 'Clear Guides',
       menuPath: ['View'],
       accelerator: null,
-      isEnabled: () => run().guides.length > 0,
+      isEnabled: () => run().guides.length > 0 && !run().guidesLocked,
       run: () => {
         run().clearGuides();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.lockGuides'),
+      label: 'Lock Guides',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+Alt+;',
+      isEnabled: () => true,
+      run: () => {
+        run().toggleGuidesLocked();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.newGuideLayout'),
+      label: 'New Guide Layout…',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => !run().guidesLocked,
+      run: async () => {
+        const {
+          parseGuideLayoutPrompt,
+          buildGuideLayout,
+        } = await import('../../viewport/guidesGrid.js');
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'Guide layout: COLS ROWS [MARGIN]  e.g. 3 2  or  c:4 r:3 m:16',
+                '3 3',
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Guide layout cancelled');
+          return;
+        }
+        const layout = parseGuideLayoutPrompt(raw);
+        if (!layout) {
+          run().setStatusMessage(
+            'Guide layout: invalid (e.g. “3 2” or “c:4 r:3 m:16”)',
+          );
+          return;
+        }
+        const d = run().document;
+        const guides = buildGuideLayout(
+          d.width,
+          d.height,
+          layout.cols,
+          layout.rows,
+          layout.margin,
+        );
+        run().setGuides(guides);
+        if (!run().guidesVisible) run().toggleGuidesVisible();
       },
     });
   } catch {

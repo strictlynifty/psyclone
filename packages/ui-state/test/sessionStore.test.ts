@@ -159,6 +159,27 @@ describe('SessionStore (C23) — ADR-016', () => {
     s.clearGuides();
     expect(useSessionStore.getState().guides).toHaveLength(0);
   });
+
+  it('locks guides and blocks clear/add when locked', () => {
+    const st = useSessionStore.getState();
+    st.addGuide('v', 10);
+    expect(useSessionStore.getState().guides).toHaveLength(1);
+    st.toggleGuidesLocked();
+    expect(useSessionStore.getState().guidesLocked).toBe(true);
+    st.addGuide('h', 20);
+    st.clearGuides();
+    expect(useSessionStore.getState().guides).toHaveLength(1);
+    st.toggleGuidesLocked();
+    st.clearGuides();
+    expect(useSessionStore.getState().guides).toHaveLength(0);
+  });
+
+  it('tracks pointer doc for status bar', () => {
+    useSessionStore.getState().setPointerDoc({ x: 12, y: 34 });
+    expect(useSessionStore.getState().pointerDoc).toEqual({ x: 12, y: 34 });
+    useSessionStore.getState().setPointerDoc(null);
+    expect(useSessionStore.getState().pointerDoc).toBeNull();
+  });
 });
 
 describe('CommandRegistry (C24) — 02 §10.4', () => {

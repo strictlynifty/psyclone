@@ -20,6 +20,7 @@ import {
   selectOptionsBarVisible,
   selectPerfHudOpen,
   selectRightDockPx,
+  selectPointerDoc,
   selectStatusMessage,
   selectView,
   useSessionStore,
@@ -87,6 +88,8 @@ import { useMarqueeTool } from '../viewport/useMarqueeTool.js';
 import { usePaintTool } from '../viewport/usePaintTool.js';
 import { useFreeTransformTool } from '../viewport/useFreeTransform.js';
 import { useMoveTool } from '../viewport/useMoveTool.js';
+import { useGuideInteraction } from '../viewport/GuideInteraction.js';
+import { usePointerDocStatus } from '../viewport/usePointerDocStatus.js';
 import { usePathSelectTool } from '../viewport/usePathSelectTool.js';
 import { usePenTool } from '../viewport/usePenTool.js';
 import { useTypeTool } from '../viewport/useTypeTool.js';
@@ -468,6 +471,10 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('view.snap'));
       }
+      if ((e.ctrlKey || e.metaKey) && e.altKey && e.key === ';') {
+        e.preventDefault();
+        void runCommand(asCommandId('view.lockGuides'));
+      }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "'" || e.code === 'Quote')) {
         e.preventDefault();
         void runCommand(asCommandId('view.grid'));
@@ -708,6 +715,8 @@ export function AppShell() {
   useEyedropperTool();
   useViewTools();
   useMoveTool();
+  useGuideInteraction();
+  usePointerDocStatus();
   useFreeTransformTool();
   useTransformSelectionTool();
   useMarqueeTool();
@@ -729,6 +738,7 @@ export function AppShell() {
   const view = useSessionStore(selectView);
   const tool = useSessionStore(selectActiveToolId);
   const statusMessage = useSessionStore(selectStatusMessage);
+  const pointerDoc = useSessionStore(selectPointerDoc);
   const newDocument = useSessionStore((s) => s.newDocument);
   const addLayer = useSessionStore((s) => s.addLayer);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
@@ -1668,6 +1678,11 @@ export function AppShell() {
         </span>
         <span data-testid="status-doc-size">
           {doc.width}×{doc.height}
+        </span>
+        <span data-testid="status-pointer" title="Document pointer">
+          {pointerDoc
+            ? `${pointerDoc.x}, ${pointerDoc.y}`
+            : '—, —'}
         </span>
         <span data-testid="status-active-layer">
           {doc.layers[doc.activeLayerId ?? '']?.name ?? '—'}

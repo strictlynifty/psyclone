@@ -40,6 +40,106 @@ export function parseGuidePrompt(
 }
 
 /**
+ * Parse New Guide Layout prompt: `COLS ROWS [MARGIN]` or `c:3 r:2 m:20`.
+ * Returns column/row counts and optional uniform margin (document px).
+ */
+export function parseGuideLayoutPrompt(
+  raw: string,
+): { cols: number; rows: number; margin: number } | null {
+  const s = raw.trim().toLowerCase();
+  if (!s) return null;
+  const named = s.match(
+    /c(?:ols?)?[=:\s]*(\d+)\s*r(?:ows?)?[=:\s]*(\d+)(?:\s*m(?:argin)?[=:\s]*(\d+))?/i,
+  );
+  if (named) {
+    const cols = Number.parseInt(named[1]!, 10);
+    const rows = Number.parseInt(named[2]!, 10);
+    const margin = named[3] ? Number.parseInt(named[3]!, 10) : 0;
+    if (cols < 1 || rows < 1 || cols > 32 || rows > 32) return null;
+    if (!Number.isFinite(margin) || margin < 0) return null;
+    return { cols, rows, margin };
+  }
+  const parts = s.split(/[\s,x×]+/).filter(Boolean);
+  if (parts.length < 2) return null;
+  const cols = Number.parseInt(parts[0]!, 10);
+  const rows = Number.parseInt(parts[1]!, 10);
+  const margin = parts[2] ? Number.parseInt(parts[2]!, 10) : 0;
+  if (!Number.isFinite(cols) || !Number.isFinite(rows)) return null;
+  if (cols < 1 || rows < 1 || cols > 32 || rows > 32) return null;
+  if (!Number.isFinite(margin) || margin < 0) return null;
+  return { cols, rows, margin };
+}
+
+/**
+ * Build evenly spaced column/row guides inside [margin, size-margin].
+ * Internal dividers only (not outer edges) — matches PS “New Guide Layout” columns/rows.
+ */
+export function buildGuideLayout(
+  docW: number,
+  docH: number,
+  cols: number,
+  rows: number,
+  margin = 0,
+): Guide[] {
+  const m = Math.max(0, Math.floor(margin));
+  const iw = Math.max(1, docW - 2 * m);
+  const ih = Math.max(1, docH - 2 * m);
+  const out: Guide[] = [];
+  // Vertical dividers between columns
+  for (let c = 1; c < cols; c++) {
+    const x = m + Math.round((iw * c) / cols);
+    out.push({
+      id: makeGuideId(),
+      orientation: 'v',
+      position: Math.max(0, Math.min(docW, x)),
+    });
+  }
+  for (let r = 1; r < rows; r++) {
+    const y = m + Math.round((ih * r) / rows);
+    out.push({
+      id: makeGuideId(),
+      orientation: 'h',
+      position: Math.max(0, Math.min(docH, y)),
+    });
+  }
+  // Outer margin guides when margin > 0
+  if (m > 0) {
+    out.push(
+      { id: makeGuideId(), orientation: 'v', position: m },
+      { id: makeGuideId(), orientation: 'v', position: docW - m },
+      { id: makeGuideId(), orientation: 'h', position: m },
+      { id: makeGuideId(), orientation: 'h', position: docH - m },
+    );
+  }
+  return out;
+}
+
+/**
+ * Hit-test a guide under a document-space point (for drag/delete).
+ * @param tolDoc hit radius in document px
+ */
+export function hitTestGuide(
+  guides: readonly Guide[],
+  docX: number,
+  docY: number,
+  tolDoc: number,
+): Guide | null {
+  let best: Guide | null = null;
+  let bestD = Infinity;
+  for (const g of guides) {
+    const d =
+      g.orientation === 'v'
+        ? Math.abs(docX - g.position)
+        : Math.abs(docY - g.position);
+    if (d <= tolDoc && d < bestD) {
+      bestD = d;
+      best = g;
+    }
+  }
+  return best;
+}
+
+/**
  * Snap a document-space coordinate to nearest target within toleranceDoc.
  * @returns snapped value and which class won, or original if none.
  */

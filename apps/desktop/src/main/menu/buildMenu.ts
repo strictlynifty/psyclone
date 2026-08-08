@@ -79,6 +79,8 @@ export const MENU_DOC_COMMANDS = [
   'view.grid',
   'view.snap',
   'view.newGuide',
+  'view.newGuideLayout',
+  'view.lockGuides',
   'view.clearGuides',
 ] as const;
 
@@ -228,6 +230,8 @@ export function buildApplicationMenu(
         live('Grid', 'view.grid', "CommandOrControl+'"),
         live('Snap', 'view.snap', 'CommandOrControl+Shift+;'),
         live('New Guide…', 'view.newGuide'),
+        live('New Guide Layout…', 'view.newGuideLayout'),
+        live('Lock Guides', 'view.lockGuides', 'CommandOrControl+Alt+;'),
         live('Clear Guides', 'view.clearGuides'),
         { type: 'separator' },
         {

@@ -127,8 +127,12 @@ export interface SessionState {
   readonly guidesVisible: boolean;
   /** View ▸ Snap master toggle. */
   readonly snapEnabled: boolean;
+  /** View ▸ Lock Guides — blocks drag/delete of existing guides. */
+  readonly guidesLocked: boolean;
   /** Active document guides (mirror of active tab). */
   readonly guides: readonly DocumentGuide[];
+  /** Live pointer in document space (status bar); null when outside canvas. */
+  readonly pointerDoc: { readonly x: number; readonly y: number } | null;
   readonly statusMessage: string;
 
   togglePerfHud: () => void;
@@ -185,9 +189,14 @@ export interface SessionState {
   toggleGrid: () => void;
   toggleGuidesVisible: () => void;
   toggleSnap: () => void;
+  toggleGuidesLocked: () => void;
   addGuide: (orientation: 'h' | 'v', position: number) => void;
+  /** Replace active tab guides (e.g. New Guide Layout). */
+  setGuides: (guides: readonly DocumentGuide[]) => void;
+  moveGuide: (id: string, position: number) => void;
   clearGuides: () => void;
   removeGuide: (id: string) => void;
+  setPointerDoc: (p: { x: number; y: number } | null) => void;
   setStatusMessage: (msg: string) => void;
 
   newDocument: (width?: number, height?: number, title?: string) => void;
@@ -296,7 +305,9 @@ export const useSessionStore = create<SessionState>((set) => ({
   gridVisible: false,
   guidesVisible: true,
   snapEnabled: true,
+  guidesLocked: false,
   guides: [],
+  pointerDoc: null,
   statusMessage: 'Ready — File › New or Open a PSD/PNG',
 
   togglePerfHud: () => {
@@ -621,9 +632,18 @@ export const useSessionStore = create<SessionState>((set) => ({
       statusMessage: !s.snapEnabled ? 'Snap on' : 'Snap off',
     }));
   },
+  toggleGuidesLocked: () => {
+    set((s) => ({
+      guidesLocked: !s.guidesLocked,
+      statusMessage: !s.guidesLocked ? 'Guides locked' : 'Guides unlocked',
+    }));
+  },
   addGuide: (orientation, position) => {
     set((s) => {
       if (!s.activeTabId) return s;
+      if (s.guidesLocked) {
+        return { statusMessage: 'Guides locked — unlock to add' };
+      }
       const id = `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       const guide: DocumentGuide = {
         id,
@@ -641,9 +661,44 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
     });
   },
+  setGuides: (guides) => {
+    set((s) => {
+      if (!s.activeTabId) return s;
+      if (s.guidesLocked) {
+        return { statusMessage: 'Guides locked — unlock to change layout' };
+      }
+      const tabs = s.tabs.map((t) =>
+        t.id === s.activeTabId ? { ...t, guides: [...guides] } : t,
+      );
+      return {
+        ...withActive(tabs, s.activeTabId),
+        statusMessage: `Guides layout · ${guides.length} guide(s)`,
+      };
+    });
+  },
+  moveGuide: (id, position) => {
+    set((s) => {
+      if (!s.activeTabId || s.guidesLocked) return s;
+      const pos = Math.round(position);
+      const tabs = s.tabs.map((t) =>
+        t.id === s.activeTabId
+          ? {
+              ...t,
+              guides: (t.guides ?? []).map((g) =>
+                g.id === id ? { ...g, position: pos } : g,
+              ),
+            }
+          : t,
+      );
+      return withActive(tabs, s.activeTabId);
+    });
+  },
   clearGuides: () => {
     set((s) => {
       if (!s.activeTabId) return s;
+      if (s.guidesLocked) {
+        return { statusMessage: 'Guides locked — unlock to clear' };
+      }
       const tabs = s.tabs.map((t) =>
         t.id === s.activeTabId ? { ...t, guides: [] } : t,
       );
@@ -655,7 +710,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   },
   removeGuide: (id) => {
     set((s) => {
-      if (!s.activeTabId) return s;
+      if (!s.activeTabId || s.guidesLocked) return s;
       const tabs = s.tabs.map((t) =>
         t.id === s.activeTabId
           ? { ...t, guides: (t.guides ?? []).filter((g) => g.id !== id) }
@@ -663,6 +718,9 @@ export const useSessionStore = create<SessionState>((set) => ({
       );
       return withActive(tabs, s.activeTabId);
     });
+  },
+  setPointerDoc: (p) => {
+    set({ pointerDoc: p });
   },
   setStatusMessage: (msg) => {
     set({ statusMessage: msg });
@@ -884,8 +942,12 @@ export const selectRulersVisible = (s: SessionState): boolean => s.rulersVisible
 export const selectGridVisible = (s: SessionState): boolean => s.gridVisible;
 export const selectGuidesVisible = (s: SessionState): boolean => s.guidesVisible;
 export const selectSnapEnabled = (s: SessionState): boolean => s.snapEnabled;
+export const selectGuidesLocked = (s: SessionState): boolean => s.guidesLocked;
 export const selectGuides = (s: SessionState): readonly DocumentGuide[] =>
   s.guides;
+export const selectPointerDoc = (
+  s: SessionState,
+): SessionState['pointerDoc'] => s.pointerDoc;
 export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
@@ -926,7 +988,9 @@ export function resetSessionStore(): void {
     gridVisible: false,
     guidesVisible: true,
     snapEnabled: true,
+    guidesLocked: false,
     guides: [],
+    pointerDoc: null,
     statusMessage: 'Ready',
   });
 }

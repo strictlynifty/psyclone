@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Grid/Guides/Snap + ruler-drag guides + pixel grid ≥600%;
-Rulers; Export Layers; rotate/nudge; flip; fill; clipboard.
+Lock Guides + Guide Layout + drag guides + status pointer;
+Grid/Guides/Snap; Rulers; Export Layers; transform suite.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **View** | Grid/Guides/Snap · New/Clear Guides · drag from rulers · pixel grid @600% · Rulers |
-| **Move** | Snap to guides/grid/bounds (Ctrl suspends) |
+| **View** | Lock Guides · New Guide Layout · drag move/delete guides · status x,y |
+| **View** | Grid/Guides/Snap · ruler-drag · pixel grid @600% |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
