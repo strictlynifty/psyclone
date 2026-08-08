@@ -279,6 +279,42 @@ mod tests {
     }
 
     #[test]
+    fn colour_range_rejects_far_colour() {
+        let mut rgba = vec![0u8; 4 * 4];
+        rgba[0] = 0;
+        rgba[1] = 0;
+        rgba[2] = 255;
+        rgba[3] = 255;
+        let m = colour_range_mask(1, 1, &rgba, [255, 0, 0], 20.0);
+        assert_eq!(m.data[0], 0);
+    }
+
+    #[test]
+    fn grow_selection_dilates_seed() {
+        let mut m = CoverageBuffer::new(5, 5);
+        m.data[2 * 5 + 2] = 255;
+        grow_selection(&mut m, 1);
+        // Neighbors of center should be fully covered after max-morph.
+        assert_eq!(m.data[2 * 5 + 1], 255);
+        assert_eq!(m.data[1 * 5 + 2], 255);
+    }
+
+    #[test]
+    fn border_selection_is_hollow_ring() {
+        let mut m = CoverageBuffer::new(7, 7);
+        for y in 1..6 {
+            for x in 1..6 {
+                m.data[y * 7 + x] = 255;
+            }
+        }
+        let ring = border_selection(&m, 1);
+        // Center of solid should be low after ring extract.
+        assert!(ring.data[3 * 7 + 3] < 128, "center should not be in border");
+        // Outer edge of solid should contribute to ring.
+        assert!(ring.data[1 * 7 + 1] > 0 || ring.data[1 * 7 + 3] > 0);
+    }
+
+    #[test]
     fn grow_expands() {
         let mut m = CoverageBuffer::new(8, 8);
         m.data[(4 * 8 + 4) as usize] = 255;

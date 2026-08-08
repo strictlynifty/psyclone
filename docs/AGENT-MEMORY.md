@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-13 stroke · P3-14 vector mask · P3-19 auto/SH/replace · P3-20 smart sharpen · vmsk)
-**Tip:** `git log -1` · branch `main`
+**Last updated:** 2026-08-07 (P3-13…28 batch: stroke, vector mask, adj suite, vmsk write)
+**Tip:** `4297341`+ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -71,7 +71,7 @@ Product-complete Phase 3: **NO**
 - #9 packaged GUI kill
 
 ## Tests
-core: **438** · ui+psd-ts+desktop: **319**
+core: **441** · ui+psd-ts+desktop: **319**
 
 ## Verify
 

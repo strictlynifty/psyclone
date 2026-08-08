@@ -150,6 +150,7 @@ describe('modelled PSD write P3-29', () => {
     expect(taggedByLayerIndex[1]?.GdFl).toBeDefined();
     expect(taggedByLayerIndex[2]?.SoCo).toBeDefined();
     expect(taggedByLayerIndex[2]?.vstk).toBeDefined();
+    expect(taggedByLayerIndex[2]?.vmsk).toBeDefined();
     expect(taggedByLayerIndex[3]?.CgEd || taggedByLayerIndex[3]?.SoCo).toBeDefined();
     // Adversarial: must re-open without throw
     const doc = ingestPsd(psd);

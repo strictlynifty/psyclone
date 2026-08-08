@@ -257,9 +257,16 @@ export function useShapeTool(): void {
       ctx.save();
       ctx.strokeStyle = fg;
       ctx.fillStyle = fg + '55';
-      ctx.lineWidth = Math.max(1, shapeToolSettings.strokeWidth * scale);
+      let lw = Math.max(1, shapeToolSettings.strokeWidth * scale);
+      if (shapeToolSettings.align === 'inside') lw = Math.max(1, lw * 0.5);
+      if (shapeToolSettings.align === 'outside') lw = Math.max(1, lw * 1.5);
+      ctx.lineWidth = lw;
+      ctx.lineCap = shapeToolSettings.cap;
+      ctx.lineJoin = shapeToolSettings.join;
       if (shapeToolSettings.dash) {
         ctx.setLineDash([6 * dpr, 4 * dpr]);
+      } else {
+        ctx.setLineDash([]);
       }
       const lx0 = ox + x0 * scale;
       const ly0 = oy + y0 * scale;
