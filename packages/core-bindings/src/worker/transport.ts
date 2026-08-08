@@ -22,14 +22,15 @@ import { logger } from '../log.js';
 import { countCrossing } from '../protocol/count.js';
 import type { WasmCore } from '../wasm/loadCore.js';
 
-/** Boundary calls the Phase 0+ transport carries (additive; P3-15 shapeText; P6-02 playAction). */
+/** Boundary calls the Phase 0+ transport carries (additive; P3-15 shapeText; P6-02 playAction; P6-15 artboardOp). */
 export type CoreCallKind =
   | 'versionBanner'
   | 'protocolVersion'
   | 'query'
   | 'submit'
   | 'shapeText'
-  | 'playAction';
+  | 'playAction'
+  | 'artboardOp';
 
 /**
  * One crossing. Returns the raw JSON frame; decoding is the client's job, so that a
@@ -103,6 +104,21 @@ export class DirectTransport implements CoreTransport {
               error: {
                 code: 'Internal',
                 message: 'psy_play_action not in this wasm build',
+              },
+            }),
+        );
+      case 'artboardOp':
+        return Promise.resolve(
+          (
+            e as typeof e & {
+              psy_artboard_op?: (p: string) => string;
+            }
+          ).psy_artboard_op?.(payload) ??
+            JSON.stringify({
+              ok: false,
+              error: {
+                code: 'Internal',
+                message: 'psy_artboard_op not in this wasm build',
               },
             }),
         );

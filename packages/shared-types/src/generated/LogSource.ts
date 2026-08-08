@@ -11,4 +11,4 @@
  * did this come from", which is the whole point of merging the two languages'
  * streams in the first place.
  */
-export type LogSource = "main" | "renderer" | "worker" | "core" | "gpu" | "native";
+export type LogSource = 'main' | 'renderer' | 'worker' | 'core' | 'gpu' | 'native';

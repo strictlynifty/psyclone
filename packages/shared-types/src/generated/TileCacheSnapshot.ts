@@ -15,32 +15,33 @@
  * the COW sharing factor, and a sharing factor collapsing toward 1.0 during a stroke
  * means write amplification has begun.
  */
-export type TileCacheSnapshot = { 
-/**
- * Unique payload bytes. Shared tiles counted once (`04` §5.5).
- */
-residentBytes: number, 
-/**
- * Bytes ignoring sharing. Diagnostics only.
- */
-logicalBytes: number, 
-/**
- * The `MemoryBroker`'s current grant (`03` §5.1), not a fixed entitlement.
- */
-budgetBytes: number, 
-/**
- * Bytes pinned by an open lease or by the viewport (`08` B.2.3's gate).
- */
-pinnedBytes: number, 
-/**
- * Cache hits this frame.
- */
-hits: number, 
-/**
- * Cache misses this frame.
- */
-misses: number, 
-/**
- * Evictions this frame.
- */
-evictions: number, };
+export type TileCacheSnapshot = {
+  /**
+   * Unique payload bytes. Shared tiles counted once (`04` §5.5).
+   */
+  residentBytes: number;
+  /**
+   * Bytes ignoring sharing. Diagnostics only.
+   */
+  logicalBytes: number;
+  /**
+   * The `MemoryBroker`'s current grant (`03` §5.1), not a fixed entitlement.
+   */
+  budgetBytes: number;
+  /**
+   * Bytes pinned by an open lease or by the viewport (`08` B.2.3's gate).
+   */
+  pinnedBytes: number;
+  /**
+   * Cache hits this frame.
+   */
+  hits: number;
+  /**
+   * Cache misses this frame.
+   */
+  misses: number;
+  /**
+   * Evictions this frame.
+   */
+  evictions: number;
+};

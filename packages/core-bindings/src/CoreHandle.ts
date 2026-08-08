@@ -129,6 +129,13 @@ export interface CoreHandle {
   }): Promise<Result<boolean, CoreError>>;
 
   /**
+   * Coarse artboard op on DocTree (**P6-15**). Payload is op-specific JSON.
+   */
+  artboardOp?(
+    request: Record<string, unknown>,
+  ): Promise<Result<unknown, CoreError>>;
+
+  /**
    * Append to the open batch for a document. `03` §6.3: `CoreClient` "does not forward
    * `submit()` immediately. It maintains one open batch per document, appends to it,
    * and flushes on the earliest of" the four documented triggers.

@@ -117,6 +117,19 @@ globalThis.addEventListener('message', (ev: MessageEvent) => {
         frame = play(req.payload);
         break;
       }
+      case 'artboardOp': {
+        const ab = (
+          core as WasmModule & {
+            psy_artboard_op?: (p: string) => string;
+          }
+        ).psy_artboard_op;
+        if (!ab) {
+          post({ id: req.id, error: 'psy_artboard_op not in this wasm build' });
+          return;
+        }
+        frame = ab(req.payload);
+        break;
+      }
       default:
         post({ id: req.id, error: `unknown call ${String(req.fn)}` });
         return;

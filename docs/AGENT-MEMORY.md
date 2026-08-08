@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (core membership · menu i18n · open nest seed)
-**Tip:** `79dc941` · branch `main`
+**Last updated:** 2026-08-08 (artboard dual-write · full menu i18n · B.1 honesty)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,21 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-15 core membership** | `Artboards.membership` HashMap + set/auto_nest/members APIs |
-| **P6-15 open seed nest** | `collectMembershipFromLayerOrder` → host membership via name→mirror |
-| **P6-15 nest export** | Member layers in open/close groups |
-| **P6-20 menu i18n** | Electron `buildMenu` uses `t()` for top-level + common cmds |
+| **P6-15 dual-write** | `psy_artboard_op` + host Move/new/delete sync to DocTree |
+| **P6-20 menu i18n** | Full Electron menu item coverage via `t()` |
+| **B.1 honesty** | report-phase5 reaffirm GAP (not PASS) |
 
 ## Tests
 
-artboard core (11) · artboards PSD (7) · artboardsSession · buildMenu (3)
+artboard core (11) · buildMenu · i18n · boundary includes `psy_artboard_op`
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Formats · artboards membership core+host · menu i18n · HDR; CAF OUT | EXR ADR-025; full layer-arena group reparent residual |
+| **5** | A6 IR + U16/F32 | B.1 hard **GAP** (honoured) |
+| **6** | Formats · artboards dual-write · menu i18n · HDR; CAF OUT | EXR ADR-025; arena group reparent residual |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -51,13 +50,13 @@ artboard core (11) · artboards PSD (7) · artboardsSession · buildMenu (3)
 ## Next unblocked
 
 1. EXR (ADR-025 escalate) — blocked on dep policy
-2. Sync host membership ↔ core Document.artboards on paint host ops
-3. B.1 on B.4.6 reference host
-4. Remaining English-only menu items (filters, transform, etc.)
+2. B.1 measurement on formal B.4.6 reference laptop
+3. Layer-arena group reparent (true nesting)
+4. Host→core artboard list full bidirectional sync on open seed
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
 ## Decisions this wave
 
-- Core membership is **parallel map** (layer id string → board id), not Layer.position parent — avoids forcing paint-host reparent.
-- Open membership uses **layer names** as keys from PSD order; host remaps to mirror ULIDs when names unique.
+- Artboard ops use coarse `psy_artboard_op` JSON (not new Command enum variants) — Rule 3 batch, avoids protocol explosion.
+- Host membership remains UI source of truth; core dual-write is best-effort when wasm available.

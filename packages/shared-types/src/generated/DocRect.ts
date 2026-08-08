@@ -8,20 +8,21 @@
  * THE canonical rect. Integer, document space, top-left origin, y-down, half-open.
  * (Spine §6; `04` §2.3.)
  */
-export type DocRect = { 
-/**
- * Left edge, inclusive.
- */
-x: number, 
-/**
- * Top edge, inclusive.
- */
-y: number, 
-/**
- * Width in document pixels. `<= 0` means empty.
- */
-width: number, 
-/**
- * Height in document pixels. `<= 0` means empty.
- */
-height: number, };
+export type DocRect = {
+  /**
+   * Left edge, inclusive.
+   */
+  x: number;
+  /**
+   * Top edge, inclusive.
+   */
+  y: number;
+  /**
+   * Width in document pixels. `<= 0` means empty.
+   */
+  width: number;
+  /**
+   * Height in document pixels. `<= 0` means empty.
+   */
+  height: number;
+};

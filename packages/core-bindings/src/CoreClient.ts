@@ -218,6 +218,22 @@ export class CoreClient implements CoreHandle {
     }
   }
 
+  /** P6-15: coarse artboard op on DocTree membership/geometry. */
+  async artboardOp(
+    request: Record<string, unknown>,
+  ): Promise<Result<unknown, CoreError>> {
+    if (this.#disposed || this.#poisoned) return err(this.#deadError());
+    try {
+      const frame = await this.#transport.call(
+        'artboardOp',
+        JSON.stringify(request),
+      );
+      return decodeWireResult(frame);
+    } catch (cause) {
+      return err(this.#poison(cause));
+    }
+  }
+
   /** `03` §6.3's batching. */
   enqueue(documentId: string, command: Command): void {
     let open = this.#open.get(documentId);

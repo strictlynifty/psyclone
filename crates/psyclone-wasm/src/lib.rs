@@ -2509,6 +2509,164 @@ pub fn psy_play_action(action_json: &str) -> String {
     })
 }
 
+/// Artboard ops on the live DocTree — **P6-15**.
+///
+/// Coarse JSON batch (Spine Rule 3), not per-layer chatter.
+///
+/// Request:
+/// ```json
+/// { "op": "autoNest"|"setMembership"|"list"|"new"|"delete"|"setBounds",
+///   "layerId"?: string, "artboardId"?: string | null,
+///   "x"?: number, "y"?: number, "width"?: number, "height"?: number,
+///   "name"?: string, "cx"?: number, "cy"?: number }
+/// ```
+/// Response (ok): op-specific object, e.g. `{ "artboardId": "ab-1" }` or board list.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_artboard_op(request_json: &str) -> String {
+    guarded("psy_artboard_op", || {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct ArtboardReq {
+            op: String,
+            #[serde(default)]
+            layer_id: Option<String>,
+            #[serde(default)]
+            artboard_id: Option<String>,
+            #[serde(default)]
+            name: Option<String>,
+            #[serde(default)]
+            x: Option<i32>,
+            #[serde(default)]
+            y: Option<i32>,
+            #[serde(default)]
+            width: Option<i32>,
+            #[serde(default)]
+            height: Option<i32>,
+            #[serde(default)]
+            cx: Option<i32>,
+            #[serde(default)]
+            cy: Option<i32>,
+        }
+        let req: ArtboardReq = serde_json::from_str(request_json).map_err(|e| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                format!("artboard_op json: {e}"),
+            )
+        })?;
+        DOC.with(|d| {
+            let mut doc_slot = d.borrow_mut();
+            if doc_slot.is_none() {
+                let uid = Ulid::from_parts(1, 1).map_err(|e| {
+                    PsyError::new(PsyErrorCode::Internal, format!("ulid: {e}"))
+                })?;
+                *doc_slot = Some(Document::new(DocumentId(uid), 800, 600)?);
+            }
+            let doc = doc_slot.as_mut().ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "artboard_op: doc missing")
+            })?;
+            match req.op.as_str() {
+                "list" => {
+                    let boards: Vec<serde_json::Value> = doc
+                        .artboards
+                        .boards
+                        .iter()
+                        .map(|b| {
+                            serde_json::json!({
+                                "id": b.id,
+                                "name": b.name,
+                                "x": b.bounds.x,
+                                "y": b.bounds.y,
+                                "width": b.bounds.width,
+                                "height": b.bounds.height,
+                                "preventAutoNest": b.prevent_auto_nest,
+                            })
+                        })
+                        .collect();
+                    let membership: serde_json::Map<String, serde_json::Value> = doc
+                        .artboards
+                        .membership
+                        .iter()
+                        .map(|(k, v)| (k.clone(), serde_json::Value::String(v.clone())))
+                        .collect();
+                    Ok(serde_json::json!({
+                        "boards": boards,
+                        "membership": membership,
+                        "activeId": doc.artboards.active_id,
+                    }))
+                }
+                "new" => {
+                    let id = req
+                        .artboard_id
+                        .clone()
+                        .unwrap_or_else(|| format!("ab-{}", doc.artboards.boards.len() + 1));
+                    let name = req.name.as_deref().unwrap_or("");
+                    let bounds = psyclone_protocol::DocRect {
+                        x: req.x.unwrap_or(0),
+                        y: req.y.unwrap_or(0),
+                        width: req.width.unwrap_or(800).max(1),
+                        height: req.height.unwrap_or(600).max(1),
+                    };
+                    let id = psyclone_core::document::new_artboard(doc, id, name, bounds);
+                    Ok(serde_json::json!({ "artboardId": id }))
+                }
+                "delete" => {
+                    let id = req.artboard_id.as_deref().ok_or_else(|| {
+                        PsyError::new(PsyErrorCode::InvalidDocument, "delete needs artboardId")
+                    })?;
+                    let ok = psyclone_core::document::delete_artboard(doc, id);
+                    Ok(serde_json::json!({ "ok": ok }))
+                }
+                "setMembership" => {
+                    let lid = req.layer_id.as_deref().ok_or_else(|| {
+                        PsyError::new(PsyErrorCode::InvalidDocument, "setMembership needs layerId")
+                    })?;
+                    // Distinguish missing key (clear) from present null is hard in JSON —
+                    // use artboardId: omit or "" to clear, non-empty to set.
+                    let bid = req
+                        .artboard_id
+                        .as_deref()
+                        .filter(|s| !s.is_empty());
+                    let ok = psyclone_core::document::set_layer_membership(doc, lid, bid);
+                    if !ok {
+                        return Err(PsyError::new(
+                            PsyErrorCode::InvalidDocument,
+                            "setMembership: unknown artboard",
+                        ));
+                    }
+                    Ok(serde_json::json!({ "ok": true, "artboardId": bid }))
+                }
+                "autoNest" => {
+                    let lid = req.layer_id.as_deref().ok_or_else(|| {
+                        PsyError::new(PsyErrorCode::InvalidDocument, "autoNest needs layerId")
+                    })?;
+                    let cx = req.cx.unwrap_or(0);
+                    let cy = req.cy.unwrap_or(0);
+                    let bid = psyclone_core::document::auto_nest_layer(doc, lid, cx, cy);
+                    Ok(serde_json::json!({ "artboardId": bid }))
+                }
+                "setBounds" => {
+                    let id = req.artboard_id.as_deref().ok_or_else(|| {
+                        PsyError::new(PsyErrorCode::InvalidDocument, "setBounds needs artboardId")
+                    })?;
+                    let bounds = psyclone_protocol::DocRect {
+                        x: req.x.unwrap_or(0),
+                        y: req.y.unwrap_or(0),
+                        width: req.width.unwrap_or(1).max(1),
+                        height: req.height.unwrap_or(1).max(1),
+                    };
+                    let ok = psyclone_core::document::set_artboard_bounds(doc, id, bounds);
+                    Ok(serde_json::json!({ "ok": ok }))
+                }
+                other => Err(PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("artboard_op unknown op: {other}"),
+                )),
+            }
+        })
+    })
+}
+
 /// Shape text with optional OpenType face bytes — **P3-15**.
 ///
 /// Request JSON: `{ "text": string, "fontSize": number, "fontB64"?: string, "faceIndex"?: number }`.

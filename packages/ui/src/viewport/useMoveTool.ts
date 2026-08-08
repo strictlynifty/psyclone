@@ -545,7 +545,7 @@ export function useMoveTool(): void {
           useSessionStore.getState().markDirty();
           const n = 1 + peerOk;
           let nestNote = '';
-          // P6-15: record auto-nest membership under layer centre after move.
+          // P6-15: host membership + dual-write core Document.artboards when up.
           try {
             const { autoNestLayer, getArtboards } = await import(
               '../panels/artboards/artboardsSession.js'
@@ -555,6 +555,13 @@ export function useMoveTool(): void {
               const cx = Math.round(b.x + b.width / 2);
               const cy = Math.round(b.y + b.height / 2);
               const boardId = autoNestLayer(id, cx, cy);
+              // Best-effort core sync (no-op when wasm lacks psy_artboard_op).
+              try {
+                const { coreArtboardAutoNest } = await import('./corePaint.js');
+                await coreArtboardAutoNest(id, cx, cy);
+              } catch {
+                /* optional */
+              }
               if (boardId) {
                 const name =
                   getArtboards().find((x) => x.id === boardId)?.name ?? boardId;

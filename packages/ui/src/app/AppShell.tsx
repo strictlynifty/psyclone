@@ -2366,6 +2366,20 @@ export function AppShell() {
               preset ? { presetName: preset, name: preset } : undefined,
             );
             const row = listArtboards().find((b) => b.id === id);
+            // Dual-write core DocTree artboard list when wasm is up (**P6-15**).
+            if (row) {
+              void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
+                void coreArtboardOp({
+                  op: 'new',
+                  artboardId: id,
+                  name: row.name,
+                  x: 0,
+                  y: 0,
+                  width: row.width,
+                  height: row.height,
+                });
+              });
+            }
             useSessionStore
               .getState()
               .setStatusMessage(
@@ -2384,6 +2398,9 @@ export function AppShell() {
           }}
           onDelete={(id) => {
             if (deleteArtboard(id)) {
+              void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
+                void coreArtboardOp({ op: 'delete', artboardId: id });
+              });
               useSessionStore.getState().setStatusMessage('Artboard deleted');
               setArtboardsTick((n) => n + 1);
               notifyArtboardsOverlay();

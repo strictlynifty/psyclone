@@ -2261,6 +2261,37 @@ export async function corePlayAction(action: {
 }
 
 /**
+ * Coarse artboard op against core DocTree (**P6-15**).
+ * Host membership remains authoritative for UI; this dual-writes when core is up.
+ */
+export async function coreArtboardOp(
+  request: Record<string, unknown>,
+): Promise<unknown | null> {
+  const handle = coreHandle();
+  if (!handle?.artboardOp) return null;
+  const r = await handle.artboardOp(request);
+  if (!isOk(r)) return null;
+  return r.value;
+}
+
+/** Sync host auto-nest into core Document.artboards.membership. */
+export async function coreArtboardAutoNest(
+  layerId: string,
+  cx: number,
+  cy: number,
+): Promise<string | null> {
+  const v = await coreArtboardOp({
+    op: 'autoNest',
+    layerId,
+    cx,
+    cy,
+  });
+  if (!v || typeof v !== 'object') return null;
+  const id = (v as { artboardId?: string | null }).artboardId;
+  return id ?? null;
+}
+
+/**
  * Commit a Liquify warp onto a paint layer — **P6-16**.
  * Reads LayerRgba (no React pixels), warps in host pure-TS mesh sample, writes back.
  */

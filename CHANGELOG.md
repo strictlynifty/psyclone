@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Core artboard dual-write + full menu i18n (2026-08-08)
+
+- **P6-15**: `psy_artboard_op` wasm export; host dual-writes membership/new/delete to DocTree.
+- **P6-20**: Electron menu remaining items (transform, filters, guides, help) via `t()`.
+- B.1 honesty reaffirmed GAP (no false PASS).
+
 ### Core artboard membership + menu i18n + open nest seed (2026-08-08)
 
 - **P6-15**: `Document.artboards.membership` + `set_layer_membership` / `auto_nest_layer` / `members_of` in core.
