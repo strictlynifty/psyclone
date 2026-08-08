@@ -502,6 +502,100 @@ export function setLayerColorLabel(
   };
 }
 
+/**
+ * Solo: only `soloId` is visible; other layers hidden. Groups stay visible
+ * as containers (children drive paint).
+ */
+export function soloLayerVisibility(
+  doc: DocumentMirror,
+  soloId: string,
+): DocumentMirror {
+  if (!doc.layers[soloId]) return doc;
+  const layers: Record<string, MirrorLayer> = { ...doc.layers };
+  for (const id of Object.keys(layers)) {
+    const L = layers[id]!;
+    if (L.kind === 'group') {
+      layers[id] = { ...L, visible: true };
+      continue;
+    }
+    layers[id] = { ...L, visible: id === soloId };
+  }
+  return {
+    ...doc,
+    layers,
+    activeLayerId: soloId,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/** Show all layers. */
+export function showAllLayers(doc: DocumentMirror): DocumentMirror {
+  const layers: Record<string, MirrorLayer> = {};
+  let changed = false;
+  for (const id of Object.keys(doc.layers)) {
+    const L = doc.layers[id]!;
+    if (!L.visible) changed = true;
+    layers[id] = { ...L, visible: true };
+  }
+  if (!changed) return doc;
+  return {
+    ...doc,
+    layers,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/** Bring active root layer to top of stack (end of roots array). */
+export function bringActiveToFront(doc: DocumentMirror): DocumentMirror {
+  const id = doc.activeLayerId;
+  if (!id) return doc;
+  const i = doc.roots.indexOf(id);
+  if (i < 0 || i === doc.roots.length - 1) return doc;
+  const roots = doc.roots.filter((r) => r !== id);
+  roots.push(id);
+  return {
+    ...doc,
+    roots,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/** Send active root layer to bottom of stack (start of roots). */
+export function sendActiveToBack(doc: DocumentMirror): DocumentMirror {
+  const id = doc.activeLayerId;
+  if (!id) return doc;
+  const i = doc.roots.indexOf(id);
+  if (i <= 0) return doc;
+  const roots = doc.roots.filter((r) => r !== id);
+  roots.unshift(id);
+  return {
+    ...doc,
+    roots,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/**
+ * Parse "WIDTHxHEIGHT" or "W H" for Image Size / Canvas Size prompts.
+ * Returns null if invalid.
+ */
+export function parseDimensionPair(
+  raw: string,
+  maxEdge = 16384,
+): { width: number; height: number } | null {
+  const m = raw.trim().match(/^(\d+)\s*[x×,\s]\s*(\d+)$/i);
+  if (!m) return null;
+  const width = Number.parseInt(m[1]!, 10);
+  const height = Number.parseInt(m[2]!, 10);
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return null;
+  if (width < 1 || height < 1 || width > maxEdge || height > maxEdge) return null;
+  return { width, height };
+}
+
 /** One structure-only layer row when opening a PSD (preserves blend/opacity/visible). */
 export interface MirrorIngestLayer {
   readonly name: string;

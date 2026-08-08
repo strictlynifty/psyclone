@@ -16,6 +16,11 @@ import {
   renameLayer,
   setLayerColorLabel,
   setLayerLocked,
+  showAllLayers,
+  soloLayerVisibility,
+  bringActiveToFront,
+  sendActiveToBack,
+  parseDimensionPair,
   ungroupActiveLayer,
   type DocumentMirror,
 } from './documentMirror.js';
@@ -166,6 +171,13 @@ export interface SessionState {
   setLayerLocked: (id: string, locked: boolean) => void;
   /** Colour label 0–7. */
   setLayerColorLabel: (id: string, colorLabel: number) => void;
+  /** Solo active layer visibility. */
+  soloActiveLayer: () => void;
+  /** Show all layers. */
+  showAllLayers: () => void;
+  /** Bring active root to front / send to back. */
+  bringActiveToFront: () => void;
+  sendActiveToBack: () => void;
   /** Structure-only duplicate of active pixel layer (mirror); caller syncs core. */
   duplicateActiveLayer: () => string | null;
   markDirty: () => void;
@@ -615,6 +627,44 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
     });
   },
+  soloActiveLayer: () => {
+    set((s) => {
+      const id = s.document.activeLayerId;
+      if (!id) return s;
+      const updated = updateActiveDoc(s, (d) => soloLayerVisibility(d, id));
+      return {
+        ...updated,
+        statusMessage: 'Solo active layer',
+      };
+    });
+  },
+  showAllLayers: () => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => showAllLayers(d));
+      return {
+        ...updated,
+        statusMessage: 'Show all layers',
+      };
+    });
+  },
+  bringActiveToFront: () => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => bringActiveToFront(d));
+      return {
+        ...updated,
+        statusMessage: 'Brought to front',
+      };
+    });
+  },
+  sendActiveToBack: () => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => sendActiveToBack(d));
+      return {
+        ...updated,
+        statusMessage: 'Sent to back',
+      };
+    });
+  },
   duplicateActiveLayer: () => {
     let newId: string | null = null;
     set((s) => {
@@ -726,4 +776,9 @@ export {
   ungroupActiveLayer,
   setLayerLocked,
   setLayerColorLabel,
+  soloLayerVisibility,
+  showAllLayers,
+  bringActiveToFront,
+  sendActiveToBack,
+  parseDimensionPair,
 };

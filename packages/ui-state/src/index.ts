@@ -36,6 +36,11 @@ export {
   ungroupActiveLayer,
   setLayerLocked,
   setLayerColorLabel,
+  soloLayerVisibility,
+  showAllLayers,
+  bringActiveToFront,
+  sendActiveToBack,
+  parseDimensionPair,
 } from './session/sessionStore.js';
 export type {
   BrushToolOptions,

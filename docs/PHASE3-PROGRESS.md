@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Ungroup; lock; colour label; delete named path;
-Quick Mask full-frame cut-out. Exit product-complete: NO.
+Solo/Show All; Bring to Front/Send to Back;
+Image Size…; Export Selection PNG. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Layers** | Ungroup, Lock/Unlock, Colour Label 0–7 + swatch |
-| **P3-14** | Paths ▸ Delete named path |
-| **P3-21** | Quick Mask ruby outside selection (cut-out) |
+| **Layers** | Solo, Show All, Bring to Front, Send to Back |
+| **Image** | Image Size… dimension prompt |
+| **Export** | Export Selection as PNG |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

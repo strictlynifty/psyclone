@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (ungroup · lock · colour label · path delete · QM cutout)
-**Tip:** `fd755f1` � branch `main`
+**Last updated:** 2026-08-07 (solo/show all · arrange · image size · export selection)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,29 +24,25 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### Layer structure depth
+### Layer visibility / arrange
 | Piece | Status |
 |-------|--------|
-| Ungroup Layers (⌘⇧G) | LIVE + vitest |
-| Lock / Unlock Layers | LIVE |
-| Colour Label 0–7 (panel swatch) | LIVE + vitest |
+| Solo Active Layer + Show All (core vis sync) | LIVE + vitest |
+| Bring to Front / Send to Back | LIVE + vitest |
 
-### Paths
+### Image / export
 | Piece | Status |
 |-------|--------|
-| Delete named path from library | LIVE + vitest |
-
-### P3-21 Quick Mask
-| Piece | Status |
-|-------|--------|
-| Full-frame ruby with selection AABB cut-out | LIVE |
+| Image Size… (WIDTHxHEIGHT prompt) | LIVE |
+| Export Selection as PNG | LIVE |
+| `parseDimensionPair` | LIVE + vitest |
 
 ### Prior still true
-Group from Layers · rename · pattern fill · path fill · multi-style · recovery
+Ungroup · lock · colour label · path delete · QM cut-out · multi-style · recovery
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-groupActiveLayer (5) + pathSessionLibrary green
+groupActiveLayer (8) green

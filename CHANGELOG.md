@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Solo, arrange, Image Size, export selection (2026-08-07)
+
+- **Layers:** Solo Active Layer, Show All Layers (core visibility sync), Bring to Front / Send to Back.
+- **Image:** Image Size… (`WIDTHxHEIGHT` prompt via `parseDimensionPair`).
+- **Export:** File ▸ Export ▸ Export Selection as PNG.
+
 ### Ungroup, lock, colour label, path delete, QM cut-out (2026-08-07)
 
 - **Layers:** Ungroup Layers (⌘⇧G), Lock/Unlock, Colour Label 0–7 with panel swatch.

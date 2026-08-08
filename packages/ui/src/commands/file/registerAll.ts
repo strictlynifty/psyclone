@@ -602,6 +602,151 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.solo'),
+      label: 'Solo Active Layer',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: async () => {
+        run().soloActiveLayer();
+        const d = run().document;
+        if (isCorePaintAvailable()) {
+          const { coreSetLayerVisible } = await import(
+            '../../viewport/corePaint.js'
+          );
+          for (const L of Object.values(d.layers)) {
+            if (L.kind === 'group') continue;
+            await coreSetLayerVisible(L.id, L.visible);
+          }
+          presentCore(d.width, d.height);
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.showAll'),
+      label: 'Show All Layers',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        run().showAllLayers();
+        const d = run().document;
+        if (isCorePaintAvailable()) {
+          const { coreSetLayerVisible } = await import(
+            '../../viewport/corePaint.js'
+          );
+          for (const L of Object.values(d.layers)) {
+            if (L.kind === 'group') continue;
+            await coreSetLayerVisible(L.id, true);
+          }
+          presentCore(d.width, d.height);
+        }
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.bringToFront'),
+      label: 'Bring to Front',
+      menuPath: ['Layer', 'Arrange'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        run().bringActiveToFront();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.sendToBack'),
+      label: 'Send to Back',
+      menuPath: ['Layer', 'Arrange'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        run().sendActiveToBack();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('file.exportSelection'),
+      label: 'Export Selection as PNG…',
+      menuPath: ['File', 'Export'],
+      accelerator: null,
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().selection &&
+        (run().selection?.width ?? 0) > 0,
+      run: async () => {
+        const d = run().document;
+        const sel = run().selection;
+        if (!sel || sel.width < 1 || sel.height < 1) {
+          run().setStatusMessage('Export Selection: no selection');
+          return;
+        }
+        const { coreFlattenRgbaBytes } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const {
+          baseName,
+          downloadBytes,
+          exportRgbaViaCanvas,
+        } = await import('../../export/rasterExport.js');
+        const full = await coreFlattenRgbaBytes(d.width, d.height);
+        if (!full) {
+          run().setStatusMessage('Export Selection: flatten failed');
+          return;
+        }
+        const x = Math.max(0, Math.floor(sel.x));
+        const y = Math.max(0, Math.floor(sel.y));
+        const w = Math.min(sel.width, d.width - x);
+        const h = Math.min(sel.height, d.height - y);
+        if (w < 1 || h < 1) {
+          run().setStatusMessage('Export Selection: empty crop');
+          return;
+        }
+        const crop = new Uint8ClampedArray(w * h * 4);
+        for (let row = 0; row < h; row++) {
+          for (let col = 0; col < w; col++) {
+            const si = ((y + row) * d.width + (x + col)) * 4;
+            const di = (row * w + col) * 4;
+            crop[di] = full[si]!;
+            crop[di + 1] = full[si + 1]!;
+            crop[di + 2] = full[si + 2]!;
+            crop[di + 3] = full[si + 3]!;
+          }
+        }
+        const blob = await exportRgbaViaCanvas(w, h, crop, 'png', 1);
+        if (!blob) {
+          run().setStatusMessage('Export Selection: encode failed');
+          return;
+        }
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        downloadBytes(buf, `${baseName(d.title)}-sel.png`, 'image/png');
+        run().setStatusMessage(`Exported selection ${w}×${h} PNG`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.colorLabel'),
       label: 'Colour Label…',
       menuPath: ['Layer'],
@@ -1411,6 +1556,44 @@ export function registerShellFileCommands(): void {
         }
       },
     },
+    {
+      id: 'image.imageSize',
+      label: 'Image Size…',
+      run: async () => {
+        const d = run().document;
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'New size WIDTH×HEIGHT (px)',
+                `${d.width}×${d.height}`,
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Image Size cancelled');
+          return;
+        }
+        const { parseDimensionPair } = await import('@psyclone/ui-state');
+        const dims = parseDimensionPair(raw);
+        if (!dims) {
+          run().setStatusMessage('Image Size: invalid size (e.g. 1920×1080)');
+          return;
+        }
+        const ok = await coreResize(dims.width, dims.height, 'bilinear');
+        if (ok) {
+          run().setDocument({
+            ...d,
+            width: dims.width,
+            height: dims.height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+          presentCore(dims.width, dims.height);
+          run().setStatusMessage(`Resized to ${dims.width}×${dims.height}`);
+        } else {
+          run().setStatusMessage('Image Size failed');
+        }
+      },
+    },
   ];
   for (const cmd of imageOps) {
     try {
@@ -1418,6 +1601,7 @@ export function registerShellFileCommands(): void {
         id: asCommandId(cmd.id),
         label: cmd.label,
         menuPath: ['Image'],
+        accelerator: null,
         isEnabled: () => isCorePaintAvailable(),
         run: cmd.run,
       });
