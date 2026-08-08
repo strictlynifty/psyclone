@@ -369,6 +369,25 @@ export function applyActionStepsToSessionMirror(
         n += 1;
         break;
       }
+      case 'deleteLayer': {
+        const id = layerId();
+        if (!id) break;
+        if (st.removeLayer(id)) n += 1;
+        break;
+      }
+      case 'mergeDown': {
+        const id = layerId();
+        if (!id) break;
+        if (st.mergeDownLayer(id)) n += 1;
+        break;
+      }
+      case 'duplicateLayer': {
+        const src = layerId();
+        if (!src) break;
+        const dest = str('destLayerId') || str('newLayerId') || undefined;
+        if (st.duplicateLayerStructure(src, dest || undefined)) n += 1;
+        break;
+      }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
         const height = Math.max(

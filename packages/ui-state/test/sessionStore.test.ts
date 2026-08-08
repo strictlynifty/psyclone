@@ -10,9 +10,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   acceleratorConflicts,
+  addPixelLayer,
   allCommands,
   asCommandId,
+  duplicateLayerStructure,
+  mergeDownLayer,
+  newDocumentMirror,
   registerCommand,
+  removeLayerById,
   resetCommandRegistry,
   resetSessionStore,
   runCommand,
@@ -279,5 +284,55 @@ describe('CommandRegistry (C24) — 02 §10.4', () => {
       run: noop,
     });
     expect(allCommands()).toHaveLength(1);
+  });
+});
+
+describe('Document mirror structure ops (Action play P6-02)', () => {
+  it('removeLayerById drops unlocked layer; refuses locked', () => {
+    let doc = newDocumentMirror(16, 16, 'T');
+    const bg = doc.activeLayerId!;
+    expect(removeLayerById(doc, bg)).toBeNull(); // locked background
+    doc = addPixelLayer(doc, 'Free', '#abc');
+    const free = doc.activeLayerId!;
+    const next = removeLayerById(doc, free);
+    expect(next).not.toBeNull();
+    expect(next!.layers[free]).toBeUndefined();
+  });
+
+  it('duplicateLayerStructure honors fixed dest id (idempotent re-play)', () => {
+    let doc = newDocumentMirror(16, 16, 'T');
+    doc = addPixelLayer(doc, 'Src', '#111');
+    const src = doc.activeLayerId!;
+    const d1 = duplicateLayerStructure(doc, src, 'L-fixed-dest');
+    expect(d1!.layers['L-fixed-dest']?.name).toMatch(/copy/);
+    const d2 = duplicateLayerStructure(d1!, src, 'L-fixed-dest');
+    expect(Object.keys(d2!.layers).filter((k) => k === 'L-fixed-dest')).toHaveLength(
+      1,
+    );
+  });
+
+  it('mergeDownLayer folds name and drops upper', () => {
+    let doc = newDocumentMirror(16, 16, 'T');
+    doc = addPixelLayer(doc, 'Lower', '#111');
+    doc = addPixelLayer(doc, 'Upper', '#222');
+    const upper = doc.roots[doc.roots.length - 1]!;
+    const lower = doc.roots[doc.roots.length - 2]!;
+    const next = mergeDownLayer(doc, upper);
+    expect(next).not.toBeNull();
+    expect(next!.layers[upper]).toBeUndefined();
+    expect(next!.layers[lower]?.name).toBe('Lower+Upper');
+  });
+
+  it('store removeLayer works for non-active ids', () => {
+    let doc = newDocumentMirror(16, 16, 'T');
+    doc = addPixelLayer(doc, 'A', '#111');
+    doc = addPixelLayer(doc, 'B', '#222');
+    const a = doc.roots[doc.roots.length - 2]!;
+    const b = doc.roots[doc.roots.length - 1]!;
+    useSessionStore.getState().openDocument(doc);
+    useSessionStore.getState().setActiveLayer(b);
+    expect(useSessionStore.getState().removeLayer(a)).toBe(a);
+    expect(useSessionStore.getState().document.layers[a]).toBeUndefined();
+    expect(useSessionStore.getState().document.layers[b]).toBeTruthy();
   });
 });

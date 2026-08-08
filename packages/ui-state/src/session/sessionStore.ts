@@ -11,8 +11,11 @@ import {
   addGroupLayer,
   addPixelLayer,
   demoMirror,
+  duplicateLayerStructure as duplicateLayerStructureDoc,
   groupActiveLayer,
+  mergeDownLayer as mergeDownLayerDoc,
   newDocumentMirror,
+  removeLayerById,
   renameLayer,
   setLayerColorLabel,
   setLayerLocked,
@@ -185,6 +188,17 @@ export interface SessionState {
     },
   ) => void;
   removeActiveLayer: () => string | null;
+  /** Remove any unlocked layer by id (Action play session mirror). */
+  removeLayer: (id: string) => string | null;
+  /**
+   * Structural merge-down stub for Action play (name fold + drop upper).
+   * Returns lower id or null.
+   */
+  mergeDownLayer: (upperId: string) => string | null;
+  /**
+   * Structure-only duplicate with optional fixed dest id (Action destLayerId).
+   */
+  duplicateLayerStructure: (srcId: string, destId?: string) => string | null;
   moveActiveLayer: (dir: 'up' | 'down') => void;
   setView: (view: ViewState) => void;
   setRightDockPx: (px: number) => void;
@@ -284,7 +298,7 @@ function updateActiveDoc(
 const initialDoc = demoMirror();
 const initialTab = tabFromDoc(initialDoc);
 
-export const useSessionStore = create<SessionState>((set) => ({
+export const useSessionStore = create<SessionState>((set, get) => ({
   perfHudOpen: false,
   coreStatus: 'booting',
   coreTopology: 'none',
@@ -535,43 +549,53 @@ export const useSessionStore = create<SessionState>((set) => ({
     );
   },
   removeActiveLayer: () => {
+    const id = get().document.activeLayerId;
+    if (!id) return null;
+    return get().removeLayer(id);
+  },
+  removeLayer: (id) => {
     let removed: string | null = null;
     set((s) => {
-      const id = s.document.activeLayerId;
-      if (!id) return s;
       const layer = s.document.layers[id];
       if (!layer || layer.locked) return s;
+      const next = removeLayerById(s.document, id);
+      if (!next) return s;
       removed = id;
       return {
-        ...updateActiveDoc(s, (d) => {
-          const { [id]: _drop, ...rest } = d.layers;
-          const roots = d.roots.filter((r) => r !== id);
-          // Also strip from parent group children.
-          const layers = { ...rest };
-          for (const key of Object.keys(layers)) {
-            const L = layers[key]!;
-            if (L.children?.includes(id)) {
-              layers[key] = {
-                ...L,
-                children: L.children.filter((c) => c !== id),
-              };
-            }
-          }
-          const activeLayerId =
-            roots[roots.length - 1] ?? Object.keys(layers)[0] ?? null;
-          return {
-            ...d,
-            layers,
-            roots,
-            activeLayerId,
-            revision: d.revision + 1,
-            dirty: true,
-          };
-        }),
+        ...updateActiveDoc(s, () => next),
         statusMessage: `Removed layer “${layer.name}”`,
       };
     });
     return removed;
+  },
+  mergeDownLayer: (upperId) => {
+    let lower: string | null = null;
+    set((s) => {
+      const next = mergeDownLayerDoc(s.document, upperId);
+      if (!next) return s;
+      const roots = s.document.roots;
+      const i = roots.indexOf(upperId);
+      lower = i > 0 ? (roots[i - 1] ?? null) : null;
+      return {
+        ...updateActiveDoc(s, () => next),
+        statusMessage: 'Merged down',
+      };
+    });
+    return lower;
+  },
+  duplicateLayerStructure: (srcId, destId) => {
+    let newId: string | null = null;
+    set((s) => {
+      const next = duplicateLayerStructureDoc(s.document, srcId, destId);
+      if (!next) return s;
+      newId = next.activeLayerId;
+      const src = s.document.layers[srcId];
+      return {
+        ...updateActiveDoc(s, () => next),
+        statusMessage: src ? `Duplicated “${src.name}”` : 'Duplicated layer',
+      };
+    });
+    return newId;
   },
   moveActiveLayer: (dir) => {
     set((s) => {
@@ -1018,6 +1042,9 @@ export {
   addGroupLayer,
   groupActiveLayer,
   renameLayer,
+  removeLayerById,
+  mergeDownLayerDoc as mergeDownLayer,
+  duplicateLayerStructureDoc as duplicateLayerStructure,
   ungroupActiveLayer,
   setLayerLocked,
   setLayerColorLabel,

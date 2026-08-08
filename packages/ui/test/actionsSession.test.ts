@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useSessionStore } from '@psyclone/ui-state';
+import {
+  addPixelLayer,
+  newDocumentMirror,
+  useSessionStore,
+} from '@psyclone/ui-state';
 
 import {
   applyActionStepsToSessionMirror,
@@ -118,6 +122,59 @@ describe('actionsSession P6-02', () => {
     expect(L.visible).toBe(false);
     expect(L.opacity).toBe(77);
     expect(L.fillOpacity).toBe(40);
+  });
+
+  it('session mirror deleteLayer / duplicateLayer / mergeDown after core play', () => {
+    let doc = newDocumentMirror(32, 32, 'StructPlay');
+    doc = addPixelLayer(doc, 'Lower', '#111');
+    doc = addPixelLayer(doc, 'Upper', '#222');
+    const lower = doc.roots[doc.roots.length - 2]!;
+    const upper = doc.roots[doc.roots.length - 1]!;
+    useSessionStore.getState().openDocument(doc);
+
+    const nDup = applyActionStepsToSessionMirror([
+      {
+        id: 'd1',
+        label: 'dup',
+        enabled: true,
+        modal: false,
+        commandId: 'duplicateLayer',
+        params: { layerId: upper, destLayerId: 'L-dest-play' },
+      },
+    ]);
+    expect(nDup).toBe(1);
+    expect(useSessionStore.getState().document.layers['L-dest-play']).toBeTruthy();
+
+    const nMerge = applyActionStepsToSessionMirror([
+      {
+        id: 'm1',
+        label: 'merge',
+        enabled: true,
+        modal: false,
+        commandId: 'mergeDown',
+        params: { layerId: upper },
+      },
+    ]);
+    expect(nMerge).toBe(1);
+    expect(useSessionStore.getState().document.layers[upper]).toBeUndefined();
+    expect(useSessionStore.getState().document.layers[lower]?.name).toMatch(
+      /\+/,
+    );
+
+    const nDel = applyActionStepsToSessionMirror([
+      {
+        id: 'x1',
+        label: 'del',
+        enabled: true,
+        modal: false,
+        commandId: 'deleteLayer',
+        params: { layerId: 'L-dest-play' },
+      },
+    ]);
+    expect(nDel).toBe(1);
+    expect(
+      useSessionStore.getState().document.layers['L-dest-play'],
+    ).toBeUndefined();
   });
 
   it('play does not re-record even when Record is on', async () => {

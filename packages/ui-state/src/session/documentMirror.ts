@@ -328,6 +328,120 @@ export function addPixelLayer(
 }
 
 /**
+ * Remove a layer by id (structure only). Returns null if missing/locked.
+ * Used by Action play session mirror after core delete (**P6-02**).
+ */
+export function removeLayerById(
+  doc: DocumentMirror,
+  id: string,
+): DocumentMirror | null {
+  const layer = doc.layers[id];
+  if (!layer || layer.locked) return null;
+  const { [id]: _drop, ...rest } = doc.layers;
+  const roots = doc.roots.filter((r) => r !== id);
+  const layers = { ...rest };
+  for (const key of Object.keys(layers)) {
+    const L = layers[key]!;
+    if (L.children?.includes(id)) {
+      layers[key] = {
+        ...L,
+        children: L.children.filter((c) => c !== id),
+      };
+    }
+  }
+  // Promote children of a deleted group to roots (matches core delete simplicity).
+  if (layer.kind === 'group' && layer.children) {
+    for (const cid of layer.children) {
+      const ch = layers[cid];
+      if (!ch) continue;
+      layers[cid] = { ...ch, parent: null };
+      if (!roots.includes(cid)) roots.push(cid);
+    }
+  }
+  const activeLayerId =
+    doc.activeLayerId === id
+      ? (roots[roots.length - 1] ?? Object.keys(layers)[0] ?? null)
+      : doc.activeLayerId && layers[doc.activeLayerId]
+        ? doc.activeLayerId
+        : (roots[roots.length - 1] ?? null);
+  return {
+    ...doc,
+    layers,
+    roots,
+    activeLayerId,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/**
+ * Structural merge-down stub (name fold + drop upper) — mirrors core
+ * `layer_ops::merge_down` for session chrome after Action play.
+ */
+export function mergeDownLayer(
+  doc: DocumentMirror,
+  upperId: string,
+): DocumentMirror | null {
+  const roots = doc.roots;
+  const i = roots.indexOf(upperId);
+  if (i <= 0) return null;
+  const lowerId = roots[i - 1];
+  if (!lowerId) return null;
+  const upper = doc.layers[upperId];
+  const lower = doc.layers[lowerId];
+  if (!upper || !lower || upper.locked || lower.locked) return null;
+  const renamed: MirrorLayer = {
+    ...lower,
+    name: `${lower.name}+${upper.name}`,
+  };
+  const next: DocumentMirror = {
+    ...doc,
+    layers: { ...doc.layers, [lowerId]: renamed },
+    activeLayerId: lowerId,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+  return removeLayerById(next, upperId);
+}
+
+/**
+ * Structure-only duplicate with optional fixed dest id (Action play destLayerId).
+ */
+export function duplicateLayerStructure(
+  doc: DocumentMirror,
+  srcId: string,
+  destId?: string,
+): DocumentMirror | null {
+  const src = doc.layers[srcId];
+  if (!src || src.kind === 'group') return null;
+  if (destId && doc.layers[destId]) {
+    // Idempotent: dest already present (re-play).
+    return {
+      ...doc,
+      activeLayerId: destId,
+      revision: doc.revision + 1,
+      dirty: true,
+    };
+  }
+  const id = destId && destId.length > 0 ? destId : nextId('L');
+  const copy: MirrorLayer = {
+    ...src,
+    id,
+    name: `${src.name} copy`,
+    parent: null,
+    children: undefined,
+  };
+  return {
+    ...doc,
+    roots: [...doc.roots, id],
+    layers: { ...doc.layers, [id]: copy },
+    activeLayerId: id,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/**
  * Empty folder group in the mirror tree (**P3** layer structure).
  * Paint host does not store groups — UI structure only until merge.
  */
