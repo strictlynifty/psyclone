@@ -6,17 +6,16 @@
 ## Resume
 
 ```
-Histogram panel; spot-heal ring widen; DisplayInfo 1007 R/W;
-channels open sync; heal polish. Exit product-complete: NO.
+Histogram Colors + cache levels; Heal Sample All Layers;
+spot-heal widen; DisplayInfo 1007. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Histogram** | Window panel · L/R/G/B/A bins + stats from composite |
-| **Heal** | Widened proximity ring when thin ring empty |
-| **Channels/PSD** | DisplayInfo 1007 · open sync (prior) |
+| **Histogram** | Colors RGB overlay · cache 0–3 · Entire/Layer |
+| **Heal** | Sample All Layers from composite · ring widen |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -536,6 +536,9 @@ pub enum Command {
         sy: f32,
         /// Brush radius document px.
         radius: f32,
+        /// Sample source from visible composite (write still active layer).
+        #[serde(default)]
+        sample_all_layers: bool,
     },
     /// Red-eye correction dab (**P3-22**).
     RedEyeDab {

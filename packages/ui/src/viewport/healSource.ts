@@ -25,3 +25,14 @@ export function getRedEyeStrength(): number {
 export function setRedEyeStrength(s: number): void {
   redEyeStrength = Math.max(0.05, Math.min(1, s));
 }
+
+/** Healing Brush: sample source from all visible layers. */
+let healSampleAll = false;
+
+export function getHealSampleAll(): boolean {
+  return healSampleAll;
+}
+
+export function setHealSampleAll(v: boolean): void {
+  healSampleAll = v;
+}

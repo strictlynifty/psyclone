@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   computeHistogram,
+  computeRgbHistograms,
   normalizeBins,
 } from '../src/panels/histogram/histogramBins.js';
 
@@ -44,5 +45,26 @@ describe('histogramBins', () => {
     const h = computeHistogram(rgba, 'g', true);
     expect(h.total).toBe(0);
     expect(h.mean).toBe(0);
+  });
+
+  it('cacheLevel steps sample stride', () => {
+    const rgba = new Uint8Array(16 * 4);
+    for (let i = 0; i < 16; i++) {
+      rgba[i * 4] = i * 10;
+      rgba[i * 4 + 3] = 255;
+    }
+    const full = computeHistogram(rgba, 'r', true, 0);
+    const half = computeHistogram(rgba, 'r', true, 1);
+    expect(full.total).toBe(16);
+    expect(half.total).toBe(8);
+    expect(half.cacheLevel).toBe(1);
+  });
+
+  it('computeRgbHistograms returns three channels', () => {
+    const rgba = new Uint8Array([10, 20, 30, 255, 40, 50, 60, 255]);
+    const t = computeRgbHistograms(rgba, true, 0);
+    expect(t.r.bins[10]).toBe(1);
+    expect(t.g.bins[20]).toBe(1);
+    expect(t.b.bins[30]).toBe(1);
   });
 });

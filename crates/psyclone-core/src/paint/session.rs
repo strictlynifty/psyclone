@@ -3675,6 +3675,9 @@ impl PaintWorkspace {
     }
 
     /// Healing brush dab with source offset (**P3-22**).
+    ///
+    /// When `sample_all_layers`, source colour is taken from the visible composite
+    /// while destination writes stay on the active layer.
     pub fn heal_dab(
         &mut self,
         id: LayerId,
@@ -3683,11 +3686,37 @@ impl PaintWorkspace {
         sx: f32,
         sy: f32,
         radius: f32,
+        sample_all_layers: bool,
     ) -> PsyResult<()> {
+        if !sample_all_layers {
+            return self.heal_family_dab(id, |buf, w, h| {
+                let r = radius.max(0.5).ceil() as i32;
+                crate::paint::heal::heal_dab_rgba8(
+                    buf,
+                    w,
+                    h,
+                    dx.round() as i32,
+                    dy.round() as i32,
+                    sx.round() as i32,
+                    sy.round() as i32,
+                    r,
+                );
+                (dx, dy, r)
+            });
+        }
+        // Sample-all: composite as immutable source, write active layer.
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let composite = self.flatten_rgba(roi)?;
         self.heal_family_dab(id, |buf, w, h| {
             let r = radius.max(0.5).ceil() as i32;
-            crate::paint::heal::heal_dab_rgba8(
+            crate::paint::heal::heal_dab_rgba8_ex(
                 buf,
+                Some(composite.as_slice()),
                 w,
                 h,
                 dx.round() as i32,
@@ -5981,7 +6010,7 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         let rev0 = w.revision();
-        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0).unwrap();
+        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0, false).unwrap();
         assert!(w.revision() > rev0);
         assert!(w.last_dirty.is_some());
         // Kernel coverage asserted in paint::heal unit tests; session path must not error.

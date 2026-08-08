@@ -148,8 +148,26 @@ pub fn patch_normal_rgba8(
 }
 
 /// Healing brush dab: seamless clone via mean-color match + soft mask (Poisson lite).
+///
+/// When `source` is `Some`, source pixels are sampled from that buffer (composite);
+/// destination reads/writes stay on `rgba` (active layer). Both must be full-canvas.
 pub fn heal_dab_rgba8(
     rgba: &mut [u8],
+    width: u32,
+    height: u32,
+    dst_cx: i32,
+    dst_cy: i32,
+    src_cx: i32,
+    src_cy: i32,
+    radius: i32,
+) {
+    heal_dab_rgba8_ex(rgba, None, width, height, dst_cx, dst_cy, src_cx, src_cy, radius);
+}
+
+/// Extended heal: optional external source buffer for Sample All Layers (**P3-22**).
+pub fn heal_dab_rgba8_ex(
+    rgba: &mut [u8],
+    source: Option<&[u8]>,
     width: u32,
     height: u32,
     dst_cx: i32,
@@ -165,7 +183,31 @@ pub fn heal_dab_rgba8(
     let h = height as i32;
     let r = radius;
     let r2 = r * r;
-    // Estimate mean difference around boundary.
+    // When `source` is Some (Sample All Layers): bias uses composite for both
+    // dest and source rings (visual match), write onto active layer buffer.
+    // In-place: same buffer for both (copy for safe source reads while writing).
+    if let Some(comp) = source {
+        let bias = mean_bias(comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
+        apply_heal(rgba, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+    } else {
+        let bias = mean_bias_inplace(rgba, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
+        let copy = rgba.to_vec();
+        apply_heal(rgba, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+    }
+}
+
+fn mean_bias(
+    dest: &[u8],
+    src_plane: &[u8],
+    w: i32,
+    h: i32,
+    dst_cx: i32,
+    dst_cy: i32,
+    src_cx: i32,
+    src_cy: i32,
+    r: i32,
+    r2: i32,
+) -> [i16; 3] {
     let mut d_acc = [0i64; 3];
     let mut count = 0i64;
     for dy in -r..=r {
@@ -174,15 +216,15 @@ pub fn heal_dab_rgba8(
             if d2 < (r - 1) * (r - 1) || d2 > r2 {
                 continue;
             }
-            let sp = sample(rgba, w, h, src_cx + dx, src_cy + dy);
-            let dp = sample(rgba, w, h, dst_cx + dx, dst_cy + dy);
+            let sp = sample(src_plane, w, h, src_cx + dx, src_cy + dy);
+            let dp = sample(dest, w, h, dst_cx + dx, dst_cy + dy);
             for c in 0..3 {
                 d_acc[c] += i64::from(dp[c]) - i64::from(sp[c]);
             }
             count += 1;
         }
     }
-    let bias = if count > 0 {
+    if count > 0 {
         [
             (d_acc[0] / count) as i16,
             (d_acc[1] / count) as i16,
@@ -190,7 +232,36 @@ pub fn heal_dab_rgba8(
         ]
     } else {
         [0i16; 3]
-    };
+    }
+}
+
+fn mean_bias_inplace(
+    rgba: &[u8],
+    w: i32,
+    h: i32,
+    dst_cx: i32,
+    dst_cy: i32,
+    src_cx: i32,
+    src_cy: i32,
+    r: i32,
+    r2: i32,
+) -> [i16; 3] {
+    mean_bias(rgba, rgba, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2)
+}
+
+fn apply_heal(
+    dest: &mut [u8],
+    src_plane: &[u8],
+    w: i32,
+    h: i32,
+    dst_cx: i32,
+    dst_cy: i32,
+    src_cx: i32,
+    src_cy: i32,
+    r: i32,
+    r2: i32,
+    bias: [i16; 3],
+) {
     for dy in -r..=r {
         for dx in -r..=r {
             let d2 = dx * dx + dy * dy;
@@ -202,15 +273,15 @@ pub fn heal_dab_rgba8(
             if x < 0 || y < 0 || x >= w || y >= h {
                 continue;
             }
-            let sp = sample(rgba, w, h, src_cx + dx, src_cy + dy);
+            let sp = sample(src_plane, w, h, src_cx + dx, src_cy + dy);
             let t = 1.0 - (d2 as f32).sqrt() / (r as f32 + 1e-3);
             let t = t.clamp(0.0, 1.0);
             let i = ((y * w + x) * 4) as usize;
             for c in 0..3 {
                 let healed = (i16::from(sp[c]) + bias[c]).clamp(0, 255) as u8;
-                let dst = f32::from(rgba[i + c]);
+                let dst = f32::from(dest[i + c]);
                 let src = f32::from(healed);
-                rgba[i + c] = (dst * (1.0 - t) + src * t).round().clamp(0.0, 255.0) as u8;
+                dest[i + c] = (dst * (1.0 - t) + src * t).round().clamp(0.0, 255.0) as u8;
             }
         }
     }
@@ -311,6 +382,27 @@ mod tests {
             rgba[edge] > 0 || rgba[i] > 0,
             "widened ring should contribute samples"
         );
+    }
+
+    #[test]
+    fn heal_dab_sample_all_uses_external_source() {
+        let w = 16u32;
+        let h = 16u32;
+        // Dest layer: dark (write target)
+        let mut dest = vec![0u8; (w * h * 4) as usize];
+        for px in dest.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        // Composite: green left (source), same green right (dest visual) → bias ~0.
+        let mut comp = vec![0u8; (w * h * 4) as usize];
+        for px in comp.chunks_exact_mut(4) {
+            px[1] = 200;
+            px[3] = 255;
+        }
+        // Source (4,8), dest (12,8) — composite source green written onto dark layer.
+        heal_dab_rgba8_ex(&mut dest, Some(&comp), w, h, 12, 8, 4, 8, 3);
+        let i = ((8 * w + 12) * 4) as usize;
+        assert!(dest[i + 1] > 100, "should pull green from composite source");
     }
 
     #[test]

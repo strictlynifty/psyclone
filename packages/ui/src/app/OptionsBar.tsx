@@ -495,9 +495,25 @@ export function OptionsBar(): ReactNode {
           Drag to heal · proximity match · size from brush
         </span>
       ) : toolId === 'heal' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Alt-click source (cyan crosshair) · drag seamless heal
-        </span>
+        <>
+          <label className="psy-options-control" data-control="heal-sample-all">
+            <input
+              type="checkbox"
+              defaultChecked={false}
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setHealSampleAll }) => {
+                    setHealSampleAll(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Sample All Layers</span>
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Alt-click source (cyan crosshair) · drag seamless heal
+          </span>
+        </>
       ) : toolId === 'redEye' ? (
         <>
           <label className="psy-options-control" data-control="redeye-strength">

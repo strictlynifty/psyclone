@@ -13,7 +13,11 @@ import {
   coreHealDabs,
   isCorePaintAvailable,
 } from './corePaint.js';
-import { getHealSource, setHealSource } from './healSource.js';
+import {
+  getHealSampleAll,
+  getHealSource,
+  setHealSource,
+} from './healSource.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 type Dab = {
@@ -122,7 +126,7 @@ export function useHealTool(): void {
       const batch = pending.current;
       pending.current = [];
       if (!activeLayerId || batch.length === 0) return;
-      void coreHealDabs(activeLayerId, batch).then((ok) => {
+      void coreHealDabs(activeLayerId, batch, getHealSampleAll()).then((ok) => {
         if (ok) present();
       });
     };

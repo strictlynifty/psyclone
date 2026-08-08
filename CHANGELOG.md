@@ -1,11 +1,11 @@
 
 ## Unreleased
 
-### Histogram panel · spot-heal ring widen (2026-08-08)
+### Histogram Colors/cache · Heal Sample All Layers (2026-08-08)
 
-- **Window ▸ Histogram:** luminosity/R/G/B/A bins + mean/median/stdDev (bins only in React).
-- Source: Entire Image | Active Layer; auto-refresh on revision; uncached hint; dock entry.
-- **Spot Heal:** expand proximity ring when thin ring is sample-starved (content-aware-ish).
+- **Histogram:** Colors (R+G+B overlay), cache levels 0–3 (stride subsample), source Entire/Layer.
+- **Healing Brush Sample All Layers:** source from composite, write active layer; options checkbox.
+- **Spot Heal:** expand proximity ring when thin ring is sample-starved (prior).
 
 ### Channels open sync · P3-22 heal polish · DisplayInfo 1007 (2026-08-08)
 

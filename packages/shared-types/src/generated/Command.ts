@@ -685,6 +685,10 @@ export type Command =
        * Brush radius document px.
        */
       radius: number;
+      /**
+       * Sample source from visible composite (write still active layer).
+       */
+      sample_all_layers?: boolean;
     }
   | {
       op: 'RedEyeDab';

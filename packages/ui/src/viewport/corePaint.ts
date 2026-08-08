@@ -1107,6 +1107,7 @@ export async function coreHealDabs(
     sy: number;
     radius: number;
   }>,
+  sampleAllLayers = false,
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1118,6 +1119,7 @@ export async function coreHealDabs(
     sx: d.sx,
     sy: d.sy,
     radius: d.radius,
+    sample_all_layers: sampleAllLayers,
   }));
   return submitPaint(`heal-${dabs.length}`, commands);
 }

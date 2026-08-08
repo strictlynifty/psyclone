@@ -9,12 +9,15 @@ import { selectDocument, useSessionStore } from '@psyclone/ui-state';
 
 import {
   computeHistogram,
+  computeRgbHistograms,
   paintHistogramCanvas,
+  paintHistogramRgbCanvas,
   type HistogramChannel,
   type HistogramResult,
 } from './histogramBins.js';
 
-const CHANNEL_OPTS: { id: Exclude<HistogramChannel, 'rgb'>; label: string; color: string }[] = [
+const CHANNEL_OPTS: { id: HistogramChannel; label: string; color: string }[] = [
+  { id: 'rgb', label: 'Colors', color: 'rgba(220,220,220,0.95)' },
   { id: 'luma', label: 'Luminosity', color: 'rgba(220,220,220,0.95)' },
   { id: 'r', label: 'Red', color: 'rgba(255,80,80,0.9)' },
   { id: 'g', label: 'Green', color: 'rgba(80,220,100,0.9)' },
@@ -24,9 +27,15 @@ const CHANNEL_OPTS: { id: Exclude<HistogramChannel, 'rgb'>; label: string; color
 
 export function HistogramPanel(): ReactNode {
   const doc = useSessionStore(selectDocument);
-  const [channel, setChannel] = useState<Exclude<HistogramChannel, 'rgb'>>('luma');
+  const [channel, setChannel] = useState<HistogramChannel>('luma');
   const [source, setSource] = useState<'composite' | 'layer'>('composite');
+  const [cacheLevel, setCacheLevel] = useState(0);
   const [result, setResult] = useState<HistogramResult | null>(null);
+  const [rgbBins, setRgbBins] = useState<{
+    r: Uint32Array;
+    g: Uint32Array;
+    b: Uint32Array;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -35,6 +44,7 @@ export function HistogramPanel(): ReactNode {
   const refresh = useCallback(async () => {
     if (doc.width < 1 || doc.height < 1) {
       setResult(null);
+      setRgbBins(null);
       return;
     }
     setBusy(true);
@@ -48,6 +58,7 @@ export function HistogramPanel(): ReactNode {
       if (!isCorePaintAvailable()) {
         setError('Paint host offline');
         setResult(null);
+        setRgbBins(null);
         return;
       }
       let rgba: Uint8Array | Uint8ClampedArray | null = null;
@@ -65,19 +76,40 @@ export function HistogramPanel(): ReactNode {
           source === 'layer' ? 'No active layer pixels' : 'No composite pixels',
         );
         setResult(null);
+        setRgbBins(null);
         return;
       }
       // Adversarial: drop the buffer after binning — only bins stay in React.
-      const hist = computeHistogram(rgba, channel, true);
-      setResult(hist);
+      if (channel === 'rgb') {
+        const triple = computeRgbHistograms(rgba, true, cacheLevel);
+        setRgbBins({
+          r: triple.r.bins,
+          g: triple.g.bins,
+          b: triple.b.bins,
+        });
+        // Stats from luminosity for the readout.
+        setResult(computeHistogram(rgba, 'luma', true, cacheLevel));
+      } else {
+        setRgbBins(null);
+        setResult(computeHistogram(rgba, channel, true, cacheLevel));
+      }
       lastRev.current = doc.revision;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setResult(null);
+      setRgbBins(null);
     } finally {
       setBusy(false);
     }
-  }, [channel, source, doc.width, doc.height, doc.revision, doc.activeLayerId]);
+  }, [
+    channel,
+    source,
+    cacheLevel,
+    doc.width,
+    doc.height,
+    doc.revision,
+    doc.activeLayerId,
+  ]);
 
   // Auto-refresh when document revision advances (debounced).
   useEffect(() => {
@@ -86,14 +118,19 @@ export function HistogramPanel(): ReactNode {
       void refresh();
     }, 120);
     return () => globalThis.clearTimeout(t);
-  }, [doc.revision, channel, refresh, result]);
+  }, [doc.revision, channel, cacheLevel, refresh, result]);
 
   useEffect(() => {
     const c = canvasRef.current;
-    if (!c || !result) return;
+    if (!c) return;
+    if (channel === 'rgb' && rgbBins) {
+      paintHistogramRgbCanvas(c, rgbBins.r, rgbBins.g, rgbBins.b);
+      return;
+    }
+    if (!result) return;
     const opt = CHANNEL_OPTS.find((o) => o.id === channel);
     paintHistogramCanvas(c, result.bins, opt?.color ?? 'rgba(200,200,200,0.9)');
-  }, [result, channel]);
+  }, [result, channel, rgbBins]);
 
   const stale = result != null && lastRev.current !== doc.revision;
 
@@ -120,15 +157,25 @@ export function HistogramPanel(): ReactNode {
           className="psy-layer-blend"
           data-testid="histogram-channel"
           value={channel}
-          onChange={(e) =>
-            setChannel(e.target.value as Exclude<HistogramChannel, 'rgb'>)
-          }
+          onChange={(e) => setChannel(e.target.value as HistogramChannel)}
         >
           {CHANNEL_OPTS.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
             </option>
           ))}
+        </select>
+        <select
+          className="psy-layer-blend"
+          data-testid="histogram-cache"
+          value={cacheLevel}
+          onChange={(e) => setCacheLevel(Number(e.target.value) || 0)}
+          title="Cache level (higher = faster, approximate)"
+        >
+          <option value={0}>Cache 0 (full)</option>
+          <option value={1}>Cache 1 (½)</option>
+          <option value={2}>Cache 2 (¼)</option>
+          <option value={3}>Cache 3 (⅛)</option>
         </select>
         <button
           type="button"
@@ -172,10 +219,13 @@ export function HistogramPanel(): ReactNode {
           <dd>
             {result.min}–{result.max}
           </dd>
-          <dt>Pixels</dt>
+          <dt>Samples</dt>
           <dd>{result.total.toLocaleString()}</dd>
           <dt>Cache</dt>
-          <dd>level {result.cacheLevel} (full)</dd>
+          <dd>
+            level {result.cacheLevel}
+            {result.cacheLevel === 0 ? ' (full)' : ' (approx)'}
+          </dd>
         </dl>
       ) : (
         !busy &&

@@ -1621,12 +1621,21 @@ pub fn psy_submit(batch_json: &str) -> String {
                     sx,
                     sy,
                     radius,
+                    sample_all_layers,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.heal_dab(*layer, *dx, *dy, *sx, *sy, *radius)
-                                .map_err(cmd_err)?;
+                            ws.heal_dab(
+                                *layer,
+                                *dx,
+                                *dy,
+                                *sx,
+                                *sy,
+                                *radius,
+                                *sample_all_layers,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (histogram · spot-heal widen · DisplayInfo)
-**Tip:** `8f6e46a` · branch `main`
+**Last updated:** 2026-08-08 (histogram Colors/cache · heal sample-all)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,18 +26,18 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Histogram panel (composite/layer bins + stats) | LIVE + vitest |
-| Spot heal widened proximity ring | LIVE + cargo |
-| DisplayInfo 1007 write+read · channels open sync | LIVE (prior) |
+| Histogram Colors + cache levels 0–3 | LIVE + vitest |
+| Heal Sample All Layers (composite source) | LIVE + cargo |
+| Histogram panel source Entire/Layer | LIVE (prior) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-histogramBins · spot_heal* · channelOps · write.test
+histogramBins · heal* · spot_heal*
 
 ## Next unblocked
-- Histogram mip cache level / All Channels view
-- Heal sample-all-layers for Healing Brush source
+- Colour Sampler pins in Info panel
 - Channel overlay dirty-rect
+- Remaining Phase 3 inventory (prefs polish, etc.)
