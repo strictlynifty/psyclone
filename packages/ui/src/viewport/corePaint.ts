@@ -2135,6 +2135,20 @@ export async function coreApplyPaintFilter(
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('applyFilter', `Filter ${filter}`, {
+          layerId: mirrorLayerId,
+          filterId: filter,
+          params: { radius: param, amount: param },
+        });
+      }
+    } catch {
+      /* optional actions record */
+    }
     return true;
   }
   return false;
@@ -2227,6 +2241,25 @@ export async function coreRasterizeLayerStyle(
 }
 
 /**
+ * Play a recorded Action through wasm DocTree + paint host (**P6-02**).
+ * Falls back to false when core is unavailable.
+ */
+export async function corePlayAction(action: {
+  name: string;
+  steps: readonly {
+    commandId: string;
+    params?: Record<string, unknown>;
+    enabled?: boolean;
+    modal?: boolean;
+  }[];
+}): Promise<boolean> {
+  const handle = coreHandle();
+  if (!handle?.playAction) return false;
+  const r = await handle.playAction(action);
+  return isOk(r) && r.value === true;
+}
+
+/**
  * Commit a Liquify warp onto a paint layer — **P6-16**.
  * Reads LayerRgba (no React pixels), warps in host pure-TS mesh sample, writes back.
  */
@@ -2264,6 +2297,29 @@ export async function coreApplyLiquifyMesh(
       void recordPaintMutation('Liquify');
     } catch {
       /* optional history */
+    }
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'liquifyCommit',
+          'Liquify',
+          {
+            layerId: mirrorLayerId,
+            mesh: {
+              cols: mesh.cols,
+              rows: mesh.rows,
+              dx: Array.from(mesh.dx),
+              dy: Array.from(mesh.dy),
+            },
+          },
+          true,
+        );
+      }
+    } catch {
+      /* optional actions record */
     }
   }
   return ok;
@@ -2454,7 +2510,23 @@ export async function coreSetLayerVisible(
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('setLayerVisible', `Visible ${visible}`, {
+          layerId: mirrorLayerId,
+          visible,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** Opacity + fill opacity + PSD 4CC blend + clipping for paint flatten. */

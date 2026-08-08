@@ -104,6 +104,19 @@ globalThis.addEventListener('message', (ev: MessageEvent) => {
         frame = shape(req.payload);
         break;
       }
+      case 'playAction': {
+        const play = (
+          core as WasmModule & {
+            psy_play_action?: (p: string) => string;
+          }
+        ).psy_play_action;
+        if (!play) {
+          post({ id: req.id, error: 'psy_play_action not in this wasm build' });
+          return;
+        }
+        frame = play(req.payload);
+        break;
+      }
       default:
         post({ id: req.id, error: `unknown call ${String(req.fn)}` });
         return;

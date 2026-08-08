@@ -115,6 +115,20 @@ export interface CoreHandle {
   >;
 
   /**
+   * Play a recorded Action against DocTree + paint (**P6-02**).
+   * Action JSON is coarse (whole step list), not per-command chatter.
+   */
+  playAction?(action: {
+    name: string;
+    steps: readonly {
+      commandId: string;
+      params?: Record<string, unknown>;
+      enabled?: boolean;
+      modal?: boolean;
+    }[];
+  }): Promise<Result<boolean, CoreError>>;
+
+  /**
    * Append to the open batch for a document. `03` §6.3: `CoreClient` "does not forward
    * `submit()` immediately. It maintains one open batch per document, appends to it,
    * and flushes on the earliest of" the four documented triggers.

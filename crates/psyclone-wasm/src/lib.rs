@@ -2460,6 +2460,54 @@ pub fn psy_paint_ensure(width: u32, height: u32) -> String {
     })
 }
 
+/// Play a recorded Action JSON against the live DocTree + optional paint host — **P6-02**.
+///
+/// Request: Action serialised as `{ "name", "steps": [{ "commandId", "params", "enabled", "modal" }] }`.
+/// Pixel-backed steps (`applyFilter`, `paintStroke`, `galleryFilter`, `liquifyCommit`) run on
+/// the paint workspace when present; structural steps always mutate DOC.
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_play_action(action_json: &str) -> String {
+    guarded("psy_play_action", || {
+        let action: psyclone_core::history::Action =
+            serde_json::from_str(action_json).map_err(|e| {
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    format!("play_action json: {e}"),
+                )
+            })?;
+        DOC.with(|d| {
+            PAINT.with(|p| {
+                let mut doc_slot = d.borrow_mut();
+                if doc_slot.is_none() {
+                    let uid = Ulid::from_parts(1, 1).map_err(|e| {
+                        PsyError::new(PsyErrorCode::Internal, format!("ulid: {e}"))
+                    })?;
+                    *doc_slot = Some(Document::new(DocumentId(uid), 800, 600)?);
+                }
+                let doc = doc_slot.as_mut().ok_or_else(|| {
+                    PsyError::new(PsyErrorCode::Internal, "play_action: doc missing")
+                })?;
+                let mut paint_slot = p.borrow_mut();
+                match psyclone_core::history::play_action_with_paint(
+                    doc,
+                    paint_slot.as_mut(),
+                    &action,
+                ) {
+                    Ok(()) => Ok(true),
+                    Err(e) => Err(PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        format!(
+                            "play_action step {}: {}: {}",
+                            e.step_index, e.command_id, e.message
+                        ),
+                    )),
+                }
+            })
+        })
+    })
+}
+
 /// Shape text with optional OpenType face bytes — **P3-15**.
 ///
 /// Request JSON: `{ "text": string, "fontSize": number, "fontB64"?: string, "faceIndex"?: number }`.

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Actions panel + liquify mesh play)
-**Tip:** `dc037c4` · branch `main`
+**Last updated:** 2026-08-08 (Actions auto-record + wasm playAction)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,13 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Actions panel** | Window ▸ Actions + record/play host; demo visibility action |
-| **liquifyCommit play** | `apply_liquify_mesh` + mesh JSON in `play_action_with_paint` |
-| **Prior** | `4d075bc` A6 RT · .psy depth · paintStroke dabs |
+| **Actions auto-record** | visibility / filter / liquify while recording |
+| **wasm playAction** | `psy_play_action` + CoreClient + `corePlayAction` |
+| **Prior** | `dc037c4` Actions panel + liquify mesh play |
 
 ## Tests
 
-play_with_paint_liquify · actionsSession · prior present/stroke/u16
+play_with_paint_* · actionsSession · wasm build green
 
 ## Phase map (honest)
 
@@ -41,7 +41,7 @@ play_with_paint_liquify · actionsSession · prior present/stroke/u16
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | Desktop + Proxy + multi-OS ICC + U16 paint + A6 RT alloc | B.1 hard **GAP** |
-| **6** | Actions UI + paint filter/stroke/liquify play · Liquify/Blur/soft-proof; CAF OUT | No public PS corpus |
+| **6** | Actions UI+wasm play · filter/stroke/liquify · Liquify/Blur/soft-proof; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -50,8 +50,7 @@ play_with_paint_liquify · actionsSession · prior present/stroke/u16
 ## Next unblocked
 
 1. Full GPU composite IR (blend passes into A6 RT; still clear-only exercise)
-2. Auto-record live paintStroke dabs into Actions when recording
+2. Auto-record paintStroke dab arrays from live strokes
 3. F32 paint host (Phase 6 residual)
-4. Wasm/napi export of play_action_with_paint for script host
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

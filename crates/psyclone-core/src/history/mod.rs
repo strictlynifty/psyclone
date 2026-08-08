@@ -13,7 +13,8 @@ pub mod record;
 pub mod snapshot;
 
 pub use actions::{
-    fingerprint, play_action, synthetic_30_step_action, DocFingerprint, PlayError,
+    fingerprint, play_action, play_action_with_paint, synthetic_30_step_action, DocFingerprint,
+    PlayError,
 };
 pub use brush::{fade_rgba8, history_brush_dab};
 pub use coalesce::{default_window_ms, may_coalesce};

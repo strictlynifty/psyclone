@@ -188,6 +188,36 @@ export class CoreClient implements CoreHandle {
     }
   }
 
+  /** P6-02: play a recorded Action JSON against DocTree + paint host. */
+  async playAction(action: {
+    name: string;
+    steps: readonly {
+      commandId: string;
+      params?: Record<string, unknown>;
+      enabled?: boolean;
+      modal?: boolean;
+    }[];
+  }): Promise<Result<boolean, CoreError>> {
+    if (this.#disposed || this.#poisoned) return err(this.#deadError());
+    try {
+      const frame = await this.#transport.call(
+        'playAction',
+        JSON.stringify({
+          name: action.name,
+          steps: action.steps.map((s) => ({
+            commandId: s.commandId,
+            params: s.params ?? {},
+            enabled: s.enabled !== false,
+            modal: s.modal === true,
+          })),
+        }),
+      );
+      return decodeWireResult(frame);
+    } catch (cause) {
+      return err(this.#poison(cause));
+    }
+  }
+
   /** `03` §6.3's batching. */
   enqueue(documentId: string, command: Command): void {
     let open = this.#open.get(documentId);
