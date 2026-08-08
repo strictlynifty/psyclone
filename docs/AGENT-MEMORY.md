@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Patch heal + sample-all · P3-22 close-out)
-**Tip:** `e6ac984` · branch `main`
+**Last updated:** 2026-08-08 (interactive Patch tool · Destination mode)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,17 +27,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-22 Patch heal** | LIVE: `patch_ex_rgba8` mean-bias heal + sel A8 + sample-all composite source |
-| Protocol `PatchSelection` | `heal` + `sample_all_layers` (serde default) |
-| Session/wasm/corePaint | Wired; Edit ▸ Patch Selection (Heal)… + Heal Patch ←/↑ |
-| Clone Stamp Sample All + Aligned | LIVE (prior) |
-| Spot Create Texture · Heal Aligned | LIVE (prior) |
-| Red Eye CC + pupil size | LIVE (prior) |
-| History snapshots menu | LIVE (prior) |
+| **P3-22 interactive Patch** | LIVE toolbar tool · drag to source/dest · rubber-band |
+| Source / Destination mode | LIVE protocol `destination` + core flip |
+| Heal · Sample All · Feather options | LIVE options bar |
+| Menu Patch heal (prior) | LIVE Edit ▸ Patch Selection (Heal)… |
+| Clone / Spot / Red Eye / History snaps | LIVE (prior) |
 
 ## Tests
 
-`patch_selection_*` (3 session) · `patch_ex_*` / `patch_copies` (heal kernel)
+`patch_selection_*` (4) · `patch_ex_*` · vitest `patchTool`
 
 ## Exit honesty
 
@@ -48,7 +46,6 @@ Product-complete Phase 3: **NO**
 
 ## Next unblocked (large)
 
-- Content-Aware fill / Patch Content-Aware depth (if still in P3-22/fill scope without ADR)
-- Channels panel depth (P3-24) if gaps remain
 - Type outline raster when FreeType-class admitted (ADR-025)
-- #1 / #6 / #9 external
+- Content-Aware inpainting is **Phase 6** (do not build)
+- Channels/P3 polish if gaps; #1/#6/#9 external

@@ -1711,6 +1711,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     feather,
                     heal,
                     sample_all_layers,
+                    destination,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1723,6 +1724,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *feather,
                                 *heal,
                                 *sample_all_layers,
+                                *destination,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

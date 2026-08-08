@@ -754,6 +754,11 @@ export type Command =
        * Sample source from visible composite.
        */
       sample_all_layers: boolean;
+      /**
+       * When true, selection is the *source* and `(off_x,off_y)` is the
+       * destination origin relative to the selection (PS Destination mode).
+       */
+      destination: boolean;
     }
   | {
       op: 'SnapshotSmartSource';

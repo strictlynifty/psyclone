@@ -3760,8 +3760,14 @@ impl PaintWorkspace {
         })
     }
 
-    /// Patch: copy / heal-blend pixels from selection bounds offset by `(off_x, off_y)`
-    /// into the selection (**P3-22**). Honours soft selection coverage when present.
+    /// Patch: copy / heal-blend pixels (**P3-22**).
+    ///
+    /// **Source mode** (`destination = false`): fill the selection from
+    /// `selection_origin + (off_x, off_y)`.
+    /// **Destination mode** (`destination = true`): copy the selection to
+    /// `selection_origin + (off_x, off_y)` (selection is the source patch).
+    /// Honours soft selection coverage when present (Source mode only —
+    /// Destination applies feather at the dest rect).
     pub fn patch_selection(
         &mut self,
         id: LayerId,
@@ -3770,6 +3776,7 @@ impl PaintWorkspace {
         feather: i32,
         heal: bool,
         sample_all_layers: bool,
+        destination: bool,
     ) -> PsyResult<()> {
         let b = self.selection_bounds().ok_or_else(|| {
             PsyError::new(
@@ -3798,16 +3805,25 @@ impl PaintWorkspace {
         })?;
         let w = u32::try_from(self.width).unwrap_or(0);
         let h = u32::try_from(self.height).unwrap_or(0);
-        let sel = self.selection.as_deref();
+        let sel = if destination {
+            None
+        } else {
+            self.selection.as_deref()
+        };
+        let (src_x, src_y, dst_x, dst_y) = if destination {
+            (b.x, b.y, b.x + off_x, b.y + off_y)
+        } else {
+            (b.x + off_x, b.y + off_y, b.x, b.y)
+        };
         crate::paint::heal::patch_ex_rgba8(
             &mut buf,
             composite.as_deref(),
             w,
             h,
-            b.x + off_x,
-            b.y + off_y,
-            b.x,
-            b.y,
+            src_x,
+            src_y,
+            dst_x,
+            dst_y,
             b.width,
             b.height,
             feather.max(0),
@@ -3823,7 +3839,16 @@ impl PaintWorkspace {
         self.load_layer_rgba(id, 0, 0, self.width, self.height, &buf)?;
         self.set_layer_blend_params(id, Some(op), Some(bl));
         self.set_layer_visible(id, vis);
-        self.last_dirty = Some(b);
+        self.last_dirty = Some(if destination {
+            DocRect {
+                x: dst_x,
+                y: dst_y,
+                width: b.width,
+                height: b.height,
+            }
+        } else {
+            b
+        });
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -6262,7 +6287,8 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Source is selection origin + (-10,-10) → (2,2)
-        w.patch_selection(id, -10, -10, 0, false, false).unwrap();
+        w.patch_selection(id, -10, -10, 0, false, false, false)
+            .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -6273,6 +6299,41 @@ mod tests {
             .unwrap();
         let o = (12 * 32 + 12) * 4;
         assert!(flat[o + 1] > 150, "patched green into dest {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn patch_selection_destination_mode_writes_outside_sel() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(46);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 20;
+            px[1] = 20;
+            px[2] = 20;
+            px[3] = 255;
+        }
+        // Magenta source at selection (2,2) 4×4
+        for y in 2..6 {
+            for x in 2..6 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 220;
+                rgba[o + 1] = 0;
+                rgba[o + 2] = 220;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        w.set_selection_rect(2, 2, 4, 4, "new").unwrap();
+        // Destination: place source at (2+12, 2+8) = (14,10)
+        w.patch_selection(id, 12, 8, 0, false, false, true)
+            .unwrap();
+        let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
+        let o = (10 * 32 + 14) * 4;
+        assert!(
+            flat[o] > 150 && flat[o + 2] > 150,
+            "destination mode should place magenta at drag dest {:?}",
+            &flat[o..o + 4]
+        );
     }
 
     #[test]
@@ -6301,7 +6362,8 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
-        w.patch_selection(id, -10, -10, 0, true, false).unwrap();
+        w.patch_selection(id, -10, -10, 0, true, false, false)
+            .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -6352,7 +6414,8 @@ mod tests {
         w.load_layer_rgba(top, 0, 0, 32, 32, &top_rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Without sample-all, source would be transparent top → no green write.
-        w.patch_selection(top, -10, -10, 0, false, true).unwrap();
+        w.patch_selection(top, -10, -10, 0, false, true, false)
+            .unwrap();
         let (_l, _t, ew, _eh, store) = w.export_layer_rgba(top, false).unwrap();
         assert_eq!(ew, 32);
         let o = (12 * 32 + 12) * 4;

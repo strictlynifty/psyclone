@@ -117,6 +117,7 @@ import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
 import { useSpotHealTool } from '../viewport/useSpotHealTool.js';
 import { useHealTool } from '../viewport/useHealTool.js';
+import { usePatchTool } from '../viewport/usePatchTool.js';
 import { useRedEyeTool } from '../viewport/useRedEyeTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
 import { useColorSamplerTool } from '../viewport/useColorSamplerTool.js';
@@ -843,6 +844,7 @@ export function AppShell() {
   useCloneStampTool();
   useSpotHealTool();
   useHealTool();
+  usePatchTool();
   useRedEyeTool();
   useSmudgeTool();
   useMagneticLassoTool();

@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-P3-22 Patch heal + sample-all LIVE (Edit menus + protocol);
-prior: Clone sample-all, Red Eye CC, History snapshots, type wrap.
+P3-22 interactive Patch tool + Destination mode LIVE;
+heal/sample-all/feather; prior clone/red-eye/history/type.
 Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
@@ -15,10 +15,10 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
-| **P3-22 Patch** | `patch_ex_rgba8` heal mean-bias + soft sel mask + sample-all; menus Heal Patch |
-| **P3-22/clone** | Clone Sample All Layers; Red Eye CC + pupil size (prior) |
-| **P3-26** | History ▸ New Snapshot… / Restore Latest Snapshot (prior) |
-| Deploy | https://ps.strictlynifty.xyz (redeployed this wave) |
+| **P3-22 Patch tool** | Toolbar drag-to-source; Source/Destination; heal/sample-all/feather |
+| **P3-22 Patch kernel** | `patch_ex_rgba8` mean-bias + soft mask + sample-all (prior this session) |
+| **P3-22/clone** | Clone Sample All; Red Eye CC (prior) |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 

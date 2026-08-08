@@ -580,6 +580,10 @@ pub enum Command {
         /// Sample source from visible composite.
         #[serde(default)]
         sample_all_layers: bool,
+        /// When true, selection is the *source* and `(off_x,off_y)` is the
+        /// destination origin relative to the selection (PS Destination mode).
+        #[serde(default)]
+        destination: bool,
     },
     /// Snapshot live tiles as smart-object source body (**P3-09**).
     SnapshotSmartSource {

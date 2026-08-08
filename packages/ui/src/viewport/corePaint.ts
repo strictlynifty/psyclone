@@ -1201,6 +1201,7 @@ export async function corePatchSelection(
   feather = 2,
   heal = false,
   sampleAllLayers = false,
+  destination = false,
 ): Promise<boolean> {
   return submitPaint(`patch-${mirrorLayerId}`, [
     {
@@ -1211,6 +1212,7 @@ export async function corePatchSelection(
       feather: Math.round(feather),
       heal,
       sample_all_layers: sampleAllLayers,
+      destination,
     },
   ]);
 }

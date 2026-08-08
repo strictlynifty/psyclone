@@ -577,6 +577,77 @@ export function OptionsBar(): ReactNode {
             Alt-click source (cyan crosshair) · drag seamless heal
           </span>
         </>
+      ) : toolId === 'patch' ? (
+        <>
+          <label className="psy-options-control" data-control="patch-mode">
+            <span className="psy-options-label">Patch</span>
+            <select
+              className="psy-options-select"
+              defaultValue="source"
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchMode }) => {
+                    setPatchMode(
+                      e.target.value === 'destination'
+                        ? 'destination'
+                        : 'source',
+                    );
+                  },
+                );
+              }}
+            >
+              <option value="source">Source</option>
+              <option value="destination">Destination</option>
+            </select>
+          </label>
+          <label className="psy-options-control" data-control="patch-heal">
+            <input
+              type="checkbox"
+              defaultChecked={true}
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchHeal }) => {
+                    setPatchHeal(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Heal</span>
+          </label>
+          <label className="psy-options-control" data-control="patch-sample-all">
+            <input
+              type="checkbox"
+              defaultChecked={false}
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchSampleAll }) => {
+                    setPatchSampleAll(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Sample All Layers</span>
+          </label>
+          <label className="psy-options-control" data-control="patch-feather">
+            <span className="psy-options-label">Feather</span>
+            <input
+              type="range"
+              min={0}
+              max={32}
+              defaultValue={4}
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchFeather }) => {
+                    setPatchFeather(Number(e.target.value));
+                  },
+                );
+              }}
+            />
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Select · drag to source (or dest) · Normal heal blend
+          </span>
+        </>
       ) : toolId === 'redEye' ? (
         <>
           <label className="psy-options-control" data-control="redeye-pupil">

@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-22 interactive Patch tool + Destination mode (2026-08-08)
+
+- **Toolbar Patch tool:** select region → drag to source (or dest) with rubber-band overlay.
+- **Options:** Source/Destination · Heal · Sample All Layers · Feather.
+- **Protocol:** `PatchSelection.destination` (selection = source, write at origin+off).
+- Pure `patchTool` unit tests; session destination-mode test.
+
 ### P3-22 Patch Selection heal + sample-all (2026-08-08)
 
 - **Patch Normal ≈ heal over selection:** `patch_ex_rgba8` mean-colour boundary bias, soft selection A8 coverage, optional external composite source.
