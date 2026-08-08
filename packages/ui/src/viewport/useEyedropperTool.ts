@@ -1,15 +1,21 @@
-﻿/**
+/**
  * Eyedropper — sample composite colour into session.foregroundHex.
- * Click document → FlattenRgba 1×1 ROI → FG colour.
+ * Click document → FlattenRgba ROI (sample size) → average opaque RGB → FG/BG.
  */
 
 import { useEffect } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import { coreSamplePixel, isCorePaintAvailable } from './corePaint.js';
+import {
+  coreSampleAverage,
+  coreSamplePixel,
+  isCorePaintAvailable,
+} from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { pushRecentColor } from '../color/recentColors.js';
+import { sampleRoi } from '../color/sampleAverage.js';
+import { eyedropperSettings } from './eyedropperSettings.js';
 
 function toHex(r: number, g: number, b: number): string {
   const h = (n: number) => n.toString(16).padStart(2, '0');
@@ -60,12 +66,21 @@ export function useEyedropperTool(): void {
       e.preventDefault();
       // Alt/⌥-click samples into background (PS convention).
       const toBg = e.altKey;
-      void coreSamplePixel(p.x, p.y).then((rgba) => {
-        if (!rgba) {
+      const size = eyedropperSettings.sampleSize;
+      void (async () => {
+        let rgb: [number, number, number] | null = null;
+        if (size <= 1) {
+          const rgba = await coreSamplePixel(p.x, p.y);
+          if (rgba) rgb = [rgba[0], rgba[1], rgba[2]];
+        } else {
+          const roi = sampleRoi(p.x, p.y, size, width, height);
+          rgb = await coreSampleAverage(roi);
+        }
+        if (!rgb) {
           useSessionStore.getState().setStatusMessage('Sample failed');
           return;
         }
-        const hex = toHex(rgba[0], rgba[1], rgba[2]);
+        const hex = toHex(rgb[0], rgb[1], rgb[2]);
         const st = useSessionStore.getState();
         if (toBg) st.setBackgroundHex(hex);
         else {
@@ -73,13 +88,18 @@ export function useEyedropperTool(): void {
           pushRecentColor(hex);
         }
         st.setStatusMessage(
-          `Sampled ${toBg ? 'BG' : 'FG'} ${hex} @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
+          `Sampled ${toBg ? 'BG' : 'FG'} ${hex} · ${size}×${size} @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
         );
-      });
+      })();
     };
 
     canvas.style.cursor = 'crosshair';
     canvas.addEventListener('pointerdown', onDown);
+    useSessionStore
+      .getState()
+      .setStatusMessage(
+        `Eyedropper: click FG · Alt BG · sample ${eyedropperSettings.sampleSize}×${eyedropperSettings.sampleSize}`,
+      );
     return () => {
       canvas.style.cursor = '';
       canvas.removeEventListener('pointerdown', onDown);

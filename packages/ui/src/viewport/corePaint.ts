@@ -2467,6 +2467,38 @@ export async function coreSamplePixel(
   return [px[0]!, px[1]!, px[2]!, px[3]!];
 }
 
+/**
+ * Sample flattened composite over a document ROI and return average opaque RGB
+ * (eyedropper sample size 3×3…31×31). Single FlattenRgba query — Rule 3 batch.
+ */
+export async function coreSampleAverage(
+  roi: { x: number; y: number; width: number; height: number },
+): Promise<[number, number, number] | null> {
+  const handle = coreHandle();
+  if (!handle || roi.width < 1 || roi.height < 1) return null;
+  const r = await handle.query({
+    kind: 'FlattenRgba',
+    roi: {
+      x: Math.floor(roi.x),
+      y: Math.floor(roi.y),
+      width: Math.max(1, Math.floor(roi.width)),
+      height: Math.max(1, Math.floor(roi.height)),
+    },
+  });
+  if (!isOk(r) || r.value.kind !== 'FlattenRgba') return null;
+  const v = r.value as {
+    kind: 'FlattenRgba';
+    rgba_b64: string;
+    width?: number;
+    height?: number;
+  };
+  const px = b64ToBytes(v.rgba_b64);
+  const w = v.width ?? Math.max(1, Math.floor(roi.width));
+  const h = v.height ?? Math.max(1, Math.floor(roi.height));
+  const { averageOpaqueRgb } = await import('../color/sampleAverage.js');
+  return averageOpaqueRgb(px, w, h);
+}
+
 export interface FlattenPresentOptions {
   /**
    * Upload flattened pixels into the WebGL2 LUT source (P2-09).

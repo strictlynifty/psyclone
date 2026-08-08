@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Eyedropper sample size (2026-08-08)
+
+- **Eyedropper (I):** Sample Size option — Point / 3×3 / 5×5 / 11×11 / 31×31 average of opaque pixels over FlattenRgba ROI (`averageOpaqueRgb` pure helper + `coreSampleAverage`).
+
 ### Marquee Shift/Alt modifiers (2026-08-08)
 
 - **Marquee / Ellipse:** Shift constrains 1:1; Alt draws from centre (pure `marqueeRectFromDrag` + clamp). Unit-tested.

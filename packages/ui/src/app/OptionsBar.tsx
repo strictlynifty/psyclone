@@ -24,6 +24,11 @@ import {
   pushRecentColor,
 } from '../color/recentColors.js';
 import { moveToolSettings } from '../viewport/moveToolSettings.js';
+import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
+import {
+  SAMPLE_SIZES,
+  type SampleSize,
+} from '../color/sampleAverage.js';
 
 export function OptionsBar(): ReactNode {
   const toolId = useSessionStore(selectActiveToolId);
@@ -44,6 +49,7 @@ export function OptionsBar(): ReactNode {
   const [moveAutoSelect, setMoveAutoSelect] = useState(
     moveToolSettings.autoSelect,
   );
+  const [eyeSample, setEyeSample] = useState(eyedropperSettings.sampleSize);
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -569,9 +575,31 @@ export function OptionsBar(): ReactNode {
           Drag crop · Enter commit · Esc cancel
         </span>
       ) : toolId === 'eyedropper' ? (
-        <span className="psy-options-hint" data-testid="eyedropper-hint">
-          Click = FG · Alt+click = BG
-        </span>
+        <>
+          <label className="psy-options-control" data-control="sample-size">
+            <span className="psy-options-label">Sample Size</span>
+            <select
+              className="psy-layer-blend"
+              data-testid="eyedropper-sample-size"
+              value={eyeSample}
+              aria-label="Eyedropper sample size"
+              onChange={(e) => {
+                const v = Number(e.target.value) as SampleSize;
+                eyedropperSettings.sampleSize = v;
+                setEyeSample(v);
+              }}
+            >
+              {SAMPLE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n === 1 ? 'Point Sample' : `${n} by ${n} Average`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="psy-options-hint" data-testid="eyedropper-hint">
+            Click = FG · Alt+click = BG
+          </span>
+        </>
       ) : (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           No extra options for {toolId}
