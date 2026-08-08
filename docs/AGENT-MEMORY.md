@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (reorderLayer record/play)
-**00d07c5:** 00d07c5 · branch `main`
+**Last updated:** 2026-08-08 (flattenVisible + setLayerLocked)
+**02966dc:** 02966dc · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,12 +28,12 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 00d07c5 | **reorderLayer** record+play (DocTree frac swap + paint + session mirror) |
-| `3f44c14` / `0f3fe49` | session mirror delete/merge/dup + selection prune |
+| 02966dc | **flattenVisible** paint dual-write + session mirror; **setLayerLocked** record/play |
+| `00d07c5` | reorderLayer record/play |
 
 ## Tests
 
-ops reorder_swaps · play_reorder · play_with_paint_reorder · sessionStore **23** · uiScriptBridge · recordability **37** · smoke **27**
+play_with_paint_flatten · play_set_layer_locked · actionsSession · uiScriptBridge · recordability **38** · smoke **28**
 
 ## Phase map (honest)
 
@@ -50,5 +50,6 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - After corePlayAction: applyActionStepsToSessionMirror + present.
-- `reorderLayer` {layerId, towardTop} — UI "up"/forward = towardTop true.
-- DocTree reorder swaps sibling fracs (INV-39); paint uses order.swap.
+- flattenVisible: DocTree collapse + paint flatten_visible_to(dest).
+- setLayerLocked is host-session only (DocTree play accepts Ok); lock is chrome not paint.
+- reorderLayer {layerId, towardTop}; UI up = towardTop true.
