@@ -2666,10 +2666,14 @@ export async function coreFloodFill(
   return ok;
 }
 
-/** Duplicate paint tiles into a new LayerId (client-minted dest). */
+/**
+ * Duplicate paint tiles into a new LayerId (client-minted dest).
+ * Records `duplicateLayer` when Actions Record is on.
+ */
 export async function coreDuplicateLayer(
   sourceMirrorId: string,
   destMirrorId: string,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -2692,6 +2696,22 @@ export async function coreDuplicateLayer(
   const res = await handle.submit(batch);
   if (isOk(res) && res.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep('duplicateLayer', 'Duplicate Layer', {
+            layerId: sourceMirrorId,
+            destLayerId: destMirrorId,
+            newLayerId: destMirrorId,
+          });
+        }
+      } catch {
+        /* optional */
+      }
+    }
     return true;
   }
   return false;
@@ -3908,7 +3928,15 @@ export async function coreImportPsy(bytes: Uint8Array): Promise<WorkspaceInfo | 
   return coreWorkspaceInfo();
 }
 
-export async function coreRemoveLayer(mirrorLayerId: string): Promise<boolean> {
+/**
+ * Remove a paint layer store.
+ * Records `deleteLayer` when Actions Record is on (unless `record: false` —
+ * menu path may record first for correct layerId when mirror already dropped).
+ */
+export async function coreRemoveLayer(
+  mirrorLayerId: string,
+  opts?: { record?: boolean },
+): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -3927,7 +3955,22 @@ export async function coreRemoveLayer(mirrorLayerId: string): Promise<boolean> {
     seq: nextSeq(),
   };
   const r = await handle.submit(batch);
-  return isOk(r) && r.value.ok;
+  const ok = isOk(r) && r.value.ok;
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep('deleteLayer', 'Delete Layer', {
+          layerId: mirrorLayerId,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /** DocTree + paint host visibility (affects FlattenRgba present). */

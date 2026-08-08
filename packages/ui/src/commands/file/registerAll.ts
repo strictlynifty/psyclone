@@ -3686,20 +3686,8 @@ export function registerShellFileCommands(): void {
           return;
         }
         const d = run().document;
-        try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../../panels/actions/actionsSession.js'
-          );
-          if (isActionsRecording()) {
-            recordActionStep('duplicateLayer', 'Duplicate Layer', {
-              layerId: srcId,
-              destLayerId: destId,
-            });
-          }
-        } catch {
-          /* optional */
-        }
         if (isCorePaintAvailable()) {
+          // Dual-write records destLayerId/newLayerId inside coreDuplicateLayer.
           const ok = await coreDuplicateLayer(srcId, destId);
           presentCore(d.width, d.height);
           run().setStatusMessage(
@@ -3733,18 +3721,19 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Cannot delete (locked or none)');
           return;
         }
-        try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../../panels/actions/actionsSession.js'
-          );
-          if (isActionsRecording()) {
-            recordActionStep('deleteLayer', 'Delete Layer', { layerId: id });
-          }
-        } catch {
-          /* optional */
-        }
         if (isCorePaintAvailable()) {
-          await coreRemoveLayer(id);
+          // Mirror already dropped; record with captured id before paint remove.
+          try {
+            const { isActionsRecording, recordActionStep } = await import(
+              '../../panels/actions/actionsSession.js'
+            );
+            if (isActionsRecording()) {
+              recordActionStep('deleteLayer', 'Delete Layer', { layerId: id });
+            }
+          } catch {
+            /* optional */
+          }
+          await coreRemoveLayer(id, { record: false });
           const d = run().document;
           presentCore(d.width, d.height);
         }
