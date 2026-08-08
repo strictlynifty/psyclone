@@ -20,6 +20,10 @@ export {
   selectSelectedLayerIds,
   selectOptionsBarVisible,
   selectRulersVisible,
+  selectGridVisible,
+  selectGuidesVisible,
+  selectSnapEnabled,
+  selectGuides,
   selectPerfHudOpen,
   selectRightDockPx,
   selectStatusMessage,
@@ -51,6 +55,7 @@ export type {
   CoreTopology,
   SessionState,
   DocumentTab,
+  DocumentGuide,
 } from './session/sessionStore.js';
 export type {
   DocumentMirror,

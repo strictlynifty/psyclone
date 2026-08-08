@@ -21,6 +21,12 @@ import {
 } from './corePaint.js';
 import { nudgeDelta } from '../layers/rotateLayer.js';
 import { fitDocumentScale } from './paintSurface.js';
+import {
+  snapTranslateDelta,
+  SNAP_TOLERANCE_GRID_DEVICE,
+  SNAP_TOLERANCE_GUIDE_DEVICE,
+  toleranceDocFromDevice,
+} from './guidesGrid.js';
 
 let basemap: HTMLCanvasElement | null = null;
 let thumb: HTMLCanvasElement | null = null;
@@ -256,8 +262,57 @@ export function useMoveTool(): void {
       }
       void (async () => {
         await coreSetLayerVisible(activeLayerId, true);
-        const d = useSessionStore.getState().document;
+        const st = useSessionStore.getState();
+        const d = st.document;
         const layer = d.layers[activeLayerId];
+        // Snap dx/dy when View ▸ Snap is on (hold Ctrl suspends — not held on mouseup).
+        let fdx = dx;
+        let fdy = dy;
+        if (st.snapEnabled && !e.ctrlKey && !e.metaKey) {
+          const b =
+            layer?.kind === 'smartObject' && layer.smartPlacement
+              ? {
+                  x: layer.smartPlacement.x,
+                  y: layer.smartPlacement.y,
+                  width: layer.smartPlacement.width,
+                  height: layer.smartPlacement.height,
+                }
+              : await coreLayerContentBounds(activeLayerId);
+          if (b) {
+            const rect = canvas.getBoundingClientRect();
+            const { scale } = fitDocumentScale(
+              rect.width,
+              rect.height,
+              width,
+              height,
+              zoom,
+              24,
+              panX,
+              panY,
+            );
+            const dpr = window.devicePixelRatio || 1;
+            const sn = snapTranslateDelta(b, dx, dy, {
+              docW: width,
+              docH: height,
+              guides: st.guidesVisible ? st.guides : [],
+              snapGuides: st.guidesVisible,
+              snapGrid: st.gridVisible,
+              snapBounds: true,
+              toleranceGuideDoc: toleranceDocFromDevice(
+                SNAP_TOLERANCE_GUIDE_DEVICE,
+                scale,
+                dpr,
+              ),
+              toleranceGridDoc: toleranceDocFromDevice(
+                SNAP_TOLERANCE_GRID_DEVICE,
+                scale,
+                dpr,
+              ),
+            });
+            fdx = sn.dx;
+            fdy = sn.dy;
+          }
+        }
         let ok = false;
         if (layer?.kind === 'smartObject') {
           // SO: move placement, re-render from source (P3-09).
@@ -271,15 +326,15 @@ export function useMoveTool(): void {
           let ph: number;
           let prot: number;
           if (place) {
-            px = place.x + dx;
-            py = place.y + dy;
+            px = place.x + fdx;
+            py = place.y + fdy;
             pw = place.width;
             ph = place.height;
             prot = place.rotationDeg;
           } else {
             const b = await coreLayerContentBounds(activeLayerId);
-            px = (b?.x ?? 0) + dx;
-            py = (b?.y ?? 0) + dy;
+            px = (b?.x ?? 0) + fdx;
+            py = (b?.y ?? 0) + fdy;
             pw = b?.width ?? Math.max(1, width);
             ph = b?.height ?? Math.max(1, height);
             prot = 0;
@@ -318,7 +373,7 @@ export function useMoveTool(): void {
             }
           }
         } else {
-          ok = await coreTranslateLayer(activeLayerId, dx, dy);
+          ok = await coreTranslateLayer(activeLayerId, fdx, fdy);
         }
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
@@ -329,8 +384,8 @@ export function useMoveTool(): void {
             .getState()
             .setStatusMessage(
               layer?.kind === 'smartObject'
-                ? `Move SO placement by ${dx}, ${dy}`
-                : `Move: layer by ${dx}, ${dy}`,
+                ? `Move SO placement by ${fdx}, ${fdy}`
+                : `Move: layer by ${fdx}, ${fdy}`,
             );
         } else {
           useSessionStore.getState().setStatusMessage('Move: translate failed');

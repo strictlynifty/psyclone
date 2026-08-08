@@ -59,10 +59,19 @@ export const DEFAULT_BUCKET: BucketToolOptions = {
   tolerance: 32,
 };
 
+/** Document-space guide (`02` §6.4 — per-document). */
+export interface DocumentGuide {
+  readonly id: string;
+  readonly orientation: 'h' | 'v';
+  readonly position: number;
+}
+
 export interface DocumentTab {
   readonly id: string;
   readonly document: DocumentMirror;
   readonly view: ViewState;
+  /** Per-document guides (not global). */
+  readonly guides: readonly DocumentGuide[];
 }
 
 export interface SessionState {
@@ -112,6 +121,14 @@ export interface SessionState {
   readonly optionsBarVisible: boolean;
   /** View ▸ Rulers (`02` §6.4) — chrome only, no pixels. */
   readonly rulersVisible: boolean;
+  /** View ▸ Grid — global (not per-document). */
+  readonly gridVisible: boolean;
+  /** View ▸ Guides visibility (guides themselves are per-tab). */
+  readonly guidesVisible: boolean;
+  /** View ▸ Snap master toggle. */
+  readonly snapEnabled: boolean;
+  /** Active document guides (mirror of active tab). */
+  readonly guides: readonly DocumentGuide[];
   readonly statusMessage: string;
 
   togglePerfHud: () => void;
@@ -165,6 +182,12 @@ export interface SessionState {
   setOptionsBarVisible: (v: boolean) => void;
   toggleRulers: () => void;
   setRulersVisible: (v: boolean) => void;
+  toggleGrid: () => void;
+  toggleGuidesVisible: () => void;
+  toggleSnap: () => void;
+  addGuide: (orientation: 'h' | 'v', position: number) => void;
+  clearGuides: () => void;
+  removeGuide: (id: string) => void;
   setStatusMessage: (msg: string) => void;
 
   newDocument: (width?: number, height?: number, title?: string) => void;
@@ -196,17 +219,22 @@ export interface SessionState {
   markDirty: () => void;
 }
 
-function tabFromDoc(doc: DocumentMirror, view: ViewState = DEFAULT_VIEW): DocumentTab {
+function tabFromDoc(
+  doc: DocumentMirror,
+  view: ViewState = DEFAULT_VIEW,
+  guides: readonly DocumentGuide[] = [],
+): DocumentTab {
   return {
     id: doc.documentId ?? `tab-${Date.now()}`,
     document: doc,
     view,
+    guides,
   };
 }
 
 function withActive(tabs: readonly DocumentTab[], activeTabId: string | null): Pick<
   SessionState,
-  'tabs' | 'activeTabId' | 'document' | 'view'
+  'tabs' | 'activeTabId' | 'document' | 'view' | 'guides'
 > {
   const tab = tabs.find((t) => t.id === activeTabId) ?? tabs[tabs.length - 1] ?? null;
   if (!tab) {
@@ -215,6 +243,7 @@ function withActive(tabs: readonly DocumentTab[], activeTabId: string | null): P
       activeTabId: null,
       document: EMPTY_MIRROR,
       view: DEFAULT_VIEW,
+      guides: [],
     };
   }
   return {
@@ -222,6 +251,7 @@ function withActive(tabs: readonly DocumentTab[], activeTabId: string | null): P
     activeTabId: tab.id,
     document: tab.document,
     view: tab.view,
+    guides: tab.guides ?? [],
   };
 }
 
@@ -263,6 +293,10 @@ export const useSessionStore = create<SessionState>((set) => ({
   rightDockPx: 320,
   optionsBarVisible: true,
   rulersVisible: false,
+  gridVisible: false,
+  guidesVisible: true,
+  snapEnabled: true,
+  guides: [],
   statusMessage: 'Ready — File › New or Open a PSD/PNG',
 
   togglePerfHud: () => {
@@ -569,6 +603,67 @@ export const useSessionStore = create<SessionState>((set) => ({
   setRulersVisible: (v) => {
     set({ rulersVisible: v });
   },
+  toggleGrid: () => {
+    set((s) => ({
+      gridVisible: !s.gridVisible,
+      statusMessage: !s.gridVisible ? 'Grid on' : 'Grid off',
+    }));
+  },
+  toggleGuidesVisible: () => {
+    set((s) => ({
+      guidesVisible: !s.guidesVisible,
+      statusMessage: !s.guidesVisible ? 'Guides shown' : 'Guides hidden',
+    }));
+  },
+  toggleSnap: () => {
+    set((s) => ({
+      snapEnabled: !s.snapEnabled,
+      statusMessage: !s.snapEnabled ? 'Snap on' : 'Snap off',
+    }));
+  },
+  addGuide: (orientation, position) => {
+    set((s) => {
+      if (!s.activeTabId) return s;
+      const id = `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const guide: DocumentGuide = {
+        id,
+        orientation,
+        position: Math.round(position),
+      };
+      const tabs = s.tabs.map((t) =>
+        t.id === s.activeTabId
+          ? { ...t, guides: [...(t.guides ?? []), guide] }
+          : t,
+      );
+      return {
+        ...withActive(tabs, s.activeTabId),
+        statusMessage: `Guide ${orientation} @ ${guide.position}`,
+      };
+    });
+  },
+  clearGuides: () => {
+    set((s) => {
+      if (!s.activeTabId) return s;
+      const tabs = s.tabs.map((t) =>
+        t.id === s.activeTabId ? { ...t, guides: [] } : t,
+      );
+      return {
+        ...withActive(tabs, s.activeTabId),
+        statusMessage: 'Guides cleared',
+      };
+    });
+  },
+  removeGuide: (id) => {
+    set((s) => {
+      if (!s.activeTabId) return s;
+      const tabs = s.tabs.map((t) =>
+        t.id === s.activeTabId
+          ? { ...t, guides: (t.guides ?? []).filter((g) => g.id !== id) }
+          : t,
+      );
+      return withActive(tabs, s.activeTabId);
+    });
+  },
   setStatusMessage: (msg) => {
     set({ statusMessage: msg });
   },
@@ -786,6 +881,11 @@ export const selectView = (s: SessionState): ViewState => s.view;
 export const selectRightDockPx = (s: SessionState): number => s.rightDockPx;
 export const selectOptionsBarVisible = (s: SessionState): boolean => s.optionsBarVisible;
 export const selectRulersVisible = (s: SessionState): boolean => s.rulersVisible;
+export const selectGridVisible = (s: SessionState): boolean => s.gridVisible;
+export const selectGuidesVisible = (s: SessionState): boolean => s.guidesVisible;
+export const selectSnapEnabled = (s: SessionState): boolean => s.snapEnabled;
+export const selectGuides = (s: SessionState): readonly DocumentGuide[] =>
+  s.guides;
 export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
@@ -823,6 +923,10 @@ export function resetSessionStore(): void {
     rightDockPx: 320,
     optionsBarVisible: true,
     rulersVisible: false,
+    gridVisible: false,
+    guidesVisible: true,
+    snapEnabled: true,
+    guides: [],
     statusMessage: 'Ready',
   });
 }

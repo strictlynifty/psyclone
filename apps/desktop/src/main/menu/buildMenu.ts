@@ -75,6 +75,11 @@ export const MENU_DOC_COMMANDS = [
   'view.zoomOut',
   'view.fit',
   'view.rulers',
+  'view.guides',
+  'view.grid',
+  'view.snap',
+  'view.newGuide',
+  'view.clearGuides',
 ] as const;
 
 let liveMenu: Menu | null = null;
@@ -219,6 +224,11 @@ export function buildApplicationMenu(
         live('Zoom Out', 'view.zoomOut', 'CommandOrControl+-'),
         live('Fit on Screen', 'view.fit', 'CommandOrControl+0'),
         live('Rulers', 'view.rulers', 'CommandOrControl+R'),
+        live('Guides', 'view.guides', 'CommandOrControl+;'),
+        live('Grid', 'view.grid', "CommandOrControl+'"),
+        live('Snap', 'view.snap', 'CommandOrControl+Shift+;'),
+        live('New Guide…', 'view.newGuide'),
+        live('Clear Guides', 'view.clearGuides'),
         { type: 'separator' },
         {
           id: MENU_COMMANDS.togglePerfHud,

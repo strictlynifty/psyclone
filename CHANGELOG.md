@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Grid, Guides, Snap (`02` §6.4) (2026-08-07)
+
+- **View ▸ Grid** (⌘'), **Guides** (⌘;), **Snap** (⇧⌘;), New Guide…, Clear Guides.
+- Per-document guides on tabs; global grid; snap Move commits to guides/grid/document bounds (Ctrl suspends).
+- Overlay chrome only; pure snap/guide math unit-tested.
+
 ### View ▸ Rulers (2026-08-07)
 
 - **View ▸ Rulers** (⌘R): 18 px top/left chrome with doc-space ticks synced to zoom/pan (`02` §6.4). Session `rulersVisible` only — no pixels in React.

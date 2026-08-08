@@ -424,6 +424,13 @@ body {
   display: block;
 }
 
+.psy-grid-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .psy-core-chip {
   position: absolute;
   left: 8px;

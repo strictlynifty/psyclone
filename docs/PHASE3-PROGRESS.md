@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-View Rulers (⌘R); Export Layers as PNG; expanded native menu;
-rotate/nudge; flip; fill opacity; clipboard; FG/BG.
+Grid/Guides/Snap (02 §6.4); Rulers; Export Layers; rotate/nudge;
+flip; fill opacity; clipboard; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,10 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **View** | Rulers toggle · 18px chrome · doc ticks vs zoom/pan |
+| **View** | Grid ⌘' · Guides ⌘; · Snap ⇧⌘; · New/Clear Guides · Rulers ⌘R |
+| **Move** | Snap commit to guides/grid/doc bounds |
 | **Export** | Export Layers as PNG |
-| **Desktop** | Menu expanded (transform, via, fill, flip) |
-| **Edit/Move** | Rotate 90/180 · arrow nudge |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

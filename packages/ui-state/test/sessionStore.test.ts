@@ -139,6 +139,26 @@ describe('SessionStore (C23) — ADR-016', () => {
     expect(s.foregroundHex).toBe('#00cae3');
     expect(s.backgroundHex).toBe('#ffffff');
   });
+
+  it('toggles rulers/grid/guides/snap and stores per-tab guides', () => {
+    const st = useSessionStore.getState();
+    expect(st.rulersVisible).toBe(false);
+    expect(st.gridVisible).toBe(false);
+    expect(st.snapEnabled).toBe(true);
+    st.toggleRulers();
+    st.toggleGrid();
+    st.toggleSnap();
+    st.addGuide('v', 120);
+    st.addGuide('h', 40);
+    const s = useSessionStore.getState();
+    expect(s.rulersVisible).toBe(true);
+    expect(s.gridVisible).toBe(true);
+    expect(s.snapEnabled).toBe(false);
+    expect(s.guides).toHaveLength(2);
+    expect(s.guides[0]!.position).toBe(120);
+    s.clearGuides();
+    expect(useSessionStore.getState().guides).toHaveLength(0);
+  });
 });
 
 describe('CommandRegistry (C24) — 02 §10.4', () => {

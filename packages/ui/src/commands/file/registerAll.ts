@@ -962,6 +962,98 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('view.grid'),
+      label: 'Grid',
+      menuPath: ['View'],
+      accelerator: "CmdOrCtrl+'",
+      isEnabled: () => true,
+      run: () => {
+        run().toggleGrid();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.guides'),
+      label: 'Guides',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+;',
+      isEnabled: () => true,
+      run: () => {
+        run().toggleGuidesVisible();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.snap'),
+      label: 'Snap',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+Shift+;',
+      isEnabled: () => true,
+      run: () => {
+        run().toggleSnap();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.newGuide'),
+      label: 'New Guide…',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const { parseGuidePrompt } = await import('../../viewport/guidesGrid.js');
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt(
+                'New guide: v|h POSITION (e.g. v 120 or h 50)',
+                'v 100',
+              )
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('New Guide cancelled');
+          return;
+        }
+        const g = parseGuidePrompt(raw);
+        if (!g) {
+          run().setStatusMessage('New Guide: invalid (use “v 120” or “h 50”)');
+          return;
+        }
+        run().addGuide(g.orientation, g.position);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.clearGuides'),
+      label: 'Clear Guides',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => run().guides.length > 0,
+      run: () => {
+        run().clearGuides();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   // View zoom commands (handlers for keymap + menus).
   for (const [id, label, accel, kind] of [
     ['view.zoomIn', 'Zoom In', 'CmdOrCtrl+=', 'in'],

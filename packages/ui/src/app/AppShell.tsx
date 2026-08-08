@@ -64,6 +64,7 @@ import {
 import { startPresentSession, stopPresentSession } from '../viewport/presentSession.js';
 import { ViewportHost, type ViewportGeometry } from '../viewport/ViewportHost.js';
 import { RulersOverlay } from '../viewport/RulersOverlay.js';
+import { GridGuidesOverlay } from '../viewport/GridGuidesOverlay.js';
 import { registerSelectCommands } from '../commands/select/index.js';
 import logoMark from '../assets/icons/logo.png';
 import { HistoryPanel } from '../panels/history/HistoryPanel.js';
@@ -454,10 +455,22 @@ function usePerfHudShortcut(): void {
         e.preventDefault();
         void runCommand(asCommandId('layer.selectNext'));
       }
-      // ⌘R — View ▸ Rulers (`02` §6.4).
+      // ⌘R / ⌘; / ⌘' / ⇧⌘; — View rulers / guides / grid / snap (`02` §6.4).
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'r') {
         e.preventDefault();
         void runCommand(asCommandId('view.rulers'));
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === ';') {
+        e.preventDefault();
+        void runCommand(asCommandId('view.guides'));
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === ';') {
+        e.preventDefault();
+        void runCommand(asCommandId('view.snap'));
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "'" || e.code === 'Quote')) {
+        e.preventDefault();
+        void runCommand(asCommandId('view.grid'));
       }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -1572,6 +1585,7 @@ export function AppShell() {
               className="psy-document-canvas"
               data-testid="document-canvas"
             />
+            <GridGuidesOverlay />
             <RulersOverlay />
             <div className="psy-core-chip" aria-live="polite">
               <span data-testid="core-status">{status}</span>
