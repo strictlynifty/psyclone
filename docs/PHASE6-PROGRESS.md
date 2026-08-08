@@ -7,7 +7,7 @@
 |---|---|---|
 | P6-01..22 | **DONE** (CAF OUT) | See prior depth pass |
 | **Exit: Actions fidelity** | **DONE (structural)** | 30-step + resize/comps/profile play identical; **pixel** paint/filter/liquify/gallery remain param-accepted no-ops on DocTree (pixels: PaintWorkspace) |
-| P6-02 play depth | **Stronger** | `resizeDocument`, `newLayerComp`/`applyLayerComp` (visibility), `convertProfile` tag; `Document.layer_comps` |
+| P6-02 play depth | **Stronger** | resize/comps/profile + **`play_action_with_paint`** for applyFilter on PaintWorkspace |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds → field/iris/tilt/path/spin paint filters → `blur_gallery` |
 | P6-19 Soft proof | **DONE (UI+present)** | View menu Proof Colors / Gamut Warning / Paper White; proofSession + present post-process; Chromium ICC honesty (R4) |

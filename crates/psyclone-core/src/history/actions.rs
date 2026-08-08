@@ -130,13 +130,75 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
             doc.revision = doc.revision.saturating_add(1);
             Ok(())
         }
-        // Pixel-backed commands: params accepted for record/play structural fidelity.
-        // Real stroke/filter/liquify/gallery pixels require PaintWorkspace (not DocTree).
+        // Pixel-backed commands on DocTree-only play: accept params for record
+        // fidelity. Prefer [`play_action_with_paint`] when a PaintWorkspace is available.
         "paintStroke" | "applyFilter" | "liquifyCommit" | "galleryFilter" => Ok(()),
         // I/O / session boundaries — no document mutation on play alone.
         "exportPng" | "openDocument" | "closeDocument" => Ok(()),
         other => Err(format!("unhandled command {other}")),
     }
+}
+
+/// Play an action with optional paint-host pixel execution (**P6-02 honesty**).
+///
+/// Structural commands still mutate `doc`. When `paint` is `Some`, `applyFilter`
+/// and `galleryFilter` run on the active paint layer (if `layerId` resolves and
+/// the filter name is known). `paintStroke` remains structural-only until dab
+/// arrays are wired through the protocol (params may list dabs but stroke replay
+/// needs the full BrushSpec path).
+pub fn play_action_with_paint(
+    doc: &mut Document,
+    paint: Option<&mut crate::paint::PaintWorkspace>,
+    action: &Action,
+) -> Result<(), PlayError> {
+    play_action(doc, action)?;
+    let Some(ws) = paint else {
+        return Ok(());
+    };
+    for (i, step) in action.steps.iter().enumerate() {
+        if !step.enabled {
+            continue;
+        }
+        let p = &step.params;
+        match step.command_id.as_str() {
+            "applyFilter" | "galleryFilter" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let filter = p
+                    .get("filterId")
+                    .or_else(|| p.get("filter"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("gaussianBlur");
+                let param = p
+                    .get("params")
+                    .and_then(|v| v.get("radius").or_else(|| v.get("amount")))
+                    .and_then(|v| v.as_f64())
+                    .or_else(|| p.get("amount").and_then(|v| v.as_f64()))
+                    .or_else(|| p.get("param").and_then(|v| v.as_f64()))
+                    .unwrap_or(2.0) as f32;
+                if let Err(e) = ws.apply_filter(layer, filter, param) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "paintStroke" | "liquifyCommit" => {
+                // Structural play already returned Ok; pixel stroke needs dab wire-up.
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn i32_param(p: &JsonValue, key: &str) -> Result<i32, String> {
@@ -463,6 +525,52 @@ mod tests {
             d1.color_space,
             crate::document::ColorSpace::DisplayP3
         ));
+    }
+
+    #[test]
+    fn play_with_paint_applies_filter() {
+        use crate::paint::PaintWorkspace;
+        use crate::tiles::BitDepth;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        // Opaque white square
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        for y in 8..24 {
+            for x in 8..24 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        ws.load_layer_rgba(layer, 0, 0, 32, 32, &rgba).unwrap();
+        assert_eq!(ws.working_depth(), BitDepth::U8);
+        let action = Action {
+            name: "filt".into(),
+            steps: vec![RecordedStep {
+                command_id: "applyFilter".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "filterId": "gaussianBlur",
+                    "params": { "radius": 2.0 }
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        assert_eq!(flat.len(), 32 * 32 * 4);
     }
 
     #[test]

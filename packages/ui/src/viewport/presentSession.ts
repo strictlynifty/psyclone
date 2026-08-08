@@ -19,7 +19,10 @@ import {
   WebGl2Backend,
   WebGpuBackend,
   packDisplayLutRgba8,
+  webgpuFormats,
+  webgl2Formats,
   type DisplayLutKind,
+  type DocBitDepth,
   type GpuBackend,
   type PresentStats,
   type RenderGraph,
@@ -32,6 +35,10 @@ export interface PresentSessionInfo {
   readonly kind: PresentBackendKind;
   readonly lastStats: PresentStats;
   readonly frames: number;
+  /** Spine A6 / ADR-026 document depth driving composite RT selection. */
+  readonly docBitDepth: DocBitDepth;
+  /** Logical composite RT format name for the active backend. */
+  readonly compositeFormat: string;
 }
 
 let pipeline: PresentPipeline | null = null;
@@ -49,11 +56,46 @@ let lastStats: PresentStats = {
   submitMs: 0,
 };
 let lastLabel = 'cpu composite';
+/** P5-09 / A6: document working bit depth for composite RT labels + graph targets. */
+let docBitDepth: DocBitDepth = 8;
 /** P2-09: display LUT kind bound to GPU TEXTURE1 (CPU flatten is separate). */
 let lutKind: DisplayLutKind = 'none';
 let lutParam = 0;
 let displayLut: TextureHandle | null = null;
 let lutKey = '';
+
+function compositeFormatFor(kindNow: PresentBackendKind, depth: DocBitDepth): string {
+  if (kindNow === 'webgpu') return webgpuFormats(depth).composite;
+  if (kindNow === 'webgl2') return webgl2Formats(depth).composite;
+  return 'rgba8unorm'; // CPU present path
+}
+
+function refreshPresentLabel(): void {
+  const fmt = compositeFormatFor(kind, docBitDepth);
+  if (kind === 'cpu') {
+    lastLabel = `cpu composite · A6 doc ${docBitDepth}-bit (present RGBA8)`;
+  } else if (kind === 'webgpu') {
+    lastLabel = `WebGPU present · A6 composite ${fmt} (${docBitDepth}-bit)`;
+  } else {
+    lastLabel = `WebGL2 present · A6 composite ${fmt} (${docBitDepth}-bit)`;
+  }
+}
+
+/**
+ * Document bit depth for Spine A6 composite RT selection (**P5-09**).
+ * Call when Image ▸ Mode bits/channel changes. Does not re-create the GPU
+ * device; labels + clear-graph target format track the depth.
+ */
+export function setPresentDocBitDepth(depth: DocBitDepth): void {
+  if (depth !== 8 && depth !== 16 && depth !== 32) return;
+  if (docBitDepth === depth) return;
+  docBitDepth = depth;
+  refreshPresentLabel();
+}
+
+export function presentDocBitDepth(): DocBitDepth {
+  return docBitDepth;
+}
 
 function msToUs(ms: number): number {
   return Math.round(ms * 1000);
@@ -119,11 +161,14 @@ function ensureDisplayLut(): TextureHandle | null {
 }
 
 function clearGraph(): RenderGraph {
+  // A6: clear target format tracks document depth (composite RT precision).
+  // Document pixel storage is never *-srgb (C8). Display LUT stays rgba8unorm.
+  const format = compositeFormatFor(kind, docBitDepth);
   return {
     ops: [
       {
         kind: 'clear',
-        target: { id: 0, width: 256, height: 256, format: 'rgba8unorm' },
+        target: { id: 0, width: 256, height: 256, format },
         color: [0.12, 0.12, 0.14, 1],
       },
     ],
@@ -258,12 +303,12 @@ export function startPresentSession(): void {
     if (created) {
       pipeline = new PresentPipeline({ backend: created.backend });
       kind = created.kind;
-      lastLabel = created.kind === 'webgpu' ? 'WebGPU present' : 'WebGL2 present';
+      refreshPresentLabel();
       console.info(`[psyclone] present session: ${lastLabel}`);
     } else {
       kind = 'cpu';
-      lastLabel = 'cpu composite';
-      console.info('[psyclone] present session: cpu composite (no GPU backend)');
+      refreshPresentLabel();
+      console.info(`[psyclone] present session: ${lastLabel}`);
     }
     raf = requestAnimationFrame(tick);
   });
@@ -292,7 +337,13 @@ export function stopPresentSession(): void {
 }
 
 export function presentSessionInfo(): PresentSessionInfo {
-  return { kind, lastStats, frames };
+  return {
+    kind,
+    lastStats,
+    frames,
+    docBitDepth,
+    compositeFormat: compositeFormatFor(kind, docBitDepth),
+  };
 }
 
 export function presentSessionLabel(): string {

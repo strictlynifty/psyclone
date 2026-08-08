@@ -977,6 +977,10 @@ export function registerShellFileCommands(): void {
         const { renderTargetFormatForDepth } = await import(
           '../../color/bitDepth.js'
         );
+        const { setPresentDocBitDepth } = await import(
+          '../../viewport/presentSession.js'
+        );
+        setPresentDocBitDepth(8);
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           `Image Mode: 8 Bits/Channel · paint host U8 · composite RT ${renderTargetFormatForDepth(8)} (A6)`,
@@ -1015,6 +1019,10 @@ export function registerShellFileCommands(): void {
         const { renderTargetFormatForDepth } = await import(
           '../../color/bitDepth.js'
         );
+        const { setPresentDocBitDepth } = await import(
+          '../../viewport/presentSession.js'
+        );
+        setPresentDocBitDepth(16);
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
           `Image Mode: 16 Bits/Channel · paint host U16 tiles · present still RGBA8 · composite RT ${renderTargetFormatForDepth(16)} (A6)`,
@@ -1043,6 +1051,10 @@ export function registerShellFileCommands(): void {
         const { renderTargetFormatForDepth } = await import(
           '../../color/bitDepth.js'
         );
+        const { setPresentDocBitDepth } = await import(
+          '../../viewport/presentSession.js'
+        );
+        setPresentDocBitDepth(32);
         run().setStatusMessage(
           `Image Mode: 32 Bits/Channel · composite RT ${renderTargetFormatForDepth(32)} · linear blend (A2) · paint host U8 (Phase 6 depth residual)`,
         );

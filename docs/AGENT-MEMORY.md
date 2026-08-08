@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (paint U16 + prior)
-**Tip:** `228f0dd` · branch `main`
+**Last updated:** 2026-08-08 (A6 present + multi-OS ICC + paint actions)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,25 +27,23 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P5-09 paint U16** | convert_working_depth + stamp/load/flatten; Image Mode 8/16 converts host |
-| **P6-17 exact kernels** | field/iris/tilt/spin/path (`86bf452`) |
-| **P5-01 product benches** | product_profiles harness |
-| **P5-11 Windows ICC** | GetICMProfileW bytes |
-| **P6-19 Soft proof** | View menu |
-| **P5-08 Proxy View** | badge + reduced blit |
-| **P6-16 Liquify** | Filter menu + host mesh |
+| **A6 present bitDepth** | `setPresentDocBitDepth` + labels + clear-graph format; Image Mode syncs |
+| **P5-11 multi-OS ICC** | Win ICM · macOS ColorSync · Linux X11 `_ICC_PROFILE` |
+| **play_action_with_paint** | applyFilter/galleryFilter on PaintWorkspace |
+| **P5-09 paint U16** | convert + stamp/load (`228f0dd`) |
+| **P6-17 / P5-08 / P6-16 / P6-19** | prior LIVE |
 
 ## Tests
 
-convert_working_depth_u8_u16_roundtrip_paint · stroke_marks · wasm lib · prior
+presentBitDepth · play_with_paint · napi display_profile · convert U16 (prior)
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
-| **3** | Feature residual largely closed | **NO** — external #1/#6/#9 |
-| **5** | Desktop + Proxy + ICC + U16 paint + product harnesses; iPad SCAFFOLD | B.1 hard **GAP** |
-| **6** | Actions + Liquify/Blur/soft-proof; CAF OUT | No public PS corpus |
+| **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
+| **5** | Desktop + Proxy + multi-OS ICC + U16 paint + A6 present labels | B.1 hard **GAP** |
+| **6** | Actions+paint filter play · Liquify/Blur/soft-proof; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -53,9 +51,9 @@ convert_working_depth_u8_u16_roundtrip_paint · stroke_marks · wasm lib · prio
 
 ## Next unblocked
 
-1. macOS ColorSync / Linux colord ICC bytes
-2. GPU present respect bitDepth A6 formats end-to-end (RGBA32F bind when 16-bit)
-3. Pixel action play Action↔PaintWorkspace bridge
-4. F32 paint host (Phase 6) if in scope later
+1. GPU colour-target IR for true 16-bit composite (labels track A6; full IR residual)
+2. paintStroke action dab wire-up in play_action_with_paint
+3. .psy / package_paint_workspace persist working_depth
+4. F32 paint host (Phase 6)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

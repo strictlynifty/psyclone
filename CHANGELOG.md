@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### A6 present bit-depth + multi-OS ICC + paint action play (2026-08-08)
+
+- **Present session** tracks document bit depth; labels + clear-graph format follow A6 (`setPresentDocBitDepth`); Image Mode bits/channel syncs present.
+- **macOS** ColorSync via CoreGraphics ICC data; **Linux** X11 `_ICC_PROFILE` via libX11 dlopen (Wayland-only still honest unavailable).
+- **`play_action_with_paint`**: applyFilter/galleryFilter execute on PaintWorkspace when provided (DocTree-only play unchanged).
+
 ### P5-09 paint-host U16 TileStore conversion (2026-08-08)
 
 - **PaintWorkspace.working_depth** + `convert_working_depth` (U8↔U16 sparse tile convert).
