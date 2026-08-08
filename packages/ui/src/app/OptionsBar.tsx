@@ -195,6 +195,7 @@ export function OptionsBar(): ReactNode {
       toolId === 'eraser' ||
       toolId === 'pencil' ||
       toolId === 'backgroundEraser' ||
+      toolId === 'magicEraser' ||
       toolId === 'clone' ||
       toolId === 'spotHeal' ||
       toolId === 'heal' ||
@@ -523,6 +524,45 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag · erase colour under brush · tolerance from bucket
         </span>
+      ) : toolId === 'magicEraser' ? (
+        <>
+          <label className="psy-options-control" data-control="tolerance">
+            <span className="psy-options-label">Tolerance</span>
+            <input
+              type="number"
+              min={0}
+              max={255}
+              value={bucket.tolerance}
+              aria-label="Magic Eraser tolerance"
+              className="psy-options-number"
+              data-testid="magic-eraser-tolerance"
+              onChange={(e) => {
+                setBucket({ tolerance: Number(e.target.value) || 0 });
+              }}
+            />
+          </label>
+          <label
+            className="psy-options-control"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+          >
+            <input
+              type="checkbox"
+              checked={bucketContiguous}
+              data-testid="magic-eraser-contiguous"
+              aria-label="Contiguous"
+              onChange={(e) => {
+                const v = e.target.checked;
+                bucketSettings.contiguous = v;
+                setBucketContiguous(v);
+              }}
+            />
+            <span className="psy-options-label">Contiguous</span>
+          </label>
+          {sampleAllCheckbox}
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Click erases similar region to transparent
+          </span>
+        </>
       ) : toolId === 'shape' ? (
         <>
           <label className="psy-options-control">

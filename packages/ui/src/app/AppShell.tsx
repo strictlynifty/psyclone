@@ -42,6 +42,7 @@ import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
 import { useMagneticLassoTool } from '../viewport/useMagneticLassoTool.js';
 import { useQuickSelectTool } from '../viewport/useQuickSelectTool.js';
 import { useBackgroundEraserTool } from '../viewport/useBackgroundEraserTool.js';
+import { useMagicEraserTool } from '../viewport/useMagicEraserTool.js';
 import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
 import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
@@ -867,6 +868,7 @@ export function AppShell() {
   useMagneticLassoTool();
   useQuickSelectTool();
   useBackgroundEraserTool();
+  useMagicEraserTool();
   useShapeTool();
   useEyedropperTool();
   useViewTools();

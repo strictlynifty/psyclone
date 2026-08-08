@@ -19,6 +19,7 @@ const LIVE_TOOLS = [
   { id: 'pencil', label: 'Pencil', cursor: 'crosshair' },
   { id: 'eraser', label: 'Eraser', cursor: 'cell' },
   { id: 'backgroundEraser', label: 'Background Eraser', cursor: 'cell' },
+  { id: 'magicEraser', label: 'Magic Eraser', cursor: 'cell' },
   { id: 'clone', label: 'Clone', cursor: 'crosshair' },
   { id: 'spotHeal', label: 'Spot Healing', cursor: 'crosshair' },
   { id: 'heal', label: 'Healing Brush', cursor: 'crosshair' },

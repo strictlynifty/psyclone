@@ -5524,6 +5524,7 @@ export function registerShellFileCommands(): void {
     ['tool.brush', 'brush', 'Brush Tool', 'B'],
     ['tool.pencil', 'pencil', 'Pencil Tool', 'Y'],
     ['tool.eraser', 'eraser', 'Eraser Tool', 'E'],
+    ['tool.magicEraser', 'magicEraser', 'Magic Eraser Tool', null],
     ['tool.spotHeal', 'spotHeal', 'Spot Healing Tool', 'J'],
     ['tool.clone', 'clone', 'Clone Stamp Tool', 'S'],
     ['tool.bucket', 'bucket', 'Paint Bucket', 'G'],

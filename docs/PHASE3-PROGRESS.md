@@ -6,9 +6,8 @@
 ## Resume
 
 ```
-Sample All Layers for wand/bucket/quickSelect;
-Marquee Single Row/Column; Quick Select Alt-subtract;
-selection combine suite; Colour Range localized.
+Magic Eraser; Sample All Layers (wand/bucket/QS);
+Marquee Single Row/Column; selection combine suite.
 Exit product-complete: NO.
 ```
 
@@ -16,7 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select/Paint** | Sample All Layers → composite match |
+| **Tools** | Magic Eraser (click similar → transparent) |
+| **Select/Paint** | Sample All Layers on composite |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

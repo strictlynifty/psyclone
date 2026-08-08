@@ -25,6 +25,7 @@ const LIVE_TOOL_IDS = new Set([
   'pencil',
   'eraser',
   'backgroundEraser',
+  'magicEraser',
   'clone',
   'spotHeal',
   'heal',

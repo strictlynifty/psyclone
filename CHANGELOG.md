@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Magic Eraser tool (2026-08-08)
+
+- **Magic Eraser:** click erases similar region to transparent via flood-fill (tolerance, contiguous, sample all layers). Toolbar + options bar.
+
 ### Sample All Layers (wand / bucket / quick select) (2026-08-08)
 
 - Shared **Sample All Layers** checkbox: match on visible composite (`flatten_rgba`); bucket still writes the active layer only (`06` §3.6 / Paint Bucket All Layers).
