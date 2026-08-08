@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Pattern Overlay pattern_id LIVE; multi-script font fallback policy + host CSS stacks;
-type/glyphInk use typePreviewFontStack. Exit complete: NO.
+Pattern Overlay scale/angle/offset/α LIVE; pattern_id + multi-script font fallback LIVE.
+Exit complete: NO (#1 PS goldens, #6 3-OS, #9 packaged kill).
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-05/30 Pattern Overlay** | Explicit `pattern_id` on SetPaintLayerStyle; adversarial two-pattern bind |
-| **P3-16 fallback** | Core ranges + SCRIPT_FALLBACK_FAMILIES + typePreviewFontStack |
-| **P3-02 dirty** | Style apply → full-canvas last_dirty |
+| **P3-05 Pattern Overlay** | Scale/angle/offset sampling + pattern alpha; Size→scale, Distance→angle |
+| **P3-05/30 pattern_id** | Explicit wire (prior) |
+| **P3-16 fallback** | Multi-script policy + host CSS |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

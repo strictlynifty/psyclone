@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::engine::EffectCommon;
-use crate::document::{sample_fill, FillContent, GradientFill, SolidColor};
+use crate::document::{sample_fill, FillContent, GradientFill};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -244,7 +244,12 @@ pub fn apply_satin_alpha(w: u32, h: u32, layer_alpha: &[u8], params: &SatinParam
     out
 }
 
-/// Pattern overlay placeholder: solid colour when no pattern bitmap is bound.
+/// Pattern overlay: tile `pattern_rgba` with scale / angle / offset (**P3-05**).
+///
+/// - `scale` is percent (100 = 1:1 document px → pattern px).
+/// - `angle_deg` rotates sample space before tiling (CCW).
+/// - `offset` is document-space translation in px before scale/rotate.
+/// Nearest-neighbour sample; alpha of pattern multiplies blend strength.
 pub fn apply_pattern_overlay_rgba8(
     rgba: &mut [u8],
     w: u32,
@@ -266,8 +271,14 @@ pub fn apply_pattern_overlay_rgba8(
         if pattern_w == 0 || pattern_h == 0 {
             return;
         }
-        let pw = pattern_w as i32;
-        let ph = pattern_h as i32;
+        let pw = pattern_w as f32;
+        let ph = pattern_h as f32;
+        let scale = (params.scale / 100.0).clamp(0.001, 100.0);
+        let inv_s = 1.0 / scale;
+        let ang = params.angle_deg.to_radians();
+        let (cos_a, sin_a) = (ang.cos(), ang.sin());
+        let ox = params.offset[0];
+        let oy = params.offset[1];
         for y in 0..h as i32 {
             for x in 0..w as i32 {
                 let i = (y * w as i32 + x) as usize;
@@ -275,28 +286,37 @@ pub fn apply_pattern_overlay_rgba8(
                 if rgba[o + 3] == 0 {
                     continue;
                 }
-                let px = x.rem_euclid(pw) as u32;
-                let py = y.rem_euclid(ph) as u32;
+                // Document → pattern UV (offset, rotate, scale).
+                let dx = x as f32 - ox;
+                let dy = y as f32 - oy;
+                let rx = dx * cos_a - dy * sin_a;
+                let ry = dx * sin_a + dy * cos_a;
+                let mut u = rx * inv_s;
+                let mut v = ry * inv_s;
+                // rem_euclid into [0, pw) / [0, ph)
+                u = u.rem_euclid(pw);
+                v = v.rem_euclid(ph);
+                let px = (u.floor() as u32).min(pattern_w.saturating_sub(1));
+                let py = (v.floor() as u32).min(pattern_h.saturating_sub(1));
                 let po = ((py * pattern_w + px) * 4) as usize;
                 if po + 3 >= pat.len() {
+                    continue;
+                }
+                let pa = f32::from(pat[po + 3]) / 255.0;
+                let blend = op * pa;
+                if blend <= 0.0 {
                     continue;
                 }
                 for c in 0..3 {
                     let src = f32::from(pat[po + c]);
                     let dst = f32::from(rgba[o + c]);
-                    rgba[o + c] = (dst * (1.0 - op) + src * op).round().clamp(0.0, 255.0) as u8;
+                    rgba[o + c] =
+                        (dst * (1.0 - blend) + src * blend).round().clamp(0.0, 255.0) as u8;
                 }
             }
         }
-    } else {
-        // No pattern bound: no-op (caller may fall back to solid).
-        let _ = SolidColor {
-            r: 128,
-            g: 128,
-            b: 128,
-            a: 255,
-        };
     }
+    // No pattern bound: no-op (caller may fall back via define pattern).
 }
 
 #[cfg(test)]
@@ -334,5 +354,72 @@ mod tests {
         p.common.enabled = false;
         let out = apply_satin_alpha(4, 4, &a, &p);
         assert!(out.iter().all(|&v| v == 0));
+    }
+
+    #[test]
+    fn pattern_overlay_1x1_tiles_at_100_scale() {
+        // 2×1 pattern R|G on opaque white leaf → x0 red, x1 green.
+        let mut rgba = vec![255u8; 4 * 2 * 4];
+        let pat = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
+        let mut p = PatternOverlayParams::default();
+        p.common.enabled = true;
+        p.common.opacity = 255;
+        p.scale = 100.0;
+        apply_pattern_overlay_rgba8(&mut rgba, 4, 2, &p, Some(&pat), 2, 1);
+        assert!(rgba[0] > 200 && rgba[1] < 50, "x0 red {:?}", &rgba[0..4]);
+        assert!(rgba[4 + 1] > 200 && rgba[4] < 50, "x1 green {:?}", &rgba[4..8]);
+    }
+
+    #[test]
+    fn pattern_overlay_200_scale_stretches_tile() {
+        // scale 200% → each pattern pixel covers 2 doc px; x0 and x1 both red.
+        let mut rgba = vec![255u8; 4 * 1 * 4];
+        let pat = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
+        let mut p = PatternOverlayParams::default();
+        p.common.enabled = true;
+        p.common.opacity = 255;
+        p.scale = 200.0;
+        apply_pattern_overlay_rgba8(&mut rgba, 4, 1, &p, Some(&pat), 2, 1);
+        assert!(rgba[0] > 200 && rgba[1] < 50, "x0 red");
+        assert!(
+            rgba[4] > 200 && rgba[5] < 50,
+            "x1 still red at 200% scale {:?}",
+            &rgba[4..8]
+        );
+        // x2 should be green (second pattern cell after stretch)
+        assert!(
+            rgba[8 + 1] > 200 && rgba[8] < 50,
+            "x2 green {:?}",
+            &rgba[8..12]
+        );
+    }
+
+    #[test]
+    fn pattern_overlay_offset_shifts_phase() {
+        // offset +1 x on 2-wide R|G → x0 samples green (was red at 0).
+        let mut rgba = vec![255u8; 2 * 1 * 4];
+        let pat = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
+        let mut p = PatternOverlayParams::default();
+        p.common.enabled = true;
+        p.common.opacity = 255;
+        p.scale = 100.0;
+        p.offset = [1.0, 0.0];
+        apply_pattern_overlay_rgba8(&mut rgba, 2, 1, &p, Some(&pat), 2, 1);
+        assert!(
+            rgba[1] > 200 && rgba[0] < 50,
+            "offset phase → green at x0 {:?}",
+            &rgba[0..4]
+        );
+    }
+
+    #[test]
+    fn pattern_overlay_transparent_pattern_alpha_skips() {
+        let mut rgba = vec![10u8, 20, 30, 255];
+        let pat = vec![255u8, 0, 0, 0]; // fully transparent pattern
+        let mut p = PatternOverlayParams::default();
+        p.common.enabled = true;
+        p.common.opacity = 255;
+        apply_pattern_overlay_rgba8(&mut rgba, 1, 1, &p, Some(&pat), 1, 1);
+        assert_eq!(&rgba[0..3], &[10, 20, 30]);
     }
 }

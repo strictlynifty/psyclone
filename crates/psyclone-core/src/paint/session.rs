@@ -1464,8 +1464,12 @@ impl PaintWorkspace {
                     p.common.opacity = o;
                 }
                 if let Some(s) = size {
-                    // size → scale percent
+                    // size → scale percent (Layer Style dialog Size slider)
                     p.scale = s.clamp(1.0, 1000.0);
+                }
+                if let Some(d) = distance {
+                    // distance → angle degrees (reuse Distance slider for pattern angle)
+                    p.angle_deg = d.rem_euclid(360.0);
                 }
                 // Prefer explicit id from UI; else last defined paint-host pattern (**P3-30**).
                 if let Some(pid) = pattern_id.filter(|s| !s.is_empty()) {
@@ -6955,6 +6959,50 @@ mod tests {
             "explicit pat-a must sample red not blue: {:?}",
             &flat[0..4]
         );
+    }
+
+    #[test]
+    fn pattern_overlay_scale_and_angle_from_preset_params() {
+        let mut w = PaintWorkspace::new(4, 1, 64).unwrap();
+        let id = lid(193);
+        let mut white = vec![255u8; 4 * 1 * 4];
+        for px in white.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        w.load_layer_rgba(id, 0, 0, 4, 1, &white).unwrap();
+        let tile = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
+        w.define_pattern_rgba("p-sc", "stripe", 2, 1, &tile).unwrap();
+        // size=200 → scale 200%; distance=0 → angle 0
+        w.set_layer_style_preset_params(
+            id,
+            "patternOverlay",
+            true,
+            Some(0.0),
+            Some(200.0),
+            Some(255),
+            None,
+            false,
+            Some("p-sc"),
+        )
+        .unwrap();
+        let po = w
+            .styles
+            .get(&id)
+            .and_then(|s| s.pattern_overlay.as_ref())
+            .expect("po");
+        assert!((po.scale - 200.0).abs() < 0.01);
+        assert!((po.angle_deg - 0.0).abs() < 0.01);
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 1,
+            })
+            .unwrap();
+        // 200% scale: x0 and x1 both red
+        assert!(flat[0] > 200 && flat[1] < 50, "x0 red {:?}", &flat[0..4]);
+        assert!(flat[4] > 200 && flat[5] < 50, "x1 red {:?}", &flat[4..8]);
     }
 
     #[test]

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Pattern Overlay scale/angle/offset sampling (2026-08-08)
+
+- **P3-05** Pattern Overlay tiles honour scale %, angle°, offset, and pattern alpha.
+- Preset params: Size → scale, Distance → angle; dialog labels switch on Pattern Overlay tab.
+- Adversarial unit tests for 200% scale, phase offset, transparent pattern pixels.
+
 ### Pattern Overlay pattern_id · multi-script font fallback (2026-08-08)
 
 - **SetPaintLayerStyle.pattern_id** wires Pattern Overlay to an explicit `DefinePaintPattern` id (not only last-defined).

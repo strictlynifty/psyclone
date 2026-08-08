@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Pattern Overlay pattern_id · multi-script font fallback)
-**Tip:** `3d3248b` · branch `main`
+**Last updated:** 2026-08-08 (Pattern Overlay scale/angle + pattern_id + font fallback)
+**Tip:** *(pending)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,14 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-05/30 Pattern Overlay id** | LIVE `SetPaintLayerStyle.pattern_id` + UI resolve; explicit ≠ last |
-| **P3-16 multi-script fallback** | Core policy + host CSS stacks + typePreviewFontStack on type/glyphInk |
-| **P3-02 style dirty** | Full-canvas dirty on style apply for exterior effects |
-| Deploy | https://ps.strictlynifty.xyz (this wave) |
+| **P3-05 Pattern Overlay sample** | scale % / angle° / offset / pattern-α LIVE |
+| **P3-05/30 pattern_id** | Explicit SetPaintLayerStyle.pattern_id (prior commit) |
+| **P3-16 multi-script fallback** | Core + host stacks + typePreviewFontStack |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-pattern_overlay_binds_explicit · exit6 policy · platform fonts · typeTool · glyphInk suite shape
+pattern_overlay_* (8) · scale_and_angle_from_preset · exit6 · platform fonts
 
 ## Exit honesty
 

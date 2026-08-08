@@ -82,6 +82,7 @@ export function LayerStyleDialog({
   const [tab, setTab] = useState<StyleEffectTab>("dropShadow");
   const [enabled, setEnabled] = useState(true);
   const [distance, setDistance] = useState(5);
+  /** For Pattern Overlay this is scale % (default 100); otherwise blur/size px. */
   const [size, setSize] = useState(5);
   const [opacityPct, setOpacityPct] = useState(75);
   const [colorHex, setColorHex] = useState('#000000');
@@ -198,7 +199,14 @@ export function LayerStyleDialog({
                 />
                 <button
                   type="button"
-                  onClick={() => setTab(t.id)}
+                  onClick={() => {
+                    setTab(t.id);
+                    // Pattern Overlay uses Size as scale % — default 100 not shadow-ish 5.
+                    if (t.id === 'patternOverlay') {
+                      setSize((s) => (s <= 10 ? 100 : s));
+                      setDistance((d) => (d === 5 ? 0 : d));
+                    }
+                  }}
                   style={{
                     display: 'block',
                     flex: 1,
@@ -222,7 +230,7 @@ export function LayerStyleDialog({
               {tab === "bevelEmboss"
                 ? " (P3-08 Smooth only; Chisel not implemented.)"
                 : tab === "patternOverlay"
-                  ? " (tiles a defined pattern on the leaf during FlattenRgba.)"
+                  ? " (tiles defined pattern; Size=scale%, Distance=angle°.)"
                   : null}
             </p>
             {tab === "patternOverlay" ? (
@@ -257,36 +265,42 @@ export function LayerStyleDialog({
               style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
-                Distance
+                {tab === "patternOverlay" ? "Angle" : "Distance"}
               </span>
               <input
                 type="range"
                 min={0}
-                max={100}
+                max={tab === "patternOverlay" ? 359 : 100}
                 value={distance}
                 data-testid="style-distance"
                 onChange={(e) => setDistance(Number(e.target.value))}
                 style={{ flex: 1 }}
               />
-              <span className="psy-options-label">{distance}px</span>
+              <span className="psy-options-label">
+                {distance}
+                {tab === "patternOverlay" ? "°" : "px"}
+              </span>
             </label>
             <label
               className="psy-options-control"
               style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
-                Size
+                {tab === "patternOverlay" ? "Scale" : "Size"}
               </span>
               <input
                 type="range"
-                min={0}
-                max={100}
+                min={tab === "patternOverlay" ? 1 : 0}
+                max={tab === "patternOverlay" ? 400 : 100}
                 value={size}
                 data-testid="style-size"
                 onChange={(e) => setSize(Number(e.target.value))}
                 style={{ flex: 1 }}
               />
-              <span className="psy-options-label">{size}px</span>
+              <span className="psy-options-label">
+                {size}
+                {tab === "patternOverlay" ? "%" : "px"}
+              </span>
             </label>
             <label
               className="psy-options-control"
