@@ -17,7 +17,7 @@ Exit complete: NO — blocked on external #1/#6/#9.
 | **P4-13** | MissingFonts dialog + type commit ink probe + replacements |
 | **Exit tools** | style HANDOFF.md · font-tofu report-host.mjs |
 | **Prior** | type chrome · path difference · dock/style |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `1b92563` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
