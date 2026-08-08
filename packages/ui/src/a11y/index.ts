@@ -9,6 +9,12 @@ export const CANVAS_A11Y_STATEMENT =
   'document structure (layers, tools, dialogs) but not individual pixels. Prefer ' +
   'named layers and the Layers panel for structural navigation.';
 
+/** i18n-aware statement when catalogs are loaded (**P6-20** / **P6-22**). */
+export function canvasA11yStatement(t: (key: string) => string): string {
+  const s = t('a11y.canvasStatement');
+  return s === 'a11y.canvasStatement' ? CANVAS_A11Y_STATEMENT : s;
+}
+
 export interface A11yChromeLabels {
   readonly mainNav: string;
   readonly layersPanel: string;

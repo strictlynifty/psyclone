@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (ICO read · artboard membership · i18n titles)
-**Tip:** `0bee4c9` · branch `main`
+**Last updated:** 2026-08-08 (artboard nest export · i18n tools · a11y labels)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,15 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-11 ICO read** | Core + host BITMAP decode; File Open; matrix read=yes |
-| **P6-11 TGA read** | Core + host; matrix read=yes |
-| **P6-15 membership** | layer→artboard map on Move auto-nest; panel counts |
-| **P6-15 artb/artd** | Progressive R/W + open seed |
-| **P6-20 i18n** | Panel titles via `t()` |
+| **P6-15 nest export** | Member layers nested inside artboard open/close groups on PSD export |
+| **P6-15 membership** | layer→artboard map on Move auto-nest |
+| **P6-11 TGA/ICO** | Read+write both |
+| **P6-20 / P6-22** | Tool labels + shell aria-labels via i18n |
 
 ## Tests
 
-ico (core+host) · artboardsSession (8) · tga · i18n
+artboards nest (6) · artboardsSession · AppShell · i18n
 
 ## Phase map (honest)
 
@@ -43,7 +42,7 @@ ico (core+host) · artboardsSession (8) · tga · i18n
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** |
-| **6** | Formats TGA/ICO R/W · artboards · comps · i18n · HDR; CAF OUT | EXR ADR-025; full artboard reparent residual |
+| **6** | Formats · artboards nest export · comps · i18n/a11y · HDR; CAF OUT | EXR ADR-025; core arena reparent residual |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -52,13 +51,13 @@ ico (core+host) · artboardsSession (8) · tga · i18n
 ## Next unblocked
 
 1. EXR (ADR-025 escalate) — blocked on dep policy
-2. Core layer-arena reparent into artboard groups (true nesting)
+2. Core Document.artboards membership + group reparent (mirror tree)
 3. B.1 on B.4.6 reference host
-4. Broader menu-string i18n
+4. Full menu-string i18n pass
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
 ## Decisions this wave
 
-- ICO host path: BITMAP only; PNG-in-ICO needs core wasm (host returns null with status honesty).
-- Artboard membership is a **host Map**, not Document tree reparent — export still uses empty group markers + artb/artd.
+- Export nesting is **write-order only**: open(artb) · members · close; unassigned layers after all boards.
+- Host membership Map still authoritative; core Document.artboards is geometry list, not layer parents.

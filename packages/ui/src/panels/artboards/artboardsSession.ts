@@ -122,6 +122,11 @@ export function getArtboardsForExport(): readonly ArtboardRecord[] {
   return getArtboards();
 }
 
+/** layerId → artboardId for export nesting. */
+export function getMembershipForExport(): ReadonlyMap<string, string> {
+  return new Map(membership);
+}
+
 /** Preset sizes (mockup Options bar). */
 export function artboardPresetBounds(
   name: string,

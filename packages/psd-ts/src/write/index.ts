@@ -20,6 +20,7 @@ export {
   decodeArtd,
   encodeArtb,
   encodeArtd,
+  nestLayersIntoArtboardGroups,
 } from './artboards.js';
 export type {
   ArtboardBgExport,

@@ -133,6 +133,7 @@ import {
   notifyArtboardsOverlay,
 } from '../viewport/ArtboardsOverlay.js';
 import { t } from '../i18n/index.js';
+import { a11yLabelsFromI18n } from '../a11y/index.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
 import { LiquifyWorkspace, type LiquifyTool } from '../modal/liquify/Liquify.js';
@@ -2819,9 +2820,11 @@ export function AppShell() {
       .setStatusMessage(ok ? `${label} applied` : `${label} failed`);
   };
 
+  const a11y = a11yLabelsFromI18n(t);
+
   return (
     <div className="psy-app" data-core-status={status} data-testid="app-shell">
-      <header className="psy-titlebar">
+      <header className="psy-titlebar" role="banner" aria-label={a11y.mainNav}>
         <span className="psy-wordmark">
           <img
             className="psy-wordmark-logo"
@@ -3015,7 +3018,11 @@ export function AppShell() {
           onDockChange={onDockChange}
         />
         <div className="psy-center-column">
-          <main className="psy-canvas-region" data-testid="canvas-region">
+          <main
+            className="psy-canvas-region"
+            data-testid="canvas-region"
+            aria-label={a11y.canvas}
+          >
             <div className="psy-viewport-wrap" ref={viewportWrapRef}>
               <ViewportHost
                 width={viewportSize.width}
@@ -3057,7 +3064,12 @@ export function AppShell() {
                   }
                 }}
               />
-              <div className="psy-core-chip" aria-live="polite">
+              <div
+                className="psy-core-chip"
+                aria-live="polite"
+                role="status"
+                aria-label={a11y.statusBar}
+              >
                 <span data-testid="core-status">{status}</span>
                 <output className="psy-banner-inline" data-testid="core-banner">
                   {status === 'ready'

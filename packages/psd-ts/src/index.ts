@@ -106,6 +106,7 @@ export {
   decodeArtd,
   encodeArtb,
   encodeArtd,
+  nestLayersIntoArtboardGroups,
 } from './write/index.js';
 export type { CompExport, LayerCompExportState } from './write/index.js';
 export type {

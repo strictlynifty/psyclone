@@ -321,8 +321,8 @@ export interface ArtboardGroupMarker {
 
 /**
  * Build top-level group open/close markers for each board (PSD write order:
- * open … content … close). Here content is empty — host keeps paint layers
- * outside until full group reparent lands.
+ * open … content … close). Content is inserted by
+ * [`nestLayersIntoArtboardGroups`] when membership is available.
  */
 export function buildArtboardGroupMarkers(
   boards: readonly ArtboardExport[],
@@ -343,6 +343,91 @@ export function buildArtboardGroupMarkers(
       sectionDivider: 3,
     });
   }
+  return out;
+}
+
+/**
+ * Nest write-layers into artboard open/close groups by membership.
+ *
+ * PSD order per board: open(artb) · members… · close. Unassigned layers
+ * follow after all boards. Non-pixel layers without membership stay in the
+ * unassigned tail (existing groups preserved).
+ *
+ * Adversarial: empty membership → markers only (open/close back-to-back).
+ * Unknown board ids in membership are ignored (layers stay unassigned).
+ */
+export function nestLayersIntoArtboardGroups<
+  T extends { kind?: string; name: string },
+>(
+  boards: readonly ArtboardExport[],
+  layers: readonly T[],
+  layerIds: readonly (string | undefined)[],
+  membership: ReadonlyMap<string, string>,
+  openClose: readonly ArtboardGroupMarker[],
+): T[] {
+  if (boards.length === 0 || openClose.length === 0) {
+    return [...layers];
+  }
+  // Pair open (divider 1) with close (divider 3) by board index.
+  const opens = openClose.filter((m) => m.sectionDivider === 1);
+  const closes = openClose.filter((m) => m.sectionDivider === 3);
+  const byBoard = new Map<string, T[]>();
+  for (const b of boards) byBoard.set(b.id, []);
+  const unassigned: T[] = [];
+  for (let i = 0; i < layers.length; i++) {
+    const L = layers[i]!;
+    const id = layerIds[i];
+    const boardId = id ? membership.get(id) : undefined;
+    if (boardId && byBoard.has(boardId)) {
+      byBoard.get(boardId)!.push(L);
+    } else {
+      unassigned.push(L);
+    }
+  }
+  const out: T[] = [];
+  for (let bi = 0; bi < boards.length; bi++) {
+    const b = boards[bi]!;
+    const open = opens[bi];
+    const close = closes[bi];
+    if (open) {
+      const tags: Record<string, Uint8Array> = {};
+      if (open.artb) tags.artb = open.artb;
+      if (open.artd) tags.artd = open.artd;
+      out.push({
+        name: open.name,
+        kind: 'group',
+        sectionDivider: 1 as const,
+        extraTagged: Object.keys(tags).length ? tags : undefined,
+        top: 0,
+        left: 0,
+        bottom: 0,
+        right: 0,
+        opacity: 255,
+        blendMode: 'pass',
+        visible: true,
+        clipping: false,
+        rgba: null,
+      } as unknown as T);
+    }
+    for (const m of byBoard.get(b.id) ?? []) out.push(m);
+    if (close) {
+      out.push({
+        name: close.name,
+        kind: 'group',
+        sectionDivider: 3 as const,
+        top: 0,
+        left: 0,
+        bottom: 0,
+        right: 0,
+        opacity: 255,
+        blendMode: 'pass',
+        visible: true,
+        clipping: false,
+        rgba: null,
+      } as unknown as T);
+    }
+  }
+  for (const L of unassigned) out.push(L);
   return out;
 }
 

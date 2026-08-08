@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Artboard nested export + i18n/a11y residual (2026-08-08)
+
+- **P6-15**: PSD export **nests member layers** inside artboard open/close groups (`nestLayersIntoArtboardGroups`).
+- **P6-20**: more command/tool catalog keys; Toolbar uses `t()` for Move/Brush/Eraser/Hand/Zoom.
+- **P6-22**: chrome aria-labels from i18n (`a11yLabelsFromI18n`) on shell banner/canvas/status.
+
 ### ICO read + artboard membership (2026-08-08)
 
 - **P6-11**: ICO decode (32-bpp BITMAP + PNG-in-ICO in core); host open; matrix read=yes.

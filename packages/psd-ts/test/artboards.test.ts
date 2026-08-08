@@ -12,6 +12,8 @@ import {
   decodeArtd,
   encodeArtb,
   encodeArtd,
+  nestLayersIntoArtboardGroups,
+  buildArtboardGroupMarkers as buildMarkers,
 } from '../src/write/artboards.js';
 
 describe('artboards PSD artb/artd', () => {
@@ -74,6 +76,48 @@ describe('artboards PSD artb/artd', () => {
     expect(m[0]!.artb!.length).toBeGreaterThan(20);
     expect(m[0]!.artd!.length).toBeGreaterThan(20);
     expect(m[1]!.sectionDivider).toBe(3);
+  });
+
+  it('nests member layers inside artboard open/close', () => {
+    const boards = [
+      sample,
+      {
+        id: 'ab-2',
+        name: 'Phone',
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        background: 'black' as const,
+      },
+    ];
+    const markers = buildMarkers(boards);
+    const layers = [
+      { name: 'A', kind: 'pixel' as const },
+      { name: 'B', kind: 'pixel' as const },
+      { name: 'C', kind: 'pixel' as const },
+    ];
+    const ids = ['L1', 'L2', 'L3'];
+    const membership = new Map([
+      ['L1', 'ab-1'],
+      ['L3', 'ab-2'],
+    ]);
+    const nested = nestLayersIntoArtboardGroups(
+      boards,
+      layers,
+      ids,
+      membership,
+      markers,
+    );
+    // open Web, A, close, open Phone, C, close, B unassigned
+    const names = nested.map((x) => x.name);
+    expect(names[0]).toBe('Web');
+    expect(names[1]).toBe('A');
+    expect(names[2]).toBe('</Web>');
+    expect(names[3]).toBe('Phone');
+    expect(names[4]).toBe('C');
+    expect(names[5]).toBe('</Phone>');
+    expect(names[6]).toBe('B');
   });
 
   it('collect prefers artd then artb', () => {

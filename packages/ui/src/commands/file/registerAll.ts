@@ -8819,6 +8819,7 @@ export function registerShellFileCommands(): void {
       encodeVmskPolyline,
       buildCompsPairingFromSession,
       buildArtboardGroupMarkers,
+      nestLayersIntoArtboardGroups,
     } = await import('@psyclone/psd-ts');
     const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
     const { flattenMirrorToPsdWriteOrder } = await import(
@@ -8891,6 +8892,9 @@ export function registerShellFileCommands(): void {
       return Object.keys(tags).length > 0 ? tags : undefined;
     }
 
+    // Parallel id list (same length as layers) for artboard membership nesting.
+    const layerIds: (string | undefined)[] = [];
+
     // Prefer mirror tree (includes lsct groups) when present.
     const writeOrder = flattenMirrorToPsdWriteOrder(d);
     if (writeOrder.length > 0) {
@@ -8911,6 +8915,7 @@ export function registerShellFileCommands(): void {
             kind: 'group',
             sectionDivider: entry.sectionDivider,
           });
+          layerIds.push(undefined);
           continue;
         }
         const exp = await coreLayerRgba(entry.mirrorId, true);
@@ -8933,6 +8938,7 @@ export function registerShellFileCommands(): void {
           mask: await maskFor(entry.mirrorId),
           extraTagged: await layerTags(entry.mirrorId),
         });
+        layerIds.push(entry.mirrorId);
       }
     } else {
       // Flat paint-host order when mirror has no roots.
@@ -8956,6 +8962,7 @@ export function registerShellFileCommands(): void {
           mask: await maskFor(pid),
           extraTagged: await layerTags(pid),
         });
+        layerIds.push(pid);
       }
     }
 
@@ -8981,6 +8988,7 @@ export function registerShellFileCommands(): void {
         rgba: flat,
         kind: 'pixel',
       });
+      layerIds.push(undefined);
     }
 
     const compositeBytes = await coreFlattenRgbaBytes(d.width, d.height);
@@ -9065,52 +9073,42 @@ export function registerShellFileCommands(): void {
       /* optional */
     }
 
-    // P6-15: Artboards — emit top-level group markers with artb (+ artd on first).
+    // P6-15: Artboards — nest member layers into open/close groups with artb/artd.
     try {
-      const { getArtboardsForExport } = await import(
+      const { getArtboardsForExport, getMembershipForExport } = await import(
         '../../panels/artboards/artboardsSession.js'
       );
       const hostBoards = getArtboardsForExport();
       if (hostBoards.length > 0) {
-        const markers = buildArtboardGroupMarkers(
-          hostBoards.map((b) => ({
-            id: b.id,
-            name: b.name,
-            x: b.x,
-            y: b.y,
-            width: b.width,
-            height: b.height,
-            background: b.background,
-            backgroundRgba: b.backgroundRgba,
-            preventAutoNest: b.preventAutoNest,
-            presetName: b.presetName,
-          })),
+        const exportBoards = hostBoards.map((b) => ({
+          id: b.id,
+          name: b.name,
+          x: b.x,
+          y: b.y,
+          width: b.width,
+          height: b.height,
+          background: b.background,
+          backgroundRgba: b.backgroundRgba,
+          preventAutoNest: b.preventAutoNest,
+          presetName: b.presetName,
+        }));
+        const markers = buildArtboardGroupMarkers(exportBoards);
+        const membership = getMembershipForExport();
+        // Pad layerIds if fallback Background was pushed without id.
+        while (layerIds.length < layers.length) layerIds.push(undefined);
+        layers = nestLayersIntoArtboardGroups(
+          exportBoards,
+          layers,
+          layerIds,
+          membership,
+          markers,
         );
-        const artLayers: typeof layers = [];
-        for (const m of markers) {
-          groupMarkers += 1;
-          const tags: Record<string, Uint8Array> = {};
-          if (m.artb) tags.artb = m.artb;
-          if (m.artd) tags.artd = m.artd;
-          artLayers.push({
-            name: m.name,
-            top: 0,
-            left: 0,
-            bottom: 0,
-            right: 0,
-            opacity: 255,
-            blendMode: 'pass',
-            visible: true,
-            clipping: false,
-            rgba: null,
-            kind: 'group',
-            sectionDivider: m.sectionDivider,
-            extraTagged: Object.keys(tags).length ? tags : undefined,
-          });
+        groupMarkers += hostBoards.length * 2;
+        let nestedCount = 0;
+        for (const bid of membership.values()) {
+          if (hostBoards.some((b) => b.id === bid)) nestedCount += 1;
         }
-        // Prepend artboard groups (top-level containers).
-        layers = [...artLayers, ...layers];
-        artboardsNote = ` · ${hostBoards.length} artboard(s) artb/artd`;
+        artboardsNote = ` · ${hostBoards.length} artboard(s) artb/artd · ${nestedCount} nested layer(s)`;
       }
     } catch {
       /* optional */
