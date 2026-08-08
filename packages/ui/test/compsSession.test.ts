@@ -50,4 +50,17 @@ describe('compsSession', () => {
     const id = newComp('C', {});
     expect(id).toBe(10);
   });
+
+  it('seeds visibility from cmls enables mapped to mirror ids', () => {
+    seedCompsFromIngest([{ id: 1, name: 'Hide L2', capturedInfo: 1 }], {
+      mirrorPixelIds: ['A', 'B'],
+      layerEnables: [
+        { layerIndex: 0, enabledByComp: new Map([[1, true]]) },
+        { layerIndex: 1, enabledByComp: new Map([[1, false]]) },
+      ],
+    });
+    const map = applyComp(1);
+    expect(map?.get('A')).toBe(true);
+    expect(map?.get('B')).toBe(false);
+  });
 });

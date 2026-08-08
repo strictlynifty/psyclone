@@ -11,6 +11,7 @@ import {
   encodeImageResource1065,
   encodeLayerCmls,
   encodeLayerCompsResource1065,
+  extractCmlsFromShmd,
   wrapCmlsInShmd,
 } from '../src/write/layerComps.js';
 
@@ -53,6 +54,10 @@ describe('layer comps write pairing', () => {
     expect(String.fromCharCode(shmd[8]!, shmd[9]!, shmd[10]!, shmd[11]!)).toBe(
       'cmls',
     );
+    const back = extractCmlsFromShmd(shmd);
+    expect(back).not.toBeNull();
+    expect(back!.length).toBe(cmls.length);
+    expect(decodeLayerCmls(back!)?.layerId).toBe(7);
   });
 
   it('buildCompsPairingFromSession produces both halves', () => {

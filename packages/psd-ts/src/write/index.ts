@@ -7,6 +7,7 @@ export {
   encodeImageResource1065,
   encodeLayerCmls,
   encodeLayerCompsResource1065,
+  extractCmlsFromShmd,
   wrapCmlsInShmd,
 } from './layerComps.js';
 export type { CompExport, LayerCompExportState } from './layerComps.js';

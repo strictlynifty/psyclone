@@ -217,6 +217,35 @@ export function decodeLayerCmls(
 }
 
 /**
+ * Pull first `cmls` item payload out of an `shmd` container (our write form).
+ * Returns null if no cmls item or truncated.
+ */
+export function extractCmlsFromShmd(shmd: Uint8Array): Uint8Array | null {
+  if (shmd.length < 16) return null;
+  const view = new DataView(shmd.buffer, shmd.byteOffset, shmd.byteLength);
+  const count = view.getUint32(0);
+  let off = 4;
+  for (let i = 0; i < count && off + 16 <= shmd.length; i++) {
+    const key = String.fromCharCode(
+      shmd[off + 4]!,
+      shmd[off + 5]!,
+      shmd[off + 6]!,
+      shmd[off + 7]!,
+    );
+    off += 8; // sig+key
+    off += 4; // copy + pad
+    if (off + 4 > shmd.length) return null;
+    const len = view.getUint32(off);
+    off += 4;
+    if (off + len > shmd.length) return null;
+    const payload = shmd.subarray(off, off + len);
+    off += len + (len % 2);
+    if (key === 'cmls') return payload;
+  }
+  return null;
+}
+
+/**
  * From host comps session shape: build both halves.
  * `layers` = ordered { mirrorLayerId string used as synthetic LyrI hash, visible }.
  */

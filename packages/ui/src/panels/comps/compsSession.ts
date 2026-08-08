@@ -102,9 +102,10 @@ export function getCompsForExport(): readonly CompRecord[] {
 }
 
 /**
- * Seed session from PSD IR 1065 decode on open (**P6-14**).
- * Visibility maps are empty until Apply/Update captures live layer state
- * (cmls per-layer enable is progressive; names/ids round-trip today).
+ * Seed session from PSD IR 1065 (+ optional cmls enables) on open (**P6-14**).
+ *
+ * @param mirrorPixelIds pixel layer ids in the same order as
+ *   `collectPixelLayers` / `layerCompEnables[].layerIndex`
  */
 export function seedCompsFromIngest(
   rows: readonly {
@@ -113,21 +114,38 @@ export function seedCompsFromIngest(
     capturedInfo: number;
     comment?: string;
   }[],
+  opts?: {
+    readonly mirrorPixelIds?: readonly string[];
+    readonly layerEnables?: readonly {
+      readonly layerIndex: number;
+      readonly enabledByComp: ReadonlyMap<number, boolean>;
+    }[];
+  },
 ): number {
   clearCompsSession();
   let maxId = 0;
+  const ids = opts?.mirrorPixelIds ?? [];
   for (const row of rows) {
     if (row.id > maxId) maxId = row.id;
     const visibility = (row.capturedInfo & 1) !== 0;
     const position = (row.capturedInfo & 2) !== 0;
     const appearance = (row.capturedInfo & 4) !== 0;
+    const states = new Map<string, boolean>();
+    if (opts?.layerEnables && ids.length > 0) {
+      for (const le of opts.layerEnables) {
+        const lid = ids[le.layerIndex];
+        if (!lid) continue;
+        const en = le.enabledByComp.get(row.id);
+        if (en !== undefined) states.set(lid, en);
+      }
+    }
     comps.push({
       id: row.id,
       name: row.name || `Comp ${row.id}`,
       visibility: visibility || true,
       position,
       appearance,
-      states: new Map(),
+      states,
     });
   }
   nextId = maxId + 1;

@@ -328,14 +328,23 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
-          // P6-14: seed Layer Comps panel from IR 1065 when present.
+          // P6-14: seed Layer Comps panel from IR 1065 + cmls enables when present.
           try {
             const { seedCompsFromIngest, clearCompsSession } = await import(
               '../../panels/comps/compsSession.js'
             );
             if (result.psd.layerComps && result.psd.layerComps.length > 0) {
-              const n = seedCompsFromIngest(result.psd.layerComps);
-              run().setStatusMessage(`Layer Comps: ${n} from PSD`);
+              const mirrorIds = collectMirrorPixelIds(doc);
+              const n = seedCompsFromIngest(result.psd.layerComps, {
+                mirrorPixelIds: mirrorIds,
+                layerEnables: result.psd.layerCompEnables,
+              });
+              run().setStatusMessage(
+                `Layer Comps: ${n} from PSD` +
+                  (result.psd.layerCompEnables?.length
+                    ? ` · ${result.psd.layerCompEnables.length} cmls layer(s)`
+                    : ''),
+              );
               globalThis.dispatchEvent(new CustomEvent('psy:comps-changed'));
             } else {
               clearCompsSession();

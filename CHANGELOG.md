@@ -1,11 +1,11 @@
 
 ## Unreleased
 
-### Layer Comps open seed + halftone (2026-08-08)
+### Layer Comps open seed + cmls visibility + hatone (2026-08-08)
 
-- **P6-14**: PSD open decodes IR 1065 → seeds Layer Comps panel (`seedCompsFromIngest`).
+- **P6-14**: PSD open decodes IR 1065 **and** per-layer `cmls` → seeds Layer Comps with Apply-ready visibility maps.
 - **P6-13**: Bitmap method **Halftone screen** (round dots, cell size + angle).
-- **P6-14**: `decodeLayerCompsResource1065` / `decodeLayerCmls` self-round-trip of our encoder.
+- **P6-14**: encode/decode 1065+cmls self-round-trip.
 
 ### Indexed Color palette editor + Bitmap options (2026-08-08)
 

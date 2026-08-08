@@ -17,6 +17,7 @@ import {
 import { extractLfx2StyleJson } from './read/lfx2Style.js';
 import type { LayerTreeNode, PsdLayerRecord } from './read/tier2.js';
 import { layersToTree, readPsdTier2 } from './read/tier2.js';
+import { decodeLayerCmls, extractCmlsFromShmd } from './write/layerComps.js';
 
 /** One ingested pixel layer ready for core `LayerSpec` JSON. */
 export interface IngestedPixelLayer {
@@ -95,6 +96,14 @@ export interface IngestedDocument {
     readonly name: string;
     readonly capturedInfo: number;
     readonly comment?: string;
+  }[];
+  /**
+   * Per pixel-layer (file bottom→top order matching collectPixelLayers) enable
+   * map: layerIndex → (compId → enabled). From `cmls` in `shmd` when present.
+   */
+  readonly layerCompEnables?: readonly {
+    readonly layerIndex: number;
+    readonly enabledByComp: ReadonlyMap<number, boolean>;
   }[];
 }
 
@@ -186,6 +195,32 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
   if (r.extraChannels.length > 0) {
     notes.push(`extra channels: ${r.extraChannels.length}`);
   }
+  // P6-14: per-layer cmls enables aligned to pixel-layer index (sectionDivider null).
+  const layerCompEnables: {
+    layerIndex: number;
+    enabledByComp: Map<number, boolean>;
+  }[] = [];
+  let pixelIdx = 0;
+  for (const L of r.layers) {
+    if (L.sectionDivider != null) continue;
+    const shmd = L.taggedBlocks['shmd'];
+    if (shmd) {
+      const cmls = extractCmlsFromShmd(shmd);
+      if (cmls) {
+        const d = decodeLayerCmls(cmls);
+        if (d && d.enabledByComp.size > 0) {
+          layerCompEnables.push({
+            layerIndex: pixelIdx,
+            enabledByComp: d.enabledByComp,
+          });
+        }
+      }
+    }
+    pixelIdx += 1;
+  }
+  if (layerCompEnables.length > 0) {
+    notes.push(`layer comps cmls: ${layerCompEnables.length} layer(s)`);
+  }
   return {
     width: dw,
     height: dh,
@@ -205,6 +240,8 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
       colorRgb: c.colorRgb,
     })),
     layerComps: r.layerComps.length > 0 ? r.layerComps : undefined,
+    layerCompEnables:
+      layerCompEnables.length > 0 ? layerCompEnables : undefined,
   };
 }
 
