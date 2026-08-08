@@ -18,6 +18,7 @@ import {
   transformSelectionRect,
   typeMaskSelectionFromRaster,
   warpDisplacementY,
+  warpDistortExtras,
   warpRgba,
 } from '../src/tools/type/textWarp.js';
 import {
@@ -55,6 +56,19 @@ describe('textWarp P3-18', () => {
     const out = warpRgba(src, w, h, 'twist', 80);
     expect(out.width).toBeGreaterThanOrEqual(w);
     expect(out.height).toBeGreaterThanOrEqual(h);
+  });
+
+  it('H/V distortion alone expands pad without style bend', () => {
+    const w = 8;
+    const h = 8;
+    const src = new Uint8ClampedArray(w * h * 4);
+    src.fill(255);
+    const out = warpRgba(src, w, h, 'none', 0, 60, 40);
+    expect(out.width).toBeGreaterThanOrEqual(w);
+    expect(out.height).toBeGreaterThanOrEqual(h);
+    const extra = warpDistortExtras(0.25, 0.75, 100, -50);
+    expect(extra.dx).not.toBe(0);
+    expect(extra.dy).not.toBe(0);
   });
 
   it('warpRgba pads height when bend nonzero', () => {

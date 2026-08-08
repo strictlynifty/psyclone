@@ -37,6 +37,19 @@ describe('type caret / IME P3-17', () => {
     expect(r.text).toBe('acd');
   });
 
+  it('delete backward removes one emoji code point (not half surrogate)', () => {
+    // "ab😀c" — grinning face is U+1F600 (surrogate pair in UTF-16)
+    const text = 'ab\uD83D\uDE00c';
+    const caretAfterEmoji = 4; // after pair
+    const r = deleteText(
+      text,
+      { ...DEFAULT_TYPE_STATE, caret: { offset: caretAfterEmoji, preferNext: false } },
+      'backward',
+    );
+    expect(r.text).toBe('abc');
+    expect(r.state.caret.offset).toBe(2);
+  });
+
   it('extend selection with shift-move', () => {
     const s = moveCaret('hello', DEFAULT_TYPE_STATE, 2, false);
     const ext = moveCaret('hello', s, 2, true);

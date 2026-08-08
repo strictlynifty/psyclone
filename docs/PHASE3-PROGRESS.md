@@ -6,7 +6,7 @@
 ## Resume
 
 ```
-P3-25 docking depth LIVE; P3-17/18 type honesty LIVE (tip 1b6a66c).
+P3-25 docking LIVE; P3-17/18 type honesty + warp H/V + grapheme delete LIVE.
 Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
@@ -14,9 +14,10 @@ Exit complete: NO — blocked on external #1/#6/#9.
 
 | Area | Detail |
 |------|--------|
-| **P3-17/18** | AA · meta · para · justify · preview=bake · overset · fill · Properties · convert=full bake |
+| **P3-17/18** | warp H/V · Options bend · grapheme delete · prior AA/meta/preview/convert |
+| **Exit #1** | candidates.manifest.json (40 FNV) — still needs PS goldens |
 | **P3-25** | stacks · group-edge · height resize |
-| Tip | `1b6a66c` · deploy https://ps.strictlynifty.xyz |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 

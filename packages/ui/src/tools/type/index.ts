@@ -88,7 +88,81 @@ export function insertText(
   };
 }
 
-/** Delete backward (Backspace) or forward (Delete). */
+/**
+ * Delete one extended grapheme cluster (or UTF-16 surrogate pair) backward
+ * from `offset` (**P3-17** emoji/CJK edit honesty).
+ */
+export function deleteGraphemeBackward(
+  text: string,
+  offset: number,
+): { text: string; offset: number } {
+  const o = clampOffset(offset, text.length);
+  if (o <= 0) return { text, offset: 0 };
+  const before = text.slice(0, o);
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    try {
+      const segs = [
+        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+          before,
+        ),
+      ];
+      const last = segs[segs.length - 1];
+      if (last) {
+        const start = last.index;
+        return {
+          text: text.slice(0, start) + text.slice(o),
+          offset: start,
+        };
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+  // Surrogate-pair fallback when Segmenter unavailable.
+  let start = o - 1;
+  if (start > 0) {
+    const c = text.charCodeAt(start);
+    if (c >= 0xdc00 && c <= 0xdfff) {
+      const prev = text.charCodeAt(start - 1);
+      if (prev >= 0xd800 && prev <= 0xdbff) start -= 1;
+    }
+  }
+  return { text: text.slice(0, start) + text.slice(o), offset: start };
+}
+
+/** Delete one grapheme cluster forward from `offset`. */
+export function deleteGraphemeForward(
+  text: string,
+  offset: number,
+): { text: string; offset: number } {
+  const o = clampOffset(offset, text.length);
+  if (o >= text.length) return { text, offset: o };
+  const after = text.slice(o);
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    try {
+      const first = [
+        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+          after,
+        ),
+      ][0];
+      if (first) {
+        const end = o + first.segment.length;
+        return { text: text.slice(0, o) + text.slice(end), offset: o };
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+  let end = o + 1;
+  const c = text.charCodeAt(o);
+  if (c >= 0xd800 && c <= 0xdbff && end < text.length) {
+    const next = text.charCodeAt(end);
+    if (next >= 0xdc00 && next <= 0xdfff) end += 1;
+  }
+  return { text: text.slice(0, o) + text.slice(end), offset: o };
+}
+
+/** Delete backward (Backspace) or forward (Delete) — one grapheme. */
 export function deleteText(
   text: string,
   state: TypeToolState,
@@ -99,26 +173,23 @@ export function deleteText(
   }
   const o = clampOffset(state.caret.offset, text.length);
   if (direction === 'backward') {
-    if (o <= 0) return { text, state };
-    // UTF-16 safe-ish: delete one code unit; surrogate pairs need two steps.
-    const next = text.slice(0, o - 1) + text.slice(o);
+    const r = deleteGraphemeBackward(text, o);
     return {
-      text: next,
+      text: r.text,
       state: {
         ...state,
-        caret: { offset: o - 1, preferNext: false },
+        caret: { offset: r.offset, preferNext: false },
         selection: null,
         imeComposing: null,
       },
     };
   }
-  if (o >= text.length) return { text, state };
-  const next = text.slice(0, o) + text.slice(o + 1);
+  const r = deleteGraphemeForward(text, o);
   return {
-    text: next,
+    text: r.text,
     state: {
       ...state,
-      caret: { offset: o, preferNext: false },
+      caret: { offset: r.offset, preferNext: false },
       selection: null,
       imeComposing: null,
     },

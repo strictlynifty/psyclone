@@ -99,6 +99,9 @@ export function OptionsBar(): ReactNode {
   const [typeMask, setTypeMask] = useState(typeToolSettings.typeMask);
   const [typeVertical, setTypeVertical] = useState(typeToolSettings.vertical);
   const [typeWarp, setTypeWarp] = useState(typeToolSettings.warpStyle);
+  const [typeWarpBend, setTypeWarpBend] = useState(typeToolSettings.warpBend);
+  const [typeWarpH, setTypeWarpH] = useState(typeToolSettings.warpDistortH);
+  const [typeWarpV, setTypeWarpV] = useState(typeToolSettings.warpDistortV);
   const [shapeKind, setShapeKind] = useState<ShapeKind>(shapeToolSettings.kind);
   const [shapeFill, setShapeFill] = useState(shapeToolSettings.fill);
   const [shapeStroke, setShapeStroke] = useState(shapeToolSettings.stroke);
@@ -359,6 +362,10 @@ export function OptionsBar(): ReactNode {
                 const v = e.target.value as typeof typeToolSettings.warpStyle;
                 setTypeWarp(v);
                 typeToolSettings.warpStyle = v;
+                if (v !== 'none' && typeToolSettings.warpBend === 0) {
+                  typeToolSettings.warpBend = 50;
+                  setTypeWarpBend(50);
+                }
               }}
             >
               {(
@@ -388,6 +395,64 @@ export function OptionsBar(): ReactNode {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="psy-options-control" data-control="type-warp-bend">
+            <span className="psy-options-label">Bend</span>
+            <input
+              type="number"
+              className="psy-options-number"
+              min={-100}
+              max={100}
+              data-testid="options-type-warp-bend"
+              value={typeWarpBend}
+              disabled={typeWarp === 'none'}
+              onChange={(e) => {
+                const n = Math.max(
+                  -100,
+                  Math.min(100, Number(e.target.value) || 0),
+                );
+                setTypeWarpBend(n);
+                typeToolSettings.warpBend = n;
+              }}
+            />
+          </label>
+          <label className="psy-options-control" data-control="type-warp-dh">
+            <span className="psy-options-label">H%</span>
+            <input
+              type="number"
+              className="psy-options-number"
+              min={-100}
+              max={100}
+              data-testid="options-type-warp-h"
+              value={typeWarpH}
+              onChange={(e) => {
+                const n = Math.max(
+                  -100,
+                  Math.min(100, Number(e.target.value) || 0),
+                );
+                setTypeWarpH(n);
+                typeToolSettings.warpDistortH = n;
+              }}
+            />
+          </label>
+          <label className="psy-options-control" data-control="type-warp-dv">
+            <span className="psy-options-label">V%</span>
+            <input
+              type="number"
+              className="psy-options-number"
+              min={-100}
+              max={100}
+              data-testid="options-type-warp-v"
+              value={typeWarpV}
+              onChange={(e) => {
+                const n = Math.max(
+                  -100,
+                  Math.min(100, Number(e.target.value) || 0),
+                );
+                setTypeWarpV(n);
+                typeToolSettings.warpDistortV = n;
+              }}
+            />
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Click · type · Ctrl+Enter commit

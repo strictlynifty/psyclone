@@ -73,6 +73,8 @@ export function TypePanel(): ReactNode {
   const [para, setPara] = useState<ParagraphStyleVM>(syncParaFromSettings);
   const [warpStyle, setWarpStyle] = useState<WarpStyle>(typeToolSettings.warpStyle);
   const [warpBend, setWarpBend] = useState(typeToolSettings.warpBend);
+  const [warpDistortH, setWarpDistortH] = useState(typeToolSettings.warpDistortH);
+  const [warpDistortV, setWarpDistortV] = useState(typeToolSettings.warpDistortV);
   const [typeMask, setTypeMask] = useState(typeToolSettings.typeMask);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
   const setStatusMessage = useSessionStore((s) => s.setStatusMessage);
@@ -201,6 +203,38 @@ export function TypePanel(): ReactNode {
               const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
               setWarpBend(n);
               typeToolSettings.warpBend = n;
+            }}
+          />
+        </label>
+        <label className="psy-options-control">
+          <span className="psy-options-label">H Distort %</span>
+          <input
+            type="number"
+            className="psy-options-number"
+            min={-100}
+            max={100}
+            value={warpDistortH}
+            data-testid="type-warp-distort-h"
+            onChange={(e) => {
+              const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
+              setWarpDistortH(n);
+              typeToolSettings.warpDistortH = n;
+            }}
+          />
+        </label>
+        <label className="psy-options-control">
+          <span className="psy-options-label">V Distort %</span>
+          <input
+            type="number"
+            className="psy-options-number"
+            min={-100}
+            max={100}
+            value={warpDistortV}
+            data-testid="type-warp-distort-v"
+            onChange={(e) => {
+              const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
+              setWarpDistortV(n);
+              typeToolSettings.warpDistortV = n;
             }}
           />
         </label>

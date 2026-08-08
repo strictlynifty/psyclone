@@ -105,6 +105,9 @@ export const typeToolSettings = {
   /** Warp Text (**P3-18**). */
   warpStyle: 'none' as WarpStyle,
   warpBend: 50,
+  /** Horizontal / vertical distortion (−100…100), PS Warp subset. */
+  warpDistortH: 0,
+  warpDistortV: 0,
   /** Type Mask: commit glyph alpha → selection, no new layer (**P3-18**). */
   typeMask: false,
   /**
@@ -445,13 +448,19 @@ export function rasterizeTextRgba(
   let height = h;
   let pixels = img.data;
   // Warp Text (**P3-18**) — mesh remap after glyph rasterization.
-  if (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend !== 0) {
+  if (
+    (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend !== 0) ||
+    typeToolSettings.warpDistortH !== 0 ||
+    typeToolSettings.warpDistortV !== 0
+  ) {
     const warped = safeWarpRgba(
       pixels,
       width,
       height,
       typeToolSettings.warpStyle,
       typeToolSettings.warpBend,
+      typeToolSettings.warpDistortH,
+      typeToolSettings.warpDistortV,
     );
     width = warped.width;
     height = warped.height;
@@ -563,6 +572,9 @@ export function typeReeditSessionFromMeta(
     vertical?: boolean;
     warpStyle?: string;
     warpBend?: number;
+    warpDistortH?: number;
+    warpDistortV?: number;
+    fillHex?: string;
   },
 ): Session {
   // Seed pending multi-style runs for Character panel apply-to-range.
@@ -602,6 +614,12 @@ export function typeReeditSessionFromMeta(
     typeToolSettings.warpStyle = meta.warpStyle as WarpStyle;
   }
   if (meta.warpBend !== undefined) typeToolSettings.warpBend = meta.warpBend;
+  if (meta.warpDistortH !== undefined) {
+    typeToolSettings.warpDistortH = meta.warpDistortH;
+  }
+  if (meta.warpDistortV !== undefined) {
+    typeToolSettings.warpDistortV = meta.warpDistortV;
+  }
   if (meta.fillHex !== undefined) {
     typeToolSettings.fillHex = meta.fillHex ?? null;
   }
@@ -1313,6 +1331,8 @@ export function useTypeTool(): void {
                     vertical: typeToolSettings.vertical,
                     warpStyle: typeToolSettings.warpStyle,
                     warpBend: typeToolSettings.warpBend,
+                    warpDistortH: typeToolSettings.warpDistortH,
+                    warpDistortV: typeToolSettings.warpDistortV,
                     fillHex: fg,
                   };
                 })(),
@@ -1501,21 +1521,42 @@ export function useTypeTool(): void {
       }
       if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
-        // Align with pure type caret model (**P3-17** deleteText semantics).
+        // Grapheme-aware delete (**P3-17** emoji/CJK honesty).
         const { start, end } = selRange(s);
         if (end > start) {
           sessionRef.current = replaceSelection(s, '');
         } else if (e.key === 'Backspace' && s.caret > 0) {
-          const next = s.text.slice(0, s.caret - 1) + s.text.slice(s.caret);
-          sessionRef.current = {
-            ...s,
-            text: next,
-            caret: s.caret - 1,
-            anchor: s.caret - 1,
-          };
+          void import('../tools/type/index.js').then(
+            ({ deleteGraphemeBackward }) => {
+              const cur = sessionRef.current;
+              if (!cur) return;
+              const r = deleteGraphemeBackward(cur.text, cur.caret);
+              sessionRef.current = {
+                ...cur,
+                text: r.text,
+                caret: r.offset,
+                anchor: r.offset,
+              };
+              redraw();
+            },
+          );
+          return;
         } else if (e.key === 'Delete' && s.caret < s.text.length) {
-          const next = s.text.slice(0, s.caret) + s.text.slice(s.caret + 1);
-          sessionRef.current = { ...s, text: next, anchor: s.caret };
+          void import('../tools/type/index.js').then(
+            ({ deleteGraphemeForward }) => {
+              const cur = sessionRef.current;
+              if (!cur) return;
+              const r = deleteGraphemeForward(cur.text, cur.caret);
+              sessionRef.current = {
+                ...cur,
+                text: r.text,
+                caret: r.offset,
+                anchor: r.offset,
+              };
+              redraw();
+            },
+          );
+          return;
         }
         redraw();
         return;

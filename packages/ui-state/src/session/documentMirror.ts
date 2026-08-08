@@ -53,6 +53,8 @@ export interface MirrorTypeMeta {
   readonly vertical?: boolean;
   readonly warpStyle?: string;
   readonly warpBend?: number;
+  readonly warpDistortH?: number;
+  readonly warpDistortV?: number;
   readonly fillHex?: string;
 }
 

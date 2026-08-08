@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P3-17/18 type honesty + convert contour + P3-25)
-**Tip:** `1b6a66c` · branch `main`
+**Last updated:** 2026-08-08 (warp H/V · grapheme delete · style manifest)
+**Tip:** *(pending)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,24 +27,24 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-17/18 type** | AA · meta · para · justify · preview=bake · overset · fill · Properties · **convert=full bake** |
-| **P3-25 stacks** | accordion + group-edge + height resize LIVE |
+| **P3-18 warp** | H/V distortion + Options bend LIVE |
+| **P3-17 delete** | grapheme/Segmenter Backspace·Delete |
+| **Exit #1 tooling** | `manifest-candidates.mjs` + 40-case checksums |
+| **Prior type/dock** | AA · meta · preview=bake · stacks · convert |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-typeTool clip/justify · typeConvert AA · typeReedit chrome · dockDrop (22)
+typeCaret grapheme · textWarp H/V · typeTool · style manifest 40 complete
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO** — remaining blockers are **external**:
-- #1 PS style goldens (`PSYCLONE_STYLE_GOLDENS`, never self-bless)
+- #1 PS style goldens (`PSYCLONE_STYLE_GOLDENS`, never self-bless) — candidates+manifest ready
 - #6 3-OS glyph render proof
 - #9 packaged Electron taskkill
-- Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025
-
-Unblocked type/dock residual for this session: largely closed.
+- Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025 · MissingFonts = P4-13
 
 ## Next unblocked
 
-MissingFonts dialog surface · style-emit harness docs · external **#1/#6/#9**
+external **#1/#6/#9** only for product-complete; optional Phase 4 MissingFonts

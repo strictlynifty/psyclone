@@ -7,7 +7,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
-| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism + FNV + **`style-emit-candidates` → case-NN.out.rgba**; **±2/255 needs external PS `case-NN.rgba` goldens** (never self-bless) |
+| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism + FNV + **`style-emit-candidates` → case-NN.out.rgba** + **`manifest-candidates.mjs` checksum handoff**; **±2/255 needs external PS `case-NN.rgba` goldens** (never self-bless) |
 | 2 | 12-filter smart stack, one shared mask | **Pass (unit)** | 12-stack reopen/params/toggle/clear-last + **one shared mask** cardinality; adversarial array-mask reject |
 | 3 | 60-layer / 20-adj interactive <100 ms | **Pass (paint-host release)** | ROI p50=**15.96 ms** / p95=16.34 ms (Ryzen 5 1600). Full 2k ~2.1 s not claimed. `tools/interactive-budget/measured.json` |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |

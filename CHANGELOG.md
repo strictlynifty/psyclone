@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-17/18 warp H/V + grapheme delete + style handoff (2026-08-08)
+
+- **Warp H/V distortion** (−100…100) on bake path + Type panel + Options bar bend/H/V.
+- **Grapheme-aware Backspace/Delete** (`Intl.Segmenter` + surrogate fallback) for emoji/CJK.
+- **Style candidates manifest** (`tools/style-fidelity/manifest-candidates.mjs`) — FNV/sha for exit #1 handoff; never goldens.
+
 ### P3-17/18 type honesty polish (2026-08-08)
 
 - **Anti-alias methods** (Sharp/Crisp/Strong/Smooth) applied on the main type commit path via `applyAntiAliasRgba`.

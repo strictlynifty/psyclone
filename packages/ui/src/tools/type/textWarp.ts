@@ -127,7 +127,29 @@ export function warpDisplacementX(
 }
 
 /**
- * Remap `src` with vertical warp. Output is larger by vertical pad so arcs are not clipped.
+ * Horizontal / vertical distortion extras (PS Warp Text subset) — pure shear
+ * on top of style bend (`06` / **P3-18**). Range −100…100.
+ */
+export function warpDistortExtras(
+  u: number,
+  v: number,
+  distortH: number,
+  distortV: number,
+): { dx: number; dy: number } {
+  const h = Math.max(-100, Math.min(100, distortH || 0)) / 100;
+  const vt = Math.max(-100, Math.min(100, distortV || 0)) / 100;
+  const cx = u - 0.5;
+  const cy = v - 0.5;
+  // H: top/bottom edge shear · V: left/right edge shear (honest mesh, not FreeType).
+  return {
+    dx: h * cy * 0.45,
+    dy: vt * cx * 0.45,
+  };
+}
+
+/**
+ * Remap `src` with style bend + optional H/V distortion.
+ * Output is larger by pad so arcs are not clipped.
  * Inverse-map sampling (nearest) for adversarial stability at edges.
  */
 export function warpRgba(
@@ -136,13 +158,26 @@ export function warpRgba(
   height: number,
   style: WarpStyle,
   bend: number,
+  distortH = 0,
+  distortV = 0,
 ): { width: number; height: number; pixels: Uint8ClampedArray } {
-  if (style === 'none' || bend === 0 || width < 1 || height < 1) {
+  const hasStyle = style !== 'none' && bend !== 0;
+  const hasDistort = distortH !== 0 || distortV !== 0;
+  if ((!hasStyle && !hasDistort) || width < 1 || height < 1) {
     return { width, height, pixels: src };
   }
-  const amp = Math.abs(bend) / 100;
+  const amp = Math.max(
+    Math.abs(bend) / 100,
+    Math.abs(distortH) / 100,
+    Math.abs(distortV) / 100,
+  );
   const padY = Math.max(2, Math.ceil(height * amp * 0.45));
-  const needsX = style === 'twist' || style === 'squeeze' || style === 'fisheye' || style === 'inflate';
+  const needsX =
+    hasDistort ||
+    style === 'twist' ||
+    style === 'squeeze' ||
+    style === 'fisheye' ||
+    style === 'inflate';
   const padX = needsX ? Math.max(2, Math.ceil(width * amp * 0.25)) : 0;
   const outH = height + padY * 2;
   const outW = width + padX * 2;
@@ -152,8 +187,11 @@ export function warpRgba(
       const u = (x + 0.5 - padX) / width;
       const vOut = (y + 0.5 - padY) / height;
       // Inverse-map sampling: source = output − displacement.
-      const dy = warpDisplacementY(style, u, vOut, bend);
-      const dx = warpDisplacementX(style, u, vOut, bend);
+      const dyStyle = hasStyle ? warpDisplacementY(style, u, vOut, bend) : 0;
+      const dxStyle = hasStyle ? warpDisplacementX(style, u, vOut, bend) : 0;
+      const extra = warpDistortExtras(u, vOut, distortH, distortV);
+      const dy = dyStyle + extra.dy;
+      const dx = dxStyle + extra.dx;
       const srcYf = y - padY - dy * height;
       const srcXf = x - padX - dx * width;
       const srcX = Math.round(srcXf);
@@ -419,11 +457,21 @@ export function safeWarpRgba(
   height: number,
   style: WarpStyle,
   bend: number,
+  distortH = 0,
+  distortV = 0,
 ): { width: number; height: number; pixels: Uint8ClampedArray } {
   if (width < 1 || height < 1 || src.length < width * height * 4) {
     return { width: Math.max(0, width), height: Math.max(0, height), pixels: src };
   }
-  return warpRgba(src, width, height, style, clampBend(bend));
+  return warpRgba(
+    src,
+    width,
+    height,
+    style,
+    clampBend(bend),
+    clampBend(distortH),
+    clampBend(distortV),
+  );
 }
 
 export type TypeCommitMode = 'rasterLayer' | 'typeMask';
