@@ -6,17 +6,20 @@
 ## Resume
 
 ```
-Soft Type Mask A8 (temp layer + SelectLayerTransparency).
-Fade Amount… prompt; List/Delete patterns. Exit product-complete: NO.
+Soft Type Mask A8; Vertical Type; Fade Amount…; Offset filter.
+Exit product-complete: NO — #1 PS goldens / #6 glyphs / #9 packaged kill.
 ```
 
-## Latest wave
+## Latest wave (main tip ~`8433406`)
 
 | Area | Detail |
 |------|--------|
 | **P3-18 soft mask** | `typeMaskSelect.applySoftTypeMaskFromRaster` — Type tool + Type on Path; AABB fallback |
+| **P3-18 vertical** | Options bar + Type ▸ Vertical Type — character columns |
 | **Edit Fade** | Fade Amount… + parseFadeAmount; List/Delete Last Pattern menus |
+| **P3-20** | Filter ▸ Offset menu |
 | Tests | core **457**; typeMaskSelect + fadeAmount vitest |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)
 
