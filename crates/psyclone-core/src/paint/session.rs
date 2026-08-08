@@ -2863,15 +2863,25 @@ impl PaintWorkspace {
 
     /// Build selection from one layer channel plane (**P3-24**).
     ///
-    /// `channel`: 0=R, 1=G, 2=B, 3=A. Values become the selection mask A8.
+    /// `channel`: 0=R, 1=G, 2=B, 3=A, 4=luminance (Rec.709 of RGB composite plane).
+    /// Values become the selection mask A8. When `invert`, coverage is complemented.
     pub fn select_layer_channel(&mut self, id: LayerId, channel: u8) -> PsyResult<()> {
+        self.select_layer_channel_ex(id, channel, false)
+    }
+
+    /// Extended channel→selection with invert (**P3-24**).
+    pub fn select_layer_channel_ex(
+        &mut self,
+        id: LayerId,
+        channel: u8,
+        invert: bool,
+    ) -> PsyResult<()> {
         if !self.stores.contains_key(&id) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "SelectLayerChannel: missing layer",
             ));
         }
-        let ch = channel.min(3) as usize;
         let roi = DocRect {
             x: 0,
             y: 0,
@@ -2889,8 +2899,26 @@ impl PaintWorkspace {
         };
         let n = (self.width as usize).saturating_mul(self.height as usize);
         let mut mask = vec![0u8; n];
-        for i in 0..n {
-            mask[i] = rgba[i * 4 + ch];
+        if channel >= 4 {
+            // Composite luminance (Rec.709) — Channels panel RGB row.
+            for i in 0..n {
+                let o = i * 4;
+                let r = f32::from(rgba[o]);
+                let g = f32::from(rgba[o + 1]);
+                let b = f32::from(rgba[o + 2]);
+                let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                mask[i] = y.round().clamp(0.0, 255.0) as u8;
+            }
+        } else {
+            let ch = channel as usize;
+            for i in 0..n {
+                mask[i] = rgba[i * 4 + ch];
+            }
+        }
+        if invert {
+            for v in &mut mask {
+                *v = 255u8.saturating_sub(*v);
+            }
         }
         self.selection = Some(mask);
         self.revision = self.revision.saturating_add(1);
@@ -5946,6 +5974,24 @@ mod tests {
         w.remove_layer(id);
         assert!(w.selection.is_some());
         assert_eq!(w.selection.as_ref().unwrap()[3 * 8 + 3], 255);
+    }
+
+    #[test]
+    fn select_layer_channel_luminance_and_invert() {
+        let mut w = PaintWorkspace::new(2, 1, 64).unwrap();
+        let id = lid(94);
+        w.ensure_layer(id, false).unwrap();
+        // White and black
+        let rgba = vec![255u8, 255, 255, 255, 0, 0, 0, 255];
+        w.load_layer_rgba(id, 0, 0, 2, 1, &rgba).unwrap();
+        w.select_layer_channel_ex(id, 4, false).unwrap();
+        let sel = w.selection.as_ref().unwrap();
+        assert!(sel[0] > 250);
+        assert!(sel[1] < 5);
+        w.select_layer_channel_ex(id, 4, true).unwrap();
+        let inv = w.selection.as_ref().unwrap();
+        assert!(inv[0] < 5);
+        assert!(inv[1] > 250);
     }
 
     #[test]

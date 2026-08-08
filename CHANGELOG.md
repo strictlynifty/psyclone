@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Select All Layers + channel luminance selection (2026-08-08)
+
+- **Select ▸ All Layers** (⌘⌥A), **Deselect Layers**, **Find Layers…** — multi-select via `selectedLayerIds`.
+- **Channels Load as selection:** RGB row → Rec.709 luminance; Alt-click invert. Protocol `SelectLayerChannel.invert` + channel index 4.
+
 ### Magic Wand / Bucket Sample Size + RGB Chebyshev (2026-08-08)
 
 - **Sample Size** shared with Eyedropper (1 / 3×3 / 5×5 / 11×11 / 31×31): seed is unweighted box mean of opaque pixels — **Wand, Bucket, Magic Eraser**.

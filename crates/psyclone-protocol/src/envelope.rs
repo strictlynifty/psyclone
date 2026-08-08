@@ -755,12 +755,15 @@ pub enum Command {
     },
     /// Selection from one layer channel plane (**P3-24**).
     ///
-    /// `channel`: 0=R, 1=G, 2=B, 3=A. Plane bytes become the A8 selection mask.
+    /// `channel`: 0=R, 1=G, 2=B, 3=A, 4=Rec.709 luminance. Plane bytes become A8 mask.
     SelectLayerChannel {
         /// Source paint layer.
         layer: crate::id::LayerId,
-        /// Channel index 0..3.
+        /// Channel index 0..4 (4 = luminance).
         channel: u8,
+        /// When true, invert coverage after load.
+        #[serde(default)]
+        invert: bool,
     },
     /// Define a paint-host pattern tile from base64 RGBA8 (**P3-30**).
     DefinePaintPattern {

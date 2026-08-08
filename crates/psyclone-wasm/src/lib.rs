@@ -1767,12 +1767,16 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
-                Command::SelectLayerChannel { layer, channel } => {
+                Command::SelectLayerChannel {
+                    layer,
+                    channel,
+                    invert,
+                } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.select_layer_channel(*layer, *channel)
+                            ws.select_layer_channel_ex(*layer, *channel, *invert)
                                 .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }

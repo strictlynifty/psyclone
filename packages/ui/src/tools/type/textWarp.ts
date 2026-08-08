@@ -475,7 +475,14 @@ export function channelRowLabel(name: string, kind: string): string {
 }
 
 export function canLoadChannelAsSelection(kind: string): boolean {
-  return kind === 'alpha' || kind === 'spot' || kind === 'red' || kind === 'green' || kind === 'blue';
+  return (
+    kind === 'alpha' ||
+    kind === 'spot' ||
+    kind === 'red' ||
+    kind === 'green' ||
+    kind === 'blue' ||
+    kind === 'composite'
+  );
 }
 
 export function canDuplicateChannel(kind: string): boolean {

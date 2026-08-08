@@ -1158,9 +1158,10 @@ export function AppShell() {
                 'Merge Channels: need three mono document tabs (structure deferred)',
               );
           }}
-          onLoadAsSelection={(id) => {
+          onLoadAsSelection={(id, invert) => {
             const ch = channels.find((c) => c.id === id);
             if (!ch) return;
+            const inv = invert === true;
             void import('../viewport/corePaint.js').then(
               async ({
                 coreSelectLayerChannel,
@@ -1172,16 +1173,18 @@ export function AppShell() {
                 const d = useSessionStore.getState().document;
                 const layerId = d.activeLayerId;
                 if (!layerId) return;
-                // True channel plane → selection (**P3-24**), not colour-range proxy.
+                // True channel plane → selection (**P3-24**). Alt = invert.
                 let ok = false;
                 if (ch.kind === 'red') {
-                  ok = await coreSelectLayerChannel(layerId, 0);
+                  ok = await coreSelectLayerChannel(layerId, 0, inv);
                 } else if (ch.kind === 'green') {
-                  ok = await coreSelectLayerChannel(layerId, 1);
+                  ok = await coreSelectLayerChannel(layerId, 1, inv);
                 } else if (ch.kind === 'blue') {
-                  ok = await coreSelectLayerChannel(layerId, 2);
+                  ok = await coreSelectLayerChannel(layerId, 2, inv);
                 } else if (ch.kind === 'alpha') {
-                  ok = await coreSelectLayerChannel(layerId, 3);
+                  ok = await coreSelectLayerChannel(layerId, 3, inv);
+                } else if (ch.kind === 'composite') {
+                  ok = await coreSelectLayerChannel(layerId, 4, inv);
                 } else {
                   ok = await coreSelectTransparency(layerId);
                 }
@@ -1195,7 +1198,7 @@ export function AppShell() {
                   .getState()
                   .setStatusMessage(
                     ok
-                      ? statusLoadChannelSelection(ch.name)
+                      ? `${statusLoadChannelSelection(ch.name)}${inv ? ' · invert' : ''}`
                       : `Load ${ch.name} as selection failed`,
                   );
               },

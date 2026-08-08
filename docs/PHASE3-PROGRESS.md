@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Wand Sample Size + Chebyshev RGB metric;
-Colour Range dialog; Wand AA; Sample All Layers; Magic Eraser.
+Select All Layers / Find Layers; channel luminance + invert load;
+Wand Sample Size; Colour Range dialog; Sample All; Magic Eraser.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Wand** | Sample Size shared with Eyedropper; seed box mean |
-| **Wand** | Match: max-channel RGB + transparent gate |
+| **Select** | All Layers, Deselect Layers, Find Layers |
+| **Channels** | Luminance load + Alt invert |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

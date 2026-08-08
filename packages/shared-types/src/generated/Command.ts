@@ -1048,9 +1048,13 @@ export type Command =
        */
       layer: LayerId;
       /**
-       * Channel index 0..3.
+       * Channel index 0..4 (4 = luminance).
        */
       channel: number;
+      /**
+       * When true, invert coverage after load.
+       */
+      invert: boolean;
     }
   | {
       op: 'DefinePaintPattern';

@@ -32,8 +32,8 @@ export interface ChannelsPanelProps {
   onToggleVisible: (id: string) => void;
   /** Solo: show only this channel (plus composite eye). */
   onSolo?: (id: string) => void;
-  /** Load channel as selection (alpha / component approx). */
-  onLoadAsSelection?: (id: string) => void;
+  /** Load channel as selection (alpha / component). Second arg: invert. */
+  onLoadAsSelection?: (id: string, invert?: boolean) => void;
   onNewAlpha?: () => void;
   onNewSpot?: () => void;
   /** Delete active alpha/spot channel. */
@@ -158,8 +158,8 @@ export function ChannelsPanel({
                 type="button"
                 className="psy-channel-action"
                 data-testid={channelLoadSelTestId(ch.id)}
-                title="Load as selection"
-                onClick={() => onLoadAsSelection?.(ch.id)}
+                title="Load as selection · Alt = invert"
+                onClick={(e) => onLoadAsSelection?.(ch.id, e.altKey)}
               >
                 ⧉
               </button>

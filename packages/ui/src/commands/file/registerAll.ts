@@ -1805,6 +1805,78 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // Select ▸ All Layers / Deselect Layers / Find Layers (**P3-24** / PS Select menu).
+  try {
+    registerCommand({
+      id: asCommandId('select.allLayers'),
+      label: 'All Layers',
+      menuPath: ['Select'],
+      accelerator: 'CmdOrCtrl+Alt+A',
+      isEnabled: () => run().document.roots.length > 0,
+      run: async () => {
+        const { collectSelectableLayerIds } = await import(
+          '../../layers/selectLayers.js'
+        );
+        const d = run().document;
+        const ids = collectSelectableLayerIds(d.roots, d.layers);
+        if (ids.length === 0) {
+          run().setStatusMessage('No selectable layers');
+          return;
+        }
+        run().setSelectedLayerIds(ids);
+        run().setStatusMessage(`Selected ${ids.length} layer(s)`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('select.deselectLayers'),
+      label: 'Deselect Layers',
+      menuPath: ['Select'],
+      accelerator: null,
+      isEnabled: () => run().selectedLayerIds.length > 0,
+      run: () => {
+        const id = run().document.activeLayerId;
+        run().setSelectedLayerIds(id ? [id] : []);
+        run().setStatusMessage(
+          id ? 'Deselected multi-layer selection' : 'No active layer',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('select.findLayers'),
+      label: 'Find Layers…',
+      menuPath: ['Select'],
+      accelerator: null,
+      isEnabled: () => run().document.roots.length > 0,
+      run: async () => {
+        const { findLayersByName } = await import('../../layers/selectLayers.js');
+        const raw = window.prompt('Find layers (name contains)', '');
+        if (raw == null) return;
+        const d = run().document;
+        const ids = findLayersByName(d.roots, d.layers, raw);
+        if (ids.length === 0) {
+          run().setStatusMessage(`No layers matching “${raw}”`);
+          return;
+        }
+        run().setSelectedLayerIds(ids);
+        run().setStatusMessage(
+          `Found ${ids.length}: ${ids.map((id) => d.layers[id]?.name ?? id).join(', ')}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.deleteHidden'),
