@@ -1491,6 +1491,61 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script backgroundEraser failed');
         return;
       }
+      case 'dodgeBurn': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('dodgeBurn: layerId required');
+        const burn = Boolean(params.burn);
+        const amount = Math.max(0, Math.min(1, num('amount', 0.35)));
+        const { coreDodgeBurn, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script dodgeBurn: core not ready');
+          return;
+        }
+        const ok = await coreDodgeBurn(id, burn, amount);
+        if (!ok) throw new Error('script dodgeBurn failed');
+        return;
+      }
+      case 'definePaintPattern': {
+        const patternId = str('patternId') || str('pattern_id');
+        if (!patternId) throw new Error('definePaintPattern: patternId required');
+        const name = str('name') || str('patternName') || patternId;
+        const tileW = Math.max(
+          1,
+          Math.floor(num('tileWidth', num('width', 0))),
+        );
+        const tileH = Math.max(
+          1,
+          Math.floor(num('tileHeight', num('height', 0))),
+        );
+        const rgbaB64 = str('rgbaB64') || str('rgba_b64');
+        if (!rgbaB64) throw new Error('definePaintPattern: rgbaB64 required');
+        const { coreDefinePaintPattern, isCorePaintAvailable } = await import(
+          '../viewport/corePaint.js'
+        );
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage('script definePaintPattern: core not ready');
+          return;
+        }
+        let bytes: Uint8Array;
+        try {
+          const bin = atob(rgbaB64);
+          bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        } catch {
+          throw new Error('definePaintPattern: invalid base64');
+        }
+        const ok = await coreDefinePaintPattern(
+          patternId,
+          name,
+          tileW,
+          tileH,
+          bytes,
+        );
+        if (!ok) throw new Error('script definePaintPattern failed');
+        return;
+      }
       case 'selectionToExtraChannel': {
         const channelId = str('channelId') || str('id');
         if (!channelId) throw new Error('selectionToExtraChannel: channelId required');

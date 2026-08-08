@@ -91,6 +91,8 @@ const RECORDABLE = new Set([
   'smudge',
   'redEye',
   'backgroundEraser',
+  'dodgeBurn',
+  'definePaintPattern',
 ]);
 
 const FS_COMMANDS = new Set([

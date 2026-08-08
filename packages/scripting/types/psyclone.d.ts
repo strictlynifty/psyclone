@@ -113,7 +113,9 @@ export type ScriptCommandId =
   | 'spotHeal'
   | 'smudge'
   | 'redEye'
-  | 'backgroundEraser';
+  | 'backgroundEraser'
+  | 'dodgeBurn'
+  | 'definePaintPattern';
 
 declare const psyclone: Psyclone;
 export default psyclone;

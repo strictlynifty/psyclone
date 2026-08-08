@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (smudge/redEye/bgEraser + clone/heal + style/channels)
-**Tip commit:** `5f89356` · branch `main`
+**Last updated:** 2026-08-08 (dodgeBurn/definePattern + prior tools)
+**Tip commit:** `(pending)` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,16 +28,16 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 5f89356 | **smudge**, **redEye**, **backgroundEraser** |
-| bd931c1 | **cloneStamp**, **healBrush**, **spotHeal** |
+| (this) | **dodgeBurn**, **definePaintPattern** (+ mergeDown dual-write hook) |
+| 5f89356 | smudge / redEye / backgroundEraser |
+| bd931c1 | cloneStamp / healBrush / spotHeal |
 | c8806a0 | rasterizeLayerStyle + extra channels |
 | cac9e03 | setLayerStyle |
-| 9fe74ba | selectLayerChannel / patch / globalLight / fillPaintPattern |
-| Prior | selectQuick/colour/path-bool + path/fade/stroke/transform/masks |
+| Prior | channel/patch/light/pattern + select suite + path/fade |
 
 ## Tests
 
-recordability **89** · script smoke **79** · smudge/redEye/clone play green
+recordability **91** · script smoke **81** · dodgeBurn + definePattern play green
 
 ## Phase map (honest)
 
@@ -53,13 +53,8 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Toolbar: `TOOLBAR_SLOTS` flyouts; footer FG/BG/QM/F; shape/type flyouts.
-- Selection suite + masks + gradient + stroke + transform + paths + fade (prior).
-- selectQuick / colourRange / workPathBoolean / selectLayerChannel dual-write.
-- patchSelection / fadeLastOp best-effort on play when preconditions missing.
-- fillPaintPattern optional inline define (`tileWidth`/`tileHeight`/`rgbaB64`) for self-contained Actions.
-- setLayerStyle paints style stack on play; optional pattern inline for patternOverlay.
-- rasterizeLayerStyle best-effort when no style; extraChannelToSelection best-effort if missing.
-- cloneStamp / healBrush / spotHeal / redEye / backgroundEraser record dab arrays per stroke batch.
-- smudge records segment endpoints; play best-effort per dab/segment.
+- Toolbar flyouts; selection/masks/gradient/paths/fade/styles residual.
+- definePaintPattern records rgbaB64; fillPaintPattern may also inline-define.
+- dodgeBurn amount 0..=1; selection-masked on paint host.
+- mergeDown: core dual-write; menu path uses `record:false` + intoLayerId params.
 - After corePlayAction: mirror re-read store each step.

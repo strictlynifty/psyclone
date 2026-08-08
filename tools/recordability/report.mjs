@@ -76,6 +76,8 @@ const REGISTRY = [
   { id: 'smudge', recordable: true, reason: null },
   { id: 'redEye', recordable: true, reason: null },
   { id: 'backgroundEraser', recordable: true, reason: null },
+  { id: 'dodgeBurn', recordable: true, reason: null },
+  { id: 'definePaintPattern', recordable: true, reason: null },
   { id: 'paintStroke', recordable: true, reason: null },
   { id: 'setBlendMode', recordable: true, reason: null },
   { id: 'applyFilter', recordable: true, reason: null },

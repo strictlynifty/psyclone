@@ -1,6 +1,6 @@
 # Command recordability report
 
-Generated: 2026-08-08T23:16:10.404Z
+Generated: 2026-08-08T23:19:14.111Z
 
 | ID | Recordable | Reason |
 |---|---|---|
@@ -65,6 +65,8 @@ Generated: 2026-08-08T23:16:10.404Z
 | smudge | yes | — |
 | redEye | yes | — |
 | backgroundEraser | yes | — |
+| dodgeBurn | yes | — |
+| definePaintPattern | yes | — |
 | paintStroke | yes | — |
 | setBlendMode | yes | — |
 | applyFilter | yes | — |

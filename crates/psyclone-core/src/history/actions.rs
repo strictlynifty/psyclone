@@ -160,7 +160,9 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         | "spotHeal"
         | "smudge"
         | "redEye"
-        | "backgroundEraser" => Ok(()),
+        | "backgroundEraser"
+        | "dodgeBurn"
+        | "definePaintPattern" => Ok(()),
         "cropDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -559,6 +561,84 @@ pub fn play_action_with_paint(
                         command_id: step.command_id.clone(),
                         message: e,
                     });
+                }
+            }
+            "dodgeBurn" => {
+                let layer = match layer_id(p, "layerId") {
+                    Ok(id) => id,
+                    Err(e) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: e,
+                        });
+                    }
+                };
+                let burn = p.get("burn").and_then(|v| v.as_bool()).unwrap_or(false);
+                let amount = p
+                    .get("amount")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.35) as f32;
+                let _ = ws.ensure_layer(layer, false);
+                if let Err(e) = ws.dodge_burn(layer, burn, amount) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
+                }
+            }
+            "definePaintPattern" => {
+                let pattern_id = p
+                    .get("patternId")
+                    .or_else(|| p.get("pattern_id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if pattern_id.is_empty() {
+                    continue;
+                }
+                let name = p
+                    .get("name")
+                    .or_else(|| p.get("patternName"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(pattern_id);
+                let w = p
+                    .get("tileWidth")
+                    .or_else(|| p.get("width"))
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0);
+                let h = p
+                    .get("tileHeight")
+                    .or_else(|| p.get("height"))
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(0);
+                let b64 = p
+                    .get("rgbaB64")
+                    .or_else(|| p.get("rgba_b64"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                if w == 0 || h == 0 || b64.is_empty() {
+                    continue;
+                }
+                match base64_decode_loose(b64) {
+                    Ok(bytes) => {
+                        if let Err(e) =
+                            ws.define_pattern_rgba(pattern_id, name, w as u32, h as u32, &bytes)
+                        {
+                            return Err(PlayError {
+                                step_index: i,
+                                command_id: step.command_id.clone(),
+                                message: e.message.clone(),
+                            });
+                        }
+                    }
+                    Err(()) => {
+                        return Err(PlayError {
+                            step_index: i,
+                            command_id: step.command_id.clone(),
+                            message: "definePaintPattern: invalid base64".into(),
+                        });
+                    }
                 }
             }
             "liquifyCommit" => {
@@ -3996,6 +4076,88 @@ mod tests {
             }],
         };
         play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+    }
+
+    #[test]
+    fn play_with_paint_dodge_burn() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.fill_layer_solid(layer, 128, 128, 128, 255).unwrap();
+        let action = Action {
+            name: "db".into(),
+            steps: vec![RecordedStep {
+                command_id: "dodgeBurn".into(),
+                params: serde_json::json!({
+                    "layerId": a,
+                    "burn": false,
+                    "amount": 0.5
+                }),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 8,
+                height: 8,
+            })
+            .unwrap();
+        assert!(flat[0] > 128, "dodge lightens");
+    }
+
+    #[test]
+    fn play_with_paint_define_pattern() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, _) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(4, 4, 16).unwrap();
+        let layer = lid(10);
+        ws.ensure_layer(layer, false).unwrap();
+        // Define then fill via chained action steps.
+        let action = Action {
+            name: "def".into(),
+            steps: vec![
+                RecordedStep {
+                    command_id: "definePaintPattern".into(),
+                    params: serde_json::json!({
+                        "patternId": "p-def",
+                        "name": "red",
+                        "tileWidth": 1,
+                        "tileHeight": 1,
+                        "rgbaB64": "/wAA/w=="
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+                RecordedStep {
+                    command_id: "fillPaintPattern".into(),
+                    params: serde_json::json!({
+                        "layerId": a,
+                        "patternId": "p-def",
+                        "x": 0, "y": 0,
+                        "width": 4, "height": 4
+                    }),
+                    enabled: true,
+                    modal: false,
+                },
+            ],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        let flat = ws
+            .flatten_rgba(psyclone_protocol::DocRect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 4,
+            })
+            .unwrap();
+        assert_eq!(flat[0], 255);
+        assert_eq!(flat[3], 255);
     }
 
     #[test]

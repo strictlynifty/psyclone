@@ -314,6 +314,16 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "BackgroundEraser",
             &["layerId", "dabs"],
         ),
+        rec(
+            "dodgeBurn",
+            "DodgeBurn",
+            &["layerId", "burn", "amount"],
+        ),
+        rec(
+            "definePaintPattern",
+            "DefinePaintPattern",
+            &["patternId", "name", "tileWidth", "tileHeight", "rgbaB64"],
+        ),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
         rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),

@@ -3779,7 +3779,8 @@ export function registerShellFileCommands(): void {
         }
         const lower = roots[i - 1]!;
         if (isCorePaintAvailable()) {
-          const ok = await coreMergeDown(upper);
+          // record:false — explicit step below carries intoLayerId.
+          const ok = await coreMergeDown(upper, { record: false });
           if (ok) {
             // Mirror: drop upper, keep lower active.
             run().setActiveLayer(upper);

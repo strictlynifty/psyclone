@@ -472,7 +472,14 @@ export async function coreMagicWand(
   return ok;
 }
 
-export async function coreMergeDown(upperMirrorId: string): Promise<boolean> {
+/**
+ * Merge upper paint layer into the one below.
+ * Records `mergeDown` when Actions Record is on.
+ */
+export async function coreMergeDown(
+  upperMirrorId: string,
+  opts?: { record?: boolean },
+): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -493,6 +500,20 @@ export async function coreMergeDown(upperMirrorId: string): Promise<boolean> {
   const res = await handle.submit(batch);
   if (isOk(res) && res.value.ok) {
     coreHasPixels = true;
+    if (opts?.record !== false) {
+      try {
+        const { isActionsRecording, recordActionStep } = await import(
+          '../panels/actions/actionsSession.js'
+        );
+        if (isActionsRecording()) {
+          recordActionStep('mergeDown', 'Merge Down', {
+            layerId: upperMirrorId,
+          });
+        }
+      } catch {
+        /* optional */
+      }
+    }
     return true;
   }
   return false;
@@ -1124,26 +1145,56 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-/** Define paint-host pattern tile (**P3-30**). */
+/**
+ * Define paint-host pattern tile (**P3-30**).
+ * Records `definePaintPattern` when Actions Record is on (embeds rgbaB64).
+ */
 export async function coreDefinePaintPattern(
   patternId: string,
   name: string,
   width: number,
   height: number,
   rgba: Uint8Array | Uint8ClampedArray,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
   const flat =
-    rgba instanceof Uint8Array ? rgba : new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
-  return submitPaint(`def-pat-${patternId}`, [
+    rgba instanceof Uint8Array
+      ? rgba
+      : new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
+  const rgbaB64 = bytesToBase64(flat);
+  const ok = await submitPaint(`def-pat-${patternId}`, [
     {
       op: 'DefinePaintPattern',
       pattern_id: patternId,
       name,
       width,
       height,
-      rgba_b64: bytesToBase64(flat),
+      rgba_b64: rgbaB64,
     },
   ]);
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'definePaintPattern',
+          `Define Pattern “${name}”`,
+          {
+            patternId,
+            name,
+            tileWidth: width,
+            tileHeight: height,
+            rgbaB64,
+          },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 /**
@@ -1796,12 +1847,17 @@ export async function coreResize(
   return ok;
 }
 
+/**
+ * Dodge (lighten) or burn (darken) under selection / full layer.
+ * Records `dodgeBurn` when Actions Record is on.
+ */
 export async function coreDodgeBurn(
   mirrorLayerId: string,
   burn: boolean,
   amount: number,
+  opts?: { record?: boolean },
 ): Promise<boolean> {
-  return submitPaint(
+  const ok = await submitPaint(
     `db-${burn}-${mirrorLayerId}`,
     [
       {
@@ -1813,6 +1869,23 @@ export async function coreDodgeBurn(
     ],
     burn ? 'Burn' : 'Dodge',
   );
+  if (ok && opts?.record !== false) {
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (isActionsRecording()) {
+        recordActionStep(
+          'dodgeBurn',
+          burn ? `Burn ${amount}` : `Dodge ${amount}`,
+          { layerId: mirrorLayerId, burn, amount },
+        );
+      }
+    } catch {
+      /* optional */
+    }
+  }
+  return ok;
 }
 
 export async function coreSelectionContour(): Promise<{
