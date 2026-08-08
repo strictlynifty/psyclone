@@ -539,6 +539,22 @@ export function OptionsBar(): ReactNode {
               <option value="texture">Create Texture</option>
             </select>
           </label>
+          <label className="psy-options-control" data-control="spot-heal-diffusion">
+            <span className="psy-options-label">Diffusion</span>
+            <input
+              type="range"
+              min={1}
+              max={7}
+              defaultValue={5}
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setHealDiffusion }) => {
+                    setHealDiffusion(Number(e.target.value));
+                  },
+                );
+              }}
+            />
+          </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Drag to heal · size from brush
           </span>
@@ -572,6 +588,22 @@ export function OptionsBar(): ReactNode {
               }}
             />
             <span className="psy-options-label">Sample All Layers</span>
+          </label>
+          <label className="psy-options-control" data-control="heal-diffusion">
+            <span className="psy-options-label">Diffusion</span>
+            <input
+              type="range"
+              min={1}
+              max={7}
+              defaultValue={5}
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setHealDiffusion }) => {
+                    setHealDiffusion(Number(e.target.value));
+                  },
+                );
+              }}
+            />
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Alt-click source (cyan crosshair) · drag seamless heal
@@ -639,6 +671,22 @@ export function OptionsBar(): ReactNode {
                 void import('../viewport/patchTool.js').then(
                   ({ setPatchFeather }) => {
                     setPatchFeather(Number(e.target.value));
+                  },
+                );
+              }}
+            />
+          </label>
+          <label className="psy-options-control" data-control="patch-diffusion">
+            <span className="psy-options-label">Diffusion</span>
+            <input
+              type="range"
+              min={1}
+              max={7}
+              defaultValue={5}
+              onChange={(e) => {
+                void import('../viewport/patchTool.js').then(
+                  ({ setPatchDiffusion }) => {
+                    setPatchDiffusion(Number(e.target.value));
                   },
                 );
               }}

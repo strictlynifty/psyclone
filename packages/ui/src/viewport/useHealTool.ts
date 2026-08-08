@@ -16,6 +16,7 @@ import {
 import { sourceOriginForStroke } from './alignedStamp.js';
 import {
   getHealAligned,
+  getHealDiffusion,
   getHealLockedDelta,
   getHealSampleAll,
   getHealSource,
@@ -130,7 +131,12 @@ export function useHealTool(): void {
       const batch = pending.current;
       pending.current = [];
       if (!activeLayerId || batch.length === 0) return;
-      void coreHealDabs(activeLayerId, batch, getHealSampleAll()).then((ok) => {
+      void coreHealDabs(
+        activeLayerId,
+        batch,
+        getHealSampleAll(),
+        getHealDiffusion(),
+      ).then((ok) => {
         if (ok) present();
       });
     };

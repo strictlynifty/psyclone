@@ -12,9 +12,11 @@ export type SelectionCommandHandler = {
   expand: (px: number) => void;
   contract: (px: number) => void;
   feather: (px: number) => void;
+  /** P3-21 — contiguous colour grow (≠ morph Expand). */
+  grow: (fuzz: number) => void;
   /** P3-21 — morphological border ring. */
   border: (px: number) => void;
-  /** P3-21 — smooth / box-blur coverage. */
+  /** P3-21 — majority-filter smooth (≠ Feather). */
   smooth: (px: number) => void;
   loadLayerTransparency: () => void;
   /** P3-21 — Colour Range from current FG colour (+ extra samples). */
@@ -64,8 +66,16 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       accel: null,
       run: () => promptPx('Expand by', 1, (n) => h.expand(n)),
     },
-    /** Photoshop Grow ≡ morphological expand on active selection (**P3-21**). */
-    { id: 'select.grow', label: 'Grow', accel: null, run: () => h.expand(1) },
+    /**
+     * Grow — contiguous colour from selected seeds (`06` §3.10), ≠ Expand.
+     * Default fuzziness 32 (wand-class).
+     */
+    {
+      id: 'select.grow',
+      label: 'Grow',
+      accel: null,
+      run: () => promptPx('Grow fuzziness', 32, (n) => h.grow(n), true),
+    },
     {
       id: 'select.contract',
       label: 'Contract…',

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Shift+J flyout cycle · interactive Patch)
-**Tip:** `af2ae5b` · branch `main`
+**Last updated:** 2026-08-08 (Diffusion heal · P3-21 Grow/Feather un-alias)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,15 +27,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Shift+letter flyout cycle** | LIVE `resolveToolLetter` · J→spot/heal/patch/redEye |
-| **P3-22 interactive Patch** | LIVE toolbar tool · drag to source/dest · rubber-band |
-| Source / Destination mode | LIVE protocol `destination` + core flip |
-| Heal · Sample All · Feather options | LIVE options bar |
-| Menu Patch heal (prior) | LIVE Edit ▸ Patch Selection (Heal)… |
+| **P3-22 Diffusion 1–7** | LIVE on Spot/Heal/Patch (BC smooth σ≈d/2); options bars |
+| Protocol `diffusion: u8` | serde default 0 → core default 5 |
+| **P3-21 Grow ≠ Expand** | Contiguous colour grow vs morph dilate |
+| **P3-21 Feather ≠ Smooth** | Gaussian-ish feather (fractional) vs majority Smooth |
+| Patch tool / Shift+J (prior) | LIVE |
 
 ## Tests
 
-`patch_selection_*` (4) · `patch_ex_*` · vitest `patchTool`
+`paint::heal` (14) · `select::advanced` (22) · `patch_selection_*` (4)
 
 ## Exit honesty
 
@@ -46,6 +46,7 @@ Product-complete Phase 3: **NO**
 
 ## Next unblocked (large)
 
-- Type outline raster when FreeType-class admitted (ADR-025)
-- Content-Aware inpainting is **Phase 6** (do not build)
-- Channels/P3 polish if gaps; #1/#6/#9 external
+- Crash journal from heal/clone/filter paths (P3-26 depth, no packaged kill)
+- Type Convert→real contour without FreeType (selection_to_path)
+- Channels multi-tab split
+- Content-Aware = Phase 6; FreeType outline = ADR-025

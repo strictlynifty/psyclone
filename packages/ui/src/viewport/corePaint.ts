@@ -1134,6 +1134,7 @@ export async function coreSpotHealDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{ x: number; y: number; radius: number }>,
   createTexture = false,
+  diffusion = 5,
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1144,6 +1145,7 @@ export async function coreSpotHealDabs(
     y: d.y,
     radius: d.radius,
     create_texture: createTexture,
+    diffusion,
   }));
   return submitPaint(`spot-heal-${dabs.length}`, commands);
 }
@@ -1159,6 +1161,7 @@ export async function coreHealDabs(
     radius: number;
   }>,
   sampleAllLayers = false,
+  diffusion = 5,
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1171,6 +1174,7 @@ export async function coreHealDabs(
     sy: d.sy,
     radius: d.radius,
     sample_all_layers: sampleAllLayers,
+    diffusion,
   }));
   return submitPaint(`heal-${dabs.length}`, commands);
 }
@@ -1202,6 +1206,7 @@ export async function corePatchSelection(
   heal = false,
   sampleAllLayers = false,
   destination = false,
+  diffusion = 5,
 ): Promise<boolean> {
   return submitPaint(`patch-${mirrorLayerId}`, [
     {
@@ -1213,6 +1218,7 @@ export async function corePatchSelection(
       heal,
       sample_all_layers: sampleAllLayers,
       destination,
+      diffusion,
     },
   ]);
 }

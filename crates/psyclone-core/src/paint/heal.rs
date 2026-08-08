@@ -15,6 +15,71 @@ fn sample(rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> [u8; 4] {
     [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
 }
 
+/// Normalise Diffusion option 1..=7 (`06` §4.4). Wire `0` → default 5.
+#[inline]
+pub fn clamp_diffusion(d: u8) -> u8 {
+    if d == 0 {
+        5
+    } else {
+        d.clamp(1, 7)
+    }
+}
+
+/// Smooth Dirichlet boundary field with a cheap Gaussian-ish box pass.
+///
+/// Spec: σ = diffusion/2 on BC `b` before the Laplace solve. Implemented as
+/// `diffusion` iterations of 4-neighbour average **among boundary cells only**
+/// (never dilute with zeroed interior before warm-start).
+fn smooth_boundary_field(f: &mut [f32], mask: &[u8], side: usize, n: usize, diffusion: u8) {
+    let d = clamp_diffusion(diffusion);
+    // σ = d/2 → roughly d box passes is enough for ring smoothing.
+    let passes = usize::from(d);
+    if passes == 0 || n == 0 || side == 0 {
+        return;
+    }
+    let mut tmp = f.to_vec();
+    for _ in 0..passes {
+        for y in 0..side {
+            for x in 0..side {
+                let li = y * side + x;
+                if mask[li] != 2 {
+                    continue;
+                }
+                for c in 0..3 {
+                    let mut sum = f[li * 3 + c];
+                    let mut cnt = 1.0f32;
+                    for (nx, ny) in [
+                        (x.wrapping_sub(1), y),
+                        (x + 1, y),
+                        (x, y.wrapping_sub(1)),
+                        (x, y + 1),
+                    ] {
+                        if nx >= side || ny >= side {
+                            continue;
+                        }
+                        let ni = ny * side + nx;
+                        // Boundary-only — interior may still be uninitialised.
+                        if mask[ni] != 2 {
+                            continue;
+                        }
+                        sum += f[ni * 3 + c];
+                        cnt += 1.0;
+                    }
+                    tmp[li * 3 + c] = sum / cnt;
+                }
+            }
+        }
+        // Copy only boundary back.
+        for li in 0..n {
+            if mask[li] == 2 {
+                for c in 0..3 {
+                    f[li * 3 + c] = tmp[li * 3 + c];
+                }
+            }
+        }
+    }
+}
+
 /// Spot heal type — `06` §4.4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SpotHealMode {
@@ -59,6 +124,20 @@ pub fn spot_heal_rgba8_mode(
     radius: i32,
     mode: SpotHealMode,
 ) {
+    spot_heal_rgba8_mode_ex(rgba, width, height, cx, cy, radius, mode, 5);
+}
+
+/// Spot heal with Diffusion 1..=7 (`06` §4.4: σ = diffusion/2 on boundary BC).
+pub fn spot_heal_rgba8_mode_ex(
+    rgba: &mut [u8],
+    width: u32,
+    height: u32,
+    cx: i32,
+    cy: i32,
+    radius: i32,
+    mode: SpotHealMode,
+    diffusion: u8,
+) {
     if width == 0 || height == 0 || radius <= 0 {
         return;
     }
@@ -66,6 +145,7 @@ pub fn spot_heal_rgba8_mode(
     let h = height as i32;
     let r = radius.min(64);
     let r2 = r * r;
+    let diff = clamp_diffusion(diffusion);
     if matches!(mode, SpotHealMode::CreateTexture) {
         if r >= 2 && spot_heal_create_texture(rgba, w, h, cx, cy, r, r2) {
             return;
@@ -73,7 +153,7 @@ pub fn spot_heal_rgba8_mode(
         // Fall through to proximity if texture failed.
     }
     // Prefer harmonic fill when radius is large enough.
-    if r >= 3 && spot_heal_harmonic(rgba, w, h, cx, cy, r, r2) {
+    if r >= 3 && spot_heal_harmonic(rgba, w, h, cx, cy, r, r2, diff) {
         return;
     }
     // Flat mean fallback (tiny brushes / sparse neighbourhood).
@@ -217,11 +297,14 @@ fn spot_heal_harmonic(
     cy: i32,
     r: i32,
     r2: i32,
+    diffusion: u8,
 ) -> bool {
     let side = (2 * r + 1) as usize;
     let n = side * side;
     // Dirichlet data from exterior annulus only (not the damaged interior rim).
-    let ring_outer = r + 4;
+    // Higher diffusion samples a slightly wider annulus (σ = d/2 px extra).
+    let d = clamp_diffusion(diffusion);
+    let ring_outer = r + 4 + i32::from(d / 2);
     let outer2 = ring_outer * ring_outer;
     let mut f = vec![0.0f32; n * 3];
     let mut mask = vec![0u8; n]; // 0 out, 1 interior, 2 boundary
@@ -271,6 +354,8 @@ fn spot_heal_harmonic(
     if boundary_count < 4 {
         return false;
     }
+    // Diffusion: smooth BC before solve (`06` §4.4 σ = diffusion/2).
+    smooth_boundary_field(&mut f, &mask, side, n, d);
     // Warm-start interior from mean boundary colour.
     let mut bc_sum = [0.0f32; 3];
     let mut bc_n = 0.0f32;
@@ -385,7 +470,7 @@ pub fn patch_normal_rgba8(
     ph: i32,
     feather: i32,
 ) {
-    patch_ex_rgba8(
+    patch_ex_rgba8_diff(
         rgba,
         None,
         width,
@@ -399,6 +484,7 @@ pub fn patch_normal_rgba8(
         feather,
         false,
         None,
+        5,
     );
 }
 
@@ -407,6 +493,7 @@ pub fn patch_normal_rgba8(
 /// When `heal` is true, applies a boundary mean-bias like Healing Brush so the patch
 /// blends into destination lighting (`06` §4.4 Patch Normal ≈ heal over selection).
 /// When `sel_a8` is provided (full canvas length), multiplies blend by coverage/255.
+/// `diffusion` 1..=7 widens the heal edge band (σ ≈ diffusion/2).
 #[allow(clippy::too_many_arguments)]
 pub fn patch_ex_rgba8(
     rgba: &mut [u8],
@@ -424,12 +511,37 @@ pub fn patch_ex_rgba8(
     heal: bool,
     sel_a8: Option<&[u8]>,
 ) {
+    patch_ex_rgba8_diff(
+        rgba, source, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, heal,
+        sel_a8, 5,
+    );
+}
+
+/// Patch with explicit Diffusion (**P3-22**).
+#[allow(clippy::too_many_arguments)]
+pub fn patch_ex_rgba8_diff(
+    rgba: &mut [u8],
+    source: Option<&[u8]>,
+    width: u32,
+    height: u32,
+    src_x: i32,
+    src_y: i32,
+    dst_x: i32,
+    dst_y: i32,
+    pw: i32,
+    ph: i32,
+    feather: i32,
+    heal: bool,
+    sel_a8: Option<&[u8]>,
+    diffusion: u8,
+) {
     if width == 0 || height == 0 || pw <= 0 || ph <= 0 {
         return;
     }
     let w = width as i32;
     let h = height as i32;
     let plane = source.unwrap_or(rgba);
+    let d = clamp_diffusion(diffusion);
     // Work on a copy of source region to allow overlap.
     let mut src_buf = vec![0u8; (pw * ph * 4) as usize];
     for y in 0..ph {
@@ -440,10 +552,11 @@ pub fn patch_ex_rgba8(
         }
     }
     // Heal: mean bias dest − source on the outer ring of the rect.
+    // Diffusion widens the sampling band (σ ≈ d/2).
     let bias = if heal {
         let mut acc = [0i64; 3];
         let mut n = 0i64;
-        let band = feather.max(1).min(8);
+        let band = (feather.max(1) + i32::from(d / 2)).min(16);
         for y in 0..ph {
             for x in 0..pw {
                 let on_edge = x < band || y < band || x >= pw - band || y >= ph - band;
@@ -537,10 +650,21 @@ pub fn heal_dab_rgba8(
     src_cy: i32,
     radius: i32,
 ) {
-    heal_dab_rgba8_ex(rgba, None, width, height, dst_cx, dst_cy, src_cx, src_cy, radius);
+    heal_dab_rgba8_ex(
+        rgba,
+        None,
+        width,
+        height,
+        dst_cx,
+        dst_cy,
+        src_cx,
+        src_cy,
+        radius,
+        5,
+    );
 }
 
-/// Extended heal: optional external source buffer for Sample All Layers (**P3-22**).
+/// Extended heal: optional external source + Diffusion 1..=7 (**P3-22**).
 pub fn heal_dab_rgba8_ex(
     rgba: &mut [u8],
     source: Option<&[u8]>,
@@ -551,6 +675,7 @@ pub fn heal_dab_rgba8_ex(
     src_cx: i32,
     src_cy: i32,
     radius: i32,
+    diffusion: u8,
 ) {
     if width == 0 || height == 0 || radius <= 0 {
         return;
@@ -559,15 +684,20 @@ pub fn heal_dab_rgba8_ex(
     let h = height as i32;
     let r = radius;
     let r2 = r * r;
+    let diff = clamp_diffusion(diffusion);
     if let Some(comp) = source {
         // Sample All: source + visual dest lighting from composite; write active layer.
-        if !poisson_heal(rgba, comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r) {
+        if !poisson_heal(
+            rgba, comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, diff,
+        ) {
             let bias = mean_bias(comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
             apply_heal_mean(rgba, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
         }
     } else {
         let copy = rgba.to_vec();
-        if !poisson_heal(rgba, &copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r) {
+        if !poisson_heal(
+            rgba, &copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, diff,
+        ) {
             let bias = mean_bias(&copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
             apply_heal_mean(rgba, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
         }
@@ -589,6 +719,7 @@ fn poisson_heal(
     src_cx: i32,
     src_cy: i32,
     radius: i32,
+    diffusion: u8,
 ) -> bool {
     // Tiny dabs: mean-bias is enough and cheaper.
     if radius < 3 {
@@ -635,8 +766,6 @@ fn poisson_heal(
     // Per-channel Jacobi solve for f' with Dirichlet BC on ring; interior Δf'=0.
     let mut f = vec![0.0f32; n * 3];
     let mut mask = vec![0u8; n]; // 0 outside disk, 1 interior, 2 boundary
-    let mut bc_sum = [0.0f32; 3];
-    let mut bc_n = 0.0f32;
     for dy in -r..=r {
         for dx in -r..=r {
             let d2 = dx * dx + dy * dy;
@@ -651,15 +780,24 @@ fn poisson_heal(
             for c in 0..3 {
                 let base = li * 3 + c;
                 if on_boundary {
-                    let v = f32::from(dp[c]) - f32::from(sp[c]);
-                    f[base] = v;
-                    bc_sum[c] += v;
-                    bc_n += 1.0;
+                    f[base] = f32::from(dp[c]) - f32::from(sp[c]);
                 }
             }
         }
     }
+    // Diffusion: smooth ring BC before warm-start / Jacobi (`06` §4.4).
+    smooth_boundary_field(&mut f, &mask, side, n, diffusion);
     // Warm-start interior with mean ring correction (faster Jacobi).
+    let mut bc_sum = [0.0f32; 3];
+    let mut bc_n = 0.0f32;
+    for li in 0..n {
+        if mask[li] == 2 {
+            for c in 0..3 {
+                bc_sum[c] += f[li * 3 + c];
+            }
+            bc_n += 1.0;
+        }
+    }
     if bc_n > 0.0 {
         let mean_bc = [bc_sum[0] / bc_n, bc_sum[1] / bc_n, bc_sum[2] / bc_n];
         for li in 0..n {
@@ -671,7 +809,7 @@ fn poisson_heal(
         }
     }
 
-    // Iterations scale with radius (diffusion diameter across disk).
+    // Iterations scale with radius (solve diameter across disk).
     let iters = (r as usize * 3 + 12).min(64).max(16);
     let mut f_next = f.clone();
     for _ in 0..iters {
@@ -1101,7 +1239,7 @@ mod tests {
             px[3] = 255;
         }
         // Source (4,8), dest (12,8) — composite source green written onto dark layer.
-        heal_dab_rgba8_ex(&mut dest, Some(&comp), w, h, 12, 8, 4, 8, 3);
+        heal_dab_rgba8_ex(&mut dest, Some(&comp), w, h, 12, 8, 4, 8, 3, 5);
         let i = ((8 * w + 12) * 4) as usize;
         assert!(dest[i + 1] > 100, "should pull green from composite source");
     }
@@ -1122,7 +1260,7 @@ mod tests {
             px[1] = 200;
             px[3] = 255;
         }
-        heal_dab_rgba8_ex(&mut dest, Some(&src), w, h, 16, 16, 16, 16, 6);
+        heal_dab_rgba8_ex(&mut dest, Some(&src), w, h, 16, 16, 16, 16, 6, 5);
         let i = ((16 * w + 16) * 4) as usize;
         assert!(
             dest[i + 1] > 150,
@@ -1224,6 +1362,43 @@ mod tests {
         assert!(rgba[mid] < 200, "centre red should drop");
         // Corner outside flood (radius 3 around 4,4 doesn't reach 0,0) unchanged
         assert_eq!(rgba[c], 250);
+    }
+
+    #[test]
+    fn clamp_diffusion_defaults_and_bounds() {
+        assert_eq!(clamp_diffusion(0), 5);
+        assert_eq!(clamp_diffusion(1), 1);
+        assert_eq!(clamp_diffusion(7), 7);
+        assert_eq!(clamp_diffusion(99), 7);
+    }
+
+    #[test]
+    fn diffusion_high_still_heals_disk() {
+        let w = 32u32;
+        let h = 32u32;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        // Bright dest field, dark source left.
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[1] = 200;
+            px[2] = 200;
+            px[3] = 255;
+        }
+        for y in 8..24 {
+            for x in 4..12 {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i] = 30;
+                rgba[i + 1] = 30;
+                rgba[i + 2] = 30;
+            }
+        }
+        heal_dab_rgba8_ex(&mut rgba, None, w, h, 20, 16, 8, 16, 6, 7);
+        let i = ((16 * w + 20) * 4) as usize;
+        assert!(
+            rgba[i] > 50,
+            "high diffusion heal should still write {:?}",
+            &rgba[i..i + 4]
+        );
     }
 
     #[test]

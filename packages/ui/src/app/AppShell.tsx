@@ -678,6 +678,20 @@ function useRegisterCommands(): void {
           },
         );
       },
+      grow: (fuzz) => {
+        void import('../viewport/corePaint.js').then(
+          async ({ coreModifySelection, isCorePaintAvailable }) => {
+            if (!isCorePaintAvailable()) return;
+            const ok = await coreModifySelection('grow', fuzz);
+            if (ok) {
+              await syncBounds();
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Grow (contiguous colour · fuzz ${fuzz})`);
+            }
+          },
+        );
+      },
       border: (px) => {
         void import('../viewport/corePaint.js').then(
           async ({ coreModifySelection, isCorePaintAvailable }) => {
@@ -697,7 +711,9 @@ function useRegisterCommands(): void {
             const ok = await coreModifySelection('smooth', px);
             if (ok) {
               await syncBounds();
-              useSessionStore.getState().setStatusMessage(`Smooth selection ${px}px`);
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Smooth (majority) ${px}px`);
             }
           },
         );

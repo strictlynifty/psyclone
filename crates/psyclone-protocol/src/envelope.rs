@@ -532,6 +532,9 @@ pub enum Command {
         /// When true, use Create Texture (annulus 8×8 patches); else Proximity Match.
         #[serde(default)]
         create_texture: bool,
+        /// Diffusion 1..=7; 0 = default 5 (`06` §4.4 σ = diffusion/2 on BC).
+        #[serde(default)]
+        diffusion: u8,
     },
     /// Healing brush dab — seamless clone from source with mean-color match (**P3-22**).
     HealDab {
@@ -550,6 +553,9 @@ pub enum Command {
         /// Sample source from visible composite (write still active layer).
         #[serde(default)]
         sample_all_layers: bool,
+        /// Diffusion 1..=7; 0 = default 5.
+        #[serde(default)]
+        diffusion: u8,
     },
     /// Red-eye correction dab (**P3-22**).
     RedEyeDab {
@@ -584,6 +590,9 @@ pub enum Command {
         /// destination origin relative to the selection (PS Destination mode).
         #[serde(default)]
         destination: bool,
+        /// Diffusion 1..=7; 0 = default 5 (widens heal edge band).
+        #[serde(default)]
+        diffusion: u8,
     },
     /// Snapshot live tiles as smart-object source body (**P3-09**).
     SnapshotSmartSource {

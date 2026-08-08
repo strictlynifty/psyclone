@@ -1649,12 +1649,20 @@ pub fn psy_submit(batch_json: &str) -> String {
                     y,
                     radius,
                     create_texture,
+                    diffusion,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.spot_heal_dab(*layer, *x, *y, *radius, *create_texture)
-                                .map_err(cmd_err)?;
+                            ws.spot_heal_dab(
+                                *layer,
+                                *x,
+                                *y,
+                                *radius,
+                                *create_texture,
+                                *diffusion,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -1668,6 +1676,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     sy,
                     radius,
                     sample_all_layers,
+                    diffusion,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1680,6 +1689,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *sy,
                                 *radius,
                                 *sample_all_layers,
+                                *diffusion,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
@@ -1712,6 +1722,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     heal,
                     sample_all_layers,
                     destination,
+                    diffusion,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1725,6 +1736,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 *heal,
                                 *sample_all_layers,
                                 *destination,
+                                *diffusion,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

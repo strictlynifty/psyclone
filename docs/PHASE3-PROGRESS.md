@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-P3-22 interactive Patch tool + Destination mode LIVE;
-heal/sample-all/feather; prior clone/red-eye/history/type.
+Diffusion 1–7 on heal family LIVE; P3-21 Grow/Feather un-aliased from Expand/Smooth.
+Prior: interactive Patch, Shift+J flyouts, sample-all clone/heal.
 Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
@@ -15,9 +15,9 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
-| **Tool flyouts** | Shift+letter cycles groups (J = spot/heal/patch/redEye) |
-| **P3-22 Patch tool** | Toolbar drag-to-source; Source/Destination; heal/sample-all/feather |
-| **P3-22 Patch kernel** | `patch_ex_rgba8` mean-bias + soft mask + sample-all |
+| **P3-22 Diffusion** | Protocol + Poisson/spot BC smooth + Patch edge band; OptionsBar 1–7 |
+| **P3-21 Select** | Grow = contiguous colour; Expand = morph; Feather = blur; Smooth = majority |
+| **P3-22 Patch** | Interactive tool + Destination (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

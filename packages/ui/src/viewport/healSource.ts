@@ -82,3 +82,17 @@ export function getRedEyePupilScale(): number {
 export function setRedEyePupilScale(s: number): void {
   redEyePupilScale = Math.max(0.5, Math.min(2, s));
 }
+
+/**
+ * Diffusion 1..=7 for heal family (`06` §4.4: σ = diffusion/2 on BC).
+ * Shared default for Spot / Heal / Patch.
+ */
+let healDiffusion = 5;
+
+export function getHealDiffusion(): number {
+  return healDiffusion;
+}
+
+export function setHealDiffusion(d: number): void {
+  healDiffusion = Math.max(1, Math.min(7, Math.round(d)));
+}

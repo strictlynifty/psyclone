@@ -370,13 +370,18 @@ pub fn soft_selection_edge(mask: &CoverageBuffer) -> CoverageBuffer {
     out
 }
 
-/// Grow selection by morphological max (dilate).
-pub fn grow_selection(mask: &mut CoverageBuffer, radius: i32) {
+/// Expand selection by morphological max (dilate) — **Select ▸ Modify ▸ Expand**.
+pub fn expand_selection(mask: &mut CoverageBuffer, radius: i32) {
     if radius <= 0 {
         return;
     }
     let src = mask.data.clone();
     morph_a8(mask.width, mask.height, &src, &mut mask.data, radius, true);
+}
+
+/// Historical alias for [`expand_selection`] (morph dilate). Prefer `expand_selection`.
+pub fn grow_selection(mask: &mut CoverageBuffer, radius: i32) {
+    expand_selection(mask, radius);
 }
 
 /// Contract via morphological min (erode).
@@ -393,11 +398,100 @@ pub fn contract_selection(mask: &mut CoverageBuffer, radius: i32) {
 pub fn border_selection(mask: &CoverageBuffer, width_px: i32) -> CoverageBuffer {
     let mut dil = mask.clone();
     let mut ero = mask.clone();
-    grow_selection(&mut dil, width_px);
+    expand_selection(&mut dil, width_px);
     contract_selection(&mut ero, width_px);
     let mut out = CoverageBuffer::new(mask.width, mask.height);
     for i in 0..out.data.len() {
         out.data[i] = dil.data[i].saturating_sub(ero.data[i]);
+    }
+    out
+}
+
+/// Grow: contiguous colour match from selected seeds (**P3-21**, `06` §3.10).
+///
+/// Unlike Expand (morph dilate), only pixels 4-connected to the selection and
+/// within `fuzziness` of any seed colour join the mask. Returns a new mask
+/// (union with the original selection).
+#[must_use]
+pub fn grow_colour_contiguous(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    seed: &CoverageBuffer,
+    fuzziness: f32,
+) -> CoverageBuffer {
+    let w = width as usize;
+    let h = height as usize;
+    let n = w.saturating_mul(h);
+    let mut out = seed.clone();
+    if out.data.len() < n {
+        out.data.resize(n, 0);
+    }
+    // Seed colours from pixels already selected (≥128).
+    let mut colours: Vec<[u8; 3]> = Vec::new();
+    let mut queue: Vec<(usize, usize)> = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            if out.data[i] < 128 {
+                continue;
+            }
+            let o = i * 4;
+            if o + 2 < rgba.len() {
+                colours.push([rgba[o], rgba[o + 1], rgba[o + 2]]);
+            }
+            queue.push((x, y));
+        }
+    }
+    if colours.is_empty() {
+        return out;
+    }
+    if colours.len() > 64 {
+        colours.truncate(64);
+    }
+    let f = fuzziness.max(0.0);
+    let matches = |pr: u8, pg: u8, pb: u8| -> bool {
+        for s in &colours {
+            let dr = f32::from(pr) - f32::from(s[0]);
+            let dg = f32::from(pg) - f32::from(s[1]);
+            let db = f32::from(pb) - f32::from(s[2]);
+            let d = (dr * dr + dg * dg + db * db).sqrt();
+            if f <= 0.0 {
+                if d < 0.5 {
+                    return true;
+                }
+            } else if d <= f {
+                return true;
+            }
+        }
+        false
+    };
+    let mut head = 0usize;
+    while head < queue.len() {
+        let (x, y) = queue[head];
+        head += 1;
+        for (nx, ny) in [
+            (x.wrapping_sub(1), y),
+            (x + 1, y),
+            (x, y.wrapping_sub(1)),
+            (x, y + 1),
+        ] {
+            if nx >= w || ny >= h {
+                continue;
+            }
+            let ni = ny * w + nx;
+            if out.data[ni] >= 128 {
+                continue;
+            }
+            let o = ni * 4;
+            if o + 2 >= rgba.len() {
+                continue;
+            }
+            if matches(rgba[o], rgba[o + 1], rgba[o + 2]) {
+                out.data[ni] = 255;
+                queue.push((nx, ny));
+            }
+        }
     }
     out
 }
@@ -459,8 +553,8 @@ pub fn similar_selection(
     out
 }
 
-/// Smooth coverage with box blur.
-pub fn smooth_selection(mask: &mut CoverageBuffer, radius: i32) {
+/// Separable box blur on coverage (helper for feather / smooth).
+fn box_blur_a8(mask: &mut CoverageBuffer, radius: i32) {
     if radius <= 0 {
         return;
     }
@@ -491,6 +585,58 @@ pub fn smooth_selection(mask: &mut CoverageBuffer, radius: i32) {
                 c += 1;
             }
             mask.data[(y * w + x) as usize] = (acc / c) as u8;
+        }
+    }
+}
+
+/// Feather: Gaussian-ish blur on coverage **without binarizing** (`06` §3.10).
+/// σ ≈ R/2 via one or three box passes (Kovesi approx for large R).
+pub fn feather_selection(mask: &mut CoverageBuffer, radius: i32) {
+    if radius <= 0 {
+        return;
+    }
+    // σ = R/2 → box radius ≈ σ for a single pass; for R>20 use three successive boxes.
+    if radius <= 20 {
+        let box_r = (radius.max(1) + 1) / 2;
+        box_blur_a8(mask, box_r.max(1));
+    } else {
+        // Three box blurs approximate Gaussian (σ ≈ R/2).
+        let box_r = ((radius as f32 / 2.0) / 1.5).round().max(1.0) as i32;
+        for _ in 0..3 {
+            box_blur_a8(mask, box_r);
+        }
+    }
+}
+
+/// Smooth: majority filter — a pixel is selected iff more than half of the
+/// disk/box of radius `R` is selected (`06` §3.10). Binary in, binary out.
+///
+/// Removes isolated specks and rounds corners. Distinct from Feather (no greys).
+pub fn smooth_selection(mask: &mut CoverageBuffer, radius: i32) {
+    if radius <= 0 {
+        return;
+    }
+    let src = mask.data.clone();
+    let w = mask.width as i32;
+    let h = mask.height as i32;
+    let r = radius.max(1);
+    // Binary count: selected = coverage ≥ 128.
+    for y in 0..h {
+        for x in 0..w {
+            let mut on = 0u32;
+            let mut total = 0u32;
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    let sx = (x + dx).clamp(0, w - 1);
+                    let sy = (y + dy).clamp(0, h - 1);
+                    total += 1;
+                    if src[(sy * w + sx) as usize] >= 128 {
+                        on += 1;
+                    }
+                }
+            }
+            // Strict majority (> half).
+            mask.data[(y * w + x) as usize] = if on * 2 > total { 255 } else { 0 };
         }
     }
 }
@@ -567,9 +713,9 @@ pub fn quick_select_expand(
     fuzziness: f32,
     radius: i32,
 ) -> CoverageBuffer {
-    // First dilate seeds, then colour-similar expand.
+    // First morph-dilate seeds, then colour-similar expand.
     let mut grown = seed.clone();
-    grow_selection(&mut grown, radius.max(1));
+    expand_selection(&mut grown, radius.max(1));
     similar_selection(width, height, rgba, &grown, fuzziness)
 }
 
@@ -751,13 +897,108 @@ mod tests {
     }
 
     #[test]
-    fn grow_selection_dilates_seed() {
+    fn expand_selection_dilates_seed() {
         let mut m = CoverageBuffer::new(5, 5);
         m.data[2 * 5 + 2] = 255;
-        grow_selection(&mut m, 1);
+        expand_selection(&mut m, 1);
         // Neighbors of center should be fully covered after max-morph.
         assert_eq!(m.data[2 * 5 + 1], 255);
         assert_eq!(m.data[1 * 5 + 2], 255);
+    }
+
+    #[test]
+    fn grow_colour_contiguous_stops_at_colour_edge() {
+        // 4×1: RRGG — select left red; grow should take both reds, not green.
+        let rgba = vec![
+            200, 10, 10, 255, // 0 red
+            200, 10, 10, 255, // 1 red
+            10, 200, 10, 255, // 2 green
+            10, 200, 10, 255, // 3 green
+        ];
+        let mut seed = CoverageBuffer::new(4, 1);
+        seed.data[0] = 255;
+        let m = grow_colour_contiguous(4, 1, &rgba, &seed, 30.0);
+        assert_eq!(m.data[0], 255);
+        assert_eq!(m.data[1], 255, "contiguous red should grow");
+        assert_eq!(m.data[2], 0, "green must not grow");
+        assert_eq!(m.data[3], 0);
+    }
+
+    #[test]
+    fn grow_colour_is_not_morph_expand() {
+        // Isolated seed with different colour neighbours: morph would fill them.
+        let mut rgba = vec![0u8; 5 * 5 * 4];
+        for i in 0..25 {
+            let o = i * 4;
+            rgba[o] = 10;
+            rgba[o + 1] = 10;
+            rgba[o + 2] = 200; // blue field
+            rgba[o + 3] = 255;
+        }
+        // Center red seed
+        let c = (2 * 5 + 2) * 4;
+        rgba[c] = 220;
+        rgba[c + 1] = 20;
+        rgba[c + 2] = 20;
+        let mut seed = CoverageBuffer::new(5, 5);
+        seed.data[2 * 5 + 2] = 255;
+        let grown = grow_colour_contiguous(5, 5, &rgba, &seed, 25.0);
+        // Morph expand would set neighbours; colour grow must not.
+        assert_eq!(grown.data[2 * 5 + 1], 0);
+        assert_eq!(grown.data[1 * 5 + 2], 0);
+        assert_eq!(grown.data[2 * 5 + 2], 255);
+    }
+
+    #[test]
+    fn feather_softens_without_binarize() {
+        let mut m = CoverageBuffer::new(9, 9);
+        for y in 2..7 {
+            for x in 2..7 {
+                m.data[y * 9 + x] = 255;
+            }
+        }
+        feather_selection(&mut m, 4);
+        let edge = m.data[2 * 9 + 2];
+        let center = m.data[4 * 9 + 4];
+        assert!(center > edge, "feather softens edge, center={center} edge={edge}");
+        // Must retain intermediate levels (not pure majority 0/255 only).
+        let mid_count = m.data.iter().filter(|&&v| (1..255).contains(&v)).count();
+        assert!(mid_count > 0, "feather must keep fractional coverage");
+    }
+
+    #[test]
+    fn smooth_majority_removes_speck() {
+        // Large field so edge clamp does not pull the solid into the speck window.
+        let mut m = CoverageBuffer::new(16, 16);
+        // Solid block in centre
+        for y in 5..11 {
+            for x in 5..11 {
+                m.data[y * 16 + x] = 255;
+            }
+        }
+        // Isolated speck far from the block
+        m.data[0] = 255;
+        smooth_selection(&mut m, 2);
+        assert_eq!(m.data[0], 0, "majority smooth removes isolated speck");
+        assert_eq!(m.data[8 * 16 + 8], 255, "interior stays selected");
+    }
+
+    #[test]
+    fn feather_and_smooth_differ() {
+        let mut feather = CoverageBuffer::new(9, 9);
+        for y in 2..7 {
+            for x in 2..7 {
+                feather.data[y * 9 + x] = 255;
+            }
+        }
+        let mut smooth = feather.clone();
+        feather_selection(&mut feather, 3);
+        smooth_selection(&mut smooth, 3);
+        // Smooth is binary; feather has greys.
+        let feather_greys = feather.data.iter().any(|&v| (1..255).contains(&v));
+        let smooth_greys = smooth.data.iter().any(|&v| (1..255).contains(&v));
+        assert!(feather_greys);
+        assert!(!smooth_greys);
     }
 
     #[test]
@@ -776,10 +1017,10 @@ mod tests {
     }
 
     #[test]
-    fn grow_expands() {
+    fn expand_morph_grows_neighbors() {
         let mut m = CoverageBuffer::new(8, 8);
         m.data[(4 * 8 + 4) as usize] = 255;
-        grow_selection(&mut m, 1);
+        expand_selection(&mut m, 1);
         assert!(m.data[(4 * 8 + 5) as usize] > 0);
     }
 

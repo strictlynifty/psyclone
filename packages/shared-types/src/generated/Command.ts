@@ -673,6 +673,10 @@ export type Command =
        * When true, use Create Texture (annulus 8×8 patches); else Proximity Match.
        */
       create_texture: boolean;
+      /**
+       * Diffusion 1..=7; 0 = default 5 (`06` §4.4 σ = diffusion/2 on BC).
+       */
+      diffusion: number;
     }
   | {
       op: 'HealDab';
@@ -704,6 +708,10 @@ export type Command =
        * Sample source from visible composite (write still active layer).
        */
       sample_all_layers: boolean;
+      /**
+       * Diffusion 1..=7; 0 = default 5.
+       */
+      diffusion: number;
     }
   | {
       op: 'RedEyeDab';
@@ -759,6 +767,10 @@ export type Command =
        * destination origin relative to the selection (PS Destination mode).
        */
       destination: boolean;
+      /**
+       * Diffusion 1..=7; 0 = default 5 (widens heal edge band).
+       */
+      diffusion: number;
     }
   | {
       op: 'SnapshotSmartSource';

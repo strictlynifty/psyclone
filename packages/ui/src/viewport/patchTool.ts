@@ -9,6 +9,7 @@ let heal = true;
 let sampleAll = false;
 let feather = 4;
 let mode: PatchMode = 'source';
+let diffusion = 5;
 
 export function getPatchHeal(): boolean {
   return heal;
@@ -40,6 +41,14 @@ export function getPatchMode(): PatchMode {
 
 export function setPatchMode(m: PatchMode): void {
   mode = m;
+}
+
+export function getPatchDiffusion(): number {
+  return diffusion;
+}
+
+export function setPatchDiffusion(d: number): void {
+  diffusion = Math.max(1, Math.min(7, Math.round(d)));
 }
 
 /**

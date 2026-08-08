@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### P3-22 Diffusion + P3-21 Grow/Feather fidelity (2026-08-08)
+
+- **Diffusion 1–7** on Spot Healing, Healing Brush, and Patch (`06` §4.4: σ ≈ diffusion/2 on boundary BC before Laplace / heal band).
+- Protocol `diffusion: u8` (0 → default 5) on `SpotHealDab`, `HealDab`, `PatchSelection`.
+- **Select ▸ Grow** is contiguous colour from seeds — no longer morph Expand.
+- **Select ▸ Feather** is Gaussian-ish blur (keeps greys); **Smooth** is majority binary filter.
+- Adversarial tests: grow ≠ expand, feather ≠ smooth, diffusion clamp, high-diffusion heal.
+
 ### Shift+letter tool flyout cycle (2026-08-08)
 
 - **`resolveToolLetter`:** Shift+group key cycles flyout members (`02` toolbar); plain key recalls last-used.

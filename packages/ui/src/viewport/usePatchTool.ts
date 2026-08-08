@@ -18,6 +18,7 @@ import {
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import {
+  getPatchDiffusion,
   getPatchFeather,
   getPatchHeal,
   getPatchMode,
@@ -176,6 +177,7 @@ export function usePatchTool(): void {
       const sampleAll = getPatchSampleAll();
       const feather = getPatchFeather();
       const destination = getPatchMode() === 'destination';
+      const diffusion = getPatchDiffusion();
       void corePatchSelection(
         activeLayerId,
         offX,
@@ -184,6 +186,7 @@ export function usePatchTool(): void {
         heal,
         sampleAll,
         destination,
+        diffusion,
       ).then((ok) => {
         present();
         useSessionStore.getState().setStatusMessage(

@@ -26,8 +26,9 @@ use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
     border_selection, colour_range_mask_samples_localized, colour_range_preset_mask,
-    contract_selection, grow_selection, quick_select_expand, similar_selection, soft_selection_edge,
-    smooth_selection, ColourRangePreset,
+    contract_selection, expand_selection, feather_selection, grow_colour_contiguous,
+    quick_select_expand, similar_selection, soft_selection_edge, smooth_selection,
+    ColourRangePreset,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
@@ -3019,13 +3020,19 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Modify selection mask (**P2-17 / P3-21**).
+    /// Modify selection mask (**P2-17 / P3-21**, `06` §3.10).
     ///
     /// `op`: invert | expand | contract | feather | smooth | grow | border | similar
+    ///
+    /// **Grow** ≠ **Expand**: Grow is contiguous colour from seeds; Expand is morph dilate.
+    /// **Feather** ≠ **Smooth**: Feather is Gaussian blur (fractional); Smooth is majority.
     pub fn modify_selection(&mut self, op: &str, param: f32) -> PsyResult<()> {
         let op = op.trim().to_ascii_lowercase();
         if op == "similar" {
             return self.similar_select(param.max(1.0));
+        }
+        if op == "grow" {
+            return self.grow_select(param.max(1.0));
         }
         if op == "invert" {
             let w = self.width as usize;
@@ -3056,9 +3063,10 @@ impl PaintWorkspace {
         };
         let r = param.round() as i32;
         match op.as_str() {
-            "expand" | "grow" => grow_selection(&mut cov, r.max(1)),
+            "expand" => expand_selection(&mut cov, r.max(1)),
             "contract" => contract_selection(&mut cov, r.max(1)),
-            "feather" | "smooth" => smooth_selection(&mut cov, r.max(1)),
+            "feather" => feather_selection(&mut cov, r.max(1)),
+            "smooth" => smooth_selection(&mut cov, r.max(1)),
             "border" => {
                 cov = border_selection(&cov, r.max(1));
             }
@@ -3070,6 +3078,37 @@ impl PaintWorkspace {
             }
         }
         self.selection = Some(cov.data);
+        Ok(())
+    }
+
+    /// Grow — contiguous colour expand from the current selection (**P3-21**).
+    pub fn grow_select(&mut self, fuzziness: f32) -> PsyResult<()> {
+        let Some(sel) = self.selection.clone() else {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "grow: no selection",
+            ));
+        };
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let buf = self.flatten_rgba(roi)?;
+        let seed = CoverageBuffer {
+            width: self.width as u32,
+            height: self.height as u32,
+            data: sel,
+        };
+        let out = grow_colour_contiguous(
+            self.width as u32,
+            self.height as u32,
+            &buf,
+            &seed,
+            fuzziness.max(0.0),
+        );
+        self.selection = Some(out.data);
         Ok(())
     }
 
@@ -3653,6 +3692,7 @@ impl PaintWorkspace {
     }
 
     /// Spot heal dab: proximity-match or create-texture fill of a disk (**P3-22**).
+    /// `diffusion` 1..=7 (0 → default 5) smooths boundary BC (`06` §4.4).
     pub fn spot_heal_dab(
         &mut self,
         id: LayerId,
@@ -3660,6 +3700,7 @@ impl PaintWorkspace {
         y: f32,
         radius: f32,
         create_texture: bool,
+        diffusion: u8,
     ) -> PsyResult<()> {
         self.heal_family_dab(id, |buf, w, h| {
             let r = radius.max(0.5).ceil() as i32;
@@ -3668,7 +3709,7 @@ impl PaintWorkspace {
             } else {
                 crate::paint::heal::SpotHealMode::Proximity
             };
-            crate::paint::heal::spot_heal_rgba8_mode(
+            crate::paint::heal::spot_heal_rgba8_mode_ex(
                 buf,
                 w,
                 h,
@@ -3676,6 +3717,7 @@ impl PaintWorkspace {
                 y.round() as i32,
                 r,
                 mode,
+                diffusion,
             );
             (x, y, r)
         })
@@ -3685,6 +3727,7 @@ impl PaintWorkspace {
     ///
     /// When `sample_all_layers`, source colour is taken from the visible composite
     /// while destination writes stay on the active layer.
+    /// `diffusion` 1..=7 (0 → default 5).
     pub fn heal_dab(
         &mut self,
         id: LayerId,
@@ -3694,12 +3737,14 @@ impl PaintWorkspace {
         sy: f32,
         radius: f32,
         sample_all_layers: bool,
+        diffusion: u8,
     ) -> PsyResult<()> {
         if !sample_all_layers {
             return self.heal_family_dab(id, |buf, w, h| {
                 let r = radius.max(0.5).ceil() as i32;
-                crate::paint::heal::heal_dab_rgba8(
+                crate::paint::heal::heal_dab_rgba8_ex(
                     buf,
+                    None,
                     w,
                     h,
                     dx.round() as i32,
@@ -3707,6 +3752,7 @@ impl PaintWorkspace {
                     sx.round() as i32,
                     sy.round() as i32,
                     r,
+                    diffusion,
                 );
                 (dx, dy, r)
             });
@@ -3731,6 +3777,7 @@ impl PaintWorkspace {
                 sx.round() as i32,
                 sy.round() as i32,
                 r,
+                diffusion,
             );
             (dx, dy, r)
         })
@@ -3768,6 +3815,7 @@ impl PaintWorkspace {
     /// `selection_origin + (off_x, off_y)` (selection is the source patch).
     /// Honours soft selection coverage when present (Source mode only —
     /// Destination applies feather at the dest rect).
+    /// `diffusion` 1..=7 widens heal edge band (0 → 5).
     pub fn patch_selection(
         &mut self,
         id: LayerId,
@@ -3777,6 +3825,7 @@ impl PaintWorkspace {
         heal: bool,
         sample_all_layers: bool,
         destination: bool,
+        diffusion: u8,
     ) -> PsyResult<()> {
         let b = self.selection_bounds().ok_or_else(|| {
             PsyError::new(
@@ -3815,7 +3864,7 @@ impl PaintWorkspace {
         } else {
             (b.x + off_x, b.y + off_y, b.x, b.y)
         };
-        crate::paint::heal::patch_ex_rgba8(
+        crate::paint::heal::patch_ex_rgba8_diff(
             &mut buf,
             composite.as_deref(),
             w,
@@ -3829,6 +3878,7 @@ impl PaintWorkspace {
             feather.max(0),
             heal,
             sel,
+            diffusion,
         );
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
@@ -6124,7 +6174,7 @@ mod tests {
         rgba[o + 2] = 0;
         rgba[o + 3] = 255;
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
-        w.spot_heal_dab(id, 16.0, 16.0, 4.0, false).unwrap();
+        w.spot_heal_dab(id, 16.0, 16.0, 4.0, false, 5).unwrap();
         let flat = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -6287,7 +6337,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Source is selection origin + (-10,-10) → (2,2)
-        w.patch_selection(id, -10, -10, 0, false, false, false)
+        w.patch_selection(id, -10, -10, 0, false, false, false, 5)
             .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
@@ -6325,7 +6375,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(2, 2, 4, 4, "new").unwrap();
         // Destination: place source at (2+12, 2+8) = (14,10)
-        w.patch_selection(id, 12, 8, 0, false, false, true)
+        w.patch_selection(id, 12, 8, 0, false, false, true, 5)
             .unwrap();
         let (_l, _t, _ew, _eh, flat) = w.export_layer_rgba(id, false).unwrap();
         let o = (10 * 32 + 14) * 4;
@@ -6362,7 +6412,7 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
-        w.patch_selection(id, -10, -10, 0, true, false, false)
+        w.patch_selection(id, -10, -10, 0, true, false, false, 5)
             .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
@@ -6414,7 +6464,7 @@ mod tests {
         w.load_layer_rgba(top, 0, 0, 32, 32, &top_rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Without sample-all, source would be transparent top → no green write.
-        w.patch_selection(top, -10, -10, 0, false, true, false)
+        w.patch_selection(top, -10, -10, 0, false, true, false, 5)
             .unwrap();
         let (_l, _t, ew, _eh, store) = w.export_layer_rgba(top, false).unwrap();
         assert_eq!(ew, 32);
@@ -6457,7 +6507,7 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         let rev0 = w.revision();
-        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0, false).unwrap();
+        w.heal_dab(id, 22.0, 22.0, 8.0, 8.0, 4.0, false, 5).unwrap();
         assert!(w.revision() > rev0);
         assert!(w.last_dirty.is_some());
         // Kernel coverage asserted in paint::heal unit tests; session path must not error.
