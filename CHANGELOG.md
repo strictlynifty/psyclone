@@ -4,7 +4,7 @@
 ### Actions panel + liquifyCommit mesh play + wasm play (2026-08-08)
 
 - **Window ▸ Actions** panel with record/play host (`actionsSession`); demo hide/show action.
-- **Auto-record** visibility/filter/liquify into Actions while recording.
+- **Auto-record** visibility/filter/liquify/**paintStroke dabs** into Actions while recording.
 - **`PaintWorkspace.apply_liquify_mesh`** + `play_action_with_paint` liquifyCommit mesh wire.
 - **`psy_play_action`** wasm export + CoreClient `playAction` + UI `corePlayAction`.
 - Essentials dock includes Actions tab.

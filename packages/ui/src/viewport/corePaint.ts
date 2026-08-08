@@ -2919,6 +2919,11 @@ export async function coreLoadFullCanvas(
   return coreLoadLayerPixels(mirrorLayerId, 0, 0, width, height, rgba);
 }
 
+/** Active stroke metadata for Actions auto-record (**P6-02**). */
+let strokeRecordLayer: string | null = null;
+let strokeRecordBrush: BrushSpec | null = null;
+let strokeRecordDabs: [number, number][] = [];
+
 export async function coreBeginStroke(
   mirrorLayerId: string,
   brush: BrushSpec,
@@ -2934,6 +2939,9 @@ export async function coreBeginStroke(
     seed,
   };
   sampleBuf = [];
+  strokeRecordLayer = mirrorLayerId;
+  strokeRecordBrush = brush;
+  strokeRecordDabs = [];
   // Only mark open after a successful BeginStroke so StrokeSamples cannot race
   // ahead of the host (that caused lost first dabs / black→colour glitches).
   strokeOpen = false;
@@ -2958,6 +2966,11 @@ export async function coreBeginStroke(
 export function coreQueueSample(x: number, y: number, pressure: number): void {
   if (!strokeOpen) return;
   sampleBuf.push(x, y, pressure, 0, 0, performance.now());
+  // Subsample for Actions: keep dab centres sparse enough to replay.
+  const last = strokeRecordDabs[strokeRecordDabs.length - 1];
+  if (!last || Math.hypot(x - last[0], y - last[1]) >= 1.5) {
+    strokeRecordDabs.push([x, y]);
+  }
 }
 
 export async function coreFlushSamples(): Promise<boolean> {
@@ -2998,8 +3011,39 @@ export async function coreEndStroke(): Promise<boolean> {
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
+    // Actions auto-record: stamp centres + brush (replay via play_action_with_paint).
+    try {
+      const { isActionsRecording, recordActionStep } = await import(
+        '../panels/actions/actionsSession.js'
+      );
+      if (
+        isActionsRecording() &&
+        strokeRecordLayer &&
+        strokeRecordBrush &&
+        strokeRecordDabs.length > 0
+      ) {
+        const b = strokeRecordBrush;
+        recordActionStep('paintStroke', `Paint stroke (${strokeRecordDabs.length})`, {
+          layerId: strokeRecordLayer,
+          dabs: strokeRecordDabs.slice(),
+          diameterPx: b.diameterPx,
+          hardness: b.hardness,
+          flow: b.flow,
+          color: [...b.color],
+          erase: b.erase === true,
+        });
+      }
+    } catch {
+      /* optional */
+    }
+    strokeRecordLayer = null;
+    strokeRecordBrush = null;
+    strokeRecordDabs = [];
     return true;
   }
+  strokeRecordLayer = null;
+  strokeRecordBrush = null;
+  strokeRecordDabs = [];
   return false;
 }
 
