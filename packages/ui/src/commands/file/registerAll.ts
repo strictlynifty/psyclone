@@ -3711,11 +3711,24 @@ export function registerShellFileCommands(): void {
   try {
     registerCommand({
       id: asCommandId('filter.gaussianBlur'),
-      label: 'Gaussian Blur (active layer)…',
-      menuPath: ['Filter'],
+      label: 'Gaussian Blur…',
+      menuPath: ['Filter', 'Blur'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        await applyFilterOnActive('gaussianBlur', 2, 'Gaussian Blur (r=2)');
+      run: () => {
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:open-filter-param', {
+            detail: {
+              filter: 'gaussianBlur',
+              title: 'Gaussian Blur',
+              paramLabel: 'Radius',
+              initial: 2,
+              min: 0.1,
+              max: 100,
+              step: 0.1,
+            },
+          }),
+        );
+        run().setStatusMessage('Gaussian Blur…');
       },
     });
   } catch {
@@ -3725,11 +3738,23 @@ export function registerShellFileCommands(): void {
   try {
     registerCommand({
       id: asCommandId('filter.boxBlur'),
-      label: 'Box Blur (active layer)',
-      menuPath: ['Filter'],
+      label: 'Box Blur…',
+      menuPath: ['Filter', 'Blur'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
-      run: async () => {
-        await applyFilterOnActive('boxBlur', 2, 'Box Blur');
+      run: () => {
+        globalThis.dispatchEvent(
+          new CustomEvent('psy:open-filter-param', {
+            detail: {
+              filter: 'boxBlur',
+              title: 'Box Blur',
+              paramLabel: 'Radius',
+              initial: 2,
+              min: 1,
+              max: 50,
+              step: 1,
+            },
+          }),
+        );
       },
     });
   } catch {
@@ -5896,6 +5921,58 @@ export function registerShellFileCommands(): void {
   }
 
   // Workspace capture / apply — **P3-25** (live dock via persistDockModel).
+  for (const [id, label, wsId] of [
+    ['window.workspaceEssentials', 'Essentials (Default)', 'ws-builtin-essentials'],
+    ['window.workspacePainting', 'Painting', 'ws-builtin-painting'],
+    ['window.workspaceTypography', 'Typography', 'ws-builtin-typography'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['Window', 'Workspace'],
+        accelerator: null,
+        isEnabled: () => true,
+        run: async () => {
+          const {
+            applyWorkspace,
+            ensureBuiltinWorkspaces,
+            loadDockModel,
+            persistDockModel,
+          } = await import('../../app/docking/DockModel.js');
+          let model = ensureBuiltinWorkspaces(loadDockModel());
+          model = applyWorkspace(model, wsId);
+          persistDockModel(model);
+          run().setStatusMessage(`Workspace “${label}”`);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.resetWorkspace'),
+      label: 'Reset Essentials Workspace',
+      menuPath: ['Window', 'Workspace'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          resetToBuiltinWorkspace,
+          persistDockModel,
+          loadDockModel,
+        } = await import('../../app/docking/DockModel.js');
+        const next = resetToBuiltinWorkspace(loadDockModel());
+        persistDockModel(next);
+        run().setStatusMessage('Workspace reset to Essentials');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('window.captureWorkspace'),

@@ -83,6 +83,7 @@ import { ColorSwatchesPanel } from '../panels/color/ColorSwatchesPanel.js';
 import { CloneSourcePanel } from '../panels/clonesource/CloneSourcePanel.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
 import type { FilterGalleryItem } from '../dialogs/FilterGallery.js';
+import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
 import {
   PathsPanel,
   type PathListItem,
@@ -873,6 +874,16 @@ export function AppShell() {
   > | null>(null);
   /** P3-20 Filter Gallery dialog. */
   const [filterGalleryOpen, setFilterGalleryOpen] = useState(false);
+  /** P3-20 single-param filter dialog (e.g. Gaussian Blur radius). */
+  const [filterParam, setFilterParam] = useState<{
+    filter: string;
+    title: string;
+    paramLabel: string;
+    initial: number;
+    min: number;
+    max: number;
+    step: number;
+  } | null>(null);
   /** P3-24 Channels panel structure (no pixels in React). */
   const [channels, setChannels] = useState<ChannelRow[]>(() =>
     defaultChannelRows().map((c) => ({ ...c })),
@@ -1121,6 +1132,24 @@ export function AppShell() {
     globalThis.addEventListener('psy:open-filter-gallery', open);
     return () =>
       globalThis.removeEventListener('psy:open-filter-gallery', open);
+  }, []);
+
+  useEffect(() => {
+    const open = (ev: Event): void => {
+      const d = (ev as CustomEvent).detail as {
+        filter: string;
+        title: string;
+        paramLabel: string;
+        initial: number;
+        min: number;
+        max: number;
+        step: number;
+      };
+      if (d?.filter) setFilterParam(d);
+    };
+    globalThis.addEventListener('psy:open-filter-param', open);
+    return () =>
+      globalThis.removeEventListener('psy:open-filter-param', open);
   }, []);
 
   const panels: PanelDescriptor[] = [
@@ -2278,6 +2307,66 @@ export function AppShell() {
       <ColourRangeDialog
         open={colourRangeOpen}
         onClose={() => setColourRangeOpen(false)}
+      />
+
+      <FilterParamDialog
+        open={filterParam != null}
+        title={filterParam?.title ?? 'Filter'}
+        paramLabel={filterParam?.paramLabel ?? 'Parameter'}
+        initial={filterParam?.initial ?? 1}
+        min={filterParam?.min ?? 0}
+        max={filterParam?.max ?? 100}
+        step={filterParam?.step ?? 1}
+        onCancel={() => setFilterParam(null)}
+        onApply={(param) => {
+          const spec = filterParam;
+          setFilterParam(null);
+          if (!spec) return;
+          void (async () => {
+            const id = useSessionStore.getState().document.activeLayerId;
+            if (!id || !isCorePaintAvailable()) return;
+            try {
+              const { notePaintUndoLabel } = await import(
+                '../history/paintUndoLabels.js'
+              );
+              notePaintUndoLabel(`${spec.title} ${param}`);
+            } catch {
+              /* */
+            }
+            const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
+              '../viewport/corePaint.js'
+            );
+            const ok = await coreApplyPaintFilter(
+              id,
+              spec.filter as import('../viewport/corePaint.js').PaintFilterName,
+              param,
+            );
+            const d = useSessionStore.getState().document;
+            const v = useSessionStore.getState().view;
+            const canvas = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvas) {
+              await coreFlattenToCanvas(
+                canvas,
+                d.width,
+                d.height,
+                v.zoom,
+                v.panX,
+                v.panY,
+                { preferDirty: false },
+              );
+            }
+            useSessionStore.getState().markDirty();
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                ok
+                  ? `${spec.title}: ${param}`
+                  : `${spec.title} failed`,
+              );
+          })();
+        }}
       />
 
       <FilterGalleryDialog

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Builtin workspaces · Blur dialogs · Color · Filter Gallery (2026-08-08)
+
+- **Window ▸ Workspace:** Essentials / Painting / Typography built-ins + Reset Essentials.
+- **Filter ▸ Blur ▸ Gaussian/Box Blur…:** parameter dialogs (radius OK/Cancel).
+- **Color/Swatches panel**, Filter Gallery, History undo labels, Prefs section jump, kill-e2e helpers.
+
 ### Color/Swatches · Filter Gallery · History labels · kill-e2e helpers (2026-08-08)
 
 - **Color** dock panel: swatches (persist), recent, FG/BG swap, hex/picker; Window ▸ Color (F6).

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Color/Swatches · Filter Gallery · History labels · kill-e2e)
-**Tip:** `c56ec28` · branch `main`
+**Last updated:** 2026-08-08 (workspaces · blur dialog · Color · Filter Gallery)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -22,16 +22,14 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ---
 
-## This batch (large)
+## This batch (large ×2)
 
 | Piece | Status |
 |-------|--------|
-| Color / Swatches panel (persist, recent, FG/BG) | LIVE + vitest |
-| Filter Gallery dialog (Filter ▸) | LIVE + vitest |
-| History paint-state labels + list | LIVE + vitest |
-| Prefs General/Interface/Performance anchors | LIVE |
-| kill-e2e `--checklist` / `--assert-journal` | LIVE (GUI kill still OPEN) |
-| Prior: GIF, Purge, Clone Source, Place, multi-doc… | LIVE |
+| Built-in workspaces Essentials/Painting/Typography + Reset | LIVE + vitest |
+| Gaussian/Box Blur parameter dialogs | LIVE + vitest |
+| Color/Swatches · Filter Gallery · History labels | LIVE + vitest |
+| kill-e2e checklist helpers | LIVE (GUI kill OPEN) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**

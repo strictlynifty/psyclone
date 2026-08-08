@@ -30,22 +30,104 @@ export interface DockModel {
   activeWorkspaceId: string | null;
 }
 
+/** Right-dock panel catalogue for built-in workspaces (**P3-25** / `02` §3.4). */
+const ALL_RIGHT: DockPanelState[] = [
+  { id: "layers", zone: "right", order: 0, width: 280 },
+  { id: "smartFilters", zone: "right", order: 1, width: 280 },
+  { id: "channels", zone: "right", order: 2, width: 280 },
+  { id: "histogram", zone: "right", order: 3, width: 280 },
+  { id: "history", zone: "right", order: 4, width: 280 },
+  { id: "type", zone: "right", order: 5, width: 280 },
+  { id: "paths", zone: "right", order: 6, width: 280 },
+  { id: "properties", zone: "right", order: 7, width: 280 },
+  { id: "cloneSource", zone: "right", order: 8, width: 280 },
+  { id: "color", zone: "right", order: 9, width: 280 },
+  { id: "preferences", zone: "right", order: 10, width: 280 },
+  { id: "info", zone: "right", order: 11, width: 280 },
+  { id: "navigator", zone: "right", order: 12, width: 280 },
+];
+
+function layoutFromIds(
+  ids: readonly string[],
+  collapsedOthers = true,
+): DockPanelState[] {
+  const want = new Set(ids);
+  let order = 0;
+  return ALL_RIGHT.map((p) => {
+    if (want.has(p.id)) {
+      const o = order;
+      order += 1;
+      return { ...p, order: o, collapsed: false };
+    }
+    return { ...p, collapsed: collapsedOthers };
+  });
+}
+
+/**
+ * Built-in workspaces from mockup / `02` §3.4.
+ * Ids are stable (`ws-builtin-*`) so merge is idempotent.
+ */
+export const BUILTIN_WORKSPACES: readonly WorkspaceLayout[] = [
+  {
+    id: "ws-builtin-essentials",
+    name: "Essentials (Default)",
+    panels: layoutFromIds(
+      ["layers", "properties", "color", "history", "info", "navigator"],
+      true,
+    ),
+    capturedAtMs: 0,
+  },
+  {
+    id: "ws-builtin-painting",
+    name: "Painting",
+    panels: layoutFromIds(
+      ["layers", "color", "cloneSource", "history", "navigator"],
+      true,
+    ),
+    capturedAtMs: 0,
+  },
+  {
+    id: "ws-builtin-typography",
+    name: "Typography",
+    panels: layoutFromIds(
+      ["layers", "type", "character", "paragraph", "properties", "info"],
+      true,
+    ),
+    capturedAtMs: 0,
+  },
+];
+
+/** Merge missing built-in workspaces into a dock model (never overwrite user copies). */
+export function ensureBuiltinWorkspaces(model: DockModel): DockModel {
+  const have = new Set(model.workspaces.map((w) => w.id));
+  const missing = BUILTIN_WORKSPACES.filter((w) => !have.has(w.id));
+  if (missing.length === 0) return model;
+  return {
+    ...model,
+    workspaces: [...missing, ...model.workspaces],
+  };
+}
+
+/** Reset active layout to a built-in workspace by id (or essentials). */
+export function resetToBuiltinWorkspace(
+  model: DockModel,
+  workspaceId = "ws-builtin-essentials",
+): DockModel {
+  const withBuiltins = ensureBuiltinWorkspaces(model);
+  const ws =
+    withBuiltins.workspaces.find((w) => w.id === workspaceId) ??
+    BUILTIN_WORKSPACES[0]!;
+  return {
+    ...withBuiltins,
+    panels: ws.panels.map((p) => ({ ...p })),
+    activeWorkspaceId: ws.id,
+  };
+}
+
 export const DEFAULT_DOCK: DockModel = {
-  panels: [
-    { id: "layers", zone: "right", order: 0, width: 280 },
-    { id: "smartFilters", zone: "right", order: 1, width: 280 },
-    { id: "channels", zone: "right", order: 2, width: 280 },
-    { id: "histogram", zone: "right", order: 3, width: 280 },
-    { id: "history", zone: "right", order: 4, width: 280 },
-    { id: "type", zone: "right", order: 5, width: 280 },
-    { id: "paths", zone: "right", order: 6, width: 280 },
-    { id: "properties", zone: "right", order: 7, width: 280 },
-    { id: "cloneSource", zone: "right", order: 8, width: 280 },
-    { id: "color", zone: "right", order: 9, width: 280 },
-    { id: "preferences", zone: "right", order: 10, width: 280 },
-  ],
-  workspaces: [],
-  activeWorkspaceId: null,
+  panels: ALL_RIGHT.map((p) => ({ ...p })),
+  workspaces: [...BUILTIN_WORKSPACES],
+  activeWorkspaceId: "ws-builtin-essentials",
 };
 
 /** Ordered panel ids for a zone (stable sort by `order`). */
@@ -122,14 +204,14 @@ export function loadDockModel(): DockModel {
   try {
     const sess = sessionStorage.getItem(DOCK_STORAGE_KEY);
     const fromSess = sess ? deserializeDock(sess) : null;
-    if (fromSess) return fromSess;
+    if (fromSess) return ensureBuiltinWorkspaces(fromSess);
   } catch {
     /* ignore */
   }
   try {
     const loc = localStorage.getItem(DOCK_STORAGE_KEY);
     const fromLoc = loc ? deserializeDock(loc) : null;
-    if (fromLoc) return fromLoc;
+    if (fromLoc) return ensureBuiltinWorkspaces(fromLoc);
   } catch {
     /* ignore */
   }
