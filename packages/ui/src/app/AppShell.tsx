@@ -2478,55 +2478,90 @@ export function AppShell() {
 
       <div className="psy-body">
         <Toolbar />
-        <main className="psy-canvas-region" data-testid="canvas-region">
-          <div className="psy-viewport-wrap" ref={viewportWrapRef}>
-            <ViewportHost
-              width={viewportSize.width}
-              height={viewportSize.height}
-              transferToOffscreen={false}
-              onSurfaceReady={onSurfaceReady}
-              className="psy-document-canvas"
-              data-testid="document-canvas"
-            />
-            <GridGuidesOverlay />
-            <RulersOverlay />
-            <div className="psy-core-chip" aria-live="polite">
-              <span data-testid="core-status">{status}</span>
-              <output className="psy-banner-inline" data-testid="core-banner">
-                {status === 'ready'
-                  ? banner
-                  : status === 'failed'
-                    ? 'core unavailable'
-                    : 'booting core…'}
-              </output>
-              <span data-testid="core-protocol">{protocol || '—'}</span>
-              <span data-testid="core-topology">{topology}</span>
-              <span data-testid="core-isolated">{String(isolated)}</span>
-              <span data-testid="view-zoom">{Math.round(view.zoom * 100)}%</span>
-              <span data-testid="active-tool">{tool}</span>
-            </div>
-            {error !== null && (
-              <pre className="psy-error" data-testid="core-error">
-                {error}
-              </pre>
-            )}
-          </div>
-          <div className="psy-tool-hint">
-            <strong>New</strong> · <strong>Open…</strong> · <strong>+ Layer</strong> · tools on
-            the left · paint with Brush on the canvas.
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTool('brush');
-              }}
-            >
-              Brush
-            </button>
-          </div>
-        </main>
         <PanelHost
+          edge="left"
+          panels={panels}
+          widthPx={260}
+          leftWidthPx={260}
+          dock={ensureDockPanels(
+            dock,
+            panels.map((p) => p.id),
+          )}
+          onDockChange={onDockChange}
+        />
+        <div className="psy-center-column">
+          <main className="psy-canvas-region" data-testid="canvas-region">
+            <div className="psy-viewport-wrap" ref={viewportWrapRef}>
+              <ViewportHost
+                width={viewportSize.width}
+                height={viewportSize.height}
+                transferToOffscreen={false}
+                onSurfaceReady={onSurfaceReady}
+                className="psy-document-canvas"
+                data-testid="document-canvas"
+              />
+              <GridGuidesOverlay />
+              <RulersOverlay />
+              <div className="psy-core-chip" aria-live="polite">
+                <span data-testid="core-status">{status}</span>
+                <output className="psy-banner-inline" data-testid="core-banner">
+                  {status === 'ready'
+                    ? banner
+                    : status === 'failed'
+                      ? 'core unavailable'
+                      : 'booting core…'}
+                </output>
+                <span data-testid="core-protocol">{protocol || '—'}</span>
+                <span data-testid="core-topology">{topology}</span>
+                <span data-testid="core-isolated">{String(isolated)}</span>
+                <span data-testid="view-zoom">{Math.round(view.zoom * 100)}%</span>
+                <span data-testid="active-tool">{tool}</span>
+              </div>
+              {error !== null && (
+                <pre className="psy-error" data-testid="core-error">
+                  {error}
+                </pre>
+              )}
+            </div>
+            <div className="psy-tool-hint">
+              <strong>New</strong> · <strong>Open…</strong> · <strong>+ Layer</strong> · tools on
+              the left · paint with Brush on the canvas.
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTool('brush');
+                }}
+              >
+                Brush
+              </button>
+            </div>
+          </main>
+          <PanelHost
+            edge="bottom"
+            panels={panels}
+            widthPx={rightDockPx}
+            bottomHeightPx={180}
+            dock={ensureDockPanels(
+              dock,
+              panels.map((p) => p.id),
+            )}
+            onDockChange={onDockChange}
+          />
+        </div>
+        <PanelHost
+          edge="right"
           panels={panels}
           initialActive="layers"
+          widthPx={rightDockPx}
+          dock={ensureDockPanels(
+            dock,
+            panels.map((p) => p.id),
+          )}
+          onDockChange={onDockChange}
+        />
+        <PanelHost
+          edge="float"
+          panels={panels}
           widthPx={rightDockPx}
           dock={ensureDockPanels(
             dock,

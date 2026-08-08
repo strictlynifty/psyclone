@@ -321,9 +321,17 @@ body {
 
 .psy-body {
   display: grid;
-  /* mockup --dim-toolbar-single: 44px */
-  grid-template-columns: var(--psy-dim-toolbar, 44px) 1fr auto;
+  /* toolbar | left dock (auto) | center | right dock — **P3-25** */
+  grid-template-columns: var(--psy-dim-toolbar, 44px) auto 1fr auto;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.psy-center-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -536,6 +544,42 @@ body {
   background: var(--psy-bg-panel);
   border-left: 1px solid var(--psy-border-subtle);
   min-height: 0;
+}
+
+.psy-dock-left {
+  display: flex;
+  flex-direction: column;
+  background: var(--psy-bg-panel);
+  border-right: 1px solid var(--psy-border-subtle);
+  min-height: 0;
+  min-width: 0;
+}
+
+.psy-dock-bottom {
+  display: flex;
+  flex-direction: column;
+  background: var(--psy-bg-panel);
+  border-top: 1px solid var(--psy-border-subtle);
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.psy-panel-tabs-bottom {
+  border-bottom: none;
+  border-top: 1px solid var(--psy-border-subtle);
+  order: 2;
+}
+
+.psy-dock-bottom .psy-panel-body {
+  order: 1;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+.psy-float-redock-group {
+  display: inline-flex;
+  gap: 2px;
 }
 
 .psy-panel-tabs {

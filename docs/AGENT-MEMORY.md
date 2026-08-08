@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P3-16 cluster fallback · P3-18 warp expand)
-**Tip:** `71a15c7` · branch `main`
+**Last updated:** 2026-08-08 (P3-25 left/bottom docks)
+**Tip:** *(pending)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-16 fallback** | LIVE itemize + notdef walk + original family preserved + wasm resolve |
-| **P3-18 warp** | Expanded style set + 2D displacement pad |
-| **Prior** | P3-02 dirty expand · P3-31 Rasterize Layer Style · Pattern Overlay |
+| **P3-25 left/bottom dock** | LIVE shell slots + DockColumn + float redock edges |
+| **Painting workspace** | Clone Source + Patterns on left |
+| **Prior** | P3-16 fallback · P3-18 warp · P3-02 dirty · P3-31 rasterize style |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-text::fallback (itemize/notdef/original family) · shape_with_fallback · fontFallback · textWarp
+dockModel (left/bottom redock, painting WS) · dockWorkspaces · AppShell
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 - Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025
+- Full 8-zone DnD + icon rail still partial (dock edges ship; hit-test DnD not full `02` §3.3)
 
 ## Next unblocked
 
-P3-25 docking (L, chrome/demotable) · more type polish · heal/EDT UI tests
-External #1/#6/#9 still block product-complete claim.
+Icon rail / full DnD zones · type residual · external #1/#6/#9

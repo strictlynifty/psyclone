@@ -1,6 +1,7 @@
 /**
- * PanelHost — **P2-01** right dock + **P3-25** floating-inside-window chrome.
- * Tab order follows DockModel; float windows are absolute, draggable, redockable.
+ * PanelHost — **P2-01** right dock + **P3-25** left/bottom + floating chrome.
+ * Right column is the primary dock; left/bottom render when the model has panels there.
+ * Float windows are absolute, draggable, redockable to left/right/bottom.
  * React owns chrome only — never pixels (Spine Rule 2).
  */
 
@@ -9,18 +10,18 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 
 import {
   type DockModel,
-  floatPanel,
+  type DockZone,
   panelsInZone,
   redockPanel,
   setFloatPosition,
 } from './docking/DockModel.js';
+import { DockColumn } from './docking/DockColumn.js';
 import type { PanelDescriptor, PanelId } from './panelContract.js';
 import {
   clampFloatPosition,
@@ -36,25 +37,44 @@ export interface PanelHostProps {
   readonly panels: readonly PanelDescriptor[];
   readonly initialActive?: PanelId;
   readonly widthPx: number;
+  /** Left dock width when panels present (default 260). */
+  readonly leftWidthPx?: number;
+  /** Bottom dock height when panels present (default 180). */
+  readonly bottomHeightPx?: number;
   readonly className?: string;
   /** Live dock layout (sessionStorage-backed in AppShell). */
   readonly dock: DockModel;
   readonly onDockChange: (next: DockModel) => void;
+  /**
+   * Which edge this host instance owns.
+   * - `all` (default): right + left + bottom + floats (legacy single-slot placement).
+   * - `right` | `left` | `bottom`: only that column (AppShell multi-slot layout).
+   * - `float`: only floating windows.
+   */
+  readonly edge?: 'all' | 'left' | 'right' | 'bottom' | 'float';
 }
 
 export function PanelHost(props: PanelHostProps): ReactNode {
-  const { panels, initialActive, widthPx, className, dock, onDockChange } = props;
+  const {
+    panels,
+    initialActive,
+    widthPx,
+    leftWidthPx = 260,
+    bottomHeightPx = 180,
+    className,
+    dock,
+    onDockChange,
+    edge = 'all',
+  } = props;
+
   const byId = useMemo(() => {
     const m = new Map<string, PanelDescriptor>();
     for (const p of panels) m.set(p.id, p);
     return m;
   }, [panels]);
 
-  const rightDocked = useMemo(() => {
-    return panelsInZone(dock, 'right')
-      .map((d) => byId.get(d.id))
-      .filter((p): p is PanelDescriptor => p !== undefined);
-  }, [dock, byId]);
+  const leftCount = panelsInZone(dock, 'left').length;
+  const bottomCount = panelsInZone(dock, 'bottom').length;
 
   const floating = useMemo(() => {
     return panelsInZone(dock, 'float')
@@ -63,67 +83,30 @@ export function PanelHost(props: PanelHostProps): ReactNode {
         if (!desc) return null;
         return { dock: d, desc };
       })
-      .filter((x): x is { dock: (typeof dock.panels)[number]; desc: PanelDescriptor } => x !== null);
+      .filter(
+        (x): x is { dock: (typeof dock.panels)[number]; desc: PanelDescriptor } =>
+          x !== null,
+      );
   }, [dock, byId]);
 
-  const first = rightDocked[0]?.id ?? panels[0]?.id;
-  const [active, setActive] = useState<PanelId | undefined>(
-    initialActive ?? first,
-  );
-
-  // Keep active tab valid when dock changes (float removes from tabs).
+  // Window ▸ Info (F8): re-dock float → right then activate.
   useEffect(() => {
-    if (active && rightDocked.some((p) => p.id === active)) return;
-    setActive(rightDocked[0]?.id ?? panels[0]?.id);
-  }, [rightDocked, active, panels]);
-
-  // Window ▸ Info (F8) and other focus-panel requests.
-  // Floated panels: re-dock to right then activate (P3-25).
-  useEffect(() => {
+    if (edge !== 'all' && edge !== 'float' && edge !== 'right') return;
     const onFocus = (ev: Event): void => {
       const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
       if (!id) return;
-      if (rightDocked.some((p) => p.id === id)) {
-        setActive(id);
-        return;
-      }
-      const floated = dock.panels.find(
-        (p) => p.id === id && p.zone === 'float',
-      );
+      const floated = dock.panels.find((p) => p.id === id && p.zone === 'float');
       if (floated) {
         onDockChange(redockPanel(dock, id, 'right'));
-        setActive(id);
-        return;
-      }
-      // Panel known to shell but collapsed/other zone — still try activate.
-      if (byId.has(id)) {
-        setActive(id);
       }
     };
     globalThis.addEventListener('psy:focus-panel', onFocus);
     return () => globalThis.removeEventListener('psy:focus-panel', onFocus);
-  }, [rightDocked, dock, onDockChange, byId]);
-
-  const current =
-    rightDocked.find((p) => p.id === active) ?? rightDocked[0] ?? panels[0];
-
-  const onFloat = useCallback(
-    (id: string) => {
-      const n = floating.length;
-      const origin = { x: 96 + (n % 5) * 28, y: 80 + (n % 5) * 28 };
-      onDockChange(floatPanel(dock, id, origin.x, origin.y));
-      if (active === id) {
-        const next = rightDocked.find((p) => p.id !== id);
-        setActive(next?.id);
-      }
-    },
-    [dock, onDockChange, floating.length, active, rightDocked],
-  );
+  }, [dock, onDockChange, edge]);
 
   const onRedock = useCallback(
-    (id: string) => {
-      onDockChange(redockPanel(dock, id, 'right'));
-      setActive(id);
+    (id: string, zone: DockZone = 'right') => {
+      onDockChange(redockPanel(dock, id, zone));
     },
     [dock, onDockChange],
   );
@@ -173,97 +156,116 @@ export function PanelHost(props: PanelHostProps): ReactNode {
     dragRef.current = null;
   }, []);
 
+  const showLeft = (edge === 'all' || edge === 'left') && leftCount > 0;
+  const showRight = edge === 'all' || edge === 'right';
+  const showBottom = (edge === 'all' || edge === 'bottom') && bottomCount > 0;
+  const showFloat = edge === 'all' || edge === 'float';
+
   return (
     <>
-      <aside
-        className={className ?? 'psy-dock-right'}
-        style={{ width: widthPx }}
-        data-testid="panel-host"
-        aria-label="Panels"
-      >
-        <div className="psy-panel-tabs" role="tablist">
-          {rightDocked.map((p) => (
-            <div key={p.id} className="psy-panel-tab-wrap">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={p.id === current?.id}
-                className={
-                  p.id === current?.id
-                    ? 'psy-panel-tab psy-panel-tab-active'
-                    : 'psy-panel-tab'
-                }
-                data-testid={`panel-tab-${p.id}`}
-                onClick={() => {
-                  setActive(p.id);
-                }}
-                onDoubleClick={() => {
-                  onFloat(p.id);
-                }}
-                title="Double-click to float"
-              >
-                {p.title}
-              </button>
-              <button
-                type="button"
-                className="psy-panel-float-btn"
-                title="Float panel"
-                aria-label={`Float ${p.title}`}
-                data-testid={`panel-float-${p.id}`}
-                onClick={() => {
-                  onFloat(p.id);
-                }}
-              >
-                ⧉
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="psy-panel-body" role="tabpanel" data-testid="panel-body">
-          {current?.render() ?? null}
-        </div>
-      </aside>
+      {showLeft ? (
+        <DockColumn
+          zone="left"
+          panels={panels}
+          dock={dock}
+          onDockChange={onDockChange}
+          sizePx={leftWidthPx}
+          testId="panel-host-left"
+        />
+      ) : null}
 
-      {floating.map(({ dock: st, desc }) => (
-        <div
-          key={desc.id}
-          className="psy-float-panel"
-          data-testid={floatChromeTestId(desc.id)}
-          aria-label={floatPanelAriaLabel(desc.title)}
-          style={{
-            left: st.floatX ?? 80,
-            top: st.floatY ?? 80,
-            width: st.width ?? 280,
-            height: st.height ?? 360,
-            zIndex: floatZIndexForOrder(st.order),
-          }}
-        >
-          <div
-            className="psy-float-header"
-            data-testid={floatHeaderTestId(desc.id)}
-            onPointerDown={(e) =>
-              onFloatPointerDown(e, desc.id, st.floatX ?? 80, st.floatY ?? 80)
-            }
-            onPointerMove={onFloatPointerMove}
-            onPointerUp={onFloatPointerUp}
-          >
-            <span className="psy-float-title">{desc.title}</span>
-            <button
-              type="button"
-              className="psy-float-redock"
-              data-testid={floatRedockTestId(desc.id)}
-              aria-label={redockAriaLabel(desc.title)}
-              title="Dock to right"
-              onClick={() => {
-                onRedock(desc.id);
+      {showRight ? (
+        <DockColumn
+          zone="right"
+          panels={panels}
+          dock={dock}
+          onDockChange={onDockChange}
+          sizePx={widthPx}
+          className={className ?? 'psy-dock-right'}
+          testId="panel-host"
+          initialActive={initialActive}
+        />
+      ) : null}
+
+      {showBottom ? (
+        <DockColumn
+          zone="bottom"
+          panels={panels}
+          dock={dock}
+          onDockChange={onDockChange}
+          sizePx={bottomHeightPx}
+          testId="panel-host-bottom"
+        />
+      ) : null}
+
+      {showFloat
+        ? floating.map(({ dock: st, desc }) => (
+            <div
+              key={desc.id}
+              className="psy-float-panel"
+              data-testid={floatChromeTestId(desc.id)}
+              aria-label={floatPanelAriaLabel(desc.title)}
+              style={{
+                left: st.floatX ?? 80,
+                top: st.floatY ?? 80,
+                width: st.width ?? 280,
+                height: st.height ?? 360,
+                zIndex: floatZIndexForOrder(st.order),
               }}
             >
-              ▤
-            </button>
-          </div>
-          <div className="psy-float-body">{desc.render()}</div>
-        </div>
-      ))}
+              <div
+                className="psy-float-header"
+                data-testid={floatHeaderTestId(desc.id)}
+                onPointerDown={(e) =>
+                  onFloatPointerDown(e, desc.id, st.floatX ?? 80, st.floatY ?? 80)
+                }
+                onPointerMove={onFloatPointerMove}
+                onPointerUp={onFloatPointerUp}
+              >
+                <span className="psy-float-title">{desc.title}</span>
+                <span className="psy-float-redock-group">
+                  <button
+                    type="button"
+                    className="psy-float-redock"
+                    data-testid={floatRedockTestId(desc.id)}
+                    aria-label={redockAriaLabel(desc.title)}
+                    title="Dock to right"
+                    onClick={() => {
+                      onRedock(desc.id, 'right');
+                    }}
+                  >
+                    ▤
+                  </button>
+                  <button
+                    type="button"
+                    className="psy-float-redock"
+                    data-testid={`${floatRedockTestId(desc.id)}-left`}
+                    aria-label={`Dock ${desc.title} left`}
+                    title="Dock to left"
+                    onClick={() => {
+                      onRedock(desc.id, 'left');
+                    }}
+                  >
+                    ◧
+                  </button>
+                  <button
+                    type="button"
+                    className="psy-float-redock"
+                    data-testid={`${floatRedockTestId(desc.id)}-bottom`}
+                    aria-label={`Dock ${desc.title} bottom`}
+                    title="Dock to bottom"
+                    onClick={() => {
+                      onRedock(desc.id, 'bottom');
+                    }}
+                  >
+                    ▭
+                  </button>
+                </span>
+              </div>
+              <div className="psy-float-body">{desc.render()}</div>
+            </div>
+          ))
+        : null}
     </>
   );
 }

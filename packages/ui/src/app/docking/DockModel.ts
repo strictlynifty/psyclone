@@ -81,10 +81,22 @@ export const BUILTIN_WORKSPACES: readonly WorkspaceLayout[] = [
   {
     id: "ws-builtin-painting",
     name: "Painting",
-    panels: layoutFromIds(
-      ["layers", "color", "cloneSource", "history", "navigator"],
-      true,
-    ),
+    // Spec `02` §3.4: left dock holds Clone Source (+ patterns stand-in for Tool Presets).
+    panels: (() => {
+      const base = layoutFromIds(
+        ["layers", "color", "cloneSource", "patterns", "history", "navigator"],
+        true,
+      );
+      return base.map((p) => {
+        if (p.id === "cloneSource") {
+          return { ...p, zone: "left" as const, order: 0, width: 260, collapsed: false };
+        }
+        if (p.id === "patterns") {
+          return { ...p, zone: "left" as const, order: 1, width: 260, collapsed: false };
+        }
+        return p;
+      });
+    })(),
     capturedAtMs: 0,
   },
   {
@@ -278,7 +290,7 @@ export function floatPanel(
   return { ...model, panels };
 }
 
-/** Re-dock a floating (or left/bottom) panel into the right dock. */
+/** Re-dock a floating (or other-zone) panel into `zone` (default right). */
 export function redockPanel(
   model: DockModel,
   panelId: string,
@@ -288,6 +300,29 @@ export function redockPanel(
     .filter((p) => p.zone === zone)
     .reduce((m, p) => Math.max(m, p.order), -1);
   return movePanel(model, panelId, zone, maxOrder + 1);
+}
+
+/** True when the model has any non-collapsed panels in `zone`. */
+export function hasPanelsInZone(model: DockModel, zone: DockZone): boolean {
+  return panelsInZone(model, zone).length > 0;
+}
+
+/** Preferred width for a vertical dock (left/right) from panel metadata. */
+export function dockColumnWidth(
+  model: DockModel,
+  zone: "left" | "right",
+  fallback = 280,
+): number {
+  const list = panelsInZone(model, zone);
+  if (list.length === 0) return 0;
+  return list.reduce((m, p) => Math.max(m, p.width ?? fallback), fallback);
+}
+
+/** Preferred height for the bottom dock. */
+export function dockRowHeight(model: DockModel, fallback = 180): number {
+  const list = panelsInZone(model, "bottom");
+  if (list.length === 0) return 0;
+  return list.reduce((m, p) => Math.max(m, p.height ?? fallback), fallback);
 }
 
 /** Update floating window position after drag. */

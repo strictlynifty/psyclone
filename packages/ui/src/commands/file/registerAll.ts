@@ -6716,6 +6716,43 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P3-25** dock edge targets — left / bottom columns (`02` §3).
+  for (const [zone, label] of [
+    ['left', 'Dock Panel Left'],
+    ['bottom', 'Dock Panel Bottom'],
+    ['right', 'Dock Panel Right'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(`window.dock${zone[0]!.toUpperCase()}${zone.slice(1)}`),
+        label,
+        menuPath: ['Window', 'Arrange'],
+        isEnabled: () => true,
+        run: async () => {
+          const {
+            loadDockModel,
+            persistDockModel,
+            redockPanel,
+          } = await import('../../app/docking/DockModel.js');
+          // Prefer last focused panel via custom event payload; else layers.
+          let panelId = 'layers';
+          try {
+            const last = sessionStorage.getItem('psy.dock.lastPanel');
+            if (last) panelId = last;
+          } catch {
+            /* ignore */
+          }
+          const model = loadDockModel();
+          const next = redockPanel(model, panelId, zone);
+          persistDockModel(next);
+          run().setStatusMessage(`Docked “${panelId}” to ${zone}`);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
   try {
     registerCommand({
       id: asCommandId('type.createWorkPath'),

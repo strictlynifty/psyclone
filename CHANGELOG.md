@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-25 left + bottom dock columns (2026-08-08)
+
+- Shell layout: toolbar | **left dock** | center (canvas + **bottom dock**) | right dock.
+- `DockColumn` shared chrome; float redock to left/right/bottom; Painting workspace puts Clone Source + Patterns on left (`02` §3.4).
+- Window ▸ Arrange dock-edge commands; `psy.dock.lastPanel` focus memory.
+
 ### P3-16 cluster fallback + P3-18 warp expansion (2026-08-08)
 
 - **Font fallback (`06` §4.12):** script itemize, prefer requested family, contiguous runs, `.notdef` chain walk, last-resort face, **original family preserved** for PSD; `shape_with_fallback`; wasm `psy_resolve_fallback`.

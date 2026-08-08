@@ -6,16 +6,15 @@
 ## Resume
 
 ```
-P3-16 cluster fallback LIVE (itemize, notdef walk, original family);
-P3-18 warp styles expanded. Exit complete: NO (#1/#6/#9).
+P3-25 left + bottom dock columns LIVE; Painting WS left panels.
+Exit complete: NO (#1/#6/#9). Full 8-zone DnD still partial.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-16** | script_of, itemize, resolve_preferring, shape_with_fallback, psy_resolve_fallback |
-| **P3-18** | shell/twist/inflate/fisheye/arch… + warpDisplacementX |
+| **P3-25** | DockColumn; AppShell multi-slot layout; float redock L/R/B; Arrange menus |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
@@ -23,8 +22,3 @@ P3-18 warp styles expanded. Exit complete: NO (#1/#6/#9).
 1. PSYCLONE_STYLE_GOLDENS — never self-bless
 2. Packaged Electron taskkill — packagedGuiKill OPEN
 3. Glyph render proof on macOS/Linux
-
-## Next unblocked
-
-1. P3-25 docking vs 02 §3 (L, chrome — demotable)
-2. Type residual polish
