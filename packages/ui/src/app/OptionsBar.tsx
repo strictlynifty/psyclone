@@ -502,6 +502,20 @@ export function OptionsBar(): ReactNode {
             />
             <span className="psy-options-label">Aligned</span>
           </label>
+          <label className="psy-options-control" data-control="clone-sample-all">
+            <input
+              type="checkbox"
+              defaultChecked={false}
+              onChange={(e) => {
+                void import('../viewport/cloneSource.js').then(
+                  ({ setCloneSampleAll }) => {
+                    setCloneSampleAll(e.target.checked);
+                  },
+                );
+              }}
+            />
+            <span className="psy-options-label">Sample All Layers</span>
+          </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
             Alt-click source · drag to paint clone
           </span>
@@ -565,8 +579,24 @@ export function OptionsBar(): ReactNode {
         </>
       ) : toolId === 'redEye' ? (
         <>
+          <label className="psy-options-control" data-control="redeye-pupil">
+            <span className="psy-options-label">Pupil Size</span>
+            <input
+              type="range"
+              min={50}
+              max={200}
+              defaultValue={100}
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setRedEyePupilScale }) => {
+                    setRedEyePupilScale(Number(e.target.value) / 100);
+                  },
+                );
+              }}
+            />
+          </label>
           <label className="psy-options-control" data-control="redeye-strength">
-            <span className="psy-options-label">Strength</span>
+            <span className="psy-options-label">Darken</span>
             <input
               type="range"
               min={5}
@@ -582,7 +612,7 @@ export function OptionsBar(): ReactNode {
             />
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
-            Click pupil · desaturate red · size from brush
+            Click pupil · connected red component · brush size × pupil
           </span>
         </>
       ) : toolId === 'smudge' ? (

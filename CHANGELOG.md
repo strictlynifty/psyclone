@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Clone Sample All · Red Eye CC · History snapshots menu (2026-08-08)
+
+- **Clone Stamp Sample All Layers:** source from visible composite; write active layer.
+- **Red Eye:** connected-component redness mask + pupil size scale; Darken amount.
+- **History ▸ New Snapshot… / Restore Latest Snapshot** (P3-26 pins, same store as panel).
+
 ### Spot Heal Create Texture + Clone/Heal Aligned (2026-08-08)
 
 - **Spot Healing Type:** Proximity Match | Create Texture (annulus 8×8 patches); protocol `create_texture`.

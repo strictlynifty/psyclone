@@ -71,3 +71,14 @@ export function getSpotCreateTexture(): boolean {
 export function setSpotCreateTexture(v: boolean): void {
   spotCreateTexture = v;
 }
+
+/** Red Eye pupil size scale 0.5..=2.0 applied to brush radius. */
+let redEyePupilScale = 1.0;
+
+export function getRedEyePupilScale(): number {
+  return redEyePupilScale;
+}
+
+export function setRedEyePupilScale(s: number): void {
+  redEyePupilScale = Math.max(0.5, Math.min(2, s));
+}

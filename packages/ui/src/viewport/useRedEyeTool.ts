@@ -12,7 +12,7 @@ import {
   coreRedEyeDabs,
   isCorePaintAvailable,
 } from './corePaint.js';
-import { getRedEyeStrength } from './healSource.js';
+import { getRedEyePupilScale, getRedEyeStrength } from './healSource.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 export function useRedEyeTool(): void {
@@ -55,7 +55,10 @@ export function useRedEyeTool(): void {
       if (e.button !== 0) return;
       const p = map(e);
       if (!p || !activeLayerId || !isCorePaintAvailable()) return;
-      const radius = Math.max(4, brushSize * 0.45);
+      const radius = Math.max(
+        4,
+        brushSize * 0.45 * getRedEyePupilScale(),
+      );
       const strength = getRedEyeStrength();
       void coreRedEyeDabs(activeLayerId, [
         { x: p.x, y: p.y, radius, strength },

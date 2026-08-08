@@ -3858,6 +3858,9 @@ impl PaintWorkspace {
     }
 
     /// Clone stamp: copy a circular patch from `(sx,sy)` onto `(dx,dy)` (**P2-24**).
+    ///
+    /// When `sample_all_layers`, source pixels come from the visible composite while
+    /// writes stay on the active layer (Current Layer vs All Layers — `06` §4.5).
     pub fn clone_stamp_dab(
         &mut self,
         id: LayerId,
@@ -3868,6 +3871,7 @@ impl PaintWorkspace {
         radius: f32,
         hardness: f32,
         flow: f32,
+        sample_all_layers: bool,
     ) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let r = radius.max(0.5);
@@ -3879,6 +3883,12 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
+        // Composite source when Sample All Layers; else pre-dab active layer.
+        let composite_src = if sample_all_layers {
+            Some(self.flatten_rgba(roi)?)
+        } else {
+            None
+        };
         let store = self.stores.get_mut(&id).ok_or_else(|| {
             PsyError::new(PsyErrorCode::Internal, "clone store")
         })?;
@@ -3886,8 +3896,7 @@ impl PaintWorkspace {
             PsyError::new(PsyErrorCode::Internal, "clone flatten")
                 .with_context("detail", e.to_string())
         })?;
-        // Snapshot source before writes so we sample the pre-dab surface.
-        let src_snap = buf.clone();
+        let src_snap = composite_src.unwrap_or_else(|| buf.clone());
         let w = self.width as usize;
         let h = self.height as usize;
         let r_i = r.ceil() as i32;
@@ -5611,7 +5620,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 4, 4, &red).unwrap();
-        w.clone_stamp_dab(layer, 20.0, 20.0, 4.0, 4.0, 3.0, 1.0, 1.0)
+        w.clone_stamp_dab(layer, 20.0, 20.0, 4.0, 4.0, 3.0, 1.0, 1.0, false)
             .unwrap();
         let rgba = w
             .flatten_rgba(DocRect {

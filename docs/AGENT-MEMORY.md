@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (spot Create Texture · Aligned · type wrap)
-**Tip:** `449f11c` · branch `main`
+**Last updated:** 2026-08-08 (clone sample-all · red-eye CC · history snapshots)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -26,17 +26,18 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Spot Heal **Create Texture** (8×8 annulus patches) | LIVE |
-| Clone + Heal **Aligned** (locked Δ) | LIVE |
-| Type advance wrap + live preview cache | LIVE |
-| psy_shape_text · multi-adjust/filters · Poisson heal | LIVE |
+| Clone Stamp **Sample All Layers** + Aligned | LIVE |
+| Spot Create Texture · Heal Aligned | LIVE |
+| Red Eye connected component + pupil size | LIVE |
+| History ▸ New Snapshot / Restore Latest | LIVE |
+| Type advance wrap · psy_shape_text · multi-filters | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-spot_heal create_texture · alignedStamp · textLayout
+red_eye CC · clone_stamp · alignedStamp · spot texture
 
 ## Next unblocked (large)
 - Outline raster when FreeType-class admitted

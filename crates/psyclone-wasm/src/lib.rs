@@ -1621,12 +1621,21 @@ pub fn psy_submit(batch_json: &str) -> String {
                     radius,
                     hardness,
                     flow,
+                    sample_all_layers,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             ws.clone_stamp_dab(
-                                *layer, *dx, *dy, *sx, *sy, *radius, *hardness, *flow,
+                                *layer,
+                                *dx,
+                                *dy,
+                                *sx,
+                                *sy,
+                                *radius,
+                                *hardness,
+                                *flow,
+                                *sample_all_layers,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

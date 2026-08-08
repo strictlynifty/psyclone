@@ -6,16 +6,17 @@
 ## Resume
 
 ```
-Spot Create Texture + Clone/Heal Aligned; type advance wrap;
-psy_shape_text; multi-adjust/filters; Poisson. Exit complete: NO.
+Clone sample-all + Red Eye CC + History snapshot menus;
+Aligned/Create Texture; type wrap; multi-adjust. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-22** | Spot Heal Create Texture mode; Aligned Clone/Heal |
-| **P3-15** | Advance wrap + live preview cache |
+| **P3-22/clone** | Clone Sample All Layers; Red Eye connected-component + pupil size |
+| **P3-26** | History ▸ New Snapshot… / Restore Latest Snapshot |
+| **P3-22** | Spot Create Texture; Aligned Clone/Heal (prior) |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

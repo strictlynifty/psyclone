@@ -497,7 +497,7 @@ pub enum Command {
         /// Strength 0..=1.
         amount: f32,
     },
-    /// Clone stamp dab: copy circular patch from source onto dest (**P2-24**).
+    /// Clone stamp dab: copy circular patch from source onto dest (**P2-24** / **P3**).
     CloneStampDab {
         /// Target layer.
         layer: crate::id::LayerId,
@@ -515,6 +515,9 @@ pub enum Command {
         hardness: f32,
         /// Flow 0..=1.
         flow: f32,
+        /// Sample source from visible composite (write still active layer).
+        #[serde(default)]
+        sample_all_layers: bool,
     },
     /// Spot healing dab — proximity-match or create-texture at a centre (**P3-22**).
     SpotHealDab {

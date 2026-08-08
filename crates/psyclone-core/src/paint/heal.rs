@@ -763,6 +763,10 @@ pub fn red_eye_rgba8(
     let h = height as i32;
     let r2 = radius * radius;
     let s = strength.clamp(0.0, 1.0);
+    // Redness mask in disk (06 §4.4): (R − max(G,B))/255 > ~0.08 threshold.
+    let side = (2 * radius + 1) as usize;
+    let mut red_mask = vec![false; side * side];
+    let mut seed_li = None;
     for dy in -radius..=radius {
         for dx in -radius..=radius {
             if dx * dx + dy * dy > r2 {
@@ -777,10 +781,114 @@ pub fn red_eye_rgba8(
             let r = f32::from(rgba[i]);
             let g = f32::from(rgba[i + 1]);
             let b = f32::from(rgba[i + 2]);
-            if r > g + 20.0 && r > b + 20.0 {
-                let target = (g + b) * 0.5;
-                rgba[i] = (r * (1.0 - s) + target * s).round().clamp(0.0, 255.0) as u8;
+            let redness = (r - g.max(b)) / 255.0;
+            if redness > 0.08 && r > g + 15.0 && r > b + 15.0 {
+                let li = ((dy + radius) as usize) * side + (dx + radius) as usize;
+                red_mask[li] = true;
+                if dx == 0 && dy == 0 {
+                    seed_li = Some(li);
+                }
             }
+        }
+    }
+    // Flood-fill connected component of red nearest click (seed = centre if red,
+    // else nearest red pixel in disk).
+    let seed = seed_li.or_else(|| {
+        let mut best = None;
+        let mut best_d2 = i32::MAX;
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
+                let li = ((dy + radius) as usize) * side + (dx + radius) as usize;
+                if red_mask[li] {
+                    let d2 = dx * dx + dy * dy;
+                    if d2 < best_d2 {
+                        best_d2 = d2;
+                        best = Some(li);
+                    }
+                }
+            }
+        }
+        best
+    });
+    let mut apply = red_mask.clone();
+    if let Some(seed) = seed {
+        // BFS keep only component containing seed.
+        apply.fill(false);
+        let mut stack = vec![seed];
+        apply[seed] = true;
+        while let Some(li) = stack.pop() {
+            let lx = (li % side) as i32;
+            let ly = (li / side) as i32;
+            for (nx, ny) in [(lx - 1, ly), (lx + 1, ly), (lx, ly - 1), (lx, ly + 1)] {
+                if nx < 0 || ny < 0 || nx >= side as i32 || ny >= side as i32 {
+                    continue;
+                }
+                let ni = ny as usize * side + nx as usize;
+                if red_mask[ni] && !apply[ni] {
+                    apply[ni] = true;
+                    stack.push(ni);
+                }
+            }
+        }
+    }
+    // Soft edge: dilate apply mask by 1 px then feather.
+    let mut soft = apply.clone();
+    for ly in 0..side {
+        for lx in 0..side {
+            let li = ly * side + lx;
+            if apply[li] {
+                continue;
+            }
+            for (nx, ny) in [
+                (lx.wrapping_sub(1), ly),
+                (lx + 1, ly),
+                (lx, ly.wrapping_sub(1)),
+                (lx, ly + 1),
+            ] {
+                if nx >= side || ny >= side {
+                    continue;
+                }
+                if apply[ny * side + nx] {
+                    soft[li] = true;
+                    break;
+                }
+            }
+        }
+    }
+    for dy in -radius..=radius {
+        for dx in -radius..=radius {
+            if dx * dx + dy * dy > r2 {
+                continue;
+            }
+            let li = ((dy + radius) as usize) * side + (dx + radius) as usize;
+            if !soft[li] {
+                continue;
+            }
+            let x = cx + dx;
+            let y = cy + dy;
+            if x < 0 || y < 0 || x >= w || y >= h {
+                continue;
+            }
+            let i = ((y * w + x) * 4) as usize;
+            let r = f32::from(rgba[i]);
+            let g = f32::from(rgba[i + 1]);
+            let b = f32::from(rgba[i + 2]);
+            // Luminance replace for red channel (spec: desaturate red dominance).
+            let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            let edge = if apply[li] {
+                1.0
+            } else {
+                0.45 // feathered dilation ring
+            };
+            let t = s * edge;
+            rgba[i] = (r * (1.0 - t) + lum * t).round().clamp(0.0, 255.0) as u8;
+            // Slightly pull G/B toward lum for natural pupil.
+            rgba[i + 1] = (g * (1.0 - t * 0.35) + lum * t * 0.35)
+                .round()
+                .clamp(0.0, 255.0) as u8;
+            rgba[i + 2] = (b * (1.0 - t * 0.35) + lum * t * 0.35)
+                .round()
+                .clamp(0.0, 255.0) as u8;
         }
     }
 }
@@ -992,6 +1100,37 @@ mod tests {
         rgba[3] = 255;
         red_eye_rgba8(&mut rgba, 2, 2, 0, 0, 1, 1.0);
         assert!(rgba[0] < 255);
+    }
+
+    #[test]
+    fn red_eye_connected_component_skips_isolated_red() {
+        // 8×8: red centre cluster + isolated red far corner outside component.
+        let w = 8u32;
+        let h = 8u32;
+        let mut rgba = vec![40u8; (w * h * 4) as usize];
+        for px in rgba.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        // Centre red blob
+        for y in 3..5 {
+            for x in 3..5 {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i] = 240;
+                rgba[i + 1] = 20;
+                rgba[i + 2] = 20;
+            }
+        }
+        // Isolated red at corner (not connected to centre)
+        let c = ((0 * w + 0) * 4) as usize;
+        rgba[c] = 250;
+        rgba[c + 1] = 10;
+        rgba[c + 2] = 10;
+        red_eye_rgba8(&mut rgba, w, h, 4, 4, 3, 1.0);
+        // Centre should desaturate
+        let mid = ((4 * w + 4) * 4) as usize;
+        assert!(rgba[mid] < 200, "centre red should drop");
+        // Corner outside flood (radius 3 around 4,4 doesn't reach 0,0) unchanged
+        assert_eq!(rgba[c], 250);
     }
 
     #[test]

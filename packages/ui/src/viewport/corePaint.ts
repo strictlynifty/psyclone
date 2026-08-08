@@ -1110,6 +1110,7 @@ export async function coreCloneStampDabs(
     hardness: number;
     flow: number;
   }>,
+  sampleAllLayers = false,
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1123,6 +1124,7 @@ export async function coreCloneStampDabs(
     radius: d.radius,
     hardness: d.hardness,
     flow: d.flow,
+    sample_all_layers: sampleAllLayers,
   }));
   return submitPaint(`clone-batch-${dabs.length}`, commands);
 }

@@ -10,6 +10,7 @@ import { sourceOriginForStroke } from './alignedStamp.js';
 import {
   getCloneAligned,
   getCloneLockedDelta,
+  getCloneSampleAll,
   getCloneSamplePoint,
   setCloneLockedDelta,
   setCloneSource,
@@ -90,7 +91,11 @@ export function useCloneStampTool(): void {
       const batch = pending.current;
       pending.current = [];
       if (!activeLayerId || batch.length === 0) return;
-      void coreCloneStampDabs(activeLayerId, batch).then((ok) => {
+      void coreCloneStampDabs(
+        activeLayerId,
+        batch,
+        getCloneSampleAll(),
+      ).then((ok) => {
         // Present only after batch flush — not per dab (web lag).
         if (ok) present();
       });

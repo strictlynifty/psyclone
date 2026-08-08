@@ -646,6 +646,10 @@ export type Command =
        * Flow 0..=1.
        */
       flow: number;
+      /**
+       * Sample source from visible composite (write still active layer).
+       */
+      sample_all_layers: boolean;
     }
   | {
       op: 'SpotHealDab';

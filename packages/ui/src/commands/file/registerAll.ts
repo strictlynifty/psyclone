@@ -572,6 +572,114 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // History ▸ named paint snapshots (**P3-26**) — same store as History panel.
+  try {
+    registerCommand({
+      id: asCommandId('history.makeSnapshot'),
+      label: 'New Snapshot…',
+      menuPath: ['History'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { coreExportPsy } = await import('../../viewport/corePaint.js');
+        const {
+          pinPaintSnapshot,
+          formatSnapshotSize,
+        } = await import('../../history/paintSnapshots.js');
+        const bytes = await coreExportPsy();
+        if (!bytes || bytes.length < 8) {
+          run().setStatusMessage('Snapshot: export failed');
+          return;
+        }
+        const label =
+          typeof globalThis.prompt === 'function'
+            ? globalThis.prompt(
+                'Snapshot name',
+                `Snapshot ${new Date().toLocaleTimeString()}`,
+              )
+            : `Snapshot ${Date.now()}`;
+        if (label == null || !String(label).trim()) {
+          run().setStatusMessage('Snapshot cancelled');
+          return;
+        }
+        const meta = pinPaintSnapshot(String(label).trim(), bytes);
+        run().setStatusMessage(
+          `Pinned “${meta.label}” · ${formatSnapshotSize(meta.byteLength)}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('history.restoreLatestSnapshot'),
+      label: 'Restore Latest Snapshot',
+      menuPath: ['History'],
+      accelerator: null,
+      isEnabled: () => {
+        try {
+          // Dynamic count without importing if module not loaded — always try.
+          return isCorePaintAvailable();
+        } catch {
+          return false;
+        }
+      },
+      run: async () => {
+        const {
+          listPaintSnapshots,
+          getPaintSnapshotBytes,
+        } = await import('../../history/paintSnapshots.js');
+        const { coreImportPsy, coreFlattenToCanvas } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const pins = listPaintSnapshots();
+        if (pins.length === 0) {
+          run().setStatusMessage('No pinned snapshots');
+          return;
+        }
+        const latest = pins[pins.length - 1]!;
+        const bytes = getPaintSnapshotBytes(latest.id);
+        if (!bytes) {
+          run().setStatusMessage('Snapshot bytes missing');
+          return;
+        }
+        const info = await coreImportPsy(bytes);
+        const d = run().document;
+        if (info && (info.width !== d.width || info.height !== d.height)) {
+          run().openDocument({
+            ...d,
+            width: info.width,
+            height: info.height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
+        } else {
+          run().markDirty();
+        }
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        const doc = run().document;
+        const v = run().view;
+        if (canvas) {
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        run().setStatusMessage(`Restored snapshot “${latest.label}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('file.place'),

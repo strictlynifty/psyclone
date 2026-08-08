@@ -87,3 +87,15 @@ export function clearCloneSource(): void {
   lockedDelta = null;
   emit();
 }
+
+/** Sample All Layers for Clone Stamp (`06` §4.5). */
+let cloneSampleAll = false;
+
+export function getCloneSampleAll(): boolean {
+  return cloneSampleAll;
+}
+
+export function setCloneSampleAll(v: boolean): void {
+  cloneSampleAll = v;
+  emit();
+}
