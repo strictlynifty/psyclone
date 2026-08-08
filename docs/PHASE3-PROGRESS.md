@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-P3-25 docking depth LIVE; P3-17/18 type honesty (AA/meta/justify/para space) LIVE.
-Exit complete: NO (#1/#6/#9).
+P3-25 docking depth LIVE; P3-17/18 type honesty LIVE (tip 1b6a66c).
+Exit complete: NO — blocked on external #1/#6/#9.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-17/18** | AA · meta · para · justify · preview=bake · overset · fillHex · Properties type row |
-| **P3-25** | stacks · group-edge · seam height resize |
-| Tip | `ae66fed` · deploy https://ps.strictlynifty.xyz |
+| **P3-17/18** | AA · meta · para · justify · preview=bake · overset · fill · Properties · convert=full bake |
+| **P3-25** | stacks · group-edge · height resize |
+| Tip | `1b6a66c` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
