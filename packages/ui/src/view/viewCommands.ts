@@ -47,3 +47,16 @@ export function zoomToSelectionView(
   const panY = sel.y - (viewH / zoom - sel.height) / 2;
   return { zoom, panX, panY, rotationDeg: view.rotationDeg };
 }
+
+/**
+ * Zoom so a document-space rect (e.g. union of selected layers) fits with pad.
+ * Same math as Zoom to Selection — kept named for View ▸ Fit Layer(s).
+ */
+export function fitLayersView(
+  view: ViewState,
+  bounds: { x: number; y: number; width: number; height: number },
+  viewW: number,
+  viewH: number,
+): ViewState {
+  return zoomToSelectionView(view, bounds, viewW, viewH);
+}

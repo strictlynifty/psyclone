@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Layers panel Fill slider + Fit Layer(s) (2026-08-07)
+
+- **Layers panel:** inline Fill (F) slider next to Opacity (O); drives `fillOpacity` + core.
+- **View:** Fit Layer(s) (⌘⌥0) zooms to union of selected/active layer content bounds.
+
 ### Layer fill opacity (2026-08-07)
 
 - **Paint host:** `fill_opacity` per layer; Fill scales pixels **before** styles, layer opacity after (`05` §12.2). Wire `SetLayerBlend.fill_opacity` through wasm; Layer ▸ Fill Opacity… + mirror `fillOpacity`.

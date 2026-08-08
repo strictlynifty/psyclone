@@ -1007,6 +1007,57 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.fitLayers'),
+      label: 'Fit Layer(s)',
+      menuPath: ['View'],
+      accelerator: 'CmdOrCtrl+Alt+0',
+      isEnabled: () =>
+        isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        // Union content bounds of multi-selected (or active) pixel layers.
+        const d = run().document;
+        const ids =
+          run().selectedLayerIds.length > 0
+            ? [...run().selectedLayerIds]
+            : d.activeLayerId
+              ? [d.activeLayerId]
+              : [];
+        const rects: {
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+        }[] = [];
+        for (const id of ids) {
+          const b = await coreLayerContentBounds(id);
+          if (b) rects.push(b);
+        }
+        const { unionDocRects } = await import('../../layers/canvasSize.js');
+        const union = unionDocRects(rects);
+        if (!union) {
+          run().setStatusMessage('Fit Layer(s): no content bounds');
+          return;
+        }
+        const { fitLayersView } = await import('../../view/viewCommands.js');
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        const viewW = canvas?.clientWidth ?? 800;
+        const viewH = canvas?.clientHeight ?? 600;
+        const next = fitLayersView(run().view, union, viewW, viewH);
+        run().setView(next);
+        if (canvas) presentCore(d.width, d.height);
+        run().setStatusMessage(
+          `Fit Layer(s) ${union.width}×${union.height} · ${Math.round(next.zoom * 100)}%`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('file.exportSelection'),
       label: 'Export Selection as PNG…',
       menuPath: ['File', 'Export'],

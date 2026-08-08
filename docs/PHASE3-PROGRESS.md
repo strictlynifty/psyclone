@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Fill opacity (paint host + UI); native menu live;
-layer nav; trim/canvas; clipboard; FG/BG.
+Layers panel Fill slider; Fit Layer(s); fill opacity host;
+native menu; clipboard; trim; FG/BG.
 Exit product-complete: NO.
 ```
 
@@ -15,10 +15,16 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **P3-01/styles path** | Fill opacity: pixels before styles, opacity after; Layer ▸ Fill Opacity… |
-| **Desktop** | Native menu → live CommandRegistry |
-| **Layers / Image / Edit** | select, stamp, trim, canvas, clipboard, FG/BG |
+| **Layers UI** | Opacity (O) + Fill (F) sliders per row |
+| **View** | Fit Layer(s) ⌘⌥0 |
+| **Paint** | Fill opacity before styles |
 | Deploy | https://ps.strictlynifty.xyz |
+
+## External blockers (honest)
+
+1. PSYCLONE_STYLE_GOLDENS — style-fidelity reports goldensFound: 0
+2. Packaged Electron taskkill — packagedGuiKill OPEN
+3. Glyph render proof on macOS/Linux
 
 ## External blockers (honest)
 

@@ -106,6 +106,7 @@ function LayerRow({
   const toggleLayerSelected = useSessionStore((s) => s.toggleLayerSelected);
   const setLayerVisible = useSessionStore((s) => s.setLayerVisible);
   const setLayerOpacity = useSessionStore((s) => s.setLayerOpacity);
+  const setLayerFillOpacity = useSessionStore((s) => s.setLayerFillOpacity);
   const setLayerBlendMode = useSessionStore((s) => s.setLayerBlendMode);
   const setLayerClipping = useSessionStore((s) => s.setLayerClipping);
   const active = layer.id === activeId;
@@ -116,6 +117,7 @@ function LayerRow({
   const isShape = layer.kind === 'shape';
   const pad = 8 + depth * 12;
   const opacityPct = Math.round((layer.opacity / 255) * 100);
+  const fillPct = Math.round(((layer.fillOpacity ?? 255) / 255) * 100);
   const blendKey = layer.blendMode.padEnd(4, ' ').slice(0, 4);
 
   return (
@@ -378,6 +380,9 @@ function LayerRow({
                 e.stopPropagation();
               }}
             >
+              <span className="psy-layer-meta" style={{ fontSize: 9 }}>
+                O
+              </span>
               <input
                 type="range"
                 min={0}
@@ -385,7 +390,7 @@ function LayerRow({
                 value={opacityPct}
                 aria-label={`Opacity ${layer.name}`}
                 data-testid={`layer-opacity-${layer.id}`}
-                style={{ width: 48 }}
+                style={{ width: 40 }}
                 onChange={(e) => {
                   const pct = Number(e.target.value);
                   const op = Math.round((pct / 100) * 255);
@@ -398,6 +403,39 @@ function LayerRow({
                 }}
               />
               <span className="psy-layer-meta">{opacityPct}%</span>
+            </label>
+            <label
+              className="psy-layer-opacity"
+              title="Fill opacity (pixels only; styles unscaled)"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <span className="psy-layer-meta" style={{ fontSize: 9 }}>
+                F
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={fillPct}
+                aria-label={`Fill opacity ${layer.name}`}
+                data-testid={`layer-fill-${layer.id}`}
+                style={{ width: 40 }}
+                onChange={(e) => {
+                  const pct = Number(e.target.value);
+                  const fo = Math.round((pct / 100) * 255);
+                  setLayerFillOpacity(layer.id, fo);
+                  if (isCorePaintAvailable()) {
+                    void coreSetLayerBlend(layer.id, { fillOpacity: fo }).then(
+                      (ok) => {
+                        if (ok) presentActive();
+                      },
+                    );
+                  }
+                }}
+              />
+              <span className="psy-layer-meta">{fillPct}%</span>
             </label>
             <button
               type="button"
