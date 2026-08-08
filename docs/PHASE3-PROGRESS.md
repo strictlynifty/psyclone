@@ -17,7 +17,7 @@ Exit complete: NO — blocked on external #1/#6/#9.
 | **P3-18** | small caps · underline/strike · baseline · H/V scale · L/R indent |
 | **P3-14** | Paths panel groups + visibility |
 | **P3-11** | real Subtract/Exclude |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `8a57930` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
