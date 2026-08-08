@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (colour samplers · overlay bake · histogram)
-**Tip:** `195ffbf` · branch `main`
+**Last updated:** 2026-08-08 (sampler tool · guides from shape · max 10)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,18 +26,17 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Colour Samplers (4) Info + overlay + eyedropper Shift | LIVE + vitest |
-| Channel plane overlay bake (dirty stamp) | LIVE |
-| Histogram Colors/cache · Heal sample-all | LIVE (prior) |
+| Colour Sampler tool · max 10 pins · Alt remove | LIVE + vitest |
+| Guides From Shape (layer bounds → 4 guides) | LIVE + vitest |
+| Sampler Info/overlay (prior) | LIVE |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-colorSamplers · histogramBins · heal*
+colorSamplers · guidesFromBounds
 
 ## Next unblocked
-- Colour Sampler tool slot / up to 10 pins
 - Remaining Phase 3 inventory (prefs polish, etc.)
 - Phase 3 exit external blockers

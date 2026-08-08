@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Colour Sampler tool (10 pins) · Guides From Shape (2026-08-08)
+
+- **Colour Sampler tool** on toolbar; max **10** pins; Alt-click removes nearest; Info + Shift-eyedropper remain.
+- **View ▸ Guides From Shape:** four guides from active layer content bounds (deduped).
+
 ### Colour Samplers + channel overlay bake (2026-08-08)
 
 - **Colour Samplers (max 4):** Eyedropper Shift-click places pin; Info panel lists RGB/hex; yellow markers on overlay; clear via Info or View ▸ Clear Colour Samplers.

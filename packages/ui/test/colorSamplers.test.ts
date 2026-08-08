@@ -15,9 +15,10 @@ describe('colorSamplers', () => {
     clearColorSamplers();
   });
 
-  it('adds up to MAX and drops oldest', () => {
+  it('adds up to MAX (10) and drops oldest', () => {
+    expect(MAX_COLOR_SAMPLERS).toBe(10);
     for (let i = 0; i < MAX_COLOR_SAMPLERS + 2; i++) {
-      addColorSampler(i, i * 2, [i, 0, 0, 255]);
+      addColorSampler(i, i * 2, [i % 256, 0, 0, 255]);
     }
     const list = listColorSamplers();
     expect(list).toHaveLength(MAX_COLOR_SAMPLERS);

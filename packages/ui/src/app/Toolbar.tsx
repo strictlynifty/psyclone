@@ -30,6 +30,7 @@ const LIVE_TOOLS = [
   { id: 'quickSelect', label: 'Quick Selection', cursor: 'crosshair' },
   { id: 'gradient', label: 'Gradient', cursor: 'crosshair' },
   { id: 'eyedropper', label: 'Eyedropper', cursor: 'crosshair' },
+  { id: 'colorSampler', label: 'Colour Sampler', cursor: 'crosshair' },
   { id: 'marquee', label: 'Marquee', cursor: 'crosshair' },
   { id: 'ellipse', label: 'Ellipse', cursor: 'crosshair' },
   { id: 'lasso', label: 'Lasso', cursor: 'crosshair' },

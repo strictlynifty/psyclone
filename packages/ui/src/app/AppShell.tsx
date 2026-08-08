@@ -87,6 +87,7 @@ import { useSpotHealTool } from '../viewport/useSpotHealTool.js';
 import { useHealTool } from '../viewport/useHealTool.js';
 import { useRedEyeTool } from '../viewport/useRedEyeTool.js';
 import { useEyedropperTool } from '../viewport/useEyedropperTool.js';
+import { useColorSamplerTool } from '../viewport/useColorSamplerTool.js';
 import { useGradientTool } from '../viewport/useGradientTool.js';
 import { useLassoTool } from '../viewport/useLassoTool.js';
 import { useMagicWandTool } from '../viewport/useMagicWandTool.js';
@@ -818,6 +819,7 @@ export function AppShell() {
   useMagicEraserTool();
   useShapeTool();
   useEyedropperTool();
+  useColorSamplerTool();
   useViewTools();
   useMoveTool();
   useGuideInteraction();

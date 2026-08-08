@@ -130,6 +130,7 @@ export const TOOL_TO_ICON: Record<string, MockupIconId> = {
   quickSelect: 'magic-wand',
   gradient: 'gradient',
   eyedropper: 'eyedropper',
+  colorSampler: 'eyedropper',
   marquee: 'marquee',
   ellipse: 'ellipse',
   lasso: 'lasso',

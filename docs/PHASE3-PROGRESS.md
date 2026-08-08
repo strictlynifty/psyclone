@@ -6,17 +6,16 @@
 ## Resume
 
 ```
-Colour Samplers (Info + Shift-eyedropper); channel overlay bake;
-Histogram Colors/cache; Heal Sample All. Exit product-complete: NO.
+Colour Sampler tool (10 pins); Guides From Shape; sampler Info/overlay;
+Histogram; Heal Sample All. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Info** | Colour Samplers max 4 · overlay pins · View clear |
-| **Channels** | Plane overlay baked once per dirty stamp |
-| **Histogram/Heal** | Colors/cache · Sample All Layers (prior) |
+| **Sampler** | Dedicated tool · max 10 · Alt remove |
+| **View** | Guides From Shape from active layer bounds |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

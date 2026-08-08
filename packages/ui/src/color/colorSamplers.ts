@@ -1,9 +1,9 @@
 /**
- * Colour Sampler pins — **P3 / 01 §3**: up to 4 persistent readouts (Info panel).
+ * Colour Sampler pins — **P3 / 01 §3**: up to 10 persistent readouts (Info panel).
  * Positions + RGB numbers only — never pixel buffers (Rule 2).
  */
 
-export const MAX_COLOR_SAMPLERS = 4;
+export const MAX_COLOR_SAMPLERS = 10;
 
 export interface ColorSampler {
   readonly id: string;

@@ -1059,6 +1059,68 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.guidesFromShape'),
+      label: 'Guides From Shape',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () =>
+        !run().guidesLocked &&
+        !!run().document.activeLayerId &&
+        isCorePaintAvailable(),
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) {
+          run().setStatusMessage('Guides From Shape: no active layer');
+          return;
+        }
+        if (run().guidesLocked) {
+          run().setStatusMessage('Guides From Shape: unlock guides first');
+          return;
+        }
+        const { coreLayerContentBounds } = await import(
+          '../../viewport/corePaint.js'
+        );
+        const {
+          guidesFromBounds,
+          mergeGuides,
+        } = await import('../../viewport/guidesFromBounds.js');
+        const b = await coreLayerContentBounds(id);
+        const specs = guidesFromBounds(
+          b
+            ? { x: b.x, y: b.y, width: b.width, height: b.height }
+            : null,
+        );
+        if (specs.length === 0) {
+          run().setStatusMessage(
+            'Guides From Shape: empty content bounds on active layer',
+          );
+          return;
+        }
+        const existing = run().guides.map((g) => ({
+          orientation: g.orientation as 'v' | 'h',
+          position: g.position,
+        }));
+        const before = existing.length;
+        const merged = mergeGuides(existing, specs);
+        for (const s of specs) {
+          const dup = existing.some(
+            (e) =>
+              e.orientation === s.orientation && e.position === s.position,
+          );
+          if (!dup) run().addGuide(s.orientation, s.position);
+        }
+        if (!run().guidesVisible) run().toggleGuidesVisible();
+        run().setStatusMessage(
+          `Guides From Shape: +${merged.length - before} (layer bounds)`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('view.lockGuides'),
       label: 'Lock Guides',
       menuPath: ['View'],
@@ -5882,6 +5944,7 @@ export function registerShellFileCommands(): void {
     ['tool.marquee', 'marquee', 'Marquee Tool', 'M'],
     ['tool.lasso', 'lasso', 'Lasso Tool', 'L'],
     ['tool.eyedropper', 'eyedropper', 'Eyedropper', 'I'],
+    ['tool.colorSampler', 'colorSampler', 'Colour Sampler Tool', null],
     ['tool.pen', 'pen', 'Pen Tool', 'P'],
     ['tool.freeformPen', 'freeformPen', 'Freeform Pen Tool', null],
     ['tool.curvaturePen', 'curvaturePen', 'Curvature Pen Tool', null],

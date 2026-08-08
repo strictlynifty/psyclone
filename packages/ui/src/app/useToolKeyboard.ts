@@ -36,6 +36,7 @@ const LIVE_TOOL_IDS = new Set([
   'quickSelect',
   'gradient',
   'eyedropper',
+  'colorSampler',
   'marquee',
   'ellipse',
   'lasso',

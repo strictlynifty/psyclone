@@ -155,7 +155,7 @@ export function InfoPanel(): ReactNode {
           Colour Samplers ({samplers.length}/{MAX_COLOR_SAMPLERS})
         </h3>
         <p className="psy-panel-hint">
-          Eyedropper + Shift-click to place · max {MAX_COLOR_SAMPLERS}
+          Colour Sampler tool · Eyedropper+Shift · max {MAX_COLOR_SAMPLERS}
         </p>
         <button
           type="button"

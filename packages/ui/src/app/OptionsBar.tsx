@@ -805,6 +805,10 @@ export function OptionsBar(): ReactNode {
         <span className="psy-options-hint" data-testid="crop-hint">
           Drag crop · Enter commit · Esc cancel
         </span>
+      ) : toolId === 'colorSampler' ? (
+        <span className="psy-options-label" style={{ opacity: 0.7 }}>
+          Click place pin · Alt remove nearest · max 10 · Info panel readouts
+        </span>
       ) : toolId === 'eyedropper' ? (
         <>
           <label className="psy-options-control" data-control="sample-size">
