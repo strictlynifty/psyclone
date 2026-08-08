@@ -665,6 +665,10 @@ export type Command =
        * Brush radius document px.
        */
       radius: number;
+      /**
+       * When true, use Create Texture (annulus 8×8 patches); else Proximity Match.
+       */
+      create_texture: boolean;
     }
   | {
       op: 'HealDab';
@@ -695,7 +699,7 @@ export type Command =
       /**
        * Sample source from visible composite (write still active layer).
        */
-      sample_all_layers?: boolean;
+      sample_all_layers: boolean;
     }
   | {
       op: 'RedEyeDab';
@@ -1069,50 +1073,115 @@ export type Command =
     }
   | {
       op: 'UpsertExtraChannel';
-      /** Stable channel id (UI row id). */
+      /**
+       * Stable channel id (UI row id).
+       */
       id: string;
-      /** Display name. */
+      /**
+       * Display name.
+       */
       name: string;
-      /** `"alpha"` | `"spot"`. */
+      /**
+       * `"alpha"` | `"spot"`.
+       */
       kind: string;
-      /** Spot solidity 0..=100. */
+      /**
+       * Spot solidity 0..=100.
+       */
       solidity: number;
+      /**
+       * Spot colour R (0..=255).
+       */
       color_r: number;
+      /**
+       * Spot colour G (0..=255).
+       */
       color_g: number;
+      /**
+       * Spot colour B (0..=255).
+       */
       color_b: number;
+      /**
+       * Spot colour A (0..=255).
+       */
       color_a: number;
     }
   | {
       op: 'DeleteExtraChannel';
+      /**
+       * Channel id.
+       */
       id: string;
     }
   | {
       op: 'SelectionToExtraChannel';
+      /**
+       * Channel id.
+       */
       id: string;
+      /**
+       * Display name.
+       */
       name: string;
+      /**
+       * `"alpha"` | `"spot"`.
+       */
       kind: string;
     }
   | {
       op: 'ExtraChannelToSelection';
+      /**
+       * Channel id.
+       */
       id: string;
+      /**
+       * Invert coverage.
+       */
       invert: boolean;
     }
   | {
       op: 'SetExtraChannelSolidity';
+      /**
+       * Channel id.
+       */
       id: string;
+      /**
+       * Solidity percent.
+       */
       solidity: number;
     }
   | {
       op: 'PaintExtraChannelDab';
+      /**
+       * Channel id.
+       */
       id: string;
+      /**
+       * Centre x.
+       */
       x: number;
+      /**
+       * Centre y.
+       */
       y: number;
+      /**
+       * Radius in document px.
+       */
       radius: number;
+      /**
+       * Target value 0..=255 (high = paint in, low = erase).
+       */
       value: number;
     }
   | {
       op: 'LoadExtraChannelA8';
+      /**
+       * Channel id.
+       */
       id: string;
+      /**
+       * Standard base64 of width×height A8.
+       */
       a8_b64: string;
     }
   | {

@@ -1,10 +1,11 @@
 
 ## Unreleased
 
-### Clone / Heal Aligned option (2026-08-08)
+### Spot Heal Create Texture + Clone/Heal Aligned (2026-08-08)
 
-- **Aligned** checkbox on Clone Stamp and Healing Brush (default on; `06` §4.4–4.5).
-- Locked Δ across strokes; Alt-set source clears lock; pure `alignedStamp` unit tests.
+- **Spot Healing Type:** Proximity Match | Create Texture (annulus 8×8 patches); protocol `create_texture`.
+- **Aligned** on Clone Stamp and Healing Brush (default on; locked Δ across strokes).
+- Pure `alignedStamp` unit tests; texture fill unit test.
 
 ### Type advance-based wrap and box metrics (2026-08-08)
 

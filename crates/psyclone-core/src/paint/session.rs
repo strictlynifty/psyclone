@@ -3652,23 +3652,30 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Spot heal dab: proximity-match fill of a disk (**P3-22**).
+    /// Spot heal dab: proximity-match or create-texture fill of a disk (**P3-22**).
     pub fn spot_heal_dab(
         &mut self,
         id: LayerId,
         x: f32,
         y: f32,
         radius: f32,
+        create_texture: bool,
     ) -> PsyResult<()> {
         self.heal_family_dab(id, |buf, w, h| {
             let r = radius.max(0.5).ceil() as i32;
-            crate::paint::heal::spot_heal_rgba8(
+            let mode = if create_texture {
+                crate::paint::heal::SpotHealMode::CreateTexture
+            } else {
+                crate::paint::heal::SpotHealMode::Proximity
+            };
+            crate::paint::heal::spot_heal_rgba8_mode(
                 buf,
                 w,
                 h,
                 x.round() as i32,
                 y.round() as i32,
                 r,
+                mode,
             );
             (x, y, r)
         })
@@ -6072,7 +6079,7 @@ mod tests {
         rgba[o + 2] = 0;
         rgba[o + 3] = 255;
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
-        w.spot_heal_dab(id, 16.0, 16.0, 4.0).unwrap();
+        w.spot_heal_dab(id, 16.0, 16.0, 4.0, false).unwrap();
         let flat = w
             .flatten_rgba(DocRect {
                 x: 0,

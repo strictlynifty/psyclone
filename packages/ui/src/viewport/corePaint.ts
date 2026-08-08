@@ -1127,10 +1127,11 @@ export async function coreCloneStampDabs(
   return submitPaint(`clone-batch-${dabs.length}`, commands);
 }
 
-/** Spot healing dabs — proximity match (**P3-22**). */
+/** Spot healing dabs — proximity match or create texture (**P3-22**). */
 export async function coreSpotHealDabs(
   mirrorLayerId: string,
   dabs: ReadonlyArray<{ x: number; y: number; radius: number }>,
+  createTexture = false,
 ): Promise<boolean> {
   if (dabs.length === 0) return true;
   const layer = layerIdFromMirrorKey(mirrorLayerId);
@@ -1140,6 +1141,7 @@ export async function coreSpotHealDabs(
     x: d.x,
     y: d.y,
     radius: d.radius,
+    create_texture: createTexture,
   }));
   return submitPaint(`spot-heal-${dabs.length}`, commands);
 }

@@ -15,6 +15,16 @@ fn sample(rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> [u8; 4] {
     [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
 }
 
+/// Spot heal type — `06` §4.4.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SpotHealMode {
+    /// Harmonic extension of the annulus (default Proximity Match).
+    #[default]
+    Proximity,
+    /// Non-parametric texture: tile 8×8 patches sampled from the annulus.
+    CreateTexture,
+}
+
 /// Proximity-match spot heal: harmonic extension of the annulus into the disk
 /// (Laplace fill with Dirichlet BC from the outer ring) — `06` §4.4.
 ///
@@ -28,6 +38,27 @@ pub fn spot_heal_rgba8(
     cy: i32,
     radius: i32,
 ) {
+    spot_heal_rgba8_mode(
+        rgba,
+        width,
+        height,
+        cx,
+        cy,
+        radius,
+        SpotHealMode::Proximity,
+    );
+}
+
+/// Spot heal with explicit mode (**P3-22** Create Texture option).
+pub fn spot_heal_rgba8_mode(
+    rgba: &mut [u8],
+    width: u32,
+    height: u32,
+    cx: i32,
+    cy: i32,
+    radius: i32,
+    mode: SpotHealMode,
+) {
     if width == 0 || height == 0 || radius <= 0 {
         return;
     }
@@ -35,6 +66,12 @@ pub fn spot_heal_rgba8(
     let h = height as i32;
     let r = radius.min(64);
     let r2 = r * r;
+    if matches!(mode, SpotHealMode::CreateTexture) {
+        if r >= 2 && spot_heal_create_texture(rgba, w, h, cx, cy, r, r2) {
+            return;
+        }
+        // Fall through to proximity if texture failed.
+    }
     // Prefer harmonic fill when radius is large enough.
     if r >= 3 && spot_heal_harmonic(rgba, w, h, cx, cy, r, r2) {
         return;
@@ -93,6 +130,82 @@ pub fn spot_heal_rgba8(
             }
         }
     }
+}
+
+/// Create Texture: sample 8×8 patches from the annulus, tile into the disk by
+/// deterministic patch selection (hash of dest coords), soft radial blend.
+fn spot_heal_create_texture(
+    rgba: &mut [u8],
+    w: i32,
+    h: i32,
+    cx: i32,
+    cy: i32,
+    r: i32,
+    r2: i32,
+) -> bool {
+    const PS: i32 = 8; // patch size
+    let ring = r + 4;
+    let mut centres: Vec<(i32, i32)> = Vec::with_capacity(12);
+    for k in 0..12 {
+        let ang = std::f32::consts::TAU * (k as f32) / 12.0;
+        let dist = (r + 3) as f32;
+        let px = cx + (ang.cos() * dist).round() as i32;
+        let py = cy + (ang.sin() * dist).round() as i32;
+        // Require opaque samples in patch
+        let mut opaque = 0i32;
+        for dy in 0..PS {
+            for dx in 0..PS {
+                let p = sample(rgba, w, h, px + dx - PS / 2, py + dy - PS / 2);
+                if p[3] > 0 {
+                    opaque += 1;
+                }
+            }
+        }
+        if opaque >= (PS * PS) / 2 {
+            centres.push((px, py));
+        }
+    }
+    if centres.is_empty() {
+        return false;
+    }
+    // Snapshot source so we don't sample partially written pixels.
+    let copy = rgba.to_vec();
+    for dy in -r..=r {
+        for dx in -r..=r {
+            let d2 = dx * dx + dy * dy;
+            if d2 > r2 {
+                continue;
+            }
+            let x = cx + dx;
+            let y = cy + dy;
+            if x < 0 || y < 0 || x >= w || y >= h {
+                continue;
+            }
+            // Deterministic patch pick + local offset within 8×8.
+            let hash = (x.wrapping_mul(374761393)
+                ^ y.wrapping_mul(668265263)
+                ^ r.wrapping_mul(1274126177))
+            .unsigned_abs();
+            let (pcx, pcy) = centres[(hash as usize) % centres.len()];
+            let ox = (dx.rem_euclid(PS)) - PS / 2;
+            let oy = (dy.rem_euclid(PS)) - PS / 2;
+            let sp = sample(&copy, w, h, pcx + ox, pcy + oy);
+            let t = 1.0 - (d2 as f32).sqrt() / (r as f32 + 1e-3);
+            let t = t.clamp(0.0, 1.0);
+            let i = ((y * w + x) * 4) as usize;
+            for c in 0..3 {
+                let src = f32::from(sp[c]);
+                let dst = f32::from(rgba[i + c]);
+                rgba[i + c] = (dst * (1.0 - t) + src * t).round().clamp(0.0, 255.0) as u8;
+            }
+            if rgba[i + 3] == 0 {
+                rgba[i + 3] = sp[3].max(1);
+            }
+        }
+    }
+    // Soften seams with a short proximity pass on the rim only is optional; done.
+    let _ = ring;
+    true
 }
 
 /// Harmonic (Laplace) fill of disk from annulus samples. Returns false if ring sparse.
@@ -695,6 +808,47 @@ mod tests {
         spot_heal_rgba8(&mut rgba, w, h, 8, 8, 3);
         let i = ((8 * w + 8) * 4) as usize;
         assert!(rgba[i] > 50, "center should lighten");
+    }
+
+    #[test]
+    fn spot_heal_create_texture_fills_hole() {
+        let w = 32u32;
+        let h = 32u32;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        // Checker ring outside r=6
+        for y in 0..32 {
+            for x in 0..32 {
+                let dx = x as i32 - 16;
+                let dy = y as i32 - 16;
+                let d2 = dx * dx + dy * dy;
+                let i = ((y * w + x) * 4) as usize;
+                if d2 >= 7 * 7 {
+                    let v = if ((x / 4) + (y / 4)) % 2 == 0 { 180 } else { 80 };
+                    rgba[i] = v;
+                    rgba[i + 1] = v;
+                    rgba[i + 2] = v;
+                    rgba[i + 3] = 255;
+                } else {
+                    rgba[i + 3] = 255; // transparent-ish hole still has alpha
+                }
+            }
+        }
+        spot_heal_rgba8_mode(
+            &mut rgba,
+            w,
+            h,
+            16,
+            16,
+            5,
+            SpotHealMode::CreateTexture,
+        );
+        let i = ((16 * w + 16) * 4) as usize;
+        // Center should pick up ring texture (not stay 0)
+        assert!(
+            rgba[i] > 0 || rgba[i + 1] > 0,
+            "texture mode should fill hole {:?}",
+            &rgba[i..i + 4]
+        );
     }
 
     #[test]

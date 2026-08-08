@@ -516,7 +516,7 @@ pub enum Command {
         /// Flow 0..=1.
         flow: f32,
     },
-    /// Spot healing dab — proximity-match fill at a centre (**P3-22**).
+    /// Spot healing dab — proximity-match or create-texture at a centre (**P3-22**).
     SpotHealDab {
         /// Target layer.
         layer: crate::id::LayerId,
@@ -526,6 +526,9 @@ pub enum Command {
         y: f32,
         /// Brush radius document px.
         radius: f32,
+        /// When true, use Create Texture (annulus 8×8 patches); else Proximity Match.
+        #[serde(default)]
+        create_texture: bool,
     },
     /// Healing brush dab — seamless clone from source with mean-color match (**P3-22**).
     HealDab {

@@ -60,3 +60,14 @@ export function setHealSource(p: HealSourcePoint | null): void {
   healSource = p;
   healLockedDelta = null;
 }
+
+/** Spot Healing type: proximity (false) vs create texture (true). */
+let spotCreateTexture = false;
+
+export function getSpotCreateTexture(): boolean {
+  return spotCreateTexture;
+}
+
+export function setSpotCreateTexture(v: boolean): void {
+  spotCreateTexture = v;
+}

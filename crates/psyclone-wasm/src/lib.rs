@@ -1639,11 +1639,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                     x,
                     y,
                     radius,
+                    create_texture,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.spot_heal_dab(*layer, *x, *y, *radius)
+                            ws.spot_heal_dab(*layer, *x, *y, *radius, *create_texture)
                                 .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }

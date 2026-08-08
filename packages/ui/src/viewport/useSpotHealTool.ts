@@ -13,6 +13,7 @@ import {
   coreSpotHealDabs,
   isCorePaintAvailable,
 } from './corePaint.js';
+import { getSpotCreateTexture } from './healSource.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 type Dab = { x: number; y: number; radius: number };
@@ -74,7 +75,11 @@ export function useSpotHealTool(): void {
       const dabs = pending.current;
       pending.current = [];
       if (dabs.length === 0 || !activeLayerId || !isCorePaintAvailable()) return;
-      void coreSpotHealDabs(activeLayerId, dabs).then((ok) => {
+      void coreSpotHealDabs(
+        activeLayerId,
+        dabs,
+        getSpotCreateTexture(),
+      ).then((ok) => {
         if (ok) present();
       });
     };

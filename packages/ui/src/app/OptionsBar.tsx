@@ -507,9 +507,28 @@ export function OptionsBar(): ReactNode {
           </span>
         </>
       ) : toolId === 'spotHeal' ? (
-        <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag to heal · proximity match · size from brush
-        </span>
+        <>
+          <label className="psy-options-control" data-control="spot-heal-type">
+            <span className="psy-options-label">Type</span>
+            <select
+              className="psy-options-select"
+              defaultValue="proximity"
+              onChange={(e) => {
+                void import('../viewport/healSource.js').then(
+                  ({ setSpotCreateTexture }) => {
+                    setSpotCreateTexture(e.target.value === 'texture');
+                  },
+                );
+              }}
+            >
+              <option value="proximity">Proximity Match</option>
+              <option value="texture">Create Texture</option>
+            </select>
+          </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Drag to heal · size from brush
+          </span>
+        </>
       ) : toolId === 'heal' ? (
         <>
           <label className="psy-options-control" data-control="heal-aligned">

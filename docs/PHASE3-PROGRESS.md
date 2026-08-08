@@ -6,17 +6,16 @@
 ## Resume
 
 ```
-Clone/Heal Aligned option; type advance wrap + live preview;
-psy_shape_text; multi-adjust/filters; Poisson heal. Exit complete: NO.
+Spot Create Texture + Clone/Heal Aligned; type advance wrap;
+psy_shape_text; multi-adjust/filters; Poisson. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-22 / clone** | Aligned checkbox + locked Δ for Clone Stamp and Healing Brush |
-| **P3-15** | Advance wrap (commit + live preview cache) |
-| **P3-20/19** | Multi-param filters + multi-adjust suite |
+| **P3-22** | Spot Heal Create Texture mode; Aligned Clone/Heal |
+| **P3-15** | Advance wrap + live preview cache |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
