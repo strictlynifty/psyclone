@@ -7,6 +7,8 @@
 - **typeMeta chrome** persists leading/tracking/align/indent/space/AA/warp/vertical/fill for re-edit restore.
 - **Paragraph** spaceBefore/spaceAfter/hyphenate wire into `typeToolSettings` + block spacing on bake.
 - **Justify** uses real word-gap distribution (`justifiedWordPositions`), not tracking+20.
+- **Live preview** uses the same `rasterizeTextRgba` bake as commit (tracking/warp/AA/align).
+- **Paragraph overset**: `clipTypeBakeToBoxH` on commit + red box/+ mark in preview.
 
 ### P3-25 stack height drag resize (2026-08-08)
 

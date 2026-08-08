@@ -14,7 +14,7 @@ Exit complete: NO (#1/#6/#9).
 
 | Area | Detail |
 |------|--------|
-| **P3-17/18** | AA kernels on commit · full typeMeta chrome · para spacing · word justify |
+| **P3-17/18** | AA · typeMeta chrome · para space · justify · preview=bake · overset clip |
 | **P3-25** | stacks · group-edge · seam height resize |
 | Deploy | https://ps.strictlynifty.xyz |
 

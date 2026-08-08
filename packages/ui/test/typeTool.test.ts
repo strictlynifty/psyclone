@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { beginType, commitModal, cancelModal } from '../src/modal/ModalSession.js';
 import {
+  clipTypeBakeToBoxH,
   cropRgba,
+  justifiedWordPositions,
   rasterizeTextRgba,
   wrapTextLines,
 } from '../src/viewport/useTypeTool.js';
@@ -82,3 +84,33 @@ describe('wrapTextLines paragraph P3-15', () => {
     expect(lines.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('clipTypeBakeToBoxH overset P3-18', () => {
+  it('reports overset and trims height', () => {
+    const w = 4;
+    const h = 8;
+    const pixels = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) pixels[i * 4 + 3] = 255;
+    const r = clipTypeBakeToBoxH(w, h, pixels, 3);
+    expect(r.overset).toBe(true);
+    expect(r.height).toBe(3);
+    expect(r.width).toBe(4);
+    expect(r.pixels.length).toBe(4 * 3 * 4);
+  });
+
+  it('no-ops when under height', () => {
+    const pixels = new Uint8ClampedArray(4 * 2 * 4);
+    const r = clipTypeBakeToBoxH(4, 2, pixels, 10);
+    expect(r.overset).toBe(false);
+    expect(r.height).toBe(2);
+  });
+});
+
+describe('justifiedWordPositions P3-18', () => {
+  it('distributes extra width across gaps', () => {
+    const xs = justifiedWordPositions(['aa', 'bb'], [20, 20], 80, 0);
+    expect(xs[0]).toBe(0);
+    expect(xs[1]).toBeCloseTo(60, 5);
+  });
+});
+

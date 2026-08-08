@@ -733,6 +733,29 @@ function publishTypeEditGlobals(session: Session): void {
   g.__psyTypeSelEnd = Math.max(session.anchor, session.caret);
 }
 
+/**
+ * Clip bake height for paragraph box overset (`06` §4.12).
+ * Pure — unit-tested. Returns whether content was clipped.
+ */
+export function clipTypeBakeToBoxH(
+  width: number,
+  height: number,
+  pixels: Uint8ClampedArray,
+  boxH: number | undefined,
+): { width: number; height: number; pixels: Uint8ClampedArray; overset: boolean } {
+  if (boxH === undefined || !(boxH > 0) || height <= boxH) {
+    return { width, height, pixels, overset: false };
+  }
+  const th = Math.max(1, Math.floor(boxH));
+  const cropped = cropRgba(pixels, width, height, width, th);
+  return {
+    width: cropped.width,
+    height: cropped.height,
+    pixels: cropped.pixels,
+    overset: true,
+  };
+}
+
 function paintPreview(
   canvas: HTMLCanvasElement,
   docW: number,
@@ -769,105 +792,114 @@ function paintPreview(
       : session.text;
   if (typeToolSettings.allCaps) displayText = displayText.toUpperCase();
   const boxW = session.boxW;
-  // Prefer cached core/host advances for paragraph wrap (async-filled).
   const wrapKey = `${displayText}\0${typeToolSettings.family}\0${size}\0${boxW ?? ''}`;
-  let lines: string[];
-  if (boxW !== undefined && boxW > 0) {
-    if (
-      previewWrapAdvances &&
-      previewWrapKey === wrapKey &&
-      previewWrapAdvances.length === [...displayText].length
-    ) {
-      lines = wrapTextWithAdvances(displayText, previewWrapAdvances, boxW);
-    } else {
-      lines = wrapTextLines(displayText, family, size, boxW);
-      // Schedule advance resolve for next paint (do not block pointer path).
-      if (previewWrapKey !== wrapKey) {
-        previewWrapKey = wrapKey;
-        const gen = ++previewWrapGen;
-        void import('../tools/type/textLayout.js').then(
-          ({ resolveAdvances }) =>
-            resolveAdvances(
-              displayText,
-              typeToolSettings.family,
-              size,
-            ).then((shaped) => {
-              if (gen !== previewWrapGen) return;
-              if (shaped.advances.length === [...displayText].length) {
-                previewWrapAdvances = shaped.advances;
-                const canvasEl = document.querySelector<HTMLCanvasElement>(
-                  '[data-testid="document-canvas"]',
-                );
-                if (canvasEl) {
-                  canvasEl.dispatchEvent(
-                    new CustomEvent('psy:type-preview-refresh'),
-                  );
-                }
-              }
-            }),
-        );
-      }
-    }
-  } else {
-    lines = displayText.split('\n');
+  // Keep async advance cache warm for wrap (same as before).
+  if (boxW !== undefined && boxW > 0 && previewWrapKey !== wrapKey) {
+    previewWrapKey = wrapKey;
+    const gen = ++previewWrapGen;
+    void import('../tools/type/textLayout.js').then(({ resolveAdvances }) =>
+      resolveAdvances(displayText, typeToolSettings.family, size).then(
+        (shaped) => {
+          if (gen !== previewWrapGen) return;
+          if (shaped.advances.length === [...displayText].length) {
+            previewWrapAdvances = shaped.advances;
+            const canvasEl = document.querySelector<HTMLCanvasElement>(
+              '[data-testid="document-canvas"]',
+            );
+            if (canvasEl) {
+              canvasEl.dispatchEvent(
+                new CustomEvent('psy:type-preview-refresh'),
+              );
+            }
+          }
+        },
+      ),
+    );
   }
   const lineH =
     typeToolSettings.leading > 0 ? typeToolSettings.leading : size * 1.25;
+  const spaceBefore = Math.max(0, typeToolSettings.spaceBefore);
   ctx.save();
-  ctx.textBaseline = 'alphabetic';
-  // Scale font for device: measure in device px (prefer host FontFace name).
-  ctx.font = fontCss(family, Math.max(8, size * scale));
-  // Paragraph box outline
+  // Live bake matches commit path (tracking/warp/AA/align/justify/multi-style).
+  const color = hexToRgba(fg);
+  const wrapAdv =
+    boxW !== undefined &&
+    boxW > 0 &&
+    previewWrapAdvances &&
+    previewWrapAdvances.length === [...displayText].length
+      ? previewWrapAdvances
+      : null;
+  const baked = rasterizeTextRgba(
+    displayText || ' ',
+    typeToolSettings.family,
+    size,
+    color,
+    boxW,
+    family,
+    wrapAdv,
+  );
+  let overset = false;
+  if (baked) {
+    const clipped = clipTypeBakeToBoxH(
+      baked.width,
+      baked.height,
+      baked.pixels,
+      session.boxH,
+    );
+    overset = clipped.overset;
+    const tmp = document.createElement('canvas');
+    tmp.width = clipped.width;
+    tmp.height = clipped.height;
+    const tctx = tmp.getContext('2d');
+    if (tctx) {
+      tctx.putImageData(
+        new ImageData(
+          new Uint8ClampedArray(clipped.pixels),
+          clipped.width,
+          clipped.height,
+        ),
+        0,
+        0,
+      );
+      const dx = ox + (session.originX - 4) * scale;
+      const dy = oy + (session.originY - baked.baseline) * scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(
+        tmp,
+        dx,
+        dy,
+        clipped.width * scale,
+        clipped.height * scale,
+      );
+    }
+  }
+  // Paragraph box outline + overset mark (`06` §4.12).
   if (boxW !== undefined && boxW > 0) {
-    const bh = session.boxH ?? lineH * Math.max(1, lines.length);
-    ctx.strokeStyle = 'rgba(0,230,255,0.65)';
+    const bh = session.boxH ?? lineH * 4;
+    const boxX = ox + session.originX * scale + 0.5;
+    const boxY = oy + (session.originY - size) * scale + 0.5;
+    ctx.strokeStyle = overset
+      ? 'rgba(255,80,80,0.85)'
+      : 'rgba(0,230,255,0.65)';
     ctx.lineWidth = Math.max(1, dpr);
     ctx.setLineDash([4 * dpr, 3 * dpr]);
-    ctx.strokeRect(
-      ox + session.originX * scale + 0.5,
-      oy + (session.originY - size) * scale + 0.5,
-      boxW * scale,
-      bh * scale,
-    );
+    ctx.strokeRect(boxX, boxY, boxW * scale, bh * scale);
     ctx.setLineDash([]);
-  }
-  // Selection highlight (point type; approximate for wrap)
-  const { start: sel0, end: sel1 } = selRange(session);
-  if (sel1 > sel0 && !session.composing && !(boxW !== undefined && boxW > 0)) {
-    ctx.fillStyle = 'rgba(0, 120, 215, 0.35)';
-    const beforeSel = session.text.slice(0, sel0).split('\n');
-    const midSel = session.text.slice(sel0, sel1).split('\n');
-    let row = beforeSel.length - 1;
-    let colStart = (beforeSel[row] ?? '').length;
-    for (let li = 0; li < midSel.length; li++) {
-      const line = lines[row + li] ?? '';
-      const from = li === 0 ? colStart : 0;
-      const to =
-        li === midSel.length - 1
-          ? from + (midSel[li] ?? '').length
-          : line.length;
-      const pre = line.slice(0, from);
-      const mid = line.slice(from, to);
-      const dx = ox + session.originX * scale + ctx.measureText(pre).width;
-      const dy = oy + (session.originY + (row + li) * lineH) * scale;
-      const mw = Math.max(2, ctx.measureText(mid || ' ').width);
-      ctx.fillRect(dx, dy - size * scale, mw, size * scale * 1.1);
+    if (overset) {
+      // Red + overset affordance at bottom-right of box.
+      const mx = boxX + boxW * scale - 6 * dpr;
+      const my = boxY + bh * scale - 6 * dpr;
+      ctx.strokeStyle = 'rgba(255,60,60,0.95)';
+      ctx.lineWidth = Math.max(1.5, dpr);
+      ctx.beginPath();
+      ctx.moveTo(mx - 5 * dpr, my);
+      ctx.lineTo(mx + 5 * dpr, my);
+      ctx.moveTo(mx, my - 5 * dpr);
+      ctx.lineTo(mx, my + 5 * dpr);
+      ctx.stroke();
     }
   }
-  ctx.fillStyle = fg;
-  const align = typeToolSettings.align;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? '';
-    const lw = ctx.measureText(line || ' ').width;
-    let dx = ox + session.originX * scale;
-    if (boxW !== undefined && boxW > 0) {
-      if (align === 'center') dx += (boxW * scale - lw) / 2;
-      else if (align === 'right') dx += boxW * scale - lw;
-    }
-    const dy = oy + (session.originY + i * lineH) * scale;
-    ctx.fillText(line, dx, dy);
-  }
-  // Caret (at end of selection when range)
+  // Caret (approximate on first hard-break lines; still useful for point type).
   const caretIdx =
     session.composing.length > 0
       ? session.caret + session.composing.length
@@ -876,9 +908,12 @@ function paintPreview(
   const caretLines = before.split('\n');
   const row = caretLines.length - 1;
   const colText = caretLines[row] ?? '';
+  ctx.font = fontCss(family, Math.max(8, size * scale));
   const caretX =
     ox + session.originX * scale + ctx.measureText(colText).width;
-  const caretY0 = oy + (session.originY + row * lineH) * scale;
+  const caretY0 =
+    oy +
+    (session.originY + row * lineH + spaceBefore) * scale;
   const caretH = size * scale;
   ctx.strokeStyle = fg;
   ctx.lineWidth = Math.max(1, dpr);
@@ -1091,7 +1126,7 @@ export function useTypeTool(): void {
       } catch {
         /* */
       }
-      const baked = rasterizeTextRgba(
+      let baked = rasterizeTextRgba(
         text,
         typeToolSettings.family,
         typeToolSettings.sizePx,
@@ -1105,6 +1140,19 @@ export function useTypeTool(): void {
         useSessionStore.getState().setStatusMessage('Type: rasterize failed');
         return;
       }
+      // Paragraph box height clips overset lines (`06` §4.12).
+      const clipped = clipTypeBakeToBoxH(
+        baked.width,
+        baked.height,
+        baked.pixels,
+        s.boxH,
+      );
+      baked = {
+        width: clipped.width,
+        height: clipped.height,
+        pixels: clipped.pixels,
+        baseline: baked.baseline,
+      };
       // Anchor: origin is first baseline; buffer top is originY - baseline.
       const x = Math.max(0, Math.floor(s.originX - 4));
       const y = Math.max(0, Math.floor(s.originY - baked.baseline));
