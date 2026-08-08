@@ -6755,7 +6755,7 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  // **P3-18** Convert type → shape / work path (structure; outline bake is host-side).
+  // **P3-18** Convert type → shape / work path via host alpha contour (no FreeType).
   try {
     registerCommand({
       id: asCommandId('type.convertToShape'),
@@ -6774,27 +6774,55 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Convert to Shape: active layer must be type');
           return;
         }
-        const { convertTypeToShape } = await import(
+        const { convertTypeToShape, estimateTypeBounds } = await import(
           '../../tools/type/typeConvert.js'
         );
+        const { typeToWorkPathFromContour } = await import(
+          '../../tools/type/typeContourConvert.js'
+        );
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const meta = L.typeMeta as { text?: string } | undefined;
+        const {
+          coreSelectionToWorkPath,
+          isCorePaintAvailable,
+        } = await import('../../viewport/corePaint.js');
+        const meta = L.typeMeta as {
+          text?: string;
+          originX?: number;
+          originY?: number;
+        } | undefined;
         const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
+        const ox = meta?.originX ?? 0;
+        const oy = meta?.originY ?? 0;
+        let b = estimateTypeBounds(text, typeToolSettings.sizePx, {
+          x: ox,
+          y: oy,
+        });
+        let contourNote = 'rect fallback';
+        if (isCorePaintAvailable()) {
+          const cont = await typeToWorkPathFromContour({
+            text,
+            family: typeToolSettings.family,
+            sizePx: typeToolSettings.sizePx,
+            originX: ox,
+            originY: oy,
+            layerId: id,
+            fillCss: run().foregroundHex ?? '#000000',
+            coreSelectionToWorkPath,
+          });
+          if (cont.bounds) b = cont.bounds;
+          contourNote = cont.note;
+        }
         const result = convertTypeToShape({
           layerId: id,
           text,
           fontFamily: typeToolSettings.family,
           fontSize: typeToolSettings.sizePx,
           point: true,
+          bounds: b,
+          originX: ox,
+          originY: oy,
         });
-        const { estimateTypeBounds } = await import(
-          '../../tools/type/typeConvert.js'
-        );
-        const b = estimateTypeBounds(text, typeToolSettings.sizePx, {
-          x: (L.typeMeta as { originX?: number } | undefined)?.originX ?? 0,
-          y: (L.typeMeta as { originY?: number } | undefined)?.originY ?? 0,
-        });
-        // Mirror: mark as shape with live meta (raster bake stays paint-host).
+        // Mirror: mark as shape; work path holds real contour when available.
         const d = run().document;
         run().setDocument({
           ...d,
@@ -6819,7 +6847,7 @@ export function registerShellFileCommands(): void {
           revision: d.revision + 1,
           dirty: true,
         });
-        run().setStatusMessage(`${result.note} · “${result.name}”`);
+        run().setStatusMessage(`${result.note} · ${contourNote} · “${result.name}”`);
       },
     });
   } catch {
@@ -7017,17 +7045,53 @@ export function registerShellFileCommands(): void {
         const { convertTypeToWorkPath, estimateTypeBounds } = await import(
           '../../tools/type/typeConvert.js'
         );
+        const { typeToWorkPathFromContour } = await import(
+          '../../tools/type/typeContourConvert.js'
+        );
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const { coreSetWorkPathRect } = await import('../../viewport/corePaint.js');
-        const meta = L.typeMeta as { text?: string } | undefined;
+        const {
+          coreSetWorkPathRect,
+          coreSelectionToWorkPath,
+          isCorePaintAvailable,
+        } = await import('../../viewport/corePaint.js');
+        const meta = L.typeMeta as {
+          text?: string;
+          originX?: number;
+          originY?: number;
+        } | undefined;
         const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
+        const ox = meta?.originX ?? 0;
+        const oy = meta?.originY ?? 0;
+        if (L.kind === 'type' && isCorePaintAvailable()) {
+          const cont = await typeToWorkPathFromContour({
+            text,
+            family: typeToolSettings.family,
+            sizePx: typeToolSettings.sizePx,
+            originX: ox,
+            originY: oy,
+            layerId: id,
+            fillCss: run().foregroundHex ?? '#000000',
+            coreSelectionToWorkPath,
+          });
+          if (cont.ok) {
+            run().setStatusMessage(cont.note);
+            return;
+          }
+          // Fall through to rect if contour path failed.
+          run().setStatusMessage(`${cont.note} · falling back to bounds rect`);
+        }
         const src = {
           layerId: id,
           text,
           fontFamily: typeToolSettings.family,
           fontSize: typeToolSettings.sizePx,
           point: true,
-          bounds: estimateTypeBounds(text, typeToolSettings.sizePx),
+          bounds: estimateTypeBounds(text, typeToolSettings.sizePx, {
+            x: ox,
+            y: oy,
+          }),
+          originX: ox,
+          originY: oy,
         };
         const result = convertTypeToWorkPath(src);
         if (isCorePaintAvailable()) {

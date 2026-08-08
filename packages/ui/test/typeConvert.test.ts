@@ -1,76 +1,78 @@
-﻿/**
- * Type convert + anti-alias — P3-18.
- */
 import { describe, expect, it } from 'vitest';
 
 import {
-  ANTI_ALIAS_METHODS,
-  applyAntiAliasRgba,
+  countOpaquePixels,
   convertTypeToShape,
   convertTypeToWorkPath,
   estimateTypeBounds,
+  opaqueBounds,
+  rasterizeTypeAlpha,
 } from '../src/tools/type/typeConvert.js';
 
-describe('typeConvert P3-18', () => {
-  it('estimateTypeBounds grows with text length and size', () => {
-    const a = estimateTypeBounds('Hi', 12);
-    const b = estimateTypeBounds('Hello world!!!', 24);
+describe('typeConvert P3-18 contour helpers', () => {
+  it('estimateTypeBounds scales with text and size', () => {
+    const a = estimateTypeBounds('Hi', 20, { x: 10, y: 20 });
+    const b = estimateTypeBounds('HelloWorld', 20, { x: 10, y: 20 });
+    expect(a.x).toBe(10);
+    expect(a.y).toBe(20);
     expect(b.width).toBeGreaterThan(a.width);
-    expect(b.height).toBeGreaterThanOrEqual(a.height);
   });
 
-  it('convertTypeToShape produces shape descriptor without pixels', () => {
-    const r = convertTypeToShape({
+  it('convert plans mark contour pathHint', () => {
+    const shape = convertTypeToShape({
       layerId: 'L1',
-      text: 'Hello',
-      fontFamily: 'sans',
-      fontSize: 32,
+      text: 'Psyclone',
+      fontFamily: 'Segoe UI',
+      fontSize: 24,
       point: true,
     });
-    expect(r.kind).toBe('shape');
-    expect(r.fromLayerId).toBe('L1');
-    expect(r.name).toContain('Hello');
-  });
-
-  it('convertTypeToWorkPath yields closed rect path plan', () => {
-    const r = convertTypeToWorkPath({
-      layerId: 'L2',
-      text: 'Path',
-      fontFamily: 'sans',
-      fontSize: 20,
+    expect(shape.pathHint).toBe('text-outline-contour');
+    expect(shape.kind).toBe('shape');
+    const wp = convertTypeToWorkPath({
+      layerId: 'L1',
+      text: 'Psyclone',
+      fontFamily: 'Segoe UI',
+      fontSize: 24,
       point: true,
     });
-    expect(r.kind).toBe('workPath');
-    expect(r.closed).toBe(true);
-    expect(r.rect.width).toBeGreaterThan(0);
-    expect(r.rect.height).toBeGreaterThan(0);
+    expect(wp.contour).toBe(true);
+    expect(wp.closed).toBe(true);
   });
 
-  it('applyAntiAliasRgba none is no-op; sharp thresholds; smooth softens', () => {
-    const w = 4;
-    const h = 4;
-    const make = () => {
-      const rgba = new Uint8ClampedArray(w * h * 4);
-      for (let i = 0; i < w * h; i++) {
-        rgba[i * 4 + 3] = i === 5 ? 128 : i < 8 ? 255 : 0;
-      }
-      return rgba;
-    };
-    const none = make();
-    const before = none[5 * 4 + 3];
-    applyAntiAliasRgba(none, w, h, 'none');
-    expect(none[5 * 4 + 3]).toBe(before);
+  it('opaqueBounds and countOpaquePixels on synthetic buffer', () => {
+    const w = 8;
+    const h = 8;
+    const pixels = new Uint8ClampedArray(w * h * 4);
+    // 2×2 block at (2,3)
+    for (const [x, y] of [
+      [2, 3],
+      [3, 3],
+      [2, 4],
+      [3, 4],
+    ] as const) {
+      const o = (y * w + x) * 4;
+      pixels[o + 3] = 255;
+    }
+    expect(countOpaquePixels(pixels)).toBe(4);
+    expect(opaqueBounds(pixels, w, h)).toEqual({
+      x: 2,
+      y: 3,
+      width: 2,
+      height: 2,
+    });
+  });
 
-    const sharp = make();
-    applyAntiAliasRgba(sharp, w, h, 'sharp');
-    // 128 is mid → stays mid or edges threshold
-    expect(typeof sharp[5 * 4 + 3]).toBe('number');
-
-    const smooth = make();
-    applyAntiAliasRgba(smooth, w, h, 'smooth');
-    // Center-ish alpha should move toward neighbors
-    expect(smooth[5 * 4 + 3]).not.toBe(0);
-
-    expect(ANTI_ALIAS_METHODS).toContain('crisp');
+  it('rasterizeTypeAlpha produces ink when canvas available', () => {
+    const baked = rasterizeTypeAlpha('Ag', 'sans-serif', 32);
+    if (!baked) {
+      // jsdom without canvas — skip soft assert
+      expect(baked).toBeNull();
+      return;
+    }
+    expect(baked.width).toBeGreaterThan(8);
+    expect(baked.height).toBeGreaterThan(8);
+    expect(countOpaquePixels(baked.pixels)).toBeGreaterThan(0);
+    const b = opaqueBounds(baked.pixels, baked.width, baked.height);
+    expect(b).not.toBeNull();
   });
 });

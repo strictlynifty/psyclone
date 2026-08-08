@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Diffusion heal · P3-21 Grow/Feather un-alias)
-**Tip:** `55aa231` · branch `main`
+**Last updated:** 2026-08-08 (type contour convert · journal · diffusion)
+**Tip:** (set after commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,26 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-26 journal all paints** | `recordPaintMutation` via submitPaint; visibility checkpoint |
-| **P3-22 Diffusion 1–7** | LIVE on Spot/Heal/Patch (BC smooth σ≈d/2); options bars |
-| **P3-21 Grow ≠ Expand** | Contiguous colour grow vs morph dilate |
-| **P3-21 Feather ≠ Smooth** | Gaussian-ish feather (fractional) vs majority Smooth |
-| Patch tool / Shift+J (prior) | LIVE |
+| **P3-18 Type → Work Path/Shape contour** | LIVE: host canvas alpha → soft mask → `SelectionToWorkPath` |
+| **P3-26 journal all paints** | LIVE submitPaint + visibility checkpoint |
+| **P3-22 Diffusion 1–7** | LIVE Spot/Heal/Patch |
+| **P3-21 Grow/Feather un-alias** | LIVE |
 
 ## Tests
 
-`paint::heal` (14) · `select::advanced` (22) · `patch_selection_*` (4)
+typeConvert (4) · crashJournal · heal · select advanced · patch
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO**
-- #1 PS style goldens (never self-bless)
-- #6 3-OS glyph render proof
-- #9 packaged Electron taskkill / packagedGuiKill
+- #1 PS style goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
-## Next unblocked (large)
+## Next unblocked
 
-- Crash journal from heal/clone/filter paths (P3-26 depth, no packaged kill)
-- Type Convert→real contour without FreeType (selection_to_path)
+- Pattern Stamp / Heal Source Pattern
 - Channels multi-tab split
-- Content-Aware = Phase 6; FreeType outline = ADR-025
+- FreeType outline (ADR-025) · Content-Aware Phase 6 · #1/#6/#9 external

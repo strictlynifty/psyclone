@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-P3-26 journal all paint mutations + tab-hide checkpoint;
-Diffusion 1–7; Grow/Feather un-aliased; Patch tool.
+P3-18 Type Convert → real Moore contour (host alpha, no FreeType);
+P3-26 journal all paints; Diffusion; Grow/Feather un-alias.
 Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
@@ -15,9 +15,9 @@ Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 
 | Area | Detail |
 |------|--------|
+| **P3-18 Type contour** | Convert to Work Path/Shape: canvas bake → soft mask → selection_to_path |
 | **P3-26 journal** | submitPaint → recordPaintMutation; everyN=4; visibility checkpoint |
 | **P3-22 Diffusion** | Protocol + BC smooth + OptionsBar 1–7 |
-| **P3-21 Select** | Grow contiguous colour; Feather blur; Smooth majority |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

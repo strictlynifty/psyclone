@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-18 Type Convert → work path contour (no FreeType) (2026-08-08)
+
+- **Convert to Work Path / Shape:** host canvas glyph bake → soft A8 selection → core `SelectionToWorkPath` (Moore contours).
+- Rect AABB only as fallback when canvas/core unavailable.
+- Pure helpers: `rasterizeTypeAlpha`, `opaqueBounds`, `countOpaquePixels`; vitest coverage.
+
 ### P3-26 journal all paint mutations + visibility checkpoint (2026-08-08)
 
 - **`recordPaintMutation`** from every successful `submitPaint` (heal/patch/filter/clone/fill).
