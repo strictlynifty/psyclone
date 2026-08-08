@@ -6,19 +6,17 @@
 ## Resume
 
 ```
-Path Fill; Gradient Fill layer; New Group; TIFF RGBA export;
-Glyph ink probe; Quick Mask flag. Exit product-complete: NO.
+Quick Mask ruby overlay; Group from Layers; Rename; Pattern Fill;
+Path stroke width prompt. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-14** | Paths ▸ Fill (`rasterizeFillRgba` + load tiles) |
-| **P3-29** | New Gradient Fill layer; New Group |
-| **P3-30** | TIFF RGBA encode + export menu |
-| **#6 partial** | Glyph ink suite + Type menu probe |
-| **P3-21** | Quick Mask Mode toggle (Q) |
+| **P3-21** | Quick Mask ruby AABB + dim ants |
+| **Layers** | Group from Layers, Rename Layer…, New Pattern Fill |
+| **P3-14** | Stroke width prompt |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Quick Mask ruby, group from layers, rename, pattern fill (2026-08-07)
+
+- **P3-21:** Quick Mask paints ruby selection AABB and dims ants.
+- **Layers:** Group from Layers (⌘G), Rename Layer…, New Pattern Fill (last defined).
+- **P3-14:** Paths ▸ Stroke prompts for width.
+
 ### Path fill, gradient fill, groups, TIFF RGBA, glyph ink (2026-08-07)
 
 - **P3-14:** Paths ▸ Fill closed work path with FG.

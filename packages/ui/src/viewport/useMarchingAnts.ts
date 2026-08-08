@@ -13,6 +13,7 @@ import { useSessionStore } from '@psyclone/ui-state';
 import { coreSelectionContour, isCorePaintAvailable } from './corePaint.js';
 import { drawAnts, type AntSegment } from './overlay/ants.js';
 import { fitDocumentScale } from './paintSurface.js';
+import { isQuickMaskOn } from './quickMask.js';
 
 const OVERLAY_ID = 'psy-ants-overlay';
 
@@ -109,9 +110,6 @@ export function useMarchingAnts(): void {
       if (!ctx) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ov.width, ov.height);
-      if (segsRef.current.length === 0) return;
-
-      phaseRef.current = (phaseRef.current + 1.2) % 16;
       const dpr = window.devicePixelRatio || 1;
       const { scale, ox, oy } = fitDocumentScale(
         ov.width / dpr,
@@ -123,13 +121,34 @@ export function useMarchingAnts(): void {
         panX,
         panY,
       );
+      // Quick Mask: ruby fill of selection AABB (**P3-21**).
+      const sel = useSessionStore.getState().selection;
+      if (isQuickMaskOn() && sel && sel.width > 0 && sel.height > 0) {
+        ctx.fillStyle = 'rgba(255, 0, 64, 0.38)';
+        ctx.fillRect(
+          ox + sel.x * scale,
+          oy + sel.y * scale,
+          sel.width * scale,
+          sel.height * scale,
+        );
+      }
+      if (segsRef.current.length === 0) return;
+
+      phaseRef.current = (phaseRef.current + 1.2) % 16;
       const viewSegs = segsRef.current.map((s) => ({
         x0: ox + s.x0 * scale,
         y0: oy + s.y0 * scale,
         x1: ox + s.x1 * scale,
         y1: oy + s.y1 * scale,
       }));
-      drawAnts(ctx, viewSegs, phaseRef.current, dpr);
+      // Dim ants when quick mask is on (ruby carries the selection read).
+      if (isQuickMaskOn()) {
+        ctx.globalAlpha = 0.35;
+        drawAnts(ctx, viewSegs, phaseRef.current, dpr);
+        ctx.globalAlpha = 1;
+      } else {
+        drawAnts(ctx, viewSegs, phaseRef.current, dpr);
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => {

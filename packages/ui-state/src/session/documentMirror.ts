@@ -317,6 +317,91 @@ export function addGroupLayer(
   };
 }
 
+/**
+ * Nest the active layer under a new group (structure only).
+ * If active is already a group, wraps it. Adversarial: no-op without active.
+ */
+export function groupActiveLayer(
+  doc: DocumentMirror,
+  groupName = 'Group',
+): DocumentMirror {
+  const childId = doc.activeLayerId;
+  if (!childId) return doc;
+  const child = doc.layers[childId];
+  if (!child) return doc;
+  if (child.kind === 'group') {
+    // Already a group — just add empty sibling group.
+    return addGroupLayer(doc, groupName);
+  }
+  const gid = nextId('G');
+  const parentId = child.parent;
+  const group: MirrorLayer = {
+    id: gid,
+    name: groupName,
+    visible: true,
+    locked: false,
+    kind: 'group',
+    opacity: 255,
+    blendMode: 'pass',
+    clipping: false,
+    parent: parentId,
+    colorLabel: 0,
+    children: [childId],
+  };
+  const layers: Record<string, MirrorLayer> = {
+    ...doc.layers,
+    [gid]: group,
+    [childId]: { ...child, parent: gid },
+  };
+  // Remove child from roots if it was a root; insert group.
+  let roots = doc.roots.filter((r) => r !== childId);
+  if (parentId === null) {
+    // Place group where child was among roots.
+    const at = doc.roots.indexOf(childId);
+    if (at >= 0) {
+      roots = [...doc.roots.slice(0, at), gid, ...doc.roots.slice(at + 1)];
+    } else {
+      roots = [...roots, gid];
+    }
+  } else {
+    // Update parent group's children list.
+    const par = layers[parentId];
+    if (par?.kind === 'group' && par.children) {
+      const kids = par.children.map((c) => (c === childId ? gid : c));
+      layers[parentId] = { ...par, children: kids };
+    }
+  }
+  return {
+    ...doc,
+    roots,
+    layers,
+    activeLayerId: gid,
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
+/** Rename a layer (mirror structure only). */
+export function renameLayer(
+  doc: DocumentMirror,
+  id: string,
+  name: string,
+): DocumentMirror {
+  const L = doc.layers[id];
+  if (!L) return doc;
+  const trimmed = name.trim();
+  if (!trimmed || trimmed === L.name) return doc;
+  return {
+    ...doc,
+    layers: {
+      ...doc.layers,
+      [id]: { ...L, name: trimmed },
+    },
+    revision: doc.revision + 1,
+    dirty: true,
+  };
+}
+
 /** One structure-only layer row when opening a PSD (preserves blend/opacity/visible). */
 export interface MirrorIngestLayer {
   readonly name: string;

@@ -31,6 +31,8 @@ export {
   newDocumentMirror,
   addPixelLayer,
   addGroupLayer,
+  groupActiveLayer,
+  renameLayer,
 } from './session/sessionStore.js';
 export type {
   BrushToolOptions,

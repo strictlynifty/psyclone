@@ -1074,7 +1074,16 @@ export function AppShell() {
                   useSessionStore.getState().setStatusMessage('Stroke: core not ready');
                   return;
                 }
-                const ok = await strokeCommittedPath(3);
+                const { promptSelectAmount } = await import(
+                  '../tools/type/selectAmount.js'
+                );
+                const strokeW =
+                  promptSelectAmount('Stroke width', 3, {
+                    min: 1,
+                    max: 200,
+                    integer: true,
+                  }) ?? 3;
+                const ok = await strokeCommittedPath(strokeW);
                 const d = useSessionStore.getState().document;
                 const canvas = document.querySelector<HTMLCanvasElement>(
                   '[data-testid="document-canvas"]',

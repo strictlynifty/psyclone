@@ -546,6 +546,118 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.groupLayers'),
+      label: 'Group from Layers',
+      menuPath: ['Layer'],
+      accelerator: 'CmdOrCtrl+G',
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        const n = Object.values(run().document.layers).filter(
+          (L) => L.kind === 'group',
+        ).length;
+        run().groupActive(`Group ${n + 1}`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.rename'),
+      label: 'Rename Layer…',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        const next =
+          typeof window !== 'undefined'
+            ? window.prompt('Layer name', L.name)
+            : null;
+        if (next == null) {
+          run().setStatusMessage('Rename cancelled');
+          return;
+        }
+        run().renameLayer(id, next);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.newPatternFill'),
+      label: 'New Fill Layer (Pattern)…',
+      menuPath: ['Layer', 'New Fill Layer'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const { listPatterns, getPatternPixels, fillRectWithPattern } =
+          await import('../../patterns/patternStore.js');
+        const list = listPatterns();
+        const last = list[list.length - 1];
+        if (!last) {
+          run().setStatusMessage(
+            'Pattern Fill: Define Pattern first (Edit ▸ Define Pattern)',
+          );
+          return;
+        }
+        const d = run().document;
+        run().addLayer(`Pattern Fill “${last.name}”`, '#888888');
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        await coreEnsureLayer(id, false);
+        const buf = new Uint8ClampedArray(d.width * d.height * 4);
+        let ok = false;
+        const px = getPatternPixels(last.id);
+        if (px) {
+          const { coreDefinePaintPattern, coreFillPaintPattern } = await import(
+            '../../viewport/corePaint.js'
+          );
+          await coreDefinePaintPattern(
+            last.id,
+            last.name,
+            last.width,
+            last.height,
+            px,
+          );
+          ok = await coreFillPaintPattern(id, last.id, 0, 0, d.width, d.height);
+        }
+        if (!ok && fillRectWithPattern(buf, d.width, d.height, last.id)) {
+          ok = await coreLoadLayerPixels(id, 0, 0, d.width, d.height, buf);
+        }
+        const cur = run().document;
+        const L = cur.layers[id];
+        if (L) {
+          run().setDocument({
+            ...cur,
+            layers: {
+              ...cur.layers,
+              [id]: { ...L, kind: 'fill', name: `Pattern Fill “${last.name}”` },
+            },
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+        }
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Pattern fill “${last.name}” ${d.width}×${d.height}`
+            : 'Pattern fill failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('select.quickMask'),
       label: 'Quick Mask Mode',
       menuPath: ['Select'],

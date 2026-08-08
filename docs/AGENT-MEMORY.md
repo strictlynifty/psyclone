@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (path fill · gradient fill · groups · TIFF RGBA · glyph ink · Q-mask)
-**Tip:** `10f4aa0` � branch `main`
+**Last updated:** 2026-08-07 (QM ruby · group from layers · rename · pattern fill · stroke w)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,38 +24,29 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### P3-14 path fill
+### P3-21 Quick Mask
 | Piece | Status |
 |-------|--------|
-| `rasterizeFillRgba` + Paths ▸ Fill | LIVE |
+| Ruby AABB overlay when QM on + dim ants | LIVE |
 
-### P3-29 fills + groups
+### Layer structure
 | Piece | Status |
 |-------|--------|
-| New Gradient Fill layer (FG→dark) | LIVE + vitest |
-| Layer ▸ New Group (`addGroupLayer`) | LIVE |
+| `groupActiveLayer` / Group from Layers (⌘G) | LIVE + vitest |
+| Rename Layer… | LIVE |
+| New Pattern Fill layer (last defined) | LIVE |
 
-### P3-30 TIFF RGBA
+### Paths
 | Piece | Status |
 |-------|--------|
-| `encodeTiffRgba8` + Export TIFF RGBA | LIVE + round-trip test |
-
-### Exit #6 partial
-| Piece | Status |
-|-------|--------|
-| `glyphInk` / Type ▸ Glyph Ink Probe | LIVE (host canvas; jsdom may blank) |
-
-### P3-21
-| Piece | Status |
-|-------|--------|
-| Select ▸ Quick Mask Mode (Q) | LIVE (flag + status; ruby overlay later) |
+| Stroke width prompt on Paths ▸ Stroke | LIVE |
 
 ### Prior still true
-Path Named→A · shape re-bake · solid fill · multi-style · recovery dialog
+Path fill · gradient/solid fill · TIFF RGBA · glyph ink · multi-style · recovery
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 full 3-OS glyph proof · #9 packaged GUI taskkill
 
 ## Tests
-gradientFill + glyphInk + profileExport TIFF RGBA + pathSession green
+groupActiveLayer + gradientFill + glyphInk + profileExport green

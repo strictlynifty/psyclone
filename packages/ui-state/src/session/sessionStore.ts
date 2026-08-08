@@ -11,7 +11,9 @@ import {
   addGroupLayer,
   addPixelLayer,
   demoMirror,
+  groupActiveLayer,
   newDocumentMirror,
+  renameLayer,
   type DocumentMirror,
 } from './documentMirror.js';
 import type { ViewState } from './view.js';
@@ -151,6 +153,10 @@ export interface SessionState {
   addLayer: (name?: string, color?: string) => void;
   /** Empty group folder (mirror structure only — **P3**). */
   addGroup: (name?: string) => void;
+  /** Wrap active layer in a new group (**P3** structure). */
+  groupActive: (name?: string) => void;
+  /** Rename a layer by id (mirror). */
+  renameLayer: (id: string, name: string) => void;
   /** Structure-only duplicate of active pixel layer (mirror); caller syncs core. */
   duplicateActiveLayer: () => string | null;
   markDirty: () => void;
@@ -548,6 +554,24 @@ export const useSessionStore = create<SessionState>((set) => ({
       };
     });
   },
+  groupActive: (name = 'Group') => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => groupActiveLayer(d, name));
+      return {
+        ...updated,
+        statusMessage: `Grouped into “${name}”`,
+      };
+    });
+  },
+  renameLayer: (id, name) => {
+    set((s) => {
+      const updated = updateActiveDoc(s, (d) => renameLayer(d, id, name));
+      return {
+        ...updated,
+        statusMessage: `Renamed to “${name.trim()}”`,
+      };
+    });
+  },
   duplicateActiveLayer: () => {
     let newId: string | null = null;
     set((s) => {
@@ -648,4 +672,12 @@ export function resetSessionStore(): void {
   });
 }
 
-export { EMPTY_MIRROR, demoMirror, newDocumentMirror, addPixelLayer, addGroupLayer };
+export {
+  EMPTY_MIRROR,
+  demoMirror,
+  newDocumentMirror,
+  addPixelLayer,
+  addGroupLayer,
+  groupActiveLayer,
+  renameLayer,
+};
