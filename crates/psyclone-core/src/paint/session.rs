@@ -3624,6 +3624,8 @@ impl PaintWorkspace {
                 KernelId::ShadowsHighlights
             }
             "replacecolor" | "replace_color" | "replace" => KernelId::ReplaceColor,
+            "colorlookup" | "color_lookup" | "lookup" | "lut" => KernelId::ColorLookup,
+            "selectivecolor" | "selective_color" | "selective" => KernelId::SelectiveColor,
             other => {
                 return Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,
@@ -3692,6 +3694,20 @@ impl PaintWorkspace {
                     "targetR": 255, "targetG": 0, "targetB": 0,
                     "repR": 0, "repG": 255, "repB": 0,
                     "fuzziness": param.max(10.0)
+                })
+            }
+            KernelId::ColorLookup => {
+                // param unused — warm LUT is the default demo grade.
+                let _ = param;
+                serde_json::json!({ "lut": "warm" })
+            }
+            KernelId::SelectiveColor => {
+                // Demo: modest cyan+ and black- for punch.
+                serde_json::json!({
+                    "cyan": param.clamp(-100.0, 100.0),
+                    "magenta": 0.0,
+                    "yellow": 0.0,
+                    "black": 0.0
                 })
             }
             _ => serde_json::json!({ "radius": param.max(0.0) }),

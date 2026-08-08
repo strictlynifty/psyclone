@@ -2768,6 +2768,34 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('image.colorLookup'),
+      label: 'Color Lookup (warm LUT)',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('colorLookup', 1, 'Color Lookup');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('image.selectiveColor'),
+      label: 'Selective Color…',
+      menuPath: ['Image', 'Adjustments'],
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
+      run: async () => {
+        await applyFilterOnActive('selectiveColor', 20, 'Selective Color');
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('image.channelMixer'),
       label: 'Channel Mixer (mono)',
       menuPath: ['Image', 'Adjustments'],

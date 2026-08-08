@@ -49,7 +49,9 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 |-------|--------|
 | Auto Tone / Contrast / Color kernels + Image menu | LIVE |
 | Shadows/Highlights + Replace Color kernels + menus | LIVE |
-| adversarial unit tests (stretch / WB / lift / swap) | green |
+| Color Lookup (built-in warm/cool/teal/identity) | LIVE |
+| Selective Color (relative CMYK stand-in) | LIVE |
+| adversarial unit tests (stretch / WB / lift / swap / LUT) | green |
 
 ### P3-20 filters
 | Piece | Status |
@@ -59,6 +61,7 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ### Prior still true
 Exit #3 15.96ms · #11 baselines · #9 FS kill · type convert · channel split · P3-29 modelled write · P3-31 rasterize plans
+Tip shipped: **28adb1c** (+ follow-up commit this session for LUT/selective)
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
@@ -67,7 +70,7 @@ Product-complete Phase 3: **NO**
 - #9 packaged GUI kill
 
 ## Tests
-core: **435** (was 429) · ui+psd-ts+desktop: **319** (was 314)
+core: **438** · ui+psd-ts+desktop: **319**
 
 ## Verify
 

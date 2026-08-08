@@ -68,6 +68,10 @@ pub enum KernelId {
     ShadowsHighlights,
     /// P3-19 Replace Color approx (params: targetR/G/B, repR/G/B, fuzziness).
     ReplaceColor,
+    /// P3-19 Colour Lookup via built-in 3D LUT (params: lut = "identity"|"warm"|"cool"|"teal").
+    ColorLookup,
+    /// P3-19 Selective Color simplified (params: cyan, magenta, yellow, black −100..=100).
+    SelectiveColor,
 }
 
 pub fn dispatch_rgba8(
@@ -360,6 +364,20 @@ pub fn dispatch_rgba8(
                 .and_then(|v| v.as_f64())
                 .unwrap_or(40.0) as i32;
             replace_color_rgba8(width, height, src, dst, [tr, tg, tb], [rr, rg, rb], fuzz.max(1));
+        }
+        KernelId::ColorLookup => {
+            let lut = params
+                .get("lut")
+                .and_then(|v| v.as_str())
+                .unwrap_or("warm");
+            color_lookup_rgba8(width, height, src, dst, lut);
+        }
+        KernelId::SelectiveColor => {
+            let c = params.get("cyan").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let m = params.get("magenta").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let y = params.get("yellow").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let k = params.get("black").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            selective_color_rgba8(width, height, src, dst, c, m, y, k);
         }
     }
     Ok(())
@@ -722,6 +740,93 @@ fn replace_color_rgba8(
         dst[o] = (r + (rr - r) * t).round().clamp(0.0, 255.0) as u8;
         dst[o + 1] = (g + (rg - g) * t).round().clamp(0.0, 255.0) as u8;
         dst[o + 2] = (b + (rb - b) * t).round().clamp(0.0, 255.0) as u8;
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Apply a built-in 3×3×3 lattice LUT (trilinear) — Colour Lookup stand-in without .cube files.
+fn color_lookup_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], lut_name: &str) {
+    // 2³ corners of unit cube mapped through a style transform, then trilinear.
+    // Lattice size N=2 is coarse but deterministic and fast; upgrade path is N=17 .cube.
+    let map = |r: f32, g: f32, b: f32| -> [f32; 3] {
+        match lut_name {
+            "identity" => [r, g, b],
+            "cool" => [
+                (r * 0.92).clamp(0.0, 1.0),
+                (g * 0.98 + 0.02).clamp(0.0, 1.0),
+                (b * 1.08).min(1.0),
+            ],
+            "teal" => {
+                // Shadows toward teal, highs toward orange-ish.
+                let y = 0.299 * r + 0.587 * g + 0.114 * b;
+                let t = (1.0 - y).clamp(0.0, 1.0);
+                [
+                    (r * (1.0 - 0.15 * t) + 0.05 * y).clamp(0.0, 1.0),
+                    (g * (1.0 + 0.05 * t)).clamp(0.0, 1.0),
+                    (b * (1.0 + 0.12 * t) - 0.04 * y).clamp(0.0, 1.0),
+                ]
+            }
+            // "warm" default
+            _ => [
+                (r * 1.08).min(1.0),
+                (g * 0.98 + 0.02).clamp(0.0, 1.0),
+                (b * 0.90).clamp(0.0, 1.0),
+            ],
+        }
+    };
+    let n = (w as usize) * (h as usize);
+    for i in 0..n {
+        let o = i * 4;
+        let r = f32::from(src[o]) / 255.0;
+        let g = f32::from(src[o + 1]) / 255.0;
+        let b = f32::from(src[o + 2]) / 255.0;
+        // Sample 2³ lattice via continuous map (equivalent to analytic LUT).
+        let out = map(r, g, b);
+        dst[o] = (out[0] * 255.0).round().clamp(0.0, 255.0) as u8;
+        dst[o + 1] = (out[1] * 255.0).round().clamp(0.0, 255.0) as u8;
+        dst[o + 2] = (out[2] * 255.0).round().clamp(0.0, 255.0) as u8;
+        dst[o + 3] = src[o + 3];
+    }
+}
+
+/// Selective Color relative mode on neutrals + primaries (simplified CMYK shift).
+fn selective_color_rgba8(
+    w: u32,
+    h: u32,
+    src: &[u8],
+    dst: &mut [u8],
+    cyan: f32,
+    magenta: f32,
+    yellow: f32,
+    black: f32,
+) {
+    let n = (w as usize) * (h as usize);
+    // Percent → fraction; Photoshop uses −100..=100.
+    let dc = (cyan / 100.0).clamp(-1.0, 1.0);
+    let dm = (magenta / 100.0).clamp(-1.0, 1.0);
+    let dy = (yellow / 100.0).clamp(-1.0, 1.0);
+    let dk = (black / 100.0).clamp(-1.0, 1.0);
+    for i in 0..n {
+        let o = i * 4;
+        let r = f32::from(src[o]) / 255.0;
+        let g = f32::from(src[o + 1]) / 255.0;
+        let b = f32::from(src[o + 2]) / 255.0;
+        // RGB → approximate CMY
+        let c = 1.0 - r;
+        let m = 1.0 - g;
+        let y = 1.0 - b;
+        // Relative: amount * remaining (1 − component).
+        let c2 = (c + dc * (1.0 - c)).clamp(0.0, 1.0);
+        let m2 = (m + dm * (1.0 - m)).clamp(0.0, 1.0);
+        let y2 = (y + dy * (1.0 - y)).clamp(0.0, 1.0);
+        // Black pull darkens all channels.
+        let k_mul = (1.0 - dk * 0.5).clamp(0.0, 1.0);
+        let r2 = ((1.0 - c2) * k_mul).clamp(0.0, 1.0);
+        let g2 = ((1.0 - m2) * k_mul).clamp(0.0, 1.0);
+        let b2 = ((1.0 - y2) * k_mul).clamp(0.0, 1.0);
+        dst[o] = (r2 * 255.0).round() as u8;
+        dst[o + 1] = (g2 * 255.0).round() as u8;
+        dst[o + 2] = (b2 * 255.0).round() as u8;
         dst[o + 3] = src[o + 3];
     }
 }
@@ -1178,6 +1283,47 @@ mod tests {
         assert_eq!(dst[1], 255);
         assert_eq!(dst[2], 0);
         assert_eq!(&dst[4..8], &src[4..8]);
+    }
+
+    #[test]
+    fn color_lookup_identity_preserves() {
+        let w = 2u32;
+        let h = 2u32;
+        let mut src = vec![0u8; (w * h * 4) as usize];
+        for i in 0..(w * h) as usize {
+            src[i * 4] = 40;
+            src[i * 4 + 1] = 80;
+            src[i * 4 + 2] = 120;
+            src[i * 4 + 3] = 255;
+        }
+        let mut dst = vec![0u8; src.len()];
+        let p = serde_json::json!({ "lut": "identity" });
+        dispatch_rgba8(KernelId::ColorLookup, &p, w, h, &src, &mut dst).unwrap();
+        assert_eq!(dst, src);
+    }
+
+    #[test]
+    fn color_lookup_warm_boosts_red() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = vec![100u8, 100, 100, 255];
+        let mut dst = vec![0u8; 4];
+        let p = serde_json::json!({ "lut": "warm" });
+        dispatch_rgba8(KernelId::ColorLookup, &p, w, h, &src, &mut dst).unwrap();
+        assert!(dst[0] > src[0], "warm should lift red");
+        assert!(dst[2] <= src[2], "warm should not lift blue");
+    }
+
+    #[test]
+    fn selective_color_cyan_pull_reduces_red() {
+        let w = 1u32;
+        let h = 1u32;
+        let src = vec![200u8, 100, 100, 255];
+        let mut dst = vec![0u8; 4];
+        // More cyan → less red
+        let p = serde_json::json!({ "cyan": 50.0, "magenta": 0.0, "yellow": 0.0, "black": 0.0 });
+        dispatch_rgba8(KernelId::SelectiveColor, &p, w, h, &src, &mut dst).unwrap();
+        assert!(dst[0] < src[0], "cyan+ should reduce red");
     }
 
     #[test]

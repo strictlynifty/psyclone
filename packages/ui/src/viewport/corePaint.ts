@@ -1571,7 +1571,9 @@ export type PaintFilterName =
   /** P3-20 / P3-19 remaining */
   | 'smartSharpen'
   | 'shadowsHighlights'
-  | 'replaceColor';
+  | 'replaceColor'
+  | 'colorLookup'
+  | 'selectiveColor';
 
 export async function coreApplyPaintFilter(
   mirrorLayerId: string,
