@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (open/close Document Actions record)
-**Tip:** `45b5538` · branch `main`
+**Tip:** `589169d` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
