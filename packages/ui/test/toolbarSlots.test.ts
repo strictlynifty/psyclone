@@ -51,4 +51,9 @@ describe('toolbarSlots', () => {
       expect(TOOL_LETTER_MAP[slot.groupKey]).toBe(slot.members[0]!.id);
     }
   });
+
+  it('separators only appear before intentional group breaks', () => {
+    const seps = TOOLBAR_SLOTS.filter((s) => s.sepBefore).map((s) => s.id);
+    expect(seps).toEqual(['crop', 'healing', 'pen', 'hand']);
+  });
 });
