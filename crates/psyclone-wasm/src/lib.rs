@@ -1709,13 +1709,22 @@ pub fn psy_submit(batch_json: &str) -> String {
                     off_x,
                     off_y,
                     feather,
+                    heal,
+                    sample_all_layers,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.patch_selection(*layer, *off_x, *off_y, *feather)
-                                .map_err(cmd_err)?;
+                            ws.patch_selection(
+                                *layer,
+                                *off_x,
+                                *off_y,
+                                *feather,
+                                *heal,
+                                *sample_all_layers,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

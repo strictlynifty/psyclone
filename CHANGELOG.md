@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-22 Patch Selection heal + sample-all (2026-08-08)
+
+- **Patch Normal ≈ heal over selection:** `patch_ex_rgba8` mean-colour boundary bias, soft selection A8 coverage, optional external composite source.
+- **Protocol:** `PatchSelection.heal` + `sample_all_layers` (serde default false — additive wire).
+- **Session/wasm/corePaint** wired; **Edit ▸ Patch Selection (Heal)…** + Heal Patch ←/↑ quick menus.
+- Tests: session copy/heal/sample-all; kernel heal lift + mask honour.
+
 ### Clone Sample All · Red Eye CC · History snapshots menu (2026-08-08)
 
 - **Clone Stamp Sample All Layers:** source from visible composite; write active layer.

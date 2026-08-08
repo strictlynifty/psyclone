@@ -4923,6 +4923,8 @@ export function registerShellFileCommands(): void {
           offX,
           offY,
           feather,
+          false,
+          false,
         );
         presentCore(d.width, d.height);
         run().setStatusMessage(
@@ -4937,24 +4939,89 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  try {
+    registerCommand({
+      id: asCommandId('edit.patchHeal'),
+      label: 'Patch Selection (Heal)…',
+      menuPath: ['Edit'],
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().document.activeLayerId &&
+        !!run().selection,
+      run: async () => {
+        const d = run().document;
+        if (!d.activeLayerId) return;
+        const rawOff = window.prompt(
+          'Heal patch source offset as dx,dy (e.g. -40,0)',
+          '-32,0',
+        );
+        if (rawOff == null) return;
+        const parts = rawOff.split(/[, ]+/).map((s) => Number(s.trim()));
+        const offX = Number.isFinite(parts[0]) ? parts[0]! : -32;
+        const offY = Number.isFinite(parts[1]) ? parts[1]! : 0;
+        const rawF = window.prompt('Edge feather (px)', '4');
+        if (rawF == null) return;
+        const feather = Math.max(0, Math.round(Number(rawF) || 0));
+        const sampleAll =
+          window.confirm('Sample All Layers for heal patch source?') === true;
+        const ok = await corePatchSelection(
+          d.activeLayerId,
+          offX,
+          offY,
+          feather,
+          true,
+          sampleAll,
+        );
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Heal Patch offset ${offX},${offY} · feather ${feather}${
+                sampleAll ? ' · sample all' : ''
+              }`
+            : 'Heal Patch failed — need active selection in core',
+        );
+        if (ok) run().markDirty();
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   for (const patch of [
     {
       id: 'edit.patchLeft',
       label: 'Patch Selection ←',
       offX: -24,
       offY: 0,
+      heal: false,
     },
     {
       id: 'edit.patchUp',
       label: 'Patch Selection ↑',
       offX: 0,
       offY: -24,
+      heal: false,
     },
     {
       id: 'edit.patchRight',
       label: 'Patch Selection →',
       offX: 24,
       offY: 0,
+      heal: false,
+    },
+    {
+      id: 'edit.patchHealLeft',
+      label: 'Heal Patch ←',
+      offX: -24,
+      offY: 0,
+      heal: true,
+    },
+    {
+      id: 'edit.patchHealUp',
+      label: 'Heal Patch ↑',
+      offX: 0,
+      offY: -24,
+      heal: true,
     },
   ] as const) {
     try {
@@ -4973,7 +5040,9 @@ export function registerShellFileCommands(): void {
             d.activeLayerId,
             patch.offX,
             patch.offY,
-            2,
+            patch.heal ? 4 : 2,
+            patch.heal,
+            false,
           );
           presentCore(d.width, d.height);
           run().setStatusMessage(

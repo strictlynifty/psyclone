@@ -385,26 +385,117 @@ pub fn patch_normal_rgba8(
     ph: i32,
     feather: i32,
 ) {
+    patch_ex_rgba8(
+        rgba,
+        None,
+        width,
+        height,
+        src_x,
+        src_y,
+        dst_x,
+        dst_y,
+        pw,
+        ph,
+        feather,
+        false,
+        None,
+    );
+}
+
+/// Patch with optional heal (mean-colour match) and optional full-canvas A8 selection mask.
+///
+/// When `heal` is true, applies a boundary mean-bias like Healing Brush so the patch
+/// blends into destination lighting (`06` §4.4 Patch Normal ≈ heal over selection).
+/// When `sel_a8` is provided (full canvas length), multiplies blend by coverage/255.
+#[allow(clippy::too_many_arguments)]
+pub fn patch_ex_rgba8(
+    rgba: &mut [u8],
+    // Optional external source plane (sample-all). Same size as rgba when present.
+    source: Option<&[u8]>,
+    width: u32,
+    height: u32,
+    src_x: i32,
+    src_y: i32,
+    dst_x: i32,
+    dst_y: i32,
+    pw: i32,
+    ph: i32,
+    feather: i32,
+    heal: bool,
+    sel_a8: Option<&[u8]>,
+) {
     if width == 0 || height == 0 || pw <= 0 || ph <= 0 {
         return;
     }
     let w = width as i32;
     let h = height as i32;
+    let plane = source.unwrap_or(rgba);
     // Work on a copy of source region to allow overlap.
     let mut src_buf = vec![0u8; (pw * ph * 4) as usize];
     for y in 0..ph {
         for x in 0..pw {
-            let p = sample(rgba, w, h, src_x + x, src_y + y);
+            let p = sample(plane, w, h, src_x + x, src_y + y);
             let o = ((y * pw + x) * 4) as usize;
             src_buf[o..o + 4].copy_from_slice(&p);
         }
     }
+    // Heal: mean bias dest − source on the outer ring of the rect.
+    let bias = if heal {
+        let mut acc = [0i64; 3];
+        let mut n = 0i64;
+        let band = feather.max(1).min(8);
+        for y in 0..ph {
+            for x in 0..pw {
+                let on_edge = x < band || y < band || x >= pw - band || y >= ph - band;
+                if !on_edge {
+                    continue;
+                }
+                let dx = dst_x + x;
+                let dy = dst_y + y;
+                if dx < 0 || dy < 0 || dx >= w || dy >= h {
+                    continue;
+                }
+                if let Some(mask) = sel_a8 {
+                    let mi = (dy as usize) * (w as usize) + (dx as usize);
+                    if mask.get(mi).copied().unwrap_or(0) == 0 {
+                        continue;
+                    }
+                }
+                let so = ((y * pw + x) * 4) as usize;
+                let di = ((dy * w + dx) * 4) as usize;
+                for c in 0..3 {
+                    acc[c] += i64::from(rgba[di + c]) - i64::from(src_buf[so + c]);
+                }
+                n += 1;
+            }
+        }
+        if n > 0 {
+            [
+                (acc[0] / n) as i16,
+                (acc[1] / n) as i16,
+                (acc[2] / n) as i16,
+            ]
+        } else {
+            [0i16; 3]
+        }
+    } else {
+        [0i16; 3]
+    };
     let f = feather.max(0) as f32;
     for y in 0..ph {
         for x in 0..pw {
             let dx = dst_x + x;
             let dy = dst_y + y;
             if dx < 0 || dy < 0 || dx >= w || dy >= h {
+                continue;
+            }
+            let cov = if let Some(mask) = sel_a8 {
+                let mi = (dy as usize) * (w as usize) + (dx as usize);
+                f32::from(mask.get(mi).copied().unwrap_or(0)) / 255.0
+            } else {
+                1.0
+            };
+            if cov <= 1e-4 {
                 continue;
             }
             let edge = if f <= 0.0 {
@@ -414,12 +505,14 @@ pub fn patch_normal_rgba8(
                 let ey = (y as f32).min((ph - 1 - y) as f32);
                 (ex.min(ey) / f).clamp(0.0, 1.0)
             };
+            let t = edge * cov;
             let so = ((y * pw + x) * 4) as usize;
             let di = ((dy * w + dx) * 4) as usize;
             for c in 0..3 {
-                let s = f32::from(src_buf[so + c]);
+                let s = (i16::from(src_buf[so + c]) + bias[c]).clamp(0, 255) as u8;
                 let d = f32::from(rgba[di + c]);
-                rgba[di + c] = (d * (1.0 - edge) + s * edge).round().clamp(0.0, 255.0) as u8;
+                let sv = f32::from(s);
+                rgba[di + c] = (d * (1.0 - t) + sv * t).round().clamp(0.0, 255.0) as u8;
             }
             // Preserve dest alpha.
         }
@@ -1149,5 +1242,87 @@ mod tests {
         patch_normal_rgba8(&mut rgba, w, h, 0, 0, 4, 4, 2, 2, 0);
         let i = ((4 * w + 4) * 4) as usize;
         assert_eq!(rgba[i], 255);
+    }
+
+    #[test]
+    fn patch_ex_heal_lifts_dark_source_toward_dest() {
+        let w = 16u32;
+        let h = 16u32;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        // Bright dest field.
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 200;
+            px[1] = 200;
+            px[2] = 200;
+            px[3] = 255;
+        }
+        // Dark source block at (1,1) 4×4.
+        for y in 1..5 {
+            for x in 1..5 {
+                let i = ((y * w + x) * 4) as usize;
+                rgba[i] = 20;
+                rgba[i + 1] = 40;
+                rgba[i + 2] = 20;
+            }
+        }
+        // Heal-copy into (8,8) with feather 0 (hard copy + mean bias).
+        patch_ex_rgba8(
+            &mut rgba,
+            None,
+            w,
+            h,
+            1,
+            1,
+            8,
+            8,
+            4,
+            4,
+            0,
+            true,
+            None,
+        );
+        let i = ((8 * w + 8) * 4) as usize;
+        assert!(
+            rgba[i + 1] > 100,
+            "heal mean-bias should lift dark green {:?}",
+            &rgba[i..i + 4]
+        );
+    }
+
+    #[test]
+    fn patch_ex_honours_selection_mask() {
+        let w = 8u32;
+        let h = 8u32;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        for px in rgba.chunks_exact_mut(4) {
+            px[0] = 10;
+            px[3] = 255;
+        }
+        // Source white at (0,0)
+        rgba[0] = 255;
+        rgba[1] = 255;
+        rgba[2] = 255;
+        let mut mask = vec![0u8; (w * h) as usize];
+        // Only allow (4,4)
+        mask[(4 * w + 4) as usize] = 255;
+        patch_ex_rgba8(
+            &mut rgba,
+            None,
+            w,
+            h,
+            0,
+            0,
+            4,
+            4,
+            2,
+            2,
+            0,
+            false,
+            Some(&mask),
+        );
+        let allowed = ((4 * w + 4) * 4) as usize;
+        let blocked = ((4 * w + 5) * 4) as usize;
+        assert_eq!(rgba[allowed], 255, "masked-in pixel should copy");
+        assert_eq!(rgba[blocked], 10, "masked-out pixel should stay");
     }
 }

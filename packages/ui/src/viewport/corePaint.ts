@@ -1193,12 +1193,14 @@ export async function coreRedEyeDabs(
   return submitPaint(`redeye-${dabs.length}`, commands);
 }
 
-/** Patch selection from offset source (**P3-22**). */
+/** Patch selection from offset source (**P3-22**). Heal = mean-bias seamless blend. */
 export async function corePatchSelection(
   mirrorLayerId: string,
   offX: number,
   offY: number,
   feather = 2,
+  heal = false,
+  sampleAllLayers = false,
 ): Promise<boolean> {
   return submitPaint(`patch-${mirrorLayerId}`, [
     {
@@ -1207,6 +1209,8 @@ export async function corePatchSelection(
       off_x: Math.round(offX),
       off_y: Math.round(offY),
       feather: Math.round(feather),
+      heal,
+      sample_all_layers: sampleAllLayers,
     },
   ]);
 }

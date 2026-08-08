@@ -6,18 +6,19 @@
 ## Resume
 
 ```
-Clone sample-all + Red Eye CC + History snapshot menus;
-Aligned/Create Texture; type wrap; multi-adjust. Exit complete: NO.
+P3-22 Patch heal + sample-all LIVE (Edit menus + protocol);
+prior: Clone sample-all, Red Eye CC, History snapshots, type wrap.
+Exit complete: NO (#1 PS goldens, #6 3-OS glyphs, #9 packaged kill).
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-22/clone** | Clone Sample All Layers; Red Eye connected-component + pupil size |
-| **P3-26** | History ▸ New Snapshot… / Restore Latest Snapshot |
-| **P3-22** | Spot Create Texture; Aligned Clone/Heal (prior) |
-| Deploy | https://ps.strictlynifty.xyz |
+| **P3-22 Patch** | `patch_ex_rgba8` heal mean-bias + soft sel mask + sample-all; menus Heal Patch |
+| **P3-22/clone** | Clone Sample All Layers; Red Eye CC + pupil size (prior) |
+| **P3-26** | History ▸ New Snapshot… / Restore Latest Snapshot (prior) |
+| Deploy | https://ps.strictlynifty.xyz (redeployed this wave) |
 
 ## External blockers (honest)
 

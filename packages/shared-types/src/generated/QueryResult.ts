@@ -178,30 +178,6 @@ export type QueryResult =
       feather: number;
     }
   | {
-      kind: 'ExtraChannel';
-      has: boolean;
-      name: string;
-      /** `"alpha"` | `"spot"`. */
-      channel_kind: string;
-      solidity: number;
-      color_r: number;
-      color_g: number;
-      color_b: number;
-      width: number;
-      height: number;
-      a8_b64: string;
-    }
-  | {
-      kind: 'ExtraChannelList';
-      ids: string[];
-      names: string[];
-      channel_kinds: string[];
-      solidities: number[];
-      color_rs: number[];
-      color_gs: number[];
-      color_bs: number[];
-    }
-  | {
       kind: 'LayerStyleJson';
       /**
        * Whether a non-default style is attached.
@@ -255,6 +231,80 @@ export type QueryResult =
        * True when no coverage ≥ 50% (`02` §7 warning).
        */
       empty_warning: boolean;
+    }
+  | {
+      kind: 'ExtraChannel';
+      /**
+       * Whether the plane exists.
+       */
+      has: boolean;
+      /**
+       * Display name.
+       */
+      name: string;
+      /**
+       * `"alpha"` | `"spot"` (not the serde tag — named `channel_kind`).
+       */
+      channel_kind: string;
+      /**
+       * Spot solidity 0..=100.
+       */
+      solidity: number;
+      /**
+       * Spot colour R.
+       */
+      color_r: number;
+      /**
+       * Spot colour G.
+       */
+      color_g: number;
+      /**
+       * Spot colour B.
+       */
+      color_b: number;
+      /**
+       * Canvas width.
+       */
+      width: number;
+      /**
+       * Canvas height.
+       */
+      height: number;
+      /**
+       * Standard base64 of `width*height` A8 (empty when `has` is false).
+       */
+      a8_b64: string;
+    }
+  | {
+      kind: 'ExtraChannelList';
+      /**
+       * Parallel ids.
+       */
+      ids: Array<string>;
+      /**
+       * Display names.
+       */
+      names: Array<string>;
+      /**
+       * `"alpha"` | `"spot"` per entry.
+       */
+      channel_kinds: Array<string>;
+      /**
+       * Spot solidity 0..=100 per entry.
+       */
+      solidities: Array<number>;
+      /**
+       * Spot colour R per entry.
+       */
+      color_rs: Array<number>;
+      /**
+       * Spot colour G per entry.
+       */
+      color_gs: Array<number>;
+      /**
+       * Spot colour B per entry.
+       */
+      color_bs: Array<number>;
     }
   | {
       kind: 'PaintUndoInfo';

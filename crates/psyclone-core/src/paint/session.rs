@@ -3760,14 +3760,16 @@ impl PaintWorkspace {
         })
     }
 
-    /// Patch Normal: copy pixels from selection bounds offset by `(off_x, off_y)`
-    /// into the selection rectangle (**P3-22**).
+    /// Patch: copy / heal-blend pixels from selection bounds offset by `(off_x, off_y)`
+    /// into the selection (**P3-22**). Honours soft selection coverage when present.
     pub fn patch_selection(
         &mut self,
         id: LayerId,
         off_x: i32,
         off_y: i32,
         feather: i32,
+        heal: bool,
+        sample_all_layers: bool,
     ) -> PsyResult<()> {
         let b = self.selection_bounds().ok_or_else(|| {
             PsyError::new(
@@ -3782,6 +3784,11 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
+        let composite = if sample_all_layers {
+            Some(self.flatten_rgba(roi)?)
+        } else {
+            None
+        };
         let store = self.stores.get_mut(&id).ok_or_else(|| {
             PsyError::new(PsyErrorCode::Internal, "patch store")
         })?;
@@ -3791,8 +3798,10 @@ impl PaintWorkspace {
         })?;
         let w = u32::try_from(self.width).unwrap_or(0);
         let h = u32::try_from(self.height).unwrap_or(0);
-        crate::paint::heal::patch_normal_rgba8(
+        let sel = self.selection.as_deref();
+        crate::paint::heal::patch_ex_rgba8(
             &mut buf,
+            composite.as_deref(),
             w,
             h,
             b.x + off_x,
@@ -3802,6 +3811,8 @@ impl PaintWorkspace {
             b.width,
             b.height,
             feather.max(0),
+            heal,
+            sel,
         );
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
@@ -6251,7 +6262,7 @@ mod tests {
         w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
         w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
         // Source is selection origin + (-10,-10) → (2,2)
-        w.patch_selection(id, -10, -10, 0).unwrap();
+        w.patch_selection(id, -10, -10, 0, false, false).unwrap();
         let flat = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -6262,6 +6273,94 @@ mod tests {
             .unwrap();
         let o = (12 * 32 + 12) * 4;
         assert!(flat[o + 1] > 150, "patched green into dest {:?}", &flat[o..o + 4]);
+    }
+
+    #[test]
+    fn patch_selection_heal_applies_mean_bias() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let id = lid(43);
+        w.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; 32 * 32 * 4];
+        // Dest is bright gray; source green square is darker green.
+        for y in 0..32 {
+            for x in 0..32 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 200;
+                rgba[o + 1] = 200;
+                rgba[o + 2] = 200;
+                rgba[o + 3] = 255;
+            }
+        }
+        for y in 2..8 {
+            for x in 2..8 {
+                let o = (y * 32 + x) * 4;
+                rgba[o] = 20;
+                rgba[o + 1] = 80;
+                rgba[o + 2] = 20;
+            }
+        }
+        w.load_layer_rgba(id, 0, 0, 32, 32, &rgba).unwrap();
+        w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
+        w.patch_selection(id, -10, -10, 0, true, false).unwrap();
+        let flat = w
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: 32,
+                height: 32,
+            })
+            .unwrap();
+        let o = (12 * 32 + 12) * 4;
+        // Mean bias lifts dark green toward dest lighting — G should not stay at 80.
+        assert!(
+            flat[o + 1] > 120,
+            "heal bias should lift patched green {:?}",
+            &flat[o..o + 4]
+        );
+    }
+
+    #[test]
+    fn patch_selection_sample_all_reads_other_layer() {
+        let mut w = PaintWorkspace::new(32, 32, 16).unwrap();
+        let bottom = lid(44);
+        let top = lid(45);
+        w.ensure_layer(bottom, false).unwrap();
+        w.ensure_layer(top, false).unwrap();
+        // Bottom carries a bright green square at (2,2); top is fully transparent so
+        // flatten composite shows bottom green (sample-all source) while dest writes top.
+        let mut bottom_rgba = vec![0u8; 32 * 32 * 4];
+        for y in 0..32 {
+            for x in 0..32 {
+                let o = (y * 32 + x) * 4;
+                bottom_rgba[o + 3] = 255;
+                bottom_rgba[o] = 10;
+                bottom_rgba[o + 1] = 10;
+                bottom_rgba[o + 2] = 10;
+            }
+        }
+        for y in 2..8 {
+            for x in 2..8 {
+                let o = (y * 32 + x) * 4;
+                bottom_rgba[o] = 0;
+                bottom_rgba[o + 1] = 240;
+                bottom_rgba[o + 2] = 0;
+            }
+        }
+        let top_rgba = vec![0u8; 32 * 32 * 4]; // transparent
+        w.load_layer_rgba(bottom, 0, 0, 32, 32, &bottom_rgba)
+            .unwrap();
+        w.load_layer_rgba(top, 0, 0, 32, 32, &top_rgba).unwrap();
+        w.set_selection_rect(12, 12, 6, 6, "new").unwrap();
+        // Without sample-all, source would be transparent top → no green write.
+        w.patch_selection(top, -10, -10, 0, false, true).unwrap();
+        let (_l, _t, ew, _eh, store) = w.export_layer_rgba(top, false).unwrap();
+        assert_eq!(ew, 32);
+        let o = (12 * 32 + 12) * 4;
+        assert!(
+            store[o + 1] > 150,
+            "sample-all patch should pull green from composite {:?}",
+            &store[o..o + 4]
+        );
     }
 
     #[test]

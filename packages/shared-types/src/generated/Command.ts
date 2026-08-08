@@ -746,6 +746,14 @@ export type Command =
        * Edge feather in px.
        */
       feather: number;
+      /**
+       * When true, mean-bias heal blend (seamless); else hard copy + feather.
+       */
+      heal: boolean;
+      /**
+       * Sample source from visible composite.
+       */
+      sample_all_layers: boolean;
     }
   | {
       op: 'SnapshotSmartSource';

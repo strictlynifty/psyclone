@@ -574,6 +574,12 @@ pub enum Command {
         off_y: i32,
         /// Edge feather in px.
         feather: i32,
+        /// When true, mean-bias heal blend (seamless); else hard copy + feather.
+        #[serde(default)]
+        heal: bool,
+        /// Sample source from visible composite.
+        #[serde(default)]
+        sample_all_layers: bool,
     },
     /// Snapshot live tiles as smart-object source body (**P3-09**).
     SnapshotSmartSource {
