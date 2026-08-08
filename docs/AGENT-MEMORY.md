@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (WebGPU sample-blit + A2 linear flatten + 32-bit preview)
-**Tip:** `bea9e1a` · branch `main`
+**Last updated:** 2026-08-08 (HDR Toning + GPU normal composite + B.1 honesty)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,22 +27,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **WebGPU sample-blit** | rgba8 → A6 float RT via WGSL (both GPU backends clear+blit) |
-| **A2 linear flatten** | F32 paint host multiplies in linear light |
-| **32-bit preview** | View menu exposure ±1 / reset on present |
-| **Prior** | `f34b1ba` / `22e74ad` F32 host · WebGL2 blit |
+| **HDR Toning** | Image ▸ Adjustments paint filter (reinhard/exposure/highlight) |
+| **GPU normal composite** | WebGL2 compositePass + present clear/blit/composite IR |
+| **B.1 honesty** | report-phase5 marks hard budgets GAP; product_profiles informational |
+| **Prior** | `bea9e1a` WebGPU sample-blit · A2 linear · 32-bit preview |
 
 ## Tests
 
-linear_multiply_darker_than_gamma · f32Preview · sampleBlit · prior
+hdr_toning_reinhard · linear_multiply · presentBitDepth · gpu backend
 
 ## Phase map (honest)
 
 | Phase | Code surface | Product-complete |
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
-| **5** | A6 clear+blit both backends + U16/F32 paint | B.1 hard **GAP** |
-| **6** | Actions · liquify · F32 linear flatten · 32-bit preview; CAF OUT | No public PS corpus |
+| **5** | A6 clear/blit/normal-composite + U16/F32 | B.1 hard **GAP** |
+| **6** | Actions · liquify · HDR Toning · F32 A2; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
@@ -50,8 +50,8 @@ linear_multiply_darker_than_gamma · f32Preview · sampleBlit · prior
 
 ## Next unblocked
 
-1. Full blend-mode composite shader encode into A6 RT (27-mode GPU path)
-2. B.1 product_profiles hard budget measurements
-3. HDR Toning adjustment residual (P6-10 remainder)
+1. Full 27-mode GPU composite encode (WGSL permutations into present graph)
+2. B.1 product_profiles on B.4.6 reference host (external/hardware)
+3. HDR Radiance full decode beyond sniff (P6-11)
 
 external **#1/#6/#9**; iPad packaging (human/macOS)

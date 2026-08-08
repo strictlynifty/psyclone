@@ -4909,6 +4909,7 @@ impl PaintWorkspace {
             "levels" => KernelId::Levels,
             "curves" => KernelId::Curves,
             "exposure" => KernelId::Exposure,
+            "hdrtoning" | "hdr_toning" | "hdr" => KernelId::HdrToning,
             "colorbalance" | "color_balance" | "colourbalance" | "colour_balance" => {
                 KernelId::ColorBalance
             }
@@ -5224,6 +5225,17 @@ impl PaintWorkspace {
                     }
                 } else {
                     serde_json::json!({ "exposure": param, "offset": 0.0, "gamma": 1.0 })
+                }
+            }
+            KernelId::HdrToning => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "exposure": param, "method": "reinhard" })
+                    }
+                } else {
+                    serde_json::json!({ "exposure": param, "method": "reinhard" })
                 }
             }
             KernelId::ColorBalance => {

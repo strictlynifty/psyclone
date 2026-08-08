@@ -24,6 +24,12 @@ import {
   shaderKeyId,
 } from '../backend.js';
 import {
+  createCompositePass,
+  disposeCompositePass,
+  drawCompositeNormal,
+  type CompositePassResources,
+} from './compositePass.js';
+import {
   createLutPass,
   disposeLutPass,
   drawLutPass,
@@ -72,6 +78,8 @@ export class WebGl2Backend implements GpuBackend {
   #frame = 0;
   /** P2-09 fullscreen LUT pass (lut.frag.glsl / lutPass.ts). */
   #lutPass: LutPassResources | null = null;
+  /** Normal-mode composite into A6 RT. */
+  #compositePass: CompositePassResources | null = null;
   /** Fullscreen sample blit program (rgba8 → A6 float RT). */
   #blitProg: WebGLProgram | null = null;
   #blitSrcLoc: WebGLUniformLocation | null = null;
@@ -357,8 +365,40 @@ export class WebGl2Backend implements GpuBackend {
         }
         draws += 1;
       } else if (op.kind === 'composite') {
+        const backdrop = this.#textures.get(op.backdrop.id);
+        const source = this.#textures.get(op.source.id);
+        const target = this.#textures.get(op.target.id);
+        if (backdrop && source && target && fbo && op.pipeline !== 'compiling') {
+          if (!this.#compositePass) {
+            this.#compositePass = createCompositePass(gl);
+          }
+          if (this.#compositePass) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(
+              gl.FRAMEBUFFER,
+              gl.COLOR_ATTACHMENT0,
+              gl.TEXTURE_2D,
+              target.tex,
+              0,
+            );
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+              gl.viewport(0, 0, target.desc.width, target.desc.height);
+              drawCompositeNormal(
+                gl,
+                this.#compositePass,
+                backdrop.tex,
+                source.tex,
+                op.opacity,
+                op.fill,
+              );
+              binds += 1;
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          }
+        } else if (op.pipeline !== 'compiling') {
+          binds += 1;
+        }
         draws += 1;
-        if (op.pipeline !== 'compiling') binds += 1;
       }
     }
     if (fbo) gl.deleteFramebuffer(fbo);
@@ -505,6 +545,8 @@ void main() {
     if (gl) {
       disposeLutPass(gl, this.#lutPass);
       this.#lutPass = null;
+      disposeCompositePass(gl, this.#compositePass);
+      this.#compositePass = null;
       if (this.#blitProg) gl.deleteProgram(this.#blitProg);
       this.#blitProg = null;
       this.#blitSrcLoc = null;
@@ -512,6 +554,7 @@ void main() {
       for (const b of this.#buffers.values()) gl.deleteBuffer(b.buf);
     } else {
       this.#lutPass = null;
+      this.#compositePass = null;
       this.#blitProg = null;
       this.#blitSrcLoc = null;
     }

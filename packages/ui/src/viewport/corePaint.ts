@@ -2095,6 +2095,7 @@ export type PaintFilterName =
   | 'levels'
   | 'curves'
   | 'exposure'
+  | 'hdrToning'
   | 'colorBalance'
   /** P6-17 Blur Gallery exact kernels */
   | 'fieldBlur'

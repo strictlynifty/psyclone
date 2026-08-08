@@ -80,6 +80,9 @@ pub enum KernelId {
     Curves,
     /// P3-19 Exposure (params: exposure, offset, gamma).
     Exposure,
+    /// P6-10 HDR Toning — tone-map (display-referred) with exposure + method.
+    /// params: exposure (stops), method: "reinhard" | "exposure" | "highlight".
+    HdrToning,
     /// P3-19 Color Balance (params: shadows/midtones/highlights RGB arrays −100..=100).
     ColorBalance,
     /// P6-17 Blur Gallery: Field Blur (params: radius).
@@ -736,6 +739,18 @@ pub fn dispatch_rgba8(
                 },
             );
         }
+        KernelId::HdrToning => {
+            let exposure = params
+                .get("exposure")
+                .or_else(|| params.get("amount"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
+            let method = params
+                .get("method")
+                .and_then(|v| v.as_str())
+                .unwrap_or("reinhard");
+            hdr_toning_rgba8(src, dst, n, exposure, method);
+        }
         KernelId::ColorBalance => {
             let parse3 = |key: &str| -> [f32; 3] {
                 if let Some(arr) = params.get(key).and_then(|v| v.as_array()) {
@@ -775,6 +790,65 @@ pub fn dispatch_rgba8(
         }
     }
     Ok(())
+}
+
+/// HDR Toning (**P6-10**): tone-map display-referred RGBA8 via linear decode →
+/// exposure → method → encode. Not a full PS HDR Toning suite; honest methods:
+/// - `reinhard`: x/(1+x) after exposure
+/// - `exposure`: exposure+offset only (alias of simple Exposure)
+/// - `highlight`: soft-compress highlights above 0.7 linear
+fn hdr_toning_rgba8(src: &[u8], dst: &mut [u8], n_bytes: usize, exposure: f32, method: &str) {
+    use crate::tiles::{linear_to_srgb, srgb_to_linear};
+    let mul = 2f32.powf(exposure.clamp(-5.0, 5.0));
+    let method = method.to_ascii_lowercase();
+    let pixels = n_bytes / 4;
+    for i in 0..pixels {
+        let o = i * 4;
+        if o + 3 >= src.len() || o + 3 >= dst.len() {
+            break;
+        }
+        let a = src[o + 3];
+        if a == 0 {
+            dst[o] = 0;
+            dst[o + 1] = 0;
+            dst[o + 2] = 0;
+            dst[o + 3] = 0;
+            continue;
+        }
+        let mut rgb = [0f32; 3];
+        for c in 0..3 {
+            let u = f32::from(src[o + c]) / 255.0;
+            rgb[c] = srgb_to_linear(u) * mul;
+        }
+        match method.as_str() {
+            "exposure" => {
+                // leave rgb as exposure-scaled linear
+            }
+            "highlight" => {
+                for c in 0..3 {
+                    let x = rgb[c];
+                    // Compress highlights: above 0.7, soft asymptote
+                    rgb[c] = if x <= 0.7 {
+                        x
+                    } else {
+                        0.7 + (x - 0.7) / (1.0 + (x - 0.7) * 2.0)
+                    };
+                }
+            }
+            _ => {
+                // reinhard
+                for c in 0..3 {
+                    let x = rgb[c].max(0.0);
+                    rgb[c] = x / (1.0 + x);
+                }
+            }
+        }
+        for c in 0..3 {
+            let u = linear_to_srgb(rgb[c].clamp(0.0, 1.0));
+            dst[o + c] = (u * 255.0).round().clamp(0.0, 255.0) as u8;
+        }
+        dst[o + 3] = a;
+    }
 }
 
 fn parse_master_curve(params: &serde_json::Value) -> Vec<f32> {
@@ -1910,6 +1984,27 @@ mod tests {
             .unwrap();
         assert_eq!(dst[3], 255);
         assert_eq!(dst.len(), src.len());
+    }
+
+    #[test]
+    fn hdr_toning_reinhard_compresses_highlights() {
+        let w = 1u32;
+        let h = 1u32;
+        // Near-white after exposure should compress under Reinhard.
+        let src = vec![250u8, 250, 250, 255];
+        let mut dst = vec![0u8; 4];
+        dispatch_rgba8(
+            KernelId::HdrToning,
+            &serde_json::json!({ "exposure": 1.0, "method": "reinhard" }),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(dst[3], 255);
+        // Bright pixel remains bright after tonemap.
+        assert!(dst[0] > 100);
     }
 
     #[test]

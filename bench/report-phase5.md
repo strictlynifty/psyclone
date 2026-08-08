@@ -1,6 +1,18 @@
 # Phase 5 profiling report — P5-01 (host measurement)
 
-Generated: 2026-08-07T13:27:56.746Z
+Generated: 2026-08-07T13:27:56.746Z  
+**Updated:** 2026-08-08 — B.1 honesty status (product_profiles informational; hard budgets still GAP)
+
+## B.1 budget status (honest)
+
+| Budget family (08 B.1) | Status on this host |
+|---|---|
+| Frame / brush / composite hard ceilings | **GAP** — `product_profiles` criterion harness exists (informational medians only) |
+| Reference laptop pin (B.4.6) | **Not this machine** — RX 6400 workstation; formal pin still outstanding |
+| product_profiles (brush/cache/memory) | Code LIVE; run `cargo bench -p psyclone-bench --bench product_profiles` |
+| Gate: no B.1 claim until measured on reference | **Honoured** — do not mark PASS without B.4.6 host |
+
+See `docs/AGENT-MEMORY.md` Phase 5 map and `crates/psyclone-bench/benches/product_profiles.rs`.
 
 ## Host (honest)
 

@@ -7961,6 +7961,8 @@ export function registerShellFileCommands(): void {
   for (const [id, label, filter, param] of [
     ['image.applyPhotoFilter', 'Photo Filter… (active layer)', 'photoFilter', 25],
     ['image.applyGradientMap', 'Gradient Map… (active layer)', 'gradientMap', 1],
+    // P6-10 HDR Toning (destructive; PS requires flat — we apply to active layer).
+    ['image.hdrToning', 'HDR Toning… (active layer)', 'hdrToning', 0],
   ] as const) {
     try {
       registerCommand({

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### HDR Toning + GPU normal composite IR + B.1 honesty (2026-08-08)
+
+- **Image ▸ Adjustments ▸ HDR Toning** paint filter (Reinhard / exposure / highlight methods).
+- **WebGL2 composite op**: real normal-mode source-over into A6 RT; present graph emits clear+blit+composite.
+- **B.1**: `bench/report-phase5.md` records hard-budget GAP honesty (product_profiles informational).
+
 ### WebGPU sample-blit + F32 linear flatten + 32-bit preview (2026-08-08)
 
 - **WebGPU** cross-format sample blit (rgba8 → A6 float RT) via WGSL fullscreen triangle.

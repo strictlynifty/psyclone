@@ -65,6 +65,9 @@ let compositeRtKey = '';
 let documentSrc: TextureHandle | null = null;
 let documentSrcW = 0;
 let documentSrcH = 0;
+/** Transparent black backdrop (same format as A6 RT) for normal composite IR. */
+let compositeBackdrop: TextureHandle | null = null;
+let compositeBackdropKey = '';
 /** P2-09: display LUT kind bound to GPU TEXTURE1 (CPU flatten is separate). */
 let lutKind: DisplayLutKind = 'none';
 let lutParam = 0;
@@ -149,6 +152,44 @@ function destroyDocumentSrc(): void {
   documentSrcH = 0;
 }
 
+function destroyCompositeBackdrop(): void {
+  if (compositeBackdrop && pipeline) {
+    try {
+      pipeline.backend.destroyTexture(compositeBackdrop);
+    } catch {
+      /* ignore */
+    }
+  }
+  compositeBackdrop = null;
+  compositeBackdropKey = '';
+}
+
+function ensureCompositeBackdrop(format: string): TextureHandle | null {
+  if (!pipeline || kind === 'cpu') return null;
+  const key = `${kind}:${format}:${COMPOSITE_RT_SIZE}`;
+  if (compositeBackdrop && compositeBackdropKey === key) return compositeBackdrop;
+  destroyCompositeBackdrop();
+  try {
+    compositeBackdrop = pipeline.backend.createTexture({
+      width: COMPOSITE_RT_SIZE,
+      height: COMPOSITE_RT_SIZE,
+      format,
+      usage:
+        TextureUsage.RenderAttachment |
+        TextureUsage.TextureBinding |
+        TextureUsage.CopySrc |
+        TextureUsage.CopyDst,
+      label: 'a6-composite-backdrop',
+    });
+    compositeBackdropKey = key;
+    return compositeBackdrop;
+  } catch {
+    compositeBackdrop = null;
+    compositeBackdropKey = '';
+    return null;
+  }
+}
+
 /**
  * Document bit depth for Spine A6 composite RT selection (**P5-09**).
  * Call when Image ▸ Mode bits/channel changes. Recreates composite RT on next
@@ -231,9 +272,9 @@ function ensureDisplayLut(): TextureHandle | null {
 }
 
 function clearGraph(): RenderGraph {
-  // A6: clear composite RT, then blit document FlattenRgba source when present.
-  // Document pixel storage is never *-srgb (C8). Display LUT stays rgba8unorm.
-  // Full blend-mode composite IR remains residual; this exercises real clear+blit.
+  // A6: clear composite RT + transparent backdrop, feed document via blit and
+  // normal-mode composite IR (WebGL2 encodes real normal blend; WebGPU sample-blits).
+  // Full 27-mode GPU encode remains residual. Document storage is never *-srgb (C8).
   const rt = ensureCompositeRt();
   const format = compositeFormatFor(kind, docBitDepth);
   const target: TextureHandle = rt ?? {
@@ -242,6 +283,7 @@ function clearGraph(): RenderGraph {
     height: COMPOSITE_RT_SIZE,
     format,
   };
+  const backdrop = ensureCompositeBackdrop(format);
   const ops: RenderGraph['ops'][number][] = [
     {
       kind: 'clear',
@@ -249,13 +291,18 @@ function clearGraph(): RenderGraph {
       color: [0.12, 0.12, 0.14, 1],
     },
   ];
-  // Cross-format sample (rgba8unorm → A6 float RT) is executed in WebGL2 submit
-  // via sample-blit; WebGPU copyTextureToTexture requires matching formats so the
-  // blit op is only emitted when formats match (else clear-only + source bind stats).
+  if (backdrop) {
+    ops.push({
+      kind: 'clear',
+      target: backdrop,
+      color: [0, 0, 0, 0],
+    });
+  }
   if (documentSrc && rt) {
     const w = Math.min(documentSrcW, COMPOSITE_RT_SIZE, documentSrc.width);
     const h = Math.min(documentSrcH, COMPOSITE_RT_SIZE, documentSrc.height);
     if (w > 0 && h > 0) {
+      // Cross-format document → A6 RT (WebGL2 sample-blit / WebGPU sampleBlit).
       ops.push({
         kind: 'blit',
         src: documentSrc,
@@ -263,6 +310,26 @@ function clearGraph(): RenderGraph {
         srcRect: { x: 0, y: 0, width: w, height: h },
         dstOrigin: { x: 0, y: 0 },
       });
+      // Normal composite IR over transparent backdrop (exercises composite op).
+      if (backdrop && pipeline) {
+        const pipe = pipeline.backend.getPipeline({
+          blendMode: 0, // normal
+          blendSpace: docBitDepth === 32 ? 'linear' : 'gamma',
+          hasBlendIf: false,
+          isClipped: false,
+          hasKnockout: false,
+          fillDiffersFromOpacity: false,
+        });
+        ops.push({
+          kind: 'composite',
+          pipeline: pipe,
+          backdrop,
+          source: documentSrc,
+          target: rt,
+          opacity: 1,
+          fill: 1,
+        });
+      }
     }
   }
   return { ops };
@@ -418,6 +485,7 @@ export function stopPresentSession(): void {
     idleTimer = 0;
   }
   destroyDocumentSrc();
+  destroyCompositeBackdrop();
   destroyCompositeRt();
   destroyDisplayLut();
   lutKind = 'none';
