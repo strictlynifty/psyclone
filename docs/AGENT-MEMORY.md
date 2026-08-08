@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-08 (HDR write · BMP/TGA/ICO/HDR export · artboard dual-write)
-**Tip:** *(pin after commit)* · branch `main`
+**Tip:** `a13288d` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
