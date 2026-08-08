@@ -61,7 +61,8 @@ export type ScriptCommandId =
   | 'newArtboard'
   | 'setArtboardMembership'
   | 'setLayerMaskParams'
-  | 'reorderLayer';
+  | 'reorderLayer'
+  | 'setLayerLocked';
 
 declare const psyclone: Psyclone;
 export default psyclone;

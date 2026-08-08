@@ -1721,7 +1721,25 @@ export function registerShellFileCommands(): void {
         if (!id) return;
         const L = run().document.layers[id];
         if (!L) return;
-        run().setLayerLocked(id, !L.locked);
+        const locked = !L.locked;
+        run().setLayerLocked(id, locked);
+        try {
+          // Dynamic import — record only when Actions Record is on.
+          void import('../../panels/actions/actionsSession.js').then(
+            ({ isActionsRecording, recordActionStep }) => {
+              if (isActionsRecording()) {
+                recordActionStep(
+                  'setLayerLocked',
+                  locked ? 'Lock layer' : 'Unlock layer',
+                  { layerId: id, locked },
+                );
+              }
+            },
+          );
+        } catch {
+          /* optional */
+        }
+        run().setStatusMessage(locked ? 'Layer locked' : 'Layer unlocked');
       },
     });
   } catch {

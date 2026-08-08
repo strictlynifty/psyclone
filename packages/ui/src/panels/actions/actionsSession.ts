@@ -396,6 +396,35 @@ export function applyActionStepsToSessionMirror(
         if (st.reorderLayer(id, towardTop)) n += 1;
         break;
       }
+      case 'flattenVisible': {
+        // Keep dest (or first visible non-group root); drop other roots.
+        const roots = st.document.roots;
+        const dest =
+          str('destLayerId') ||
+          roots.find((id) => {
+            const L = st.document.layers[id];
+            return !!L && L.visible !== false && L.kind !== 'group';
+          }) ||
+          roots[0] ||
+          null;
+        if (!dest) break;
+        for (const id of roots) {
+          if (id === dest) continue;
+          st.removeLayer(id);
+        }
+        st.setActiveLayer(dest);
+        n += 1;
+        break;
+      }
+      case 'setLayerLocked': {
+        const id = layerId();
+        if (!id) break;
+        const locked =
+          p.locked === undefined ? true : Boolean(p.locked);
+        st.setLayerLocked(id, locked);
+        n += 1;
+        break;
+      }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
         const height = Math.max(

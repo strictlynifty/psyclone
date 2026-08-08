@@ -108,6 +108,9 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         "flattenVisible" => layer_ops::flatten_visible(doc)
             .map(|_| ())
             .map_err(|e| e.message.clone()),
+        // Lock is host-session chrome in the mirror; DocTree has no locked flag.
+        // Accept for record fidelity so Actions with Lock do not abort play.
+        "setLayerLocked" => Ok(()),
         "resizeDocument" => {
             let width = i32_param(p, "width")?;
             let height = i32_param(p, "height")?;
@@ -533,6 +536,23 @@ pub fn play_action_with_paint(
                 };
                 if let Err(e) = ws.reorder_layer(layer, toward_top) {
                     let _ = e;
+                }
+            }
+            "flattenVisible" => {
+                // Prefer recorded destLayerId; else bottom of paint order.
+                let dest = if let Ok(id) = layer_id(p, "destLayerId") {
+                    id
+                } else if let Some(first) = ws.layer_order().first().copied() {
+                    first
+                } else {
+                    continue;
+                };
+                if let Err(e) = ws.flatten_visible_to(dest) {
+                    return Err(PlayError {
+                        step_index: i,
+                        command_id: step.command_id.clone(),
+                        message: e.message.clone(),
+                    });
                 }
             }
             "duplicateLayer" => {
@@ -1286,6 +1306,54 @@ mod tests {
         // After bring-forward of a (if a was below b, or no-op at edge) — just ensure Ok.
         let _ = b;
         assert!(doc.layers.get_by_id(lid(10)).is_some());
+    }
+
+    #[test]
+    fn play_with_paint_flatten_visible_collapses_paint() {
+        use crate::paint::PaintWorkspace;
+        let (mut doc, a, b) = two_layer_doc();
+        let mut ws = PaintWorkspace::new(8, 8, 16).unwrap();
+        let la = lid(10);
+        let lb = lid(11);
+        ws.ensure_layer(la, false).unwrap();
+        ws.ensure_layer(lb, false).unwrap();
+        let mut rgba = vec![0u8; 8 * 8 * 4];
+        for i in 0..rgba.len() / 4 {
+            rgba[i * 4] = 255;
+            rgba[i * 4 + 3] = 255;
+        }
+        ws.load_layer_rgba(la, 0, 0, 8, 8, &rgba).unwrap();
+        let action = Action {
+            name: "flat".into(),
+            steps: vec![RecordedStep {
+                command_id: "flattenVisible".into(),
+                params: serde_json::json!({"destLayerId": a}),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action_with_paint(&mut doc, Some(&mut ws), &action).unwrap();
+        // Paint order collapses to dest only
+        assert_eq!(ws.layer_order(), &[la]);
+        // DocTree also collapsed
+        assert!(doc.layers.get_by_id(la).is_some());
+        assert!(doc.layers.get_by_id(lb).is_none());
+        let _ = b;
+    }
+
+    #[test]
+    fn play_set_layer_locked_does_not_abort() {
+        let (mut doc, a, _) = two_layer_doc();
+        let action = Action {
+            name: "lock".into(),
+            steps: vec![RecordedStep {
+                command_id: "setLayerLocked".into(),
+                params: serde_json::json!({"layerId": a, "locked": true}),
+                enabled: true,
+                modal: false,
+            }],
+        };
+        play_action(&mut doc, &action).unwrap();
     }
 
     #[test]

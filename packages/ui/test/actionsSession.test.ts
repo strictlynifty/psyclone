@@ -124,6 +124,43 @@ describe('actionsSession P6-02', () => {
     expect(L.fillOpacity).toBe(40);
   });
 
+  it('session mirror flattenVisible and setLayerLocked after core play', () => {
+    let doc = newDocumentMirror(32, 32, 'FlatPlay');
+    doc = addPixelLayer(doc, 'Keep', '#111');
+    doc = addPixelLayer(doc, 'Drop', '#222');
+    const keep = doc.roots[doc.roots.length - 2]!;
+    const drop = doc.roots[doc.roots.length - 1]!;
+    useSessionStore.getState().openDocument(doc);
+
+    const nFlat = applyActionStepsToSessionMirror([
+      {
+        id: 'f1',
+        label: 'flat',
+        enabled: true,
+        modal: false,
+        commandId: 'flattenVisible',
+        params: { destLayerId: keep },
+      },
+    ]);
+    expect(nFlat).toBe(1);
+    expect(useSessionStore.getState().document.layers[drop]).toBeUndefined();
+    expect(useSessionStore.getState().document.layers[keep]).toBeTruthy();
+    expect(useSessionStore.getState().document.activeLayerId).toBe(keep);
+
+    const nLock = applyActionStepsToSessionMirror([
+      {
+        id: 'k1',
+        label: 'lock',
+        enabled: true,
+        modal: false,
+        commandId: 'setLayerLocked',
+        params: { layerId: keep, locked: true },
+      },
+    ]);
+    expect(nLock).toBe(1);
+    expect(useSessionStore.getState().document.layers[keep]?.locked).toBe(true);
+  });
+
   it('session mirror deleteLayer / duplicateLayer / mergeDown after core play', () => {
     let doc = newDocumentMirror(32, 32, 'StructPlay');
     doc = addPixelLayer(doc, 'Lower', '#111');

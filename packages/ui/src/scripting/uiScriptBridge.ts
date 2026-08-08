@@ -317,6 +317,28 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
+      case 'setLayerLocked': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error('setLayerLocked: layerId required');
+        const locked =
+          params.locked === undefined ? true : Boolean(params.locked);
+        st.setLayerLocked(id, locked);
+        try {
+          const { isActionsRecording, recordActionStep } = await import(
+            '../panels/actions/actionsSession.js'
+          );
+          if (isActionsRecording()) {
+            recordActionStep(
+              'setLayerLocked',
+              locked ? 'Lock layer' : 'Unlock layer',
+              { layerId: id, locked },
+            );
+          }
+        } catch {
+          /* optional */
+        }
+        return;
+      }
       case 'deleteLayer': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('deleteLayer: layerId required');

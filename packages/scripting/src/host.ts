@@ -39,6 +39,7 @@ const RECORDABLE = new Set([
   'setArtboardMembership',
   'setLayerMaskParams',
   'reorderLayer',
+  'setLayerLocked',
 ]);
 
 const FS_COMMANDS = new Set([

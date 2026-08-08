@@ -139,6 +139,31 @@ describe('uiScriptBridge P6-05', () => {
     ).toBe(200);
   });
 
+  it('records setLayerLocked while Actions recording', async () => {
+    newBlankAction('RecLock');
+    const cur = getCurrentActionNames();
+    clearActionSteps(cur.setName, cur.actionName);
+    useSessionStore.getState().newDocument(32, 32, 'LockDoc');
+    // Active may be locked Background — add free layer
+    const { addPixelLayer, newDocumentMirror } = await import(
+      '@psyclone/ui-state'
+    );
+    let doc = newDocumentMirror(32, 32, 'LockDoc');
+    doc = addPixelLayer(doc, 'Free', '#333');
+    const id = doc.activeLayerId!;
+    useSessionStore.getState().openDocument(doc);
+    toggleActionsRecording();
+    const h = createUiScriptHandler();
+    await h('setLayerLocked', { layerId: id, locked: true });
+    toggleActionsRecording();
+    expect(useSessionStore.getState().document.layers[id!]?.locked).toBe(true);
+    const steps =
+      getActionSetsRaw()
+        .find((s) => s.name === cur.setName)
+        ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
+    expect(steps.some((s) => s.commandId === 'setLayerLocked')).toBe(true);
+  });
+
   it('sets and records reorderLayer while Actions recording without core', async () => {
     newBlankAction('RecReorder');
     const cur = getCurrentActionNames();

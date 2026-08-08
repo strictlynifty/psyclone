@@ -366,6 +366,10 @@ export async function coreMergeDown(upperMirrorId: string): Promise<boolean> {
   return false;
 }
 
+/**
+ * Flatten all visible paint into dest. Does not auto-record — callers
+ * (Merge Visible menu) record `flattenVisible` once with destLayerId.
+ */
 export async function coreFlattenVisible(destMirrorId: string): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
