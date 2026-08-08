@@ -4,6 +4,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
+
 export interface ScratchDiskInfo {
   readonly path: string;
   readonly freeBytes: number;
@@ -29,13 +31,13 @@ export function ScratchPrefs({
   onSetPrimary,
 }: ScratchPrefsProps): ReactNode {
   return (
-    <section data-testid="prefs-scratch" aria-label="Scratch disks">
-      <h3>Scratch disks</h3>
+    <section data-testid="prefs-scratch" aria-label={t('prefs.scratchAria')}>
+      <h3>{t('prefs.scratchTitle')}</h3>
       <ul>
         {disks.map((d) => (
           <li key={d.path}>
             <button type="button" onClick={() => onSetPrimary(d.path)} disabled={d.primary}>
-              {d.primary ? 'Primary' : 'Make primary'}
+              {d.primary ? t('prefs.scratchPrimary') : t('prefs.scratchMakePrimary')}
             </button>{' '}
             <code>{d.path}</code> — free {fmtGiB(d.freeBytes)}, scratch used{' '}
             {fmtGiB(d.usedBytes)}

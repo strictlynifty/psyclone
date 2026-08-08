@@ -4,6 +4,8 @@
 
 import { useState, type ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 export interface ColorPickerProps {
   readonly value?: string;
   readonly onChange?: (hex: string) => void;
@@ -16,7 +18,7 @@ export function ColorPicker(props: ColorPickerProps): ReactNode {
       <input
         type="color"
         value={hex}
-        aria-label="Foreground colour"
+        aria-label={t('a11y.fgColor')}
         onChange={(e) => {
           setHex(e.target.value);
           props.onChange?.(e.target.value);
@@ -25,7 +27,7 @@ export function ColorPicker(props: ColorPickerProps): ReactNode {
       <input
         type="text"
         value={hex}
-        aria-label="Hex"
+        aria-label={t('a11y.hex')}
         onChange={(e) => {
           const v = e.target.value;
           setHex(v);

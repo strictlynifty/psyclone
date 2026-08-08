@@ -12,6 +12,7 @@ import {
   zoomAt,
 } from '@psyclone/ui-state';
 
+import { t } from '../../i18n/index.js';
 import {
   clampNavZoomPercent,
   computeNavLayout,
@@ -161,7 +162,7 @@ export function NavigatorPanel(): ReactNode {
       <div className="psy-nav-zoom-row">
         <button
           type="button"
-          aria-label="Zoom out"
+          aria-label={t('a11y.zoomOut')}
           data-testid="nav-zoom-out"
           onClick={() => {
             setView(zoomAt(view, 1 / 1.25, doc.width / 2, doc.height / 2));
@@ -175,7 +176,7 @@ export function NavigatorPanel(): ReactNode {
           max={6400}
           value={zoomPct}
           data-testid="nav-zoom-pct"
-          aria-label="Zoom percent"
+          aria-label={t('a11y.zoomPercent')}
           onChange={(e) => {
             const pct = clampNavZoomPercent(Number(e.target.value));
             const next = pct / 100;
@@ -191,7 +192,7 @@ export function NavigatorPanel(): ReactNode {
         <span>%</span>
         <button
           type="button"
-          aria-label="Zoom in"
+          aria-label={t('a11y.zoomIn')}
           data-testid="nav-zoom-in"
           onClick={() => {
             setView(zoomAt(view, 1.25, doc.width / 2, doc.height / 2));
@@ -200,7 +201,7 @@ export function NavigatorPanel(): ReactNode {
           +
         </button>
       </div>
-      <p className="psy-panel-hint">Click or drag to pan the view.</p>
+      <p className="psy-panel-hint">{t('navigator.panHint')}</p>
     </div>
   );
 }

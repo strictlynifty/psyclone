@@ -5,6 +5,7 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../../i18n/index.js';
 import {
   DEFAULT_PROXY_VIEW_THRESHOLD,
   evaluateProxyView,
@@ -44,8 +45,8 @@ export function MemoryPrefs({
   const pressure = budgetBytes > 0 ? residentBytes / budgetBytes : 0;
   const proxy = evaluateProxyView(pinnedBytes, budgetBytes, proxyThreshold);
   return (
-    <section data-testid="prefs-memory" aria-label="Memory and cache">
-      <h3>Memory / cache</h3>
+    <section data-testid="prefs-memory" aria-label={t('prefs.memoryAria')}>
+      <h3>{t('prefs.memory')}</h3>
       <p>
         Resident {fmtMiB(residentBytes)} / budget {fmtMiB(budgetBytes)} (
         {(pressure * 100).toFixed(0)}%)
