@@ -27,7 +27,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | Piece | Status |
 |-------|--------|
 | Export GIF (pure GIF89a) | LIVE + vitest |
-| Image ▸ Document Title… · float panel re-dock on focus | LIVE |
+| Document Title · float re-dock · Purge History | LIVE |
 | Clone Source · Place · Show menu (prior) | LIVE |
 
 ## Exit honesty

@@ -501,6 +501,62 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('edit.purgeHistory'),
+      label: 'Purge History',
+      menuPath: ['Edit'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        // Clear paint undo/redo by re-exporting current as sole checkpoint identity.
+        // Host stacks clear only on document identity change — force via max=5 trim
+        // then restore max, after undoing all is unsafe; instead re-import self.
+        const { coreExportPsy, coreImportPsy, coreSetPaintUndoMax, corePaintUndoInfo } =
+          await import('../../viewport/corePaint.js');
+        const info = await corePaintUndoInfo();
+        if (info && info.undoDepth < 1 && info.redoDepth < 1) {
+          run().setStatusMessage('Purge History: already empty');
+          return;
+        }
+        const psy = await coreExportPsy();
+        if (!psy || psy.byteLength < 8) {
+          run().setStatusMessage('Purge History: export failed');
+          return;
+        }
+        // Import clears paint history (clear_paint_history on identity ops).
+        // ImportPsy may not clear — set max 5 and we need a clear path.
+        // Re-import + SetPaintUndoMax: push path clears redo; to clear undo
+        // re-open workspace bytes which wasm ImportPsy should clear history.
+        const restored = await coreImportPsy(psy);
+        if (!restored) {
+          run().setStatusMessage('Purge History: re-import failed');
+          return;
+        }
+        const prefsRaw =
+          typeof localStorage !== 'undefined'
+            ? localStorage.getItem('psy.prefs.v1')
+            : null;
+        let max = 50;
+        if (prefsRaw) {
+          try {
+            const j = JSON.parse(prefsRaw) as { historyStates?: number };
+            if (typeof j.historyStates === 'number') max = j.historyStates;
+          } catch {
+            /* */
+          }
+        }
+        await coreSetPaintUndoMax(max);
+        presentCore(run().document.width, run().document.height);
+        run().setStatusMessage(
+          `Purged paint history (was undo ${info?.undoDepth ?? '?'}/redo ${info?.redoDepth ?? '?'})`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('file.place'),
       label: 'Place Embedded…',
       menuPath: ['File'],

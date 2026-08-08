@@ -1,11 +1,12 @@
 
 ## Unreleased
 
-### Export GIF · Document Title · float focus (2026-08-08)
+### Export GIF · Document Title · float focus · Purge History (2026-08-08)
 
 - **File ▸ Export as GIF…:** pure TS GIF89a (≤256 colours, transparency); vitest.
 - **Image ▸ Document Title…** renames active document.
 - **Panel focus:** Window ▸ panel re-docks floated panels then activates.
+- **Edit ▸ Purge History:** re-import workspace to clear paint undo/redo stacks.
 
 ### Clone Source panel · Place · status bar · Show menu (2026-08-08)
 
