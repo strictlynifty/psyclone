@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (session mirror delete/merge/dup + selection prune)
-**Tip:** `3f44c14` · branch `main`
+**Last updated:** 2026-08-08 (reorderLayer record/play)
+**00d07c5:** 00d07c5 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,12 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| `3f44c14` | Prune **selectedLayerIds** on remove/merge |
-| `0f3fe49` | Session mirror **deleteLayer / mergeDown / duplicateLayer** (fixed dest) |
-| Prior | paint delete/merge dual-write; session mirror blend + present after corePlayAction |
+| 00d07c5 | **reorderLayer** record+play (DocTree frac swap + paint + session mirror) |
+| `3f44c14` / `0f3fe49` | session mirror delete/merge/dup + selection prune |
 
 ## Tests
 
-sessionStore **22** · actionsSession **6**
+ops reorder_swaps · play_reorder · play_with_paint_reorder · sessionStore **23** · uiScriptBridge · recordability **37** · smoke **27**
 
 ## Phase map (honest)
 
@@ -50,8 +49,6 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- After `corePlayAction`: always `applyActionStepsToSessionMirror` + present.
-- Host residual after core: applyLayerComp + artboard ensure/membership only.
-- paint play dual-writes blend/vis/mask **and** delete/merge.
-- `removeLayer(id)` works for non-active layers; prunes multi-select.
-- `duplicateLayerStructure(destId)` is idempotent for Action re-play.
+- After corePlayAction: applyActionStepsToSessionMirror + present.
+- `reorderLayer` {layerId, towardTop} — UI "up"/forward = towardTop true.
+- DocTree reorder swaps sibling fracs (INV-39); paint uses order.swap.
