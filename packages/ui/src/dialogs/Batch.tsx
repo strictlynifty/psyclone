@@ -21,6 +21,8 @@ export interface BatchProps {
   onCancel: () => void;
   /** Optional progress line. */
   status?: string;
+  /** Known action names for datalist suggestions. */
+  actionSuggestions?: readonly string[];
 }
 
 export function BatchDialog(p: BatchProps): ReactNode {
@@ -51,9 +53,9 @@ export function BatchDialog(p: BatchProps): ReactNode {
           gap: 8,
         }}
       >
-        <h2>Batch</h2>
+        <h2>{t('dialog.batch')}</h2>
         <label className="psy-prefs-row">
-          Source
+          {t('batch.source')}
           <input
             value={p.sourceFolder}
             onChange={(e) => p.onSource(e.target.value)}
@@ -61,7 +63,7 @@ export function BatchDialog(p: BatchProps): ReactNode {
           />
         </label>
         <label className="psy-prefs-row">
-          Destination
+          {t('batch.destination')}
           <input
             value={p.destFolder}
             onChange={(e) => p.onDest(e.target.value)}
@@ -69,19 +71,28 @@ export function BatchDialog(p: BatchProps): ReactNode {
           />
         </label>
         <label className="psy-prefs-row">
-          Action
+          {t('batch.action')}
           <input
             value={p.actionName}
             onChange={(e) => p.onAction(e.target.value)}
             data-testid="batch-action"
+            list="batch-action-suggestions"
           />
+          {p.actionSuggestions && p.actionSuggestions.length > 0 ? (
+            <datalist id="batch-action-suggestions">
+              {p.actionSuggestions.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          ) : null}
         </label>
         <label className="psy-prefs-row">
-          File naming
+          {t('batch.fileNaming')}
           <input
             value={p.fileNameTemplate}
             onChange={(e) => p.onTemplate(e.target.value)}
             data-testid="batch-template"
+            placeholder="{index}_{base}_{action}.psd"
           />
         </label>
         {p.status ? (
@@ -94,7 +105,7 @@ export function BatchDialog(p: BatchProps): ReactNode {
             {t('common.cancel')}
           </button>
           <button type="button" data-testid="batch-run" onClick={p.onRun}>
-            Run
+            {t('common.run')}
           </button>
         </footer>
       </div>

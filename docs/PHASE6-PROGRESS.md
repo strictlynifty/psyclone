@@ -12,7 +12,7 @@
 | P6-14 Layer Comps | **Stronger** | UI + 1065+cmls R/W + open seed; **V/P/A capture flags** (fixed bit0 never forced); Adobe progressive |
 | P6-08 Variables | **Stronger** | Dialog wired (Automate ▸ Variables); bindings → name/vis/typeText; Export Layers link |
 | P6-07 CLI 500 | **Stronger** | `REQUIRE_CLI_500` green (cycle-expand + PNG stubs); pad target 500 |
-| P6-03 Batch | **Stronger** | Dialog + **native menu** Automate; multi-file picker plan; CLI FS |
+| P6-03 Batch | **Stronger** | Dialog + menu; multi-file picker plan; `{action}` destPath; play named action on active doc; action datalist; CLI FS |
 | P6-04 Image Processor | **Stronger** | Dialog + **native menu** Automate; JPEG quality plan |
 | P6-09 Plugin seams | **Stronger** | Built-in inventories expanded (formats/tools/panels/filters); external still closed |
 | P6-05/06 Scripting | **Stronger** | UI bridge shared with Actions play; filter/resize real core ops; Play Current Action |
@@ -24,7 +24,7 @@
 | P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus + **command palette** (`02` Ctrl/⌘+P) |
 | P6-11 Formats TGA/ICO/HDR | **Stronger** | TGA + ICO (BITMAP + **PNG-in-ICO host async**) + BMP + HDR R/W; EXR/AVIF/APNG ADR-025 |
 | P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host open→shape layers + export; core parser expanded |
-| P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards + **Actions panel** use `t()` |
+| P6-20 Localisation | **Stronger** | Catalogs + language switcher; Artboards/Actions/Batch/IP/Recovery/palette use `t()`; stub es/fr/de/ja |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds ? field/iris/tilt/path/spin paint filters ? `blur_gallery` |
 | P6-19 Soft proof | **DONE (UI+present)** | View menu Proof Colors / Gamut Warning / Paper White; proofSession + present post-process; Chromium ICC honesty (R4) |

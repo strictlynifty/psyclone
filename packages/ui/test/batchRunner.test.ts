@@ -7,10 +7,17 @@ import {
 } from '../src/dialogs/batchRunner.js';
 
 describe('batchRunner P6-03', () => {
-  it('destPath substitutes index/base', () => {
+  it('destPath substitutes index/base/action', () => {
     expect(destPath('{index}_{base}.png', '/out', '/in/photo.psd', 0)).toBe(
       '/out/001_photo.png',
     );
+    expect(
+      destPath('{action}_{base}.png', '/out', '/in/photo.psd', 0, 'Resize Web'),
+    ).toBe('/out/Resize Web_photo.png');
+    // Adversarial: path-hostile action names are sanitized.
+    expect(
+      destPath('{action}.png', '/out', 'x.psd', 0, 'a/b:c*'),
+    ).toBe('/out/a_b_c_.png');
   });
 
   it('runBatch processes without retaining buffers', async () => {

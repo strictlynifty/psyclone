@@ -1648,6 +1648,13 @@ export function AppShell() {
   useEffect(() => {
     const openBatch = (): void => {
       setBatchStatus('');
+      // Prefill with current Actions selection (play target).
+      try {
+        const cur = getCurrentActionNames();
+        if (cur.actionName) setBatchAction(cur.actionName);
+      } catch {
+        /* optional */
+      }
       setBatchOpen(true);
     };
     const openIp = (): void => {
@@ -3419,6 +3426,9 @@ export function AppShell() {
         actionName={batchAction}
         fileNameTemplate={batchTemplate}
         status={batchStatus}
+        actionSuggestions={getActionSets()
+          .flatMap((s) => s.actions.map((a) => a.name))
+          .filter((n, i, arr) => arr.indexOf(n) === i)}
         onSource={setBatchSource}
         onDest={setBatchDest}
         onAction={setBatchAction}
@@ -3459,22 +3469,54 @@ export function AppShell() {
               /* user cancel or unsupported */
             }
             const dest = batchDest || 'out';
-            const planned = names.map((f, i) => destPath(batchTemplate, dest, f, i));
+            const actionLabel = batchAction || 'Default';
+            const planned = names.map((f, i) =>
+              destPath(batchTemplate, dest, f, i, actionLabel),
+            );
             // Pure runner: O(1) retain — only log destinations (no pixel buffers).
+            // When an action exists by name, play it once on the active document
+            // after planning (web has no multi-doc FS; CLI owns folder throughput).
             await runBatch(
               {
                 sourceFiles: names,
                 destDir: dest,
-                actionName: batchAction || 'Default',
+                actionName: actionLabel,
                 fileNameTemplate: batchTemplate,
               },
               async () => {
                 /* plan-only on web; Electron/CLI own real FS write */
               },
             );
+            let playNote = '';
+            try {
+              const {
+                getActionSetsRaw,
+                playNamedAction,
+                getCurrentActionNames,
+              } = await import('../panels/actions/actionsSession.js');
+              const sets = getActionSetsRaw();
+              let setName = getCurrentActionNames().setName;
+              let found = false;
+              for (const s of sets) {
+                if (s.actions.some((a) => a.name === actionLabel)) {
+                  setName = s.name;
+                  found = true;
+                  break;
+                }
+              }
+              if (found) {
+                const pr = await playNamedAction(setName, actionLabel);
+                playNote = pr.ok
+                  ? ` · played “${actionLabel}” on active doc`
+                  : ` · play skipped: ${pr.message}`;
+              }
+            } catch {
+              /* optional */
+            }
             const msg =
-              `Batch ${picked ? 'picked' : 'plan'}: action “${batchAction || 'Default'}” · ` +
+              `Batch ${picked ? 'picked' : 'plan'}: action “${actionLabel}” · ` +
               `${names.length} file(s) → ${planned[0] ?? dest}` +
+              playNote +
               (picked
                 ? ' (dest paths planned; use CLI --input for unattended FS write)'
                 : ' (demo names — pick files or use CLI)');

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (menu artboard dual-write + Variables i18n)
-**Tip:** `5c29dda` · branch `main`
+**Last updated:** 2026-08-08 (batch {action} fix + Automate/recovery i18n)
+**Tip:** *(after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,13 +28,15 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Menu artboard dual-write** | Layer ▸ New Artboard / Preset → `coreArtboardOp` |
-| **Variables i18n** | Value column + remove-binding aria localised |
-| Prior (`60ab2a2`) | galleryFilter record · membership on nest · Actions i18n · script artboard dual-write |
+| **destPath `{action}`** | Uses real actionName; sanitizes path-hostile chars |
+| **Batch play** | After plan, plays matching named action once on active doc (web honesty) |
+| **Batch UX** | Action datalist + prefills current Actions selection |
+| **i18n** | Batch, Image Processor, Recovery buttons, Command palette chrome |
+| Prior | galleryFilter/membership record · artboard dual-write · Actions i18n |
 
 ## Tests
 
-i18n **7** · variables **3**
+batchRunner **3** · i18n **7** · recoveryOffer **3** · commandPalette **2** · actionsSession **4**
 
 ## Phase map (honest)
 
@@ -42,7 +44,7 @@ i18n **7** · variables **3**
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 codecs · residual polish |
+| **6** | CAF OUT · ADR-025 · residual polish |
 
 ## Blocked
 
@@ -50,6 +52,5 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Filter Gallery records as **`galleryFilter`**; other filter menus as **`applyFilter`**.
-- Auto-nest membership is recorded only when the board assignment **changes** (not every move).
-- `playNamedAction` still suspends recording for the play duration.
+- Web Batch is **plan + optional single play** on the active document; multi-file FS write stays CLI/Electron.
+- `{action}` in file naming is never a hard-coded `"action"` literal.

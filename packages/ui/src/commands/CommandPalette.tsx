@@ -82,7 +82,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps): ReactNod
   return (
     <div
       role="dialog"
-      aria-label={t('cmd.palette') === 'cmd.palette' ? 'Command palette' : t('cmd.palette')}
+      aria-label={t('cmd.palette')}
       data-testid="command-palette"
       style={{
         position: 'fixed',
@@ -112,7 +112,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps): ReactNod
           ref={inputRef}
           data-testid="command-palette-input"
           type="search"
-          placeholder="Type a command…"
+          placeholder={t('cmd.palette.placeholder')}
           value={query}
           aria-autocomplete="list"
           aria-controls="command-palette-list"
@@ -163,7 +163,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps): ReactNod
           }}
         >
           {rows.length === 0 ? (
-            <li style={{ padding: 12, opacity: 0.7, fontSize: 13 }}>No matching commands</li>
+            <li style={{ padding: 12, opacity: 0.7, fontSize: 13 }}>
+              {t('cmd.palette.empty')}
+            </li>
           ) : (
             rows.map((row, i) => (
               <li key={row.c.id} role="option" aria-selected={i === active}>

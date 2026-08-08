@@ -25,12 +25,18 @@ export function destPath(
   destDir: string,
   srcFile: string,
   index: number,
+  /** Substitutes `{action}` — never a hard-coded literal (adversarial P6-03). */
+  actionName = 'action',
 ): string {
   const base = srcFile.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
+  // Sanitize action token for filesystem-ish names (web plan + CLI dest).
+  const actionSafe = (actionName || 'action')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, '_')
+    .trim() || 'action';
   const name = template
     .replace(/\{index\}/gi, String(index + 1).padStart(3, '0'))
     .replace(/\{base\}/gi, base)
-    .replace(/\{action\}/gi, 'action');
+    .replace(/\{action\}/gi, actionSafe);
   return destDir.replace(/[\\/]+$/, '') + '/' + name;
 }
 
@@ -47,7 +53,13 @@ export async function runBatch(
   const total = job.sourceFiles.length;
   for (let i = 0; i < total; i++) {
     const src = job.sourceFiles[i]!;
-    const dest = destPath(job.fileNameTemplate, job.destDir, src, i);
+    const dest = destPath(
+      job.fileNameTemplate,
+      job.destDir,
+      src,
+      i,
+      job.actionName,
+    );
     try {
       await handler(src, dest);
     } catch (e) {

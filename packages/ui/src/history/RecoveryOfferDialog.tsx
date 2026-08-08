@@ -4,6 +4,8 @@
 
 import type { ReactNode } from 'react';
 
+import { t } from '../i18n/index.js';
+
 import type { RecoveryOffer } from './recoveryOffer.js';
 
 export interface RecoveryOfferDialogProps {
@@ -52,13 +54,14 @@ export function RecoveryOfferDialog({
             data-testid="recovery-post-labels"
             style={{ fontSize: 12, opacity: 0.7, marginBottom: 12 }}
           >
-            After checkpoint: {offer.plan.labelsAfterCheckpoint.slice(0, 6).join(' · ')}
+            {t('recovery.afterCheckpoint')}:{' '}
+            {offer.plan.labelsAfterCheckpoint.slice(0, 6).join(' · ')}
             {offer.plan.labelsAfterCheckpoint.length > 6 ? '…' : ''}
           </p>
         ) : null}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button type="button" data-testid="recovery-dismiss" onClick={onDismiss}>
-            Continue without restore
+            {t('recovery.dismiss')}
           </button>
           <button
             type="button"
@@ -67,7 +70,9 @@ export function RecoveryOfferDialog({
             onClick={onRestore}
             style={{ fontWeight: 600 }}
           >
-            {offer.canRestorePixels ? 'Restore checkpoint' : 'No checkpoint'}
+            {offer.canRestorePixels
+              ? t('recovery.restore')
+              : t('recovery.noCheckpoint')}
           </button>
         </div>
       </div>

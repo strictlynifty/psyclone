@@ -47,9 +47,9 @@ export function ImageProcessorDialog(p: ImageProcessorProps): ReactNode {
           gap: 8,
         }}
       >
-        <h2>Image Processor</h2>
+        <h2>{t('dialog.imageProcessor')}</h2>
         <label className="psy-prefs-row">
-          Source folder
+          {t('ip.sourceFolder')}
           <input
             value={p.sourceFolder}
             onChange={(e) => p.onSource(e.target.value)}
@@ -62,10 +62,10 @@ export function ImageProcessorDialog(p: ImageProcessorProps): ReactNode {
             checked={p.saveAsJpeg}
             onChange={(e) => p.onJpeg(e.target.checked)}
           />
-          Save as JPEG
+          {t('ip.saveAsJpeg')}
         </label>
         <label className="psy-prefs-row">
-          Quality
+          {t('ip.quality')}
           <input
             type="range"
             min={1}
@@ -86,7 +86,7 @@ export function ImageProcessorDialog(p: ImageProcessorProps): ReactNode {
             {t('common.cancel')}
           </button>
           <button type="button" data-testid="ip-run" onClick={p.onRun}>
-            Run
+            {t('common.run')}
           </button>
         </footer>
       </div>
