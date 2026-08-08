@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
 **Last updated:** 2026-08-07 (paint-host pattern · Edit Fade · type-on-path plan)
-**Tip:** `git log -1` · branch `main`
+**Tip:** `2465415` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -51,4 +51,4 @@ Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packaged kill
 
 ## Tests
-core: **453** · ui suite + typeOnPath
+core: **453** · ui: **338**
