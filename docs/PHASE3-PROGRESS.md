@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-Extra channel A8 planes: Save/Load/Dup Selection, solidity, brush
-route into plane. Multi-select/Move, live workspaces. Exit: NO.
+Extra channel planes + live overlay; Save/Load/Dup; brush route;
+multi-select/Move; live workspaces. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Channels** | Extra planes · solidity · Save/Load/Dup · brush when selected |
+| **Channels** | Query::ExtraChannel + ants overlay · Save/Load/Dup · brush |
 | **Layers** | Shift-range multi-select · multi-layer Move |
 | **Workspace** | Apply by name · live React dock + localStorage |
-| Deploy | https://ps.strictlynifty.xyz · tip `b6225b2` |
+| Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
