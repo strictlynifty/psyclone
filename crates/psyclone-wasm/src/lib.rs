@@ -2374,6 +2374,45 @@ pub fn psy_paint_ensure(width: u32, height: u32) -> String {
     })
 }
 
+/// Shape text with optional OpenType face bytes — **P3-15**.
+///
+/// Request JSON: `{ "text": string, "fontSize": number, "fontB64"?: string, "faceIndex"?: number }`.
+/// When `fontB64` is missing or invalid, returns stub half-em advances (same as core
+/// without a face). Response is a wire `Result` of a serialised [`GlyphRun`].
+///
+/// Coarse batch: one font blob + whole string, not per-glyph chatter (Spine Rule 3).
+#[wasm_bindgen]
+#[must_use]
+pub fn psy_shape_text(request_json: &str) -> String {
+    guarded("psy_shape_text", || {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct ShapeReq {
+            text: String,
+            font_size: f32,
+            #[serde(default)]
+            font_b64: Option<String>,
+            #[serde(default)]
+            face_index: Option<u32>,
+        }
+        let req: ShapeReq = serde_json::from_str(request_json).map_err(|e| {
+            PsyError::new(PsyErrorCode::ProtocolMismatch, "could not decode shape request")
+                .with_context("detail", e.to_string())
+        })?;
+        let font_data = match req.font_b64.as_deref() {
+            Some(b64) if !b64.is_empty() => Some(b64_decode(b64)?),
+            _ => None,
+        };
+        let run = psyclone_core::text::shape_text(
+            &req.text,
+            req.font_size.max(0.1),
+            font_data.as_deref(),
+            req.face_index.unwrap_or(0),
+        );
+        Ok(run)
+    })
+}
+
 // ---------------------------------------------------------------------------
 // 03 §6.5 — the memory-growth guard
 // ---------------------------------------------------------------------------
@@ -2700,6 +2739,21 @@ mod tests {
     #[test]
     fn a_malformed_request_is_a_protocol_mismatch_not_a_panic() {
         let out = psy_query("not json");
+        assert!(out.contains(r#""code":"ProtocolMismatch""#), "got {out}");
+    }
+
+    #[test]
+    fn shape_text_stub_without_face() {
+        let out = psy_shape_text(r#"{"text":"Hi","fontSize":20.0}"#);
+        assert!(out.contains(r#""ok":"true""#), "got {out}");
+        // half-em advances at size 20 → 10 each
+        assert!(out.contains("10") || out.contains("10.0"), "got {out}");
+        assert!(out.contains("advances") || out.contains("glyphIds"), "got {out}");
+    }
+
+    #[test]
+    fn shape_text_rejects_bad_json() {
+        let out = psy_shape_text("not-json");
         assert!(out.contains(r#""code":"ProtocolMismatch""#), "got {out}");
     }
 

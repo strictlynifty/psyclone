@@ -42,6 +42,7 @@ export const BOUNDARY_SITES: readonly BoundarySite[] = [
   { name: 'psy_query', cls: 'jsWasm', lifecycle: false },
   { name: 'psy_submit', cls: 'jsWasm', lifecycle: false },
   { name: 'psy_paint_ensure', cls: 'jsWasm', lifecycle: false },
+  { name: 'psy_shape_text', cls: 'jsWasm', lifecycle: false },
   { name: 'memory_epoch', cls: 'jsWasm', lifecycle: false },
   { name: 'psy_lease_open', cls: 'jsWasm', lifecycle: false },
   { name: 'psy_lease_release', cls: 'jsWasm', lifecycle: false },

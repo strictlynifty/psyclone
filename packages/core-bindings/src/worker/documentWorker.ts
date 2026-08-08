@@ -91,6 +91,19 @@ globalThis.addEventListener('message', (ev: MessageEvent) => {
       case 'submit':
         frame = core.psy_submit(req.payload);
         break;
+      case 'shapeText': {
+        const shape = (
+          core as WasmModule & {
+            psy_shape_text?: (p: string) => string;
+          }
+        ).psy_shape_text;
+        if (!shape) {
+          post({ id: req.id, error: 'psy_shape_text not in this wasm build' });
+          return;
+        }
+        frame = shape(req.payload);
+        break;
+      }
       default:
         post({ id: req.id, error: `unknown call ${String(req.fn)}` });
         return;

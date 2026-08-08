@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-Custom 3×3 filter dialog; type glyph offsets;
-Surface/Motion/USM/Offset/GradientMap; full multi-adjust. Exit complete: NO.
+psy_shape_text + host font → rustybuzz; Custom/filter multi-dialogs;
+full multi-adjust; Poisson heal. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
+| **P3-15** | `psy_shape_text` wasm; transport shapeText; resolveAdvances core path |
 | **P3-20** | Custom 3×3 + Surface/Motion/USM/Offset/GradientMap multi-dialogs |
-| **P3-15** | GlyphRun x/y offsets from rustybuzz; layout applies; stub raster |
-| **P3-19** | Full multi-adjust suite (Selective Color, B&W, CM, Levels…) |
-| **P3-22** | Discrete Poisson membrane heal; harmonic spot heal |
+| **P3-19** | Full multi-adjust suite |
+| **P3-22** | Poisson membrane heal; harmonic spot heal |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

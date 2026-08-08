@@ -93,6 +93,28 @@ export interface CoreHandle {
   submit(batch: CommandBatch): Promise<Result<BatchAck, CoreError>>;
 
   /**
+   * Shape text via core rustybuzz (**P3-15**). Optional host OpenType bytes as base64.
+   * Coarse: one string + face blob, not per-glyph chatter.
+   */
+  shapeText?(request: {
+    text: string;
+    fontSize: number;
+    fontB64?: string | null;
+    faceIndex?: number;
+  }): Promise<
+    Result<
+      {
+        glyphIds: number[];
+        advances: number[];
+        fontSize: number;
+        xOffsets: number[];
+        yOffsets: number[];
+      },
+      CoreError
+    >
+  >;
+
+  /**
    * Append to the open batch for a document. `03` §6.3: `CoreClient` "does not forward
    * `submit()` immediately. It maintains one open batch per document, appends to it,
    * and flushes on the earliest of" the four documented triggers.

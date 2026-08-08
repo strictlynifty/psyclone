@@ -153,6 +153,41 @@ export class CoreClient implements CoreHandle {
     }
   }
 
+  /** P3-15: rustybuzz shape with optional host face bytes (base64). */
+  async shapeText(request: {
+    text: string;
+    fontSize: number;
+    fontB64?: string | null;
+    faceIndex?: number;
+  }): Promise<
+    Result<
+      {
+        glyphIds: number[];
+        advances: number[];
+        fontSize: number;
+        xOffsets: number[];
+        yOffsets: number[];
+      },
+      CoreError
+    >
+  > {
+    if (this.#disposed || this.#poisoned) return err(this.#deadError());
+    try {
+      const frame = await this.#transport.call(
+        'shapeText',
+        JSON.stringify({
+          text: request.text,
+          fontSize: request.fontSize,
+          fontB64: request.fontB64 ?? null,
+          faceIndex: request.faceIndex ?? 0,
+        }),
+      );
+      return decodeWireResult(frame);
+    } catch (cause) {
+      return err(this.#poison(cause));
+    }
+  }
+
   /** `03` §6.3's batching. */
   enqueue(documentId: string, command: Command): void {
     let open = this.#open.get(documentId);

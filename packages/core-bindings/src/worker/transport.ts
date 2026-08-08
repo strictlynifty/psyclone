@@ -22,8 +22,13 @@ import { logger } from '../log.js';
 import { countCrossing } from '../protocol/count.js';
 import type { WasmCore } from '../wasm/loadCore.js';
 
-/** The four calls the Phase 0 boundary carries. */
-export type CoreCallKind = 'versionBanner' | 'protocolVersion' | 'query' | 'submit';
+/** Boundary calls the Phase 0+ transport carries (additive; P3-15 shapeText). */
+export type CoreCallKind =
+  | 'versionBanner'
+  | 'protocolVersion'
+  | 'query'
+  | 'submit'
+  | 'shapeText';
 
 /**
  * One crossing. Returns the raw JSON frame; decoding is the client's job, so that a
@@ -70,6 +75,21 @@ export class DirectTransport implements CoreTransport {
         return Promise.resolve(e.psy_query(payload));
       case 'submit':
         return Promise.resolve(e.psy_submit(payload));
+      case 'shapeText':
+        return Promise.resolve(
+          (
+            e as typeof e & {
+              psy_shape_text?: (p: string) => string;
+            }
+          ).psy_shape_text?.(payload) ??
+            JSON.stringify({
+              ok: false,
+              error: {
+                code: 'Internal',
+                message: 'psy_shape_text not in this wasm build',
+              },
+            }),
+        );
     }
   }
 

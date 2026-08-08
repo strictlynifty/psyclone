@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### P3-15 psy_shape_text + host face → rustybuzz (2026-08-08)
+
+- **wasm:** `psy_shape_text` shapes a string with optional OpenType base64 face.
+- **Transport:** `shapeText` on Direct + document worker; `CoreClient.shapeText`.
+- **UI:** `resolveAdvances` prefers core rustybuzz when host font bytes load, else canvas, else stub.
+
 ### Custom 3×3 filter dialog (2026-08-08)
 
 - **Filter ▸ Other ▸ Custom…:** editable 3×3 kernel + scale/offset; Identity/Sharpen/Emboss presets.
