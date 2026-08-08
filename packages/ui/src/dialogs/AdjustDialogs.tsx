@@ -1385,6 +1385,37 @@ export function gradientMapJson(
   });
 }
 
+/** 3×3 custom convolution (k0..k8 row-major) + scale/offset. */
+export function customFilterJson(
+  k: readonly number[],
+  scale: number,
+  offset: number,
+): string {
+  const o: Record<string, number> = {
+    scale: Math.min(999, Math.max(0.001, scale)),
+    offset: Math.min(255, Math.max(-255, offset)),
+  };
+  for (let i = 0; i < 9; i++) {
+    o[`k${i}`] = Math.min(100, Math.max(-100, k[i] ?? (i === 4 ? 1 : 0)));
+  }
+  return JSON.stringify(o);
+}
+
+/** Preset emboss-ish 3×3. */
+export function customEmbossPreset(): number[] {
+  return [-2, -1, 0, -1, 1, 1, 0, 1, 2];
+}
+
+/** Identity 3×3. */
+export function customIdentityPreset(): number[] {
+  return [0, 0, 0, 0, 1, 0, 0, 0, 0];
+}
+
+/** Sharpen 3×3. */
+export function customSharpenPreset(): number[] {
+  return [0, -1, 0, -1, 5, -1, 0, -1, 0];
+}
+
 function DualOkFooter({
   onCancel,
   onApply,
@@ -1717,6 +1748,120 @@ export function GradientMapDialog({
           onApply={() =>
             onApply(gradientMapJson(hexToRgb(black), hexToRgb(white)))
           }
+        />
+      </div>
+    </div>
+  );
+}
+
+export interface CustomFilterDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function CustomFilterDialog({
+  open,
+  onCancel,
+  onApply,
+}: CustomFilterDialogProps): ReactNode {
+  const [k, setK] = useState<number[]>(() => customIdentityPreset());
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState(0);
+  if (!open) return null;
+  const setCell = (i: number, v: number): void => {
+    setK((prev) => {
+      const next = [...prev];
+      next[i] = v;
+      return next;
+    });
+  };
+  return (
+    <div
+      style={backdrop}
+      data-testid="custom-filter-dialog"
+      role="dialog"
+      aria-label="Custom Filter"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={{ ...panel, width: 400 }}>
+        <strong>Custom (3×3)</strong>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 6,
+          }}
+        >
+          {Array.from({ length: 9 }, (_, i) => (
+            <label key={i} className="psy-prefs-row" style={{ flexDirection: 'column' }}>
+              k{i}
+              <input
+                type="number"
+                step={0.1}
+                value={k[i] ?? 0}
+                data-testid={`custom-k${i}`}
+                style={{ width: '100%' }}
+                onChange={(e) => setCell(i, Number(e.target.value))}
+              />
+            </label>
+          ))}
+        </div>
+        <label className="psy-prefs-row">
+          Scale
+          <input
+            type="range"
+            min={0.1}
+            max={20}
+            step={0.1}
+            value={scale}
+            data-testid="custom-scale"
+            onChange={(e) => setScale(Number(e.target.value))}
+          />
+          <span>{scale.toFixed(1)}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Offset
+          <input
+            type="range"
+            min={-128}
+            max={128}
+            step={1}
+            value={offset}
+            data-testid="custom-offset"
+            onChange={(e) => setOffset(Number(e.target.value))}
+          />
+          <span>{offset}</span>
+        </label>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            onClick={() => setK(customIdentityPreset())}
+          >
+            Identity
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            onClick={() => setK(customSharpenPreset())}
+          >
+            Sharpen
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            onClick={() => setK(customEmbossPreset())}
+          >
+            Emboss
+          </button>
+        </div>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="custom-apply"
+          onApply={() => onApply(customFilterJson(k, scale, offset))}
         />
       </div>
     </div>

@@ -6,16 +6,16 @@
 ## Resume
 
 ```
-Type glyph offsets + Surface/Motion/USM/Offset/GradientMap dialogs;
-full multi-adjust suite; Poisson heal. Exit complete: NO.
+Custom 3×3 filter dialog; type glyph offsets;
+Surface/Motion/USM/Offset/GradientMap; full multi-adjust. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
+| **P3-20** | Custom 3×3 + Surface/Motion/USM/Offset/GradientMap multi-dialogs |
 | **P3-15** | GlyphRun x/y offsets from rustybuzz; layout applies; stub raster |
-| **P3-20** | Surface/Motion/USM/Offset multi-dialogs; Gradient Map colours |
 | **P3-19** | Full multi-adjust suite (Selective Color, B&W, CM, Levels…) |
 | **P3-22** | Discrete Poisson membrane heal; harmonic spot heal |
 | Deploy | https://ps.strictlynifty.xyz |

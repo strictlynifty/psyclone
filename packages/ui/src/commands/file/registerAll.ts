@@ -6971,6 +6971,12 @@ export function registerShellFileCommands(): void {
       'gradientMap',
       ['Image', 'Adjustments'],
     ],
+    [
+      'filter.customDialog',
+      'Custom…',
+      'customFilter',
+      ['Filter', 'Other'],
+    ],
   ] as const) {
     try {
       registerCommand({

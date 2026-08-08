@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (type offsets · filter multi-dialogs · adjust suite)
-**Tip:** `9ead902` · branch `main`
+**Last updated:** 2026-08-08 (Custom 3×3 · type offsets · filter multi-dialogs)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -31,7 +31,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | **P3-22** Poisson membrane heal + harmonic spot heal | LIVE |
 | Type preview: fonts.ready + host CSS family | LIVE |
 | Full multi-adjust suite (incl. Selective Color, B&W, Channel Mixer) | LIVE |
-| Surface/Motion/USM/Offset/GradientMap multi-param filter dialogs | LIVE |
+| Surface/Motion/USM/Offset/GradientMap/Custom multi-param filter dialogs | LIVE |
 | **P3-15** glyph offsets + stub raster (interactive still canvas bake) | LIVE |
 | ~20 single-param filter dialogs · Patterns · type host face (prior) | LIVE |
 

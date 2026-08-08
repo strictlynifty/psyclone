@@ -189,4 +189,21 @@ describe('adjust dialogs helpers P3-19', () => {
       JSON.parse(gradientMapJson([0, 0, 40], [255, 220, 180])),
     ).toEqual({ black: [0, 0, 40], white: [255, 220, 180] });
   });
+
+  it('customFilterJson identity and emboss preset', async () => {
+    const {
+      customFilterJson,
+      customIdentityPreset,
+      customEmbossPreset,
+    } = await import('../src/dialogs/AdjustDialogs.js');
+    const id = JSON.parse(
+      customFilterJson(customIdentityPreset(), 1, 0),
+    ) as Record<string, number>;
+    expect(id.k4).toBe(1);
+    expect(id.k0).toBe(0);
+    expect(id.scale).toBe(1);
+    const emb = customEmbossPreset();
+    expect(emb).toHaveLength(9);
+    expect(emb[0]).toBe(-2);
+  });
 });

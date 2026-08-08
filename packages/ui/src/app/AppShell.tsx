@@ -91,6 +91,7 @@ import {
   ChannelMixerDialog,
   ColorBalanceDialog,
   CurvesDialog,
+  CustomFilterDialog,
   ExposureDialog,
   GradientMapDialog,
   HueSaturationDialog,
@@ -927,6 +928,7 @@ export function AppShell() {
     | 'unsharpMask'
     | 'offsetFilter'
     | 'gradientMap'
+    | 'customFilter'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1219,7 +1221,8 @@ export function AppShell() {
         kind === 'motionBlur' ||
         kind === 'unsharpMask' ||
         kind === 'offsetFilter' ||
-        kind === 'gradientMap'
+        kind === 'gradientMap' ||
+        kind === 'customFilter'
       ) {
         setAdjustKind(kind);
       }
@@ -2608,6 +2611,14 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('gradientMap', 'Gradient Map', extraJson);
+        }}
+      />
+      <CustomFilterDialog
+        open={adjustKind === 'customFilter'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('custom', 'Custom Filter', extraJson);
         }}
       />
 

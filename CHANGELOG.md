@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Custom 3×3 filter dialog (2026-08-08)
+
+- **Filter ▸ Other ▸ Custom…:** editable 3×3 kernel + scale/offset; Identity/Sharpen/Emboss presets.
+
 ### Type glyph offsets + multi-param filter dialogs (2026-08-08)
 
 - **P3-15:** GlyphRun carries rustybuzz x/y offsets; layout applies them; stub raster for headless runs.

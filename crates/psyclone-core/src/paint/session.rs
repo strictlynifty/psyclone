@@ -4450,13 +4450,26 @@ impl PaintWorkspace {
                 serde_json::json!({ "amount": param.max(1.0) })
             }
             KernelId::Custom => {
-                // Identity 3×3 — adversarial: should not change opaque solid.
-                serde_json::json!({
-                    "k0": 0.0, "k1": 0.0, "k2": 0.0,
-                    "k3": 0.0, "k4": 1.0, "k5": 0.0,
-                    "k6": 0.0, "k7": 0.0, "k8": 0.0,
-                    "scale": 1.0, "offset": 0.0
-                })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        // Identity 3×3 — adversarial: should not change opaque solid.
+                        serde_json::json!({
+                            "k0": 0.0, "k1": 0.0, "k2": 0.0,
+                            "k3": 0.0, "k4": 1.0, "k5": 0.0,
+                            "k6": 0.0, "k7": 0.0, "k8": 0.0,
+                            "scale": 1.0, "offset": 0.0
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "k0": 0.0, "k1": 0.0, "k2": 0.0,
+                        "k3": 0.0, "k4": 1.0, "k5": 0.0,
+                        "k6": 0.0, "k7": 0.0, "k8": 0.0,
+                        "scale": 1.0, "offset": 0.0
+                    })
+                }
             }
             KernelId::SmartSharpen => {
                 if let Some(raw) = extra_json {
