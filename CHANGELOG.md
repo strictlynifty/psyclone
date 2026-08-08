@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### TGA read (P6-11) (2026-08-08)
+
+- Core `decode_tga_rgba8` (uncompressed + RLE 16/24/32) + host open path.
+- Format matrix TGA **read=yes**.
+
 ### Artboard artb/artd PSD progressive R/W (P6-15) (2026-08-08)
 
 - Encode/decode per-layer **`artb`** and document **`artd`** (self-round-trip).

@@ -84,13 +84,19 @@ pub fn decode_bmp_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     Ok((w, h, rgba))
 }
 
-/// Sniff TGA by image type 2 (uncompressed true-color).
+/// Sniff TGA by image type 2 (uncompressed true-color) or 10 (RLE true-color).
 #[must_use]
 pub fn sniff_tga(bytes: &[u8]) -> bool {
-    bytes.len() >= 18 && bytes[2] == 2
+    if bytes.len() < 18 {
+        return false;
+    }
+    let ty = bytes[2];
+    // 2 = uncompressed true-color, 10 = RLE true-color; bpp 16/24/32.
+    let bpp = bytes[16];
+    (ty == 2 || ty == 10) && (bpp == 16 || bpp == 24 || bpp == 32)
 }
 
-/// Encode uncompressed TGA RGBA.
+/// Encode uncompressed TGA RGBA (top-left origin, 32 bpp BGRA).
 pub fn encode_tga_rgba8(width: u16, height: u16, rgba: &[u8]) -> PsyResult<Vec<u8>> {
     let n = (width as usize) * (height as usize);
     if rgba.len() < n * 4 {
@@ -101,7 +107,7 @@ pub fn encode_tga_rgba8(width: u16, height: u16, rgba: &[u8]) -> PsyResult<Vec<u
     out[12..14].copy_from_slice(&width.to_le_bytes());
     out[14..16].copy_from_slice(&height.to_le_bytes());
     out[16] = 32;
-    out[17] = 0x28;
+    out[17] = 0x28; // alpha 8 + top-left origin
     let mut o = 18;
     for i in 0..n {
         let s = i * 4;
@@ -112,6 +118,131 @@ pub fn encode_tga_rgba8(width: u16, height: u16, rgba: &[u8]) -> PsyResult<Vec<u
         o += 4;
     }
     Ok(out)
+}
+
+/// Decode uncompressed / RLE true-color TGA → straight RGBA8 (**P6-11**).
+///
+/// Supports 24/32 bpp; 16 bpp is expanded. Origin bit (descriptor bit 5) flips
+/// vertical order. Adversarial: truncated / oversized dims → `CodecError`.
+pub fn decode_tga_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
+    if !sniff_tga(bytes) {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "not tga true-color"));
+    }
+    let id_len = bytes[0] as usize;
+    let img_type = bytes[2];
+    let w = u16::from_le_bytes([bytes[12], bytes[13]]) as usize;
+    let h = u16::from_le_bytes([bytes[14], bytes[15]]) as usize;
+    let bpp = bytes[16] as usize;
+    let desc = bytes[17];
+    let top_left = (desc & 0x20) != 0;
+    if w == 0 || h == 0 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "tga zero size"));
+    }
+    // Cap adversarial allocations (~64 Mpix).
+    if w.saturating_mul(h) > 64 * 1024 * 1024 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "tga too large"));
+    }
+    let bytes_pp = bpp / 8;
+    if bytes_pp == 0 || bytes_pp > 4 {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "tga bpp"));
+    }
+    let mut off = 18 + id_len;
+    if off > bytes.len() {
+        return Err(PsyError::new(PsyErrorCode::CodecError, "tga truncated header"));
+    }
+    let n = w * h;
+    let mut rgba = vec![0u8; n * 4];
+
+    let mut put_pixel = |i: usize, b: u8, g: u8, r: u8, a: u8| {
+        if i >= n {
+            return;
+        }
+        let o = i * 4;
+        rgba[o] = r;
+        rgba[o + 1] = g;
+        rgba[o + 2] = b;
+        rgba[o + 3] = a;
+    };
+
+    let expand = |chunk: &[u8]| -> (u8, u8, u8, u8) {
+        match bytes_pp {
+            4 => (chunk[0], chunk[1], chunk[2], chunk[3]),
+            3 => (chunk[0], chunk[1], chunk[2], 255),
+            2 => {
+                let v = u16::from_le_bytes([chunk[0], chunk[1]]);
+                let r = (((v >> 10) & 0x1f) * 255 / 31) as u8;
+                let g = (((v >> 5) & 0x1f) * 255 / 31) as u8;
+                let b = ((v & 0x1f) * 255 / 31) as u8;
+                let a = if v & 0x8000 != 0 { 255 } else { 0 };
+                (b, g, r, a)
+            }
+            _ => (0, 0, 0, 255),
+        }
+    };
+
+    if img_type == 2 {
+        let need = off + n * bytes_pp;
+        if bytes.len() < need {
+            return Err(PsyError::new(PsyErrorCode::CodecError, "tga truncated data"));
+        }
+        for i in 0..n {
+            let p = off + i * bytes_pp;
+            let (b, g, r, a) = expand(&bytes[p..p + bytes_pp]);
+            put_pixel(i, b, g, r, a);
+        }
+    } else {
+        // RLE type 10
+        let mut i = 0usize;
+        while i < n {
+            if off >= bytes.len() {
+                return Err(PsyError::new(PsyErrorCode::CodecError, "tga rle truncated"));
+            }
+            let packet = bytes[off];
+            off += 1;
+            let count = (packet & 0x7f) as usize + 1;
+            if packet & 0x80 != 0 {
+                if off + bytes_pp > bytes.len() {
+                    return Err(PsyError::new(PsyErrorCode::CodecError, "tga rle pixel"));
+                }
+                let (b, g, r, a) = expand(&bytes[off..off + bytes_pp]);
+                off += bytes_pp;
+                for _ in 0..count {
+                    if i >= n {
+                        break;
+                    }
+                    put_pixel(i, b, g, r, a);
+                    i += 1;
+                }
+            } else {
+                for _ in 0..count {
+                    if i >= n {
+                        break;
+                    }
+                    if off + bytes_pp > bytes.len() {
+                        return Err(PsyError::new(PsyErrorCode::CodecError, "tga rle raw"));
+                    }
+                    let (b, g, r, a) = expand(&bytes[off..off + bytes_pp]);
+                    off += bytes_pp;
+                    put_pixel(i, b, g, r, a);
+                    i += 1;
+                }
+            }
+        }
+    }
+
+    // Bottom-left origin (default) → flip rows to top-left document space.
+    if !top_left && h > 1 {
+        let row = w * 4;
+        for y in 0..(h / 2) {
+            let a = y * row;
+            let b = (h - 1 - y) * row;
+            for x in 0..row {
+                rgba.swap(a + x, b + x);
+            }
+        }
+    }
+
+    Ok((w as u32, h as u32, rgba))
 }
 
 /// Sniff ICO (`00 00 01 00`).
@@ -434,9 +565,9 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
         },
         FormatMatrixRow {
             name: "TGA",
-            read: false,
+            read: true,
             write: true,
-            notes: "encode scaffold",
+            notes: "uncompressed + RLE true-color 16/24/32",
         },
         FormatMatrixRow {
             name: "ICO",
@@ -509,10 +640,19 @@ mod tests {
     }
 
     #[test]
-    fn tga_encode_sniff() {
-        let rgba = [10u8, 20, 30, 255];
-        let enc = encode_tga_rgba8(1, 1, &rgba).unwrap();
+    fn tga_encode_decode_roundtrip() {
+        let rgba = [10u8, 20, 30, 255, 40, 50, 60, 255];
+        let enc = encode_tga_rgba8(2, 1, &rgba).unwrap();
         assert!(sniff_tga(&enc));
+        let (w, h, back) = decode_tga_rgba8(&enc).unwrap();
+        assert_eq!((w, h), (2, 1));
+        assert_eq!(back, rgba);
+    }
+
+    #[test]
+    fn tga_matrix_read_write() {
+        let row = format_matrix().iter().find(|r| r.name == "TGA").unwrap();
+        assert!(row.read && row.write);
     }
 
     #[test]

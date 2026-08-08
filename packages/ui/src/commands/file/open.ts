@@ -19,6 +19,7 @@ export type OpenFormat =
   | 'tiff'
   | 'bmp'
   | 'hdr'
+  | 'tga'
   | 'unknown';
 
 export interface OpenResult {
@@ -108,6 +109,14 @@ export function sniffFormat(bytes: Uint8Array): OpenFormat {
   ) {
     return 'hdr';
   }
+  // TGA true-color (type 2 / 10) — weak sniff; after stronger magics.
+  if (
+    bytes.length >= 18 &&
+    (bytes[2] === 2 || bytes[2] === 10) &&
+    (bytes[16] === 16 || bytes[16] === 24 || bytes[16] === 32)
+  ) {
+    return 'tga';
+  }
   return 'unknown';
 }
 
@@ -152,6 +161,11 @@ export function openBySignature(bytes: Uint8Array): OpenResult {
       return {
         format,
         coreDecode: true, // never browser ImageBitmap
+      };
+    case 'tga':
+      return {
+        format,
+        coreDecode: true, // host/core hand-rolled TGA
       };
     default:
       return { format: 'unknown', error: 'unrecognized file signature' };

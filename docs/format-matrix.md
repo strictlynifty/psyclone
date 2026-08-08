@@ -1,6 +1,6 @@
 # Format matrix (generated)
 
-Generated: 2026-08-08T17:39:10.514Z
+Generated: 2026-08-08T18:21:55.168Z
 
 | Format | Read | Write | Notes |
 |---|---|---|---|
@@ -8,7 +8,7 @@ Generated: 2026-08-08T17:39:10.514Z
 | JPEG | no | no | sniff only; zune-jpeg ADR-025 |
 | TIFF | yes | yes | uncompressed RGB scaffold |
 | BMP | yes | yes | 32bpp |
-| TGA | no | yes | encode scaffold |
+| TGA | yes | yes | uncompressed + RLE true-color 16/24/32 |
 | ICO | no | yes | single 32bpp image |
 | HDR | yes | no | Radiance RGBE → RGBA8 (Reinhard present) |
 | AVIF | no | no | sniff only; ADR-025 |

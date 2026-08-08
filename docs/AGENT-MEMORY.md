@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (P6-15 artb/artd R/W · i18n)
-**Tip:** `af80bea` · branch `main`
+**Last updated:** 2026-08-08 (TGA read · artb/artd · i18n)
+**Tip:** (post-commit) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,8 +27,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-15 artb/artd** | Progressive encode/decode; export group markers; open seeds panel |
-| **P6-15 Artboards host** | Panel/overlay/presets/Move nest status |
+| **P6-11 TGA read** | Core + host decode; File Open; matrix read=yes |
+| **P6-15 artb/artd** | Progressive encode/decode; export markers; open seed |
 | **P6-20 i18n** | Catalogs + language switcher; Artboards/Comps `t()` |
 | **P6-14 Layer Comps** | 1065+cmls R/W + open seed |
 
@@ -50,10 +50,10 @@ artboards PSD (5) · artboardsSession (7) · i18n (6) · artboard core (8)
 
 ## Next unblocked
 
-1. Expand i18n `t()` across menus/panels (coverage residual)
-2. Artboard group reparent of paint layers (auto-nest membership, not just markers)
-3. B.1 on B.4.6 reference host; EXR (ADR-025)
-4. Adobe artb/artd + 1065 open smoke when PS available
+1. ICO decode residual; EXR (ADR-025)
+2. Expand i18n `t()` across menus/panels
+3. Artboard group reparent of paint layers (membership, not just markers)
+4. B.1 on B.4.6 reference host
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
