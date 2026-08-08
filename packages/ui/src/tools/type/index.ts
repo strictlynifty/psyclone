@@ -196,6 +196,65 @@ export function deleteText(
   };
 }
 
+/**
+ * Move caret by one extended grapheme cluster (**P3-17** emoji/CJK).
+ * @param dir −1 backward, +1 forward
+ */
+export function moveCaretGrapheme(
+  text: string,
+  offset: number,
+  dir: -1 | 1,
+): number {
+  const o = clampOffset(offset, text.length);
+  if (dir < 0) {
+    if (o <= 0) return 0;
+    const before = text.slice(0, o);
+    if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+      try {
+        const segs = [
+          ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+            before,
+          ),
+        ];
+        const last = segs[segs.length - 1];
+        if (last) return last.index;
+      } catch {
+        /* fall through */
+      }
+    }
+    let start = o - 1;
+    if (start > 0) {
+      const c = text.charCodeAt(start);
+      if (c >= 0xdc00 && c <= 0xdfff) {
+        const prev = text.charCodeAt(start - 1);
+        if (prev >= 0xd800 && prev <= 0xdbff) start -= 1;
+      }
+    }
+    return start;
+  }
+  if (o >= text.length) return text.length;
+  const after = text.slice(o);
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    try {
+      const first = [
+        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+          after,
+        ),
+      ][0];
+      if (first) return o + first.segment.length;
+    } catch {
+      /* fall through */
+    }
+  }
+  let end = o + 1;
+  const c = text.charCodeAt(o);
+  if (c >= 0xd800 && c <= 0xdbff && end < text.length) {
+    const next = text.charCodeAt(end);
+    if (next >= 0xdc00 && next <= 0xdfff) end += 1;
+  }
+  return end;
+}
+
 /** Move caret by delta code units; optionally extend selection (Shift). */
 export function moveCaret(
   text: string,

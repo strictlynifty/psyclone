@@ -9,6 +9,7 @@ import {
   insertText,
   moveCaret,
   moveCaretByWord,
+  moveCaretGrapheme,
   previewTextWithIme,
   selectAll,
   updateIme,
@@ -48,6 +49,12 @@ describe('type caret / IME P3-17', () => {
     );
     expect(r.text).toBe('abc');
     expect(r.state.caret.offset).toBe(2);
+  });
+
+  it('moveCaretGrapheme skips whole emoji', () => {
+    const text = 'a\uD83D\uDE00b';
+    expect(moveCaretGrapheme(text, 1, 1)).toBe(3);
+    expect(moveCaretGrapheme(text, 3, -1)).toBe(1);
   });
 
   it('extend selection with shift-move', () => {

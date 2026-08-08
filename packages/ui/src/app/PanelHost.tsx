@@ -22,6 +22,7 @@ import {
   panelsInZone,
   redockPanel,
   setFloatPosition,
+  setFloatSize,
 } from './docking/DockModel.js';
 import { DockColumn } from './docking/DockColumn.js';
 import type { PanelDescriptor, PanelId } from './panelContract.js';
@@ -157,6 +158,55 @@ export function PanelHost(props: PanelHostProps): ReactNode {
 
   const onFloatPointerUp = useCallback(() => {
     dragRef.current = null;
+  }, []);
+
+  const resizeRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    origW: number;
+    origH: number;
+  } | null>(null);
+
+  const onFloatResizeDown = useCallback(
+    (
+      e: ReactPointerEvent,
+      id: string,
+      width: number,
+      height: number,
+    ) => {
+      e.preventDefault();
+      e.stopPropagation();
+      resizeRef.current = {
+        id,
+        startX: e.clientX,
+        startY: e.clientY,
+        origW: width,
+        origH: height,
+      };
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    },
+    [],
+  );
+
+  const onFloatResizeMove = useCallback(
+    (e: ReactPointerEvent) => {
+      const d = resizeRef.current;
+      if (!d) return;
+      onDockChange(
+        setFloatSize(
+          dock,
+          d.id,
+          d.origW + (e.clientX - d.startX),
+          d.origH + (e.clientY - d.startY),
+        ),
+      );
+    },
+    [dock, onDockChange],
+  );
+
+  const onFloatResizeUp = useCallback(() => {
+    resizeRef.current = null;
   }, []);
 
   const showLeft = (edge === 'all' || edge === 'left') && leftCount > 0;
@@ -298,6 +348,25 @@ export function PanelHost(props: PanelHostProps): ReactNode {
                 </span>
               </div>
               <div className="psy-float-body">{desc.render()}</div>
+              <div
+                className="psy-float-resize"
+                data-testid={`float-resize-${desc.id}`}
+                title="Resize"
+                role="separator"
+                aria-orientation="both"
+                aria-label={`Resize ${desc.title}`}
+                onPointerDown={(e) =>
+                  onFloatResizeDown(
+                    e,
+                    desc.id,
+                    st.width ?? 280,
+                    st.height ?? 360,
+                  )
+                }
+                onPointerMove={onFloatResizeMove}
+                onPointerUp={onFloatResizeUp}
+                onPointerCancel={onFloatResizeUp}
+              />
             </div>
           ))
         : null}

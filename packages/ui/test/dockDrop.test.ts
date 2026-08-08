@@ -184,6 +184,44 @@ describe('dockDrop P3-25 hit-test', () => {
         insertBeforeColumn: 1,
       }),
     ).toMatch(/column/i);
+    expect(dropTargetHint({ kind: 'rail', zone: 'left' })).toMatch(/rail/i);
+  });
+
+  it('icon rail hit → rail target', () => {
+    const bodies = [
+      {
+        zone: 'right' as const,
+        stack: 0,
+        column: 0,
+        rail: true,
+        left: 960,
+        top: 40,
+        right: 1000,
+        bottom: 700,
+      },
+    ];
+    const t = hitTestDockDrop(980, 200, shell, false, [], bodies);
+    expect(t).toEqual({ kind: 'rail', zone: 'right' });
+  });
+
+  it('stack seam hit → stack-split', () => {
+    const bodies = [
+      {
+        zone: 'right' as const,
+        stack: 1,
+        column: 0,
+        seamY: 300,
+        left: 700,
+        top: 290,
+        right: 980,
+        bottom: 310,
+      },
+    ];
+    const t = hitTestDockDrop(840, 302, shell, false, [], bodies);
+    expect(t.kind).toBe('stack-split');
+    if (t.kind === 'stack-split') {
+      expect(t.insertBeforeStack).toBe(1);
+    }
   });
 });
 

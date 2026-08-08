@@ -270,6 +270,16 @@ export function DockColumn(props: DockColumnProps): ReactNode {
         );
         return;
       }
+      if (target.kind === 'rail') {
+        // Expand rail and append as new stack at end of column 0.
+        let next = setRailCollapsed(dock, target.zone, false);
+        const stacks = stacksInZone(next, target.zone, 0);
+        const insertAt =
+          stacks.length > 0 ? (stacks[stacks.length - 1] ?? 0) + 1 : 0;
+        next = placePanelInNewStack(next, panelId, target.zone, insertAt, 0);
+        onDockChange(next);
+        return;
+      }
       if (target.kind === 'stack-split') {
         onDockChange(
           placePanelInNewStack(

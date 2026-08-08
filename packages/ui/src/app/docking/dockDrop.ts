@@ -45,7 +45,15 @@ export type DockDropTarget =
       /** Insert new column at this index. */
       insertBeforeColumn: number;
     }
+  | {
+      /** Drop onto collapsed icon rail (`02` §3.3 p7). */
+      kind: 'rail';
+      zone: DockEdgeZone;
+    }
   | { kind: 'float'; x: number; y: number };
+
+/** Stack seam hit band (`02` §3.3 p4 = 8 px). */
+export const STACK_SEAM_PX = 8;
 
 /** Edge band in CSS px (`02` §3.3 dock edge = 32 px). */
 export const DOCK_EDGE_PX = 32;
@@ -115,6 +123,10 @@ export type StackBodyHit = {
   readonly zone: DockEdgeZone;
   readonly stack: number;
   readonly column: number;
+  /** When set, this hit is a horizontal seam at clientY ≈ seamY (`02` §3.3 p4). */
+  readonly seamY?: number;
+  /** Collapsed icon rail hit target (`02` §3.3 p7). */
+  readonly rail?: boolean;
   readonly left: number;
   readonly top: number;
   readonly right: number;
@@ -163,8 +175,39 @@ export function hitTestDockDrop(
     }
   }
 
+  // 4. Stack seams (8 px band between groups) — insert stack at seam index.
+  for (const body of stackBodies) {
+    if (
+      body.seamY !== undefined &&
+      clientX >= body.left &&
+      clientX <= body.right &&
+      Math.abs(clientY - body.seamY) <= STACK_SEAM_PX
+    ) {
+      return {
+        kind: 'stack-split',
+        zone: body.zone,
+        insertBeforeStack: body.stack,
+        column: body.column ?? 0,
+      };
+    }
+  }
+
+  // 7. Collapsed icon rail.
+  for (const body of stackBodies) {
+    if (
+      body.rail &&
+      clientX >= body.left &&
+      clientX <= body.right &&
+      clientY >= body.top &&
+      clientY <= body.bottom
+    ) {
+      return { kind: 'rail', zone: body.zone };
+    }
+  }
+
   // 2–3 + 5. Stack body: column-edge (24 px L/R), then V edge split / center.
   for (const body of stackBodies) {
+    if (body.rail) continue;
     if (
       clientX >= body.left &&
       clientX <= body.right &&
@@ -253,6 +296,21 @@ export function collectDockGeometry(
     hosts.forEach((host) => {
       const column = Number(host.getAttribute('data-dock-column') ?? '0');
       const col = Number.isFinite(column) ? column : 0;
+      // Collapsed icon rail → full host as drop target (p7).
+      if (host.getAttribute('data-rail') === 'true') {
+        const hr = host.getBoundingClientRect();
+        bodies.push({
+          zone,
+          stack: 0,
+          column: col,
+          rail: true,
+          left: hr.left,
+          top: hr.top,
+          right: hr.right,
+          bottom: hr.bottom,
+        });
+        return;
+      }
       host.querySelectorAll('[data-dock-stack]').forEach((stackEl) => {
         const stack = Number(stackEl.getAttribute('data-dock-stack') ?? '0');
         const stripEl = stackEl.querySelector('[data-dock-tabstrip]');
@@ -286,6 +344,21 @@ export function collectDockGeometry(
             top: br.top,
             right: br.right,
             bottom: br.bottom,
+          });
+        }
+        // Seam chrome above this stack (stackPos > 0) — p4.
+        const seamEl = stackEl.querySelector('.psy-dock-stack-seam');
+        if (seamEl) {
+          const sr = seamEl.getBoundingClientRect();
+          bodies.push({
+            zone,
+            stack: Number.isFinite(stack) ? stack : 0,
+            column: col,
+            seamY: sr.top + sr.height / 2,
+            left: sr.left,
+            top: sr.top - STACK_SEAM_PX,
+            right: sr.right,
+            bottom: sr.bottom + STACK_SEAM_PX,
           });
         }
       });
@@ -337,5 +410,6 @@ export function dropTargetHint(t: DockDropTarget): string {
   if (t.kind === 'column-split') {
     return `New column in ${t.zone} @${t.insertBeforeColumn}`;
   }
+  if (t.kind === 'rail') return `Dock rail ${t.zone}`;
   return 'Float';
 }

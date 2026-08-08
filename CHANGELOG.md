@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P3-17/18/25 residual polish (2026-08-08)
+
+- **Hyphenate** paragraph option breaks overlong words (soft-hyphen / binary) on wrap.
+- **Grapheme-aware** left/right arrows; emoji-safe caret motion.
+- **Float SE resize** handle (`setFloatSize`).
+- **Dock p4/p7**: stack-seam drop + collapsed icon-rail drop targets.
+
 ### P3-25 multi-column dock (2026-08-08)
 
 - **Column index** on panels; `placePanelInNewColumn` + column-edge hit (24 px, `02` §3.3 p5).

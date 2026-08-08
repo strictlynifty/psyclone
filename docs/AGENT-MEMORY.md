@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (multi-column dock · warp H/V · style manifest)
-**Tip:** `d16c1e5` · branch `main`
+**Last updated:** 2026-08-08 (hyphenate · float resize · seam/rail drop)
+**Tip:** *(pending residual)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,25 +27,26 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P3-25 columns** | multi-column left/right + 24 px column-edge drop LIVE |
-| **P3-18 warp** | H/V distortion + Options bend LIVE |
-| **P3-17 delete** | grapheme/Segmenter Backspace·Delete |
-| **Exit #1 tooling** | `manifest-candidates.mjs` + 40-case checksums |
+| **P3-18 hyphenate** | overlong word soft breaks LIVE |
+| **P3-17 caret** | grapheme arrows + delete |
+| **P3-25 float** | SE corner resize LIVE |
+| **P3-25 p4/p7** | stack-seam + icon-rail drop LIVE |
+| **Prior** | multi-column · warp H/V · style manifest |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Tests
 
-dockDrop column-split · placePanelInNewColumn · typeCaret grapheme · textWarp H/V
+textLayout hyphenate · typeCaret grapheme · dockDrop rail/seam (26) · typeTool
 
 ## Exit honesty
 
 Product-complete Phase 3: **NO** — remaining blockers are **external**:
-- #1 PS style goldens (`PSYCLONE_STYLE_GOLDENS`, never self-bless) — candidates+manifest ready
+- #1 PS style goldens (`PSYCLONE_STYLE_GOLDENS`, never self-bless)
 - #6 3-OS glyph render proof
 - #9 packaged Electron taskkill
 - Pattern Stamp / Content-Aware = Phase 6 · FreeType = ADR-025 · MissingFonts = P4-13
 
-Dock `02` §3.3 p1–p5 + p6/p8 largely covered.
+Dock `02` §3.3 p1–p7 + p8 largely covered.
 
 ## Next unblocked
 

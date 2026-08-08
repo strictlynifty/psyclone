@@ -783,6 +783,29 @@ body {
 }
 
 /* P3-25 floating-inside-window panels */
+.psy-float-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    var(--psy-border-subtle) 50%,
+    var(--psy-border-subtle) 60%,
+    transparent 60%,
+    transparent 75%,
+    var(--psy-border-subtle) 75%
+  );
+}
+
+.psy-float-resize:hover {
+  background-color: color-mix(in srgb, var(--psy-accent, #4a9eff) 25%, transparent);
+}
+
 .psy-float-panel {
   position: absolute;
   display: flex;

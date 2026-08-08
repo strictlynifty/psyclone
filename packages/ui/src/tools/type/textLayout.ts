@@ -175,13 +175,73 @@ export function measureStubWidth(text: string, fontSize: number): number {
 }
 
 /**
+ * Break an overlong word when hyphenate is on (**P3-18** soft breaks).
+ * Honours soft hyphens (U+00AD); otherwise bisects at code points and
+ * inserts a visible ASCII hyphen at the break (dictionary-free honesty).
+ */
+export function hyphenateBreakWord(
+  word: string,
+  maxWidth: number,
+  measure: (s: string) => number,
+): string[] {
+  if (!word || maxWidth < 1) return word ? [word] : [];
+  if (measure(word) <= maxWidth) return [word];
+  if (word.includes('\u00AD')) {
+    const parts = word.split('\u00AD');
+    const lines: string[] = [];
+    let cur = '';
+    for (let i = 0; i < parts.length; i++) {
+      const piece = parts[i] ?? '';
+      const withHyphen = i < parts.length - 1 ? `${piece}-` : piece;
+      const trial = cur + withHyphen;
+      if (measure(trial) <= maxWidth || !cur) {
+        cur = trial;
+      } else {
+        if (cur) lines.push(cur);
+        cur = withHyphen;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines.length > 0 ? lines : [word];
+  }
+  const chars = [...word];
+  const lines: string[] = [];
+  let start = 0;
+  while (start < chars.length) {
+    let lo = 1;
+    let hi = chars.length - start;
+    let best = 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const chunk = chars.slice(start, start + mid).join('');
+      const more = start + mid < chars.length;
+      const trial = more ? `${chunk}-` : chunk;
+      if (measure(trial) <= maxWidth) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    best = Math.max(1, best);
+    const chunk = chars.slice(start, start + best).join('');
+    const more = start + best < chars.length;
+    lines.push(more ? `${chunk}-` : chunk);
+    start += best;
+  }
+  return lines;
+}
+
+/**
  * Word-wrap by measuring each trial word via a width function (adversarial pure).
  * Explicit `\n` force breaks. Same policy as canvas `wrapTextLines`.
+ * @param hyphenate overlong words break with soft-/hard hyphens (**P3-18**).
  */
 export function wrapTextByWidthFn(
   text: string,
   maxWidth: number,
   measure: (s: string) => number,
+  hyphenate = false,
 ): string[] {
   if (!text) return [];
   if (maxWidth < 1) return text.split('\n');
@@ -195,11 +255,31 @@ export function wrapTextByWidthFn(
     const words = para.split(/(\s+)/);
     let line = '';
     for (const word of words) {
+      if (/^\s+$/.test(word)) {
+        const trialSp = line + word;
+        if (measure(trialSp) <= maxWidth || !line) line = trialSp;
+        continue;
+      }
       const trial = line + word;
-      if (measure(trial) <= maxWidth || !line) {
+      if (measure(trial) <= maxWidth) {
         line = trial;
-      } else {
+        continue;
+      }
+      // Word does not fit current line.
+      if (line) {
         out.push(line.replace(/\s+$/, ''));
+        line = '';
+      }
+      if (hyphenate && measure(word) > maxWidth) {
+        const broken = hyphenateBreakWord(word, maxWidth, measure);
+        for (let i = 0; i < broken.length; i++) {
+          if (i < broken.length - 1) out.push(broken[i]!);
+          else line = broken[i]!;
+        }
+      } else if (!line) {
+        // Keep overlong word intact when not hyphenating (PS-like).
+        line = word.replace(/^\s+/, '');
+      } else {
         line = word.replace(/^\s+/, '');
       }
     }

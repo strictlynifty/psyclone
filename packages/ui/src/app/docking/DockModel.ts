@@ -714,6 +714,23 @@ export function setFloatPosition(
   };
 }
 
+/** Update floating window size after SE-corner resize (**P3-25** / `02` §3.1). */
+export function setFloatSize(
+  model: DockModel,
+  panelId: string,
+  width: number,
+  height: number,
+): DockModel {
+  const w = Math.max(160, Math.floor(width));
+  const h = Math.max(120, Math.floor(height));
+  return {
+    ...model,
+    panels: model.panels.map((p) =>
+      p.id === panelId ? { ...p, width: w, height: h } : p,
+    ),
+  };
+}
+
 /** Ensure every descriptor id exists in the dock model (merge defaults). */
 export function ensureDockPanels(
   model: DockModel,

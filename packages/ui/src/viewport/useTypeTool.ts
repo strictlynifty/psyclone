@@ -38,7 +38,10 @@ import {
   type WarpStyle,
 } from '../tools/type/textWarp.js';
 import { applySoftTypeMaskFromRaster } from '../tools/type/typeMaskSelect.js';
-import { wrapTextWithAdvances } from '../tools/type/textLayout.js';
+import {
+  wrapTextByWidthFn,
+  wrapTextWithAdvances,
+} from '../tools/type/textLayout.js';
 import {
   applyAntiAliasRgba,
   type AntiAliasMethod,
@@ -237,13 +240,15 @@ function drawStyledLine(
 
 /**
  * Word-wrap a paragraph to `maxWidth` using canvas metrics (**P3-15** paragraph).
- * Explicit `\n` still force breaks. Exported for unit tests.
+ * Explicit `\n` still force breaks. Honours `typeToolSettings.hyphenate`.
+ * Exported for unit tests.
  */
 export function wrapTextLines(
   text: string,
   family: string,
   sizePx: number,
   maxWidth: number,
+  hyphenate = typeToolSettings.hyphenate,
 ): string[] {
   if (!text) return [];
   const measure = document.createElement('canvas');
@@ -252,27 +257,8 @@ export function wrapTextLines(
     return text.split('\n');
   }
   mctx.font = fontCss(family, sizePx);
-  const paragraphs = text.split('\n');
-  const out: string[] = [];
-  for (const para of paragraphs) {
-    if (!para) {
-      out.push('');
-      continue;
-    }
-    const words = para.split(/(\s+)/);
-    let line = '';
-    for (const word of words) {
-      const trial = line + word;
-      if (mctx.measureText(trial).width <= maxWidth || !line) {
-        line = trial;
-      } else {
-        out.push(line.replace(/\s+$/, ''));
-        line = word.replace(/^\s+/, '');
-      }
-    }
-    out.push(line.replace(/\s+$/, ''));
-  }
-  return out.length > 0 ? out : [''];
+  const measureFn = (s: string): number => mctx.measureText(s).width;
+  return wrapTextByWidthFn(text, maxWidth, measureFn, hyphenate);
 }
 
 /**
@@ -1584,15 +1570,23 @@ export function useTypeTool(): void {
             anchor: e.shiftKey ? s.anchor : o,
           };
         } else {
-          const nextCaret = Math.max(
-            0,
-            Math.min(s.text.length, s.caret + dir),
-          );
-          sessionRef.current = {
-            ...s,
-            caret: nextCaret,
-            anchor: e.shiftKey ? s.anchor : nextCaret,
-          };
+          // Grapheme-aware arrow (**P3-17**).
+          void import('../tools/type/index.js').then(({ moveCaretGrapheme }) => {
+            const cur = sessionRef.current;
+            if (!cur) return;
+            const nextCaret = moveCaretGrapheme(
+              cur.text,
+              cur.caret,
+              dir < 0 ? -1 : 1,
+            );
+            sessionRef.current = {
+              ...cur,
+              caret: nextCaret,
+              anchor: e.shiftKey ? cur.anchor : nextCaret,
+            };
+            redraw();
+          });
+          return;
         }
         redraw();
         return;
