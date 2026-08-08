@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (opacity scrub no-spam · script record · props/adjust i18n)
-**Tip:** `2b70f44` · branch `main`
+**Last updated:** 2026-08-08 (opacity scrub no-spam · script record · Info i18n)
+**Tip:** `1da6cf8` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,18 +24,17 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This batch
+## This session (landed)
 
-| Piece | Status |
-|-------|--------|
-| **Opacity scrub no-spam** | `coreSetLayerBlend({ record:false })` on drag; record once on pointerup |
-| **Script record fallbacks** | setLayerOpacity/Visible/Name/BlendMode host record when core misses |
-| **Properties / Color / Adjust i18n** | Panel labels, FG/BG, all Adjust Cancel/OK |
-| Prior | host opacity path · Layer Style · Navigator/prefs |
+| Commit | Piece |
+|--------|--------|
+| `2b70f44` | Opacity scrub no-spam (`record:false` + pointerup); script record fallbacks; Props/Color/Adjust i18n |
+| `1da6cf8` | Info panel document/pointer/sampler chrome i18n |
+| Prior | host opacity · Layer Style · Navigator |
 
 ## Tests
 
-uiScriptBridge **8** · adjustDialogs **15** · layers · i18n · corePaint
+uiScriptBridge **8** · adjustDialogs **15** · infoFormat **2** · i18n **7**
 
 ## Phase map (honest)
 
@@ -52,4 +51,5 @@ See **`docs/human-required.md`**.
 ## Decisions
 
 - Slider scrub must not append one Actions step per `input` event; only commit (pointerup) records.
+- `coreSetLayerBlend({ record: false })` for live scrub; default `record` remains true for scripts/menus.
 - Script handlers record seed commands when Record is on and core did not already record.
