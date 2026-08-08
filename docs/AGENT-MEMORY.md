@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Character/Paragraph/Paths/SF i18n)
-**Tip:** `635d53d` · branch `main`
+**Last updated:** 2026-08-08 (Type shell · Character/Paragraph/Paths/SF i18n)
+**Tip:** `000a44f` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -24,18 +24,17 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 ---
 
-## This batch
+## This session (landed)
 
-| Piece | Status |
-|-------|--------|
-| **Character / Paragraph** | Type panel labels via `t()` |
-| **Paths panel** | Convert/Paint/Library/Boolean groups localised |
-| **Smart Filters** | Mask chrome + empty state via `t()` |
+| Commit | Piece |
+|--------|--------|
+| `635d53d` | Character / Paragraph / Paths / Smart Filters i18n |
+| `000a44f` | Type panel shell (mask/warp/bend/hint) i18n |
 | Prior | opacity commit-once · Histogram/Patterns/Clone/Shape |
 
 ## Tests
 
-paragraphPanel **2** · smartFilters **6** · i18n **7** · pathSession **4**
+paragraphPanel **2** · smartFilters **6** · typeTool **10** · textWarp **20** · i18n **7**
 
 ## Phase map (honest)
 
