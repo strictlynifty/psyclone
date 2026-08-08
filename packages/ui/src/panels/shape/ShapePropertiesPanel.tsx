@@ -78,39 +78,144 @@ export function ShapePropertiesPanel(): ReactNode {
   };
 
   const applyMetaOnly = (): void => {
-    if (!activeId || !layer || layer.kind !== 'shape' || !meta) {
+    void (async () => {
+      if (!activeId || !layer || layer.kind !== 'shape' || !meta) {
+        applyToTool();
+        return;
+      }
       applyToTool();
-      return;
-    }
-    const d = useSessionStore.getState().document;
-    useSessionStore.getState().setDocument({
-      ...d,
-      layers: {
-        ...d.layers,
-        [activeId]: {
-          ...layer,
-          shapeMeta: {
-            ...meta,
-            shapeKind: kind,
-            fill,
-            stroke,
-            strokeWidth,
-            strokeCap: cap,
-            strokeJoin: join,
-            strokeAlign: align,
-            dash,
-          },
+      const {
+        coreClearLayerRect,
+        coreEnsureLayer,
+        coreFlattenToCanvas,
+        coreLayerContentBounds,
+        coreLoadLayerPixels,
+        isCorePaintAvailable,
+      } = await import('../../viewport/corePaint.js');
+      const { rasterizeShape } = await import('../../tools/shape/shapeRaster.js');
+      const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
+      const baked = rasterizeShape(
+        kind,
+        meta.x,
+        meta.y,
+        meta.x + meta.width,
+        meta.y + meta.height,
+        { enabled: fill, color: fg },
+        {
+          enabled: stroke,
+          width: strokeWidth,
+          color: fg,
+          dash,
+          cap,
+          join,
+          align,
         },
-      },
-      revision: d.revision + 1,
-      dirty: true,
-    });
-    applyToTool();
-    useSessionStore
-      .getState()
-      .setStatusMessage(
-        `Shape meta updated on “${layer.name}” · double-click shape or re-draw to re-bake`,
       );
+      if (!baked || !isCorePaintAvailable()) {
+        // Meta-only fallback
+        const d = useSessionStore.getState().document;
+        const L = d.layers[activeId];
+        if (L) {
+          useSessionStore.getState().setDocument({
+            ...d,
+            layers: {
+              ...d.layers,
+              [activeId]: {
+                ...L,
+                shapeMeta: {
+                  ...meta,
+                  shapeKind: kind,
+                  fill,
+                  stroke,
+                  strokeWidth,
+                  strokeCap: cap,
+                  strokeJoin: join,
+                  strokeAlign: align,
+                  dash,
+                },
+              },
+            },
+            revision: d.revision + 1,
+            dirty: true,
+          });
+        }
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            baked
+              ? 'Shape meta updated (core unavailable for re-bake)'
+              : 'Shape re-bake failed (empty geometry)',
+          );
+        return;
+      }
+      await coreEnsureLayer(activeId, false);
+      const b = await coreLayerContentBounds(activeId);
+      if (b && b.width > 0) {
+        await coreClearLayerRect(activeId, b.x, b.y, b.width, b.height);
+      }
+      const ok = await coreLoadLayerPixels(
+        activeId,
+        baked.x,
+        baked.y,
+        baked.width,
+        baked.height,
+        baked.pixels,
+        { sourceOver: true },
+      );
+      const d = useSessionStore.getState().document;
+      const L = d.layers[activeId];
+      if (L) {
+        useSessionStore.getState().setDocument({
+          ...d,
+          layers: {
+            ...d.layers,
+            [activeId]: {
+              ...L,
+              kind: 'shape',
+              shapeMeta: {
+                ...meta,
+                shapeKind: kind,
+                x: baked.x,
+                y: baked.y,
+                width: baked.width,
+                height: baked.height,
+                fill,
+                stroke,
+                strokeWidth,
+                strokeCap: cap,
+                strokeJoin: join,
+                strokeAlign: align,
+                dash,
+              },
+            },
+          },
+          revision: d.revision + 1,
+          dirty: true,
+        });
+      }
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        '[data-testid="document-canvas"]',
+      );
+      const v = useSessionStore.getState().view;
+      if (ok && canvas) {
+        await coreFlattenToCanvas(
+          canvas,
+          d.width,
+          d.height,
+          v.zoom,
+          v.panX,
+          v.panY,
+          { preferDirty: false },
+        );
+      }
+      useSessionStore
+        .getState()
+        .setStatusMessage(
+          ok
+            ? `Shape re-baked “${layer.name}” · ${baked.width}×${baked.height}`
+            : 'Shape re-bake load failed',
+        );
+    })();
   };
 
   return (

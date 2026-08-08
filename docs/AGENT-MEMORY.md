@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (multi-style type · SO Edit Contents · select amount prompts)
-**Tip:** `68d6f71` � branch `main`
+**Last updated:** 2026-08-07 (path named→A · shape re-bake · solid fill · CR fuzz · SF param)
+**Tip:** *(update after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -24,32 +24,34 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 ## This batch
 
-### P3-15/17 multi-style type
+### P3-14 path library depth
 | Piece | Status |
 |-------|--------|
-| `typeStyleRuns` apply/merge/coerce pure model | LIVE + vitest |
-| `MirrorTypeMeta.styleRuns` on commit / re-edit seed | LIVE |
-| Character “Apply to selection range” | LIVE |
-| Multi-style canvas draw when ≥2 runs | LIVE |
+| `stashNamedPathAsOperandA` + Paths Load / Named→A | LIVE + vitest |
+| Boolean stash A status line | LIVE |
 
-### P3-09 Smart Object Edit Contents
+### P3-13 shape re-bake
 | Piece | Status |
 |-------|--------|
-| `coreRestoreSmartSource` + Layer ▸ Edit Contents | LIVE |
-| Update Contents = snapshot + reeval filters | LIVE |
+| Shape Properties Apply re-rasterizes tiles | LIVE |
 
-### P3-21 selection amounts
+### P3-29 / fills
 | Piece | Status |
 |-------|--------|
-| Expand/Contract/Feather/Border/Smooth/Similar prompt | LIVE |
-| `parseSelectAmount` | LIVE + vitest |
+| Layer ▸ New Fill Layer (Solid) FG | LIVE |
+
+### P3-10 / P3-21 polish
+| Piece | Status |
+|-------|--------|
+| Smart filter param re-edit (⋯) | LIVE |
+| Color Range fuzziness prompt | LIVE |
 
 ### Prior still true
-Recovery dialog · honest rasterize · Shape props · Soft Type Mask · Pattern Overlay
+Multi-style type · SO Edit Contents · recovery dialog · Fade · Pattern Overlay
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packaged GUI taskkill
 
 ## Tests
-typeStyleRuns + selectAmount + recoveryOffer + rasterizePlan vitest green
+pathSessionLibrary + typeStyleRuns + selectAmount + recoveryOffer green

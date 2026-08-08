@@ -577,18 +577,28 @@ function useRegisterCommands(): void {
         const r = Number.parseInt(hex.slice(0, 2), 16) || 0;
         const g = Number.parseInt(hex.slice(2, 4), 16) || 0;
         const b = Number.parseInt(hex.slice(4, 6), 16) || 0;
-        void import('../viewport/corePaint.js').then(
-          async ({ coreColourRange, isCorePaintAvailable }) => {
-            if (!isCorePaintAvailable()) return;
-            const ok = await coreColourRange(id, r, g, b, 48);
-            if (ok) {
-              await syncBounds();
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Color Range FG rgb(${r},${g},${b}) fuzz 48`);
-            }
-          },
-        );
+        void import('../tools/type/selectAmount.js').then(({ promptSelectAmount }) => {
+          const fuzz = promptSelectAmount('Color Range fuzziness', 48, {
+            min: 0,
+            max: 200,
+            integer: true,
+          });
+          if (fuzz == null) return;
+          void import('../viewport/corePaint.js').then(
+            async ({ coreColourRange, isCorePaintAvailable }) => {
+              if (!isCorePaintAvailable()) return;
+              const ok = await coreColourRange(id, r, g, b, fuzz);
+              if (ok) {
+                await syncBounds();
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    `Color Range FG rgb(${r},${g},${b}) fuzz ${fuzz}`,
+                  );
+              }
+            },
+          );
+        });
       },
       similar: (fuzz) => {
         void import('../viewport/corePaint.js').then(
@@ -670,6 +680,7 @@ export function AppShell() {
   /** P3-14 Paths panel (structure until path engine is paint-host wired). */
   const [paths, setPaths] = useState<PathListItem[]>([]);
   const [activePathId, setActivePathId] = useState<string | null>(null);
+  const [pathStashAReady, setPathStashAReady] = useState(false);
 
   /** P3-25 dock model + float chrome (sessionStorage). */
   const [dock, setDock] = useState<DockModel>(() => {
@@ -1093,6 +1104,7 @@ export function AppShell() {
           onWorkPathAsLayerMask={() => {
             void runCommand(asCommandId('layer.workPathToLayerMask'));
           }}
+          stashAReady={pathStashAReady}
           onSaveNamedPath={() => {
             void import('../viewport/pathSession.js').then(
               ({ saveCommittedAsNamedPath, listNamedPaths }) => {
@@ -1115,9 +1127,30 @@ export function AppShell() {
               },
             );
           }}
+          onLoadNamedPath={() => {
+            if (!activePathId || activePathId === 'work-path') {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Load: select a named path first');
+              return;
+            }
+            void import('../viewport/pathSession.js').then(
+              ({ loadNamedPathToCommitted }) => {
+                const ok = loadNamedPathToCommitted(activePathId);
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    ok
+                      ? `Loaded named path as work path`
+                      : 'Load failed — unknown path',
+                  );
+              },
+            );
+          }}
           onStashPathA={() => {
             void import('../viewport/pathSession.js').then(({ stashCommittedAsOperandA }) => {
               const ok = stashCommittedAsOperandA();
+              setPathStashAReady(ok);
               useSessionStore
                 .getState()
                 .setStatusMessage(
@@ -1126,6 +1159,27 @@ export function AppShell() {
                     : 'Stash A failed — close a Pen path first',
                 );
             });
+          }}
+          onStashNamedAsA={() => {
+            if (!activePathId || activePathId === 'work-path') {
+              useSessionStore
+                .getState()
+                .setStatusMessage('Named → A: select a named path');
+              return;
+            }
+            void import('../viewport/pathSession.js').then(
+              ({ stashNamedPathAsOperandA }) => {
+                const ok = stashNamedPathAsOperandA(activePathId);
+                setPathStashAReady(ok);
+                useSessionStore
+                  .getState()
+                  .setStatusMessage(
+                    ok
+                      ? 'Named path stashed as A — close B, then boolean'
+                      : 'Named → A failed',
+                  );
+              },
+            );
           }}
           onPathBoolean={(op) => {
             void (async () => {

@@ -25,8 +25,14 @@ export interface PathsPanelProps {
   onSaveNamedPath?: () => void;
   /** Stash current closed path as operand A for booleans. */
   onStashPathA?: () => void;
+  /** Stash the selected named library path as operand A. */
+  onStashNamedAsA?: () => void;
+  /** Load selected named path as work path. */
+  onLoadNamedPath?: () => void;
   /** Boolean op: combine | subtract | intersect | exclude with stashed A vs current. */
   onPathBoolean?: (op: 'combine' | 'subtract' | 'intersect' | 'exclude') => void;
+  /** Status line for stash A readiness. */
+  stashAReady?: boolean;
 }
 
 export function PathsPanel({
@@ -40,10 +46,20 @@ export function PathsPanel({
   onWorkPathAsLayerMask,
   onSaveNamedPath,
   onStashPathA,
+  onStashNamedAsA,
+  onLoadNamedPath,
   onPathBoolean,
+  stashAReady = false,
 }: PathsPanelProps): ReactNode {
   return (
     <div className="psy-paths-panel" data-testid="paths-panel">
+      <p
+        className="psy-panel-hint"
+        data-testid="path-stash-status"
+        style={{ fontSize: 11, opacity: 0.75, margin: '0 0 6px' }}
+      >
+        Boolean: {stashAReady ? 'operand A ready' : 'stash A first'} · then close B
+      </p>
       <div className="psy-paths-actions">
         <button type="button" onClick={onMakeWorkPath}>
           Work Path
@@ -73,8 +89,24 @@ export function PathsPanel({
         >
           Save Path
         </button>
+        <button
+          type="button"
+          data-testid="path-load-named"
+          title="Load selected named path as work path"
+          onClick={onLoadNamedPath}
+        >
+          Load
+        </button>
         <button type="button" data-testid="path-stash-a" onClick={onStashPathA}>
           Stash A
+        </button>
+        <button
+          type="button"
+          data-testid="path-stash-named-a"
+          title="Stash selected named path as A"
+          onClick={onStashNamedAsA}
+        >
+          Named → A
         </button>
         <button
           type="button"

@@ -122,6 +122,15 @@ export function loadNamedPathToCommitted(id: string): boolean {
   return true;
 }
 
+/** Stash a named library path as boolean operand A (**P3-14**). */
+export function stashNamedPathAsOperandA(id: string): boolean {
+  const p = namedPaths.find((x) => x.id === id);
+  if (!p || p.anchors.length < 2) return false;
+  stashed = p.anchors.map((a) => ({ ...a }));
+  stashedClosed = p.closed;
+  return true;
+}
+
 export function deleteNamedPath(id: string): boolean {
   const i = namedPaths.findIndex((p) => p.id === id);
   if (i < 0) return false;
@@ -131,6 +140,15 @@ export function deleteNamedPath(id: string): boolean {
 
 export function clearNamedPaths(): void {
   namedPaths.length = 0;
+}
+
+export function namedPathCount(): number {
+  return namedPaths.length;
+}
+
+/** True when operand A is stashed for boolean ops. */
+export function hasStashedOperandA(): boolean {
+  return stashed !== null && stashed.length >= 2;
 }
 
 /**

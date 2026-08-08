@@ -426,6 +426,53 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.newSolidFill'),
+      label: 'New Fill Layer (Solid)…',
+      menuPath: ['Layer', 'New Fill Layer'],
+      accelerator: null,
+      isEnabled: () => isCorePaintAvailable(),
+      run: async () => {
+        const hex = (run().foregroundHex ?? '#00cae3').replace('#', '');
+        const r = Number.parseInt(hex.slice(0, 2), 16) || 0;
+        const g = Number.parseInt(hex.slice(2, 4), 16) || 0;
+        const b = Number.parseInt(hex.slice(4, 6), 16) || 0;
+        run().addLayer(`Color Fill 1`, `#${hex.padStart(6, '0').slice(0, 6)}`);
+        const d = run().document;
+        const id = d.activeLayerId;
+        if (!id) return;
+        await coreEnsureLayer(id, false);
+        const ok = await coreFillLayer(id, r, g, b, 255);
+        const cur = run().document;
+        const L = cur.layers[id];
+        if (L) {
+          run().setDocument({
+            ...cur,
+            layers: {
+              ...cur.layers,
+              [id]: {
+                ...L,
+                kind: 'fill',
+                name: `Color Fill (${r},${g},${b})`,
+              },
+            },
+            revision: cur.revision + 1,
+            dirty: true,
+          });
+        }
+        presentCore(cur.width, cur.height);
+        run().setStatusMessage(
+          ok
+            ? `Solid fill layer rgb(${r},${g},${b})`
+            : 'Solid fill: layer added, fill failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('layer.duplicate'),
       label: 'Duplicate Layer',
       menuPath: ['Layer'],

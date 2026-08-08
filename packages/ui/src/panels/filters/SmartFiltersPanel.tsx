@@ -23,6 +23,7 @@ import {
 import {
   reorderSmartFilter,
   setSmartFilterEnabled,
+  setSmartFilterParam,
 } from '../../layers/smartFilters.js';
 
 function present(): void {
@@ -203,6 +204,27 @@ export function SmartFiltersPanel(): ReactNode {
                 {f.filterType}
                 <span style={{ opacity: 0.6 }}> · {f.param}</span>
               </span>
+              <button
+                type="button"
+                className="psy-btn"
+                title="Edit parameter"
+                data-testid={`sf-param-${f.id}`}
+                onClick={() => {
+                  void import('../../tools/type/selectAmount.js').then(
+                    ({ promptSelectAmount }) => {
+                      const n = promptSelectAmount(
+                        `${f.filterType} param`,
+                        f.param,
+                        { min: 0, max: 256, integer: false },
+                      );
+                      if (n == null) return;
+                      void updateStack(setSmartFilterParam(stack, f.id, n));
+                    },
+                  );
+                }}
+              >
+                ⋯
+              </button>
               <button
                 type="button"
                 className="psy-btn"

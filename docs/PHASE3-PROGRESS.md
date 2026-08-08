@@ -6,17 +6,19 @@
 ## Resume
 
 ```
-Multi-style type runs on live layers; SO Edit/Update Contents;
-Select amount prompts. Exit product-complete: NO.
+Path Named→A booleans; shape re-bake; solid fill layer;
+Color Range fuzz + smart-filter param edit. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **P3-15/17** | `typeStyleRuns` + typeMeta.styleRuns + Character apply-to-range + multi-style raster |
-| **P3-09** | Edit Contents (RestoreSmartSource) + Update Contents (snapshot+reeval) |
-| **P3-21** | Expand/Contract/Feather/Border/Smooth/Similar amount prompts |
+| **P3-14** | `stashNamedPathAsOperandA`, Paths Load / Named→A, stash status |
+| **P3-13** | Shape Properties Apply re-bakes paint tiles |
+| **P3-29** | New Solid Fill layer (FG) |
+| **P3-10** | Smart filter ⋯ param re-edit |
+| **P3-21** | Color Range fuzziness prompt |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

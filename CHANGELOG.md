@@ -1,6 +1,14 @@
 
 ## Unreleased
 
+### Path Named→A, shape re-bake, solid fill, SF param (2026-08-07)
+
+- **P3-14:** Stash named path as boolean operand A; Paths panel Load / Named→A + stash status.
+- **P3-13:** Shape Properties Apply re-rasterizes layer tiles from live meta.
+- **P3-29:** Layer ▸ New Fill Layer (Solid) from foreground.
+- **P3-10:** Smart Filters ⋯ re-edit filter param + reeval.
+- **P3-21:** Color Range prompts for fuzziness.
+
 ### Multi-style type + SO Edit Contents + select prompts (2026-08-07)
 
 - **P3-15/17:** Multi-style `typeStyleRuns` pure model; `MirrorTypeMeta.styleRuns` on commit; Character panel Apply to selection range; multi-style canvas draw when ≥2 runs. Not full EngineData grammar.
