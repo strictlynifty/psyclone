@@ -8,6 +8,9 @@
 export interface StubGlyphRun {
   advances: number[];
   fontSize: number;
+  /** Optional mark offsets (core rustybuzz path when available). */
+  xOffsets?: number[];
+  yOffsets?: number[];
 }
 
 /** Half-em advance stub matching core `shape_text` without a face. */
@@ -16,6 +19,8 @@ export function stubAdvances(text: string, fontSize: number): StubGlyphRun {
   return {
     advances: Array.from({ length: n }, () => fontSize * 0.5),
     fontSize,
+    xOffsets: [],
+    yOffsets: [],
   };
 }
 
@@ -56,12 +61,15 @@ export function layoutStubPositions(
   let y = originY;
   const maxW = maxWidth ?? Number.POSITIVE_INFINITY;
   const lineH = run.fontSize + Math.max(0, leading);
-  for (const adv of run.advances) {
+  for (let i = 0; i < run.advances.length; i++) {
+    const adv = run.advances[i] ?? 0;
     if (x - originX + adv > maxW && x > originX) {
       x = originX;
       y += lineH;
     }
-    positions.push({ x, y });
+    const ox = run.xOffsets?.[i] ?? 0;
+    const oy = run.yOffsets?.[i] ?? 0;
+    positions.push({ x: x + ox, y: y + oy });
     x += adv;
   }
   return positions;

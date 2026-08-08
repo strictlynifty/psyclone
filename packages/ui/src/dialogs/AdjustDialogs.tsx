@@ -1345,3 +1345,380 @@ export function SelectiveColorDialog({
     </div>
   );
 }
+
+export function surfaceBlurJson(radius: number, threshold: number): string {
+  return JSON.stringify({
+    radius: Math.min(50, Math.max(0, radius)),
+    threshold: Math.min(255, Math.max(1, threshold)),
+  });
+}
+
+export function motionBlurJson(length: number, angle: number): string {
+  return JSON.stringify({
+    length: Math.min(500, Math.max(1, length)),
+    angle: Math.min(360, Math.max(-360, angle)),
+  });
+}
+
+export function unsharpMaskJson(radius: number, amount: number): string {
+  return JSON.stringify({
+    radius: Math.min(50, Math.max(0.1, radius)),
+    amount: Math.min(5, Math.max(0, amount)),
+  });
+}
+
+export function offsetFilterJson(dx: number, dy: number): string {
+  return JSON.stringify({
+    dx: Math.min(5000, Math.max(-5000, Math.round(dx))),
+    dy: Math.min(5000, Math.max(-5000, Math.round(dy))),
+  });
+}
+
+export function gradientMapJson(
+  black: [number, number, number],
+  white: [number, number, number],
+): string {
+  const c = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+  return JSON.stringify({
+    black: [c(black[0]), c(black[1]), c(black[2])],
+    white: [c(white[0]), c(white[1]), c(white[2])],
+  });
+}
+
+function DualOkFooter({
+  onCancel,
+  onApply,
+  testId,
+}: {
+  onCancel: () => void;
+  onApply: () => void;
+  testId: string;
+}): ReactNode {
+  return (
+    <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      <button type="button" className="psy-layer-blend" onClick={onCancel}>
+        Cancel
+      </button>
+      <button
+        type="button"
+        className="psy-layer-blend"
+        data-testid={testId}
+        onClick={onApply}
+      >
+        OK
+      </button>
+    </footer>
+  );
+}
+
+export interface SurfaceBlurDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function SurfaceBlurDialog({
+  open,
+  onCancel,
+  onApply,
+}: SurfaceBlurDialogProps): ReactNode {
+  const [radius, setRadius] = useState(2);
+  const [threshold, setThreshold] = useState(15);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="surface-blur-dialog"
+      role="dialog"
+      aria-label="Surface Blur"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Surface Blur</strong>
+        <label className="psy-prefs-row">
+          Radius
+          <input
+            type="range"
+            min={0}
+            max={20}
+            step={1}
+            value={radius}
+            data-testid="sb-radius"
+            onChange={(e) => setRadius(Number(e.target.value))}
+          />
+          <span>{radius}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Threshold
+          <input
+            type="range"
+            min={1}
+            max={100}
+            step={1}
+            value={threshold}
+            data-testid="sb-threshold"
+            onChange={(e) => setThreshold(Number(e.target.value))}
+          />
+          <span>{threshold}</span>
+        </label>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="sb-apply"
+          onApply={() => onApply(surfaceBlurJson(radius, threshold))}
+        />
+      </div>
+    </div>
+  );
+}
+
+export interface MotionBlurDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function MotionBlurDialog({
+  open,
+  onCancel,
+  onApply,
+}: MotionBlurDialogProps): ReactNode {
+  const [length, setLength] = useState(10);
+  const [angle, setAngle] = useState(0);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="motion-blur-dialog"
+      role="dialog"
+      aria-label="Motion Blur"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Motion Blur</strong>
+        <label className="psy-prefs-row">
+          Distance
+          <input
+            type="range"
+            min={1}
+            max={100}
+            step={1}
+            value={length}
+            data-testid="mb-length"
+            onChange={(e) => setLength(Number(e.target.value))}
+          />
+          <span>{length}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Angle
+          <input
+            type="range"
+            min={-180}
+            max={180}
+            step={1}
+            value={angle}
+            data-testid="mb-angle"
+            onChange={(e) => setAngle(Number(e.target.value))}
+          />
+          <span>{angle}°</span>
+        </label>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="mb-apply"
+          onApply={() => onApply(motionBlurJson(length, angle))}
+        />
+      </div>
+    </div>
+  );
+}
+
+export interface UnsharpMaskDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function UnsharpMaskDialog({
+  open,
+  onCancel,
+  onApply,
+}: UnsharpMaskDialogProps): ReactNode {
+  const [radius, setRadius] = useState(1);
+  const [amount, setAmount] = useState(0.6);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="unsharp-dialog"
+      role="dialog"
+      aria-label="Unsharp Mask"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Unsharp Mask</strong>
+        <label className="psy-prefs-row">
+          Radius
+          <input
+            type="range"
+            min={0.1}
+            max={20}
+            step={0.1}
+            value={radius}
+            data-testid="usm-radius"
+            onChange={(e) => setRadius(Number(e.target.value))}
+          />
+          <span>{radius.toFixed(1)}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Amount
+          <input
+            type="range"
+            min={0}
+            max={5}
+            step={0.05}
+            value={amount}
+            data-testid="usm-amount"
+            onChange={(e) => setAmount(Number(e.target.value))}
+          />
+          <span>{amount.toFixed(2)}</span>
+        </label>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="usm-apply"
+          onApply={() => onApply(unsharpMaskJson(radius, amount))}
+        />
+      </div>
+    </div>
+  );
+}
+
+export interface OffsetFilterDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function OffsetFilterDialog({
+  open,
+  onCancel,
+  onApply,
+}: OffsetFilterDialogProps): ReactNode {
+  const [dx, setDx] = useState(16);
+  const [dy, setDy] = useState(16);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="offset-filter-dialog"
+      role="dialog"
+      aria-label="Offset"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Offset</strong>
+        <label className="psy-prefs-row">
+          Horizontal
+          <input
+            type="range"
+            min={-200}
+            max={200}
+            step={1}
+            value={dx}
+            data-testid="off-dx"
+            onChange={(e) => setDx(Number(e.target.value))}
+          />
+          <span>{dx}</span>
+        </label>
+        <label className="psy-prefs-row">
+          Vertical
+          <input
+            type="range"
+            min={-200}
+            max={200}
+            step={1}
+            value={dy}
+            data-testid="off-dy"
+            onChange={(e) => setDy(Number(e.target.value))}
+          />
+          <span>{dy}</span>
+        </label>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="off-apply"
+          onApply={() => onApply(offsetFilterJson(dx, dy))}
+        />
+      </div>
+    </div>
+  );
+}
+
+export interface GradientMapDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function GradientMapDialog({
+  open,
+  onCancel,
+  onApply,
+}: GradientMapDialogProps): ReactNode {
+  const [black, setBlack] = useState('#000028');
+  const [white, setWhite] = useState('#ffdcb4');
+  if (!open) return null;
+  const hexToRgb = (hex: string): [number, number, number] => {
+    const h = hex.replace('#', '');
+    return [
+      parseInt(h.slice(0, 2), 16) || 0,
+      parseInt(h.slice(2, 4), 16) || 0,
+      parseInt(h.slice(4, 6), 16) || 0,
+    ];
+  };
+  return (
+    <div
+      style={backdrop}
+      data-testid="gradient-map-dialog"
+      role="dialog"
+      aria-label="Gradient Map"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Gradient Map</strong>
+        <label className="psy-prefs-row">
+          Shadows
+          <input
+            type="color"
+            value={black}
+            data-testid="gm-black"
+            onChange={(e) => setBlack(e.target.value)}
+          />
+        </label>
+        <label className="psy-prefs-row">
+          Highlights
+          <input
+            type="color"
+            value={white}
+            data-testid="gm-white"
+            onChange={(e) => setWhite(e.target.value)}
+          />
+        </label>
+        <DualOkFooter
+          onCancel={onCancel}
+          testId="gm-apply"
+          onApply={() =>
+            onApply(gradientMapJson(hexToRgb(black), hexToRgb(white)))
+          }
+        />
+      </div>
+    </div>
+  );
+}

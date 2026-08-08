@@ -160,4 +160,33 @@ describe('adjust dialogs helpers P3-19', () => {
     expect(j.magenta).toBe(-100);
     expect(j.black).toBe(50);
   });
+
+  it('surface/motion/usm/offset/gradientMap json helpers', async () => {
+    const {
+      surfaceBlurJson,
+      motionBlurJson,
+      unsharpMaskJson,
+      offsetFilterJson,
+      gradientMapJson,
+    } = await import('../src/dialogs/AdjustDialogs.js');
+    expect(JSON.parse(surfaceBlurJson(99, 0))).toMatchObject({
+      radius: 50,
+      threshold: 1,
+    });
+    expect(JSON.parse(motionBlurJson(0, 400))).toMatchObject({
+      length: 1,
+      angle: 360,
+    });
+    expect(JSON.parse(unsharpMaskJson(0, 99))).toMatchObject({
+      radius: 0.1,
+      amount: 5,
+    });
+    expect(JSON.parse(offsetFilterJson(10.7, -3.2))).toEqual({
+      dx: 11,
+      dy: -3,
+    });
+    expect(
+      JSON.parse(gradientMapJson([0, 0, 40], [255, 220, 180])),
+    ).toEqual({ black: [0, 0, 40], white: [255, 220, 180] });
+  });
 });

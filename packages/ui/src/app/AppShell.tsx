@@ -92,13 +92,18 @@ import {
   ColorBalanceDialog,
   CurvesDialog,
   ExposureDialog,
+  GradientMapDialog,
   HueSaturationDialog,
   LevelsDialog,
+  MotionBlurDialog,
+  OffsetFilterDialog,
   PhotoFilterDialog,
   ReplaceColorDialog,
   SelectiveColorDialog,
   ShadowsHighlightsDialog,
   SmartSharpenDialog,
+  SurfaceBlurDialog,
+  UnsharpMaskDialog,
   VibranceDialog,
 } from '../dialogs/AdjustDialogs.js';
 import {
@@ -917,6 +922,11 @@ export function AppShell() {
     | 'blackAndWhite'
     | 'channelMixer'
     | 'selectiveColor'
+    | 'surfaceBlur'
+    | 'motionBlur'
+    | 'unsharpMask'
+    | 'offsetFilter'
+    | 'gradientMap'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1204,7 +1214,12 @@ export function AppShell() {
         kind === 'vibrance' ||
         kind === 'blackAndWhite' ||
         kind === 'channelMixer' ||
-        kind === 'selectiveColor'
+        kind === 'selectiveColor' ||
+        kind === 'surfaceBlur' ||
+        kind === 'motionBlur' ||
+        kind === 'unsharpMask' ||
+        kind === 'offsetFilter' ||
+        kind === 'gradientMap'
       ) {
         setAdjustKind(kind);
       }
@@ -2553,6 +2568,46 @@ export function AppShell() {
             'Selective Color',
             extraJson,
           );
+        }}
+      />
+      <SurfaceBlurDialog
+        open={adjustKind === 'surfaceBlur'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('surfaceBlur', 'Surface Blur', extraJson);
+        }}
+      />
+      <MotionBlurDialog
+        open={adjustKind === 'motionBlur'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('motionBlur', 'Motion Blur', extraJson);
+        }}
+      />
+      <UnsharpMaskDialog
+        open={adjustKind === 'unsharpMask'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('unsharpMask', 'Unsharp Mask', extraJson);
+        }}
+      />
+      <OffsetFilterDialog
+        open={adjustKind === 'offsetFilter'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('offset', 'Offset', extraJson);
+        }}
+      />
+      <GradientMapDialog
+        open={adjustKind === 'gradientMap'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter('gradientMap', 'Gradient Map', extraJson);
         }}
       />
 

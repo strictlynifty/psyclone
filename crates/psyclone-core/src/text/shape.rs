@@ -26,6 +26,8 @@ pub fn shape_text(
             glyph_ids: Vec::new(),
             advances: Vec::new(),
             font_size,
+            x_offsets: Vec::new(),
+            y_offsets: Vec::new(),
         };
     }
     if let Some(data) = font_data {
@@ -39,23 +41,74 @@ pub fn shape_text(
             let scale = font_size / upem;
             let mut glyph_ids = Vec::with_capacity(infos.len());
             let mut advances = Vec::with_capacity(positions.len());
+            let mut x_offsets = Vec::with_capacity(positions.len());
+            let mut y_offsets = Vec::with_capacity(positions.len());
             for (info, pos) in infos.iter().zip(positions.iter()) {
                 glyph_ids.push(info.glyph_id as u16);
                 advances.push(pos.x_advance as f32 * scale);
+                x_offsets.push(pos.x_offset as f32 * scale);
+                y_offsets.push(pos.y_offset as f32 * scale);
             }
             return GlyphRun {
                 glyph_ids,
                 advances,
                 font_size,
+                x_offsets,
+                y_offsets,
             };
         }
     }
-    // Stub: half-em advances.
+    // Stub: half-em advances (no mark offsets).
     GlyphRun {
         glyph_ids: (0..n as u16).collect(),
         advances: vec![font_size * 0.5; n],
         font_size,
+        x_offsets: Vec::new(),
+        y_offsets: Vec::new(),
     }
+}
+
+/// Headless stub raster: paint axis-aligned bars per advance for tests / fallback.
+///
+/// Real outline raster is FreeType/skia-class and still host-canvas for interactive
+/// type (P3-15/17). This keeps core able to produce a pixel buffer from a [`GlyphRun`]
+/// without React holding pixels.
+#[must_use]
+pub fn rasterize_stub_run(
+    run: &GlyphRun,
+    rgba: [u8; 4],
+    pad: u32,
+) -> (u32, u32, Vec<u8>) {
+    let total_w: f32 = run.advances.iter().sum();
+    let h = run.font_size.max(1.0).ceil() as u32 + pad * 2;
+    let w = (total_w.ceil() as u32).max(1) + pad * 2;
+    let mut out = vec![0u8; (w * h * 4) as usize];
+    let bar_h = (run.font_size * 0.7).max(1.0).ceil() as i32;
+    let baseline = (pad as i32) + (run.font_size * 0.85).ceil() as i32;
+    let mut x = pad as f32;
+    for (i, adv) in run.advances.iter().enumerate() {
+        let ox = run.x_offsets.get(i).copied().unwrap_or(0.0);
+        let oy = run.y_offsets.get(i).copied().unwrap_or(0.0);
+        let bw = (*adv * 0.85).max(1.0).ceil() as i32;
+        let gx = (x + ox).round() as i32;
+        let gy = baseline + oy.round() as i32 - bar_h;
+        for dy in 0..bar_h {
+            for dx in 0..bw {
+                let px = gx + dx;
+                let py = gy + dy;
+                if px < 0 || py < 0 || px >= w as i32 || py >= h as i32 {
+                    continue;
+                }
+                let o = ((py as u32 * w + px as u32) * 4) as usize;
+                out[o] = rgba[0];
+                out[o + 1] = rgba[1];
+                out[o + 2] = rgba[2];
+                out[o + 3] = rgba[3];
+            }
+        }
+        x += adv;
+    }
+    (w, h, out)
 }
 
 /// Shape a full [`TextFrame`] into runs (one GlyphRun per style run).

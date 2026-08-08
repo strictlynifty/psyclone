@@ -6941,6 +6941,36 @@ export function registerShellFileCommands(): void {
       'selectiveColor',
       ['Image', 'Adjustments'],
     ],
+    [
+      'filter.surfaceBlurDialog',
+      'Surface Blur…',
+      'surfaceBlur',
+      ['Filter', 'Blur'],
+    ],
+    [
+      'filter.motionBlurDialog',
+      'Motion Blur…',
+      'motionBlur',
+      ['Filter', 'Blur'],
+    ],
+    [
+      'filter.unsharpMaskDialog',
+      'Unsharp Mask…',
+      'unsharpMask',
+      ['Filter', 'Sharpen'],
+    ],
+    [
+      'filter.offsetDialog',
+      'Offset…',
+      'offsetFilter',
+      ['Filter', 'Other'],
+    ],
+    [
+      'image.gradientMapDialog',
+      'Gradient Map…',
+      'gradientMap',
+      ['Image', 'Adjustments'],
+    ],
   ] as const) {
     try {
       registerCommand({

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (SelectiveColor·B&W·CM + Poisson heal)
-**Tip:** `7136cb9` · branch `main`
+**Last updated:** 2026-08-08 (type offsets · filter multi-dialogs · adjust suite)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -30,8 +30,9 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | Hue/Sat (HSL), Color Balance, Shadows/Highlights, Smart Sharpen dialogs | LIVE |
 | **P3-22** Poisson membrane heal + harmonic spot heal | LIVE |
 | Type preview: fonts.ready + host CSS family | LIVE |
-| Replace Color / Photo Filter / Vibrance / B&W / Channel Mixer / Selective Color | LIVE |
-| Core ColorBalance kernel + Hue/Sat full params | LIVE |
+| Full multi-adjust suite (incl. Selective Color, B&W, Channel Mixer) | LIVE |
+| Surface/Motion/USM/Offset/GradientMap multi-param filter dialogs | LIVE |
+| **P3-15** glyph offsets + stub raster (interactive still canvas bake) | LIVE |
 | ~20 single-param filter dialogs · Patterns · type host face (prior) | LIVE |
 
 ## Exit honesty
@@ -39,9 +40,9 @@ Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-paint::heal poisson/harmonic · kernels hue/color-balance · adjustDialogs
+text:: layout offsets + stub raster · paint::heal · adjustDialogs
 
 ## Next unblocked (large)
-- Type core rustybuzz→raster (still canvas bake for interactive)
-- Replace Color / Photo Filter multi-dialogs polish
+- Type outline raster (FreeType-class) when font blobs available
+- Custom 3×3 filter dialog polish
 - #1/#6/#9 external

@@ -7,7 +7,7 @@ pub mod fallback;
 pub mod shape;
 
 pub use fallback::{default_policy_faces, FallbackChain, FontFaceInfo};
-pub use shape::{shape_frame, shape_stub, shape_text};
+pub use shape::{rasterize_stub_run, shape_frame, shape_stub, shape_text};
 
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,12 @@ pub struct GlyphRun {
     pub glyph_ids: Vec<u16>,
     pub advances: Vec<f32>,
     pub font_size: f32,
+    /// Per-glyph x offsets from the shaper (scaled to font size), empty when stub.
+    #[serde(default)]
+    pub x_offsets: Vec<f32>,
+    /// Per-glyph y offsets from the shaper (scaled to font size), empty when stub.
+    #[serde(default)]
+    pub y_offsets: Vec<f32>,
 }
 
 /// A style run over a text range.
@@ -97,13 +103,15 @@ pub fn layout_lines_aligned(
         .fold(12.0_f32, f32::max)
         + leading.max(0.0);
     for run in runs {
-        for adv in &run.advances {
+        for (gi, adv) in run.advances.iter().enumerate() {
             if x - origin[0] + adv > max_w && x > origin[0] {
                 x = origin[0];
                 y += line_h;
                 line += 1;
             }
-            raw.push([x, y]);
+            let ox = run.x_offsets.get(gi).copied().unwrap_or(0.0);
+            let oy = run.y_offsets.get(gi).copied().unwrap_or(0.0);
+            raw.push([x + ox, y + oy]);
             line_of.push(line);
             advs.push(*adv);
             x += adv;
@@ -167,6 +175,8 @@ mod tests {
             glyph_ids: vec![1, 2, 3, 4],
             advances: vec![10.0, 10.0, 10.0, 10.0],
             font_size: 12.0,
+            x_offsets: vec![],
+            y_offsets: vec![],
         };
         let pos = layout_lines_ex(&[run], [0.0, 0.0], Some(25.0), 2.0);
         assert_eq!(pos.len(), 4);
@@ -180,11 +190,45 @@ mod tests {
             glyph_ids: vec![1, 2],
             advances: vec![10.0, 10.0],
             font_size: 12.0,
+            x_offsets: vec![],
+            y_offsets: vec![],
         };
         let left = layout_lines_aligned(&[run.clone()], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Left);
         let center =
             layout_lines_aligned(&[run], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Center);
         assert!(center[0][0] > left[0][0], "center should shift right of left");
         assert!((center[0][0] - 40.0).abs() < 1.0, " (100-20)/2 = 40");
+    }
+
+    #[test]
+    fn layout_applies_glyph_offsets() {
+        let run = GlyphRun {
+            glyph_ids: vec![1],
+            advances: vec![10.0],
+            font_size: 12.0,
+            x_offsets: vec![3.0],
+            y_offsets: vec![-2.0],
+        };
+        let pos = layout_lines(&[run], [0.0, 0.0], None);
+        assert_eq!(pos.len(), 1);
+        assert!((pos[0][0] - 3.0).abs() < 1e-5);
+        assert!((pos[0][1] + 2.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn stub_raster_fills_opaque() {
+        let run = GlyphRun {
+            glyph_ids: vec![1, 2],
+            advances: vec![8.0, 8.0],
+            font_size: 10.0,
+            x_offsets: vec![],
+            y_offsets: vec![],
+        };
+        let (w, h, rgba) = crate::text::shape::rasterize_stub_run(&run, [0, 0, 0, 255], 2);
+        assert!(w >= 16);
+        assert!(h >= 10);
+        assert_eq!(rgba.len(), (w * h * 4) as usize);
+        // At least one opaque pixel from the stub bars.
+        assert!(rgba.chunks(4).any(|p| p[3] > 0));
     }
 }

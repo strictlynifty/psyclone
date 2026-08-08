@@ -207,15 +207,52 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::GradientMap => {
+            let parse_rgb = |prefix: &str, def: [u8; 3]| -> [u8; 3] {
+                let key = |ch: &str| format!("{prefix}{ch}");
+                let r = params
+                    .get(&key("R"))
+                    .or_else(|| params.get(&format!("{prefix}r")))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(f64::from(def[0]))
+                    .clamp(0.0, 255.0) as u8;
+                let g = params
+                    .get(&key("G"))
+                    .or_else(|| params.get(&format!("{prefix}g")))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(f64::from(def[1]))
+                    .clamp(0.0, 255.0) as u8;
+                let b = params
+                    .get(&key("B"))
+                    .or_else(|| params.get(&format!("{prefix}b")))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(f64::from(def[2]))
+                    .clamp(0.0, 255.0) as u8;
+                [r, g, b]
+            };
+            let black = if let Some(arr) = params.get("black").and_then(|v| v.as_array()) {
+                [
+                    arr.first().and_then(|v| v.as_f64()).unwrap_or(0.0) as u8,
+                    arr.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0) as u8,
+                    arr.get(2).and_then(|v| v.as_f64()).unwrap_or(40.0) as u8,
+                ]
+            } else {
+                parse_rgb("black", [0, 0, 40])
+            };
+            let white = if let Some(arr) = params.get("white").and_then(|v| v.as_array()) {
+                [
+                    arr.first().and_then(|v| v.as_f64()).unwrap_or(255.0) as u8,
+                    arr.get(1).and_then(|v| v.as_f64()).unwrap_or(220.0) as u8,
+                    arr.get(2).and_then(|v| v.as_f64()).unwrap_or(180.0) as u8,
+                ]
+            } else {
+                parse_rgb("white", [255, 220, 180])
+            };
             apply_params_rgba8(
                 width,
                 height,
                 src,
                 dst,
-                &crate::document::AdjustmentParams::GradientMap {
-                    black: [0, 0, 40],
-                    white: [255, 220, 180],
-                },
+                &crate::document::AdjustmentParams::GradientMap { black, white },
             );
         }
         KernelId::BlackAndWhite => {

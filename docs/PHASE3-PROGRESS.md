@@ -6,18 +6,18 @@
 ## Resume
 
 ```
-Selective Color + B&W + Channel Mixer; full multi-adjust suite;
-type fonts.ready; Poisson heal. Exit complete: NO.
+Type glyph offsets + Surface/Motion/USM/Offset/GradientMap dialogs;
+full multi-adjust suite; Poisson heal. Exit complete: NO.
 ```
 
 ## Latest wave (large)
 
 | Area | Detail |
 |------|--------|
-| **P3-19** | Selective Color + B&W + Channel Mixer; prior Levels/Hue/CB/RC/PF/Vibrance |
-| **P3-16/17** | Type preview waits fonts.ready + host FontFace CSS family |
+| **P3-15** | GlyphRun x/y offsets from rustybuzz; layout applies; stub raster |
+| **P3-20** | Surface/Motion/USM/Offset multi-dialogs; Gradient Map colours |
+| **P3-19** | Full multi-adjust suite (Selective Color, B&W, CM, Levels…) |
 | **P3-22** | Discrete Poisson membrane heal; harmonic spot heal |
-| **P3-20** | Smart Sharpen multi-param; prior single-param suite |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

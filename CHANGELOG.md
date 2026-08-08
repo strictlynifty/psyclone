@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Type glyph offsets + multi-param filter dialogs (2026-08-08)
+
+- **P3-15:** GlyphRun carries rustybuzz x/y offsets; layout applies them; stub raster for headless runs.
+- **P3-20 dialogs:** Surface Blur, Motion Blur, Unsharp Mask, Offset, Gradient Map multi-control.
+- Gradient Map kernel accepts black/white colours via `extra_json`.
+
 ### Black & White · Channel Mixer · Selective Color dialogs (2026-08-08)
 
 - **Black & White…** reds/greens/blues weight sliders (percent → kernel).

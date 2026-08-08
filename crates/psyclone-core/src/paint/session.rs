@@ -4325,14 +4325,56 @@ impl PaintWorkspace {
         let params = match kernel {
             KernelId::AddNoise => serde_json::json!({ "amount": param.clamp(0.0, 1.0), "seed": 1 }),
             KernelId::UnsharpMask => {
-                serde_json::json!({ "radius": param.max(0.0), "amount": 0.6 })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "radius": param.max(0.0), "amount": 0.6 })
+                    }
+                } else {
+                    serde_json::json!({ "radius": param.max(0.0), "amount": 0.6 })
+                }
             }
             KernelId::MotionBlur => {
-                serde_json::json!({ "length": param.max(1.0), "angle": 0.0 })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "length": param.max(1.0), "angle": 0.0 })
+                    }
+                } else {
+                    serde_json::json!({ "length": param.max(1.0), "angle": 0.0 })
+                }
             }
             KernelId::Offset => {
-                let d = param.round() as i32;
-                serde_json::json!({ "dx": d, "dy": d })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        let d = param.round() as i32;
+                        serde_json::json!({ "dx": d, "dy": d })
+                    }
+                } else {
+                    let d = param.round() as i32;
+                    serde_json::json!({ "dx": d, "dy": d })
+                }
+            }
+            KernelId::GradientMap => {
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "black": [0, 0, 40],
+                            "white": [255, 220, 180]
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "black": [0, 0, 40],
+                        "white": [255, 220, 180]
+                    })
+                }
             }
             KernelId::Mosaic => serde_json::json!({ "cellSize": param.max(2.0) }),
             KernelId::Clouds => serde_json::json!({ "seed": 1 }),
@@ -4394,7 +4436,15 @@ impl PaintWorkspace {
                 serde_json::json!({ "level": param.round().clamp(0.0, 255.0) })
             }
             KernelId::SurfaceBlur => {
-                serde_json::json!({ "radius": param.max(0.0), "threshold": 15.0 })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({ "radius": param.max(0.0), "threshold": 15.0 })
+                    }
+                } else {
+                    serde_json::json!({ "radius": param.max(0.0), "threshold": 15.0 })
+                }
             }
             KernelId::RadialBlur => {
                 serde_json::json!({ "amount": param.max(1.0) })
