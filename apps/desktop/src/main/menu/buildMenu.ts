@@ -65,6 +65,7 @@ export const MENU_DOC_COMMANDS = [
   'file.imageProcessor',
   'file.variables',
   'file.runScript',
+  'file.playCurrentAction',
   'edit.undo',
   'edit.redo',
   'edit.cut',
@@ -260,6 +261,7 @@ export function buildApplicationMenu(
             live('Image Processor…', 'file.imageProcessor'),
             live(ml('variables.title', 'Variables…'), 'file.variables'),
             live('Run Script (JSON)…', 'file.runScript'),
+            live('Play Current Action', 'file.playCurrentAction'),
           ],
         },
         ...(isMac
@@ -503,6 +505,7 @@ export function applyMenuState(state: { readonly hasDocument: boolean }): void {
     'file.batch',
     'file.imageProcessor',
     'file.runScript',
+    'file.playCurrentAction',
     'view.proofColors',
     'view.gamutWarning',
     'view.simulatePaperWhite',

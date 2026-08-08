@@ -27,19 +27,32 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerOpacity': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerOpacity: layerId required');
-        st.setLayerOpacity(id, Math.max(0, Math.min(255, Math.round(num('opacity', 255)))));
+        const opacity = Math.max(0, Math.min(255, Math.round(num('opacity', 255))));
+        st.setLayerOpacity(id, opacity);
+        try {
+          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            await coreSetLayerBlend(id, { opacity });
+          }
+        } catch {
+          /* core optional */
+        }
         return;
       }
       case 'setLayerVisible': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerVisible: layerId required');
-        st.setLayerVisible(id, bool('visible'));
+        const visible =
+          params.visible === undefined ? true : Boolean(params.visible);
+        st.setLayerVisible(id, visible);
         try {
           const { coreSetLayerVisible, isCorePaintAvailable } = await import(
             '../viewport/corePaint.js'
           );
           if (isCorePaintAvailable()) {
-            await coreSetLayerVisible(id, bool('visible'));
+            await coreSetLayerVisible(id, visible);
           }
         } catch {
           /* core optional */
@@ -55,18 +68,29 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setBlendMode': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setBlendMode: layerId required');
-        const mode = str('blendMode') || 'norm';
-        const L = d.layers[id];
+        const mode = (str('blendMode') || 'norm').padEnd(4, ' ').slice(0, 4);
+        const L = st.document.layers[id];
         if (!L) throw new Error('setBlendMode: missing layer');
+        const doc = st.document;
         st.setDocument({
-          ...d,
+          ...doc,
           layers: {
-            ...d.layers,
-            [id]: { ...L, blendMode: mode.padEnd(4, ' ').slice(0, 4) },
+            ...doc.layers,
+            [id]: { ...L, blendMode: mode },
           },
-          revision: d.revision + 1,
+          revision: doc.revision + 1,
           dirty: true,
         });
+        try {
+          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
+            '../viewport/corePaint.js'
+          );
+          if (isCorePaintAvailable()) {
+            await coreSetLayerBlend(id, { blendMode: mode });
+          }
+        } catch {
+          /* optional */
+        }
         return;
       }
       case 'deleteLayer': {
@@ -109,23 +133,94 @@ export function createUiScriptHandler(): CommandHandler {
         }
         return;
       }
-      case 'applyFilter': {
-        const name = str('name') || str('filterId') || 'gaussianBlur';
-        st.setStatusMessage(`script applyFilter: ${name} (param accepted; play via Filter menu)`);
+      case 'applyFilter':
+      case 'galleryFilter': {
+        const id = str('layerId') || d.activeLayerId;
+        if (!id) throw new Error(`${commandId}: layerId required`);
+        const filter =
+          str('filterId') ||
+          str('filter') ||
+          str('name') ||
+          'gaussianBlur';
+        const nested = params.params as { radius?: number; amount?: number } | undefined;
+        const amount = num(
+          'amount',
+          nested?.radius ?? nested?.amount ?? num('param', 2),
+        );
+        const {
+          coreApplyPaintFilter,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          st.setStatusMessage(
+            `script ${commandId}: core not ready (${filter})`,
+          );
+          return;
+        }
+        const ok = await coreApplyPaintFilter(
+          id,
+          filter as import('../viewport/corePaint.js').PaintFilterName,
+          amount,
+        );
+        if (!ok) throw new Error(`script ${commandId}: filter ${filter} failed`);
+        const doc = st.document;
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = st.view;
+          await coreFlattenToCanvas(
+            canvas,
+            doc.width,
+            doc.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        st.setStatusMessage(`script ${commandId}: ${filter} @ ${amount}`);
         return;
       }
       case 'resizeDocument': {
-        try {
-          const { runCommand, asCommandId } = await import('@psyclone/ui-state');
-          // Image size command prompts; set status with intended size.
+        const width = Math.max(1, Math.round(num('width', d.width)));
+        const height = Math.max(1, Math.round(num('height', d.height)));
+        const {
+          coreResize,
+          isCorePaintAvailable,
+          coreFlattenToCanvas,
+        } = await import('../viewport/corePaint.js');
+        if (!isCorePaintAvailable()) {
+          // Session chrome only when no paint host.
+          st.setDocument({
+            ...d,
+            width,
+            height,
+            revision: d.revision + 1,
+            dirty: true,
+          });
           st.setStatusMessage(
-            `script resizeDocument: ${num('width')}×${num('height')} — use Image ▸ Image Size for interactive resize`,
+            `script resizeDocument: session ${width}×${height} (no core)`,
           );
-          void runCommand;
-          void asCommandId;
-        } catch {
-          /* */
+          return;
         }
+        const ok = await coreResize(width, height, 'bilinear');
+        if (!ok) throw new Error('script resizeDocument: core resize failed');
+        st.setDocument({
+          ...st.document,
+          width,
+          height,
+          revision: st.document.revision + 1,
+          dirty: true,
+        });
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas) {
+          const v = st.view;
+          await coreFlattenToCanvas(canvas, width, height, v.zoom, v.panX, v.panY);
+        }
+        st.setStatusMessage(`script resizeDocument: ${width}×${height}`);
         return;
       }
       case 'applyLayerComp': {
@@ -228,10 +323,12 @@ export function createUiScriptHandler(): CommandHandler {
         return;
       }
       case 'paintStroke':
-      case 'liquifyCommit':
-      case 'galleryFilter': {
+      case 'liquifyCommit': {
+        // Full dab/mesh replay is core play_action_with_paint; host path is honest.
+        const dabs = params.dabs;
+        const n = Array.isArray(dabs) ? dabs.length : 0;
         st.setStatusMessage(
-          `script ${commandId}: accepted (pixel path is paint-host / modal; not headless)`,
+          `script ${commandId}: accepted (${n} dab(s)/mesh — pixel replay via core Actions when available)`,
         );
         return;
       }

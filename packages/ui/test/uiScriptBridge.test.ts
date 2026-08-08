@@ -33,6 +33,14 @@ describe('uiScriptBridge P6-05', () => {
     expect(listComps().some((c) => c.name === 'ScriptComp')).toBe(true);
   });
 
+  it('resizeDocument updates session size without core', async () => {
+    const h = createUiScriptHandler();
+    await h('resizeDocument', { width: 120, height: 80 });
+    const d = useSessionStore.getState().document;
+    expect(d.width).toBe(120);
+    expect(d.height).toBe(80);
+  });
+
   it('rejects unhandled allow-list miss only via throw on garbage', async () => {
     const h = createUiScriptHandler();
     await expect(h('notARealCommand', {})).rejects.toThrow(/unhandled/);

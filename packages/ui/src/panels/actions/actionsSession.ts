@@ -95,6 +95,22 @@ export function getActionSetsRaw(): readonly ActionSetState[] {
   return sets;
 }
 
+/** Current Actions panel selection (for Automate ▸ Play Current Action). */
+export function getCurrentActionNames(): {
+  setName: string;
+  actionName: string;
+} {
+  return { setName: currentSet, actionName: currentAction };
+}
+
+export function setCurrentAction(setName: string, actionName: string): void {
+  if (sets.some((s) => s.name === setName)) currentSet = setName;
+  const set = sets.find((s) => s.name === currentSet);
+  if (set?.actions.some((a) => a.name === actionName)) {
+    currentAction = actionName;
+  }
+}
+
 /** Append a step while recording (no-op when not recording). */
 export function recordActionStep(
   commandId: string,

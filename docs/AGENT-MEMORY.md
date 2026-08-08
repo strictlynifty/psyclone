@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (fill layers · selection save/load · help human-required)
-**Tip:** `d15fc1d` · branch `main`
+**Last updated:** 2026-08-08 (actions↔script bridge · filter/resize script ops)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,16 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **Layer fills menu** | Solid / Gradient / Pattern fill layers on native menu |
-| **Select save/load** | Save/Load Selection + All/Deselect Layers |
-| **Export PSD** | File ▸ Export ▸ Export as PSD |
-| **Help human-required** | Status + open GitHub docs/human-required.md |
-| **Window Preferences** | Native Window ▸ Preferences |
-| Prior | PNG-in-ICO · Select modify · script bridge · proof |
+| **Actions play** | Unified with `createUiScriptHandler` (no duplicate partial handler) |
+| **Script filter/resize** | Real core paint filter + workspace resize |
+| **Play Current Action** | Automate menu + current selection APIs |
+| Prior | fill menus · PNG-in-ICO · human-required · script JSON |
 
 ## Tests
 
-buildMenu · i18n
+uiScriptBridge **4** · buildMenu
 
 ## Phase map (honest)
 
@@ -49,9 +47,9 @@ buildMenu · i18n
 
 ## Blocked
 
-See **`docs/human-required.md`**. Unblocked residual is largely menu/surface polish; product-complete remains human-gated.
+See **`docs/human-required.md`**.
 
 ## Decisions
 
-- Help ▸ Human-required opens the GitHub blob URL (no local file protocol in web).
-- Menu only wires existing `registerAll` / select command ids.
+- One play path for Actions + JSON scripts reduces drift (adversarial: single allow-list).
+- paintStroke/liquify still honesty-only without dab arrays / mesh commit.

@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Actions play = script bridge; real filter/resize script ops (2026-08-08)
+
+- **P6-02/05**: Actions panel play uses `createUiScriptHandler` (same as Run Script JSON).
+- Script bridge: `applyFilter`/`galleryFilter` → `coreApplyPaintFilter`; `resizeDocument` → `coreResize` + session size; opacity/blend dual-write core.
+- Automate ▸ **Play Current Action**; `getCurrentActionNames` / `setCurrentAction`.
+
 ### Native menu fill layers, selections, preferences, human-required help (2026-08-08)
 
 - Electron: **New Fill Layer** (solid/gradient/pattern), Save/Load Selection, All/Deselect Layers.

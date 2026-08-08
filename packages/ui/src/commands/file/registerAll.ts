@@ -3208,6 +3208,36 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
+  // **P6-02** Play the Actions panel's current named action (host bridge).
+  try {
+    registerCommand({
+      id: asCommandId('file.playCurrentAction'),
+      label: 'Play Current Action',
+      menuPath: ['File', 'Automate'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          playNamedAction,
+          getCurrentActionNames,
+          getActionSets,
+        } = await import('../../panels/actions/actionsSession.js');
+        const sets = getActionSets();
+        if (sets.length === 0 || !sets[0]?.actions.length) {
+          run().setStatusMessage('Play Action: no actions in Default set');
+          return;
+        }
+        const cur = getCurrentActionNames();
+        const r = await playNamedAction(cur.setName, cur.actionName);
+        run().setStatusMessage(
+          r.ok ? `Action: ${r.message}` : `Action failed: ${r.message}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
   try {
     registerCommand({
       id: asCommandId('layer.rename'),
