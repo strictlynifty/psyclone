@@ -684,6 +684,218 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('layer.opacity'),
+      label: 'Layer Opacity…',
+      menuPath: ['Layer'],
+      accelerator: null,
+      isEnabled: () => !!run().document.activeLayerId,
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        const { parseOpacityPercent } = await import(
+          '../../layers/blendCycle.js'
+        );
+        const curPct = Math.round((L.opacity / 255) * 100);
+        const raw =
+          typeof window !== 'undefined'
+            ? window.prompt('Layer opacity 0–100%', String(curPct))
+            : null;
+        if (raw == null) {
+          run().setStatusMessage('Opacity cancelled');
+          return;
+        }
+        const pct = parseOpacityPercent(raw);
+        if (pct == null) {
+          run().setStatusMessage('Opacity: invalid');
+          return;
+        }
+        const op = Math.round((pct / 100) * 255);
+        run().setLayerOpacity(id, op);
+        if (isCorePaintAvailable()) {
+          const { coreSetLayerBlend } = await import(
+            '../../viewport/corePaint.js'
+          );
+          await coreSetLayerBlend(id, { opacity: op });
+          presentCore(run().document.width, run().document.height);
+        }
+        run().setStatusMessage(`Opacity ${pct}%`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.cycleBlend'),
+      label: 'Cycle Blend Mode',
+      menuPath: ['Layer'],
+      accelerator: 'Shift+Plus',
+      isEnabled: () => !!run().document.activeLayerId,
+      run: async () => {
+        const id = run().document.activeLayerId;
+        if (!id) return;
+        const L = run().document.layers[id];
+        if (!L) return;
+        const { nextBlendMode } = await import('../../layers/blendCycle.js');
+        const mode = nextBlendMode(L.blendMode);
+        run().setLayerBlendMode(id, mode);
+        if (isCorePaintAvailable()) {
+          const { coreSetLayerBlend } = await import(
+            '../../viewport/corePaint.js'
+          );
+          await coreSetLayerBlend(id, { blendMode: mode });
+          presentCore(run().document.width, run().document.height);
+        }
+        run().setStatusMessage(`Blend mode “${mode.trim()}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('layer.viaCopy'),
+      label: 'Layer via Copy (selection)',
+      menuPath: ['Layer', 'New'],
+      accelerator: 'CmdOrCtrl+Shift+J',
+      isEnabled: () =>
+        isCorePaintAvailable() &&
+        !!run().selection &&
+        (run().selection?.width ?? 0) > 0 &&
+        !!run().document.activeLayerId,
+      run: async () => {
+        // If selection exists, copy selection pixels to a new layer; else fall
+        // through to whole-layer duplicate (caller also has layer.duplicate).
+        const d = run().document;
+        const sel = run().selection;
+        const srcId = d.activeLayerId;
+        if (!srcId || !sel || sel.width < 1) {
+          void runCommand(asCommandId('layer.duplicate'));
+          return;
+        }
+        const { coreLayerRgba, coreEnsureLayer, coreLoadLayerPixels } =
+          await import('../../viewport/corePaint.js');
+        const exp = await coreLayerRgba(srcId, false);
+        if (!exp || exp.width < 1 || !exp.rgba) {
+          run().setStatusMessage('Layer via Copy: source empty');
+          return;
+        }
+        const sx0 = Math.max(0, Math.floor(sel.x));
+        const sy0 = Math.max(0, Math.floor(sel.y));
+        const sx1 = Math.min(d.width, sx0 + Math.floor(sel.width));
+        const sy1 = Math.min(d.height, sy0 + Math.floor(sel.height));
+        // Intersect selection with layer export bounds (doc space).
+        const lx0 = exp.left;
+        const ly0 = exp.top;
+        const lx1 = exp.left + exp.width;
+        const ly1 = exp.top + exp.height;
+        const ix0 = Math.max(sx0, lx0);
+        const iy0 = Math.max(sy0, ly0);
+        const ix1 = Math.min(sx1, lx1);
+        const iy1 = Math.min(sy1, ly1);
+        const w = ix1 - ix0;
+        const h = iy1 - iy0;
+        if (w < 1 || h < 1) {
+          run().setStatusMessage('Layer via Copy: selection misses layer pixels');
+          return;
+        }
+        const crop = new Uint8ClampedArray(w * h * 4);
+        const srcW = exp.width;
+        for (let row = 0; row < h; row++) {
+          for (let col = 0; col < w; col++) {
+            const lx = ix0 - lx0 + col;
+            const ly = iy0 - ly0 + row;
+            const si = (ly * srcW + lx) * 4;
+            const di = (row * w + col) * 4;
+            crop[di] = exp.rgba[si]!;
+            crop[di + 1] = exp.rgba[si + 1]!;
+            crop[di + 2] = exp.rgba[si + 2]!;
+            crop[di + 3] = exp.rgba[si + 3]!;
+          }
+        }
+        run().addLayer('Layer via Copy', '#cccccc');
+        const destId = run().document.activeLayerId;
+        if (!destId) return;
+        await coreEnsureLayer(destId, false);
+        const ok = await coreLoadLayerPixels(destId, ix0, iy0, w, h, crop, {
+          sourceOver: true,
+        });
+        presentCore(d.width, d.height);
+        run().setStatusMessage(
+          ok
+            ? `Layer via Copy ${w}×${h} @ ${ix0},${iy0}`
+            : 'Layer via Copy load failed',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  // View zoom commands (handlers for keymap + menus).
+  for (const [id, label, accel, kind] of [
+    ['view.zoomIn', 'Zoom In', 'CmdOrCtrl+=', 'in'],
+    ['view.zoomOut', 'Zoom Out', 'CmdOrCtrl+-', 'out'],
+    ['view.fit', 'Fit on Screen', 'CmdOrCtrl+0', 'fit'],
+    ['view.actualPixels', '100%', 'CmdOrCtrl+1', 'actual'],
+    ['view.zoomSelection', 'Zoom to Selection', null, 'sel'],
+  ] as const) {
+    try {
+      registerCommand({
+        id: asCommandId(id),
+        label,
+        menuPath: ['View'],
+        accelerator: accel,
+        isEnabled: () => run().document.width > 0,
+        run: async () => {
+          const {
+            zoomInView,
+            zoomOutView,
+            actualPixelsView,
+            fitDocumentView,
+            zoomToSelectionView,
+          } = await import('../../view/viewCommands.js');
+          const d = run().document;
+          const v = run().view;
+          const cx = d.width / 2;
+          const cy = d.height / 2;
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          const viewW = canvas?.clientWidth ?? 800;
+          const viewH = canvas?.clientHeight ?? 600;
+          let next = v;
+          if (kind === 'in') next = zoomInView(v, cx, cy);
+          else if (kind === 'out') next = zoomOutView(v, cx, cy);
+          else if (kind === 'actual') next = actualPixelsView(v, cx, cy);
+          else if (kind === 'fit')
+            next = fitDocumentView(d.width, d.height, viewW, viewH);
+          else if (kind === 'sel') {
+            const sel = run().selection;
+            if (!sel || sel.width < 1) {
+              run().setStatusMessage('Zoom to Selection: no selection');
+              return;
+            }
+            next = zoomToSelectionView(v, sel, viewW, viewH);
+          }
+          run().setView(next);
+          if (isCorePaintAvailable() && canvas) {
+            presentCore(d.width, d.height);
+          }
+          run().setStatusMessage(`Zoom ${Math.round(next.zoom * 100)}%`);
+        },
+      });
+    } catch {
+      /* already */
+    }
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('file.exportSelection'),
       label: 'Export Selection as PNG…',
       menuPath: ['File', 'Export'],
@@ -3878,12 +4090,24 @@ export function registerShellFileCommands(): void {
       );
       return;
     }
+    let quality = format === 'png' ? 1 : 0.92;
+    if (format === 'jpeg' && typeof window !== 'undefined') {
+      const raw = window.prompt('JPEG quality 1–100', '92');
+      if (raw == null) {
+        run().setStatusMessage('Export JPEG cancelled');
+        return;
+      }
+      const q = Number.parseFloat(raw);
+      if (Number.isFinite(q)) {
+        quality = Math.max(0.01, Math.min(1, q / 100));
+      }
+    }
     const blob = await exportRgbaViaCanvas(
       d.width,
       d.height,
       rgba,
       format,
-      format === 'png' ? 1 : 0.92,
+      quality,
     );
     if (!blob) {
       run().setStatusMessage(`Export ${format.toUpperCase()} failed (canvas)`);
@@ -3896,7 +4120,8 @@ export function registerShellFileCommands(): void {
     a.click();
     URL.revokeObjectURL(url);
     run().setStatusMessage(
-      `Exported ${format.toUpperCase()} ${d.width}×${d.height}`,
+      `Exported ${format.toUpperCase()} ${d.width}×${d.height}` +
+        (format === 'jpeg' ? ` · q${Math.round(quality * 100)}` : ''),
     );
   }
 

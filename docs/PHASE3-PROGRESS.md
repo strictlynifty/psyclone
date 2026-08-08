@@ -6,17 +6,17 @@
 ## Resume
 
 ```
-Solo/Show All; Bring to Front/Send to Back;
-Image Size…; Export Selection PNG. Exit product-complete: NO.
+View zoom suite; Layer Opacity/Cycle Blend; Layer via Copy;
+JPEG quality prompt. Exit product-complete: NO.
 ```
 
 ## Latest wave
 
 | Area | Detail |
 |------|--------|
-| **Layers** | Solo, Show All, Bring to Front, Send to Back |
-| **Image** | Image Size… dimension prompt |
-| **Export** | Export Selection as PNG |
+| **View** | Zoom In/Out, Fit, 100%, Zoom to Selection |
+| **Layers** | Opacity…, Cycle Blend, Layer via Copy (selection) |
+| **Export** | JPEG quality 1–100 prompt |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## Prior wave (still true)

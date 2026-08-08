@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### View zoom, opacity, blend cycle, via copy, JPEG quality (2026-08-07)
+
+- **View:** Zoom In/Out, Fit on Screen, 100%, Zoom to Selection (real handlers).
+- **Layers:** Opacity…, Cycle Blend Mode, Layer via Copy from selection (⌘⇧J).
+- **Export:** JPEG quality prompt on export.
+
 ### Solo, arrange, Image Size, export selection (2026-08-07)
 
 - **Layers:** Solo Active Layer, Show All Layers (core visibility sync), Bring to Front / Send to Back.
