@@ -26,6 +26,7 @@ import {
 import { moveToolSettings } from '../viewport/moveToolSettings.js';
 import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
 import { wandSettings } from '../viewport/wandSettings.js';
+import { bucketSettings } from '../viewport/bucketSettings.js';
 import {
   SAMPLE_SIZES,
   type SampleSize,
@@ -52,6 +53,9 @@ export function OptionsBar(): ReactNode {
   );
   const [eyeSample, setEyeSample] = useState(eyedropperSettings.sampleSize);
   const [wandContiguous, setWandContiguous] = useState(wandSettings.contiguous);
+  const [bucketContiguous, setBucketContiguous] = useState(
+    bucketSettings.contiguous,
+  );
   // Local mirrors for type settings (module singleton is not React state).
   const [typeFamily, setTypeFamily] = useState(typeToolSettings.family);
   const [typeSize, setTypeSize] = useState(typeToolSettings.sizePx);
@@ -377,21 +381,41 @@ export function OptionsBar(): ReactNode {
           Click in · Alt out · drag marquee · double-click Fit
         </span>
       ) : toolId === 'bucket' ? (
-        <label className="psy-options-control" data-control="tolerance">
-          <span className="psy-options-label">Tolerance</span>
-          <input
-            type="number"
-            min={0}
-            max={255}
-            value={bucket.tolerance}
-            aria-label="Tolerance"
-            className="psy-options-number"
-            data-testid="bucket-tolerance"
-            onChange={(e) => {
-              setBucket({ tolerance: Number(e.target.value) || 0 });
-            }}
-          />
-        </label>
+        <>
+          <label className="psy-options-control" data-control="tolerance">
+            <span className="psy-options-label">Tolerance</span>
+            <input
+              type="number"
+              min={0}
+              max={255}
+              value={bucket.tolerance}
+              aria-label="Tolerance"
+              className="psy-options-number"
+              data-testid="bucket-tolerance"
+              onChange={(e) => {
+                setBucket({ tolerance: Number(e.target.value) || 0 });
+              }}
+            />
+          </label>
+          <label
+            className="psy-options-control"
+            data-control="bucket-contiguous"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+          >
+            <input
+              type="checkbox"
+              checked={bucketContiguous}
+              data-testid="bucket-contiguous"
+              aria-label="Contiguous"
+              onChange={(e) => {
+                const v = e.target.checked;
+                bucketSettings.contiguous = v;
+                setBucketContiguous(v);
+              }}
+            />
+            <span className="psy-options-label">Contiguous</span>
+          </label>
+        </>
       ) : toolId === 'marquee' || toolId === 'ellipse' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
           Drag · Shift 1:1 · Alt from centre · Esc clear · Delete cuts

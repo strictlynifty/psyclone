@@ -678,34 +678,116 @@ function useRegisterCommands(): void {
       colourRangeFromFg: () => {
         const id = useSessionStore.getState().document.activeLayerId;
         if (!id) return;
-        const hex = (useSessionStore.getState().foregroundHex ?? '#000000').replace(
-          '#',
-          '',
-        );
-        const r = Number.parseInt(hex.slice(0, 2), 16) || 0;
-        const g = Number.parseInt(hex.slice(2, 4), 16) || 0;
-        const b = Number.parseInt(hex.slice(4, 6), 16) || 0;
-        void import('../tools/type/selectAmount.js').then(({ promptSelectAmount }) => {
-          const fuzz = promptSelectAmount('Color Range fuzziness', 48, {
-            min: 0,
-            max: 200,
-            integer: true,
+        void import('../color/colourRangePresets.js').then(({ hexToRgbTriple }) => {
+          void import('../color/colorRangeSession.js').then((sess) => {
+            const [r, g, b] = hexToRgbTriple(
+              useSessionStore.getState().foregroundHex ?? '#000000',
+            );
+            void import('../tools/type/selectAmount.js').then(
+              ({ promptSelectAmount }) => {
+                const fuzz = promptSelectAmount(
+                  'Color Range fuzziness (0–200)',
+                  sess.getColourRangeFuzz(),
+                  { min: 0, max: 200, integer: true },
+                );
+                if (fuzz == null) return;
+                sess.setColourRangeFuzz(fuzz);
+                // Optional: add current FG as extra sample before apply (Shift-click metaphor).
+                const extras = sess.packColourRangeExtras();
+                const invert = sess.getColourRangeInvert();
+                void import('../viewport/corePaint.js').then(
+                  async ({ coreColourRange, isCorePaintAvailable }) => {
+                    if (!isCorePaintAvailable()) return;
+                    const ok = await coreColourRange(id, r, g, b, fuzz, {
+                      extraRgb: extras,
+                      invert,
+                    });
+                    if (ok) {
+                      await syncBounds();
+                      useSessionStore
+                        .getState()
+                        .setStatusMessage(
+                          `Color Range FG rgb(${r},${g},${b})` +
+                            (extras.length
+                              ? ` +${extras.length / 3} sample(s)`
+                              : '') +
+                            ` fuzz ${fuzz}` +
+                            (invert ? ' invert' : ''),
+                        );
+                    }
+                  },
+                );
+              },
+            );
           });
-          if (fuzz == null) return;
-          void import('../viewport/corePaint.js').then(
-            async ({ coreColourRange, isCorePaintAvailable }) => {
-              if (!isCorePaintAvailable()) return;
-              const ok = await coreColourRange(id, r, g, b, fuzz);
-              if (ok) {
-                await syncBounds();
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    `Color Range FG rgb(${r},${g},${b}) fuzz ${fuzz}`,
-                  );
-              }
+        });
+      },
+      colourRangePreset: (preset: string) => {
+        const id = useSessionStore.getState().document.activeLayerId;
+        if (!id) return;
+        void import('../color/colorRangeSession.js').then((sess) => {
+          void import('../tools/type/selectAmount.js').then(
+            ({ promptSelectAmount }) => {
+              const fuzz = promptSelectAmount(
+                `Color Range “${preset}” fuzziness`,
+                sess.getColourRangeFuzz(),
+                { min: 0, max: 200, integer: true },
+              );
+              if (fuzz == null) return;
+              sess.setColourRangeFuzz(fuzz);
+              const invert = sess.getColourRangeInvert();
+              void import('../viewport/corePaint.js').then(
+                async ({ coreColourRange, isCorePaintAvailable }) => {
+                  if (!isCorePaintAvailable()) return;
+                  const ok = await coreColourRange(id, 0, 0, 0, fuzz, {
+                    preset,
+                    invert,
+                  });
+                  if (ok) {
+                    await syncBounds();
+                    useSessionStore
+                      .getState()
+                      .setStatusMessage(
+                        `Color Range preset “${preset}” fuzz ${fuzz}` +
+                          (invert ? ' invert' : ''),
+                      );
+                  }
+                },
+              );
             },
           );
+        });
+      },
+      colourRangeAddFgSample: () => {
+        void import('../color/colourRangePresets.js').then(({ hexToRgbTriple }) => {
+          void import('../color/colorRangeSession.js').then((sess) => {
+            const rgb = hexToRgbTriple(
+              useSessionStore.getState().foregroundHex ?? '#000000',
+            );
+            sess.addColourRangeSample(rgb);
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                `Color Range sample +rgb(${rgb[0]},${rgb[1]},${rgb[2]}) · ${sess.listColourRangeExtras().length} extra(s)`,
+              );
+          });
+        });
+      },
+      colourRangeClearSamples: () => {
+        void import('../color/colorRangeSession.js').then((sess) => {
+          sess.clearColourRangeSamples();
+          useSessionStore.getState().setStatusMessage('Color Range samples cleared');
+        });
+      },
+      colourRangeToggleInvert: () => {
+        void import('../color/colorRangeSession.js').then((sess) => {
+          const next = !sess.getColourRangeInvert();
+          sess.setColourRangeInvert(next);
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              next ? 'Color Range invert ON' : 'Color Range invert OFF',
+            );
         });
       },
       similar: (fuzz) => {

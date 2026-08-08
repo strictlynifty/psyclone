@@ -1089,6 +1089,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     b,
                     a,
                     tolerance,
+                    contiguous,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1099,8 +1100,18 @@ pub fn psy_submit(batch_json: &str) -> String {
                             ))
                         })?;
                         push_paint_undo(ws);
-                        ws.flood_fill(*layer, *x, *y, *r, *g, *b, *a, *tolerance)
-                            .map_err(cmd_err)?;
+                        ws.flood_fill(
+                            *layer,
+                            *x,
+                            *y,
+                            *r,
+                            *g,
+                            *b,
+                            *a,
+                            *tolerance,
+                            *contiguous,
+                        )
+                        .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(), PsyError>(())
                     })?;
@@ -1325,12 +1336,24 @@ pub fn psy_submit(batch_json: &str) -> String {
                     g,
                     b,
                     fuzziness,
+                    extra_rgb,
+                    invert,
+                    preset,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.colour_range_select(*layer, *r, *g, *b, *fuzziness)
-                                .map_err(cmd_err)?;
+                            ws.colour_range_select(
+                                *layer,
+                                *r,
+                                *g,
+                                *b,
+                                *fuzziness,
+                                extra_rgb,
+                                *invert,
+                                preset,
+                            )
+                            .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

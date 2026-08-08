@@ -14,6 +14,7 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import { bucketSettings } from './bucketSettings.js';
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
@@ -69,6 +70,7 @@ export function useBucketTool(): void {
       e.preventDefault();
       const [r, g, b] = hexToRgb(useSessionStore.getState().foregroundHex);
       const tol = useSessionStore.getState().bucket.tolerance;
+      const contiguous = bucketSettings.contiguous;
       void coreFloodFill(
         activeLayerId,
         Math.floor(p.x),
@@ -78,6 +80,7 @@ export function useBucketTool(): void {
         b,
         255,
         tol,
+        contiguous,
       ).then((ok) => {
         if (ok && coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;
@@ -93,7 +96,8 @@ export function useBucketTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Bucket fill @ (${Math.floor(p.x)},${Math.floor(p.y)}) tol ${tol}`,
+              `Bucket fill @ (${Math.floor(p.x)},${Math.floor(p.y)}) tol ${tol}` +
+                (contiguous ? ' contiguous' : ' global'),
             );
         } else {
           useSessionStore.getState().setStatusMessage('Paint bucket failed');

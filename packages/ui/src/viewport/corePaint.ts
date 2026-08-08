@@ -571,6 +571,11 @@ export async function coreColourRange(
   g: number,
   b: number,
   fuzziness: number,
+  opts?: {
+    readonly extraRgb?: readonly number[];
+    readonly invert?: boolean;
+    readonly preset?: string;
+  },
 ): Promise<boolean> {
   return submitPaint(`sel-cr-${mirrorLayerId}`, [
     {
@@ -580,6 +585,9 @@ export async function coreColourRange(
       g: g & 255,
       b: b & 255,
       fuzziness,
+      extra_rgb: opts?.extraRgb ? Array.from(opts.extraRgb) : [],
+      invert: opts?.invert ?? false,
+      preset: opts?.preset ?? '',
     },
   ]);
 }
@@ -1104,6 +1112,7 @@ export async function coreFloodFill(
   b: number,
   a: number,
   tolerance: number,
+  contiguous = true,
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -1124,6 +1133,7 @@ export async function coreFloodFill(
         b: b & 255,
         a: a & 255,
         tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
+        contiguous,
       },
     ],
     deadlineMs: null,

@@ -6,9 +6,9 @@
 ## Resume
 
 ```
-Wand Contiguous; freehand+polygonal Lasso; eyedropper sample size;
-marquee Shift/Alt; zoom marquee + Fit dbl-click;
-Colour Range 06 §3.8; Move auto-select + checkbox.
+Colour Range multi-sample + presets + invert (06 §3.8);
+Bucket Contiguous; Wand Contiguous; freehand lasso;
+eyedropper sample; marquee Shift/Alt; zoom marquee; Move auto-select.
 Exit product-complete: NO.
 ```
 
@@ -16,12 +16,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Wand** | Contiguous checkbox → MagicWandSelect |
-| **Lasso** | Freehand drag close + polygonal click + Backspace |
-| **Eyedropper** | Sample Size average (point…31×31) |
-| **Select** | Marquee Shift/Alt; Colour Range `06` §3.8 |
-| **View** | Zoom marquee; Hand/Zoom double-click Fit |
-| **Move** | Auto-select + checkbox |
+| **Select** | Colour Range multi-sample, invert, 10 presets, menu wiring |
+| **Bucket** | Contiguous on/off → FloodFillPaint |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

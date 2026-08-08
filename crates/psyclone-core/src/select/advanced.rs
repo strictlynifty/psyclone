@@ -10,11 +10,11 @@ use crate::vector::CoverageBuffer;
 
 /// Colour Range: fractional mask by sample colour(s).
 ///
-/// Normative metric from `06` §3.8 (single sample S here; multi-sample is min over i):
+/// Normative metric from `06` §3.8:
 /// ```text
-/// d(p)     = max over channels |I_c(p) − S_c|     // chebyshev, not Euclidean
+/// d(p)     = min over samples i of max over channels |I_c(p) − S_{i,c}|  // chebyshev
 /// cov_c(p) = clamp(1 − d(p) / (F · 255/200), 0, 1)  // F=200 ⇒ all selected
-/// mask     = round(255 · cov_c)
+/// mask     = round(255 · (invert ? 1 − cov : cov))
 /// ```
 /// `fuzziness` is F ∈ [0, 200]. F=0 keeps exact RGB matches only.
 #[must_use]
@@ -25,7 +25,23 @@ pub fn colour_range_mask(
     target: [u8; 3],
     fuzziness: f32,
 ) -> CoverageBuffer {
+    colour_range_mask_samples(width, height, rgba, &[target], fuzziness, false)
+}
+
+/// Multi-sample Colour Range (`06` §3.8). Empty `samples` yields empty mask.
+#[must_use]
+pub fn colour_range_mask_samples(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    samples: &[[u8; 3]],
+    fuzziness: f32,
+    invert: bool,
+) -> CoverageBuffer {
     let mut m = CoverageBuffer::new(width, height);
+    if samples.is_empty() {
+        return m;
+    }
     let n = (width as usize) * (height as usize);
     let f = fuzziness.clamp(0.0, 200.0);
     // Denominator of the linear ramp: F · 255/200. Zero when F=0 → exact match only.
@@ -35,16 +51,222 @@ pub fn colour_range_mask(
         if o + 2 >= rgba.len() {
             break;
         }
-        let dr = (i32::from(rgba[o]) - i32::from(target[0])).unsigned_abs();
-        let dg = (i32::from(rgba[o + 1]) - i32::from(target[1])).unsigned_abs();
-        let db = (i32::from(rgba[o + 2]) - i32::from(target[2])).unsigned_abs();
-        let d = dr.max(dg).max(db) as f32;
-        let cov = if denom <= 0.0 {
-            if d < 0.5 { 255 } else { 0 }
+        let pr = rgba[o];
+        let pg = rgba[o + 1];
+        let pb = rgba[o + 2];
+        let mut d_best = f32::MAX;
+        for s in samples {
+            let dr = (i32::from(pr) - i32::from(s[0])).unsigned_abs();
+            let dg = (i32::from(pg) - i32::from(s[1])).unsigned_abs();
+            let db = (i32::from(pb) - i32::from(s[2])).unsigned_abs();
+            let d = dr.max(dg).max(db) as f32;
+            if d < d_best {
+                d_best = d;
+            }
+        }
+        let mut cov = if denom <= 0.0 {
+            if d_best < 0.5 { 255u8 } else { 0u8 }
         } else {
-            let t = (1.0 - (d / denom).min(1.0)).clamp(0.0, 1.0);
+            let t = (1.0 - (d_best / denom).min(1.0)).clamp(0.0, 1.0);
             (t * 255.0).round() as u8
         };
+        if invert {
+            cov = 255u8.saturating_sub(cov);
+        }
+        m.data[i] = cov;
+    }
+    m
+}
+
+/// Hue-window / tonal / skin Colour Range presets (`06` §3.8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ColourRangePreset {
+    Reds,
+    Yellows,
+    Greens,
+    Cyans,
+    Blues,
+    Magentas,
+    Shadows,
+    Midtones,
+    Highlights,
+    SkinTones,
+}
+
+impl ColourRangePreset {
+    /// Parse wire / UI key (case-insensitive).
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "reds" | "red" => Some(Self::Reds),
+            "yellows" | "yellow" => Some(Self::Yellows),
+            "greens" | "green" => Some(Self::Greens),
+            "cyans" | "cyan" => Some(Self::Cyans),
+            "blues" | "blue" => Some(Self::Blues),
+            "magentas" | "magenta" => Some(Self::Magentas),
+            "shadows" | "shadow" => Some(Self::Shadows),
+            "midtones" | "midtone" => Some(Self::Midtones),
+            "highlights" | "highlight" => Some(Self::Highlights),
+            "skin" | "skintones" | "skin_tones" | "skin-tones" => Some(Self::SkinTones),
+            _ => None,
+        }
+    }
+}
+
+/// Rec.709 luminance in [0,1].
+#[inline]
+fn lum709(r: u8, g: u8, b: u8) -> f32 {
+    (0.2126 * f32::from(r) + 0.7152 * f32::from(g) + 0.0722 * f32::from(b)) / 255.0
+}
+
+/// Dodge/Burn range weights (`06` §4.10) — single definition for Colour Range tonal presets.
+#[inline]
+fn w_shadows(l: f32) -> f32 {
+    let s = 0.30_f32;
+    (-(l * l) / (2.0 * s * s)).exp()
+}
+
+#[inline]
+fn w_midtones(l: f32) -> f32 {
+    let s = 0.30_f32;
+    let d = l - 0.5;
+    (-(d * d) / (2.0 * s * s)).exp()
+}
+
+#[inline]
+fn w_highlights(l: f32) -> f32 {
+    let s = 0.30_f32;
+    let d = 1.0 - l;
+    (-(d * d) / (2.0 * s * s)).exp()
+}
+
+/// RGB → HSV hue in degrees [0, 360), sat [0,1], val [0,1].
+fn rgb_to_hsv(r: u8, g: u8, b: u8) -> (f32, f32, f32) {
+    let rf = f32::from(r) / 255.0;
+    let gf = f32::from(g) / 255.0;
+    let bf = f32::from(b) / 255.0;
+    let max = rf.max(gf).max(bf);
+    let min = rf.min(gf).min(bf);
+    let d = max - min;
+    let s = if max <= 1e-6 { 0.0 } else { d / max };
+    let mut h = if d <= 1e-6 {
+        0.0
+    } else if (max - rf).abs() < 1e-6 {
+        60.0 * ((gf - bf) / d)
+    } else if (max - gf).abs() < 1e-6 {
+        60.0 * (((bf - rf) / d) + 2.0)
+    } else {
+        60.0 * (((rf - gf) / d) + 4.0)
+    };
+    while h < 0.0 {
+        h += 360.0;
+    }
+    while h >= 360.0 {
+        h -= 360.0;
+    }
+    (h, s, max)
+}
+
+/// 60°-wide hue window with cosine rolloff, centre at `centre_deg`, gated on sat > 0.1.
+fn hue_window_cov(h: f32, s: f32, centre_deg: f32, fuzziness: f32) -> f32 {
+    if s <= 0.1 {
+        return 0.0;
+    }
+    let mut dh = (h - centre_deg).abs();
+    if dh > 180.0 {
+        dh = 360.0 - dh;
+    }
+    // Base half-width 30° (60° window); fuzziness expands half-width toward 90°.
+    let half = 30.0 + (fuzziness.clamp(0.0, 200.0) / 200.0) * 60.0;
+    if dh >= half {
+        return 0.0;
+    }
+    // Cosine rolloff from 1 at centre to 0 at edge.
+    ((dh / half) * std::f32::consts::FRAC_PI_2).cos().clamp(0.0, 1.0)
+}
+
+/// Skin-tones YCbCr box (`06` §3.8): `77≤Cb≤127 ∧ 133≤Cr≤173`, softened by Fuzziness.
+fn skin_cov(r: u8, g: u8, b: u8, fuzziness: f32) -> f32 {
+    // BT.601-ish integer-friendly YCbCr
+    let y = 0.299 * f32::from(r) + 0.587 * f32::from(g) + 0.114 * f32::from(b);
+    let cb = 128.0 - 0.168736 * f32::from(r) - 0.331264 * f32::from(g) + 0.5 * f32::from(b);
+    let cr = 128.0 + 0.5 * f32::from(r) - 0.418688 * f32::from(g) - 0.081312 * f32::from(b);
+    let _ = y;
+    // Distance outside the box (0 inside).
+    let dcb = if cb < 77.0 {
+        77.0 - cb
+    } else if cb > 127.0 {
+        cb - 127.0
+    } else {
+        0.0
+    };
+    let dcr = if cr < 133.0 {
+        133.0 - cr
+    } else if cr > 173.0 {
+        cr - 173.0
+    } else {
+        0.0
+    };
+    let dist = (dcb * dcb + dcr * dcr).sqrt();
+    let soft = 1.0 + fuzziness.clamp(0.0, 200.0) * 0.25;
+    (1.0 - (dist / soft).min(1.0)).clamp(0.0, 1.0)
+}
+
+/// Colour Range preset mask (`06` §3.8).
+#[must_use]
+pub fn colour_range_preset_mask(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    preset: ColourRangePreset,
+    fuzziness: f32,
+    invert: bool,
+) -> CoverageBuffer {
+    let mut m = CoverageBuffer::new(width, height);
+    let n = (width as usize) * (height as usize);
+    let f = fuzziness.clamp(0.0, 200.0);
+    for i in 0..n {
+        let o = i * 4;
+        if o + 2 >= rgba.len() {
+            break;
+        }
+        let r = rgba[o];
+        let g = rgba[o + 1];
+        let b = rgba[o + 2];
+        let cov_f = match preset {
+            ColourRangePreset::Reds => {
+                let (h, s, _) = rgb_to_hsv(r, g, b);
+                hue_window_cov(h, s, 0.0, f)
+            }
+            ColourRangePreset::Yellows => {
+                let (h, s, _) = rgb_to_hsv(r, g, b);
+                hue_window_cov(h, s, 60.0, f)
+            }
+            ColourRangePreset::Greens => {
+                let (h, s, _) = rgb_to_hsv(r, g, b);
+                hue_window_cov(h, s, 120.0, f)
+            }
+            ColourRangePreset::Cyans => {
+                let (h, s, _) = rgb_to_hsv(r, g, b);
+                hue_window_cov(h, s, 180.0, f)
+            }
+            ColourRangePreset::Blues => {
+                let (h, s, _) = rgb_to_hsv(r, g, b);
+                hue_window_cov(h, s, 240.0, f)
+            }
+            ColourRangePreset::Magentas => {
+                let (h, s, _) = rgb_to_hsv(r, g, b);
+                hue_window_cov(h, s, 300.0, f)
+            }
+            ColourRangePreset::Shadows => w_shadows(lum709(r, g, b)),
+            ColourRangePreset::Midtones => w_midtones(lum709(r, g, b)),
+            ColourRangePreset::Highlights => w_highlights(lum709(r, g, b)),
+            ColourRangePreset::SkinTones => skin_cov(r, g, b, f),
+        };
+        let mut cov = (cov_f.clamp(0.0, 1.0) * 255.0).round() as u8;
+        if invert {
+            cov = 255u8.saturating_sub(cov);
+        }
         m.data[i] = cov;
     }
     m
@@ -335,6 +557,60 @@ mod tests {
             "chebyshev ramp should keep partial coverage, got {}",
             m.data[0]
         );
+    }
+
+    #[test]
+    fn colour_range_multi_sample_picks_nearest() {
+        // Pixel near second sample (blue-ish), far from first (red).
+        // vs blue [0,0,200]: d_cheb = max(10,10,0)=10; vs red: d≈190.
+        let rgba = vec![10u8, 10, 200, 255];
+        let m = colour_range_mask_samples(
+            1,
+            1,
+            &rgba,
+            &[[255, 0, 0], [0, 0, 200]],
+            40.0,
+            false,
+        );
+        // denom = 40*255/200 = 51; d=10 → cov ≈ 1-10/51 ≈ 0.80 → ~205
+        assert!(m.data[0] > 180, "should match blue sample, got {}", m.data[0]);
+        // With only red sample, same pixel is far → low coverage.
+        let m_red = colour_range_mask_samples(1, 1, &rgba, &[[255, 0, 0]], 40.0, false);
+        assert!(m_red.data[0] < 20, "red-only should miss blue pixel, got {}", m_red.data[0]);
+    }
+
+    #[test]
+    fn colour_range_invert_complements() {
+        let exact = vec![255u8, 0, 0, 255];
+        let m = colour_range_mask_samples(1, 1, &exact, &[[255, 0, 0]], 40.0, true);
+        assert_eq!(m.data[0], 0);
+    }
+
+    #[test]
+    fn colour_range_preset_reds_selects_red() {
+        let red = vec![220u8, 20, 20, 255];
+        let cyan = vec![20u8, 200, 200, 255];
+        let m_r = colour_range_preset_mask(1, 1, &red, ColourRangePreset::Reds, 40.0, false);
+        let m_c = colour_range_preset_mask(1, 1, &cyan, ColourRangePreset::Reds, 40.0, false);
+        assert!(m_r.data[0] > 200, "red pixel under Reds, got {}", m_r.data[0]);
+        assert!(m_c.data[0] < 40, "cyan should be low under Reds, got {}", m_c.data[0]);
+    }
+
+    #[test]
+    fn colour_range_preset_shadows_prefers_dark() {
+        let dark = vec![10u8, 10, 10, 255];
+        let bright = vec![240u8, 240, 240, 255];
+        let m_d = colour_range_preset_mask(1, 1, &dark, ColourRangePreset::Shadows, 0.0, false);
+        let m_b = colour_range_preset_mask(1, 1, &bright, ColourRangePreset::Shadows, 0.0, false);
+        assert!(m_d.data[0] > m_b.data[0]);
+        assert!(m_d.data[0] > 200);
+    }
+
+    #[test]
+    fn colour_range_preset_parse() {
+        assert_eq!(ColourRangePreset::parse("Reds"), Some(ColourRangePreset::Reds));
+        assert_eq!(ColourRangePreset::parse("skin_tones"), Some(ColourRangePreset::SkinTones));
+        assert_eq!(ColourRangePreset::parse("nope"), None);
     }
 
     #[test]

@@ -25,8 +25,8 @@ use crate::filters::adjust::{build_lut, RgbLut};
 use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
-    border_selection, colour_range_mask, contract_selection, grow_selection, quick_select_expand,
-    similar_selection, smooth_selection,
+    border_selection, colour_range_mask_samples, colour_range_preset_mask, contract_selection,
+    grow_selection, quick_select_expand, similar_selection, smooth_selection, ColourRangePreset,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
@@ -2069,7 +2069,10 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Flood-fill at (sx,sy) on one layer (scanline seed fill).
+    /// Flood-fill at (sx,sy) on one layer.
+    ///
+    /// Contiguous (default): 4-connected seed fill. Non-contiguous: every pixel
+    /// within tolerance of the seed colour is filled (Paint Bucket Contiguous off).
     pub fn flood_fill(
         &mut self,
         id: LayerId,
@@ -2080,6 +2083,7 @@ impl PaintWorkspace {
         b: u8,
         a: u8,
         tolerance: u8,
+        contiguous: bool,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2124,29 +2128,43 @@ impl PaintWorkspace {
         {
             return Ok(()); // already fill colour
         }
-        let mut stack = vec![(sx, sy)];
-        let mut visited = vec![false; w * h];
-        while let Some((x, y)) = stack.pop() {
-            if x < 0 || y < 0 || x >= self.width || y >= self.height {
-                continue;
+        if contiguous {
+            let mut stack = vec![(sx, sy)];
+            let mut visited = vec![false; w * h];
+            while let Some((x, y)) = stack.pop() {
+                if x < 0 || y < 0 || x >= self.width || y >= self.height {
+                    continue;
+                }
+                let idx = y as usize * w + x as usize;
+                if visited[idx] {
+                    continue;
+                }
+                let i = idx * 4;
+                if !pixel_matches(&buf, i) {
+                    continue;
+                }
+                visited[idx] = true;
+                buf[i] = r;
+                buf[i + 1] = g;
+                buf[i + 2] = b;
+                buf[i + 3] = a;
+                stack.push((x + 1, y));
+                stack.push((x - 1, y));
+                stack.push((x, y + 1));
+                stack.push((x, y - 1));
             }
-            let idx = y as usize * w + x as usize;
-            if visited[idx] {
-                continue;
+        } else {
+            // Non-contiguous: fill every similar pixel on the layer.
+            let n = w * h;
+            for idx in 0..n {
+                let i = idx * 4;
+                if pixel_matches(&buf, i) {
+                    buf[i] = r;
+                    buf[i + 1] = g;
+                    buf[i + 2] = b;
+                    buf[i + 3] = a;
+                }
             }
-            let i = idx * 4;
-            if !pixel_matches(&buf, i) {
-                continue;
-            }
-            visited[idx] = true;
-            buf[i] = r;
-            buf[i + 1] = g;
-            buf[i + 2] = b;
-            buf[i + 3] = a;
-            stack.push((x + 1, y));
-            stack.push((x - 1, y));
-            stack.push((x, y + 1));
-            stack.push((x, y - 1));
         }
         let op = self.layer_opacity(id);
         let bl = self.layer_blend(id);
@@ -2853,7 +2871,11 @@ impl PaintWorkspace {
         Ok(())
     }
 
-    /// Colour Range selection from a layer (**P3-21**).
+    /// Colour Range selection from a layer (**P3-21**, `06` §3.8).
+    ///
+    /// `extra_rgb` is packed RGB triples (length multiple of 3) added to the
+    /// primary `(r,g,b)` sample. When `preset` is non-empty, hue/tonal/skin
+    /// presets replace sample-colour matching.
     pub fn colour_range_select(
         &mut self,
         id: LayerId,
@@ -2861,6 +2883,9 @@ impl PaintWorkspace {
         g: u8,
         b: u8,
         fuzziness: f32,
+        extra_rgb: &[u8],
+        invert: bool,
+        preset: &str,
     ) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let roi = DocRect {
@@ -2876,13 +2901,20 @@ impl PaintWorkspace {
             PsyError::new(PsyErrorCode::Internal, "colour range flatten")
                 .with_context("detail", e.to_string())
         })?;
-        let m = colour_range_mask(
-            self.width as u32,
-            self.height as u32,
-            &buf,
-            [r, g, b],
-            fuzziness.max(0.0),
-        );
+        let w = self.width as u32;
+        let h = self.height as u32;
+        let f = fuzziness.max(0.0);
+        let m = if let Some(p) = ColourRangePreset::parse(preset) {
+            colour_range_preset_mask(w, h, &buf, p, f, invert)
+        } else {
+            let mut samples: Vec<[u8; 3]> = vec![[r, g, b]];
+            let mut i = 0usize;
+            while i + 2 < extra_rgb.len() {
+                samples.push([extra_rgb[i], extra_rgb[i + 1], extra_rgb[i + 2]]);
+                i += 3;
+            }
+            colour_range_mask_samples(w, h, &buf, &samples, f, invert)
+        };
         self.selection = Some(m.data);
         Ok(())
     }
@@ -4449,7 +4481,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0).unwrap();
+        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true).unwrap();
         let rgba = w
             .flatten_rgba(DocRect {
                 x: 0,

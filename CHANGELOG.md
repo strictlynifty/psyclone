@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Colour Range multi-sample + presets · Bucket Contiguous (2026-08-08)
+
+- **Colour Range (`06` §3.8 / P3-21):** multi-sample min-chebyshev masks; invert; presets Reds…Magentas, Shadows/Midtones/Highlights (Dodge/Burn weights), Skin Tones. Protocol `extra_rgb` / `invert` / `preset`. Select ▸ Color Range Preset menu + Add FG Sample / Clear / Invert.
+- **Paint Bucket:** Contiguous checkbox; non-contiguous fills all similar pixels on the layer (`FloodFillPaint.contiguous`).
+- Rust unit tests for multi-sample, invert, presets; vitest for preset keys.
+
 ### Magic Wand Contiguous toggle (2026-08-08)
 
 - **Wand (W):** Contiguous checkbox on options bar (default on); passes through to `MagicWandSelect`.

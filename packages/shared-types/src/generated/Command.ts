@@ -427,21 +427,33 @@ export type Command =
        */
       layer: LayerId;
       /**
-       * Target R.
+       * Primary sample R (ignored when `preset` is set).
        */
       r: number;
       /**
-       * Target G.
+       * Primary sample G.
        */
       g: number;
       /**
-       * Target B.
+       * Primary sample B.
        */
       b: number;
       /**
-       * Fuzziness (RGB distance).
+       * Fuzziness F ∈ [0, 200] (RGB ramp / hue expand).
        */
       fuzziness: number;
+      /**
+       * Extra RGB samples packed as triples (multi-sample min distance).
+       */
+      extra_rgb: Array<number>;
+      /**
+       * Invert coverage after match.
+       */
+      invert: boolean;
+      /**
+       * Preset key: reds/yellows/…/shadows/midtones/highlights/skin (empty = samples).
+       */
+      preset: string;
     }
   | {
       op: 'QuickSelect';
@@ -837,6 +849,10 @@ export type Command =
        * Max channel delta 0..=255 for seed match.
        */
       tolerance: number;
+      /**
+       * When true (default), 4-connected flood only; false = all similar pixels.
+       */
+      contiguous: boolean;
     }
   | {
       op: 'DuplicatePaintLayer';

@@ -14,6 +14,11 @@ use ts_rs::TS;
 use crate::error::PsyError;
 use crate::geometry::DocRect;
 
+#[inline]
+fn default_true() -> bool {
+    true
+}
+
 /// Transaction semantics for a batch (`03` §6.3).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -355,18 +360,27 @@ pub enum Command {
         /// Layer to sample.
         layer: crate::id::LayerId,
     },
-    /// Colour Range selection from a layer.
+    /// Colour Range selection from a layer (`06` §3.8).
     ColourRangeSelect {
         /// Sample layer.
         layer: crate::id::LayerId,
-        /// Target R.
+        /// Primary sample R (ignored when `preset` is set).
         r: u8,
-        /// Target G.
+        /// Primary sample G.
         g: u8,
-        /// Target B.
+        /// Primary sample B.
         b: u8,
-        /// Fuzziness (RGB distance).
+        /// Fuzziness F ∈ [0, 200] (RGB ramp / hue expand).
         fuzziness: f32,
+        /// Extra RGB samples packed as triples (multi-sample min distance).
+        #[serde(default)]
+        extra_rgb: Vec<u8>,
+        /// Invert coverage after match.
+        #[serde(default)]
+        invert: bool,
+        /// Preset key: reds/yellows/…/shadows/midtones/highlights/skin (empty = samples).
+        #[serde(default)]
+        preset: String,
     },
     /// Quick Selection brush dab on a layer (**P3-21**).
     QuickSelect {
@@ -596,6 +610,9 @@ pub enum Command {
         a: u8,
         /// Max channel delta 0..=255 for seed match.
         tolerance: u8,
+        /// When true (default), 4-connected flood only; false = all similar pixels.
+        #[serde(default = "default_true")]
+        contiguous: bool,
     },
     /// Duplicate a paint layer's tiles into a new LayerId (client-minted).
     DuplicatePaintLayer {

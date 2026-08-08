@@ -17,8 +17,14 @@ export type SelectionCommandHandler = {
   /** P3-21 — smooth / box-blur coverage. */
   smooth: (px: number) => void;
   loadLayerTransparency: () => void;
-  /** P3-21 — Colour Range from current FG colour. */
+  /** P3-21 — Colour Range from current FG colour (+ extra samples). */
   colourRangeFromFg: () => void;
+  /** P3-21 — Colour Range hue/tonal/skin preset (`06` §3.8). */
+  colourRangePreset: (preset: string) => void;
+  /** Push current FG into multi-sample list. */
+  colourRangeAddFgSample: () => void;
+  colourRangeClearSamples: () => void;
+  colourRangeToggleInvert: () => void;
   /** P3-21 — expand selection by colour similarity on composite. */
   similar: (fuzz: number) => void;
 };
@@ -90,6 +96,24 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       run: h.colourRangeFromFg,
     },
     {
+      id: 'select.colourRangeAddSample',
+      label: 'Color Range ▸ Add FG Sample',
+      accel: null,
+      run: h.colourRangeAddFgSample,
+    },
+    {
+      id: 'select.colourRangeClearSamples',
+      label: 'Color Range ▸ Clear Samples',
+      accel: null,
+      run: h.colourRangeClearSamples,
+    },
+    {
+      id: 'select.colourRangeInvert',
+      label: 'Color Range ▸ Toggle Invert',
+      accel: null,
+      run: h.colourRangeToggleInvert,
+    },
+    {
       id: 'select.similar',
       label: 'Similar…',
       accel: null,
@@ -128,4 +152,22 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       /* duplicate in tests */
     }
   }
+
+  // Colour Range presets (`06` §3.8) — Select ▸ Color Range Preset ▸ …
+  void import('../../color/colourRangePresets.js').then(({ COLOUR_RANGE_PRESETS }) => {
+    for (const p of COLOUR_RANGE_PRESETS) {
+      try {
+        registerCommand({
+          id: asCommandId(`select.colourRange.${p.key}`),
+          label: p.label,
+          menuPath: ['Select', 'Color Range Preset'],
+          accelerator: null,
+          isEnabled: () => true,
+          run: () => h.colourRangePreset(p.key),
+        });
+      } catch {
+        /* duplicate in tests */
+      }
+    }
+  });
 }

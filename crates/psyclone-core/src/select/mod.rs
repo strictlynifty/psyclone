@@ -12,8 +12,9 @@ pub mod quickmask;
 pub mod tools;
 
 pub use advanced::{
-    border_selection, colour_range_mask, contract_selection, grow_selection,
-    magnetic_lasso_snap, quick_select_expand, similar_selection, smooth_selection,
+    border_selection, colour_range_mask, colour_range_mask_samples, colour_range_preset_mask,
+    contract_selection, grow_selection, magnetic_lasso_snap, quick_select_expand,
+    similar_selection, smooth_selection, ColourRangePreset,
 };
 pub use contour::{contour_segments_u8, no_pixels_above_half};
 pub use matting::{TrimapLabel, alpha_from_trimap, decontaminate_rgba, grow_unknown};
