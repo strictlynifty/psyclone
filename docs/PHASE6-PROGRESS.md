@@ -11,7 +11,7 @@
 | P6-10 HDR / A2 | **Stronger** | F32 host + linear flatten + 32-bit preview + HDR Toning filter |
 | P6-14 Layer Comps | **Stronger** | UI + **1065+cmls write** + **1065+cmls decode on open** (seed panel with visibility maps); Adobe field-for-field progressive |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
-| P6-15 Artboards | **Stronger** | Core membership + **psy_artboard_op dual-write** + export nest + open seed; Adobe field-for-field progressive |
+| P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |
 | P6-20 / P6-22 | **Stronger** | Tool/shell a11y + **full Electron menu** via `t()` |
 | P6-11 Formats TGA/ICO | **Stronger** | TGA + ICO **read+write**; EXR still ADR-025 |
 | P6-20 Localisation | **Stronger** | Typed catalogs + prefs language switcher; stub es/fr/de/ja; Artboards panel uses `t()` |

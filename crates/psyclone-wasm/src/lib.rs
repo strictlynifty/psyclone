@@ -2515,16 +2515,35 @@ pub fn psy_play_action(action_json: &str) -> String {
 ///
 /// Request:
 /// ```json
-/// { "op": "autoNest"|"setMembership"|"list"|"new"|"delete"|"setBounds",
+/// { "op": "autoNest"|"setMembership"|"list"|"new"|"delete"|"setBounds"|
+///         "seed"|"clear"|"reparent"|"rename",
 ///   "layerId"?: string, "artboardId"?: string | null,
 ///   "x"?: number, "y"?: number, "width"?: number, "height"?: number,
-///   "name"?: string, "cx"?: number, "cy"?: number }
+///   "name"?: string, "cx"?: number, "cy"?: number,
+///   "boards"?: SeedBoard[], "membership"?: { [layerId]: artboardId },
+///   "activeId"?: string }
 /// ```
 /// Response (ok): op-specific object, e.g. `{ "artboardId": "ab-1" }` or board list.
 #[wasm_bindgen]
 #[must_use]
 pub fn psy_artboard_op(request_json: &str) -> String {
     guarded("psy_artboard_op", || {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct SeedBoard {
+            id: String,
+            name: String,
+            #[serde(default)]
+            x: i32,
+            #[serde(default)]
+            y: i32,
+            #[serde(default)]
+            width: i32,
+            #[serde(default)]
+            height: i32,
+            #[serde(default)]
+            prevent_auto_nest: bool,
+        }
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct ArtboardReq {
@@ -2547,6 +2566,14 @@ pub fn psy_artboard_op(request_json: &str) -> String {
             cx: Option<i32>,
             #[serde(default)]
             cy: Option<i32>,
+            /// Bulk seed: boards array
+            #[serde(default)]
+            boards: Option<Vec<SeedBoard>>,
+            /// Bulk seed: membership map layerId → artboardId
+            #[serde(default)]
+            membership: Option<std::collections::HashMap<String, String>>,
+            #[serde(default)]
+            active_id: Option<String>,
         }
         let req: ArtboardReq = serde_json::from_str(request_json).map_err(|e| {
             PsyError::new(
@@ -2657,6 +2684,52 @@ pub fn psy_artboard_op(request_json: &str) -> String {
                     };
                     let ok = psyclone_core::document::set_artboard_bounds(doc, id, bounds);
                     Ok(serde_json::json!({ "ok": ok }))
+                }
+                "rename" => {
+                    let id = req.artboard_id.as_deref().ok_or_else(|| {
+                        PsyError::new(PsyErrorCode::InvalidDocument, "rename needs artboardId")
+                    })?;
+                    let name = req.name.as_deref().unwrap_or("");
+                    let ok = psyclone_core::document::rename_artboard(doc, id, name);
+                    Ok(serde_json::json!({ "ok": ok }))
+                }
+                "seed" => {
+                    use psyclone_core::document::{seed_artboards, Artboard};
+                    let boards_in = req.boards.unwrap_or_default();
+                    let boards: Vec<Artboard> = boards_in
+                        .into_iter()
+                        .map(|b| {
+                            let mut a = Artboard::new(
+                                b.id,
+                                b.name,
+                                psyclone_protocol::DocRect {
+                                    x: b.x,
+                                    y: b.y,
+                                    width: b.width.max(1),
+                                    height: b.height.max(1),
+                                },
+                            );
+                            a.prevent_auto_nest = b.prevent_auto_nest;
+                            a
+                        })
+                        .collect();
+                    let membership = req.membership.unwrap_or_default();
+                    let n = boards.len();
+                    let m = membership.len();
+                    seed_artboards(doc, boards, membership, req.active_id);
+                    Ok(serde_json::json!({ "boards": n, "members": m }))
+                }
+                "clear" => {
+                    psyclone_core::document::clear_artboards(doc);
+                    Ok(serde_json::json!({ "ok": true }))
+                }
+                "reparent" => {
+                    let (groups, layers) =
+                        psyclone_core::document::reparent_members_into_groups(doc)?;
+                    Ok(serde_json::json!({
+                        "groupsCreated": groups,
+                        "layersReparented": layers,
+                    }))
                 }
                 other => Err(PsyError::new(
                     PsyErrorCode::InvalidDocument,

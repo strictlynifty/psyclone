@@ -38,9 +38,9 @@ pub use adjustment::{AdjustmentKind, AdjustmentParams, apply_adjustment_rgb};
 pub use apply::{apply, apply_patch, lower, patches_preserve_ids};
 pub use artboard::{
     Artboard, ArtboardBackground, Artboards, artboard_nest_allowed, auto_nest_layer,
-    auto_nest_target, canvas_union_with_artboards, delete_artboard, members_of, new_artboard,
-    preset_bounds, rename_artboard, set_artboard_background, set_artboard_bounds,
-    set_layer_membership,
+    auto_nest_target, canvas_union_with_artboards, clear_artboards, delete_artboard, members_of,
+    new_artboard, preset_bounds, rename_artboard, reparent_members_into_groups, seed_artboards,
+    set_artboard_background, set_artboard_bounds, set_layer_membership,
 };
 pub use comps::{
     LayerComp, LayerCompState, LayerComps, apply_layer_comp, delete_layer_comp, new_layer_comp,

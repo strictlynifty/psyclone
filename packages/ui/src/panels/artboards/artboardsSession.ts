@@ -34,7 +34,7 @@ export interface ArtboardRow {
 let nextSerial = 1;
 let boards: ArtboardRecord[] = [];
 let activeId: string | null = null;
-/** layerId → artboardId membership (host parallel list; not core reparent yet). */
+/** layerId → artboardId membership (host parallel list; core dual-write via psy_artboard_op). */
 let membership = new Map<string, string>();
 
 export function listArtboards(): readonly ArtboardRow[] {

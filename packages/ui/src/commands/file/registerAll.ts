@@ -369,10 +369,15 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
-          // P6-15: seed Artboards panel from artb/artd + nest membership.
+          // P6-15: seed Artboards panel from artb/artd + nest membership + core dual-write.
           try {
-            const { seedArtboardsFromIngest, clearArtboardsSession, listMembers } =
-              await import('../../panels/artboards/artboardsSession.js');
+            const {
+              seedArtboardsFromIngest,
+              clearArtboardsSession,
+              listMembers,
+              getArtboardsForExport,
+              getMembershipForExport,
+            } = await import('../../panels/artboards/artboardsSession.js');
             if (result.psd.artboards && result.psd.artboards.length > 0) {
               const nameToMirror = new Map<string, string>();
               for (const [id, L] of Object.entries(doc.layers)) {
@@ -386,6 +391,36 @@ export function registerShellFileCommands(): void {
               for (const b of result.psd.artboards) {
                 memberN += listMembers(b.id).length;
               }
+              // Dual-write DocTree (seed + optional arena reparent).
+              try {
+                const { coreArtboardOp, isCorePaintAvailable } = await import(
+                  '../../viewport/corePaint.js'
+                );
+                if (isCorePaintAvailable()) {
+                  const boards = getArtboardsForExport().map((b) => ({
+                    id: b.id,
+                    name: b.name,
+                    x: b.x,
+                    y: b.y,
+                    width: b.width,
+                    height: b.height,
+                    preventAutoNest: b.preventAutoNest,
+                  }));
+                  const membership: Record<string, string> = {};
+                  for (const [k, v] of getMembershipForExport()) {
+                    membership[k] = v;
+                  }
+                  await coreArtboardOp({
+                    op: 'seed',
+                    boards,
+                    membership,
+                    activeId: boards[0]?.id,
+                  });
+                  await coreArtboardOp({ op: 'reparent' });
+                }
+              } catch {
+                /* core optional */
+              }
               run().setStatusMessage(
                 `Artboards: ${n} from PSD` +
                   (memberN > 0 ? ` · ${memberN} nested member(s)` : ''),
@@ -393,6 +428,16 @@ export function registerShellFileCommands(): void {
               globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
             } else {
               clearArtboardsSession();
+              try {
+                const { coreArtboardOp, isCorePaintAvailable } = await import(
+                  '../../viewport/corePaint.js'
+                );
+                if (isCorePaintAvailable()) {
+                  await coreArtboardOp({ op: 'clear' });
+                }
+              } catch {
+                /* */
+              }
               globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
             }
           } catch {

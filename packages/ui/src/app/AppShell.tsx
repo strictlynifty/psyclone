@@ -2365,26 +2365,26 @@ export function AppShell() {
             const id = newArtboard(
               preset ? { presetName: preset, name: preset } : undefined,
             );
-            const row = listArtboards().find((b) => b.id === id);
+            const full = getArtboards().find((b) => b.id === id);
             // Dual-write core DocTree artboard list when wasm is up (**P6-15**).
-            if (row) {
+            if (full) {
               void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
                 void coreArtboardOp({
                   op: 'new',
                   artboardId: id,
-                  name: row.name,
-                  x: 0,
-                  y: 0,
-                  width: row.width,
-                  height: row.height,
+                  name: full.name,
+                  x: full.x,
+                  y: full.y,
+                  width: full.width,
+                  height: full.height,
                 });
               });
             }
             useSessionStore
               .getState()
               .setStatusMessage(
-                row
-                  ? `Artboard “${row.name}” ${row.width}×${row.height}`
+                full
+                  ? `Artboard “${full.name}” ${full.width}×${full.height}`
                   : 'Artboard created',
               );
             setArtboardsTick((n) => n + 1);
@@ -2408,6 +2408,9 @@ export function AppShell() {
           }}
           onRename={(id, name) => {
             if (renameArtboard(id, name)) {
+              void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
+                void coreArtboardOp({ op: 'rename', artboardId: id, name });
+              });
               useSessionStore.getState().setStatusMessage(`Artboard renamed: ${name}`);
               setArtboardsTick((n) => n + 1);
               notifyArtboardsOverlay();

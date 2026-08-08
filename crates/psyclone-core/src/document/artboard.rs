@@ -59,6 +59,9 @@ pub struct Artboard {
     /// this board refuse reparent-out only at host policy — core flag for export).
     #[serde(default)]
     pub prevent_auto_nest: bool,
+    /// Optional arena group layer id (26-char ULID) when reparent path is active.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_layer_id: Option<String>,
 }
 
 impl Artboard {
@@ -73,6 +76,7 @@ impl Artboard {
             ruler_origin: [0.0, 0.0],
             preset_name: None,
             prevent_auto_nest: false,
+            group_layer_id: None,
         }
     }
 
@@ -285,6 +289,140 @@ pub fn auto_nest_target(doc: &super::Document, x: i32, y: i32) -> Option<&Artboa
 #[must_use]
 pub fn artboard_nest_allowed(_parent: &str, _child: &str) -> bool {
     Artboard::can_nest_inside_artboard()
+}
+
+/// Replace boards + membership wholesale (open seed / host sync).
+pub fn seed_artboards(
+    doc: &mut super::Document,
+    boards: Vec<Artboard>,
+    membership: HashMap<String, String>,
+    active_id: Option<String>,
+) {
+    doc.artboards.boards = boards;
+    doc.artboards.membership = membership;
+    doc.artboards.active_id = active_id.or_else(|| {
+        doc.artboards.boards.first().map(|b| b.id.clone())
+    });
+    doc.revision = doc.revision.saturating_add(1);
+}
+
+/// Clear all artboards and membership.
+pub fn clear_artboards(doc: &mut super::Document) {
+    doc.artboards = Artboards::default();
+    doc.revision = doc.revision.saturating_add(1);
+}
+
+/// Ensure each artboard has a top-level group layer in the arena, then reparent
+/// member layers (when membership keys parse as existing LayerIds).
+///
+/// Returns `(groups_created, layers_reparented)`.
+///
+/// Adversarial: unknown membership keys / missing layers are skipped (no panic).
+/// Artboard-in-artboard is still forbidden (`group` layers stay top-level).
+pub fn reparent_members_into_groups(
+    doc: &mut super::Document,
+) -> Result<(u32, u32), psyclone_protocol::PsyError> {
+    use crate::document::{first_frac, Layer};
+    use psyclone_protocol::{LayerId, LayerPosition, Ulid};
+
+    let mut groups_created = 0u32;
+    // Snapshot board ids to avoid borrow issues while mutating layers.
+    let board_ids: Vec<String> = doc.artboards.boards.iter().map(|b| b.id.clone()).collect();
+    for bid in &board_ids {
+        let needs_group = doc
+            .artboards
+            .boards
+            .iter()
+            .find(|b| b.id == *bid)
+            .and_then(|b| b.group_layer_id.as_ref())
+            .map(|gid| LayerId::parse(gid).ok().and_then(|id| doc.layers.get_by_id(id)).is_none())
+            .unwrap_or(true);
+        if !needs_group {
+            continue;
+        }
+        let name = doc
+            .artboards
+            .boards
+            .iter()
+            .find(|b| b.id == *bid)
+            .map(|b| b.name.clone())
+            .unwrap_or_else(|| bid.clone());
+        // Mint group layer id deterministically from board id when possible.
+        let group_id = if let Ok(lid) = LayerId::parse(bid) {
+            lid
+        } else {
+            // Hash board string into randomness bits (stable across re-seed).
+            let mut r: u128 = 0;
+            for (i, byte) in bid.bytes().enumerate().take(16) {
+                r |= u128::from(byte) << (8 * (i % 16));
+            }
+            if r == 0 {
+                r = 1;
+            }
+            LayerId(Ulid::from_parts(2, r).map_err(|e| {
+                psyclone_protocol::PsyError::new(
+                    psyclone_protocol::PsyErrorCode::Internal,
+                    format!("ulid: {e}"),
+                )
+            })?)
+        };
+        if doc.layers.get_by_id(group_id).is_none() {
+            let frac = first_frac().map_err(|e| {
+                psyclone_protocol::PsyError::new(
+                    psyclone_protocol::PsyErrorCode::Internal,
+                    format!("frac: {e}"),
+                )
+            })?;
+            let group = Layer::group(group_id, LayerPosition::new(None, frac), name);
+            doc.insert_layer(group)?;
+            groups_created = groups_created.saturating_add(1);
+        }
+        if let Some(b) = doc.artboards.boards.iter_mut().find(|b| b.id == *bid) {
+            b.group_layer_id = Some(group_id.to_string());
+        }
+    }
+
+    let mut reparented = 0u32;
+    let membership: Vec<(String, String)> = doc
+        .artboards
+        .membership
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    for (layer_s, board_s) in membership {
+        let Ok(layer_id) = LayerId::parse(&layer_s) else {
+            continue;
+        };
+        if doc.layers.get_by_id(layer_id).is_none() {
+            continue;
+        }
+        let Some(group_s) = doc
+            .artboards
+            .boards
+            .iter()
+            .find(|b| b.id == board_s)
+            .and_then(|b| b.group_layer_id.clone())
+        else {
+            continue;
+        };
+        let Ok(group_id) = LayerId::parse(&group_s) else {
+            continue;
+        };
+        if doc.layers.get_by_id(group_id).is_none() {
+            continue;
+        }
+        // Do not reparent groups under groups (artboard nest ban).
+        if doc.layers.get_by_id(layer_id).is_some_and(Layer::is_group) {
+            continue;
+        }
+        let frac = match doc.layers.get_by_id(layer_id) {
+            Some(l) => l.position.frac.clone(),
+            None => continue,
+        };
+        doc.set_position(layer_id, LayerPosition::new(Some(group_id), frac))?;
+        reparented = reparented.saturating_add(1);
+    }
+    Ok((groups_created, reparented))
 }
 
 /// Expand document canvas to the union of canvas + all artboard bounds.
@@ -551,5 +689,63 @@ mod tests {
         set_layer_membership(&mut d, "L1", Some("ab1"));
         assert!(delete_artboard(&mut d, "ab1"));
         assert!(d.artboards.membership.is_empty());
+    }
+
+    #[test]
+    fn seed_and_reparent_members() {
+        use crate::document::{first_frac, Layer};
+        use crate::tiles::TileStoreId;
+        use psyclone_protocol::{LayerId, LayerPosition, Ulid};
+
+        let mut d = doc();
+        let lid = LayerId(Ulid::from_parts(1, 99).unwrap());
+        d.insert_layer(Layer::pixel(
+            lid,
+            LayerPosition::new(None, first_frac().unwrap()),
+            "Pixel",
+            TileStoreId(1),
+        ))
+        .unwrap();
+        new_artboard(
+            &mut d,
+            "ab1",
+            "Main",
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 100,
+                height: 100,
+            },
+        );
+        set_layer_membership(&mut d, &lid.to_string(), Some("ab1"));
+        let (g, r) = reparent_members_into_groups(&mut d).unwrap();
+        assert!(g >= 1);
+        assert_eq!(r, 1);
+        let parent = d.layers.get_by_id(lid).unwrap().position.parent;
+        assert!(parent.is_some());
+    }
+
+    #[test]
+    fn seed_artboards_replaces() {
+        let mut d = doc();
+        seed_artboards(
+            &mut d,
+            vec![Artboard::new(
+                "x",
+                "X",
+                DocRect {
+                    x: 0,
+                    y: 0,
+                    width: 10,
+                    height: 10,
+                },
+            )],
+            HashMap::from([("L".into(), "x".into())]),
+            Some("x".into()),
+        );
+        assert_eq!(d.artboards.boards.len(), 1);
+        assert_eq!(d.artboards.membership.get("L").map(String::as_str), Some("x"));
+        clear_artboards(&mut d);
+        assert!(d.artboards.boards.is_empty());
     }
 }

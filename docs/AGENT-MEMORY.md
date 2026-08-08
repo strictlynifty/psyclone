@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (artboard dual-write · full menu i18n · B.1 honesty)
-**Tip:** `707fe96` · branch `main`
+**Last updated:** 2026-08-08 (open seed + arena reparent dual-write)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,13 +27,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P6-15 dual-write** | `psy_artboard_op` + host Move/new/delete sync to DocTree |
-| **P6-20 menu i18n** | Full Electron menu item coverage via `t()` |
-| **B.1 honesty** | report-phase5 reaffirm GAP (not PASS) |
+| **P6-15 open seed** | Host open → `psy_artboard_op` `seed` + `reparent` / `clear` into DocTree |
+| **P6-15 arena reparent** | `reparent_members_into_groups` mints top-level groups + reparents ULID members |
+| **P6-15 rename dual-write** | `rename` op + AppShell new/rename use full bounds |
+| Prior: membership dual-write · menu i18n · B.1 honesty GAP |
 
 ## Tests
 
-artboard core (11) · buildMenu · i18n · boundary includes `psy_artboard_op`
+artboard core **13** (incl. seed_and_reparent_members, seed_artboards_replaces) · wasm compiles
 
 ## Phase map (honest)
 
@@ -41,18 +42,18 @@ artboard core (11) · buildMenu · i18n · boundary includes `psy_artboard_op`
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — #1/#6/#9 external |
 | **5** | A6 IR + U16/F32 | B.1 hard **GAP** (honoured) |
-| **6** | Formats · artboards dual-write · menu i18n · HDR; CAF OUT | EXR ADR-025; arena group reparent residual |
+| **6** | Formats · artboards seed/reparent · menu i18n · HDR; CAF OUT | EXR ADR-025 |
 
 ## Exit honesty (Phase 3 product-complete)
 
 **NO** — #1 style goldens · #6 3-OS glyphs · #9 packaged kill
 
-## Next unblocked
+## Next unblocked / blocked
 
-1. EXR (ADR-025 escalate) — blocked on dep policy
-2. B.1 measurement on formal B.4.6 reference laptop
-3. Layer-arena group reparent (true nesting)
-4. Host→core artboard list full bidirectional sync on open seed
+1. EXR (ADR-025 escalate) — **blocked** dep policy
+2. B.1 measurement on formal B.4.6 reference laptop — **blocked** hardware
+3. Host paint-mirror layer ids (non-ULID) cannot arena-reparent — membership map remains UI truth; export nest uses map
+4. Residual polish only if found (i18n/a11y/honesty) — no inventing features
 
 external **#1/#6/#9**; iPad packaging (human/macOS)
 
@@ -60,3 +61,5 @@ external **#1/#6/#9**; iPad packaging (human/macOS)
 
 - Artboard ops use coarse `psy_artboard_op` JSON (not new Command enum variants) — Rule 3 batch, avoids protocol explosion.
 - Host membership remains UI source of truth; core dual-write is best-effort when wasm available.
+- Open seed: host session first, then bulk `seed` + best-effort `reparent` (skip non-parseable layer ids, no panic).
+- Artboard groups stay top-level; group-under-group reparent refused (artboard nest ban).
