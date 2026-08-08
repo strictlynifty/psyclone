@@ -32,7 +32,11 @@ import {
   ChannelsPanel,
   type ChannelRow,
 } from '../panels/channels/ChannelsPanel.js';
-import { canSplitChannels } from '../panels/channels/channelOps.js';
+import {
+  canDeleteChannel,
+  canSplitChannels,
+  deleteChannel,
+} from '../panels/channels/channelOps.js';
 import { LayersPanel } from '../panels/layers/LayersPanel.js';
 import { SmartFiltersPanel } from '../panels/filters/SmartFiltersPanel.js';
 import { useMagneticLassoTool } from '../viewport/useMagneticLassoTool.js';
@@ -1110,6 +1114,25 @@ export function AppShell() {
               useSessionStore.getState().setStatusMessage(statusNewSpot(name));
               return next;
             });
+          }}
+          deleteEnabled={canDeleteChannel(channels, activeChannelId)}
+          onDelete={() => {
+            if (!activeChannelId) return;
+            const result = deleteChannel(channels, activeChannelId);
+            if (!result.ok) {
+              useSessionStore
+                .getState()
+                .setStatusMessage(`Delete channel: ${result.reason}`);
+              return;
+            }
+            const name =
+              channels.find((c) => c.id === activeChannelId)?.name ?? activeChannelId;
+            setChannels(result.channels);
+            setActiveChannelId('rgb');
+            syncChannelPresent(result.channels, 'rgb');
+            useSessionStore
+              .getState()
+              .setStatusMessage(`Deleted channel “${name}”`);
           }}
           splitEnabled={canSplitChannels(channels)}
           mergeEnabled={false}

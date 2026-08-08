@@ -13,6 +13,11 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
+import {
+  combineModeFromModifiers,
+  combineModeLabel,
+  type SelectionCombineMode,
+} from '../layers/selectionCombine.js';
 
 /** Min freehand doc-space travel before a drag is freehand (not a poly click). */
 const FREEHAND_MIN_TRAVEL = 4;
@@ -34,6 +39,8 @@ export function useLassoTool(): void {
   const startX = useRef(0);
   const startY = useRef(0);
   const travel = useRef(0);
+  /** Combine mode latched at first point / freehand start. */
+  const combineMode = useRef<SelectionCombineMode>('new');
 
   useEffect(() => {
     if (tool !== 'lasso') {
@@ -68,7 +75,8 @@ export function useLassoTool(): void {
 
     const commitPolygon = (coords: number[]): void => {
       if (coords.length < 6 || !isCorePaintAvailable()) return;
-      void coreSetSelectionPolygon(coords).then(async (ok) => {
+      const mode = combineMode.current;
+      void coreSetSelectionPolygon(coords, mode).then(async (ok) => {
         if (!ok) return;
         const b = await coreSelectionBounds();
         if (b?.has && b.bounds) {
@@ -76,9 +84,10 @@ export function useLassoTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Lasso ${b.bounds.width}×${b.bounds.height} (${coords.length / 2} pts)`,
+              `Lasso ${b.bounds.width}×${b.bounds.height} (${coords.length / 2} pts) · ${combineModeLabel(mode)}`,
             );
         }
+        combineMode.current = 'new';
       });
     };
 
@@ -109,6 +118,10 @@ export function useLassoTool(): void {
       if (e.detail >= 2) {
         closePolygonal();
         return;
+      }
+      // Latch combine on first point / freehand start (Shift add · Alt sub).
+      if (pts.current.length === 0 && freehand.current.length === 0) {
+        combineMode.current = combineModeFromModifiers(e.shiftKey, e.altKey);
       }
       dragging.current = true;
       travel.current = 0;
@@ -197,7 +210,7 @@ export function useLassoTool(): void {
     useSessionStore
       .getState()
       .setStatusMessage(
-        'Lasso: drag freehand · click polygonal · Enter/dbl-click close · Esc cancel',
+        'Lasso: drag freehand · click polygonal · Shift add · Alt sub · Enter close',
       );
     return () => {
       canvas.style.cursor = '';

@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Marquee combine modes (06 §3.3); Colour Range multi+presets;
-Bucket Contiguous; prior tool depth.
+Wand/Lasso combine modes; Channels Delete alpha/spot;
+Marquee combine; Colour Range multi+presets; Bucket Contiguous.
 Exit product-complete: NO.
 ```
 
@@ -15,9 +15,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Marquee/Ellipse combine mode on SetSelection* |
-| **Select** | Colour Range multi-sample, invert, 10 presets |
-| **Bucket** | Contiguous on/off |
+| **Select** | Wand + Lasso combine (add/sub/intersect) |
+| **Channels** | Delete alpha/spot channel rows |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### Wand/Lasso combine · Channels Delete (2026-08-08)
+
+- **Magic Wand / Lasso:** Shift=add · Alt=subtract · Shift+Alt=intersect (`MagicWandSelect.mode`, `SetSelectionPolygon.mode`).
+- **Channels (P3-24):** Delete toolbar button for alpha/spot rows only (`deleteChannel` pure helper).
+
 ### Marquee selection combine modes (2026-08-08)
 
 - **Marquee/Ellipse:** pointer-down Shift/Alt latch combine (`new`/`add`/`subtract`/`intersect`) per `06` §3.3; core merges A8 masks. Protocol `SetSelectionRect/Ellipse.mode`.

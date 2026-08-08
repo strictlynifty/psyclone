@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addAlphaChannel,
   addSpotChannel,
+  canDeleteChannel,
   canSplitChannels,
   defaultRgbChannels,
+  deleteChannel,
   planMergeChannels,
   planSplitChannels,
 } from '../src/panels/channels/channelOps.js';
@@ -54,5 +56,19 @@ describe('channelOps P3-24', () => {
     expect(ch.length).toBe(n);
     ch = addSpotChannel(ch, 'Pantone X');
     expect(ch.some((c) => c.kind === 'spot' && c.name === 'Pantone X')).toBe(true);
+  });
+
+  it('deleteChannel removes alpha/spot only', () => {
+    let ch = defaultRgbChannels();
+    ch = addAlphaChannel(ch);
+    const alphaId = ch.find((c) => c.kind === 'alpha')!.id;
+    expect(canDeleteChannel(ch, alphaId)).toBe(true);
+    expect(canDeleteChannel(ch, 'ch-r')).toBe(false);
+    const del = deleteChannel(ch, alphaId);
+    expect(del.ok).toBe(true);
+    if (del.ok) {
+      expect(del.channels.some((c) => c.kind === 'alpha')).toBe(false);
+    }
+    expect(deleteChannel(ch, 'ch-rgb').ok).toBe(false);
   });
 });

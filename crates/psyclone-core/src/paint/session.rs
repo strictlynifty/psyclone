@@ -2509,6 +2509,8 @@ impl PaintWorkspace {
     }
 
     /// Magic wand: flood from seed on `layer` into selection mask (**P2-15 / P3-21**).
+    ///
+    /// `mode`: `"new"` | `"add"` | `"subtract"` | `"intersect"` | `"exclude"` (`06` §3.3).
     pub fn magic_wand(
         &mut self,
         id: LayerId,
@@ -2516,6 +2518,7 @@ impl PaintWorkspace {
         sy: i32,
         tolerance: u8,
         contiguous: bool,
+        mode: &str,
     ) -> PsyResult<()> {
         if sx < 0 || sy < 0 || sx >= self.width || sy >= self.height {
             return Err(PsyError::new(
@@ -2582,7 +2585,7 @@ impl PaintWorkspace {
                 }
             }
         }
-        self.selection = Some(mask);
+        self.apply_selection_combine(&mask, mode);
         Ok(())
     }
 
@@ -2677,7 +2680,8 @@ impl PaintWorkspace {
     }
 
     /// Polygonal selection from flat `[x0,y0,x1,y1,…]` (**P2-14** lasso).
-    pub fn set_selection_polygon(&mut self, coords: &[i32]) -> PsyResult<()> {
+    /// `mode`: new|add|subtract|intersect|exclude (`06` §3.3).
+    pub fn set_selection_polygon(&mut self, coords: &[i32], mode: &str) -> PsyResult<()> {
         if coords.len() < 6 || coords.len() % 2 != 0 {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
@@ -2698,7 +2702,7 @@ impl PaintWorkspace {
                 }
             }
         }
-        self.selection = Some(mask);
+        self.apply_selection_combine(&mask, mode);
         Ok(())
     }
 
@@ -4641,7 +4645,7 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.magic_wand(layer, 2, 2, 0, true).unwrap();
+        w.magic_wand(layer, 2, 2, 0, true, "new").unwrap();
         assert!(w.has_selection());
         w.fill_layer_masked(layer, 255, 0, 0, 255).unwrap();
         let rgba = w

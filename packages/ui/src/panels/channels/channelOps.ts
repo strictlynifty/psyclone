@@ -81,3 +81,28 @@ export function addSpotChannel(
     },
   ];
 }
+
+/**
+ * Delete alpha or spot channel by id. Composite/RGB component rows are protected.
+ */
+export function deleteChannel(
+  channels: readonly ChannelRow[],
+  id: string,
+): { ok: true; channels: ChannelRow[] } | { ok: false; reason: string } {
+  const ch = channels.find((c) => c.id === id);
+  if (!ch) return { ok: false, reason: 'channel not found' };
+  if (ch.kind === 'composite' || ch.kind === 'red' || ch.kind === 'green' || ch.kind === 'blue') {
+    return { ok: false, reason: 'cannot delete composite or RGB component' };
+  }
+  return { ok: true, channels: channels.filter((c) => c.id !== id) };
+}
+
+/** Whether the active channel row may be deleted from the panel. */
+export function canDeleteChannel(
+  channels: readonly ChannelRow[],
+  id: string | null,
+): boolean {
+  if (!id) return false;
+  const ch = channels.find((c) => c.id === id);
+  return ch != null && (ch.kind === 'alpha' || ch.kind === 'spot');
+}

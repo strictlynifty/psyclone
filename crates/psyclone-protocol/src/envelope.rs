@@ -320,6 +320,9 @@ pub enum Command {
         tolerance: u8,
         /// When true, 4-connected flood; when false, global colour match.
         contiguous: bool,
+        /// Combine mode: new|add|subtract|intersect|exclude (`06` §3.3).
+        #[serde(default)]
+        mode: String,
     },
     /// Merge upper layer into the layer below (**P2-07**).
     MergePaintDown {
@@ -353,6 +356,9 @@ pub enum Command {
     SetSelectionPolygon {
         /// Coordinate pairs.
         coords: Vec<i32>,
+        /// Combine mode: new|add|subtract|intersect|exclude.
+        #[serde(default)]
+        mode: String,
     },
     /// Modify selection: invert|expand|contract|feather|smooth|grow|border.
     ModifySelection {

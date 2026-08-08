@@ -305,6 +305,7 @@ export async function coreMagicWand(
   y: number,
   tolerance: number,
   contiguous = true,
+  mode: string = 'new',
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
@@ -322,6 +323,7 @@ export async function coreMagicWand(
         y: Math.floor(y),
         tolerance: Math.max(0, Math.min(255, Math.floor(tolerance))),
         contiguous,
+        mode,
       },
     ],
     deadlineMs: null,
@@ -477,8 +479,11 @@ export async function coreSetSelectionEllipse(
   ]);
 }
 
-export async function coreSetSelectionPolygon(coords: number[]): Promise<boolean> {
-  return submitPaint('sel-poly', [{ op: 'SetSelectionPolygon', coords }]);
+export async function coreSetSelectionPolygon(
+  coords: number[],
+  mode: string = 'new',
+): Promise<boolean> {
+  return submitPaint('sel-poly', [{ op: 'SetSelectionPolygon', coords, mode }]);
 }
 
 export async function coreModifySelection(

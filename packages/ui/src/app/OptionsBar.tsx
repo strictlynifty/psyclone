@@ -447,7 +447,8 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : toolId === 'lasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag freehand · click polygonal · Enter close · Backspace undo · Esc
+          Drag freehand · click polygonal · start+Shift add · Alt sub · Enter
+          close
         </span>
       ) : toolId === 'magneticLasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
@@ -616,6 +617,9 @@ export function OptionsBar(): ReactNode {
             />
             <span className="psy-options-label">Contiguous</span>
           </label>
+          <span className="psy-options-label" style={{ opacity: 0.7 }}>
+            Shift add · Alt sub · Shift+Alt intersect
+          </span>
         </>
       ) : toolId === 'crop' ? (
         <span className="psy-options-hint" data-testid="crop-hint">

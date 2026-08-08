@@ -1,5 +1,6 @@
-﻿/**
+/**
  * Magic wand — click → MagicWandSelect on active layer; bounds → session selection.
+ * Shift=add · Alt=subtract · Shift+Alt=intersect (`06` §3.3).
  */
 
 import { useEffect } from 'react';
@@ -13,6 +14,10 @@ import {
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { wandSettings } from './wandSettings.js';
+import {
+  combineModeFromModifiers,
+  combineModeLabel,
+} from '../layers/selectionCombine.js';
 
 export function useMagicWandTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -59,12 +64,14 @@ export function useMagicWandTool(): void {
       e.preventDefault();
       const tol = useSessionStore.getState().bucket.tolerance;
       const contiguous = wandSettings.contiguous;
+      const mode = combineModeFromModifiers(e.shiftKey, e.altKey);
       void coreMagicWand(
         activeLayerId,
         Math.floor(p.x),
         Math.floor(p.y),
         tol,
         contiguous,
+        mode,
       ).then(async (ok) => {
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Magic wand failed');
@@ -76,7 +83,7 @@ export function useMagicWandTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${contiguous ? 'contiguous' : 'global'} · Fill uses mask`,
+              `Wand ${bounds.bounds.width}×${bounds.bounds.height} @ (${bounds.bounds.x},${bounds.bounds.y}) · ${combineModeLabel(mode)} · ${contiguous ? 'contiguous' : 'global'}`,
             );
         } else {
           useSessionStore.getState().setSelection(null);
@@ -87,6 +94,11 @@ export function useMagicWandTool(): void {
 
     canvas.style.cursor = 'cell';
     canvas.addEventListener('pointerdown', onDown);
+    useSessionStore
+      .getState()
+      .setStatusMessage(
+        'Wand: click · Shift add · Alt subtract · Shift+Alt intersect',
+      );
     return () => {
       canvas.style.cursor = '';
       canvas.removeEventListener('pointerdown', onDown);

@@ -1190,6 +1190,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     y,
                     tolerance,
                     contiguous,
+                    mode,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1199,7 +1200,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "MagicWandSelect: no paint workspace",
                             ))
                         })?;
-                        ws.magic_wand(*layer, *x, *y, *tolerance, *contiguous)
+                        ws.magic_wand(*layer, *x, *y, *tolerance, *contiguous, mode)
                             .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(), PsyError>(())
@@ -1302,11 +1303,11 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
-                Command::SetSelectionPolygon { coords } => {
+                Command::SetSelectionPolygon { coords, mode } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.set_selection_polygon(coords).map_err(cmd_err)?;
+                            ws.set_selection_polygon(coords, mode).map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())

@@ -363,6 +363,10 @@ export type Command =
        * When true, 4-connected flood; when false, global colour match.
        */
       contiguous: boolean;
+      /**
+       * Combine mode: new|add|subtract|intersect|exclude (`06` §3.3).
+       */
+      mode: string;
     }
   | {
       op: 'MergePaintDown';
@@ -409,6 +413,10 @@ export type Command =
        * Coordinate pairs.
        */
       coords: Array<number>;
+      /**
+       * Combine mode: new|add|subtract|intersect|exclude.
+       */
+      mode: string;
     }
   | {
       op: 'ModifySelection';

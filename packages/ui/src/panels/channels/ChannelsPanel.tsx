@@ -36,6 +36,9 @@ export interface ChannelsPanelProps {
   onLoadAsSelection?: (id: string) => void;
   onNewAlpha?: () => void;
   onNewSpot?: () => void;
+  /** Delete active alpha/spot channel. */
+  onDelete?: () => void;
+  deleteEnabled?: boolean;
   onShowAll?: () => void;
   /** Split RGB → plan three mono docs (structure). */
   onSplit?: () => void;
@@ -54,6 +57,8 @@ export function ChannelsPanel({
   onLoadAsSelection,
   onNewAlpha,
   onNewSpot,
+  onDelete,
+  deleteEnabled = false,
   onShowAll,
   onSplit,
   onMerge,
@@ -75,6 +80,20 @@ export function ChannelsPanel({
         </button>
         <button type="button" className="psy-layer-blend" onClick={onNewSpot} data-testid="channel-new-spot">
           + Spot
+        </button>
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onDelete}
+          disabled={!deleteEnabled}
+          data-testid="channel-delete"
+          title={
+            deleteEnabled
+              ? 'Delete active alpha/spot channel'
+              : 'Select an alpha or spot channel to delete'
+          }
+        >
+          Delete
         </button>
         <button
           type="button"
