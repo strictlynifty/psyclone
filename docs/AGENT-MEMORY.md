@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (full toolbar tool i18n)
-**Tip:** 86591c5 · branch `main`
+**Last updated:** 2026-08-08 (OptionsBar labels · full toolbar · layers)
+**Tip:** 5bfa6b4 · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,14 +28,14 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 86591c5 | **Full toolbar** tool.* labels (no null fallbacks) |
-| `d6c6fd2` | Layers footer/mask; shape stroke; SF reorder; channels; info sampler |
-| `6696255` | Shell chrome: tabs/dock/status/quick; Options FG/BG |
-| `63765eb` | Options move/marquee; artboard dual-write+record; fix es dup keys |
+| 5bfa6b4 | **OptionsBar** brush/heal/patch/shape labels + select options |
+| `86591c5` | Full toolbar tool.* labels |
+| `d6c6fd2` | Layers footer/mask; shape stroke; SF; channels; info |
+| `6696255` | Shell chrome tabs/dock/status/quick |
 
 ## Tests
 
-i18n **10** · layers · channelOps · AppShell/dock
+i18n **10** · layers · channelOps · AppShell
 
 ## Phase map (honest)
 
@@ -43,7 +43,7 @@ i18n **10** · layers · channelOps · AppShell/dock
 |-------|------------------|
 | **3** | **NO** — human-required A–C |
 | **5** | B.1 GAP · iPad human |
-| **6** | CAF OUT · ADR-025 · residual polish (P6-20 chrome i18n ongoing) |
+| **6** | CAF OUT · ADR-025 · residual polish (P6-20 chrome) |
 
 ## Blocked
 
@@ -54,5 +54,5 @@ See **`docs/human-required.md`**.
 - Opacity/fill Actions: pointerup/blur/keyup commit once per value (`lastCommitted*`).
 - Spanish stubs must not re-declare keys already in the es catalog (duplicate keys break vite/esbuild).
 - Move-options artboard preset dual-writes core and records `newArtboard`.
-- Shell chrome + Layers + Toolbar tools use `t()` EN catalog; partial locales fall back per-key.
 - Toolbar LIVE_TOOLS always resolves labels via i18n keys (no null labelKey).
+- OptionsBar control labels reuse a11y.* where identical; options.* for tool-specific chrome.

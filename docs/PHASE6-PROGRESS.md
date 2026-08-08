@@ -1,4 +1,4 @@
-# Phase 6 progress � exit-criteria hardening
+﻿# Phase 6 progress ï¿½ exit-criteria hardening
 
 **Last updated:** 2026-08-08  
 **Tip:** `git log -1`
@@ -10,7 +10,7 @@
 | P6-02 play depth | **Stronger** | Actions UI + wasm play + F32 paint host + GPU clear/blit IR |
 | P6-10 HDR / A2 | **Stronger** | F32 host + linear flatten + 32-bit preview + HDR Toning filter |
 | P6-14 Layer Comps | **Stronger** | UI + 1065+cmls R/W + open seed; **V/P/A capture flags** (fixed bit0 never forced); Adobe progressive |
-| P6-08 Variables | **Stronger** | Dialog wired (Automate ▸ Variables); bindings → name/vis/typeText; Export Layers link |
+| P6-08 Variables | **Stronger** | Dialog wired (Automate â–¸ Variables); bindings â†’ name/vis/typeText; Export Layers link |
 | P6-07 CLI 500 | **Stronger** | `REQUIRE_CLI_500` green (cycle-expand + PNG stubs); pad target 500 |
 | P6-03 Batch | **Stronger** | Dialog + menu; multi-file picker plan; `{action}` destPath; play named action on active doc; action datalist; CLI FS |
 | P6-04 Image Processor | **Stronger** | Dialog + **native menu** Automate; JPEG quality plan |
@@ -18,13 +18,13 @@
 | P6-05/06 Scripting | **Stronger** | UI bridge shared with Actions play; filter/resize real core ops; Play Current Action |
 | P6-02 Actions UI | **Stronger** | New/import/export JSON; comps/artboard/export panel+menu record hooks; select current; clear/delete |
 | P6-01 Recordability | **Stronger** | + opacity scrub no-spam (pointerup); script host record fallbacks; galleryFilter; membership nest; play suspends record |
-| P6-19 Soft proof menu | **Stronger** | Native View ▸ Proof Colors / Gamut / Paper White / Display Profile |
+| P6-19 Soft proof menu | **Stronger** | Native View â–¸ Proof Colors / Gamut / Paper White / Display Profile |
 | P6-13 Indexed/Bitmap | **Stronger** | FS dither core + **palette editor dialog** (adaptive/gray/custom, nearest/FS) + Bitmap threshold/Bayer; still destructive quantize not full mode |
 | P6-15 Artboards | **Stronger** | Core membership + **open seed/clear/reparent** dual-write + arena groups for ULID members + export nest; Adobe progressive |
-| P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus + **command palette** (`02` Ctrl/⌘+P) |
+| P6-20 / P6-22 | **Stronger** | Tool/shell a11y + deep Electron menus + **command palette** (`02` Ctrl/âŒ˜+P) |
 | P6-11 Formats TGA/ICO/HDR | **Stronger** | TGA + ICO (BITMAP + **PNG-in-ICO host async**) + BMP + HDR R/W; EXR/AVIF/APNG ADR-025 |
-| P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host open→shape layers + export; core parser expanded |
-| P6-20 Localisation | **Stronger** | + **shell chrome** (tabs/dock/status/quick actions/Options FG-BG); Channels/Prefs/Colour; Character/Paths/SF/Type; Histogram/Shape; stub es/fr/de/ja |
+| P6-12 SVG | **Stronger** | Path geometry R/W (no resvg); host openâ†’shape layers + export; core parser expanded |
+| P6-20 Localisation | **Stronger** | + **shell chrome** (tabs/dock/status/quick/toolbar tools/OptionsBar labels); Options FG-BG; Channels/Prefs/Colour; Character/Paths/SF/Type; Histogram/Shape; stub es/fr/de/ja |
 | P6-16 Liquify | **DONE (UI+host mesh)** | Filter menu + AppShell modal + host WarpMesh commit; core `filters/liquify.rs` still source of truth for mesh math |
 | P6-17 Blur Gallery | **DONE (exact kernels)** | Filter menu + dialog; kinds ? field/iris/tilt/path/spin paint filters ? `blur_gallery` |
 | P6-19 Soft proof | **DONE (UI+present)** | View menu Proof Colors / Gamut Warning / Paper White; proofSession + present post-process; Chromium ICC honesty (R4) |
