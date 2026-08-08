@@ -25,8 +25,9 @@ use crate::filters::adjust::{build_lut, RgbLut};
 use crate::filters::{apply_filter_rgba8, KernelId};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
-    border_selection, colour_range_mask_samples, colour_range_preset_mask, contract_selection,
-    grow_selection, quick_select_expand, similar_selection, smooth_selection, ColourRangePreset,
+    border_selection, colour_range_mask_samples_localized, colour_range_preset_mask,
+    contract_selection, grow_selection, quick_select_expand, similar_selection, smooth_selection,
+    ColourRangePreset,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
@@ -2919,6 +2920,8 @@ impl PaintWorkspace {
     /// `extra_rgb` is packed RGB triples (length multiple of 3) added to the
     /// primary `(r,g,b)` sample. When `preset` is non-empty, hue/tonal/skin
     /// presets replace sample-colour matching.
+    /// `sample_xy` is packed doc-space positions (x0,y0,…) for localized clusters;
+    /// `localized_range` is R ∈ [0, 100] (% of canvas diagonal; 0 = off).
     pub fn colour_range_select(
         &mut self,
         id: LayerId,
@@ -2929,6 +2932,8 @@ impl PaintWorkspace {
         extra_rgb: &[u8],
         invert: bool,
         preset: &str,
+        sample_xy: &[f32],
+        localized_range: f32,
     ) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let roi = DocRect {
@@ -2956,7 +2961,22 @@ impl PaintWorkspace {
                 samples.push([extra_rgb[i], extra_rgb[i + 1], extra_rgb[i + 2]]);
                 i += 3;
             }
-            colour_range_mask_samples(w, h, &buf, &samples, f, invert)
+            let mut xy: Vec<(f32, f32)> = Vec::new();
+            let mut j = 0usize;
+            while j + 1 < sample_xy.len() {
+                xy.push((sample_xy[j], sample_xy[j + 1]));
+                j += 2;
+            }
+            colour_range_mask_samples_localized(
+                w,
+                h,
+                &buf,
+                &samples,
+                f,
+                invert,
+                &xy,
+                localized_range,
+            )
         };
         self.selection = Some(m.data);
         Ok(())

@@ -1342,6 +1342,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                     extra_rgb,
                     invert,
                     preset,
+                    sample_xy,
+                    localized_range,
                 } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
@@ -1355,6 +1357,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 extra_rgb,
                                 *invert,
                                 preset,
+                                sample_xy,
+                                *localized_range,
                             )
                             .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);

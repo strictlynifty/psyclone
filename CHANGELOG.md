@@ -1,6 +1,10 @@
 
 ## Unreleased
 
+### Colour Range Localized Clusters (2026-08-08)
+
+- **Colour Range:** Localized Colour Clusters (`06` §3.8) — spatial falloff from sample positions; Range % of canvas diagonal. Protocol `sample_xy` + `localized_range`. Select ▸ Toggle Localized Clusters.
+
 ### Wand/Lasso combine · Channels Delete (2026-08-08)
 
 - **Magic Wand / Lasso:** Shift=add · Alt=subtract · Shift+Alt=intersect (`MagicWandSelect.mode`, `SetSelectionPolygon.mode`).

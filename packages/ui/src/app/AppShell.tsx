@@ -687,6 +687,11 @@ function useRegisterCommands(): void {
             const [r, g, b] = hexToRgbTriple(
               useSessionStore.getState().foregroundHex ?? '#000000',
             );
+            // Seed primary position from document centre when unset.
+            if (!sess.getPrimarySampleXy()) {
+              const d = useSessionStore.getState().document;
+              sess.setPrimarySampleXy(d.width / 2, d.height / 2);
+            }
             void import('../tools/type/selectAmount.js').then(
               ({ promptSelectAmount }) => {
                 const fuzz = promptSelectAmount(
@@ -696,15 +701,28 @@ function useRegisterCommands(): void {
                 );
                 if (fuzz == null) return;
                 sess.setColourRangeFuzz(fuzz);
-                // Optional: add current FG as extra sample before apply (Shift-click metaphor).
+                let localizedRange = 0;
+                if (sess.getLocalizedEnabled()) {
+                  const lr = promptSelectAmount(
+                    'Localized range % of diagonal (0–100)',
+                    sess.getLocalizedRange(),
+                    { min: 1, max: 100, integer: true },
+                  );
+                  if (lr == null) return;
+                  sess.setLocalizedRange(lr);
+                  localizedRange = lr;
+                }
                 const extras = sess.packColourRangeExtras();
                 const invert = sess.getColourRangeInvert();
+                const sampleXy = sess.packSampleXy();
                 void import('../viewport/corePaint.js').then(
                   async ({ coreColourRange, isCorePaintAvailable }) => {
                     if (!isCorePaintAvailable()) return;
                     const ok = await coreColourRange(id, r, g, b, fuzz, {
                       extraRgb: extras,
                       invert,
+                      sampleXy,
+                      localizedRange,
                     });
                     if (ok) {
                       await syncBounds();
@@ -716,6 +734,9 @@ function useRegisterCommands(): void {
                               ? ` +${extras.length / 3} sample(s)`
                               : '') +
                             ` fuzz ${fuzz}` +
+                            (localizedRange > 0
+                              ? ` localized ${localizedRange}%`
+                              : '') +
                             (invert ? ' invert' : ''),
                         );
                     }
@@ -765,14 +786,20 @@ function useRegisterCommands(): void {
       colourRangeAddFgSample: () => {
         void import('../color/colourRangePresets.js').then(({ hexToRgbTriple }) => {
           void import('../color/colorRangeSession.js').then((sess) => {
-            const rgb = hexToRgbTriple(
-              useSessionStore.getState().foregroundHex ?? '#000000',
-            );
-            sess.addColourRangeSample(rgb);
+            const st = useSessionStore.getState();
+            const rgb = hexToRgbTriple(st.foregroundHex ?? '#000000');
+            const ptr = st.pointerDoc;
+            const xy: [number, number] | undefined = ptr
+              ? [ptr.x, ptr.y]
+              : [st.document.width / 2, st.document.height / 2];
+            if (!sess.getPrimarySampleXy()) {
+              sess.setPrimarySampleXy(xy[0], xy[1]);
+            }
+            sess.addColourRangeSample(rgb, xy);
             useSessionStore
               .getState()
               .setStatusMessage(
-                `Color Range sample +rgb(${rgb[0]},${rgb[1]},${rgb[2]}) · ${sess.listColourRangeExtras().length} extra(s)`,
+                `Color Range sample +rgb(${rgb[0]},${rgb[1]},${rgb[2]}) @ (${Math.round(xy[0])},${Math.round(xy[1])}) · ${sess.listColourRangeExtras().length} extra(s)`,
               );
           });
         });
@@ -791,6 +818,19 @@ function useRegisterCommands(): void {
             .getState()
             .setStatusMessage(
               next ? 'Color Range invert ON' : 'Color Range invert OFF',
+            );
+        });
+      },
+      colourRangeToggleLocalized: () => {
+        void import('../color/colorRangeSession.js').then((sess) => {
+          const next = !sess.getLocalizedEnabled();
+          sess.setLocalizedEnabled(next);
+          useSessionStore
+            .getState()
+            .setStatusMessage(
+              next
+                ? 'Color Range Localized Clusters ON (prompt range on apply)'
+                : 'Color Range Localized Clusters OFF',
             );
         });
       },

@@ -393,6 +393,12 @@ pub enum Command {
         /// Preset key: reds/yellows/…/shadows/midtones/highlights/skin (empty = samples).
         #[serde(default)]
         preset: String,
+        /// Sample positions for localized clusters: packed `[x0,y0,x1,y1,…]` doc space.
+        #[serde(default)]
+        sample_xy: Vec<f32>,
+        /// Localized Colour Clusters range R ∈ [0, 100] (% of canvas diagonal; 0 = off).
+        #[serde(default)]
+        localized_range: f32,
     },
     /// Quick Selection brush dab on a layer (**P3-21**).
     QuickSelect {

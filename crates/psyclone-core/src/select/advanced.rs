@@ -29,6 +29,10 @@ pub fn colour_range_mask(
 }
 
 /// Multi-sample Colour Range (`06` §3.8). Empty `samples` yields empty mask.
+///
+/// When `localized_range` > 0, multiplies colour coverage by a spatial falloff
+/// from sample positions (`sample_xy`, doc-space; defaults to canvas centre).
+/// Range is R ∈ (0, 100] as percent of canvas diagonal.
 #[must_use]
 pub fn colour_range_mask_samples(
     width: u32,
@@ -38,6 +42,30 @@ pub fn colour_range_mask_samples(
     fuzziness: f32,
     invert: bool,
 ) -> CoverageBuffer {
+    colour_range_mask_samples_localized(
+        width,
+        height,
+        rgba,
+        samples,
+        fuzziness,
+        invert,
+        &[],
+        0.0,
+    )
+}
+
+/// Full Colour Range with optional Localized Colour Clusters (`06` §3.8).
+#[must_use]
+pub fn colour_range_mask_samples_localized(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    samples: &[[u8; 3]],
+    fuzziness: f32,
+    invert: bool,
+    sample_xy: &[(f32, f32)],
+    localized_range: f32,
+) -> CoverageBuffer {
     let mut m = CoverageBuffer::new(width, height);
     if samples.is_empty() {
         return m;
@@ -46,6 +74,17 @@ pub fn colour_range_mask_samples(
     let f = fuzziness.clamp(0.0, 200.0);
     // Denominator of the linear ramp: F · 255/200. Zero when F=0 → exact match only.
     let denom = f * (255.0 / 200.0);
+    let r_pct = localized_range.clamp(0.0, 100.0);
+    let localized = r_pct > 0.0;
+    let diag = ((width as f32).hypot(height as f32)).max(1.0);
+    let spatial_denom = if localized {
+        (r_pct / 100.0) * diag
+    } else {
+        0.0
+    };
+    let cx = width as f32 * 0.5;
+    let cy = height as f32 * 0.5;
+    let wi = width as usize;
     for i in 0..n {
         let o = i * 4;
         if o + 2 >= rgba.len() {
@@ -64,12 +103,29 @@ pub fn colour_range_mask_samples(
                 d_best = d;
             }
         }
-        let mut cov = if denom <= 0.0 {
-            if d_best < 0.5 { 255u8 } else { 0u8 }
+        let mut cov_c = if denom <= 0.0 {
+            if d_best < 0.5 { 1.0 } else { 0.0 }
         } else {
-            let t = (1.0 - (d_best / denom).min(1.0)).clamp(0.0, 1.0);
-            (t * 255.0).round() as u8
+            (1.0 - (d_best / denom).min(1.0)).clamp(0.0, 1.0)
         };
+        if localized && spatial_denom > 1e-6 {
+            let px = (i % wi) as f32 + 0.5;
+            let py = (i / wi) as f32 + 0.5;
+            let mut r_best = f32::MAX;
+            if sample_xy.is_empty() {
+                r_best = (px - cx).hypot(py - cy);
+            } else {
+                for &(sx, sy) in sample_xy {
+                    let r = (px - sx).hypot(py - sy);
+                    if r < r_best {
+                        r_best = r;
+                    }
+                }
+            }
+            let cov_s = (1.0 - (r_best / spatial_denom).min(1.0)).clamp(0.0, 1.0);
+            cov_c *= cov_s;
+        }
+        let mut cov = (cov_c * 255.0).round() as u8;
         if invert {
             cov = 255u8.saturating_sub(cov);
         }
@@ -611,6 +667,30 @@ mod tests {
         assert_eq!(ColourRangePreset::parse("Reds"), Some(ColourRangePreset::Reds));
         assert_eq!(ColourRangePreset::parse("skin_tones"), Some(ColourRangePreset::SkinTones));
         assert_eq!(ColourRangePreset::parse("nope"), None);
+    }
+
+    #[test]
+    fn colour_range_localized_kills_far_pixels() {
+        // 4×1 row: red at x=0 and x=3. Sample at (0.5,0.5) with small range.
+        let mut rgba = vec![0u8; 4 * 4];
+        for i in 0..4 {
+            rgba[i * 4] = 200;
+            rgba[i * 4 + 1] = 10;
+            rgba[i * 4 + 2] = 10;
+            rgba[i * 4 + 3] = 255;
+        }
+        let m = colour_range_mask_samples_localized(
+            4,
+            1,
+            &rgba,
+            &[[200, 10, 10]],
+            40.0,
+            false,
+            &[(0.5, 0.5)],
+            25.0, // 25% of diag ≈ 1 unit — only near seed
+        );
+        assert!(m.data[0] > 150, "near seed high, got {}", m.data[0]);
+        assert!(m.data[3] < m.data[0], "far pixel lower coverage");
     }
 
     #[test]

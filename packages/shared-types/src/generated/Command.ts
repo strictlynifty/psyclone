@@ -470,6 +470,14 @@ export type Command =
        * Preset key: reds/yellows/…/shadows/midtones/highlights/skin (empty = samples).
        */
       preset: string;
+      /**
+       * Sample positions for localized clusters: packed `[x0,y0,x1,y1,…]` doc space.
+       */
+      sample_xy: Array<number>;
+      /**
+       * Localized Colour Clusters range R ∈ [0, 100] (% of canvas diagonal; 0 = off).
+       */
+      localized_range: number;
     }
   | {
       op: 'QuickSelect';

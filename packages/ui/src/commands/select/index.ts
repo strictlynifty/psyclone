@@ -25,6 +25,7 @@ export type SelectionCommandHandler = {
   colourRangeAddFgSample: () => void;
   colourRangeClearSamples: () => void;
   colourRangeToggleInvert: () => void;
+  colourRangeToggleLocalized: () => void;
   /** P3-21 — expand selection by colour similarity on composite. */
   similar: (fuzz: number) => void;
 };
@@ -112,6 +113,12 @@ export function registerSelectCommands(h: SelectionCommandHandler): void {
       label: 'Color Range ▸ Toggle Invert',
       accel: null,
       run: h.colourRangeToggleInvert,
+    },
+    {
+      id: 'select.colourRangeLocalized',
+      label: 'Color Range ▸ Toggle Localized Clusters',
+      accel: null,
+      run: h.colourRangeToggleLocalized,
     },
     {
       id: 'select.similar',

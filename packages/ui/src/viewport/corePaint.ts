@@ -584,6 +584,8 @@ export async function coreColourRange(
     readonly extraRgb?: readonly number[];
     readonly invert?: boolean;
     readonly preset?: string;
+    readonly sampleXy?: readonly number[];
+    readonly localizedRange?: number;
   },
 ): Promise<boolean> {
   return submitPaint(`sel-cr-${mirrorLayerId}`, [
@@ -597,6 +599,8 @@ export async function coreColourRange(
       extra_rgb: opts?.extraRgb ? Array.from(opts.extraRgb) : [],
       invert: opts?.invert ?? false,
       preset: opts?.preset ?? '',
+      sample_xy: opts?.sampleXy ? Array.from(opts.sampleXy) : [],
+      localized_range: opts?.localizedRange ?? 0,
     },
   ]);
 }

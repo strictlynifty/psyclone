@@ -6,8 +6,8 @@
 ## Resume
 
 ```
-Wand/Lasso combine modes; Channels Delete alpha/spot;
-Marquee combine; Colour Range multi+presets; Bucket Contiguous.
+Colour Range Localized Clusters; Wand/Lasso combine;
+Channels Delete; Marquee combine; Colour Range multi/presets.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +15,9 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | Wand + Lasso combine (add/sub/intersect) |
-| **Channels** | Delete alpha/spot channel rows |
+| **Select** | Colour Range localized clusters (spatial × colour) |
+| **Select** | Wand + Lasso combine modes |
+| **Channels** | Delete alpha/spot |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
