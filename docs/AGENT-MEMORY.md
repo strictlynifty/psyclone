@@ -1,7 +1,7 @@
-﻿# Agent memory — durable handoff (read first every session)
+# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (marquee Shift/Alt · zoom marquee · colour-range · Move auto-select)
-**Tip:** `1e1fec2` · branch `main`
+**Last updated:** 2026-08-08 (eyedropper sample size · marquee · zoom · colour-range · Move)
+**Tip:** `1337908` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -27,21 +27,20 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
+| Eyedropper Sample Size 1/3/5/11/31 average | LIVE + vitest |
 | Marquee/Ellipse Shift 1:1 + Alt from centre | LIVE + vitest |
 | Zoom marquee drag + dbl-click Fit (Hand/Zoom) | LIVE + vitest |
 | Colour Range chebyshev + F·255/200 ramp (`06` §3.8) | LIVE + cargo tests |
-| Move auto-select AABB + Auto-Select options checkbox | LIVE + vitest |
-| Brush Shift+click · recent FG · Crop · Navigator · Info | LIVE |
+| Move auto-select AABB + Auto-Select checkbox | LIVE + vitest |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-marqueeRect · viewCommands · hitTestLayer · colour_range* · prior green
+sampleAverage · marqueeRect · viewCommands · hitTestLayer · colour_range*
 
 ## Next unblocked UI depth (candidates)
-- Colour Range multi-sample +/- / presets (P3-21 deepen)
-- Eyedropper sample size / current layer
+- Colour Range multi-sample +/− / presets (P3-21 deepen)
 - Lasso polish
 - Channels panel polish (P3-24)
