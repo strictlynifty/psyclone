@@ -110,10 +110,10 @@ import { connectCore, disconnectCore, onCoreReloaded } from './coreConnection.js
 import { DocumentTabs } from './DocumentTabs.js';
 import { OptionsBar } from './OptionsBar.js';
 import {
-  DEFAULT_DOCK,
-  deserializeDock,
+  DOCK_CHANGED_EVENT,
   ensureDockPanels,
-  serializeDock,
+  loadDockModel,
+  persistDockModel,
   type DockModel,
 } from './docking/DockModel.js';
 import { PanelHost } from './PanelHost.js';
@@ -881,23 +881,23 @@ export function AppShell() {
   const [activePathId, setActivePathId] = useState<string | null>(null);
   const [pathStashAReady, setPathStashAReady] = useState(false);
 
-  /** P3-25 dock model + float chrome (sessionStorage). */
-  const [dock, setDock] = useState<DockModel>(() => {
-    try {
-      const raw = sessionStorage.getItem('psy.dock');
-      const parsed = raw ? deserializeDock(raw) : null;
-      return parsed ?? DEFAULT_DOCK;
-    } catch {
-      return DEFAULT_DOCK;
-    }
-  });
+  /** P3-25 dock model + float chrome (session + local + live workspace apply). */
+  const [dock, setDock] = useState<DockModel>(() => loadDockModel());
   const onDockChange = useCallback((next: DockModel) => {
     setDock(next);
-    try {
-      sessionStorage.setItem('psy.dock', serializeDock(next));
-    } catch {
-      /* private mode */
-    }
+    persistDockModel(next);
+  }, []);
+
+  // Workspace commands write storage + dispatch; keep React dock in sync.
+  useEffect(() => {
+    const onDockEvt = (ev: Event): void => {
+      const detail = (ev as CustomEvent<DockModel>).detail;
+      if (detail && Array.isArray(detail.panels)) {
+        setDock(detail);
+      }
+    };
+    window.addEventListener(DOCK_CHANGED_EVENT, onDockEvt);
+    return () => window.removeEventListener(DOCK_CHANGED_EVENT, onDockEvt);
   }, []);
 
   const syncChannelPresent = useCallback(

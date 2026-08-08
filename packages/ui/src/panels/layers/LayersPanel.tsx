@@ -120,14 +120,18 @@ function LayerRow({
   const fillPct = Math.round(((layer.fillOpacity ?? 255) / 255) * 100);
   const blendKey = layer.blendMode.padEnd(4, ' ').slice(0, 4);
 
+  const rowClass = [
+    'psy-layer-row',
+    active ? 'psy-layer-row-active' : '',
+    multiSelected ? 'psy-layer-row-selected' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <>
       <div
-        className={
-          active || multiSelected
-            ? 'psy-layer-row psy-layer-row-active'
-            : 'psy-layer-row'
-        }
+        className={rowClass}
         data-testid={`layer-row-${layer.id}`}
         data-active={active ? '1' : '0'}
         data-selected={multiSelected ? '1' : '0'}
@@ -139,17 +143,34 @@ function LayerRow({
               ? 'Shape layer (raster bake + live meta)'
               : undefined
         }
-        style={{
-          paddingLeft: pad,
-          outline: multiSelected && !active ? '1px solid var(--psy-accent, #00cae3)' : undefined,
-        }}
+        style={{ paddingLeft: pad }}
         onClick={(e) => {
           if (isGroup) return;
-          if (e.ctrlKey || e.metaKey) {
-            toggleLayerSelected(layer.id);
-          } else {
-            setActiveLayer(layer.id);
-          }
+          // Shift-range / Ctrl-toggle multi-select (**P3-24** Layers panel).
+          void import('../../layers/selectLayers.js').then(
+            ({ collectSelectableLayerIds, rangeSelectLayerIds }) => {
+              const st = useSessionStore.getState();
+              const d = st.document;
+              const ordered = collectSelectableLayerIds(d.roots, d.layers);
+              if (e.shiftKey) {
+                const anchor = st.selectedLayerIds[st.selectedLayerIds.length - 1] ?? activeId;
+                const next = rangeSelectLayerIds(
+                  ordered,
+                  anchor,
+                  layer.id,
+                  st.selectedLayerIds,
+                  e.ctrlKey || e.metaKey,
+                );
+                st.setSelectedLayerIds(next);
+                return;
+              }
+              if (e.ctrlKey || e.metaKey) {
+                toggleLayerSelected(layer.id);
+                return;
+              }
+              setActiveLayer(layer.id);
+            },
+          );
         }}
         onDoubleClick={(e) => {
           if (isGroup) return;

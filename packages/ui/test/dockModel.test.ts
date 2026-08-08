@@ -6,6 +6,7 @@ import {
   DEFAULT_DOCK,
   deleteWorkspace,
   deserializeDock,
+  findWorkspace,
   listWorkspacesNewestFirst,
   movePanel,
   panelsInZone,
@@ -74,5 +75,14 @@ describe('DockModel P3-25', () => {
     m = deleteWorkspace(m, 'b');
     expect(m.workspaces).toHaveLength(1);
     expect(m.activeWorkspaceId).toBeNull();
+  });
+
+  it('findWorkspace matches id, exact name, or substring', () => {
+    let m = captureWorkspace(DEFAULT_DOCK, 'ws-paint', 'Painting', 1);
+    m = captureWorkspace(m, 'ws-type', 'Typography', 2);
+    expect(findWorkspace(m, 'ws-paint')?.name).toBe('Painting');
+    expect(findWorkspace(m, 'typography')?.id).toBe('ws-type');
+    expect(findWorkspace(m, 'paint')?.id).toBe('ws-paint');
+    expect(findWorkspace(m, 'zzz')).toBeNull();
   });
 });

@@ -1,8 +1,8 @@
 /**
- * Move tool (V) — **P1-25** translate active paint layer.
+ * Move tool (V) — **P1-25** translate active / multi-selected paint layers.
  *
- * Drag: basemap without layer + LayerThumb overlay at offset.
- * Release: TranslatePaintLayer once (history entry).
+ * Drag: basemap without primary layer + LayerThumb overlay at offset.
+ * Release: TranslatePaintLayer for primary + other multi-selected layers.
  */
 
 import { useEffect, useRef } from 'react';
@@ -464,18 +464,94 @@ export function useMoveTool(): void {
         } else {
           ok = await coreTranslateLayer(moveId, fdx, fdy);
         }
+        // Multi-select: translate the rest of the selection by the same delta.
+        const { moveTargetLayerIds } = await import('../layers/selectLayers.js');
+        const peers = moveTargetLayerIds(
+          moveId,
+          useSessionStore.getState().selectedLayerIds,
+        ).filter((id) => id !== moveId);
+        let peerOk = 0;
+        for (const pid of peers) {
+          const pL = useSessionStore.getState().document.layers[pid];
+          if (!pL || pL.kind === 'group') continue;
+          if (pL.kind === 'smartObject') {
+            const place = pL.smartPlacement;
+            const filters = (pL.smartFilters ?? [])
+              .filter((f) => f.enabled)
+              .map((f) => ({ filter: f.filterType, param: f.param }));
+            let px: number;
+            let py: number;
+            let pw: number;
+            let ph: number;
+            let prot: number;
+            if (place) {
+              px = place.x + fdx;
+              py = place.y + fdy;
+              pw = place.width;
+              ph = place.height;
+              prot = place.rotationDeg;
+            } else {
+              const b = await coreLayerContentBounds(pid);
+              px = (b?.x ?? 0) + fdx;
+              py = (b?.y ?? 0) + fdy;
+              pw = b?.width ?? Math.max(1, width);
+              ph = b?.height ?? Math.max(1, height);
+              prot = 0;
+            }
+            if (
+              await coreSetSmartPlacementAndReeval(
+                pid,
+                px,
+                py,
+                pw,
+                ph,
+                prot,
+                filters,
+              )
+            ) {
+              peerOk += 1;
+              const cur = useSessionStore.getState().document;
+              const L = cur.layers[pid];
+              if (L) {
+                useSessionStore.getState().setDocument({
+                  ...cur,
+                  layers: {
+                    ...cur.layers,
+                    [pid]: {
+                      ...L,
+                      smartPlacement: {
+                        x: Math.round(px),
+                        y: Math.round(py),
+                        width: Math.round(pw),
+                        height: Math.round(ph),
+                        rotationDeg: prot,
+                      },
+                    },
+                  },
+                  revision: cur.revision + 1,
+                  dirty: true,
+                });
+              }
+            }
+          } else if (await coreTranslateLayer(pid, fdx, fdy)) {
+            peerOk += 1;
+          }
+        }
         dragLayerId.current = null;
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
         if (ok) {
           useSessionStore.getState().markDirty();
+          const n = 1 + peerOk;
           useSessionStore
             .getState()
             .setStatusMessage(
-              layer?.kind === 'smartObject'
-                ? `Move SO placement by ${fdx}, ${fdy}`
-                : `Move: layer by ${fdx}, ${fdy}`,
+              n > 1
+                ? `Move: ${n} layers by ${fdx}, ${fdy}`
+                : layer?.kind === 'smartObject'
+                  ? `Move SO placement by ${fdx}, ${fdy}`
+                  : `Move: layer by ${fdx}, ${fdy}`,
             );
         } else {
           useSessionStore.getState().setStatusMessage('Move: translate failed');
@@ -497,13 +573,19 @@ export function useMoveTool(): void {
       ) {
         return;
       }
-      const layerId = useSessionStore.getState().document.activeLayerId;
+      const st = useSessionStore.getState();
+      const layerId = st.document.activeLayerId;
       if (!layerId || !isCorePaintAvailable()) return;
       const dlt = nudgeDelta(e.key, e.shiftKey);
       if (!dlt) return;
       e.preventDefault();
       void (async () => {
-        const ok = await coreTranslateLayer(layerId, dlt.dx, dlt.dy);
+        const { moveTargetLayerIds } = await import('../layers/selectLayers.js');
+        const ids = moveTargetLayerIds(layerId, st.selectedLayerIds);
+        let okN = 0;
+        for (const id of ids) {
+          if (await coreTranslateLayer(id, dlt.dx, dlt.dy)) okN += 1;
+        }
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
           preferDirty: false,
         });
@@ -511,7 +593,11 @@ export function useMoveTool(): void {
         useSessionStore
           .getState()
           .setStatusMessage(
-            ok ? `Nudge ${dlt.dx},${dlt.dy}` : 'Nudge failed',
+            okN > 0
+              ? okN > 1
+                ? `Nudge ${okN} layers ${dlt.dx},${dlt.dy}`
+                : `Nudge ${dlt.dx},${dlt.dy}`
+              : 'Nudge failed',
           );
       })();
     };

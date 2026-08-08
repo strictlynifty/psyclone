@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Layers multi-select + live workspaces (2026-08-08)
+
+- **Layers panel:** Shift-click range select · Ctrl/Cmd toggle · distinct multi-select row chrome.
+- **Move tool / nudge:** translate all multi-selected layers together (`moveTargetLayerIds`).
+- **Window ▸ Workspace:** Apply by name/# · Rename · List; `persistDockModel` updates React dock live (session + localStorage); capture prompts for name.
+
 ### Select All Layers + channel luminance selection (2026-08-08)
 
 - **Select ▸ All Layers** (⌘⌥A), **Deselect Layers**, **Find Layers…** — multi-select via `selectedLayerIds`.

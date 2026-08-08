@@ -6,8 +6,9 @@
 ## Resume
 
 ```
-Select All Layers / Find Layers; channel luminance + invert load;
-Wand Sample Size; Colour Range dialog; Sample All; Magic Eraser.
+Layers Shift-range multi-select + multi-layer Move; live workspaces
+(apply by name, persistDockModel). Prior: Select All Layers, channel
+luminance/invert, Wand Sample Size, Colour Range, Magic Eraser.
 Exit product-complete: NO.
 ```
 
@@ -15,8 +16,8 @@ Exit product-complete: NO.
 
 | Area | Detail |
 |------|--------|
-| **Select** | All Layers, Deselect Layers, Find Layers |
-| **Channels** | Luminance load + Alt invert |
+| **Layers** | Shift-range, multi-select chrome, multi-layer Move/nudge |
+| **Workspace** | Apply… rename list; live React dock + localStorage |
 | Deploy | https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)

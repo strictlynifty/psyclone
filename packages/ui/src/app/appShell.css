@@ -759,6 +759,16 @@ body {
   background: var(--bg-row-selected, color-mix(in srgb, var(--psy-accent) 22%, transparent));
 }
 
+/* Multi-select without being the active layer (Shift/Ctrl range). */
+.psy-layer-row-selected:not(.psy-layer-row-active) {
+  background: color-mix(in srgb, var(--psy-accent, #00cae3) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--psy-accent, #00cae3);
+}
+
+.psy-layer-row-selected.psy-layer-row-active {
+  box-shadow: inset 2px 0 0 var(--psy-accent, #00cae3);
+}
+
 .psy-layer-vis {
   border: none;
   background: transparent;

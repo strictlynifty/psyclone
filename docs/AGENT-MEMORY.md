@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Select All Layers · channel luminance · prior select suite)
-**Tip:** `851f6f6` · branch `main`
+**Last updated:** 2026-08-08 (multi-select · multi-move · live workspaces)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -26,18 +26,19 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 
 | Piece | Status |
 |-------|--------|
-| Select All Layers / Deselect / Find Layers | LIVE + vitest |
-| Channel → selection luminance + invert | LIVE + cargo |
-| Wand Sample Size · CR dialog · Sample All · Magic Eraser | LIVE (prior) |
+| Layers Shift-range + multi-select chrome | LIVE + vitest |
+| Move / nudge multi-selected layers | LIVE |
+| Workspace apply-by-name · rename · list · live dock | LIVE + vitest |
+| Select All Layers · channel luminance+invert | LIVE (prior 851f6f6) |
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
 - #1 PS goldens · #6 3-OS glyphs · #9 packagedGuiKill OPEN
 
 ## Tests
-selectLayers · select_layer_channel* · average_seed*
+selectLayers · dockModel · select_layer_channel*
 
 ## Next unblocked
-- Layers panel multi-select visual affordance polish
-- P3-24 spot channel plane paint
-- Workspace save/load (P3-25 deepen)
+- P3-24 spot channel plane paint / solidity
+- Spot load-as-selection from stored plane
+- Further P3-21/22 polish if remaining

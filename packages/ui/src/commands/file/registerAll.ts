@@ -4752,7 +4752,7 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  // Workspace capture / apply — **P3-25** (layout model; float UI later).
+  // Workspace capture / apply — **P3-25** (live dock via persistDockModel).
   try {
     registerCommand({
       id: asCommandId('window.captureWorkspace'),
@@ -4762,23 +4762,19 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const {
           captureWorkspace,
-          DEFAULT_DOCK,
-          deserializeDock,
-          serializeDock,
+          loadDockModel,
+          persistDockModel,
         } = await import('../../app/docking/DockModel.js');
-        const name = `Workspace ${new Date().toLocaleTimeString()}`;
+        const nameRaw = window.prompt('Workspace name', `Workspace ${new Date().toLocaleTimeString()}`);
+        if (nameRaw == null) return;
+        const name = nameRaw.trim() || `Workspace ${new Date().toLocaleTimeString()}`;
         const id = `ws-${Date.now().toString(36)}`;
-        const raw = sessionStorage.getItem('psy.dock');
-        let model = DEFAULT_DOCK;
-        if (raw) {
-          model = deserializeDock(raw) ?? DEFAULT_DOCK;
-        }
-        // Capture options: keep floats + sizes (Photopea-style full capture).
+        const model = loadDockModel();
         const next = captureWorkspace(model, id, name, Date.now(), {
           includeFloating: true,
           includePanelSizes: true,
         });
-        sessionStorage.setItem('psy.dock', serializeDock(next));
+        persistDockModel(next);
         run().setStatusMessage(
           `Workspace “${name}” captured · ${next.workspaces.length} saved`,
         );
@@ -4797,19 +4793,19 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const {
           captureWorkspace,
-          DEFAULT_DOCK,
-          deserializeDock,
-          serializeDock,
+          loadDockModel,
+          persistDockModel,
         } = await import('../../app/docking/DockModel.js');
-        const name = `Docked ${new Date().toLocaleTimeString()}`;
+        const nameRaw = window.prompt('Workspace name', `Docked ${new Date().toLocaleTimeString()}`);
+        if (nameRaw == null) return;
+        const name = nameRaw.trim() || `Docked ${new Date().toLocaleTimeString()}`;
         const id = `ws-d-${Date.now().toString(36)}`;
-        const raw = sessionStorage.getItem('psy.dock');
-        const model = raw ? (deserializeDock(raw) ?? DEFAULT_DOCK) : DEFAULT_DOCK;
+        const model = loadDockModel();
         const next = captureWorkspace(model, id, name, Date.now(), {
           includeFloating: false,
           includePanelSizes: true,
         });
-        sessionStorage.setItem('psy.dock', serializeDock(next));
+        persistDockModel(next);
         run().setStatusMessage(
           `Workspace “${name}” (floats re-docked) · ${next.workspaces.length} saved`,
         );
@@ -4828,13 +4824,11 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const {
           applyWorkspace,
-          DEFAULT_DOCK,
-          deserializeDock,
           listWorkspacesNewestFirst,
-          serializeDock,
+          loadDockModel,
+          persistDockModel,
         } = await import('../../app/docking/DockModel.js');
-        const raw = sessionStorage.getItem('psy.dock');
-        const model = raw ? (deserializeDock(raw) ?? DEFAULT_DOCK) : DEFAULT_DOCK;
+        const model = loadDockModel();
         const list = listWorkspacesNewestFirst(model);
         const last = list[0];
         if (!last) {
@@ -4842,9 +4836,109 @@ export function registerShellFileCommands(): void {
           return;
         }
         const next = applyWorkspace(model, last.id);
-        sessionStorage.setItem('psy.dock', serializeDock(next));
+        persistDockModel(next);
+        run().setStatusMessage(`Applied workspace “${last.name}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.applyWorkspaceByName'),
+      label: 'Apply Workspace…',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          applyWorkspace,
+          findWorkspace,
+          listWorkspacesNewestFirst,
+          loadDockModel,
+          persistDockModel,
+        } = await import('../../app/docking/DockModel.js');
+        const model = loadDockModel();
+        const list = listWorkspacesNewestFirst(model);
+        if (list.length === 0) {
+          run().setStatusMessage('No saved workspaces');
+          return;
+        }
+        const menu = list.map((w, i) => `${i + 1}. ${w.name}`).join('\n');
+        const raw = window.prompt(`Apply workspace (name or #):\n${menu}`, list[0]?.name ?? '');
+        if (raw == null) return;
+        const trimmed = raw.trim();
+        const asNum = Number.parseInt(trimmed, 10);
+        let ws =
+          Number.isFinite(asNum) && asNum >= 1 && asNum <= list.length
+            ? list[asNum - 1] ?? null
+            : findWorkspace(model, trimmed);
+        if (!ws) {
+          run().setStatusMessage(`No workspace matching “${trimmed}”`);
+          return;
+        }
+        const next = applyWorkspace(model, ws.id);
+        persistDockModel(next);
+        run().setStatusMessage(`Applied workspace “${ws.name}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.renameLastWorkspace'),
+      label: 'Rename Last Workspace…',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          listWorkspacesNewestFirst,
+          loadDockModel,
+          persistDockModel,
+          renameWorkspace,
+        } = await import('../../app/docking/DockModel.js');
+        const model = loadDockModel();
+        const last = listWorkspacesNewestFirst(model)[0];
+        if (!last) {
+          run().setStatusMessage('No workspace to rename');
+          return;
+        }
+        const raw = window.prompt('Rename workspace', last.name);
+        if (raw == null) return;
+        const name = raw.trim();
+        if (!name) {
+          run().setStatusMessage('Rename cancelled (empty)');
+          return;
+        }
+        const next = renameWorkspace(model, last.id, name);
+        persistDockModel(next);
+        run().setStatusMessage(`Renamed workspace to “${name}”`);
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('window.listWorkspaces'),
+      label: 'List Workspaces',
+      menuPath: ['Window', 'Workspace'],
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          listWorkspacesNewestFirst,
+          loadDockModel,
+        } = await import('../../app/docking/DockModel.js');
+        const list = listWorkspacesNewestFirst(loadDockModel());
+        if (list.length === 0) {
+          run().setStatusMessage('No saved workspaces');
+          return;
+        }
         run().setStatusMessage(
-          `Applied workspace “${last.name}” · reload panels to refresh chrome`,
+          `Workspaces (${list.length}): ${list.map((w) => w.name).join(' · ')}`,
         );
       },
     });
@@ -4860,21 +4954,19 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const {
-          DEFAULT_DOCK,
           deleteWorkspace,
-          deserializeDock,
           listWorkspacesNewestFirst,
-          serializeDock,
+          loadDockModel,
+          persistDockModel,
         } = await import('../../app/docking/DockModel.js');
-        const raw = sessionStorage.getItem('psy.dock');
-        const model = raw ? (deserializeDock(raw) ?? DEFAULT_DOCK) : DEFAULT_DOCK;
+        const model = loadDockModel();
         const last = listWorkspacesNewestFirst(model)[0];
         if (!last) {
           run().setStatusMessage('No workspace to delete');
           return;
         }
         const next = deleteWorkspace(model, last.id);
-        sessionStorage.setItem('psy.dock', serializeDock(next));
+        persistDockModel(next);
         run().setStatusMessage(`Deleted workspace “${last.name}”`);
       },
     });
@@ -4889,11 +4981,19 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const { DEFAULT_DOCK, serializeDock } = await import(
+        const { DEFAULT_DOCK, persistDockModel } = await import(
           '../../app/docking/DockModel.js'
         );
-        sessionStorage.setItem('psy.dock', serializeDock(DEFAULT_DOCK));
-        run().setStatusMessage('Dock layout reset to default (reload tabs apply)');
+        // Keep named workspaces; only reset panel layout.
+        const model = await import('../../app/docking/DockModel.js').then((m) =>
+          m.loadDockModel(),
+        );
+        persistDockModel({
+          ...DEFAULT_DOCK,
+          workspaces: model.workspaces,
+          activeWorkspaceId: null,
+        });
+        run().setStatusMessage('Dock layout reset to default (workspaces kept)');
       },
     });
   } catch {

@@ -65,6 +65,12 @@ export function setPanelCollapsed(
   };
 }
 
+/** sessionStorage + CustomEvent key for live dock apply (**P3-25**). */
+export const DOCK_STORAGE_KEY = 'psy.dock';
+
+/** Dispatched on `window` after workspace capture/apply so AppShell updates React state. */
+export const DOCK_CHANGED_EVENT = 'psy:dock-changed';
+
 /** Persist-friendly snapshot for session restore (no functions). */
 export function serializeDock(model: DockModel): string {
   return JSON.stringify(model);
@@ -82,6 +88,64 @@ export function deserializeDock(json: string): DockModel | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Write dock model to sessionStorage + localStorage and notify live UI.
+ * Commands must use this instead of writing storage alone (otherwise chrome stays stale).
+ */
+export function persistDockModel(model: DockModel): void {
+  const json = serializeDock(model);
+  try {
+    sessionStorage.setItem(DOCK_STORAGE_KEY, json);
+  } catch {
+    /* private mode */
+  }
+  try {
+    localStorage.setItem(DOCK_STORAGE_KEY, json);
+  } catch {
+    /* private / quota */
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(DOCK_CHANGED_EVENT, { detail: model }),
+    );
+  }
+}
+
+/** Load dock: session first, then local (cross-reload workspace list). */
+export function loadDockModel(): DockModel {
+  try {
+    const sess = sessionStorage.getItem(DOCK_STORAGE_KEY);
+    const fromSess = sess ? deserializeDock(sess) : null;
+    if (fromSess) return fromSess;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const loc = localStorage.getItem(DOCK_STORAGE_KEY);
+    const fromLoc = loc ? deserializeDock(loc) : null;
+    if (fromLoc) return fromLoc;
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_DOCK;
+}
+
+/** Resolve workspace by id or case-insensitive name substring (first match). */
+export function findWorkspace(
+  model: DockModel,
+  query: string,
+): WorkspaceLayout | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const byId = model.workspaces.find((w) => w.id === query.trim());
+  if (byId) return byId;
+  return (
+    model.workspaces.find((w) => w.name.toLowerCase() === q) ??
+    model.workspaces.find((w) => w.name.toLowerCase().includes(q)) ??
+    null
+  );
 }
 
 export function movePanel(model: DockModel, panelId: string, zone: DockZone, order: number): DockModel {
