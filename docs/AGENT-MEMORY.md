@@ -1,7 +1,7 @@
 ﻿# Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (fill opacity + clipping record/play)
-**21d2349:** 21d2349 · branch `main`
+**Last updated:** 2026-08-08 (fill/clipping + menu host record fallbacks)
+**872379f:** 872379f · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,7 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| 21d2349 | **setLayerClipping** record+play |
+| 872379f | **setLayerClipping** record+play |
 | `a542591` | **setLayerFillOpacity** record+play (was core-applied, never recorded) |
 | Prior | P6-20 chrome i18n batch |
 
