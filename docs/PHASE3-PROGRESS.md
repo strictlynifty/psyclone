@@ -16,7 +16,7 @@ Exit complete: NO (#1/#6/#9).
 |------|--------|
 | **P3-17/18** | AA · meta · para · justify · preview=bake · overset · fillHex · Properties type row |
 | **P3-25** | stacks · group-edge · seam height resize |
-| Deploy | https://ps.strictlynifty.xyz |
+| Tip | `ae66fed` · deploy https://ps.strictlynifty.xyz |
 
 ## External blockers (honest)
 
