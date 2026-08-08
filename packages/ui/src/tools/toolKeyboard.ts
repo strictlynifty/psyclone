@@ -1,7 +1,15 @@
 /**
  * Tool / brush keyboard pure helpers — `02` §10.
  * No DOM; used by AppShell dispatch.
+ *
+ * Flyout membership is defined once in `toolbarSlots.ts` (`02` §5.1).
  */
+
+import {
+  flyoutGroupsFromSlots,
+  slotForTool,
+  TOOLBAR_SLOTS,
+} from './toolbarSlots.js';
 
 /** Tools that use brush size/hardness/opacity digit shortcuts. */
 export const PAINTING_TOOL_IDS = new Set([
@@ -19,45 +27,52 @@ export const PAINTING_TOOL_IDS = new Set([
 
 /**
  * Toolbar flyout groups (`02` § flyout): plain letter → last-used / primary;
- * Shift+letter cycles next member.
+ * Shift+letter cycles next member. Derived from TOOLBAR_SLOTS.
  */
-export const TOOL_FLYOUT_GROUPS: ReadonlyArray<readonly string[]> = [
-  ['brush', 'pencil'],
-  ['eraser', 'backgroundEraser', 'magicEraser'],
-  ['clone'],
-  ['spotHeal', 'heal', 'patch', 'redEye'],
-  ['marquee', 'ellipse'],
-  ['lasso', 'magneticLasso'],
-  ['wand', 'quickSelect'],
-  ['pen', 'freeformPen', 'curvaturePen', 'addAnchor', 'deleteAnchor', 'convertAnchor'],
-  ['eyedropper', 'colorSampler'],
-  ['bucket', 'gradient'],
-];
+export const TOOL_FLYOUT_GROUPS: ReadonlyArray<readonly string[]> =
+  flyoutGroupsFromSlots();
 
-/** Single-letter tool accelerators (no modifiers) — primary of each group. */
-export const TOOL_LETTER_MAP: Readonly<Record<string, string>> = {
-  v: 'move',
-  b: 'brush',
-  e: 'eraser',
-  s: 'clone',
-  j: 'spotHeal',
-  g: 'bucket',
-  w: 'wand',
-  m: 'marquee',
-  l: 'lasso',
-  p: 'pen',
-  a: 'pathSelect',
-  t: 'type',
-  u: 'shape',
-  i: 'eyedropper',
-  h: 'hand',
-  z: 'zoom',
-  y: 'pencil',
-  c: 'crop',
-};
+/** Single-letter tool accelerators — primary of each slot (`02` §5.1). */
+export const TOOL_LETTER_MAP: Readonly<Record<string, string>> = (() => {
+  const map: Record<string, string> = {};
+  for (const slot of TOOLBAR_SLOTS) {
+    if (slot.groupKey) {
+      map[slot.groupKey] = slot.members[0]!.id;
+    }
+  }
+  // Alternate: Y still jumps to Pencil (Elements-ish / muscle memory).
+  map['y'] = 'pencil';
+  return map;
+})();
 
 /** Last-used member per flyout group letter (module state — not React). */
 const lastUsedByLetter: Record<string, string> = {};
+
+function groupForLetter(letter: string): readonly string[] | null {
+  const primary = TOOL_LETTER_MAP[letter];
+  if (!primary) return null;
+  const fromSlots = TOOL_FLYOUT_GROUPS.find((g) => g.includes(primary));
+  if (fromSlots) return fromSlots;
+  // Single-member primary
+  return [primary];
+}
+
+/**
+ * Remember last-used flyout member when the user picks a tool from the UI.
+ * Keeps Shift+letter / plain letter in sync with the toolbar icon.
+ */
+export function rememberToolSelection(toolId: string): void {
+  const slot = slotForTool(toolId);
+  if (!slot?.groupKey) return;
+  if (!slot.members.some((m) => m.id === toolId)) return;
+  lastUsedByLetter[slot.groupKey] = toolId;
+}
+
+/** Last-used id for a slot group key (for toolbar icon display). */
+export function lastUsedForGroupKey(groupKey: string | null): string | undefined {
+  if (!groupKey) return undefined;
+  return lastUsedByLetter[groupKey];
+}
 
 /**
  * Resolve tool for a letter key.
@@ -72,9 +87,7 @@ export function resolveToolLetter(
   if (k.length !== 1) return null;
   const primary = TOOL_LETTER_MAP[k];
   if (!primary) return null;
-  const group =
-    TOOL_FLYOUT_GROUPS.find((g) => g.includes(primary)) ??
-    TOOL_FLYOUT_GROUPS.find((g) => g[0] === primary);
+  const group = groupForLetter(k);
   if (!group || group.length === 0) {
     return primary;
   }

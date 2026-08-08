@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (clearLayerRect + flipLayer + flip/rotate + fill/flood/crop)
-**Tip commit:** `2c46955` · branch `main`
+**Last updated:** 2026-08-08 (toolbar flyouts + clearLayerRect / fill-flood-crop)
+**Tip commit:** (pin after push) · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4  
 **Human blockers:** [`docs/human-required.md`](human-required.md)
 
@@ -28,7 +28,8 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Commit | Piece |
 |--------|--------|
-| (this) | **clearLayerRect** record/play (Cut / marquee clear) |
+| (this) | **Toolbar flyouts** (`02` §5.1) — pen/heal/eraser/… share one slot |
+| 2c46955 | **clearLayerRect** record/play (Cut / marquee clear) |
 | 4074f8f | **flipLayer** + prior flip/rotate document; resize paint dual-write |
 | e9630f9 | **flipDocument / rotateDocument** record/play; resizeDocument paint dual-write |
 | cf4bb7b | **fillLayer / floodFill / cropDocument / newGroup** record/play + dual-write |
@@ -54,6 +55,7 @@ See **`docs/human-required.md`**.
 
 ## Decisions
 
+- Toolbar: `TOOLBAR_SLOTS` in `tools/toolbarSlots.ts` is canonical; flyout open = long-press 400ms / RMB / drag 4px; Alt-click cycles; Shift+letter cycles (keyboard).
 - After corePlayAction: applyActionStepsToSessionMirror + present (**re-read store each step**).
 - newLayer {layerId, name, previewColor?} — fixed id for re-play + paint ensure.
 - newGroup {groupId, name} — fixed id; DocTree host-driven; structural Ok on play.

@@ -11,49 +11,16 @@ import {
   commitOpacityDigitBuf,
   isPaintingTool,
   opacityDigitStep,
+  rememberToolSelection,
   resolveToolLetter,
   stepBrushHardness,
   stepBrushSize,
 } from '../tools/toolKeyboard.js';
+import { allLiveToolIds } from '../tools/toolbarSlots.js';
 import { nextBlendMode } from '../layers/blendCycle.js';
 import { coreSetLayerBlend, isCorePaintAvailable } from '../viewport/corePaint.js';
 
-const LIVE_TOOL_IDS = new Set([
-  'move',
-  'crop',
-  'brush',
-  'pencil',
-  'eraser',
-  'backgroundEraser',
-  'magicEraser',
-  'clone',
-  'spotHeal',
-  'heal',
-  'patch',
-  'redEye',
-  'smudge',
-  'bucket',
-  'wand',
-  'quickSelect',
-  'gradient',
-  'eyedropper',
-  'colorSampler',
-  'marquee',
-  'ellipse',
-  'lasso',
-  'magneticLasso',
-  'pen',
-  'freeformPen',
-  'curvaturePen',
-  'addAnchor',
-  'deleteAnchor',
-  'convertAnchor',
-  'pathSelect',
-  'type',
-  'shape',
-  'hand',
-  'zoom',
-]);
+const LIVE_TOOL_IDS = new Set(allLiveToolIds());
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!t || !(t instanceof HTMLElement)) return false;
@@ -165,6 +132,7 @@ export function useToolKeyboard(): void {
         );
         if (toolId && LIVE_TOOL_IDS.has(toolId)) {
           e.preventDefault();
+          rememberToolSelection(toolId);
           st.setActiveTool(toolId);
           return;
         }

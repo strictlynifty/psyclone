@@ -72,4 +72,16 @@ describe('toolKeyboard', () => {
     expect(resolveToolLetter('m', 'marquee', true)).toBe('ellipse');
     expect(resolveToolLetter('m', 'ellipse', true)).toBe('marquee');
   });
+
+  it('Shift+P cycles pen flyout including anchors', () => {
+    expect(resolveToolLetter('p', 'pen', true)).toBe('freeformPen');
+    expect(resolveToolLetter('p', 'freeformPen', true)).toBe('curvaturePen');
+    expect(resolveToolLetter('p', 'convertAnchor', true)).toBe('pen');
+  });
+
+  it('Shift+G cycles gradient → bucket (02 primary is Gradient)', () => {
+    expect(resolveToolLetter('g', 'gradient', true)).toBe('bucket');
+    expect(resolveToolLetter('g', 'bucket', true)).toBe('gradient');
+  });
 });
+
