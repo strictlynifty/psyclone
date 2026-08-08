@@ -1,7 +1,7 @@
 /**
  * Info panel — **P3 / 02 §4**: live document readouts (no pixels in React).
  * Sample under pointer via core FlattenRgba 1×1 (throttled).
- * Colour Samplers: up to 4 pins (Eyedropper Shift+click).
+ * Colour Samplers: up to MAX pins (Eyedropper Shift-click / sampler tool).
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -107,6 +107,16 @@ export function InfoPanel(): ReactNode {
           <dd data-testid="info-doc-size">
             {doc.width} × {doc.height} px
           </dd>
+          <dt>Mode</dt>
+          <dd data-testid="info-mode">RGB / 8-bit</dd>
+          <dt>Profile</dt>
+          <dd data-testid="info-profile">
+            {doc.colorSpace ?? 'srgb'}
+          </dd>
+          <dt>Layers</dt>
+          <dd data-testid="info-layer-count">{doc.roots.length}</dd>
+          <dt>Active</dt>
+          <dd data-testid="info-active-layer">{activeName}</dd>
           <dt>Zoom</dt>
           <dd data-testid="info-zoom">{zoomPct}%</dd>
           <dt>Title</dt>

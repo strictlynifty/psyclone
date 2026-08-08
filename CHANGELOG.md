@@ -1,10 +1,11 @@
 
 ## Unreleased
 
-### Multi-doc remirror + Guides From Selection (2026-08-08)
+### Multi-doc remirror + Guides From Selection + Info (2026-08-08)
 
 - **Tab restore:** reconcile mirror with host layer ids (preserve names/blends; add/drop as needed).
 - **View ▸ Guides From Selection:** four guides from core/marquee selection bounds.
+- **Info panel:** mode/profile/layer count/active layer readouts.
 - Prior: multi-doc `.psy` swap, Image Duplicate/Apply Image, density, Split/Merge.
 
 ### Preferences polish — brightness rungs + dock + undo depth (2026-08-08)
