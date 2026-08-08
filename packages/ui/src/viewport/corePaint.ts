@@ -493,6 +493,20 @@ export async function coreSelectTransparency(mirrorLayerId: string): Promise<boo
   ]);
 }
 
+/** Selection from R/G/B/A plane of one layer (**P3-24**). channel: 0..3 */
+export async function coreSelectLayerChannel(
+  mirrorLayerId: string,
+  channel: 0 | 1 | 2 | 3,
+): Promise<boolean> {
+  return submitPaint(`sel-ch-${channel}`, [
+    {
+      op: 'SelectLayerChannel',
+      layer: layerIdFromMirrorKey(mirrorLayerId),
+      channel,
+    },
+  ]);
+}
+
 export async function coreColourRange(
   mirrorLayerId: string,
   r: number,

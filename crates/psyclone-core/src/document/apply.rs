@@ -217,7 +217,8 @@ pub fn lower(doc: &Document, cmd: &Command) -> PsyResult<Vec<Patch>> {
         | Command::SetWorkPathRect { .. }
         | Command::SetWorkPathPolyline { .. }
         | Command::WorkPathToLayerMask { .. }
-        | Command::RerasterizeVectorMask { .. } => Ok(Vec::new()),
+        | Command::RerasterizeVectorMask { .. }
+        | Command::SelectLayerChannel { .. } => Ok(Vec::new()),
 
         // `#[non_exhaustive]` — future variants must not silently no-op.
         other => Err(PsyError::new(

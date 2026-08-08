@@ -974,6 +974,17 @@ export type Command =
       layer: LayerId;
     }
   | {
+      op: 'SelectLayerChannel';
+      /**
+       * Source paint layer.
+       */
+      layer: LayerId;
+      /**
+       * Channel index 0..3.
+       */
+      channel: number;
+    }
+  | {
       op: 'WorkPathToLayerMask';
       /**
        * Target paint layer.

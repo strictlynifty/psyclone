@@ -99,8 +99,9 @@ fn point_in_poly(poly: &[[f32; 2]], x: f32, y: f32) -> bool {
 
 /// Trace a binary mask into a polygon path (**P3-14**).
 ///
-/// Prefers a Moore-neighbourhood outer contour of the first solid component,
-/// simplified with Douglas-Peucker. Falls back to AABB if contour fails.
+/// Walks **all solid islands** (4-connected components), taking a Moore outer
+/// contour per island, Douglas-Peucker simplified. Falls back to one AABB if
+/// contouring fails entirely.
 #[must_use]
 pub fn selection_to_path(mask: &CoverageBuffer, threshold: u8) -> PathData {
     let w = mask.width;
@@ -109,94 +110,116 @@ pub fn selection_to_path(mask: &CoverageBuffer, threshold: u8) -> PathData {
     if w == 0 || h == 0 {
         return PathData::new();
     }
-    let solid = |x: i32, y: i32| -> bool {
+    let wu = w as usize;
+    let hu = h as usize;
+    let solid_at = |x: i32, y: i32, visited: &[bool]| -> bool {
         if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
             return false;
         }
-        data[(y as u32 * w + x as u32) as usize] >= threshold
+        let i = (y as usize) * wu + x as usize;
+        data[i] >= threshold && !visited[i]
     };
-    // Find top-most, then left-most solid seed.
-    let mut start = None;
-    'outer: for y in 0..h as i32 {
-        for x in 0..w as i32 {
-            if solid(x, y) {
-                start = Some((x, y));
-                break 'outer;
-            }
+    let solid_raw = |x: i32, y: i32| -> bool {
+        if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
+            return false;
         }
-    }
-    let Some((sx, sy)) = start else {
-        return PathData::new();
+        data[(y as usize) * wu + x as usize] >= threshold
     };
 
-    // Moore contour (8-neighbour), clock-wise from seed.
-    // Directions: E, SE, S, SW, W, NW, N, NE
-    const DX: [i32; 8] = [1, 1, 0, -1, -1, -1, 0, 1];
-    const DY: [i32; 8] = [0, 1, 1, 1, 0, -1, -1, -1];
-    let mut pts: Vec<[f32; 2]> = Vec::new();
-    let mut cx = sx;
-    let mut cy = sy;
-    let mut dir = 7i32; // start looking NE so first step prefers E along top
-    let max_steps = (w as usize).saturating_mul(h as usize).saturating_mul(8).max(64);
-    for _ in 0..max_steps {
-        pts.push([cx as f32 + 0.5, cy as f32 + 0.5]);
-        // Search from dir-2 (turn left bias) for next solid.
-        let mut found = false;
-        for k in 0..8 {
-            let nd = (dir - 2 + k + 8) % 8;
-            let nx = cx + DX[nd as usize];
-            let ny = cy + DY[nd as usize];
-            if solid(nx, ny) {
-                cx = nx;
-                cy = ny;
-                dir = nd;
-                found = true;
-                break;
-            }
-        }
-        if !found {
-            break;
-        }
-        if cx == sx && cy == sy && pts.len() > 3 {
-            break;
-        }
-    }
+    let mut visited = vec![false; wu * hu];
+    let mut path = PathData::new();
+    const DX4: [i32; 4] = [1, 0, -1, 0];
+    const DY4: [i32; 4] = [0, 1, 0, -1];
+    const DX8: [i32; 8] = [1, 1, 0, -1, -1, -1, 0, 1];
+    const DY8: [i32; 8] = [0, 1, 1, 1, 0, -1, -1, -1];
 
-    // Need a usable polygon; otherwise AABB.
-    if pts.len() >= 3 {
-        let simplified = simplify_polyline(&pts, 0.75);
-        if simplified.len() >= 3 {
-            let mut sub = Subpath::empty();
-            for p in &simplified {
-                sub.anchors
-                    .push(super::path::Anchor::corner(p[0], p[1]));
+    for y0 in 0..hu as i32 {
+        for x0 in 0..wu as i32 {
+            let i0 = (y0 as usize) * wu + x0 as usize;
+            if data[i0] < threshold || visited[i0] {
+                continue;
             }
-            sub.closed = true;
-            return PathData::from_subpath(sub);
-        }
-    }
-
-    // AABB fallback
-    let mut min_x = sx;
-    let mut max_x = sx;
-    let mut min_y = sy;
-    let mut max_y = sy;
-    for y in 0..h as i32 {
-        for x in 0..w as i32 {
-            if solid(x, y) {
+            // Flood-fill mark island, track seed = topmost-left solid.
+            let mut stack = vec![(x0, y0)];
+            visited[i0] = true;
+            let mut sx = x0;
+            let mut sy = y0;
+            let mut min_x = x0;
+            let mut max_x = x0;
+            let mut min_y = y0;
+            let mut max_y = y0;
+            while let Some((x, y)) = stack.pop() {
+                if y < sy || (y == sy && x < sx) {
+                    sx = x;
+                    sy = y;
+                }
                 min_x = min_x.min(x);
                 max_x = max_x.max(x);
                 min_y = min_y.min(y);
                 max_y = max_y.max(y);
+                for k in 0..4 {
+                    let nx = x + DX4[k];
+                    let ny = y + DY4[k];
+                    if solid_at(nx, ny, &visited) {
+                        let ni = (ny as usize) * wu + nx as usize;
+                        visited[ni] = true;
+                        stack.push((nx, ny));
+                    }
+                }
             }
+
+            // Moore contour from seed on this island (use raw solid, not visited).
+            let mut pts: Vec<[f32; 2]> = Vec::new();
+            let mut cx = sx;
+            let mut cy = sy;
+            let mut dir = 7i32;
+            let max_steps = wu.saturating_mul(hu).saturating_mul(4).max(32);
+            for _ in 0..max_steps {
+                pts.push([cx as f32 + 0.5, cy as f32 + 0.5]);
+                let mut found = false;
+                for k in 0..8 {
+                    let nd = (dir - 2 + k + 8) % 8;
+                    let nx = cx + DX8[nd as usize];
+                    let ny = cy + DY8[nd as usize];
+                    if solid_raw(nx, ny) {
+                        cx = nx;
+                        cy = ny;
+                        dir = nd;
+                        found = true;
+                        break;
+                    }
+                }
+                if !found {
+                    break;
+                }
+                if cx == sx && cy == sy && pts.len() > 3 {
+                    break;
+                }
+            }
+
+            let mut sub = Subpath::empty();
+            if pts.len() >= 3 {
+                let simplified = simplify_polyline(&pts, 0.75);
+                if simplified.len() >= 3 {
+                    for p in &simplified {
+                        sub.anchors
+                            .push(super::path::Anchor::corner(p[0], p[1]));
+                    }
+                    sub.closed = true;
+                    path.subpaths.push(sub);
+                    continue;
+                }
+            }
+            // Per-island AABB fallback
+            path.subpaths.push(Subpath::rect(
+                min_x as f32,
+                min_y as f32,
+                (max_x - min_x + 1) as f32,
+                (max_y - min_y + 1) as f32,
+            ));
         }
     }
-    PathData::from_subpath(Subpath::rect(
-        min_x as f32,
-        min_y as f32,
-        (max_x - min_x + 1) as f32,
-        (max_y - min_y + 1) as f32,
-    ))
+    path
 }
 
 /// Douglas-Peucker-lite polyline simplify.
@@ -314,6 +337,29 @@ mod tests {
         assert!(n >= 4, "contour anchors={n}");
         let b = p.bounds().unwrap();
         assert!(b[2] - b[0] >= 5.0);
+    }
+
+    #[test]
+    fn selection_to_path_two_islands_two_subpaths() {
+        let mut m = CoverageBuffer::new(20, 10);
+        // Island A left
+        for y in 1..4 {
+            for x in 1..4 {
+                m.data_mut()[(y * 20 + x) as usize] = 255;
+            }
+        }
+        // Island B right
+        for y in 1..4 {
+            for x in 12..16 {
+                m.data_mut()[(y * 20 + x) as usize] = 255;
+            }
+        }
+        let p = selection_to_path(&m, 128);
+        assert!(
+            p.subpaths.len() >= 2,
+            "expected ≥2 subpaths, got {}",
+            p.subpaths.len()
+        );
     }
 
     #[test]

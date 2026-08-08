@@ -979,25 +979,39 @@ export function useTypeTool(): void {
         redraw();
         return;
       }
-      if (e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        const nextCaret = Math.max(0, s.caret - 1);
-        sessionRef.current = {
-          ...s,
-          caret: nextCaret,
-          anchor: e.shiftKey ? s.anchor : nextCaret,
-        };
-        redraw();
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const nextCaret = Math.min(s.text.length, s.caret + 1);
-        sessionRef.current = {
-          ...s,
-          caret: nextCaret,
-          anchor: e.shiftKey ? s.anchor : nextCaret,
-        };
+        const dir = e.key === 'ArrowLeft' ? -1 : 1;
+        // Ctrl/Meta: word jump (**P3-17** moveCaretByWord semantics).
+        if (e.ctrlKey || e.metaKey) {
+          const text = s.text;
+          let o = s.caret;
+          if (dir < 0) {
+            if (o > 0) {
+              o -= 1;
+              while (o > 0 && /\s/.test(text[o]!)) o -= 1;
+              while (o > 0 && !/\s/.test(text[o - 1]!)) o -= 1;
+            }
+          } else {
+            while (o < text.length && !/\s/.test(text[o]!)) o += 1;
+            while (o < text.length && /\s/.test(text[o]!)) o += 1;
+          }
+          sessionRef.current = {
+            ...s,
+            caret: o,
+            anchor: e.shiftKey ? s.anchor : o,
+          };
+        } else {
+          const nextCaret = Math.max(
+            0,
+            Math.min(s.text.length, s.caret + dir),
+          );
+          sessionRef.current = {
+            ...s,
+            caret: nextCaret,
+            anchor: e.shiftKey ? s.anchor : nextCaret,
+          };
+        }
         redraw();
         return;
       }

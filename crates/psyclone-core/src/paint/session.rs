@@ -2716,6 +2716,42 @@ impl PaintWorkspace {
         Ok(())
     }
 
+    /// Build selection from one layer channel plane (**P3-24**).
+    ///
+    /// `channel`: 0=R, 1=G, 2=B, 3=A. Values become the selection mask A8.
+    pub fn select_layer_channel(&mut self, id: LayerId, channel: u8) -> PsyResult<()> {
+        if !self.stores.contains_key(&id) {
+            return Err(PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "SelectLayerChannel: missing layer",
+            ));
+        }
+        let ch = channel.min(3) as usize;
+        let roi = DocRect {
+            x: 0,
+            y: 0,
+            width: self.width,
+            height: self.height,
+        };
+        let rgba = {
+            let store = self.stores.get_mut(&id).ok_or_else(|| {
+                PsyError::new(PsyErrorCode::Internal, "store missing after contains_key")
+            })?;
+            flatten_store_roi(store, roi).map_err(|e| {
+                PsyError::new(PsyErrorCode::Internal, "flatten for channel select failed")
+                    .with_context("detail", e.to_string())
+            })?
+        };
+        let n = (self.width as usize).saturating_mul(self.height as usize);
+        let mut mask = vec![0u8; n];
+        for i in 0..n {
+            mask[i] = rgba[i * 4 + ch];
+        }
+        self.selection = Some(mask);
+        self.revision = self.revision.saturating_add(1);
+        Ok(())
+    }
+
     /// Quick Selection brush dab: seed at (x,y) then expand by colour (**P3-21**).
     pub fn quick_select(
         &mut self,
@@ -5176,6 +5212,27 @@ mod tests {
         assert_eq!(sel[(9 * 32 + 10) as usize], 255);
         ws.selection_to_work_path().unwrap();
         assert!(ws.has_work_path());
+    }
+
+    #[test]
+    fn select_layer_channel_uses_plane() {
+        let mut w = PaintWorkspace::new(4, 1, 64).unwrap();
+        let id = lid(90);
+        w.ensure_layer(id, false).unwrap();
+        // pixel0: R=200, pixel1: G=180
+        let mut rgba = vec![0u8; 4 * 1 * 4];
+        rgba[0] = 200;
+        rgba[3] = 255;
+        rgba[4] = 10;
+        rgba[5] = 180;
+        rgba[7] = 255;
+        w.load_layer_rgba(id, 0, 0, 4, 1, &rgba).unwrap();
+        w.select_layer_channel(id, 0).unwrap();
+        let sel = w.selection.as_ref().expect("sel");
+        assert_eq!(sel[0], 200);
+        w.select_layer_channel(id, 1).unwrap();
+        let sel = w.selection.as_ref().expect("sel g");
+        assert_eq!(sel[1], 180);
     }
 
     #[test]

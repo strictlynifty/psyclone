@@ -1,6 +1,12 @@
 
 ## Unreleased
 
+### Multi-island path + channel plane selection (2026-08-07)
+
+- **P3-14:** selection→path traces every solid island (Moore + DP).
+- **P3-24:** `SelectLayerChannel` — Channels Load uses true R/G/B/A plane.
+- **P3-17:** Ctrl/Meta+Arrow word jump in type modal.
+
 ### Style candidates emit + selection contour (2026-08-07)
 
 - **Exit #1:** `style-emit-candidates` bin writes 40× `case-NN.out.rgba` (never goldens).

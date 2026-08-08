@@ -1710,6 +1710,18 @@ pub fn psy_submit(batch_json: &str) -> String {
                         Ok::<(), PsyError>(())
                     })?;
                 }
+                Command::SelectLayerChannel { layer, channel } => {
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut() {
+                            push_paint_undo(ws);
+                            ws.select_layer_channel(*layer, *channel)
+                                .map_err(cmd_err)?;
+                            revision = ws.revision().max(batch.seq);
+                        }
+                        Ok::<(), PsyError>(())
+                    })?;
+                }
                 Command::WorkPathToLayerMask { layer, soft } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();

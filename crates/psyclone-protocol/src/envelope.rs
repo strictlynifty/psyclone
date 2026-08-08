@@ -692,6 +692,15 @@ pub enum Command {
         /// Target paint layer.
         layer: crate::id::LayerId,
     },
+    /// Selection from one layer channel plane (**P3-24**).
+    ///
+    /// `channel`: 0=R, 1=G, 2=B, 3=A. Plane bytes become the A8 selection mask.
+    SelectLayerChannel {
+        /// Source paint layer.
+        layer: crate::id::LayerId,
+        /// Channel index 0..3.
+        channel: u8,
+    },
     /// Rasterize current work path onto a layer user mask and retain the path
     /// as the vector-mask source (**P3-14**).
     WorkPathToLayerMask {

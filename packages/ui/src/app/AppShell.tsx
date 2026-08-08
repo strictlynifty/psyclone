@@ -901,7 +901,7 @@ export function AppShell() {
             if (!ch) return;
             void import('../viewport/corePaint.js').then(
               async ({
-                coreColourRange,
+                coreSelectLayerChannel,
                 coreSelectTransparency,
                 coreSelectionBounds,
                 isCorePaintAvailable,
@@ -910,15 +910,16 @@ export function AppShell() {
                 const d = useSessionStore.getState().document;
                 const layerId = d.activeLayerId;
                 if (!layerId) return;
+                // True channel plane → selection (**P3-24**), not colour-range proxy.
                 let ok = false;
-                if (ch.kind === 'alpha') {
-                  ok = await coreSelectTransparency(layerId);
-                } else if (ch.kind === 'red') {
-                  ok = await coreColourRange(layerId, 255, 0, 0, 96);
+                if (ch.kind === 'red') {
+                  ok = await coreSelectLayerChannel(layerId, 0);
                 } else if (ch.kind === 'green') {
-                  ok = await coreColourRange(layerId, 0, 255, 0, 96);
+                  ok = await coreSelectLayerChannel(layerId, 1);
                 } else if (ch.kind === 'blue') {
-                  ok = await coreColourRange(layerId, 0, 0, 255, 96);
+                  ok = await coreSelectLayerChannel(layerId, 2);
+                } else if (ch.kind === 'alpha') {
+                  ok = await coreSelectLayerChannel(layerId, 3);
                 } else {
                   ok = await coreSelectTransparency(layerId);
                 }
@@ -930,7 +931,11 @@ export function AppShell() {
                 }
                 useSessionStore
                   .getState()
-                  .setStatusMessage(statusLoadChannelSelection(ch.name));
+                  .setStatusMessage(
+                    ok
+                      ? statusLoadChannelSelection(ch.name)
+                      : `Load ${ch.name} as selection failed`,
+                  );
               },
             );
           }}

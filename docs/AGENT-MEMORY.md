@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (style emit candidates bin · Moore contour path)
-**Tip:** `8b2b4d3` · branch `main`
+**Last updated:** 2026-08-07 (multi-island path · SelectLayerChannel · type word-jump)
+**Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -23,28 +23,30 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch
 
-### Exit #1 style candidates
+### P3-14 multi-island path
 | Piece | Status |
 |-------|--------|
-| `write_style_candidates` / `render_style_case_rgba` | LIVE core |
-| `cargo run -p psyclone-bench --bin style-emit-candidates` | LIVE |
-| emits only `case-NN.out.rgba` + CANDIDATES_ONLY.txt | never goldens |
-| unit: adversarial no `case-NN.rgba` | green |
+| selection_to_path all 4-connected islands | LIVE |
+| Moore contour + DP per island · AABB fallback | LIVE |
+| two-island unit test | green |
 
-### P3-14 selection → path
+### P3-24 channel → selection
 | Piece | Status |
 |-------|--------|
-| Moore-neighbourhood outer contour + DP simplify | LIVE |
-| AABB fallback | LIVE |
-| L-shape contour test | green |
+| `select_layer_channel` / `SelectLayerChannel` | LIVE |
+| Channels panel Load uses true R/G/B/A plane | LIVE (not colour-range proxy) |
+
+### P3-17 type
+| Piece | Status |
+|-------|--------|
+| Ctrl/Meta+Arrow word jump in type modal | LIVE |
 
 ### Prior still true
-type caret · pattern fill · vmsk export · path tools · exit #3/#11
+style-emit-candidates · vmsk export · pattern fill · path tools · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 still needs external PS goldens for ±2/255
-- #6 3-OS glyph render · #9 packaged kill
+- #1 PS goldens · #6 3-OS glyphs · #9 packaged kill
 
 ## Tests
-core: **450** · ui: **336**
+core: **452** · ui suite
