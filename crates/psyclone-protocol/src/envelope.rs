@@ -925,6 +925,12 @@ pub enum Query {
         /// Layer to sample.
         layer: crate::id::LayerId,
     },
+    /// Flattened polyline of retained vector-mask path (**P3-14 / P3-28** PSD `vmsk`).
+    /// Empty `coords` when the layer has no retained vector path.
+    LayerVectorPath {
+        /// Layer to sample.
+        layer: crate::id::LayerId,
+    },
 }
 
 /// The answer to a [`Query`].
@@ -1042,6 +1048,13 @@ pub enum QueryResult {
         has: bool,
         /// Serde JSON of `LayerStyle` (empty string when `has` is false).
         json: String,
+    },
+    /// Answer to [`Query::LayerVectorPath`].
+    LayerVectorPath {
+        /// Whether a retained vector-mask path exists.
+        has: bool,
+        /// Flat `[x0,y0,…]` document-space polyline (≥3 points when `has`).
+        coords: Vec<f32>,
     },
     /// Answer to [`Query::LayerContentBounds`].
     LayerContentBounds {

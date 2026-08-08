@@ -1520,6 +1520,25 @@ export async function coreLayerStyleJson(
   return v.has && v.json ? v.json : null;
 }
 
+/** Retained vector-mask polyline for PSD `vmsk` export (**P3-14/28**). */
+export async function coreLayerVectorPath(
+  mirrorLayerId: string,
+): Promise<number[] | null> {
+  const handle = coreHandle();
+  if (!handle) return null;
+  const r = await handle.query({
+    kind: 'LayerVectorPath',
+    layer: layerIdFromMirrorKey(mirrorLayerId),
+  });
+  if (!isOk(r) || r.value.kind !== 'LayerVectorPath') return null;
+  const v = r.value as {
+    kind: 'LayerVectorPath';
+    has: boolean;
+    coords: number[];
+  };
+  return v.has && v.coords.length >= 6 ? v.coords : null;
+}
+
 export async function corePaintLayerMaskDab(
   mirrorLayerId: string,
   x: number,

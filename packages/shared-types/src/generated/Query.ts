@@ -70,4 +70,11 @@ export type Query =
        * Layer to sample.
        */
       layer: LayerId;
+    }
+  | {
+      kind: 'LayerVectorPath';
+      /**
+       * Layer to sample.
+       */
+      layer: LayerId;
     };

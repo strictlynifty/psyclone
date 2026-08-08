@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   decodeVmskRect,
+  encodeVmskPolyline,
   encodeVmskRect,
+  polylineBounds,
   vmskAxisBounds,
   vmskRecordCount,
   vmskRoundTripOk,
@@ -41,5 +43,16 @@ describe('vmsk codec P3-28', () => {
     expect(vmskRecordCount(new Uint8Array(0))).toBeNull();
     expect(vmskRecordCount(new Uint8Array(3))).toBeNull();
     expect(decodeVmskRect(new Uint8Array(10))).toBeNull();
+  });
+
+  it('encodes polyline with ≥3 knots', () => {
+    const coords = [0, 0, 40, 0, 40, 30, 0, 30];
+    const raw = encodeVmskPolyline(coords);
+    expect(raw).not.toBeNull();
+    expect(vmskRecordCount(raw!)).toBeGreaterThanOrEqual(5);
+    const b = polylineBounds(coords);
+    expect(b?.right).toBe(40);
+    expect(b?.bottom).toBe(30);
+    expect(encodeVmskPolyline([0, 0])).toBeNull();
   });
 });

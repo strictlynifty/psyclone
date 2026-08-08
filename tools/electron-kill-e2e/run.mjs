@@ -109,12 +109,12 @@ const report = {
   steps: [],
   pass: false,
   operatorPackagedKill: [
-    'pnpm package or pnpm dev:desktop',
-    'paint mid-stroke',
-    'taskkill /F /IM electron.exe  (or Psyclone.exe)',
+    'See tools/electron-kill-e2e/PACKAGED.md',
+    'pnpm package → paint mid-stroke → taskkill content process',
     'relaunch → recovery scan lists dirty journal',
     'File > Recover from Journal Checkpoint',
   ],
+  packagedGuiKill: 'OPEN — not automated in this FS suite',
 };
 
 try {

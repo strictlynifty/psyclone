@@ -6,16 +6,13 @@
 ## Resume
 
 ```
-P3-12 Add/Delete/Convert Anchor tools live.
-P3-15 TextAlign center/right layout.
-font-tofu-host multi-OS dirs. Exit product-complete: NO.
+PSD Export writes vmsk from retained vector paths.
+Style golden + packaged kill docs honest.
+Exit product-complete: NO (needs external goldens / packaged kill / 3-OS glyphs).
 ```
 
-## Task depth
+## Honest blocker list (do not invent Phase 4 IDs)
 
-| ID | Depth |
-|----|-------|
-| P3-12 | pen family + freeform/curvature + add/delete/convert LIVE |
-| P3-14 | vector mask retain + coords export helper |
-| P3-15 | rustybuzz shape + wrap + align |
-| P3-16 | fallback chain + multi-OS font dir probe |
+1. PSYCLONE_STYLE_GOLDENS from Photoshop
+2. Packaged content-process taskkill automation
+3. Glyph render proof macOS/Linux

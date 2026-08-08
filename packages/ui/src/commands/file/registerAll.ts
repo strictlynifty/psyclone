@@ -3131,6 +3131,7 @@ export function registerShellFileCommands(): void {
       coreLayerRgba,
       coreLayerMask,
       coreLayerStyleJson,
+      coreLayerVectorPath,
       coreWorkspaceInfo,
       coreFlattenRgbaBytes,
     } = await import('../../viewport/corePaint.js');
@@ -3140,7 +3141,9 @@ export function registerShellFileCommands(): void {
       remapPreserveToExportLayers,
       remapPreserveToLayer0,
     } = await import('../../preserve/sessionPreserve.js');
-    const { writeModelledPsd } = await import('@psyclone/psd-ts');
+    const { writeModelledPsd, encodeVmskPolyline } = await import(
+      '@psyclone/psd-ts'
+    );
     const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
     const { flattenMirrorToPsdWriteOrder } = await import(
       '../../export/psdWriteOrder.js'
@@ -3173,6 +3176,7 @@ export function registerShellFileCommands(): void {
     let groupMarkers = 0;
     let maskCount = 0;
     let styleCount = 0;
+    let vmskCount = 0;
 
     async function maskFor(mirrorId: string): Promise<WriteLayer['mask']> {
       const m = await coreLayerMask(mirrorId, true);
@@ -3190,15 +3194,25 @@ export function registerShellFileCommands(): void {
       };
     }
 
-    /** Psyclone style snapshot (not PS lfx2) — re-importable later as `psyS`. */
-    async function styleTag(
+    /** Psyclone style snapshot + optional retained vector-mask `vmsk`. */
+    async function layerTags(
       mirrorId: string,
     ): Promise<Record<string, Uint8Array> | undefined> {
+      const tags: Record<string, Uint8Array> = {};
       const json = await coreLayerStyleJson(mirrorId);
-      if (!json) return undefined;
-      styleCount += 1;
-      const enc = new TextEncoder().encode(json);
-      return { psyS: enc };
+      if (json) {
+        styleCount += 1;
+        tags.psyS = new TextEncoder().encode(json);
+      }
+      const coords = await coreLayerVectorPath(mirrorId);
+      if (coords) {
+        const vmsk = encodeVmskPolyline(coords);
+        if (vmsk) {
+          tags.vmsk = vmsk;
+          vmskCount += 1;
+        }
+      }
+      return Object.keys(tags).length > 0 ? tags : undefined;
     }
 
     // Prefer mirror tree (includes lsct groups) when present.
@@ -3241,7 +3255,7 @@ export function registerShellFileCommands(): void {
           rgba: empty || !exp ? null : exp.rgba,
           kind: 'pixel',
           mask: await maskFor(entry.mirrorId),
-          extraTagged: await styleTag(entry.mirrorId),
+          extraTagged: await layerTags(entry.mirrorId),
         });
       }
     } else {
@@ -3264,7 +3278,7 @@ export function registerShellFileCommands(): void {
           rgba: empty ? null : exp.rgba,
           kind: 'pixel',
           mask: await maskFor(pid),
-          extraTagged: await styleTag(pid),
+          extraTagged: await layerTags(pid),
         });
       }
     }
@@ -3324,7 +3338,7 @@ export function registerShellFileCommands(): void {
     }
     const pixelCount = layers.filter((L) => L.kind === 'pixel').length;
     run().setStatusMessage(
-      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${styleCount} style snap(s) (${psd.byteLength} B)` +
+      `Exported PSD ${d.width}×${d.height} · ${pixelCount} pixel + ${groupMarkers} group + ${maskCount} mask + ${vmskCount} vmsk + ${styleCount} style snap(s) (${psd.byteLength} B)` +
         (getSessionPreserveCount() > 0
           ? ` · re-emitted ${opaqueKeys} tagged key(s) from preserve bag`
           : ' · empty preserve bag'),

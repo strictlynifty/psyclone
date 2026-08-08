@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-07 (P3-12 add/delete/convert anchor · type align · font-tofu multi-OS)
-**Tip:** `9016763` · branch `main`
+**Last updated:** 2026-08-07 (P3-28 vmsk polyline export · style golden README · kill PACKAGED.md)
+**Tip:** `git log -1` · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off).
@@ -23,35 +23,29 @@ Undo: paint tiles only — never openDocument/mirrorFromCoreLayers.
 
 ## This batch
 
-### P3-12 Path edit tools
+### P3-28 / P3-14 PSD vmsk export
 | Piece | Status |
 |-------|--------|
-| Add / Delete / Convert Anchor tools | LIVE toolbar + pathSelect hook |
-| insert/delete/convert helpers + tests | green |
+| `encodeVmskPolyline` + `polylineBounds` | LIVE psd-ts |
+| Query `LayerVectorPath` + wasm | LIVE |
+| `coreLayerVectorPath` | LIVE |
+| Export PSD merges `vmsk` into layer tags | LIVE |
 
-### P3-15 Type layout
+### Exit harness honesty
 | Piece | Status |
 |-------|--------|
-| `TextAlign` Left/Center/Right + `layout_lines_aligned` | LIVE core |
-
-### P3-14
-| Piece | Status |
-|-------|--------|
-| `layer_vector_path_coords` for PSD vmsk write path | LIVE |
-
-### Exit #6
-| Piece | Status |
-|-------|--------|
-| `font-tofu-host` scans Win + macOS + Linux font dirs | LIVE (filename heuristic) |
-| This host (Windows) zeroTofuLikely **true** | measured |
-| Full glyph rendering on 3 OS | still open |
+| `tests/golden/style-fidelity/README.md` | no self-bless policy |
+| `tools/electron-kill-e2e/PACKAGED.md` | packaged kill still OPEN |
+| style-fidelity driver cargo determinism | green when cargo free |
 
 ### Prior still true
-vector mask retain · freeform/curvature · .cube · workspaces · exit #3/#11
+P3-12 anchors · freeform/curvature · vector mask retain · .cube · workspaces · exit #3/#11
 
 ## Exit honesty
 Product-complete Phase 3: **NO**
-- #1 PS goldens · #9 packaged kill · #6 glyph proof on 3 OS
+- #1 needs `PSYCLONE_STYLE_GOLDENS` from Photoshop
+- #6 glyph render on 3 OS
+- #9 packaged GUI taskkill
 
 ## Tests
-core: **448** · ui: **328**
+core: **448** · ui suite · vmsk polyline tests

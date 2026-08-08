@@ -3,11 +3,11 @@
 Normative criteria: `docs/09-Implementation-Roadmap.md` § Phase 3 Exit criteria.  
 This file is an **honest status board** for agents — not a waiver of the Spine.
 
-**Last updated:** 2026-08-07 (P3-14 vector mask retain · P3-12 freeform/curvature)
+**Last updated:** 2026-08-07 (PSD vmsk polyline export · style golden README · packaged kill doc)
 
 | # | Criterion (abridged) | Status | Notes |
 |---|----------------------|--------|-------|
-| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism + **FNV suite fingerprint self-regression** (not PS); lfx2+bevel; **±2/255 needs `PSYCLONE_STYLE_GOLDENS`** |
+| 1 | Ten layer styles ±2/255 vs PS (40-case) | **Partial→stronger** | 40-case determinism + FNV self-regression; harness + `tests/golden/style-fidelity/README.md`; **±2/255 needs external PS `PSYCLONE_STYLE_GOLDENS`** (never self-bless) |
 | 2 | 12-filter smart stack, one shared mask | **Pass (unit)** | 12-stack reopen/params/toggle/clear-last + **one shared mask** cardinality; adversarial array-mask reject |
 | 3 | 60-layer / 20-adj interactive <100 ms | **Pass (paint-host release)** | ROI p50=**15.96 ms** / p95=16.34 ms (Ryzen 5 1600). Full 2k ~2.1 s not claimed. `tools/interactive-budget/measured.json` |
 | 4 | Descriptor harvester 100% corpus keys | **Pass** | `harvest --strict` clean |
@@ -15,7 +15,7 @@ This file is an **honest status board** for agents — not a waiver of the Spine
 | 6 | Font fallback zero tofu (emoji+CJK) | **Partial→stronger** | Policy unit tests + **host Fonts probe** (Win/macOS/Linux dirs, filename heuristic); **this Windows host PASS**; macOS/Linux need run-on-host; **glyph render proof still open** |
 | 7 | lcms2 wasm + ΔE≤1.0 Convert | **Demoted (MVP-0)** | Matrix Convert; Assign Profile ships |
 | 8 | Path boolean prop test 10k pairs | **Pass (unit)** | 10_000 pairs × 4 ops |
-| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | **`planRecovery`** + auto-checkpoint + FS **`tools/electron-kill-e2e` PASS** + desktop mid-stroke scenario; **packaged GUI taskkill still open** |
+| 9 | Crash recovery kill mid-stroke | **Partial→stronger** | **`planRecovery`** + auto-checkpoint + FS **`tools/electron-kill-e2e` PASS**; operator steps in `PACKAGED.md`; **packaged GUI taskkill still open** |
 | 10 | Corpus ≥100 green | **Pass (synthetic)** | 200 files |
 | 11 | No bench regression + style-stack | **Pass (recorded)** | Baselines on Ryzen 5 1600 — `crates/psyclone-bench/baselines/style_stack.json` |
 

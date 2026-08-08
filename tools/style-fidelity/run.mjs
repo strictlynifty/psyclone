@@ -41,7 +41,8 @@ const manifest = {
   goldensCompared: 0,
   goldensMaxDelta: null,
   goldensPass: null,
-  note: 'Place external PS-sourced case-00.rgba … case-39.rgba; do not self-bless',
+  note: 'Place external PS-sourced case-00.rgba … case-39.rgba; do not self-bless. See tests/golden/style-fidelity/README.md',
+  goldensReadme: 'tests/golden/style-fidelity/README.md',
 };
 
 if (goldensDir && existsSync(goldensDir) && statSync(goldensDir).isDirectory()) {

@@ -49,6 +49,8 @@ export {
 } from './read/tier3.js';
 export {
   encodeVmskRect,
+  encodeVmskPolyline,
+  polylineBounds,
   decodeVmskRect,
   vmskAxisBounds,
   vmskRecordCount,

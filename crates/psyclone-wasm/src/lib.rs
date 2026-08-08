@@ -648,6 +648,25 @@ pub fn psy_query(request_json: &str) -> String {
                     json: json.unwrap_or_default(),
                 })
             }),
+            Query::LayerVectorPath { layer } => PAINT.with(|p| {
+                let slot = p.borrow();
+                let ws = slot.as_ref().ok_or_else(|| {
+                    PsyError::new(
+                        PsyErrorCode::InvalidDocument,
+                        "LayerVectorPath: no paint workspace",
+                    )
+                })?;
+                match ws.layer_vector_path_coords(layer) {
+                    Some(coords) => Ok(QueryResult::LayerVectorPath {
+                        has: true,
+                        coords,
+                    }),
+                    None => Ok(QueryResult::LayerVectorPath {
+                        has: false,
+                        coords: Vec::new(),
+                    }),
+                }
+            }),
             Query::SelectionBounds => PAINT.with(|p| {
                 let slot = p.borrow();
                 let ws = slot.as_ref().ok_or_else(|| {

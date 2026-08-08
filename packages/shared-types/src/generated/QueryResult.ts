@@ -189,6 +189,17 @@ export type QueryResult =
       json: string;
     }
   | {
+      kind: 'LayerVectorPath';
+      /**
+       * Whether a retained vector-mask path exists.
+       */
+      has: boolean;
+      /**
+       * Flat `[x0,y0,…]` document-space polyline (≥3 points when `has`).
+       */
+      coords: Array<number>;
+    }
+  | {
       kind: 'LayerContentBounds';
       /**
        * Whether the layer has any opaque content.

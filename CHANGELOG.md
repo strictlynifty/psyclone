@@ -1,6 +1,11 @@
 
 ## Unreleased
 
+### P3-28 vmsk polyline export + exit harness docs (2026-08-07)
+
+- **P3-28/14:** `encodeVmskPolyline`; Query `LayerVectorPath`; PSD Export emits retained vector-mask `vmsk`.
+- Exit #1: style-fidelity README (no self-bless). Exit #9: packaged kill operator doc.
+
 ### P3-12 path anchors + type align + multi-OS font probe (2026-08-07)
 
 - **P3-12:** Add / Delete / Convert Anchor tools (toolbar + path edit hook).

@@ -11,45 +11,25 @@ export type VmskRect = {
   readonly right: number;
 };
 
-/** Build a vmsk payload for a closed rectangle (4 knot records + close). */
-export function encodeVmskRect(rect: VmskRect, future = 1): Uint8Array {
-  // Header: u16 future, u16 reserved?, actually: u32 length of path data follows in tagged block
-  // Inside tagged block body for vmsk: 2B version/future + path records of 26 bytes.
-  // Record types: 0 closed subpath length, 1 closed knot linked, 2 closed knot unlinked, ...
-  // Simplified: write future u16 + reserved u16 + then 6 records of 26 bytes (length + 4 knots + close hint).
-  const records: number[] = [];
-  const pushU16 = (n: number) => {
-    records.push((n >> 8) & 0xff, n & 0xff);
-  };
-  const pushRecord = (type: number, y: number, x: number) => {
-    // 2B type, 2B y, 2B x (fixed 8.24? PS uses 8.24 fixed for path coords in 0..1 of 4096?)
-    // Use integer document coords * 256 for tests.
-    const buf = new Array(26).fill(0) as number[];
-    buf[0] = (type >> 8) & 0xff;
-    buf[1] = type & 0xff;
-    const yi = Math.round(y * 256) | 0;
-    const xi = Math.round(x * 256) | 0;
-    buf[2] = (yi >> 24) & 0xff;
-    buf[3] = (yi >> 16) & 0xff;
-    buf[4] = (yi >> 8) & 0xff;
-    buf[5] = yi & 0xff;
-    buf[6] = (xi >> 24) & 0xff;
-    buf[7] = (xi >> 16) & 0xff;
-    buf[8] = (xi >> 8) & 0xff;
-    buf[9] = xi & 0xff;
-    records.push(...buf);
-  };
-  // Subpath length record: type 0, knotted count in y field as fixed
-  pushRecord(0, 4, 0); // 4 knots closed
-  const corners: [number, number][] = [
-    [rect.left, rect.top],
-    [rect.right, rect.top],
-    [rect.right, rect.bottom],
-    [rect.left, rect.bottom],
-  ];
-  for (const [x, y] of corners) {
-    pushRecord(1, y, x); // linked corner
-  }
+function pushPathRecord(records: number[], type: number, y: number, x: number): void {
+  // 26-byte path record: type u16 BE + y/x int32 BE (document * 256 stand-in).
+  const buf = new Array(26).fill(0) as number[];
+  buf[0] = (type >> 8) & 0xff;
+  buf[1] = type & 0xff;
+  const yi = Math.round(y * 256) | 0;
+  const xi = Math.round(x * 256) | 0;
+  buf[2] = (yi >> 24) & 0xff;
+  buf[3] = (yi >> 16) & 0xff;
+  buf[4] = (yi >> 8) & 0xff;
+  buf[5] = yi & 0xff;
+  buf[6] = (xi >> 24) & 0xff;
+  buf[7] = (xi >> 16) & 0xff;
+  buf[8] = (xi >> 8) & 0xff;
+  buf[9] = xi & 0xff;
+  records.push(...buf);
+}
+
+function packVmskBody(records: number[], future = 1): Uint8Array {
   const body = new Uint8Array(4 + records.length);
   body[0] = (future >> 8) & 0xff;
   body[1] = future & 0xff;
@@ -57,6 +37,65 @@ export function encodeVmskRect(rect: VmskRect, future = 1): Uint8Array {
   body[3] = 0;
   body.set(records, 4);
   return body;
+}
+
+/** Build a vmsk payload for a closed rectangle (4 knot records + close). */
+export function encodeVmskRect(rect: VmskRect, future = 1): Uint8Array {
+  const records: number[] = [];
+  // Subpath length record: type 0, knotted count in y field as fixed
+  pushPathRecord(records, 0, 4, 0); // 4 knots closed
+  const corners: [number, number][] = [
+    [rect.left, rect.top],
+    [rect.right, rect.top],
+    [rect.right, rect.bottom],
+    [rect.left, rect.bottom],
+  ];
+  for (const [x, y] of corners) {
+    pushPathRecord(records, 1, y, x); // linked corner
+  }
+  return packVmskBody(records, future);
+}
+
+/**
+ * Encode a closed polyline as vmsk (**P3-28**).
+ * `coords` is flat `[x0,y0,x1,y1,…]` in document space (≥3 points).
+ */
+export function encodeVmskPolyline(
+  coords: readonly number[],
+  future = 1,
+): Uint8Array | null {
+  if (coords.length < 6 || coords.length % 2 !== 0) return null;
+  const n = coords.length / 2;
+  if (n > 32_000) return null;
+  const records: number[] = [];
+  pushPathRecord(records, 0, n, 0);
+  for (let i = 0; i < n; i++) {
+    const x = coords[i * 2]!;
+    const y = coords[i * 2 + 1]!;
+    pushPathRecord(records, 1, y, x);
+  }
+  return packVmskBody(records, future);
+}
+
+/** AABB of a flat polyline (for mask ROI / shape bounds). */
+export function polylineBounds(
+  coords: readonly number[],
+): VmskRect | null {
+  if (coords.length < 2) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < coords.length; i += 2) {
+    const x = coords[i]!;
+    const y = coords[i + 1]!;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  if (!Number.isFinite(minX)) return null;
+  return { top: minY, left: minX, bottom: maxY, right: maxX };
 }
 
 /** Count 26-byte records after 4-byte header (matches tier3 pathRecordCount shape). */
