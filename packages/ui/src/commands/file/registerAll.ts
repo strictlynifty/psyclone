@@ -6935,6 +6935,12 @@ export function registerShellFileCommands(): void {
       'channelMixer',
       ['Image', 'Adjustments'],
     ],
+    [
+      'image.selectiveColorDialog',
+      'Selective Color…',
+      'selectiveColor',
+      ['Image', 'Adjustments'],
+    ],
   ] as const) {
     try {
       registerCommand({

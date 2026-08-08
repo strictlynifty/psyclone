@@ -96,6 +96,7 @@ import {
   LevelsDialog,
   PhotoFilterDialog,
   ReplaceColorDialog,
+  SelectiveColorDialog,
   ShadowsHighlightsDialog,
   SmartSharpenDialog,
   VibranceDialog,
@@ -915,6 +916,7 @@ export function AppShell() {
     | 'vibrance'
     | 'blackAndWhite'
     | 'channelMixer'
+    | 'selectiveColor'
     | null
   >(null);
   /** P3-24 Channels panel structure (no pixels in React). */
@@ -1201,7 +1203,8 @@ export function AppShell() {
         kind === 'photoFilter' ||
         kind === 'vibrance' ||
         kind === 'blackAndWhite' ||
-        kind === 'channelMixer'
+        kind === 'channelMixer' ||
+        kind === 'selectiveColor'
       ) {
         setAdjustKind(kind);
       }
@@ -2538,6 +2541,18 @@ export function AppShell() {
         onApply={(extraJson) => {
           setAdjustKind(null);
           void applyAdjustFilter('channelMixer', 'Channel Mixer', extraJson);
+        }}
+      />
+      <SelectiveColorDialog
+        open={adjustKind === 'selectiveColor'}
+        onCancel={() => setAdjustKind(null)}
+        onApply={(extraJson) => {
+          setAdjustKind(null);
+          void applyAdjustFilter(
+            'selectiveColor',
+            'Selective Color',
+            extraJson,
+          );
         }}
       />
 

@@ -1,11 +1,12 @@
 
 ## Unreleased
 
-### Black & White · Channel Mixer dialogs (2026-08-08)
+### Black & White · Channel Mixer · Selective Color dialogs (2026-08-08)
 
 - **Black & White…** reds/greens/blues weight sliders (percent → kernel).
 - **Channel Mixer…** monochrome source R/G/B + constant.
-- Kernels accept `extra_json` weights/matrix fields.
+- **Selective Color…** cyan/magenta/yellow/black sliders.
+- Kernels accept `extra_json` weights/matrix/CMYK fields.
 
 ### Type preview host face · Replace Color / Photo Filter / Vibrance dialogs (2026-08-08)
 

@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (B&W·ChannelMixer + type fonts · Poisson heal)
-**Tip:** `d1acabd` · branch `main`
+**Last updated:** 2026-08-08 (SelectiveColor·B&W·CM + Poisson heal)
+**Tip:** _(pin after push)_ · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -30,7 +30,7 @@ Deploy: `pnpm build:wasm` → web build → `node tools/web-deploy.mjs`
 | Hue/Sat (HSL), Color Balance, Shadows/Highlights, Smart Sharpen dialogs | LIVE |
 | **P3-22** Poisson membrane heal + harmonic spot heal | LIVE |
 | Type preview: fonts.ready + host CSS family | LIVE |
-| Replace Color / Photo Filter / Vibrance / B&W / Channel Mixer dialogs | LIVE |
+| Replace Color / Photo Filter / Vibrance / B&W / Channel Mixer / Selective Color | LIVE |
 | Core ColorBalance kernel + Hue/Sat full params | LIVE |
 | ~20 single-param filter dialogs · Patterns · type host face (prior) | LIVE |
 

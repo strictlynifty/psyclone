@@ -497,6 +497,21 @@ export function channelMixerJson(
   });
 }
 
+export function selectiveColorJson(
+  cyan: number,
+  magenta: number,
+  yellow: number,
+  black: number,
+): string {
+  const c = (v: number) => Math.min(100, Math.max(-100, v));
+  return JSON.stringify({
+    cyan: c(cyan),
+    magenta: c(magenta),
+    yellow: c(yellow),
+    black: c(black),
+  });
+}
+
 export interface HueSaturationDialogProps {
   readonly open: boolean;
   readonly onCancel: () => void;
@@ -1251,6 +1266,76 @@ export function ChannelMixerDialog({
             data-testid="cm-apply"
             onClick={() =>
               onApply(channelMixerJson(red, green, blue, constant, monochrome))
+            }
+          >
+            OK
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export interface SelectiveColorDialogProps {
+  readonly open: boolean;
+  readonly onCancel: () => void;
+  readonly onApply: (extraJson: string) => void;
+}
+
+export function SelectiveColorDialog({
+  open,
+  onCancel,
+  onApply,
+}: SelectiveColorDialogProps): ReactNode {
+  const [cyan, setCyan] = useState(0);
+  const [magenta, setMagenta] = useState(0);
+  const [yellow, setYellow] = useState(0);
+  const [black, setBlack] = useState(0);
+  if (!open) return null;
+  return (
+    <div
+      style={backdrop}
+      data-testid="selective-color-dialog"
+      role="dialog"
+      aria-label="Selective Color"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div style={panel}>
+        <strong>Selective Color (neutrals)</strong>
+        {(
+          [
+            ['Cyan', cyan, setCyan, 'sc-cyan'],
+            ['Magenta', magenta, setMagenta, 'sc-magenta'],
+            ['Yellow', yellow, setYellow, 'sc-yellow'],
+            ['Black', black, setBlack, 'sc-black'],
+          ] as const
+        ).map(([label, value, set, tid]) => (
+          <label key={tid} className="psy-prefs-row">
+            {label}
+            <input
+              type="range"
+              min={-100}
+              max={100}
+              step={1}
+              value={value}
+              data-testid={tid}
+              onChange={(e) => set(Number(e.target.value))}
+            />
+            <span>{value}</span>
+          </label>
+        ))}
+        <footer style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="psy-layer-blend" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="psy-layer-blend"
+            data-testid="sc-apply"
+            onClick={() =>
+              onApply(selectiveColorJson(cyan, magenta, yellow, black))
             }
           >
             OK

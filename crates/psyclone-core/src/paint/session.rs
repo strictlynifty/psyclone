@@ -4481,13 +4481,25 @@ impl PaintWorkspace {
                 }
             }
             KernelId::SelectiveColor => {
-                // Demo: modest cyan+ and black- for punch.
-                serde_json::json!({
-                    "cyan": param.clamp(-100.0, 100.0),
-                    "magenta": 0.0,
-                    "yellow": 0.0,
-                    "black": 0.0
-                })
+                if let Some(raw) = extra_json {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+                        v
+                    } else {
+                        serde_json::json!({
+                            "cyan": param.clamp(-100.0, 100.0),
+                            "magenta": 0.0,
+                            "yellow": 0.0,
+                            "black": 0.0
+                        })
+                    }
+                } else {
+                    serde_json::json!({
+                        "cyan": param.clamp(-100.0, 100.0),
+                        "magenta": 0.0,
+                        "yellow": 0.0,
+                        "black": 0.0
+                    })
+                }
             }
             KernelId::BrightnessContrast => {
                 // Single param: brightness; optional extra_json can override both.

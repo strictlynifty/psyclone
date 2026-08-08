@@ -146,4 +146,18 @@ describe('adjust dialogs helpers P3-19', () => {
     expect(cm.green).toBe(-200);
     expect(cm.monochrome).toBe(true);
   });
+
+  it('selectiveColorJson clamps', async () => {
+    const { selectiveColorJson } = await import(
+      '../src/dialogs/AdjustDialogs.js'
+    );
+    const j = JSON.parse(selectiveColorJson(200, -200, 0, 50)) as {
+      cyan: number;
+      magenta: number;
+      black: number;
+    };
+    expect(j.cyan).toBe(100);
+    expect(j.magenta).toBe(-100);
+    expect(j.black).toBe(50);
+  });
 });
