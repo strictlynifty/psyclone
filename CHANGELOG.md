@@ -1,6 +1,13 @@
 
 ## Unreleased
 
+### P5-11 real Windows ICC + P6-19 soft proof UI (2026-08-08)
+
+- **Windows `GetICMProfileW`** → read ICC file bytes (acsp magic check); fill-my-buffer napi (`display_profile_icc_byte_len` / `fill_display_profile_icc`).
+- Desktop host injects `__psyDisplayProfile` into renderers; web path stays honest (unavailable).
+- **View ▸ Proof Colors / Gamut Warning / Simulate Paper White / Display Profile Status…**
+- Present path post-process: paper white dim + magenta clip/saturation gamut proxy.
+
 ### P6-17 Blur Gallery UI wire (2026-08-08)
 
 - **Filter ▸ Blur Gallery…** — field/iris/tiltShift/path/spin mapped to box/radial/gaussian/motion paint filters.

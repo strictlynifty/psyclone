@@ -3646,6 +3646,171 @@ export function registerShellFileCommands(): void {
 
   try {
     registerCommand({
+      id: asCommandId('view.proofColors'),
+      label: 'Proof Colors',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          toggleProofColors,
+          softProofNote,
+          getProofSettings,
+        } = await import('../../color/proofSession.js');
+        const s = toggleProofColors();
+        const d = run().document;
+        presentCore(d.width, d.height);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && d.width > 0) {
+          const { blitDocCacheToViewport } = await import(
+            '../../viewport/viewPresent.js'
+          );
+          const v = run().view;
+          blitDocCacheToViewport(
+            canvas,
+            d.width,
+            d.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        run().setStatusMessage(
+          s.enabled
+            ? `Proof Colors ON · ${softProofNote()}`
+            : `Proof Colors OFF · ${getProofSettings().proofProfileName}`,
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.gamutWarning'),
+      label: 'Gamut Warning',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          toggleGamutWarning,
+          getProofSettings,
+          softProofNote,
+        } = await import('../../color/proofSession.js');
+        const s = toggleGamutWarning();
+        if (s.gamutWarning && !s.enabled) {
+          const { setProofSettings } = await import('../../color/proofSession.js');
+          setProofSettings({ enabled: true });
+        }
+        const d = run().document;
+        presentCore(d.width, d.height);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && d.width > 0) {
+          const { blitDocCacheToViewport } = await import(
+            '../../viewport/viewPresent.js'
+          );
+          const v = run().view;
+          blitDocCacheToViewport(
+            canvas,
+            d.width,
+            d.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        const st = getProofSettings();
+        run().setStatusMessage(
+          st.gamutWarning
+            ? `Gamut Warning ON · ${softProofNote()}`
+            : 'Gamut Warning OFF',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.simulatePaperWhite'),
+      label: 'Simulate Paper White',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          toggleSimulatePaperWhite,
+          getProofSettings,
+          setProofSettings,
+        } = await import('../../color/proofSession.js');
+        const s = toggleSimulatePaperWhite();
+        if (s.simulatePaperWhite && !s.enabled) {
+          setProofSettings({ enabled: true });
+        }
+        const d = run().document;
+        presentCore(d.width, d.height);
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="document-canvas"]',
+        );
+        if (canvas && d.width > 0) {
+          const { blitDocCacheToViewport } = await import(
+            '../../viewport/viewPresent.js'
+          );
+          const v = run().view;
+          blitDocCacheToViewport(
+            canvas,
+            d.width,
+            d.height,
+            v.zoom,
+            v.panX,
+            v.panY,
+          );
+        }
+        run().setStatusMessage(
+          getProofSettings().simulatePaperWhite
+            ? 'Simulate Paper White ON'
+            : 'Simulate Paper White OFF',
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
+      id: asCommandId('view.displayProfileStatus'),
+      label: 'Display Profile Status…',
+      menuPath: ['View'],
+      accelerator: null,
+      isEnabled: () => true,
+      run: async () => {
+        const {
+          softProofNote,
+          isDisplayProfileAvailable,
+          getDisplayIccByteLen,
+        } = await import('../../color/proofSession.js');
+        const avail = isDisplayProfileAvailable();
+        run().setStatusMessage(
+          avail
+            ? `Display ICC available (${getDisplayIccByteLen()} bytes) · ${softProofNote()}`
+            : softProofNote(),
+        );
+      },
+    });
+  } catch {
+    /* already */
+  }
+
+  try {
+    registerCommand({
       id: asCommandId('image.invertPreview'),
       label: 'Invert Preview (display LUT)',
       menuPath: ['Image'],

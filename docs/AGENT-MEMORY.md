@@ -1,7 +1,7 @@
 # Agent memory — durable handoff (read first every session)
 
-**Last updated:** 2026-08-08 (Proxy · actions · Liquify · Blur Gallery)
-**Tip:** `9f80d1b` · branch `main`
+**Last updated:** 2026-08-08 (P5-11 ICC + P6-19 soft proof)
+**Tip:** *(pin after commit)* · branch `main`
 **Contract:** README · _SPINE · CLAUDE.md · mockup/ · task IDs from docs/09 §4
 
 **Operator:** Prefer long autonomous runs. **Cargo free** (SAC Off). Large batches preferred.
@@ -27,17 +27,16 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 
 | Piece | Status |
 |-------|--------|
-| **P5-08 Proxy View UI** | LIVE: evaluate + badge + full-res action + reduced blit + Memory prefs pressure (`bd3401c`) |
-| **P6-02 Actions depth** | resize/comps/profile play on DocTree; layer_comps on Document (`f92281c`) |
-| **P6-16 Liquify** | Filter ▸ Liquify… + dab pad + host mesh commit (`61e28a5`) |
-| **P6-17 Blur Gallery** | Filter ▸ Blur Gallery… kinds → paint filters |
-| **P4-13 MissingFonts** | Dialog LIVE; type commit probes ink |
-| **Exit #6 tooling** | `tools/font-tofu-host/report-host.mjs` multi-OS JSON handoff |
-| **Exit #1 handoff** | `tools/style-fidelity/HANDOFF.md` operator steps |
+| **P5-11 Windows ICC** | `GetICMProfileW` + real file bytes + napi fill-buffer; macOS/Linux honest Err |
+| **P6-19 Soft proof UI** | View menu + proofSession + present paper/gamut post-process |
+| **P5-08 Proxy View UI** | LIVE (`bd3401c`) |
+| **P6-02 Actions depth** | resize/comps/profile (`f92281c`) |
+| **P6-16 Liquify** | Filter menu + host mesh (`61e28a5`) |
+| **P6-17 Blur Gallery** | kinds → paint filters (`9487ad4`) |
 
 ## Tests
 
-`packages/ui/test/proxyView.test.ts` (16) · missingFontDetect · typeTool (prior)
+napi display_profile (3) · proofSession (3) · proxyView (16) · liquify · blurGallery
 
 ## Phase map (honest)
 
@@ -45,24 +44,22 @@ pnpm path: `%LOCALAPPDATA%\pnpm\.tools\pnpm\10.28.0\bin\pnpm.CMD`
 |-------|--------------|------------------|
 | **3** | Feature residual largely closed | **NO** — external #1/#6/#9 |
 | **4** | Progress doc marks DONE (synthetic corpus; PS human gate Manual) | Partial vs real PS |
-| **5** | Desktop code + Proxy UI DONE; iPad packaging **SCAFFOLD** | Unmeasured B.1 host |
-| **6** | Synthetic CLI/actions DONE; CAF OUT; **actions paint no-ops residual** | No public PS corpus |
+| **5** | Desktop + Proxy + Windows ICC; iPad packaging **SCAFFOLD** | Unmeasured B.1 host |
+| **6** | Actions structural + Liquify/Blur/soft-proof UI; CAF OUT | No public PS corpus |
 
 ## Exit honesty (Phase 3 product-complete)
 
 **NO** — remaining blockers are **external only**:
-1. **#1** `PSYCLONE_STYLE_GOLDENS` from Photoshop (never self-bless) — see `tools/style-fidelity/HANDOFF.md`
-2. **#6** glyph ink proof on **macOS + Linux** (Windows host presence PASS; `report-host.mjs` per OS)
-3. **#9** packaged Electron content-process taskkill — `tools/electron-kill-e2e/PACKAGED.md`
-
-Also: Pattern Stamp / Content-Aware = Phase 6 · FreeType outline = ADR-025
+1. **#1** `PSYCLONE_STYLE_GOLDENS` from Photoshop (never self-bless)
+2. **#6** glyph ink proof on **macOS + Linux**
+3. **#9** packaged Electron content-process taskkill
 
 ## Next unblocked (ranked)
 
-1. **P5-11** real Windows display ICC bytes + soft-proof UI wire
-2. **P5-09** Image ▸ Mode ▸ 16 Bits product path
-3. Part B product benches harness (not reference host)
-4. Wire core blur_gallery kernels into ApplyPaintFilter (iris/tilt/spin exact)
-5. Pixel action play (paintStroke/filter) would need Action↔PaintWorkspace bridge
+1. **P5-09** Image ▸ Mode ▸ 16 Bits product path
+2. Part B product benches harness (not reference host)
+3. Wire core blur_gallery kernels into ApplyPaintFilter (iris/tilt/spin exact)
+4. macOS ColorSync / Linux colord ICC bytes
+5. Pixel action play (paintStroke/filter) Action↔PaintWorkspace bridge
 
-external **#1/#6/#9** for Phase 3 product-complete; iPad packaging (human/macOS); real PS corpus for Phase 4 gates
+external **#1/#6/#9** for Phase 3 product-complete; iPad packaging (human/macOS)

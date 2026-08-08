@@ -1355,6 +1355,27 @@ export function AppShell() {
         void coreSetPaintUndoMax(p.historyStates);
       },
     );
+    // P5-11 / P6-19: display ICC probe (web = honest unavailable; desktop may inject).
+    void import('../color/proofSession.js').then((m) => {
+      const g = globalThis as unknown as {
+        __psyDisplayProfile?: {
+          available?: boolean;
+          note?: string;
+          byteLen?: number;
+        };
+      };
+      if (g.__psyDisplayProfile) {
+        m.setDisplayProfileProbe({
+          available: Boolean(g.__psyDisplayProfile.available),
+          note:
+            g.__psyDisplayProfile.note ??
+            'Display profile status from host.',
+          byteLen: g.__psyDisplayProfile.byteLen ?? 0,
+        });
+      } else {
+        m.probeDisplayProfileWeb();
+      }
+    });
   }, []);
 
   useEffect(() => {

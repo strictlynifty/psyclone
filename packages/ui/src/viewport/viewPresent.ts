@@ -7,6 +7,7 @@
  * (1s drag → multi-minute 1-frame/~5s playback).
  */
 
+import { applyProofPresentToCanvas } from '../color/proofPresent.js';
 import { proxyPresentReduced } from '../services/proxySession.js';
 import { filterPresentPixels } from './channelPresent.js';
 import { fitDocumentScale } from './paintSurface.js';
@@ -191,6 +192,8 @@ export function blitDocCacheToViewport(
   } else {
     ctx.drawImage(docCache, 0, 0, cacheW, cacheH, ox, oy, dw, dh);
   }
+  // P6-19 soft proof / gamut warning (imperative present path).
+  applyProofPresentToCanvas(ctx, ox, oy, dw, dh);
   ctx.strokeStyle = '#888';
   ctx.lineWidth = dpr;
   ctx.strokeRect(ox + 0.5, oy + 0.5, dw - 1, dh - 1);

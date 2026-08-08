@@ -15,7 +15,7 @@
 | P5-08 Proxy Mode / View | **DONE (UI+core)** | `proxy.rs` + TS evaluate + non-dismissable badge + full-res action + reduced blit; core TileCache still preferred over host estimate |
 | P5-09 16-bit pipeline | **DONE** | `tiles/depth.rs` 8↔16 + A6 formats |
 | P5-10 Lr16/Lr32 ZIP prediction | **DONE** | `psd-ts/src/read/deep.ts` |
-| P5-11 Display ICC napi | **DONE** | `display_profile.rs` + honest Wayland message |
+| P5-11 Display ICC napi | **DONE (Windows bytes)** | `GetICMProfileW` + ICC file read + fill-buffer napi; macOS/Linux honest unavailable until ColorSync/colord |
 | P5-12 Crash recovery | **DONE** | journal force-kill test + `recovery.ts` |
 | P5-13 Capacitor / iPad host | **SCAFFOLD** | CapacitorPlatformServices + ios/App README |
 | P5-14 OPFS + 400 MiB + pressure | **DONE** | `pressure.rs` + `platform/scratch/opfs.ts` |

@@ -15,7 +15,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { app, ipcMain, type WebContents } from 'electron';
+import { app, BrowserWindow, ipcMain, type WebContents } from 'electron';
 
 import { applyMenuState, buildApplicationMenu, installApplicationMenu } from './menu/buildMenu.js';
 import { NativeAddonHost } from './native/NativeAddonHost.js';
@@ -86,9 +86,48 @@ app
         status.kind === 'ready'
           ? `[psyclone] native addon ready: ${status.caps.addonVersion} ` +
               `(core ${status.caps.coreVersion}, ${status.caps.target}, ` +
-              `panic containment ${status.caps.panicContainment ? 'on' : 'OFF'})`
+              `panic containment ${status.caps.panicContainment ? 'on' : 'OFF'})` +
+              (status.caps.displayProfileNote
+                ? ` · ${status.caps.displayProfileNote}`
+                : '')
           : `[psyclone] native addon unavailable (${status.reason}): ${status.detail}`,
       );
+      // P5-11: push display-profile probe into renderers for soft-proof honesty (P6-19).
+      if (status.kind === 'ready') {
+        void (async () => {
+          try {
+            const lenRes = await nativeHost.call({ kind: 'displayProfileIccByteLen' });
+            const stRes = await nativeHost.call({ kind: 'displayProfileStatus' });
+            const byteLen =
+              lenRes.ok && typeof lenRes.value.value === 'number'
+                ? lenRes.value.value
+                : 0;
+            const note =
+              stRes.ok && typeof stRes.value.value === 'string'
+                ? stRes.value.value
+                : (status.caps.displayProfileNote ??
+                  'Display profile status from native addon.');
+            const available = byteLen > 0 || note.startsWith('available:');
+            const payload = JSON.stringify({
+              available,
+              note,
+              byteLen: available ? byteLen : 0,
+            });
+            console.info(
+              `[psyclone] display ICC: ${available ? `${byteLen} bytes` : 'unavailable'} · ${note}`,
+            );
+            for (const win of BrowserWindow.getAllWindows()) {
+              void win.webContents
+                .executeJavaScript(
+                  `globalThis.__psyDisplayProfile = ${payload};`,
+                )
+                .catch(() => undefined);
+            }
+          } catch (err: unknown) {
+            console.warn('[psyclone] display profile probe failed:', err);
+          }
+        })();
+      }
     });
 
     // **P5-12 / P3-26** crash journal scan (OPFS-less: Node userData).

@@ -45,6 +45,10 @@ interface PsycloneAddon {
   versionBannerByteLen(): number;
   /** ADR-012's fill-my-buffer entry point. Returns bytes written. */
   fillVersionBanner(dest: Uint8Array): number;
+  /** P5-11 display ICC. */
+  displayProfileStatus(): string;
+  displayProfileIccByteLen(): number;
+  fillDisplayProfileIcc(dest: Uint8Array): number;
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -181,6 +185,23 @@ process.parentPort.on('message', (event: { data: NativeRequest }) => {
         // wrong direction and V8 never adopts foreign memory.
         const dest = new Uint8Array(req.call.capacity);
         const written = addon.fillVersionBanner(dest);
+        post({
+          id: req.id,
+          ok: true,
+          bytesWritten: written,
+          bytes: dest.subarray(0, written),
+        });
+        return;
+      }
+      case 'displayProfileStatus':
+        post({ id: req.id, ok: true, value: addon.displayProfileStatus() });
+        return;
+      case 'displayProfileIccByteLen':
+        post({ id: req.id, ok: true, value: addon.displayProfileIccByteLen() });
+        return;
+      case 'fillDisplayProfileIcc': {
+        const dest = new Uint8Array(req.call.capacity);
+        const written = addon.fillDisplayProfileIcc(dest);
         post({
           id: req.id,
           ok: true,

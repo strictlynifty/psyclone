@@ -143,8 +143,11 @@ pub fn caps() -> Result<NativeCaps> {
             panic_containment: cfg!(panic = "unwind"),
             features: vec!["displayProfile".to_owned()],
             display_profile_note: match display_profile::probe_display_profile() {
-                display_profile::DisplayProfileStatus::Available { source, .. } => {
-                    format!("display profile path: {source}")
+                display_profile::DisplayProfileStatus::Available {
+                    source,
+                    byte_len,
+                } => {
+                    format!("display profile: {source} ({byte_len} ICC bytes)")
                 }
                 display_profile::DisplayProfileStatus::Unavailable { reason } => {
                     display_profile::unavailable_user_message(reason)
@@ -159,13 +162,60 @@ pub fn caps() -> Result<NativeCaps> {
 pub fn display_profile_status() -> Result<String> {
     guarded("display_profile_status", || {
         Ok(match display_profile::probe_display_profile() {
-            display_profile::DisplayProfileStatus::Available { source, .. } => {
-                format!("available:{source}")
+            display_profile::DisplayProfileStatus::Available {
+                source,
+                byte_len,
+            } => {
+                format!("available:{source}:{byte_len}")
             }
             display_profile::DisplayProfileStatus::Unavailable { reason } => {
                 format!("unavailable:{reason}")
             }
         })
+    })
+}
+
+/// How many bytes [`fill_display_profile_icc`] needs (0 when unavailable).
+///
+/// ADR-012 fill-my-buffer discipline: query length, then fill caller's buffer.
+#[napi]
+pub fn display_profile_icc_byte_len() -> Result<u32> {
+    guarded("display_profile_icc_byte_len", || {
+        Ok(match display_profile::read_display_profile_icc() {
+            Ok(bytes) => u32::try_from(bytes.len()).unwrap_or(u32::MAX),
+            Err(_) => 0,
+        })
+    })
+}
+
+/// Fill `dest` with primary-display ICC bytes. Returns bytes written.
+/// Returns 0 when unavailable (never fabricates sRGB). Errors if dest is too small
+/// when bytes are available (same contract as [`fill_version_banner`]).
+#[napi]
+pub fn fill_display_profile_icc(mut dest: Uint8ArraySlice<'_>) -> Result<u32> {
+    guarded("fill_display_profile_icc", move || {
+        let bytes = match display_profile::read_display_profile_icc() {
+            Ok(b) => b,
+            Err(_) => return Ok(0),
+        };
+        let needed = bytes.len();
+        if needed == 0 {
+            return Ok(0);
+        }
+        if dest.len() < needed {
+            return Err(Error::new(
+                Status::GenericFailure,
+                format!(
+                    "BudgetExceeded: destination buffer is {} bytes, needs {needed}. \
+                     Call display_profile_icc_byte_len() first.",
+                    dest.len()
+                ),
+            ));
+        }
+        // SAFETY: same invariant as fill_version_banner — sync call, JS thread only.
+        let out = unsafe { dest.as_mut() };
+        out[..needed].copy_from_slice(&bytes);
+        Ok(u32::try_from(needed).unwrap_or(u32::MAX))
     })
 }
 

@@ -33,7 +33,11 @@ export type NativeCall =
    * truncating if it is short.
    */
   | { readonly kind: 'versionBannerByteLen' }
-  | { readonly kind: 'fillVersionBanner'; readonly capacity: number };
+  | { readonly kind: 'fillVersionBanner'; readonly capacity: number }
+  /** P5-11 display ICC status string. */
+  | { readonly kind: 'displayProfileStatus' }
+  | { readonly kind: 'displayProfileIccByteLen' }
+  | { readonly kind: 'fillDisplayProfileIcc'; readonly capacity: number };
 
 /** `03` §4 C07's `NativeCaps`, mirroring the Rust `#[napi(object)]` struct verbatim. */
 export interface NativeCaps {
@@ -44,6 +48,8 @@ export interface NativeCaps {
   readonly panicContainment: boolean;
   /** ADR-012's capability list, as implemented. Empty in Phase 0, by design. */
   readonly features: readonly string[];
+  /** P5-11 honest display-profile probe message. */
+  readonly displayProfileNote?: string;
 }
 
 /** Why the addon is not usable, when it is not. Surfaced, never swallowed (`02` P7). */
