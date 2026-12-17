@@ -20,6 +20,7 @@ import {
   coreCropWorkspace,
   coreDodgeBurn,
   coreDuplicateLayer,
+  coreReorderLayer,
   coreEnsureLayer,
   coreExportPsy,
   coreFillLayer,
@@ -1841,8 +1842,22 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'Arrange'],
       accelerator: null,
       isEnabled: () => !!run().document.activeLayerId,
-      run: () => {
+      run: async () => {
+        // The mirror moves the layer in one go; the core only moves one step
+        // at a time, so replay the same number of steps there. Without this
+        // the Layers panel and the rendered canvas disagree about the order.
+        const before = run().document;
+        const id = before.activeLayerId;
+        const from = id ? before.roots.indexOf(id) : -1;
         run().bringActiveToFront();
+        if (!id || from < 0 || !isCorePaintAvailable()) return;
+        const steps = before.roots.length - 1 - from;
+        let ok = true;
+        for (let i = 0; i < steps && ok; i++) {
+          ok = await coreReorderLayer(id, true);
+        }
+        presentCore(before.width, before.height);
+        if (!ok) run().setStatusMessage('Bring to Front: core reorder failed');
       },
     });
   } catch {
@@ -1856,8 +1871,22 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'Arrange'],
       accelerator: null,
       isEnabled: () => !!run().document.activeLayerId,
-      run: () => {
+      run: async () => {
+        // The mirror moves the layer in one go; the core only moves one step
+        // at a time, so replay the same number of steps there. Without this
+        // the Layers panel and the rendered canvas disagree about the order.
+        const before = run().document;
+        const id = before.activeLayerId;
+        const from = id ? before.roots.indexOf(id) : -1;
         run().sendActiveToBack();
+        if (!id || from < 0 || !isCorePaintAvailable()) return;
+        const steps = from;
+        let ok = true;
+        for (let i = 0; i < steps && ok; i++) {
+          ok = await coreReorderLayer(id, false);
+        }
+        presentCore(before.width, before.height);
+        if (!ok) run().setStatusMessage('Send to Back: core reorder failed');
       },
     });
   } catch {
