@@ -90,6 +90,9 @@ pub struct PaintWorkspace {
     clipping: HashMap<LayerId, bool>,
     /// Per-layer style stack applied on flatten (**P3-01…P3-07** CPU path).
     styles: HashMap<LayerId, LayerStyle>,
+    /// Per-layer display name. Round-trips through `.psy`; UI-visible string.
+    /// Absent entry means "no name assigned" — export uses `Layer{index}`.
+    names: HashMap<LayerId, String>,
     open: Option<OpenStroke>,
     revision: u64,
     last_dirty: Option<DocRect>,
@@ -316,6 +319,7 @@ impl PaintWorkspace {
             blend: HashMap::new(),
             clipping: HashMap::new(),
             styles: HashMap::new(),
+            names: HashMap::new(),
             open: None,
             revision: 0,
             last_dirty: None,
@@ -1996,6 +2000,7 @@ impl PaintWorkspace {
         self.blend.remove(&id);
         self.clipping.remove(&id);
         self.styles.remove(&id);
+        self.names.remove(&id);
         self.so_sources.remove(&id);
         self.so_filter_masks.remove(&id);
         self.so_placements.remove(&id);
@@ -2433,6 +2438,23 @@ impl PaintWorkspace {
         self.blend.get(&id).copied().unwrap_or(BlendMode::NORMAL)
     }
 
+    /// Display name for `id`, or `None` if never set. Round-trips through `.psy`.
+    #[must_use]
+    pub fn layer_name(&self, id: LayerId) -> Option<&str> {
+        self.names.get(&id).map(String::as_str)
+    }
+
+    /// Set the display name for `id`. Empty strings clear the name.
+    pub fn set_layer_name(&mut self, id: LayerId, name: impl Into<String>) {
+        let s: String = name.into();
+        if s.is_empty() {
+            self.names.remove(&id);
+        } else {
+            self.names.insert(id, s);
+        }
+        self.revision = self.revision.saturating_add(1);
+    }
+
     #[must_use]
     pub fn layer_clipping(&self, id: LayerId) -> bool {
         self.clipping.get(&id).copied().unwrap_or(false)
@@ -2867,7 +2889,11 @@ impl PaintWorkspace {
         let clip = self.layer_clipping(source);
         let style = self.styles.get(&source).cloned();
         let so_src = self.so_sources.get(&source).cloned();
+        let src_name = self.names.get(&source).cloned();
         self.ensure_layer(dest, false)?;
+        if let Some(n) = src_name {
+            self.names.insert(dest, n);
+        }
         self.load_layer_rgba(dest, 0, 0, self.width, self.height, &rgba)?;
         self.set_layer_blend_params(dest, Some(op), Some(bl));
         self.set_layer_visible(dest, vis);

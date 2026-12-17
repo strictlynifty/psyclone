@@ -85,9 +85,13 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
         // Preserve flatten params so undo/redo does not reset blend/opacity/vis.
         let blend = ws.layer_blend(*layer_id);
         let blend_s = String::from_utf8_lossy(&blend.0).into_owned();
+        let name = ws
+            .layer_name(*layer_id)
+            .map(String::from)
+            .unwrap_or_else(|| format!("Layer{i}"));
         layers.push(PsyLayerEntry {
             id: layer_id.0.to_string(),
-            name: format!("Layer{i}"),
+            name,
             parent: None,
             frac: format!("{i:04}"),
             visible: ws.layer_visible(*layer_id),
@@ -180,6 +184,9 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
         }
         ws.set_layer_blend_params(lid, Some(layer.opacity), Some(BlendMode::from_bytes(bkey)));
         ws.set_layer_visible(lid, layer.visible);
+        if !layer.name.is_empty() {
+            ws.set_layer_name(lid, layer.name.clone());
+        }
 
         let store = ws
             .store_mut(lid)
@@ -290,6 +297,39 @@ mod tests {
         let i = ((20 * 64 + 20) * 4) as usize;
         assert_eq!(flat[i], 200);
         assert_eq!(flat[i + 3], 255);
+    }
+
+    #[test]
+    fn paint_workspace_psy_roundtrips_layer_names() {
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let bg = lid(1);
+        let mid = lid(2);
+        let top = lid(3);
+        ws.ensure_layer(bg, false).unwrap();
+        ws.ensure_layer(mid, false).unwrap();
+        ws.ensure_layer(top, false).unwrap();
+        ws.set_layer_name(bg, "Background");
+        ws.set_layer_name(mid, "Sketch");
+        ws.set_layer_name(top, "Highlights");
+
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+
+        assert_eq!(restored.layer_name(bg), Some("Background"));
+        assert_eq!(restored.layer_name(mid), Some("Sketch"));
+        assert_eq!(restored.layer_name(top), Some("Highlights"));
+    }
+
+    #[test]
+    fn paint_workspace_psy_unnamed_layers_stay_unnamed() {
+        // When the caller never set a name, export falls back to "Layer{i}"
+        // and import restores that generic name — still a round-trip.
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let only = lid(5);
+        ws.ensure_layer(only, false).unwrap();
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+        assert_eq!(restored.layer_name(only), Some("Layer0"));
     }
 
     #[test]
