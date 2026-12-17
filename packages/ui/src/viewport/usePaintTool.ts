@@ -332,7 +332,7 @@ export function usePaintTool(): void {
               [rgb[0], rgb[1], rgb[2]],
               erase,
             );
-            const seed = (performance.now() * 1000) % 1_000_000_000;
+            const seed = Math.floor(performance.now() * 1000) % 1_000_000_000;
             const ok = await coreBeginStroke(activeLayerId, brushSpec, seed);
             if (ok) {
               for (const q of pts) {
@@ -443,7 +443,7 @@ export function usePaintTool(): void {
           [rgb[0], rgb[1], rgb[2]],
           erase,
         );
-        const seed = (performance.now() * 1000) % 1_000_000_000;
+        const seed = Math.floor(performance.now() * 1000) % 1_000_000_000;
         void coreBeginStroke(activeLayerId, brushSpec, seed).then((ok) => {
           if (!painting) return;
           if (!ok) {
