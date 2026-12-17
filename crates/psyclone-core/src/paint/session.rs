@@ -1422,6 +1422,13 @@ impl PaintWorkspace {
         &self.order
     }
 
+    /// True when the layer has a tile store in this workspace (cheap existence probe
+    /// used by the wasm shell to skip no-op undo snapshots on idempotent ensures).
+    #[must_use]
+    pub fn has_layer(&self, id: LayerId) -> bool {
+        self.stores.contains_key(&id)
+    }
+
     /// Reorder one layer within the paint stack (`toward_top` = higher z).
     pub fn reorder_layer(&mut self, id: LayerId, toward_top: bool) -> PsyResult<()> {
         let i = self.order.iter().position(|x| *x == id).ok_or_else(|| {
@@ -6694,6 +6701,72 @@ mod tests {
         w.set_layer_style_preset(id, "none", false).unwrap();
         w.set_layer_style_preset(id, "notARealEffect", true)
             .expect_err("unknown effect must fail");
+    }
+
+    #[test]
+    fn drop_shadow_is_visible_in_flatten_rgba() {
+        // Reproducer for the "Layer Style applies but nothing visible changes" bug.
+        // A drop shadow set on a layer with a small opaque square must produce
+        // non-zero alpha pixels in the flattened composite outside the square.
+        let w = 32i32;
+        let h = 32i32;
+        let mut ws = PaintWorkspace::new(w, h, 32).unwrap();
+        let id = lid(777);
+        ws.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        for y in 10..18 {
+            for x in 10..18 {
+                let o = ((y * w + x) * 4) as usize;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        ws.load_layer_rgba(id, 0, 0, w, h, &rgba).unwrap();
+        ws.set_layer_style_preset_params(
+            id,
+            "dropShadow",
+            true,
+            Some(5.0),
+            Some(5.0),
+            Some(255),
+            Some([0, 0, 0]),
+            false,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        let flat = ws
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: w,
+                height: h,
+            })
+            .unwrap();
+        // Outside the square (down-right of it) should have shadow alpha now.
+        let mut any_outside_shadow = false;
+        for y in 18..30i32 {
+            for x in 18..30i32 {
+                let o = ((y * w + x) * 4) as usize;
+                if flat[o + 3] > 0 {
+                    any_outside_shadow = true;
+                    break;
+                }
+            }
+            if any_outside_shadow {
+                break;
+            }
+        }
+        assert!(
+            any_outside_shadow,
+            "drop shadow should produce non-zero alpha outside the opaque square",
+        );
     }
 
     #[test]

@@ -840,8 +840,10 @@ pub fn psy_submit(batch_json: &str) -> String {
         }
 
         let mut revision = batch.seq;
-        // One undo snapshot per batch for multi-dab clone/smudge flushes.
-        let snap_clone_smudge = batch.commands.iter().any(|c| {
+        // One undo snapshot per batch for multi-dab clone/smudge flushes and for
+        // multi-step reorders (Bring to Front / Send to Back send one batch with
+        // several `ReorderPaintLayer` commands so a single Undo reverts the move).
+        let snap_once_per_batch = batch.commands.iter().any(|c| {
             matches!(
                 c,
                 Command::CloneStampDab { .. }
@@ -850,9 +852,10 @@ pub fn psy_submit(batch_json: &str) -> String {
                     | Command::RedEyeDab { .. }
                     | Command::BackgroundEraserDab { .. }
                     | Command::SmudgeSegment { .. }
+                    | Command::ReorderPaintLayer { .. }
             )
         });
-        if snap_clone_smudge {
+        if snap_once_per_batch {
             PAINT.with(|p| {
                 if let Some(ws) = p.borrow_mut().as_mut() {
                     push_paint_undo(ws);
@@ -999,6 +1002,12 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "paint workspace missing for EnsurePaintLayer",
                             ))
                         })?;
+                        // Skip the snapshot when the layer already exists — otherwise
+                        // every idempotent Ensure (on brush start, on open restore,
+                        // on actions replay) would pollute the undo stack with no-ops.
+                        if !ws.has_layer(*layer) {
+                            push_paint_undo(ws);
+                        }
                         ws.ensure_layer(*layer, *fill_white).map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
@@ -1009,6 +1018,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
+                            if ws.has_layer(*layer) {
+                                push_paint_undo(ws);
+                            }
                             ws.remove_layer(*layer);
                             revision = ws.revision().max(batch.seq);
                         }
@@ -1121,6 +1133,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
+                            // Snapshot for Undo — Layer Style is structural to the
+                            // user and must round-trip through Edit ▸ Undo (item 2).
+                            push_paint_undo(ws);
                             let color = match (*color_r, *color_g, *color_b) {
                                 (Some(r), Some(g), Some(b)) => Some([r, g, b]),
                                 _ => None,
@@ -1947,6 +1962,9 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
+                            // No per-command snapshot — a multi-step Bring to Front
+                            // batches several ReorderPaintLayer commands and the
+                            // batch-level pre-snap (below) captures just one entry.
                             ws.reorder_layer(*layer, *toward_top).map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
@@ -3226,5 +3244,321 @@ mod tests {
         psy_lease_release();
         psy_lease_release();
         assert_eq!(psy_open_lease_count(), 0);
+    }
+
+    /// Helper: pull `rgba_b64` out of a `FlattenRgba` reply JSON.
+    fn extract_rgba_b64(flat: &str) -> String {
+        let marker = "\"rgba_b64\":\"";
+        let idx = flat.find(marker).expect("rgba_b64 field present");
+        let rest = &flat[idx + marker.len()..];
+        let end = rest.find('"').expect("rgba_b64 terminated");
+        rest[..end].to_string()
+    }
+
+    /// Item 2 — SetPaintLayerStyle must snapshot for Undo so Edit ▸ Undo
+    /// actually clears the layer style a user just applied.
+    #[test]
+    fn set_paint_layer_style_is_undoable() {
+        let w: i32 = 24;
+        let h: i32 = 24;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        for y in 10..14 {
+            for x in 10..14 {
+                let o = ((y * w + x) * 4) as usize;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        let rgba_b64 = b64_encode(&rgba);
+        let layer_id = LayerId::from(Ulid::from_parts(1, 42).unwrap()).to_string();
+
+        let reset = psy_submit(&format!(
+            r#"{{"batchId":"r","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"none"}},
+                "commands":[{{"op":"ResetPaintWorkspace","width":{w},"height":{h}}}],
+                "deadlineMs":null,"seq":1}}"#,
+        ));
+        assert!(reset.contains(r#""ok":"true""#), "reset: {reset}");
+        let load = psy_submit(&format!(
+            r#"{{"batchId":"l","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"none"}},
+                "commands":[{{"op":"LoadLayerPixels","layer":"{layer_id}","x":0,"y":0,"width":{w},"height":{h},"rgba_b64":"{rgba_b64}"}}],
+                "deadlineMs":null,"seq":2}}"#,
+        ));
+        assert!(load.contains(r#""ok":"true""#), "load: {load}");
+
+        let before = extract_rgba_b64(&psy_query(&format!(
+            r#"{{"kind":"FlattenRgba","roi":{{"x":0,"y":0,"width":{w},"height":{h}}}}}"#
+        )));
+
+        let apply = psy_submit(&format!(
+            r#"{{"batchId":"s","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"entry","label":"Layer Style"}},
+                "commands":[{{"op":"SetPaintLayerStyle","layer":"{layer_id}",
+                    "effect":"dropShadow","enabled":true,"merge":false,
+                    "distance":5.0,"size":5.0,"opacity":191,
+                    "color_r":0,"color_g":0,"color_b":0,
+                    "pattern_id":null,"spread":null,"choke":null,"noise":null,
+                    "angle_deg":null,"use_global_light":null}}],
+                "deadlineMs":null,"seq":3}}"#,
+        ));
+        assert!(apply.contains(r#""ok":"true""#), "apply: {apply}");
+        let after = extract_rgba_b64(&psy_query(&format!(
+            r#"{{"kind":"FlattenRgba","roi":{{"x":0,"y":0,"width":{w},"height":{h}}}}}"#
+        )));
+        assert_ne!(after, before, "drop shadow must change the flatten output");
+
+        let undo = psy_submit(
+            r#"{"batchId":"u","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{"kind":"none"},
+                "commands":[{"op":"UndoPaint"}],
+                "deadlineMs":null,"seq":4}"#,
+        );
+        assert!(undo.contains(r#""ok":"true""#), "undo: {undo}");
+        let restored = extract_rgba_b64(&psy_query(&format!(
+            r#"{{"kind":"FlattenRgba","roi":{{"x":0,"y":0,"width":{w},"height":{h}}}}}"#
+        )));
+        assert_eq!(
+            restored, before,
+            "Undo after SetPaintLayerStyle must restore the pre-style flatten exactly"
+        );
+    }
+
+    /// Item 2 — a multi-step reorder (one batch, many ReorderPaintLayer
+    /// commands as sent by Bring to Front) must count as a single Undo entry
+    /// so one press reverts the whole move.
+    #[test]
+    fn reorder_layer_batch_is_single_undo() {
+        let w: i32 = 8;
+        let h: i32 = 8;
+        let id1 = LayerId::from(Ulid::from_parts(1, 201).unwrap()).to_string();
+        let id2 = LayerId::from(Ulid::from_parts(1, 202).unwrap()).to_string();
+        let id3 = LayerId::from(Ulid::from_parts(1, 203).unwrap()).to_string();
+
+        let reset = psy_submit(&format!(
+            r#"{{"batchId":"r","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"none"}},
+                "commands":[
+                    {{"op":"ResetPaintWorkspace","width":{w},"height":{h}}},
+                    {{"op":"EnsurePaintLayer","layer":"{id1}","fill_white":false}},
+                    {{"op":"EnsurePaintLayer","layer":"{id2}","fill_white":false}},
+                    {{"op":"EnsurePaintLayer","layer":"{id3}","fill_white":false}}
+                ],
+                "deadlineMs":null,"seq":1}}"#,
+        ));
+        assert!(reset.contains(r#""ok":"true""#), "setup: {reset}");
+
+        fn layer_order_str() -> String {
+            let info = psy_query(r#"{"kind":"WorkspaceInfo"}"#);
+            let marker = "\"layer_ids\":[";
+            let idx = info.find(marker).expect("layer_ids");
+            let rest = &info[idx + marker.len()..];
+            let end = rest.find(']').expect("layer_ids end");
+            rest[..end].to_string()
+        }
+
+        let before_order = layer_order_str();
+        // Bring id1 (bottom) all the way to front: 2 ReorderPaintLayer in one batch.
+        let bring = psy_submit(&format!(
+            r#"{{"batchId":"btf","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"entry","label":"Bring to Front"}},
+                "commands":[
+                    {{"op":"ReorderPaintLayer","layer":"{id1}","toward_top":true}},
+                    {{"op":"ReorderPaintLayer","layer":"{id1}","toward_top":true}}
+                ],
+                "deadlineMs":null,"seq":2}}"#,
+        ));
+        assert!(bring.contains(r#""ok":"true""#), "bring: {bring}");
+        let after_order = layer_order_str();
+        assert_ne!(before_order, after_order, "reorder must change order");
+
+        // One Undo press should restore the entire move.
+        let undo = psy_submit(
+            r#"{"batchId":"u","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{"kind":"none"},
+                "commands":[{"op":"UndoPaint"}],
+                "deadlineMs":null,"seq":3}"#,
+        );
+        assert!(undo.contains(r#""ok":"true""#), "undo: {undo}");
+        assert_eq!(layer_order_str(), before_order, "one Undo must revert the full reorder");
+    }
+
+    /// Item 2 — EnsurePaintLayer and RemovePaintLayer must snapshot so Undo
+    /// restores the previous layer stack.
+    #[test]
+    fn add_and_remove_paint_layer_are_undoable() {
+        let w: i32 = 8;
+        let h: i32 = 8;
+        let reset = psy_submit(&format!(
+            r#"{{"batchId":"r","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"none"}},
+                "commands":[{{"op":"ResetPaintWorkspace","width":{w},"height":{h}}}],
+                "deadlineMs":null,"seq":1}}"#,
+        ));
+        assert!(reset.contains(r#""ok":"true""#), "reset: {reset}");
+
+        fn layer_count() -> usize {
+            let info = psy_query(r#"{"kind":"WorkspaceInfo"}"#);
+            let marker = "\"layer_ids\":[";
+            let idx = info.find(marker).expect("layer_ids");
+            let rest = &info[idx + marker.len()..];
+            let end = rest.find(']').expect("layer_ids end");
+            if rest[..end].trim().is_empty() {
+                0
+            } else {
+                rest[..end].matches('"').count() / 2
+            }
+        }
+
+        let id1 = LayerId::from(Ulid::from_parts(1, 101).unwrap()).to_string();
+        let id2 = LayerId::from(Ulid::from_parts(1, 102).unwrap()).to_string();
+        assert_eq!(layer_count(), 0);
+
+        let add1 = psy_submit(&format!(
+            r#"{{"batchId":"e1","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"entry","label":"New Layer"}},
+                "commands":[{{"op":"EnsurePaintLayer","layer":"{id1}","fill_white":false}}],
+                "deadlineMs":null,"seq":2}}"#,
+        ));
+        assert!(add1.contains(r#""ok":"true""#), "add1: {add1}");
+        assert_eq!(layer_count(), 1);
+
+        let add2 = psy_submit(&format!(
+            r#"{{"batchId":"e2","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"entry","label":"New Layer"}},
+                "commands":[{{"op":"EnsurePaintLayer","layer":"{id2}","fill_white":false}}],
+                "deadlineMs":null,"seq":3}}"#,
+        ));
+        assert!(add2.contains(r#""ok":"true""#), "add2: {add2}");
+        assert_eq!(layer_count(), 2);
+
+        let rm = psy_submit(&format!(
+            r#"{{"batchId":"rm","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"entry","label":"Delete Layer"}},
+                "commands":[{{"op":"RemovePaintLayer","layer":"{id2}"}}],
+                "deadlineMs":null,"seq":4}}"#,
+        ));
+        assert!(rm.contains(r#""ok":"true""#), "rm: {rm}");
+        assert_eq!(layer_count(), 1);
+
+        // Undo delete → back to 2 layers.
+        let undo = psy_submit(
+            r#"{"batchId":"u1","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{"kind":"none"},
+                "commands":[{"op":"UndoPaint"}],
+                "deadlineMs":null,"seq":5}"#,
+        );
+        assert!(undo.contains(r#""ok":"true""#), "undo rm: {undo}");
+        assert_eq!(layer_count(), 2);
+
+        // Undo add2 → back to 1 layer.
+        let undo2 = psy_submit(
+            r#"{"batchId":"u2","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{"kind":"none"},
+                "commands":[{"op":"UndoPaint"}],
+                "deadlineMs":null,"seq":6}"#,
+        );
+        assert!(undo2.contains(r#""ok":"true""#), "undo add2: {undo2}");
+        assert_eq!(layer_count(), 1);
+
+        // Undo add1 → back to 0 layers.
+        let undo3 = psy_submit(
+            r#"{"batchId":"u3","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{"kind":"none"},
+                "commands":[{"op":"UndoPaint"}],
+                "deadlineMs":null,"seq":7}"#,
+        );
+        assert!(undo3.contains(r#""ok":"true""#), "undo add1: {undo3}");
+        assert_eq!(layer_count(), 0);
+    }
+
+    /// End-to-end repro for the "Layer Style applies but nothing visible"
+    /// handoff item 3: a drop shadow set through the submit path must show up
+    /// in `FlattenRgba` as non-zero alpha pixels outside the layer's opaque
+    /// region.
+    #[test]
+    fn drop_shadow_shows_up_in_shell_flatten() {
+        // Build a 32x32 opaque white square (12..20, 12..20) inside a 32x32 canvas.
+        let w: i32 = 32;
+        let h: i32 = 32;
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        for y in 12..20 {
+            for x in 12..20 {
+                let o = ((y * w + x) * 4) as usize;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        let rgba_b64 = b64_encode(&rgba);
+        // Deterministic ULID — matches `layerIdFromMirrorKey` canonical path when a
+        // mirror key is already a 26-char Crockford ULID (uppercased on the wire).
+        let layer_id = LayerId::from(Ulid::from_parts(1, 7).unwrap()).to_string();
+
+        // 1. Reset workspace to 32x32 so the test is hermetic.
+        let reset = psy_submit(&format!(
+            r#"{{"batchId":"reset","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"none"}},
+                "commands":[{{"op":"ResetPaintWorkspace","width":{w},"height":{h}}}],
+                "deadlineMs":null,"seq":1}}"#,
+        ));
+        assert!(reset.contains(r#""ok":"true""#), "reset: {reset}");
+
+        // 2. Load pixels into the layer.
+        let load = psy_submit(&format!(
+            r#"{{"batchId":"load","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"none"}},
+                "commands":[{{"op":"LoadLayerPixels","layer":"{layer_id}","x":0,"y":0,"width":{w},"height":{h},"rgba_b64":"{rgba_b64}"}}],
+                "deadlineMs":null,"seq":2}}"#,
+        ));
+        assert!(load.contains(r#""ok":"true""#), "load: {load}");
+
+        // 3. Apply drop shadow matching the Layer Style dialog defaults.
+        let style = psy_submit(&format!(
+            r#"{{"batchId":"style","documentId":"d","baseRevision":null,"transaction":"atomic",
+                "history":{{"kind":"entry","label":"Layer Style"}},
+                "commands":[{{"op":"SetPaintLayerStyle","layer":"{layer_id}",
+                    "effect":"dropShadow","enabled":true,"merge":false,
+                    "distance":5.0,"size":5.0,"opacity":191,
+                    "color_r":0,"color_g":0,"color_b":0,
+                    "pattern_id":null,"spread":null,"choke":null,"noise":null,
+                    "angle_deg":null,"use_global_light":null}}],
+                "deadlineMs":null,"seq":3}}"#,
+        ));
+        assert!(style.contains(r#""ok":"true""#), "style: {style}");
+
+        // 4. Flatten the full canvas. Decode the base64 and look for shadow.
+        let flat = psy_query(&format!(
+            r#"{{"kind":"FlattenRgba","roi":{{"x":0,"y":0,"width":{w},"height":{h}}}}}"#
+        ));
+        assert!(flat.contains(r#""ok":"true""#), "flatten: {flat}");
+        // Pull `rgba_b64` out of the response.
+        let marker = "\"rgba_b64\":\"";
+        let idx = flat.find(marker).expect("rgba_b64 field present");
+        let rest = &flat[idx + marker.len()..];
+        let end = rest.find('"').expect("rgba_b64 terminated");
+        let pixels = b64_decode(&rest[..end]).expect("decode flatten");
+        assert_eq!(pixels.len(), (w * h * 4) as usize);
+        // Outside the opaque square (shadow expected down-right at distance ≈ 5).
+        let mut saw_shadow = false;
+        for y in 20..30i32 {
+            for x in 20..30i32 {
+                let o = ((y * w + x) * 4) as usize;
+                if pixels[o + 3] > 0 {
+                    saw_shadow = true;
+                    break;
+                }
+            }
+            if saw_shadow {
+                break;
+            }
+        }
+        assert!(
+            saw_shadow,
+            "drop shadow should produce visible alpha outside the opaque square after SetPaintLayerStyle + FlattenRgba"
+        );
     }
 }
