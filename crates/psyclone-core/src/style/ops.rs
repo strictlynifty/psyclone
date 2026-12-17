@@ -99,7 +99,17 @@ mod tests {
 
     #[test]
     fn global_overrides_local() {
-        assert_eq!(resolve_angle(true, 90.0, GlobalLight { angle_deg: 120.0, altitude_deg: 30.0 }), 120.0);
+        assert_eq!(
+            resolve_angle(
+                true,
+                90.0,
+                GlobalLight {
+                    angle_deg: 120.0,
+                    altitude_deg: 30.0
+                }
+            ),
+            120.0
+        );
         assert_eq!(resolve_angle(false, 90.0, GlobalLight::default()), 90.0);
     }
 

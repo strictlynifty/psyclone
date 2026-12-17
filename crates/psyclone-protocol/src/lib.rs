@@ -46,8 +46,8 @@ mod ts_brand;
 
 pub use boundary::BoundaryFn;
 pub use envelope::{
-    BatchAck, BrushSpec, ChangeNotification, Command, CommandBatch, HistoryIntent, LayerMove, Query,
-    QueryResult, TransactionMode,
+    BatchAck, BrushSpec, ChangeNotification, Command, CommandBatch, HistoryIntent, LayerMove,
+    Query, QueryResult, TransactionMode,
 };
 pub use error::{PsyError, PsyErrorCode, PsyResult};
 pub use geometry::{DevicePoint, DocPoint, DocRect, TileCoord, ViewPoint};

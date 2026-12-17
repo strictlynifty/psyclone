@@ -44,7 +44,10 @@ pub fn plan_rasterize(layer: &Layer, target: RasterizeTarget) -> RasterizePlan {
             warnings.push("Cannot rasterize a group; rasterize members or merge first.".into());
             can_proceed = false;
         }
-        (LayerBody::SmartObject { .. }, RasterizeTarget::SmartObject | RasterizeTarget::Layer | RasterizeTarget::All) => {
+        (
+            LayerBody::SmartObject { .. },
+            RasterizeTarget::SmartObject | RasterizeTarget::Layer | RasterizeTarget::All,
+        ) => {
             warnings.push(
                 "Rasterizing a smart object discards transform editability and smart filters."
                     .into(),
@@ -82,7 +85,10 @@ pub fn plan_rasterize(layer: &Layer, target: RasterizeTarget) -> RasterizePlan {
 /// Convert smart object layer body to pixel body (caller supplies empty tile store).
 ///
 /// Does not sample the embedded blob — host must fill tiles after this structural change.
-pub fn rasterize_smart_object_to_pixel(layer: &mut Layer, tiles: TileStoreId) -> Result<Vec<String>, String> {
+pub fn rasterize_smart_object_to_pixel(
+    layer: &mut Layer,
+    tiles: TileStoreId,
+) -> Result<Vec<String>, String> {
     let plan = plan_rasterize(layer, RasterizeTarget::SmartObject);
     if !plan.can_proceed {
         return Err(plan.warnings.join("; "));
@@ -103,7 +109,10 @@ pub fn rasterize_smart_object_to_pixel(layer: &mut Layer, tiles: TileStoreId) ->
 #[must_use]
 pub fn flatten_style_warning(layer: &Layer) -> Option<String> {
     if layer.effects.as_ref().is_some_and(|e| e.enabled) {
-        Some("Flattening layer style bakes effects into pixels; style parameters will be cleared.".into())
+        Some(
+            "Flattening layer style bakes effects into pixels; style parameters will be cleared."
+                .into(),
+        )
     } else {
         None
     }
@@ -117,9 +126,8 @@ pub fn clear_style_after_bake(layer: &mut Layer) {
 /// Shape layer helper: describe rasterize of a shape payload (not yet on LayerBody).
 #[must_use]
 pub fn plan_rasterize_shape(shape: &ShapeLayer) -> RasterizePlan {
-    let mut warnings = vec![
-        "Shape becomes a pixel layer; live shape properties are discarded.".into(),
-    ];
+    let mut warnings =
+        vec!["Shape becomes a pixel layer; live shape properties are discarded.".into()];
     if shape.stroke.as_ref().is_some_and(|s| s.enabled) {
         warnings.push("Shape stroke will be rasterized with the fill.".into());
     }
@@ -142,9 +150,9 @@ pub fn smart_object_rasterize_warning(so: &SmartObject) -> String {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::{flatten_style_warning, plan_rasterize_shape, smart_object_rasterize_warning};
     use super::*;
-    use crate::document::{first_frac, Layer};
+    use super::{flatten_style_warning, plan_rasterize_shape, smart_object_rasterize_warning};
+    use crate::document::{Layer, first_frac};
     use crate::tiles::TileStoreId;
     use psyclone_protocol::{LayerId, LayerPosition, Ulid};
 
@@ -217,8 +225,13 @@ mod tests {
         assert!(smart_object_rasterize_warning(&so).contains("Rasterizing"));
         use crate::document::{FillContent, SolidColor};
         use crate::vector::shape::ShapeLayer;
-        let shape =
-            ShapeLayer::rectangle(0.0, 0.0, 1.0, 1.0, FillContent::Solid(SolidColor::default()));
+        let shape = ShapeLayer::rectangle(
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            FillContent::Solid(SolidColor::default()),
+        );
         assert!(plan_rasterize_shape(&shape).can_proceed);
     }
 }

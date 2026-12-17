@@ -238,11 +238,7 @@ pub fn pin_light(cb: f32, cs: f32) -> f32 {
 #[must_use]
 #[inline]
 pub fn hard_mix(cb: f32, cs: f32) -> f32 {
-    if cb + cs >= 1.0 {
-        1.0
-    } else {
-        0.0
-    }
+    if cb + cs >= 1.0 { 1.0 } else { 0.0 }
 }
 #[must_use]
 #[inline]
@@ -333,19 +329,11 @@ pub fn luminosity(cb: Rgb, cs: Rgb) -> Rgb {
 }
 #[must_use]
 pub fn darker_color(cb: Rgb, cs: Rgb) -> Rgb {
-    if lum(cs) <= lum(cb) {
-        cs
-    } else {
-        cb
-    }
+    if lum(cs) <= lum(cb) { cs } else { cb }
 }
 #[must_use]
 pub fn lighter_color(cb: Rgb, cs: Rgb) -> Rgb {
-    if lum(cs) > lum(cb) {
-        cs
-    } else {
-        cb
-    }
+    if lum(cs) > lum(cb) { cs } else { cb }
 }
 
 // ── Dispatch ────────────────────────────────────────────────────────────────
@@ -485,11 +473,7 @@ pub fn mode_from_key(key: &str) -> Option<DocBlendMode> {
         }
     }
     let m = DocBlendMode::from_bytes(arr);
-    if m.is_known() {
-        Some(m)
-    } else {
-        None
-    }
+    if m.is_known() { Some(m) } else { None }
 }
 
 /// Composite one straight RGBA8 pixel over another (document 8-bit path).
@@ -505,7 +489,11 @@ pub fn composite_rgba8(
     let decode = |c: u8| f32::from(c) / 255.0;
     let ab = decode(backdrop[3]);
     let a_s = decode(source[3]) * decode(opacity);
-    let cb = Rgb::new(decode(backdrop[0]), decode(backdrop[1]), decode(backdrop[2]));
+    let cb = Rgb::new(
+        decode(backdrop[0]),
+        decode(backdrop[1]),
+        decode(backdrop[2]),
+    );
     let cs = Rgb::new(decode(source[0]), decode(source[1]), decode(source[2]));
     let out = composite_straight(&AlphaCase {
         mode,
@@ -524,7 +512,12 @@ pub fn composite_rgba8(
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
     use serde::Deserialize;
@@ -641,16 +634,9 @@ mod tests {
                 let er = exp[0].as_f64().unwrap() as f32;
                 let eg = exp[1].as_f64().unwrap() as f32;
                 let eb = exp[2].as_f64().unwrap() as f32;
-                for (g, e, ch) in [
-                    (got.r, er, "r"),
-                    (got.g, eg, "g"),
-                    (got.b, eb, "b"),
-                ] {
+                for (g, e, ch) in [(got.r, er, "r"), (got.g, eg, "g"), (got.b, eb, "b")] {
                     let err = (g - e).abs();
-                    assert!(
-                        err <= 5e-5,
-                        "{key}[{i}].{ch} got {g} exp {e} Δ={err}"
-                    );
+                    assert!(err <= 5e-5, "{key}[{i}].{ch} got {g} exp {e} Δ={err}");
                 }
             }
         }

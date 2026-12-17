@@ -157,7 +157,9 @@ mod tests {
 
     #[test]
     fn nearest_2x_upscales() {
-        let src = [255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255];
+        let src = [
+            255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+        ];
         let out = resize_rgba8(2, 2, &src, 4, 4, ResampleMode::Nearest).unwrap();
         assert_eq!(out.len(), 4 * 4 * 4);
         assert_eq!(out[0], 255);

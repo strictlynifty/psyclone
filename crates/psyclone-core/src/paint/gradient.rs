@@ -63,12 +63,7 @@ pub fn sample_gradient_tool(
 /// Ordered 4×4 Bayer dither threshold 0..1.
 #[must_use]
 pub fn bayer4(x: i32, y: i32) -> f32 {
-    const M: [[u8; 4]; 4] = [
-        [0, 8, 2, 10],
-        [12, 4, 14, 6],
-        [3, 11, 1, 9],
-        [15, 7, 13, 5],
-    ];
+    const M: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     let xi = (x.rem_euclid(4)) as usize;
     let yi = (y.rem_euclid(4)) as usize;
     f32::from(M[yi][xi]) / 16.0

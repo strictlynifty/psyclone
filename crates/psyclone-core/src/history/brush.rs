@@ -1,4 +1,4 @@
-﻿//! History Brush + Fade — **P4-25**, `03` section 9.5.
+//! History Brush + Fade — **P4-25**, `03` section 9.5.
 //!
 //! Samples a prior history entry's tile snapshot and blends toward current.
 //! Non-linear history decision gate recorded as linear-only for MVP-0.
@@ -183,7 +183,9 @@ mod tests {
     #[test]
     fn history_dab_copies() {
         let mut dest = vec![0u8; 16]; // 2x2
-        let src = vec![255u8, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255];
+        let src = vec![
+            255u8, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255,
+        ];
         history_brush_dab(&mut dest, 2, &src, 2, 0, 0, 2, 1.0);
         assert_eq!(dest[0], 255);
     }

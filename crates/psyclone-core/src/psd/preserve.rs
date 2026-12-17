@@ -88,7 +88,11 @@ impl PreserveBag {
     /// Blocks for one attachment site, sorted by ordinal.
     #[must_use]
     pub fn for_attachment(&self, site: OpaqueAttachment) -> Vec<&OpaqueBlock> {
-        let mut v: Vec<_> = self.blocks.iter().filter(|b| b.attachment == site).collect();
+        let mut v: Vec<_> = self
+            .blocks
+            .iter()
+            .filter(|b| b.attachment == site)
+            .collect();
         v.sort_by_key(|b| b.ordinal);
         v
     }
@@ -99,7 +103,9 @@ impl PreserveBag {
         let mut v: Vec<_> = self
             .blocks
             .iter()
-            .filter(|b| b.attachment == OpaqueAttachment::Layer && b.owner_id.as_deref() == Some(layer_id))
+            .filter(|b| {
+                b.attachment == OpaqueAttachment::Layer && b.owner_id.as_deref() == Some(layer_id)
+            })
             .collect();
         v.sort_by_key(|b| b.ordinal);
         v
@@ -129,7 +135,6 @@ impl PreserveBag {
     }
 }
 
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -138,8 +143,20 @@ mod tests {
     #[test]
     fn ordinal_order() {
         let mut bag = PreserveBag::new();
-        bag.push(OpaqueBlock::new("8BIM", "zzzz", 2, vec![1], OpaqueAttachment::Document));
-        bag.push(OpaqueBlock::new("8BIM", "aaaa", 0, vec![2], OpaqueAttachment::Document));
+        bag.push(OpaqueBlock::new(
+            "8BIM",
+            "zzzz",
+            2,
+            vec![1],
+            OpaqueAttachment::Document,
+        ));
+        bag.push(OpaqueBlock::new(
+            "8BIM",
+            "aaaa",
+            0,
+            vec![2],
+            OpaqueAttachment::Document,
+        ));
         let ordered = bag.for_attachment(OpaqueAttachment::Document);
         assert_eq!(ordered[0].key, "aaaa");
         assert_eq!(ordered[1].key, "zzzz");
@@ -147,7 +164,8 @@ mod tests {
 
     #[test]
     fn layer_owner() {
-        let b = OpaqueBlock::new("8BIM", "lfx2", 0, vec![9], OpaqueAttachment::Layer).with_owner("L1");
+        let b =
+            OpaqueBlock::new("8BIM", "lfx2", 0, vec![9], OpaqueAttachment::Layer).with_owner("L1");
         let mut bag = PreserveBag::new();
         bag.push(b);
         assert_eq!(bag.for_layer("L1").len(), 1);
@@ -157,7 +175,13 @@ mod tests {
     #[test]
     fn byte_exact_payload_survives_clone() {
         let payload = vec![0u8, 1, 2, 255, 0x8B, 0x64];
-        let b = OpaqueBlock::new("8B64", "CAI ", 7, payload.clone(), OpaqueAttachment::Document);
+        let b = OpaqueBlock::new(
+            "8B64",
+            "CAI ",
+            7,
+            payload.clone(),
+            OpaqueAttachment::Document,
+        );
         assert_eq!(b.signature, "8B64");
         assert_eq!(b.data, payload);
         assert_eq!(b.ordinal, 7);
@@ -167,9 +191,27 @@ mod tests {
     #[test]
     fn write_order_stable_across_attachments() {
         let mut bag = PreserveBag::new();
-        bag.push(OpaqueBlock::new("8BIM", "zzzz", 1, vec![1], OpaqueAttachment::Layer));
-        bag.push(OpaqueBlock::new("8BIM", "aaaa", 0, vec![2], OpaqueAttachment::Document));
-        bag.push(OpaqueBlock::new("8BIM", "mmmm", 0, vec![3], OpaqueAttachment::Layer));
+        bag.push(OpaqueBlock::new(
+            "8BIM",
+            "zzzz",
+            1,
+            vec![1],
+            OpaqueAttachment::Layer,
+        ));
+        bag.push(OpaqueBlock::new(
+            "8BIM",
+            "aaaa",
+            0,
+            vec![2],
+            OpaqueAttachment::Document,
+        ));
+        bag.push(OpaqueBlock::new(
+            "8BIM",
+            "mmmm",
+            0,
+            vec![3],
+            OpaqueAttachment::Layer,
+        ));
         let ordered = bag.opaque_in_write_order();
         // Document before Layer by attachment Ord
         assert_eq!(ordered[0].attachment, OpaqueAttachment::Document);
@@ -188,8 +230,14 @@ mod tests {
     fn serde_roundtrip_identity() {
         let mut bag = PreserveBag::new();
         bag.push(
-            OpaqueBlock::new("8B64", "big ", 3, vec![9, 8, 7], OpaqueAttachment::Descriptor)
-                .with_owner("path/0"),
+            OpaqueBlock::new(
+                "8B64",
+                "big ",
+                3,
+                vec![9, 8, 7],
+                OpaqueAttachment::Descriptor,
+            )
+            .with_owner("path/0"),
         );
         let json = serde_json::to_string(&bag).unwrap();
         let back: PreserveBag = serde_json::from_str(&json).unwrap();

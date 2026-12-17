@@ -19,7 +19,9 @@ pub enum StrokePosition {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StrokeFill {
-    Color { color: [u8; 3] },
+    Color {
+        color: [u8; 3],
+    },
     /// Placeholder until gradient stroke is fully wired.
     GradientPlaceholder,
     PatternPlaceholder,
@@ -177,7 +179,13 @@ pub fn apply_stroke_alpha(w: u32, h: u32, layer_alpha: &[u8], params: &StrokePar
 }
 
 /// Paint stroke colour into RGBA8 (source-over on existing).
-pub fn apply_stroke_rgba8(rgba: &mut [u8], w: u32, h: u32, layer_alpha: &[u8], params: &StrokeParams) {
+pub fn apply_stroke_rgba8(
+    rgba: &mut [u8],
+    w: u32,
+    h: u32,
+    layer_alpha: &[u8],
+    params: &StrokeParams,
+) {
     let stroke_a = apply_stroke_alpha(w, h, layer_alpha, params);
     let color = match params.fill {
         StrokeFill::Color { color } => color,

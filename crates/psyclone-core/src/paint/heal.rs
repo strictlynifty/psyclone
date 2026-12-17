@@ -22,11 +22,7 @@ fn sample(rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> [u8; 4] {
 /// Normalise Diffusion option 1..=7 (`06` §4.4). Wire `0` → default 5.
 #[inline]
 pub fn clamp_diffusion(d: u8) -> u8 {
-    if d == 0 {
-        5
-    } else {
-        d.clamp(1, 7)
-    }
+    if d == 0 { 5 } else { d.clamp(1, 7) }
 }
 
 /// Smooth Dirichlet boundary field with a cheap Gaussian-ish box pass.
@@ -99,23 +95,8 @@ pub enum SpotHealMode {
 ///
 /// Adversarial: if the thin ring has too few opaque samples, expand ring width
 /// before falling back to a flat mean fill.
-pub fn spot_heal_rgba8(
-    rgba: &mut [u8],
-    width: u32,
-    height: u32,
-    cx: i32,
-    cy: i32,
-    radius: i32,
-) {
-    spot_heal_rgba8_mode(
-        rgba,
-        width,
-        height,
-        cx,
-        cy,
-        radius,
-        SpotHealMode::Proximity,
-    );
+pub fn spot_heal_rgba8(rgba: &mut [u8], width: u32, height: u32, cx: i32, cy: i32, radius: i32) {
+    spot_heal_rgba8_mode(rgba, width, height, cx, cy, radius, SpotHealMode::Proximity);
 }
 
 /// Spot heal with explicit mode (**P3-22** Create Texture option).
@@ -475,20 +456,7 @@ pub fn patch_normal_rgba8(
     feather: i32,
 ) {
     patch_ex_rgba8_diff(
-        rgba,
-        None,
-        width,
-        height,
-        src_x,
-        src_y,
-        dst_x,
-        dst_y,
-        pw,
-        ph,
-        feather,
-        false,
-        None,
-        5,
+        rgba, None, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, false, None, 5,
     );
 }
 
@@ -516,8 +484,7 @@ pub fn patch_ex_rgba8(
     sel_a8: Option<&[u8]>,
 ) {
     patch_ex_rgba8_diff(
-        rgba, source, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, heal,
-        sel_a8, 5,
+        rgba, source, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, heal, sel_a8, 5,
     );
 }
 
@@ -540,8 +507,8 @@ pub fn patch_ex_rgba8_diff(
     diffusion: u8,
 ) {
     patch_ex_rgba8_full(
-        rgba, source, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, heal,
-        sel_a8, diffusion, false,
+        rgba, source, width, height, src_x, src_y, dst_x, dst_y, pw, ph, feather, heal, sel_a8,
+        diffusion, false,
     );
 }
 
@@ -685,16 +652,7 @@ pub fn heal_dab_rgba8(
     radius: i32,
 ) {
     heal_dab_rgba8_ex(
-        rgba,
-        None,
-        width,
-        height,
-        dst_cx,
-        dst_cy,
-        src_cx,
-        src_cy,
-        radius,
-        5,
+        rgba, None, width, height, dst_cx, dst_cy, src_cx, src_cy, radius, 5,
     );
 }
 
@@ -725,7 +683,9 @@ pub fn heal_dab_rgba8_ex(
             rgba, comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, diff,
         ) {
             let bias = mean_bias(comp, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
-            apply_heal_mean(rgba, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+            apply_heal_mean(
+                rgba, comp, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias,
+            );
         }
     } else {
         let copy = rgba.to_vec();
@@ -733,7 +693,9 @@ pub fn heal_dab_rgba8_ex(
             rgba, &copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, diff,
         ) {
             let bias = mean_bias(&copy, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2);
-            apply_heal_mean(rgba, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias);
+            apply_heal_mean(
+                rgba, &copy, w, h, dst_cx, dst_cy, src_cx, src_cy, r, r2, bias,
+            );
         }
     }
 }
@@ -913,11 +875,7 @@ fn poisson_heal(
                 let dist = (d2 as f32).sqrt();
                 let soft = ((r as f32 - dist) / 2.0).clamp(0.0, 1.0);
                 // Interior keeps full strength; only the outer rim softens.
-                if soft >= 1.0 {
-                    t
-                } else {
-                    t * soft.max(0.55)
-                }
+                if soft >= 1.0 { t } else { t * soft.max(0.55) }
             } else {
                 t
             };
@@ -1196,7 +1154,11 @@ mod tests {
                 let d2 = dx * dx + dy * dy;
                 let i = ((y * w + x) * 4) as usize;
                 if d2 >= 7 * 7 {
-                    let v = if ((x / 4) + (y / 4)) % 2 == 0 { 180 } else { 80 };
+                    let v = if ((x / 4) + (y / 4)) % 2 == 0 {
+                        180
+                    } else {
+                        80
+                    };
                     rgba[i] = v;
                     rgba[i + 1] = v;
                     rgba[i + 2] = v;
@@ -1206,15 +1168,7 @@ mod tests {
                 }
             }
         }
-        spot_heal_rgba8_mode(
-            &mut rgba,
-            w,
-            h,
-            16,
-            16,
-            5,
-            SpotHealMode::CreateTexture,
-        );
+        spot_heal_rgba8_mode(&mut rgba, w, h, 16, 16, 5, SpotHealMode::CreateTexture);
         let i = ((16 * w + 16) * 4) as usize;
         // Center should pick up ring texture (not stay 0)
         assert!(
@@ -1426,21 +1380,7 @@ mod tests {
         rgba[3] = 255;
         // (1,0) source is transparent (already 0 alpha).
         patch_ex_rgba8_full(
-            &mut rgba,
-            None,
-            w,
-            h,
-            0,
-            0,
-            4,
-            4,
-            2,
-            1,
-            0,
-            false,
-            None,
-            5,
-            true,
+            &mut rgba, None, w, h, 0, 0, 4, 4, 2, 1, 0, false, None, 5, true,
         );
         let solid = ((4 * w + 4) * 4) as usize;
         let skip = ((4 * w + 5) * 4) as usize;
@@ -1517,21 +1457,7 @@ mod tests {
             }
         }
         // Heal-copy into (8,8) with feather 0 (hard copy + mean bias).
-        patch_ex_rgba8(
-            &mut rgba,
-            None,
-            w,
-            h,
-            1,
-            1,
-            8,
-            8,
-            4,
-            4,
-            0,
-            true,
-            None,
-        );
+        patch_ex_rgba8(&mut rgba, None, w, h, 1, 1, 8, 8, 4, 4, 0, true, None);
         let i = ((8 * w + 8) * 4) as usize;
         assert!(
             rgba[i + 1] > 100,

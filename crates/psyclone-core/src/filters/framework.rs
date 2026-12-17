@@ -59,14 +59,8 @@ pub fn apply_named_effect_rgba8(
     src: &[u8],
     dst: &mut [u8],
 ) -> Result<(), String> {
-    let amount = params
-        .get("amount")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.5) as f32;
-    let radius = params
-        .get("radius")
-        .and_then(|v| v.as_u64())
-        .unwrap_or(2) as u32;
+    let amount = params.get("amount").and_then(|v| v.as_f64()).unwrap_or(0.5) as f32;
+    let radius = params.get("radius").and_then(|v| v.as_u64()).unwrap_or(2) as u32;
     match effect_id {
         "boxBlur" | "fieldBlur" => {
             super::blur_gallery::box_blur_rgba8(src, dst, width, height, radius);

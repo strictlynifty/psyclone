@@ -1,4 +1,4 @@
-﻿//! EngineData writer + invalidate — **P4-12**.
+//! EngineData writer + invalidate — **P4-12**.
 //! **Do not regenerate Rendered bitmaps.**
 
 #![allow(missing_docs)]
@@ -25,7 +25,8 @@ fn write_val(v: &EngineDataValue, out: &mut String, opts: &WriteEngineDataOption
         EngineDataValue::Dict(m) => {
             out.push_str("<< ");
             for (k, val) in m {
-                if opts.invalidate_rendered && (k == "Rendered" || k == "RenderedData" || k == "RenderedCID")
+                if opts.invalidate_rendered
+                    && (k == "Rendered" || k == "RenderedData" || k == "RenderedCID")
                 {
                     continue; // drop rendered payload — never regenerate
                 }
@@ -130,7 +131,10 @@ mod tests {
     fn roundtrip_simple() {
         let mut m = BTreeMap::new();
         m.insert("A".into(), EngineDataValue::Number(2.0));
-        let s = write_engine_data(&EngineDataValue::Dict(m), &WriteEngineDataOptions::default());
+        let s = write_engine_data(
+            &EngineDataValue::Dict(m),
+            &WriteEngineDataOptions::default(),
+        );
         let back = parse_engine_data(&s);
         assert!(matches!(back, EngineDataValue::Dict(_)));
     }
@@ -169,7 +173,10 @@ mod tests {
     fn escapes_specials_roundtrip() {
         let mut m = BTreeMap::new();
         m.insert("T".into(), EngineDataValue::String("a)b(c\\d".into()));
-        let s = write_engine_data(&EngineDataValue::Dict(m), &WriteEngineDataOptions::default());
+        let s = write_engine_data(
+            &EngineDataValue::Dict(m),
+            &WriteEngineDataOptions::default(),
+        );
         let back = parse_engine_data(&s);
         match back {
             EngineDataValue::Dict(mm) => {

@@ -87,10 +87,7 @@ impl CompositeCache {
 }
 
 fn rects_overlap(a: DocRect, b: DocRect) -> bool {
-    a.x < b.x + b.width
-        && a.x + a.width > b.x
-        && a.y < b.y + b.height
-        && a.y + a.height > b.y
+    a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 }
 
 /// Predicate from `05` §8.6 — elements that only use Normal and no Blend-If under
@@ -117,15 +114,28 @@ mod tests {
                 level: 0,
                 revision: 1,
             },
-            bounds: DocRect { x: 0, y: 0, width: 100, height: 100 },
+            bounds: DocRect {
+                x: 0,
+                y: 0,
+                width: 100,
+                height: 100,
+            },
             invalid: false,
         });
-        c.invalidate_rect(DocRect { x: 50, y: 50, width: 10, height: 10 });
-        assert!(c.get(&CacheKey {
-            kind: CacheKind::Below,
-            cut: id,
-            level: 0,
-            revision: 1,
-        }).is_none());
+        c.invalidate_rect(DocRect {
+            x: 50,
+            y: 50,
+            width: 10,
+            height: 10,
+        });
+        assert!(
+            c.get(&CacheKey {
+                kind: CacheKind::Below,
+                cut: id,
+                level: 0,
+                revision: 1,
+            })
+            .is_none()
+        );
     }
 }

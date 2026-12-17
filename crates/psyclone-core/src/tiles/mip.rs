@@ -117,9 +117,9 @@ impl MipPyramid {
         let y0 = coord.row.saturating_mul(scale);
         let x1 = x0.saturating_add(scale);
         let y1 = y0.saturating_add(scale);
-        self.dirty.iter().any(|d| {
-            d.level == 0 && d.col >= x0 && d.col < x1 && d.row >= y0 && d.row < y1
-        })
+        self.dirty
+            .iter()
+            .any(|d| d.level == 0 && d.col >= x0 && d.col < x1 && d.row >= y0 && d.row < y1)
     }
 
     fn clear_dirty_under(&mut self, coord: TileCoord) {
@@ -260,12 +260,8 @@ impl TileStore {
             },
         ];
 
-        let mut owned: [Box<[u8]>; 4] = [
-            Box::from([]),
-            Box::from([]),
-            Box::from([]),
-            Box::from([]),
-        ];
+        let mut owned: [Box<[u8]>; 4] =
+            [Box::from([]), Box::from([]), Box::from([]), Box::from([])];
         for (i, p) in parents.iter().enumerate() {
             let bytes = self.bytes_at_level(*p)?;
             if let Some(slot) = owned.get_mut(i) {
@@ -332,13 +328,12 @@ fn downsample_box_2x2(
     }
     for (i, p) in parents.iter().enumerate() {
         if p.len() != bytes_per_tile {
-            return Err(PsyError::new(
-                PsyErrorCode::Internal,
-                "parent tile byte length mismatch",
-            )
-            .with_context("parent", i as u32)
-            .with_context("got", p.len() as u32)
-            .with_context("expected", bytes_per_tile as u32));
+            return Err(
+                PsyError::new(PsyErrorCode::Internal, "parent tile byte length mismatch")
+                    .with_context("parent", i as u32)
+                    .with_context("got", p.len() as u32)
+                    .with_context("expected", bytes_per_tile as u32),
+            );
         }
     }
 
@@ -355,7 +350,13 @@ fn downsample_box_2x2(
     Ok(out)
 }
 
-fn four_fine_samples(parents: [&[u8]; 4], t: usize, stride: usize, fx: usize, fy: usize) -> [[u8; 16]; 4] {
+fn four_fine_samples(
+    parents: [&[u8]; 4],
+    t: usize,
+    stride: usize,
+    fx: usize,
+    fy: usize,
+) -> [[u8; 16]; 4] {
     let mut out = [[0u8; 16]; 4];
     let coords = [(fx, fy), (fx + 1, fy), (fx, fy + 1), (fx + 1, fy + 1)];
     for (i, (x, y)) in coords.iter().enumerate() {
@@ -367,7 +368,8 @@ fn four_fine_samples(parents: [&[u8]; 4], t: usize, stride: usize, fx: usize, fy
         let off = (ly * t + lx) * stride;
         if let Some(src) = parents.get(pi).and_then(|p| p.get(off..off + stride)) {
             let n = stride.min(16);
-            if let (Some(dst), Some(s)) = (out.get_mut(i).and_then(|o| o.get_mut(..n)), src.get(..n))
+            if let (Some(dst), Some(s)) =
+                (out.get_mut(i).and_then(|o| o.get_mut(..n)), src.get(..n))
             {
                 dst.copy_from_slice(s);
             }
@@ -482,17 +484,8 @@ mod tests {
         .unwrap();
         let red = [255u8, 0, 0, 255];
         let blue = [0u8, 0, 255, 255];
-        for (col, row, colour) in [
-            (0i32, 0i32, red),
-            (1, 0, red),
-            (0, 1, blue),
-            (1, 1, blue),
-        ] {
-            let c = TileCoord {
-                col,
-                row,
-                level: 0,
-            };
+        for (col, row, colour) in [(0i32, 0i32, red), (1, 0, red), (0, 1, blue), (1, 1, blue)] {
+            let c = TileCoord { col, row, level: 0 };
             let bytes = s.write(c).unwrap();
             for px in bytes.chunks_mut(4) {
                 px.copy_from_slice(&colour);
@@ -537,11 +530,7 @@ mod tests {
         // Grow extent with many tiles so max_level > 0.
         for col in 0..50 {
             for row in 0..40 {
-                let _ = s.write(TileCoord {
-                    col,
-                    row,
-                    level: 0,
-                });
+                let _ = s.write(TileCoord { col, row, level: 0 });
             }
         }
         assert!(s.max_mip_level() >= 5);

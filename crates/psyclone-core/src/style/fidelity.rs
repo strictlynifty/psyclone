@@ -14,10 +14,8 @@
 use crate::document::BlendMode;
 use crate::style::apply::apply_layer_style_rgba8;
 use crate::style::bevel::{BevelDirection, BevelEmbossParams, BevelStyle, BevelTechnique};
-use crate::style::engine::{effect_expand_px, EffectCommon, LayerStyle};
-use crate::style::glow::{
-    GlowParams, GlowSource, GlowTechnique, InnerGlowParams, OuterGlowParams,
-};
+use crate::style::engine::{EffectCommon, LayerStyle, effect_expand_px};
+use crate::style::glow::{GlowParams, GlowSource, GlowTechnique, InnerGlowParams, OuterGlowParams};
 use crate::style::ops::GlobalLight;
 use crate::style::overlay::{
     ColorOverlayParams, GradientOverlayParams, PatternOverlayParams, SatinParams,
@@ -403,10 +401,7 @@ mod tests {
 
     #[test]
     fn write_style_candidates_emits_out_not_goldens() {
-        let dir = std::env::temp_dir().join(format!(
-            "psy-style-cand-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("psy-style-cand-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let n = write_style_candidates(&dir, 16, 16).expect("write");
         assert_eq!(n, 40);

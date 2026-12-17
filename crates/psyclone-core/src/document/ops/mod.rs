@@ -31,9 +31,10 @@ impl ColorLabel {
 
 /// Set visibility for one layer.
 pub fn set_visible(doc: &mut Document, id: LayerId, visible: bool) -> PsyResult<()> {
-    let layer = doc.layers.get_by_id_mut(id).ok_or_else(|| {
-        PsyError::new(PsyErrorCode::UnknownLayer, "set_visible: layer not found")
-    })?;
+    let layer = doc
+        .layers
+        .get_by_id_mut(id)
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "set_visible: layer not found"))?;
     layer.visible = visible;
     doc.revision = doc.revision.saturating_add(1);
     Ok(())
@@ -41,9 +42,10 @@ pub fn set_visible(doc: &mut Document, id: LayerId, visible: bool) -> PsyResult<
 
 /// Rename a layer.
 pub fn set_name(doc: &mut Document, id: LayerId, name: impl Into<String>) -> PsyResult<()> {
-    let layer = doc.layers.get_by_id_mut(id).ok_or_else(|| {
-        PsyError::new(PsyErrorCode::UnknownLayer, "set_name: layer not found")
-    })?;
+    let layer = doc
+        .layers
+        .get_by_id_mut(id)
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "set_name: layer not found"))?;
     layer.name = name.into();
     doc.revision = doc.revision.saturating_add(1);
     Ok(())
@@ -54,9 +56,7 @@ pub fn delete_layer(doc: &mut Document, id: LayerId) -> PsyResult<()> {
     let parent = doc
         .layers
         .get_by_id(id)
-        .ok_or_else(|| {
-            PsyError::new(PsyErrorCode::UnknownLayer, "delete_layer: layer not found")
-        })?
+        .ok_or_else(|| PsyError::new(PsyErrorCode::UnknownLayer, "delete_layer: layer not found"))?
         .position
         .parent;
     let child_ids: Vec<LayerId> = doc
@@ -90,9 +90,9 @@ pub fn merge_down(doc: &mut Document, active: LayerId) -> PsyResult<LayerId> {
             "merge_down: nothing below",
         ));
     }
-    let below = *siblings.get(idx - 1).ok_or_else(|| {
-        PsyError::new(PsyErrorCode::InvalidDocument, "merge_down: nothing below")
-    })?;
+    let below = *siblings
+        .get(idx - 1)
+        .ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "merge_down: nothing below"))?;
     // Pixel merge is compositor work; structural stub renames and deletes upper.
     let upper_name = doc
         .layers
@@ -194,7 +194,10 @@ pub fn reorder_layer(doc: &mut Document, id: LayerId, toward_top: bool) -> PsyRe
         return Ok(());
     }
     let other = *sibs.get(j).ok_or_else(|| {
-        PsyError::new(PsyErrorCode::InvalidDocument, "reorder_layer: sibling missing")
+        PsyError::new(
+            PsyErrorCode::InvalidDocument,
+            "reorder_layer: sibling missing",
+        )
     })?;
     // Swap fracs (clone first to avoid double-borrow).
     let frac_id = doc
@@ -219,11 +222,16 @@ pub fn reorder_layer(doc: &mut Document, id: LayerId, toward_top: bool) -> PsyRe
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
-    use crate::document::arena::{Layer, first_frac};
     use crate::document::Document;
+    use crate::document::arena::{Layer, first_frac};
     use crate::tiles::TileStoreId;
     use psyclone_protocol::{LayerPosition, Ulid};
 

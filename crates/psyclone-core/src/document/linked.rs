@@ -1,4 +1,4 @@
-﻿//! Linked smart objects — **P4-24**.
+//! Linked smart objects — **P4-24**.
 
 #![allow(missing_docs)]
 

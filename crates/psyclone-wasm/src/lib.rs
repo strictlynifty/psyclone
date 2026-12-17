@@ -51,7 +51,8 @@
 //! 3. **Views are scoped, never stored.** Enforced on the TypeScript side by
 //!    `withTiles()` — `packages/core-bindings/src/tiles/`.
 
-#![allow(clippy::unused_unit)] // wasm_bindgen's generated glue trips this
+#![allow(clippy::unused_unit)]
+// wasm_bindgen's generated glue trips this
 // The nested `if let Some(_) = slot.as_mut()` + inner bounds-check / state-match
 // pattern is the standard way to unpack a RefCell-guarded workspace in this file;
 // collapsing it reads worse than the two-level nesting.
@@ -60,9 +61,7 @@
 use std::cell::{Cell, RefCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use psyclone_core::document::{
-    apply as apply_cmd, first_frac, AdjustmentParams, Document, Layer,
-};
+use psyclone_core::document::{AdjustmentParams, Document, Layer, apply as apply_cmd, first_frac};
 use psyclone_core::filters::build_lut;
 use psyclone_core::paint::PaintWorkspace;
 use psyclone_core::psy::{import_paint_workspace, package_paint_workspace};
@@ -136,9 +135,7 @@ fn push_paint_undo(ws: &mut PaintWorkspace) {
     PAINT_UNDO.with(|u| {
         let mut stack = u.borrow_mut();
         stack.push(bytes);
-        while stack.len() > max
-            || stack.iter().map(Vec::len).sum::<usize>() > PAINT_UNDO_BYTES
-        {
+        while stack.len() > max || stack.iter().map(Vec::len).sum::<usize>() > PAINT_UNDO_BYTES {
             if stack.is_empty() {
                 break;
             }
@@ -173,12 +170,7 @@ fn replace_document_with_layers(
             let frac = FracIndex::between(prev.as_ref(), None)?;
             let name = format!("Layer {}", i + 1);
             let store_id = TileStoreId(u32::try_from(i.saturating_add(1)).unwrap_or(1));
-            let layer = Layer::pixel(
-                *lid,
-                LayerPosition::new(None, frac.clone()),
-                name,
-                store_id,
-            );
+            let layer = Layer::pixel(*lid, LayerPosition::new(None, frac.clone()), name, store_id);
             doc.layers.insert(layer)?;
             prev = Some(frac);
         }
@@ -223,8 +215,7 @@ fn ensure_doc_has_layer(width: i32, height: i32, layer: LayerId, name: &str) -> 
 
 /// Minimal base64 (RFC 4648) — no dep; ROI payloads stay coarse (Spine Rule 3).
 fn b64_encode(bytes: &[u8]) -> String {
-    const T: &[u8; 64] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
         let b0 = u32::from(chunk[0]);
@@ -258,10 +249,7 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, PsyError> {
             _ => None,
         }
     }
-    let clean: Vec<u8> = s
-        .bytes()
-        .filter(|b| !b.is_ascii_whitespace())
-        .collect();
+    let clean: Vec<u8> = s.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if !clean.len().is_multiple_of(4) {
         return Err(PsyError::new(
             PsyErrorCode::InvalidDocument,
@@ -271,30 +259,22 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, PsyError> {
     let mut out = Vec::with_capacity(clean.len() / 4 * 3);
     for chunk in clean.chunks_exact(4) {
         let (a, b, c, d) = (chunk[0], chunk[1], chunk[2], chunk[3]);
-        let av = val(a).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
-        })?;
-        let bv = val(b).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
-        })?;
+        let av =
+            val(a).ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64"))?;
+        let bv =
+            val(b).ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64"))?;
         let cv = if c == b'=' {
             0
         } else {
-            val(c).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
-            })?
+            val(c).ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64"))?
         };
         let dv = if d == b'=' {
             0
         } else {
-            val(d).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64")
-            })?
+            val(d).ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "invalid base64"))?
         };
-        let n = (u32::from(av) << 18)
-            | (u32::from(bv) << 12)
-            | (u32::from(cv) << 6)
-            | u32::from(dv);
+        let n =
+            (u32::from(av) << 18) | (u32::from(bv) << 12) | (u32::from(cv) << 6) | u32::from(dv);
         out.push(((n >> 16) & 0xff) as u8);
         if c != b'=' {
             out.push(((n >> 8) & 0xff) as u8);
@@ -558,11 +538,7 @@ pub fn psy_query(request_json: &str) -> String {
                     width: ws.width(),
                     height: ws.height(),
                     revision: ws.revision(),
-                    layer_ids: ws
-                        .layer_order()
-                        .iter()
-                        .map(|id| id.0.to_string())
-                        .collect(),
+                    layer_ids: ws.layer_order().iter().map(|id| id.0.to_string()).collect(),
                     invert: ws.invert_active(),
                     dirty: ws.last_dirty(),
                     style_expand_pad: ws.max_style_write_expand(),
@@ -752,10 +728,7 @@ pub fn psy_query(request_json: &str) -> String {
                     )
                 })?;
                 match ws.layer_vector_path_coords(layer) {
-                    Some(coords) => Ok(QueryResult::LayerVectorPath {
-                        has: true,
-                        coords,
-                    }),
+                    Some(coords) => Ok(QueryResult::LayerVectorPath { has: true, coords }),
                     None => Ok(QueryResult::LayerVectorPath {
                         has: false,
                         coords: Vec::new(),
@@ -792,9 +765,8 @@ pub fn psy_query(request_json: &str) -> String {
             Query::PaintUndoInfo => {
                 let undo_depth = PAINT_UNDO.with(|u| u.borrow().len());
                 let redo_depth = PAINT_REDO.with(|r| r.borrow().len());
-                let undo_bytes = PAINT_UNDO.with(|u| {
-                    u.borrow().iter().map(Vec::len).sum::<usize>() as u64
-                });
+                let undo_bytes =
+                    PAINT_UNDO.with(|u| u.borrow().iter().map(Vec::len).sum::<usize>() as u64);
                 let max_depth = paint_undo_max() as u32;
                 Ok(QueryResult::PaintUndoInfo {
                     undo_depth: undo_depth as u32,
@@ -867,24 +839,16 @@ pub fn psy_submit(batch_json: &str) -> String {
             });
         }
         for (index, command) in batch.commands.iter().enumerate() {
-            let cmd_err = |e: PsyError| {
-                e.with_command_index(u32::try_from(index).unwrap_or(u32::MAX))
-            };
+            let cmd_err =
+                |e: PsyError| e.with_command_index(u32::try_from(index).unwrap_or(u32::MAX));
             match command {
                 Command::Ping { .. } => {}
-                Command::BeginStroke {
-                    layer,
-                    brush,
-                    seed,
-                } => {
+                Command::BeginStroke { layer, brush, seed } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if slot.is_none() {
-                            *slot = Some(
-                                PaintWorkspace::new(800, 600, 128).map_err(|e| {
-                                    cmd_err(e)
-                                })?,
-                            );
+                            *slot =
+                                Some(PaintWorkspace::new(800, 600, 128).map_err(|e| cmd_err(e))?);
                         }
                         let ws = slot.as_mut().ok_or_else(|| {
                             cmd_err(PsyError::new(
@@ -937,8 +901,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                             Some(ws) => ws.reset(*width, *height).map_err(cmd_err)?,
                             None => {
                                 *slot = Some(
-                                    PaintWorkspace::new(*width, *height, 128)
-                                        .map_err(cmd_err)?,
+                                    PaintWorkspace::new(*width, *height, 128).map_err(cmd_err)?,
                                 );
                             }
                         }
@@ -967,9 +930,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                             // Infer canvas from load origin+size when no reset yet.
                             let w = (*x).saturating_add(*width).max(1);
                             let h = (*y).saturating_add(*height).max(1);
-                            *slot = Some(
-                                PaintWorkspace::new(w, h, 128).map_err(cmd_err)?,
-                            );
+                            *slot = Some(PaintWorkspace::new(w, h, 128).map_err(cmd_err)?);
                         }
                         let ws = slot.as_mut().ok_or_else(|| {
                             cmd_err(PsyError::new(
@@ -977,16 +938,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                                 "paint workspace missing for LoadLayerPixels",
                             ))
                         })?;
-                        ws.load_layer_rgba_ex(
-                            *layer,
-                            *x,
-                            *y,
-                            *width,
-                            *height,
-                            &rgba,
-                            *source_over,
-                        )
-                        .map_err(cmd_err)?;
+                        ws.load_layer_rgba_ex(*layer, *x, *y, *width, *height, &rgba, *source_over)
+                            .map_err(cmd_err)?;
                         revision = ws.revision().max(batch.seq);
                         Ok::<(i32, i32), PsyError>((ws.width(), ws.height()))
                     })?;
@@ -996,9 +949,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     let (cw, ch) = PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if slot.is_none() {
-                            *slot = Some(
-                                PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?,
-                            );
+                            *slot = Some(PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?);
                         }
                         let ws = slot.as_mut().ok_or_else(|| {
                             cmd_err(PsyError::new(
@@ -1189,13 +1140,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.apply_filter_ex(
-                                *layer,
-                                filter,
-                                *param,
-                                extra_json.as_deref(),
-                            )
-                            .map_err(cmd_err)?;
+                            ws.apply_filter_ex(*layer, filter, *param, extra_json.as_deref())
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -1205,9 +1151,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if slot.is_none() {
-                            *slot = Some(
-                                PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?,
-                            );
+                            *slot = Some(PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?);
                         }
                         let ws = slot.as_mut().ok_or_else(|| {
                             cmd_err(PsyError::new(
@@ -1724,15 +1668,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.spot_heal_dab(
-                                *layer,
-                                *x,
-                                *y,
-                                *radius,
-                                *create_texture,
-                                *diffusion,
-                            )
-                            .map_err(cmd_err)?;
+                            ws.spot_heal_dab(*layer, *x, *y, *radius, *create_texture, *diffusion)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -1912,15 +1849,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.set_smart_placement(
-                                *layer,
-                                *x,
-                                *y,
-                                *width,
-                                *height,
-                                *rotation_deg,
-                            )
-                            .map_err(cmd_err)?;
+                            ws.set_smart_placement(*layer, *x, *y, *width, *height, *rotation_deg)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -2173,8 +2103,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.work_path_to_layer_mask(*layer, *soft)
-                                .map_err(cmd_err)?;
+                            ws.work_path_to_layer_mask(*layer, *soft).map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -2291,8 +2220,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
                             push_paint_undo(ws);
-                            ws.import_layer_style_json(*layer, json)
-                                .map_err(cmd_err)?;
+                            ws.import_layer_style_json(*layer, json).map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -2338,7 +2266,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if let Some(ws) = slot.as_mut() {
-                            ws.set_work_path_polyline(coords, *closed).map_err(cmd_err)?;
+                            ws.set_work_path_polyline(coords, *closed)
+                                .map_err(cmd_err)?;
                             revision = ws.revision().max(batch.seq);
                         }
                         Ok::<(), PsyError>(())
@@ -2352,9 +2281,8 @@ pub fn psy_submit(batch_json: &str) -> String {
                         if slot.is_none() {
                             let uid =
                                 Ulid::from_parts(1, u128::from(batch.seq)).map_err(cmd_err)?;
-                            *slot = Some(
-                                Document::new(DocumentId(uid), 800, 600).map_err(cmd_err)?,
-                            );
+                            *slot =
+                                Some(Document::new(DocumentId(uid), 800, 600).map_err(cmd_err)?);
                         }
                         if let Some(doc) = slot.as_mut() {
                             apply_cmd(doc, command).map_err(cmd_err)?;
@@ -2427,12 +2355,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                                     None
                                 }
                             });
-                            ws.set_layer_blend_params_full(
-                                *layer,
-                                *opacity,
-                                *fill_opacity,
-                                mode,
-                            );
+                            ws.set_layer_blend_params_full(*layer, *opacity, *fill_opacity, mode);
                             if let Some(c) = clipping {
                                 ws.set_layer_clipping(*layer, *c);
                             }
@@ -2510,9 +2433,8 @@ pub fn psy_play_action(action_json: &str) -> String {
             PAINT.with(|p| {
                 let mut doc_slot = d.borrow_mut();
                 if doc_slot.is_none() {
-                    let uid = Ulid::from_parts(1, 1).map_err(|e| {
-                        PsyError::new(PsyErrorCode::Internal, format!("ulid: {e}"))
-                    })?;
+                    let uid = Ulid::from_parts(1, 1)
+                        .map_err(|e| PsyError::new(PsyErrorCode::Internal, format!("ulid: {e}")))?;
                     *doc_slot = Some(Document::new(DocumentId(uid), 800, 600)?);
                 }
                 let doc = doc_slot.as_mut().ok_or_else(|| {
@@ -2619,14 +2541,13 @@ pub fn psy_artboard_op(request_json: &str) -> String {
         DOC.with(|d| {
             let mut doc_slot = d.borrow_mut();
             if doc_slot.is_none() {
-                let uid = Ulid::from_parts(1, 1).map_err(|e| {
-                    PsyError::new(PsyErrorCode::Internal, format!("ulid: {e}"))
-                })?;
+                let uid = Ulid::from_parts(1, 1)
+                    .map_err(|e| PsyError::new(PsyErrorCode::Internal, format!("ulid: {e}")))?;
                 *doc_slot = Some(Document::new(DocumentId(uid), 800, 600)?);
             }
-            let doc = doc_slot.as_mut().ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "artboard_op: doc missing")
-            })?;
+            let doc = doc_slot
+                .as_mut()
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "artboard_op: doc missing"))?;
             match req.op.as_str() {
                 "list" => {
                     let boards: Vec<serde_json::Value> = doc
@@ -2685,10 +2606,7 @@ pub fn psy_artboard_op(request_json: &str) -> String {
                     })?;
                     // Distinguish missing key (clear) from present null is hard in JSON —
                     // use artboardId: omit or "" to clear, non-empty to set.
-                    let bid = req
-                        .artboard_id
-                        .as_deref()
-                        .filter(|s| !s.is_empty());
+                    let bid = req.artboard_id.as_deref().filter(|s| !s.is_empty());
                     let ok = psyclone_core::document::set_layer_membership(doc, lid, bid);
                     if !ok {
                         return Err(PsyError::new(
@@ -2757,7 +2675,7 @@ pub fn psy_artboard_op(request_json: &str) -> String {
                     Ok(serde_json::json!({ "ok": ok }))
                 }
                 "seed" => {
-                    use psyclone_core::document::{seed_artboards, Artboard};
+                    use psyclone_core::document::{Artboard, seed_artboards};
                     let boards_in = req.boards.unwrap_or_default();
                     let boards: Vec<Artboard> = boards_in
                         .into_iter()
@@ -2825,8 +2743,11 @@ pub fn psy_shape_text(request_json: &str) -> String {
             face_index: Option<u32>,
         }
         let req: ShapeReq = serde_json::from_str(request_json).map_err(|e| {
-            PsyError::new(PsyErrorCode::ProtocolMismatch, "could not decode shape request")
-                .with_context("detail", e.to_string())
+            PsyError::new(
+                PsyErrorCode::ProtocolMismatch,
+                "could not decode shape request",
+            )
+            .with_context("detail", e.to_string())
         })?;
         let font_data = match req.font_b64.as_deref() {
             Some(b64) if !b64.is_empty() => Some(b64_decode(b64)?),
@@ -3207,7 +3128,10 @@ mod tests {
         assert!(out.contains(r#""ok":"true""#), "got {out}");
         // half-em advances at size 20 → 10 each
         assert!(out.contains("10") || out.contains("10.0"), "got {out}");
-        assert!(out.contains("advances") || out.contains("glyphIds"), "got {out}");
+        assert!(
+            out.contains("advances") || out.contains("glyphIds"),
+            "got {out}"
+        );
     }
 
     #[test]
@@ -3386,7 +3310,11 @@ mod tests {
                 "deadlineMs":null,"seq":3}"#,
         );
         assert!(undo.contains(r#""ok":"true""#), "undo: {undo}");
-        assert_eq!(layer_order_str(), before_order, "one Undo must revert the full reorder");
+        assert_eq!(
+            layer_order_str(),
+            before_order,
+            "one Undo must revert the full reorder"
+        );
     }
 
     /// Item 2 — EnsurePaintLayer and RemovePaintLayer must snapshot so Undo

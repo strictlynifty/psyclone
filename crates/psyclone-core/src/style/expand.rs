@@ -233,13 +233,14 @@ mod tests {
     #[test]
     fn inner_shadow_write_zero() {
         let mut s = LayerStyle::default();
-        s.inner_shadow.push(crate::style::shadow::InnerShadowParams {
-            common: EffectCommon::default(),
-            size: 8.0,
-            choke: 0.0,
-            distance: 5.0,
-            ..Default::default()
-        });
+        s.inner_shadow
+            .push(crate::style::shadow::InnerShadowParams {
+                common: EffectCommon::default(),
+                size: 8.0,
+                choke: 0.0,
+                distance: 5.0,
+                ..Default::default()
+            });
         let e = layer_style_expand(&s);
         assert_eq!(e.write, 0);
         assert!(e.read >= 5);

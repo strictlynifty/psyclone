@@ -74,11 +74,7 @@ pub fn shape_text(
 /// type (P3-15/17). This keeps core able to produce a pixel buffer from a [`GlyphRun`]
 /// without React holding pixels.
 #[must_use]
-pub fn rasterize_stub_run(
-    run: &GlyphRun,
-    rgba: [u8; 4],
-    pad: u32,
-) -> (u32, u32, Vec<u8>) {
+pub fn rasterize_stub_run(run: &GlyphRun, rgba: [u8; 4], pad: u32) -> (u32, u32, Vec<u8>) {
     let total_w: f32 = run.advances.iter().sum();
     let h = run.font_size.max(1.0).ceil() as u32 + pad * 2;
     let w = (total_w.ceil() as u32).max(1) + pad * 2;
@@ -119,12 +115,7 @@ pub fn shape_frame(frame: &TextFrame, font_data: Option<&[u8]>) -> Vec<GlyphRun>
     }
     let mut out = Vec::with_capacity(frame.style_runs.len());
     for sr in &frame.style_runs {
-        let slice: String = frame
-            .text
-            .chars()
-            .skip(sr.start)
-            .take(sr.len)
-            .collect();
+        let slice: String = frame.text.chars().skip(sr.start).take(sr.len).collect();
         out.push(shape_text(&slice, sr.font_size, font_data, 0));
     }
     out
@@ -167,8 +158,13 @@ pub fn shape_with_fallback(
     let itemized = chain.itemize(text, requested_family);
     let mut out = Vec::with_capacity(itemized.len());
     for fr in itemized {
-        let (run, face_id, family_used, tofu) =
-            shape_cluster_with_notdef_walk(&fr.text, font_size, chain, faces, fr.face_id.as_deref());
+        let (run, face_id, family_used, tofu) = shape_cluster_with_notdef_walk(
+            &fr.text,
+            font_size,
+            chain,
+            faces,
+            fr.face_id.as_deref(),
+        );
         let substituted = match (family_used.as_deref(), requested_family.trim()) {
             (Some(used), req) if !req.is_empty() => !used.eq_ignore_ascii_case(req),
             (None, req) if !req.is_empty() => true,
@@ -278,16 +274,18 @@ mod tests {
 
     #[test]
     fn shape_with_fallback_preserves_original_family() {
-        use crate::text::{default_policy_faces, FallbackChain};
+        use crate::text::{FallbackChain, default_policy_faces};
         use std::collections::BTreeMap;
         let chain = FallbackChain::new(default_policy_faces());
         let faces = BTreeMap::new();
-        let (runs, orig) =
-            shape_with_fallback("Hi中", 14.0, "RequestedFace", &chain, &faces);
+        let (runs, orig) = shape_with_fallback("Hi中", 14.0, "RequestedFace", &chain, &faces);
         assert_eq!(orig, "RequestedFace");
         assert!(runs.len() >= 2, "itemize latin+cjk");
         assert!(runs.iter().any(|r| r.substituted));
         // Stub advances without face bytes — not tofu (synthetic ids).
-        assert!(runs.iter().all(|r| !r.run.advances.is_empty() || r.text.is_empty()));
+        assert!(
+            runs.iter()
+                .all(|r| !r.run.advances.is_empty() || r.text.is_empty())
+        );
     }
 }

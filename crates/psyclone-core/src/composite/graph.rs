@@ -78,12 +78,7 @@ pub fn build_elements(doc: &Document, parent: Option<LayerHandle>) -> Vec<Elemen
 fn children_of(doc: &Document, parent: Option<LayerHandle>) -> Vec<LayerHandle> {
     match parent {
         None => doc.tree.roots.clone(),
-        Some(h) => doc
-            .tree
-            .children
-            .get(&h)
-            .cloned()
-            .unwrap_or_default(),
+        Some(h) => doc.tree.children.get(&h).cloned().unwrap_or_default(),
     }
 }
 
@@ -95,7 +90,9 @@ fn build_elements_from_handles(
     let mut out = Vec::new();
     let mut i = 0usize;
     while i < kids.len() {
-        let Some(h) = kids.get(i).copied() else { break; };
+        let Some(h) = kids.get(i).copied() else {
+            break;
+        };
         let Some(layer) = doc.layers.get(h) else {
             i += 1;
             continue;
@@ -223,7 +220,12 @@ pub fn effective_fill(blend: &BlendParams) -> f32 {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
     use crate::document::{Document, Layer, LayerBody};
@@ -238,7 +240,13 @@ mod tests {
         Document::with_minted_id(1, 1, 64, 64).unwrap()
     }
 
-    fn insert_pixel(doc: &mut Document, id: LayerId, parent: Option<LayerId>, frac: &str, clipping: bool) {
+    fn insert_pixel(
+        doc: &mut Document,
+        id: LayerId,
+        parent: Option<LayerId>,
+        frac: &str,
+        clipping: bool,
+    ) {
         let pos = LayerPosition {
             parent,
             frac: FracIndex::parse(frac).unwrap(),
@@ -249,7 +257,13 @@ mod tests {
         doc.rebuild_tree();
     }
 
-    fn insert_group(doc: &mut Document, id: LayerId, parent: Option<LayerId>, frac: &str, pass: bool) {
+    fn insert_group(
+        doc: &mut Document,
+        id: LayerId,
+        parent: Option<LayerId>,
+        frac: &str,
+        pass: bool,
+    ) {
         let pos = LayerPosition {
             parent,
             frac: FracIndex::parse(frac).unwrap(),
@@ -277,7 +291,10 @@ mod tests {
         let els = build_elements(&doc, None);
         let ids = leaf_ids(&els);
         assert_eq!(ids, vec![a, b]);
-        assert!(els.iter().all(|e| !matches!(e, Element::IsolatedGroup { .. })));
+        assert!(
+            els.iter()
+                .all(|e| !matches!(e, Element::IsolatedGroup { .. }))
+        );
     }
 
     #[test]

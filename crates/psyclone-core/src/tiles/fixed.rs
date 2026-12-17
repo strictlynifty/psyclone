@@ -29,12 +29,7 @@ impl FixedBuffer {
     ///
     /// [`PsyErrorCode::BudgetExceeded`] when the request exceeds
     /// [`FIXED_BUFFER_MAX_BYTES`] or the dimensions overflow.
-    pub fn new(
-        width: u32,
-        height: u32,
-        channel_count: u8,
-        depth: BitDepth,
-    ) -> PsyResult<Self> {
+    pub fn new(width: u32, height: u32, channel_count: u8, depth: BitDepth) -> PsyResult<Self> {
         if channel_count == 0 || channel_count > 4 {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,

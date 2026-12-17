@@ -1,4 +1,4 @@
-﻿#![allow(clippy::indexing_slicing)]
+#![allow(clippy::indexing_slicing)]
 //! Codec hub â€” **P1-31 / P3-30**, `07` section 8.
 //!
 //! PNG (workspace `png` crate). JPEG/WebP/GIF: sniff + refuse until ADR-025.
@@ -11,9 +11,10 @@ mod tiff;
 mod webp_gif;
 
 pub use extra::{
-    decode_bmp_rgba8, decode_hdr_rgba8, decode_ico_rgba8, decode_tga_rgba8, encode_bmp_rgba8,
-    encode_hdr_rgba8, encode_ico_rgba8, encode_tga_rgba8, format_matrix, format_matrix_markdown,
-    sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr, sniff_ico, sniff_tga, FormatMatrixRow,
+    FormatMatrixRow, decode_bmp_rgba8, decode_hdr_rgba8, decode_ico_rgba8, decode_tga_rgba8,
+    encode_bmp_rgba8, encode_hdr_rgba8, encode_ico_rgba8, encode_tga_rgba8, format_matrix,
+    format_matrix_markdown, sniff_apng_candidate, sniff_avif, sniff_bmp, sniff_hdr, sniff_ico,
+    sniff_tga,
 };
 pub use jpeg::{JpegInfo, sniff_jpeg};
 pub use png::{decode_png_rgba8, encode_png_rgba8};
@@ -183,7 +184,10 @@ mod tests {
 
     #[test]
     fn sniff_png_and_jpeg() {
-        assert_eq!(sniff(&[0x89, b'P', b'N', b'G', 0, 0, 0, 0]), CodecFormat::Png);
+        assert_eq!(
+            sniff(&[0x89, b'P', b'N', b'G', 0, 0, 0, 0]),
+            CodecFormat::Png
+        );
         assert_eq!(sniff(&[0xFF, 0xD8, 0xFF, 0xE0]), CodecFormat::Jpeg);
         assert_eq!(sniff(&[0, 1, 2]), CodecFormat::Unknown);
     }

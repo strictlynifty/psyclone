@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use psyclone_protocol::{DocRect, LayerId, PsyError, PsyErrorCode, PsyResult, TileCoord};
 
 use super::format::{
-    parse_manifest, PsyArchive, PsyLayerEntry, PsyManifest, PsyStoreEntry, PSY_MANIFEST_VERSION,
+    PSY_MANIFEST_VERSION, PsyArchive, PsyLayerEntry, PsyManifest, PsyStoreEntry, parse_manifest,
 };
 use super::zip::{package_psy, put_tile_blob, read_zip_entry};
 use crate::document::BlendMode;
@@ -138,19 +138,11 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
     let man = parse_manifest(man_str)
         .map_err(|e| PsyError::new(PsyErrorCode::CodecError, e.to_string()))?;
 
-    let tile_size = man
-        .stores
-        .first()
-        .map(|s| s.tile_size)
-        .unwrap_or(128);
+    let tile_size = man.stores.first().map(|s| s.tile_size).unwrap_or(128);
     let mut ws = PaintWorkspace::new(man.canvas.width, man.canvas.height, tile_size)?;
     // Restore working depth from manifest (prefer store entry depth when present).
     // F32 interactive paint is still refused — fall back to U16 when depth is 32.
-    let depth_u8 = man
-        .stores
-        .first()
-        .map(|s| s.depth)
-        .unwrap_or(man.bit_depth);
+    let depth_u8 = man.stores.first().map(|s| s.depth).unwrap_or(man.bit_depth);
     let want = match depth_u8 {
         16 => crate::tiles::BitDepth::U16,
         32 => crate::tiles::BitDepth::F32,
@@ -204,19 +196,14 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
                 .ok_or_else(|| PsyError::new(PsyErrorCode::CodecError, "bad tile key"))?;
             let path = format!("tiles/{hash}.bin");
             let blob = read_zip_entry(zip, &path)?;
-            let coord = TileCoord {
-                col,
-                row,
-                level: 0,
-            };
+            let coord = TileCoord { col, row, level: 0 };
             let dest = store.write(coord)?;
             if dest.len() != blob.len() {
-                return Err(PsyError::new(
-                    PsyErrorCode::CodecError,
-                    "tile blob size mismatch",
-                )
-                .with_context("expected", dest.len().to_string())
-                .with_context("got", blob.len().to_string()));
+                return Err(
+                    PsyError::new(PsyErrorCode::CodecError, "tile blob size mismatch")
+                        .with_context("expected", dest.len().to_string())
+                        .with_context("got", blob.len().to_string()),
+                );
             }
             dest.copy_from_slice(&blob);
         }
@@ -229,8 +216,8 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
-    use crate::paint::{PaintColor, stamp_dab};
     use crate::paint::tip::BrushTip;
+    use crate::paint::{PaintColor, stamp_dab};
     use psyclone_protocol::Ulid;
 
     fn lid(n: u128) -> LayerId {

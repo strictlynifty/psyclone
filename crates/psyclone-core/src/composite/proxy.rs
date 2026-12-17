@@ -1,4 +1,4 @@
-﻿//! Proxy Mode / Proxy View — **P5-08**, `08` §B.2.3, OQ-08-06.
+//! Proxy Mode / Proxy View — **P5-08**, `08` §B.2.3, OQ-08-06.
 //!
 //! Gate 3: Proxy Mode (document-level reduced working resolution).
 //! Gate 4: Proxy View (viewport badge when pinned set pressure is high).

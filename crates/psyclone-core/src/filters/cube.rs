@@ -41,7 +41,11 @@ pub fn parse_cube(text: &str) -> Result<CubeLut, String> {
                     }
                 }
             }
-            title = line.split_whitespace().skip(1).collect::<Vec<_>>().join(" ");
+            title = line
+                .split_whitespace()
+                .skip(1)
+                .collect::<Vec<_>>()
+                .join(" ");
             continue;
         }
         if upper.starts_with("LUT_3D_SIZE") {

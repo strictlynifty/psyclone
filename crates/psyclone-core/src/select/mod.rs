@@ -12,18 +12,16 @@ pub mod quickmask;
 pub mod tools;
 
 pub use advanced::{
-    border_selection, colour_range_mask, colour_range_mask_samples,
+    ColourRangePreset, border_selection, colour_range_mask, colour_range_mask_samples,
     colour_range_mask_samples_localized, colour_range_preset_mask, contract_selection,
     contract_selection_ex, expand_selection, expand_selection_ex, feather_selection,
-    grow_colour_contiguous,
-    grow_selection, magnetic_lasso_snap, quick_select_expand, signed_edt_a8,
-    signed_edt_a8_ex, similar_selection, soft_selection_edge, smooth_selection,
-    ColourRangePreset,
+    grow_colour_contiguous, grow_selection, magnetic_lasso_snap, quick_select_expand,
+    signed_edt_a8, signed_edt_a8_ex, similar_selection, smooth_selection, soft_selection_edge,
 };
 pub use contour::{contour_segments_u8, no_pixels_above_half};
+pub use mask::{CombineMode, Selection, SelectionState, combine_coverage};
 pub use matting::{TrimapLabel, alpha_from_trimap, decontaminate_rgba, grow_unknown};
-pub use mask::{combine_coverage, CombineMode, Selection, SelectionState};
 pub use quickmask::{AlphaChannel, ColorIndicates, QuickMask};
 pub use tools::{
-    apply_combine, feather_weight, marquee_coverage, point_in_poly, MarqueeKind, SelectToolOp,
+    MarqueeKind, SelectToolOp, apply_combine, feather_weight, marquee_coverage, point_in_poly,
 };

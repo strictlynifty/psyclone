@@ -38,11 +38,7 @@ impl Default for BlendingFlags {
 
 /// Back-compat when `lmgm`/`vmgm` key is absent: unlinked mask ⇒ hides effects.
 #[must_use]
-pub fn resolve_mask_hides_effects(
-    key_present: bool,
-    key_value: bool,
-    mask_linked: bool,
-) -> bool {
+pub fn resolve_mask_hides_effects(key_present: bool, key_value: bool, mask_linked: bool) -> bool {
     if key_present {
         key_value
     } else {

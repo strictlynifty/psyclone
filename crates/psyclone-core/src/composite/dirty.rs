@@ -3,8 +3,8 @@
 //! Tracks which document rects need re-composite per layer. Union + expand for
 //! effect radius; pass-through groups push dirty to the parent frame.
 
-use psyclone_protocol::{DocRect, LayerId};
 use hashbrown::HashMap;
+use psyclone_protocol::{DocRect, LayerId};
 
 /// Per-layer dirty set (document space, level 0).
 #[derive(Debug, Clone, Default)]
@@ -233,25 +233,64 @@ mod tests {
 
     #[test]
     fn union_grows() {
-        let a = DocRect { x: 0, y: 0, width: 10, height: 10 };
-        let b = DocRect { x: 5, y: 5, width: 10, height: 10 };
+        let a = DocRect {
+            x: 0,
+            y: 0,
+            width: 10,
+            height: 10,
+        };
+        let b = DocRect {
+            x: 5,
+            y: 5,
+            width: 10,
+            height: 10,
+        };
         let u = union_rect(a, b);
-        assert_eq!(u, DocRect { x: 0, y: 0, width: 15, height: 15 });
+        assert_eq!(
+            u,
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 15,
+                height: 15
+            }
+        );
     }
 
     #[test]
     fn dirty_set_unions_per_layer() {
         let mut d = DirtySet::new();
         let id = lid(1);
-        d.mark(id, DocRect { x: 0, y: 0, width: 10, height: 10 });
-        d.mark(id, DocRect { x: 20, y: 0, width: 5, height: 5 });
+        d.mark(
+            id,
+            DocRect {
+                x: 0,
+                y: 0,
+                width: 10,
+                height: 10,
+            },
+        );
+        d.mark(
+            id,
+            DocRect {
+                x: 20,
+                y: 0,
+                width: 5,
+                height: 5,
+            },
+        );
         let r = d.get(id).unwrap();
         assert_eq!(r.width, 25);
     }
 
     #[test]
     fn snap_to_128() {
-        let r = DocRect { x: 10, y: 10, width: 20, height: 20 };
+        let r = DocRect {
+            x: 10,
+            y: 10,
+            width: 20,
+            height: 20,
+        };
         let s = snap_to_tiles(r, 128);
         assert_eq!(s.x, 0);
         assert_eq!(s.y, 0);

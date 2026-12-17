@@ -1,4 +1,4 @@
-﻿//! Tiled, copy-on-write layer storage — component **C32** (`03` §4).
+//! Tiled, copy-on-write layer storage — component **C32** (`03` §4).
 //!
 //! Spec: [`04-Document-Model.md` §5.1–§5.3, §5.7], **Spine C1/C5**, **Spine A1**,
 //! **ADR-006**, **ADR-013**.
@@ -44,7 +44,7 @@ pub use cache::{
 pub use cow::TileSnapshot;
 pub use depth::{
     blends_linear, bytes_per_pixel, expand_u8_channel, quantize_u16_channel, render_target_format,
-    rgba16_to_rgba8, rgba8_to_rgba16,
+    rgba8_to_rgba16, rgba16_to_rgba8,
 };
 pub use f32::{
     f32_documents_blend_linear, linear_f32_to_rgba8, linear_to_srgb, rgba8_to_linear_f32,
@@ -53,8 +53,8 @@ pub use f32::{
 pub use fixed::{FIXED_BUFFER_MAX_BYTES, FixedBuffer};
 pub use mip::{MAX_MIP_LEVEL_CAP, MipPyramid};
 pub use pressure::{
-    PressureLevel, PressureResponse, budget_user_raisable, classify_pressure, desktop_default_budget_bytes,
-    ipad_tile_budget_bytes, response_for,
+    PressureLevel, PressureResponse, budget_user_raisable, classify_pressure,
+    desktop_default_budget_bytes, ipad_tile_budget_bytes, response_for,
 };
 pub use scratch::{
     FsyncPolicy, MemoryScratch, ScratchError, ScratchHealth, ScratchStore, verify_payload_checksum,
@@ -84,7 +84,9 @@ pub const ATLAS_PAGE_SIZE: u16 = 512;
 
 /// Sample format of a store's pixels. `04` §5.2 (`BitDepth`); Spine §3 ships U8 in v1,
 /// U16 in v2, F32 in v3.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
+)]
 #[serde(rename_all = "camelCase")]
 pub enum BitDepth {
     /// 8 bits per channel. v1.
@@ -277,7 +279,19 @@ impl Default for TileStoreSpec {
 }
 
 /// Identity of a store within a document. (`04` §2.3 `TileStoreId`.)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Default,
+    serde::Serialize,
+    serde::Deserialize,
+)]
 #[serde(transparent)]
 pub struct TileStoreId(pub u32);
 
@@ -293,11 +307,10 @@ pub(crate) fn validate_spec(spec: &TileStoreSpec) -> PsyResult<()> {
         .with_user_message("error.tileSize.unsupported"));
     }
     if spec.channel_count == 0 || spec.channel_count > 4 {
-        return Err(PsyError::new(
-            PsyErrorCode::InvalidDocument,
-            "channel_count must be 1..=4",
-        )
-        .with_context("channel_count", u32::from(spec.channel_count)));
+        return Err(
+            PsyError::new(PsyErrorCode::InvalidDocument, "channel_count must be 1..=4")
+                .with_context("channel_count", u32::from(spec.channel_count)),
+        );
     }
     Ok(())
 }
@@ -387,7 +400,11 @@ mod tests {
                 },
             )
             .expect("default spec is valid");
-            assert_eq!(s.tile_size(), DEFAULT_TILE_SIZE, "A1 rule 2: default at every depth");
+            assert_eq!(
+                s.tile_size(),
+                DEFAULT_TILE_SIZE,
+                "A1 rule 2: default at every depth"
+            );
         }
     }
 
@@ -472,12 +489,14 @@ mod tests {
             .expect("absent read");
         assert!(data.bytes.iter().all(|b| *b == 0));
         assert_eq!(s.present_tile_count(), before);
-        assert!(s.get(TileCoord {
-            col: 9,
-            row: -4,
-            level: 0
-        })
-        .is_none());
+        assert!(
+            s.get(TileCoord {
+                col: 9,
+                row: -4,
+                level: 0
+            })
+            .is_none()
+        );
     }
 
     /// Spine C5 — `Arc::strong_count` IS the refcount, and a write to a shared payload
@@ -548,14 +567,8 @@ mod tests {
         let s = store(DEFAULT_TILE_SIZE);
         assert_eq!(s.coord_at(0, 0).col, 0);
         assert_eq!(s.coord_at(-1, -1).col, -1);
-        assert_eq!(
-            s.coord_at(-i32::from(DEFAULT_TILE_SIZE), 0).col,
-            -1
-        );
-        assert_eq!(
-            s.coord_at(-i32::from(DEFAULT_TILE_SIZE) - 1, 0).col,
-            -2
-        );
+        assert_eq!(s.coord_at(-i32::from(DEFAULT_TILE_SIZE), 0).col, -1);
+        assert_eq!(s.coord_at(-i32::from(DEFAULT_TILE_SIZE) - 1, 0).col, -2);
     }
 
     /// `try_compact` round-trips a uniform tile through `Solid` (`04` §5.2, `11` §3.1).
@@ -726,11 +739,17 @@ mod tests {
             }
         }
         assert!(s.try_compact(c));
-        assert!(matches!(s.get(c).map(|t| t.state), Some(TileState::Solid(_))));
+        assert!(matches!(
+            s.get(c).map(|t| t.state),
+            Some(TileState::Solid(_))
+        ));
         // Store stays Solid after snapshot.
         let snap = s.snapshot();
         assert_eq!(snap.tiles.len(), 1);
-        assert!(matches!(s.get(c).map(|t| t.state), Some(TileState::Solid(_))));
+        assert!(matches!(
+            s.get(c).map(|t| t.state),
+            Some(TileState::Solid(_))
+        ));
 
         s.clear(c);
         assert_eq!(s.present_tile_count(), 0);

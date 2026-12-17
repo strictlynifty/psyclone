@@ -1,4 +1,4 @@
-﻿//! Bit-depth conversion + U16 helpers — **P5-09**, Spine §3, ADR-026.
+//! Bit-depth conversion + U16 helpers — **P5-09**, Spine §3, ADR-026.
 //!
 //! 8↔16 conversion commands. 32-bit is Phase 6 (read-and-preserve only in P5-10).
 

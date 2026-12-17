@@ -1,4 +1,4 @@
-﻿//! Dab cache + precision dial — **P5-04**, `06` §2.6, OQ-01-12 / OQ-06-03.
+//! Dab cache + precision dial — **P5-04**, `06` §2.6, OQ-01-12 / OQ-06-03.
 //!
 //! Reuses rendered tip masks when diameter/hardness match within a quantised key.
 //! Precision 1–5 (ship default 3, hidden until Preferences ▸ Performance exposes it).
@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use super::tip::{falloff, BrushTip};
+use super::tip::{BrushTip, falloff};
 
 /// Precision dial 1..=5. Higher = more distinct cache entries = less reuse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

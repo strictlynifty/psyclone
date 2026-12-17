@@ -117,7 +117,12 @@ pub fn decode_tiff_rgb8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     }
     let need = (width as usize) * (height as usize) * (spp as usize);
     let start = strip_off as usize;
-    let end = start + if strip_len > 0 { strip_len as usize } else { need };
+    let end = start
+        + if strip_len > 0 {
+            strip_len as usize
+        } else {
+            need
+        };
     if end > bytes.len() {
         return Err(PsyError::new(PsyErrorCode::CodecError, "strip truncated"));
     }

@@ -4,9 +4,9 @@
 //! layered on the CPU path later; this module owns the graph shape and the
 //! base-blend-mode rule.
 
+use crate::composite::graph::{Element, ExtraMask};
 use crate::document::{BlendParams, Document};
 use psyclone_protocol::LayerHandle;
-use crate::composite::graph::{Element, ExtraMask};
 
 /// How a clipped run meets the page (`05` §5.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,12 +120,20 @@ pub fn expand_clbl_off(doc: &Document, elements: &[Element]) -> Vec<Element> {
 
 /// `05` §5.1 rule 3: the **base** blend mode governs how the whole run meets the page.
 #[must_use]
-pub fn run_page_blend_mode(doc: &Document, base: LayerHandle) -> Option<crate::document::BlendMode> {
+pub fn run_page_blend_mode(
+    doc: &Document,
+    base: LayerHandle,
+) -> Option<crate::document::BlendMode> {
     doc.layers.get(base).map(|l| l.blend.blend_mode)
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
     use crate::composite::graph::build_elements;
@@ -142,10 +150,7 @@ mod tests {
         let mut doc = Document::with_minted_id(1, 2, 32, 32).unwrap();
         let base = lid(1);
         let c = lid(2);
-        for (id, frac, clip, clbl) in [
-            (base, "a0", false, false),
-            (c, "a1", true, true),
-        ] {
+        for (id, frac, clip, clbl) in [(base, "a0", false, false), (c, "a1", true, true)] {
             let pos = LayerPosition {
                 parent: None,
                 frac: FracIndex::parse(frac).unwrap(),

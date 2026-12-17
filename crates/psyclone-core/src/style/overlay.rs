@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::engine::EffectCommon;
-use crate::document::{sample_fill, FillContent, GradientFill};
+use crate::document::{FillContent, GradientFill, sample_fill};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -311,8 +311,9 @@ pub fn apply_pattern_overlay_rgba8(
                 for c in 0..3 {
                     let src = f32::from(pat[po + c]);
                     let dst = f32::from(rgba[o + c]);
-                    rgba[o + c] =
-                        (dst * (1.0 - blend) + src * blend).round().clamp(0.0, 255.0) as u8;
+                    rgba[o + c] = (dst * (1.0 - blend) + src * blend)
+                        .round()
+                        .clamp(0.0, 255.0) as u8;
                 }
             }
         }
@@ -368,7 +369,11 @@ mod tests {
         p.scale = 100.0;
         apply_pattern_overlay_rgba8(&mut rgba, 4, 2, &p, Some(&pat), 2, 1);
         assert!(rgba[0] > 200 && rgba[1] < 50, "x0 red {:?}", &rgba[0..4]);
-        assert!(rgba[4 + 1] > 200 && rgba[4] < 50, "x1 green {:?}", &rgba[4..8]);
+        assert!(
+            rgba[4 + 1] > 200 && rgba[4] < 50,
+            "x1 green {:?}",
+            &rgba[4..8]
+        );
     }
 
     #[test]

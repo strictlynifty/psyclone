@@ -16,28 +16,27 @@ pub mod overlay;
 pub mod shadow;
 pub mod stroke;
 
-pub use apply::{
-    apply_layer_style_rgba8, apply_layer_style_rgba8_with_pattern, StylePatternBind,
+pub use apply::{StylePatternBind, apply_layer_style_rgba8, apply_layer_style_rgba8_with_pattern};
+pub use bevel::{
+    BevelDirection, BevelEmbossParams, BevelStyle, BevelTechnique, apply_bevel_smooth_alpha,
 };
-pub use bevel::{BevelDirection, BevelEmbossParams, BevelStyle, BevelTechnique, apply_bevel_smooth_alpha};
 pub use engine::{
     EffectCommon, EffectKind, EffectStack, LayerStyle, effect_expand_px, fill_scales_effects,
     render_order,
 };
-pub use fidelity::{
-    disc_rgba, max_abs_delta, render_style_case_rgba, run_style_case, run_style_fidelity_suite,
-    style_fidelity_cases, style_suite_fingerprint, write_style_candidates, StyleFidelityCase,
-};
 pub use expand::{EffectExpand, layer_style_expand, write_expand_px};
+pub use fidelity::{
+    StyleFidelityCase, disc_rgba, max_abs_delta, render_style_case_rgba, run_style_case,
+    run_style_fidelity_suite, style_fidelity_cases, style_suite_fingerprint,
+    write_style_candidates,
+};
 pub use glow::{GlowParams, GlowSource, GlowTechnique, InnerGlowParams, OuterGlowParams};
 pub use ops::{
     GlobalLight, apply_global_light, clear_style, copy_style, paste_style, resolve_angle,
 };
-pub use overlay::{
-    ColorOverlayParams, GradientOverlayParams, PatternOverlayParams, SatinParams,
-};
+pub use overlay::{ColorOverlayParams, GradientOverlayParams, PatternOverlayParams, SatinParams};
 pub use shadow::{
     DropShadowParams, InnerShadowParams, apply_drop_shadow_alpha, apply_inner_shadow_alpha,
     shadow_offset,
 };
-pub use stroke::{StrokeFill, StrokePosition, StrokeParams, stroke_write_expand};
+pub use stroke::{StrokeFill, StrokeParams, StrokePosition, stroke_write_expand};

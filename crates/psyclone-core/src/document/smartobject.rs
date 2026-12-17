@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::filters::stack::SmartFilterStack;
-use psyclone_protocol::{DocumentId, DocRect};
+use psyclone_protocol::{DocRect, DocumentId};
 
 /// Content-addressed blob handle for embedded payloads (`.psy` `linked/` path).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -229,7 +229,12 @@ impl SmartObjectStore {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic
+)]
 mod tests {
     use super::*;
 

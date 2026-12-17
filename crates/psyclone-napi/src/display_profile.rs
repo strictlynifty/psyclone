@@ -10,7 +10,10 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DisplayProfileStatus {
     /// ICC bytes available (host filled buffer).
-    Available { byte_len: usize, source: &'static str },
+    Available {
+        byte_len: usize,
+        source: &'static str,
+    },
     /// Platform has no API we can use (Wayland without colord, headless, etc.).
     Unavailable { reason: &'static str },
 }
@@ -109,9 +112,9 @@ pub fn unavailable_user_message(reason: &str) -> String {
 mod win {
     //! GetICMProfileW + read file — GDI32 only (ADR-025: no new crate).
 
+    use std::ffi::OsString;
     use std::fs;
     use std::os::windows::ffi::OsStringExt;
-    use std::ffi::OsString;
     use std::ptr;
 
     type Hdc = *mut core::ffi::c_void;
@@ -139,14 +142,8 @@ mod win {
         // Prefer screen DC; fall back to DISPLAY device context.
         let hdc_screen = unsafe { GetDC(ptr::null_mut()) };
         let (hdc, release_screen) = if hdc_screen.is_null() {
-            let hdc = unsafe {
-                CreateDCA(
-                    b"DISPLAY\0".as_ptr(),
-                    ptr::null(),
-                    ptr::null(),
-                    ptr::null(),
-                )
-            };
+            let hdc =
+                unsafe { CreateDCA(b"DISPLAY\0".as_ptr(), ptr::null(), ptr::null(), ptr::null()) };
             if hdc.is_null() {
                 return Err("GetDC/CreateDC failed for primary display");
             }

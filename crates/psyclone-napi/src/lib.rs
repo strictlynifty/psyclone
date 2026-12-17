@@ -143,10 +143,7 @@ pub fn caps() -> Result<NativeCaps> {
             panic_containment: cfg!(panic = "unwind"),
             features: vec!["displayProfile".to_owned()],
             display_profile_note: match display_profile::probe_display_profile() {
-                display_profile::DisplayProfileStatus::Available {
-                    source,
-                    byte_len,
-                } => {
+                display_profile::DisplayProfileStatus::Available { source, byte_len } => {
                     format!("display profile: {source} ({byte_len} ICC bytes)")
                 }
                 display_profile::DisplayProfileStatus::Unavailable { reason } => {
@@ -162,10 +159,7 @@ pub fn caps() -> Result<NativeCaps> {
 pub fn display_profile_status() -> Result<String> {
     guarded("display_profile_status", || {
         Ok(match display_profile::probe_display_profile() {
-            display_profile::DisplayProfileStatus::Available {
-                source,
-                byte_len,
-            } => {
+            display_profile::DisplayProfileStatus::Available { source, byte_len } => {
                 format!("available:{source}:{byte_len}")
             }
             display_profile::DisplayProfileStatus::Unavailable { reason } => {

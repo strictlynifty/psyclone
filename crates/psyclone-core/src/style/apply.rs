@@ -95,15 +95,7 @@ pub fn apply_layer_style_rgba8_with_pattern(
         apply_gradient_overlay_rgba8(rgba, w, h, go);
     }
     if let Some(po) = &style.pattern_overlay {
-        apply_pattern_overlay_rgba8(
-            rgba,
-            w,
-            h,
-            po,
-            pattern.rgba,
-            pattern.width,
-            pattern.height,
-        );
+        apply_pattern_overlay_rgba8(rgba, w, h, po, pattern.rgba, pattern.width, pattern.height);
     }
 
     // 4. Satin

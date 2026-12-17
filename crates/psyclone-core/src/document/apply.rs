@@ -254,14 +254,20 @@ pub fn apply_patch(doc: &mut Document, patch: &Patch) -> PsyResult<()> {
     match patch {
         Patch::SetProperty { id, prop, value } => {
             let layer = doc.layers.get_by_id_mut(*id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::InvalidDocument, "SetProperty: layer not found")
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "SetProperty: layer not found",
+                )
             })?;
             set_property(layer, prop.as_str(), value)?;
             Ok(())
         }
         Patch::SetPosition { id, position } => {
             let layer = doc.layers.get_by_id_mut(*id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::InvalidDocument, "SetPosition: layer not found")
+                PsyError::new(
+                    PsyErrorCode::InvalidDocument,
+                    "SetPosition: layer not found",
+                )
             })?;
             // INV-38: id is not written.
             layer.position = position.clone();
@@ -353,9 +359,7 @@ fn set_property(layer: &mut Layer, path: &str, value: &Json) -> PsyResult<()> {
 }
 
 fn json_u8(v: &serde_json::Value, field: &str) -> PsyResult<u8> {
-    let n = v
-        .as_u64()
-        .ok_or_else(|| type_err(field, "u8"))?;
+    let n = v.as_u64().ok_or_else(|| type_err(field, "u8"))?;
     if n > 255 {
         return Err(PsyError::new(
             PsyErrorCode::InvalidDocument,
@@ -374,7 +378,7 @@ fn type_err(field: &str, expected: &str) -> PsyError {
 
 /// Build a Layer from the Phase-0 LayerSpec JSON placeholder.
 fn layer_from_spec(id: LayerId, spec: &LayerSpec) -> PsyResult<Layer> {
-    let obj = spec.0 .0.as_object();
+    let obj = spec.0.0.as_object();
     let name = obj
         .and_then(|o| o.get("name"))
         .and_then(|v| v.as_str())
@@ -421,7 +425,12 @@ pub fn patches_preserve_ids(patches: &[Patch]) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
     use crate::document::arena::{Layer, first_frac};
@@ -468,9 +477,7 @@ mod tests {
                     position: LayerPosition::new(None, first_frac().unwrap()),
                 }],
             },
-            Command::RemoveLayers {
-                layers: vec![id],
-            },
+            Command::RemoveLayers { layers: vec![id] },
         ];
         // lower without applying destructive ones on shared state
         for cmd in &cmds[..5] {

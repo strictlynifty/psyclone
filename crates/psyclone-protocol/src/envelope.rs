@@ -90,7 +90,6 @@ pub enum Command {
     },
 
     // ---- Phase 1 document commands (`03` §6.3) — lower via P1-37 `apply` ----
-
     /// Insert a layer node. `spec` is still the LayerSpec JSON placeholder (OQ-03-16).
     AddLayer {
         /// New identity — minted by the client, never by arena position (ADR-029).
@@ -141,7 +140,6 @@ pub enum Command {
     },
 
     // ---- Phase 2 stroke path (`03` §6.3, P2-19 / P2-24) ----
-
     /// Open a streaming stroke on one layer. Must be paired with [`Command::EndStroke`].
     /// Intermediate batches use `TransactionMode::Streaming` + `HistoryIntent::None`;
     /// `EndStroke` commits history.
@@ -165,7 +163,6 @@ pub enum Command {
     EndStroke,
 
     // ---- Document open / pixel ingest (P1-29 / P1-32 depth) ----
-
     /// Replace the paint workspace with a new blank canvas (drops open stroke).
     ResetPaintWorkspace {
         /// Canvas width (document pixels).

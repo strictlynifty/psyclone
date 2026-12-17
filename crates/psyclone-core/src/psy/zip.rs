@@ -105,13 +105,17 @@ pub fn list_zip_names(bytes: &[u8]) -> PsyResult<Vec<String>> {
             break;
         }
         let method = u16::from_le_bytes([bytes[i + 8], bytes[i + 9]]);
-        let comp = u32::from_le_bytes([bytes[i + 18], bytes[i + 19], bytes[i + 20], bytes[i + 21]]) as usize;
+        let comp = u32::from_le_bytes([bytes[i + 18], bytes[i + 19], bytes[i + 20], bytes[i + 21]])
+            as usize;
         let name_len = u16::from_le_bytes([bytes[i + 26], bytes[i + 27]]) as usize;
         let extra = u16::from_le_bytes([bytes[i + 28], bytes[i + 29]]) as usize;
         let name_start = i + 30;
         let name_end = name_start + name_len;
         if name_end > bytes.len() {
-            return Err(PsyError::new(PsyErrorCode::CodecError, "zip name truncated"));
+            return Err(PsyError::new(
+                PsyErrorCode::CodecError,
+                "zip name truncated",
+            ));
         }
         if method == 0 {
             let n = String::from_utf8_lossy(&bytes[name_start..name_end]).into_owned();
@@ -130,13 +134,17 @@ pub fn read_zip_entry(bytes: &[u8], want: &str) -> PsyResult<Vec<u8>> {
             break;
         }
         let method = u16::from_le_bytes([bytes[i + 8], bytes[i + 9]]);
-        let comp = u32::from_le_bytes([bytes[i + 18], bytes[i + 19], bytes[i + 20], bytes[i + 21]]) as usize;
+        let comp = u32::from_le_bytes([bytes[i + 18], bytes[i + 19], bytes[i + 20], bytes[i + 21]])
+            as usize;
         let name_len = u16::from_le_bytes([bytes[i + 26], bytes[i + 27]]) as usize;
         let extra = u16::from_le_bytes([bytes[i + 28], bytes[i + 29]]) as usize;
         let name_start = i + 30;
         let name_end = name_start + name_len;
         if name_end + extra + comp > bytes.len() {
-            return Err(PsyError::new(PsyErrorCode::CodecError, "zip entry truncated"));
+            return Err(PsyError::new(
+                PsyErrorCode::CodecError,
+                "zip entry truncated",
+            ));
         }
         let name = std::str::from_utf8(&bytes[name_start..name_end])
             .map_err(|_| PsyError::new(PsyErrorCode::CodecError, "zip name not utf8"))?;
@@ -183,7 +191,7 @@ pub fn put_tile_blob(archive: &mut PsyArchive, rgba_or_raw: &[u8]) -> String {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::psy::format::{PsyArchive, PsyManifest, PSY_MANIFEST_VERSION};
+    use crate::psy::format::{PSY_MANIFEST_VERSION, PsyArchive, PsyManifest};
     use psyclone_protocol::DocRect;
 
     #[test]

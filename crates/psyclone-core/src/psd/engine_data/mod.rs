@@ -1,4 +1,4 @@
-﻿//! EngineData — **P4-11 / P4-12**, `07` section 5.
+//! EngineData — **P4-11 / P4-12**, `07` section 5.
 //!
 //! Bespoke token syntax for text descriptors. Write marks layers stale;
 //! we never regenerate `Rendered` bitmaps.

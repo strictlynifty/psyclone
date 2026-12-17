@@ -9,10 +9,10 @@
 
 use psyclone_protocol::DocRect;
 
-use crate::composite::cpu::{blend_rgb, Rgb};
+use crate::composite::cpu::{Rgb, blend_rgb};
 use crate::document::BlendMode;
 use crate::paint::flatten_store_roi;
-use crate::tiles::{linear_to_srgb, srgb_to_linear, TileStore};
+use crate::tiles::{TileStore, linear_to_srgb, srgb_to_linear};
 
 /// One source layer for CPU flatten.
 pub struct FlattenLayer<'a> {
@@ -133,7 +133,7 @@ fn encode_rgb(r: f32, g: f32, b: f32, linear: bool) -> (u8, u8, u8) {
 mod tests {
     use super::*;
     use crate::paint::tip::BrushTip;
-    use crate::paint::{stamp_dab, PaintColor};
+    use crate::paint::{PaintColor, stamp_dab};
     use crate::tiles::{BitDepth, TileStore, TileStoreId, TileStoreSpec};
 
     #[test]

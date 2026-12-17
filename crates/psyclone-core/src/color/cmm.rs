@@ -99,11 +99,7 @@ pub fn apply_matrix_rgb(
 }
 
 /// Convert RGBA8 buffer with matrix (provisional CMM path for tests).
-pub fn convert_rgba8_matrix(
-    rgba: &mut [u8],
-    m: &[[f32; 3]; 3],
-    offset: [f32; 3],
-) {
+pub fn convert_rgba8_matrix(rgba: &mut [u8], m: &[[f32; 3]; 3], offset: [f32; 3]) {
     let n = rgba.len() / 4;
     for i in 0..n {
         let o = i * 4;
@@ -156,7 +152,10 @@ mod tests {
             RenderingIntent::Perceptual,
         );
         assert!(!r.transformed);
-        assert_eq!(cm.profile.as_ref().map(|p| p.bytes.as_slice()), Some([9u8].as_slice()));
+        assert_eq!(
+            cm.profile.as_ref().map(|p| p.bytes.as_slice()),
+            Some([9u8].as_slice())
+        );
     }
 
     #[test]

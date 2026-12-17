@@ -1,4 +1,4 @@
-﻿//! Plugin registry seams — **P6-09**, `03` §11.1.
+//! Plugin registry seams — **P6-09**, `03` §11.1.
 //! Four registries defined but **not opened** — no marketplace, no compatibility promise.
 
 #![allow(missing_docs)]

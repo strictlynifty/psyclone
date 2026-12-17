@@ -6,7 +6,7 @@
 
 use psyclone_protocol::DocRect;
 
-use super::mask::{combine_coverage, CombineMode};
+use super::mask::{CombineMode, combine_coverage};
 
 /// Marquee shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,11 +70,7 @@ pub fn marquee_coverage(kind: MarqueeKind, rect: DocRect, x: i32, y: i32) -> f32
             let ry = (rect.height as f32 * 0.5).max(1e-6);
             let nx = (px - cx) / rx;
             let ny = (py - cy) / ry;
-            if nx * nx + ny * ny <= 1.0 {
-                1.0
-            } else {
-                0.0
-            }
+            if nx * nx + ny * ny <= 1.0 { 1.0 } else { 0.0 }
         }
         MarqueeKind::SingleRow => {
             if y == rect.y && px >= rect.x as f32 && px < (rect.x + rect.width) as f32 {
@@ -104,9 +100,7 @@ pub fn point_in_poly(points: &[(f32, f32)], x: f32, y: f32) -> bool {
     for i in 0..points.len() {
         let (xi, yi) = points[i];
         let (xj, yj) = points[j];
-        if ((yi > y) != (yj > y))
-            && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi)
-        {
+        if ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi) {
             inside = !inside;
         }
         j = i;
@@ -131,7 +125,12 @@ pub fn feather_weight(dist_to_edge: f32, feather_px: f32) -> f32 {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
 

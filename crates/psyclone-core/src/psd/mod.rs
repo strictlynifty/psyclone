@@ -12,5 +12,7 @@ pub use engine_data::{
     EngineDataValue, WriteEngineDataOptions, collect_font_names, invalidate_engine_data,
     invalidate_text_layer_flag, parse_engine_data, write_engine_data,
 };
-pub use invalidate::{EditKind, InvalidationRule, InvalidationTarget, invalidation_table, preflight_messages};
+pub use invalidate::{
+    EditKind, InvalidationRule, InvalidationTarget, invalidation_table, preflight_messages,
+};
 pub use preserve::{OpaqueAttachment, OpaqueBlock, PreserveBag};

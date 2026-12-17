@@ -1,4 +1,4 @@
-﻿//! Command-log history â€” **P1-21**, `03` Â§9, ADR-007.
+//! Command-log history â€” **P1-21**, `03` Â§9, ADR-007.
 //!
 //! Op-based entries with COW [`TileSnapshot`]s. No full-image snapshots.
 //! `TreeDelta` is not used â€” inverse is `Vec<Patch>` (ADR-032 / P1-38).
@@ -13,21 +13,19 @@ pub mod record;
 pub mod snapshot;
 
 pub use actions::{
-    fingerprint, play_action, play_action_with_paint, synthetic_30_step_action, DocFingerprint,
-    PlayError,
+    DocFingerprint, PlayError, fingerprint, play_action, play_action_with_paint,
+    synthetic_30_step_action,
 };
 pub use brush::{fade_rgba8, history_brush_dab};
 pub use coalesce::{default_window_ms, may_coalesce};
-pub use journal::{journal_for_document, CrashJournal, JournalRecord};
+pub use journal::{CrashJournal, JournalRecord, journal_for_document};
 pub use record::{
-    audit_registry, params_complete, params_roundtrip_identity, registry_report_markdown,
-    seed_command_registry, Action, CommandDescriptor, Recordability, RecordedStep,
+    Action, CommandDescriptor, Recordability, RecordedStep, audit_registry, params_complete,
+    params_roundtrip_identity, registry_report_markdown, seed_command_registry,
 };
 pub use snapshot::{HistorySnapshot, SnapshotStore};
 
-use psyclone_protocol::{
-    ContentHash, DocRect, HistoryEntryId, LayerId, Patch, Ulid,
-};
+use psyclone_protocol::{ContentHash, DocRect, HistoryEntryId, LayerId, Patch, Ulid};
 
 use crate::tiles::TileSnapshot;
 
@@ -285,7 +283,10 @@ impl HistoryLog {
 }
 
 /// Mint a history entry id from time + randomness.
-pub fn mint_entry_id(timestamp_ms: u64, randomness: u128) -> Result<HistoryEntryId, psyclone_protocol::PsyError> {
+pub fn mint_entry_id(
+    timestamp_ms: u64,
+    randomness: u128,
+) -> Result<HistoryEntryId, psyclone_protocol::PsyError> {
     Ok(HistoryEntryId(Ulid::from_parts(timestamp_ms, randomness)?))
 }
 
@@ -299,7 +300,12 @@ pub fn estimate_snapshot_bytes(snaps: &[TileSnapshot], bytes_per_tile: u64) -> u
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
 

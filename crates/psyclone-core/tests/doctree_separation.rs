@@ -1,4 +1,9 @@
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 //! P1-39 — DocTree / PixelStore separation (ADR-031, INV-41).
 //!
 //! The document tree references pixels only via TileStoreId; the derived tree
@@ -55,7 +60,10 @@ fn layer_id_survives_remove_and_is_not_arena_index() {
         ))
         .unwrap();
     // Handle index is a runtime accelerator; identity is ULID.
-    assert_ne!(h.index as u128, id.0.timestamp_ms() as u128 + id.0.randomness());
+    assert_ne!(
+        h.index as u128,
+        id.0.timestamp_ms() as u128 + id.0.randomness()
+    );
     doc.layers.remove(id);
     assert!(doc.layers.get(h).is_none());
     assert!(doc.layers.get_by_id(id).is_none());

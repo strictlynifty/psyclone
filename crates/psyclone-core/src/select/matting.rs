@@ -1,4 +1,4 @@
-﻿//! Refine-edge / matting helpers — **P4-19**, `06` section 3.12.
+//! Refine-edge / matting helpers — **P4-19**, `06` section 3.12.
 //!
 //! Closed-form-style local sampling, feather, decontaminate, trimap grow.
 //! Not Adobe's proprietary refine-edge; adversarial bounds checks throughout.
@@ -50,10 +50,7 @@ pub fn grow_unknown(trimap: &mut [u8], width: u32, height: u32, radius: i32) {
                     }
                 }
             }
-            if let Some(slot) = near_unknown
-                .then_some(())
-                .and_then(|_| trimap.get_mut(i))
-            {
+            if let Some(slot) = near_unknown.then_some(()).and_then(|_| trimap.get_mut(i)) {
                 *slot = TrimapLabel::Unknown as u8;
             }
         }
@@ -344,7 +341,9 @@ mod tests {
 
     #[test]
     fn pipeline_runs() {
-        let mut rgba = vec![200u8, 100, 50, 255, 10, 20, 30, 255, 100, 50, 200, 128, 0, 0, 0, 0];
+        let mut rgba = vec![
+            200u8, 100, 50, 255, 10, 20, 30, 255, 100, 50, 200, 128, 0, 0, 0, 0,
+        ];
         let mut tri = vec![255u8, 0, 128, 0];
         refine_edge_pipeline(&mut rgba, &mut tri, 2, 2, 1, 1, 1, 0.5);
         // no panic; alpha channel updated

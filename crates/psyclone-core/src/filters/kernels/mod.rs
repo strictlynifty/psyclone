@@ -3,7 +3,6 @@
 //! Gaussian Blur (box approx), Add Noise (deterministic), Unsharp Mask, High Pass.
 #![allow(clippy::indexing_slicing)] // pixel loops after buffer-size check
 #![allow(clippy::manual_checked_ops)]
-
 #![allow(missing_docs)]
 
 use serde::{Deserialize, Serialize};
@@ -171,15 +170,7 @@ pub fn dispatch_rgba8(
                 .and_then(|v| v.as_f64())
                 .unwrap_or(f64::from(radius.max(1)) * 2.0) as f32;
             crate::filters::blur_gallery::iris_blur_rgba8(
-                src,
-                dst,
-                width,
-                height,
-                cx,
-                cy,
-                inner,
-                outer,
-                radius,
+                src, dst, width, height, cx, cy, inner, outer, radius,
             );
         }
         KernelId::TiltShift => {
@@ -197,13 +188,7 @@ pub fn dispatch_rgba8(
                 .and_then(|v| v.as_f64())
                 .unwrap_or(f64::from(radius.max(1)) * 2.0) as f32;
             crate::filters::blur_gallery::tilt_shift_rgba8(
-                src,
-                dst,
-                width,
-                height,
-                band_y,
-                band_h,
-                radius,
+                src, dst, width, height, band_y, band_h, radius,
             );
         }
         KernelId::SpinBlur => {
@@ -244,14 +229,14 @@ pub fn dispatch_rgba8(
                 .or_else(|| params.get("radius"))
                 .and_then(|v| v.as_f64())
                 .unwrap_or(10.0) as i32;
-            let angle = params
-                .get("angle")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
+            let angle = params.get("angle").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             motion_blur_rgba8(width, height, src, dst, length.max(1), angle);
         }
         KernelId::MotionBlur => {
-            let length = params.get("length").and_then(|v| v.as_f64()).unwrap_or(10.0) as i32;
+            let length = params
+                .get("length")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(10.0) as i32;
             let angle = params.get("angle").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             motion_blur_rgba8(width, height, src, dst, length.max(1), angle);
         }
@@ -282,7 +267,10 @@ pub fn dispatch_rgba8(
             offset_rgba8(width, height, src, dst, dx, dy);
         }
         KernelId::Mosaic => {
-            let cell = params.get("cellSize").and_then(|v| v.as_f64()).unwrap_or(8.0) as u32;
+            let cell = params
+                .get("cellSize")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(8.0) as u32;
             mosaic_rgba8(width, height, src, dst, cell.max(1));
         }
         KernelId::Clouds => {
@@ -449,10 +437,7 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::HueSaturation => {
-            let hue = params
-                .get("hue")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
+            let hue = params.get("hue").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             let sat = params
                 .get("saturation")
                 .and_then(|v| v.as_f64())
@@ -532,18 +517,9 @@ pub fn dispatch_rgba8(
                 }
             } else {
                 // Flat mono keys: red/green/blue percent (copied to all output rows).
-                let rr = params
-                    .get("red")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(40.0) as f32;
-                let rg = params
-                    .get("green")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(40.0) as f32;
-                let rb = params
-                    .get("blue")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(20.0) as f32;
+                let rr = params.get("red").and_then(|v| v.as_f64()).unwrap_or(40.0) as f32;
+                let rg = params.get("green").and_then(|v| v.as_f64()).unwrap_or(40.0) as f32;
+                let rb = params.get("blue").and_then(|v| v.as_f64()).unwrap_or(20.0) as f32;
                 let constant = params
                     .get("constant")
                     .and_then(|v| v.as_f64())
@@ -560,10 +536,7 @@ pub fn dispatch_rgba8(
                 height,
                 src,
                 dst,
-                &crate::document::AdjustmentParams::ChannelMixer {
-                    matrix,
-                    monochrome,
-                },
+                &crate::document::AdjustmentParams::ChannelMixer { matrix, monochrome },
             );
         }
         KernelId::SurfaceBlur => {
@@ -597,14 +570,8 @@ pub fn dispatch_rgba8(
                     .and_then(|v| v.as_f64())
                     .unwrap_or(if i == 4 { 1.0 } else { 0.0 }) as f32;
             }
-            let scale = params
-                .get("scale")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0) as f32;
-            let offset = params
-                .get("offset")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
+            let scale = params.get("scale").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+            let offset = params.get("offset").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             custom_convolve_rgba8(width, height, src, dst, &k, scale.max(1e-6), offset);
         }
         KernelId::AutoTone => auto_tone_rgba8(width, height, src, dst),
@@ -631,9 +598,18 @@ pub fn dispatch_rgba8(
             shadows_highlights_rgba8(width, height, src, dst, shadows, highlights);
         }
         KernelId::ReplaceColor => {
-            let tr = params.get("targetR").and_then(|v| v.as_f64()).unwrap_or(255.0) as u8;
-            let tg = params.get("targetG").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
-            let tb = params.get("targetB").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
+            let tr = params
+                .get("targetR")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(255.0) as u8;
+            let tg = params
+                .get("targetG")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as u8;
+            let tb = params
+                .get("targetB")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as u8;
             let rr = params.get("repR").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
             let rg = params.get("repG").and_then(|v| v.as_f64()).unwrap_or(255.0) as u8;
             let rb = params.get("repB").and_then(|v| v.as_f64()).unwrap_or(0.0) as u8;
@@ -641,7 +617,15 @@ pub fn dispatch_rgba8(
                 .get("fuzziness")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(40.0) as i32;
-            replace_color_rgba8(width, height, src, dst, [tr, tg, tb], [rr, rg, rb], fuzz.max(1));
+            replace_color_rgba8(
+                width,
+                height,
+                src,
+                dst,
+                [tr, tg, tb],
+                [rr, rg, rb],
+                fuzz.max(1),
+            );
         }
         KernelId::ColorLookup => {
             // Prefer full .cube text when provided (**P3-19**).
@@ -653,16 +637,16 @@ pub fn dispatch_rgba8(
                     Err(e) => return Err(format!("cube LUT: {e}")),
                 }
             } else {
-                let lut = params
-                    .get("lut")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("warm");
+                let lut = params.get("lut").and_then(|v| v.as_str()).unwrap_or("warm");
                 color_lookup_rgba8(width, height, src, dst, lut);
             }
         }
         KernelId::SelectiveColor => {
             let c = params.get("cyan").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-            let m = params.get("magenta").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let m = params
+                .get("magenta")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as f32;
             let y = params.get("yellow").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             let k = params.get("black").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
             selective_color_rgba8(width, height, src, dst, c, m, y, k);
@@ -686,18 +670,9 @@ pub fn dispatch_rgba8(
             );
         }
         KernelId::Levels => {
-            let black = params
-                .get("black")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
-            let white = params
-                .get("white")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0) as f32;
-            let gamma = params
-                .get("gamma")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0) as f32;
+            let black = params.get("black").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let white = params.get("white").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+            let gamma = params.get("gamma").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
             apply_adjustment_lut_rgba8(
                 src,
                 dst,
@@ -721,14 +696,8 @@ pub fn dispatch_rgba8(
                 .get("exposure")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0) as f32;
-            let offset = params
-                .get("offset")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0) as f32;
-            let gamma = params
-                .get("gamma")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0) as f32;
+            let offset = params.get("offset").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+            let gamma = params.get("gamma").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
             apply_adjustment_lut_rgba8(
                 src,
                 dst,
@@ -1088,9 +1057,7 @@ fn blur_axis(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32, horizontal
 fn add_noise_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], amount: f32, seed: u32) {
     let n = (w as usize) * (h as usize);
     for i in 0..n {
-        let mut hsh = seed
-            ^ ((i as u32).wrapping_mul(0x9E37_79B9))
-            ^ ((i as u32) >> 16);
+        let mut hsh = seed ^ ((i as u32).wrapping_mul(0x9E37_79B9)) ^ ((i as u32) >> 16);
         hsh ^= hsh << 13;
         hsh ^= hsh >> 17;
         hsh ^= hsh << 5;
@@ -1328,7 +1295,6 @@ fn selective_color_rgba8(
     }
 }
 
-
 fn motion_blur_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], length: i32, angle_deg: f32) {
     let n = (w as usize) * (h as usize) * 4;
     if length <= 1 {
@@ -1535,9 +1501,7 @@ fn clouds_rgba8(w: u32, h: u32, dst: &mut [u8], seed: u32) {
     for i in 0..n {
         let x = (i as u32) % w;
         let y = (i as u32) / w;
-        let mut hsh = seed
-            ^ x.wrapping_mul(374761393)
-            ^ y.wrapping_mul(668265263);
+        let mut hsh = seed ^ x.wrapping_mul(374761393) ^ y.wrapping_mul(668265263);
         hsh = (hsh ^ (hsh >> 13)).wrapping_mul(1274126177);
         let v = (hsh & 0xff) as u8;
         let o = i * 4;
@@ -1563,10 +1527,9 @@ fn surface_blur_rgba8(w: u32, h: u32, src: &[u8], dst: &mut [u8], radius: i32, t
     for y in 0..hi {
         for x in 0..wi {
             let o = ((y * wi + x) * 4) as usize;
-            let cy = (i32::from(src[o]) * 77
-                + i32::from(src[o + 1]) * 150
-                + i32::from(src[o + 2]) * 29)
-                / 256;
+            let cy =
+                (i32::from(src[o]) * 77 + i32::from(src[o + 1]) * 150 + i32::from(src[o + 2]) * 29)
+                    / 256;
             let mut acc = [0u32; 3];
             let mut count = 0u32;
             for dy in -radius..=radius {
@@ -1672,8 +1635,15 @@ mod tests {
             src[i * 4 + 3] = 255;
         }
         let mut dst = vec![0u8; src.len()];
-        dispatch_rgba8(KernelId::AutoTone, &serde_json::json!({}), w, h, &src, &mut dst)
-            .unwrap();
+        dispatch_rgba8(
+            KernelId::AutoTone,
+            &serde_json::json!({}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
         // After stretch, extremes should approach 0 and 255
         let mut lo = 255u8;
         let mut hi = 0u8;
@@ -1730,8 +1700,15 @@ mod tests {
             src[i * 4 + 3] = 255;
         }
         let mut dst = vec![0u8; src.len()];
-        dispatch_rgba8(KernelId::AutoColor, &serde_json::json!({}), w, h, &src, &mut dst)
-            .unwrap();
+        dispatch_rgba8(
+            KernelId::AutoColor,
+            &serde_json::json!({}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
         // After WB, R should drop relative to G/B (not identical under integer math).
         assert!(dst[0] < 200, "r should decrease from cast");
         assert!(dst[1] > 100, "g should increase");
@@ -1980,8 +1957,15 @@ mod tests {
             src[o + 3] = 255;
         }
         let mut dst = vec![0u8; 64];
-        dispatch_rgba8(KernelId::Equalize, &serde_json::json!({}), w, h, &src, &mut dst)
-            .unwrap();
+        dispatch_rgba8(
+            KernelId::Equalize,
+            &serde_json::json!({}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
         assert_eq!(dst[3], 255);
         assert_eq!(dst.len(), src.len());
     }
@@ -2053,7 +2037,15 @@ mod tests {
         let h = 1u32;
         let src = vec![0u8, 128, 255, 200];
         let mut dst = vec![0u8; 4];
-        dispatch_rgba8(KernelId::Invert, &serde_json::json!({}), w, h, &src, &mut dst).unwrap();
+        dispatch_rgba8(
+            KernelId::Invert,
+            &serde_json::json!({}),
+            w,
+            h,
+            &src,
+            &mut dst,
+        )
+        .unwrap();
         assert_eq!(dst[0], 255);
         assert_eq!(dst[1], 127); // 255-128
         assert_eq!(dst[2], 0);

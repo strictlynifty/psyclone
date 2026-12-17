@@ -141,12 +141,15 @@ impl ScratchStore for MemoryScratch {
             .map_err(|_| ScratchError::Internal("scratch mutex poisoned"))?;
         g.put_ops = g.put_ops.saturating_add(1);
         // Adversarial: refuse if free-space hint says full.
-        if g.free_bytes_hint.is_some_and(|free| free < payload.len() as u64) {
+        if g.free_bytes_hint
+            .is_some_and(|free| free < payload.len() as u64)
+        {
             return Err(ScratchError::Full);
         }
-        let existing = g.records.get(&hash).map(|(bytes, refs)| {
-            (bytes.as_slice() == payload, *refs, bytes.len() as u64)
-        });
+        let existing = g
+            .records
+            .get(&hash)
+            .map(|(bytes, refs)| (bytes.as_slice() == payload, *refs, bytes.len() as u64));
         match existing {
             Some((true, refs, len)) => {
                 if refs == 0 {

@@ -1,4 +1,4 @@
-﻿//! Property tests for the tile store.
+//! Property tests for the tile store.
 //!
 //! Spec: [`10-Testing-Strategy.md` §3.2] and `11` §3.1. **P1-01** completes the storage
 //! half of the tile-store properties; cache-byte-ceiling and mip-invalidation land with
