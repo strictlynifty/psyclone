@@ -830,7 +830,14 @@ pub fn psy_submit(batch_json: &str) -> String {
         }
         // Default canvas when the first stroke arrives without an explicit open.
         // Shell mirror often starts at 800×600; callers may re-ensure via size later.
-        let _ = ensure_paint(800, 600);
+        // Only create the default when no workspace exists. `ensure_paint` replaces a
+        // workspace whose size differs, so calling it on every batch threw away any
+        // document that was not 800×600 (opened PSDs lost their canvas size, and the
+        // next command re-created an empty 800×600 workspace).
+        let missing = PAINT.with(|p| p.borrow().is_none());
+        if missing {
+            let _ = ensure_paint(800, 600);
+        }
 
         let mut revision = batch.seq;
         // One undo snapshot per batch for multi-dab clone/smudge flushes.
