@@ -71,6 +71,7 @@ import {
   setPresentDisplayLut,
 } from '../../viewport/presentSession.js';
 import { openBySignature } from './open.js';
+import { readPsyLayerNames } from './psyManifest.js';
 import { registerFileCommands } from './save.js';
 
 function pickFile(accept: string): Promise<File | null> {
@@ -5850,6 +5851,7 @@ export function registerShellFileCommands(): void {
         if (!file) return;
         const buf = new Uint8Array(await file.arrayBuffer());
         const info = await coreImportPsy(buf);
+        const psyNames = readPsyLayerNames(buf);
         if (!info) {
           run().setStatusMessage('Open .psy failed (corrupt or empty archive)');
           return;
@@ -5860,6 +5862,10 @@ export function registerShellFileCommands(): void {
           width: info.width,
           height: info.height,
           layerIds: info.layerIds,
+          // Saved names live in the archive manifest (core keeps them too).
+          layerNames: info.layerIds.map(
+            (lid, i) => psyNames.get(lid) ?? `Layer ${i + 1}`,
+          ),
         });
         if (doc.documentId) setPaintDocumentId(doc.documentId);
         run().openDocument(doc);
