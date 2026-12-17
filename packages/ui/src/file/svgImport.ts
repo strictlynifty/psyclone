@@ -224,8 +224,8 @@ export function flattenSvgPathD(d: string): {
       if (x0 == null || y0 == null) break;
       const x = rel ? cx + x0 : x0;
       const y = rel ? cy + y0 : y0;
-      const qx = lastQ ? 2 * cx - lastQ[0] : cx;
-      const qy = lastQ ? 2 * cy - lastQ[1] : cy;
+      const qx: number = lastQ ? 2 * cx - lastQ[0] : cx;
+      const qy: number = lastQ ? 2 * cy - lastQ[1] : cy;
       const c1x = cx + (2 / 3) * (qx - cx);
       const c1y = cy + (2 / 3) * (qy - cy);
       const c2x = x + (2 / 3) * (qx - x);

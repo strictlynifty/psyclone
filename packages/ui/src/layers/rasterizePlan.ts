@@ -81,7 +81,7 @@ export function planMirrorRasterize(
   }
 
   if (k === 'pixel' && target !== 'vectorMask' && target !== 'all') {
-    if (target === 'vectorMask' || layer.hasLayerMask) {
+    if (layer.hasLayerMask) {
       // fall through for mask-only ops
     } else {
       return {

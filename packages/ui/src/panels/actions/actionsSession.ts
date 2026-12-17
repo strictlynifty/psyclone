@@ -255,9 +255,9 @@ export function importActionJson(
 export function deleteAction(setName: string, actionName: string): boolean {
   const set = sets.find((s) => s.name === setName);
   if (!set) return false;
-  const before = set.actions.length;
-  set.actions = set.actions.filter((a) => a.name !== actionName);
-  if (set.actions.length === before) return false;
+  const idx = set.actions.findIndex((a) => a.name === actionName);
+  if (idx < 0) return false;
+  set.actions.splice(idx, 1);
   if (currentAction === actionName) {
     currentAction = set.actions[0]?.name ?? '';
   }
@@ -268,7 +268,7 @@ export function clearActionSteps(setName: string, actionName: string): boolean {
   const set = sets.find((s) => s.name === setName);
   const action = set?.actions.find((a) => a.name === actionName);
   if (!action) return false;
-  action.steps = [];
+  action.steps.length = 0;
   return true;
 }
 

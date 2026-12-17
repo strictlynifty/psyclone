@@ -354,7 +354,6 @@ export function PanelHost(props: PanelHostProps): ReactNode {
                 data-testid={`float-resize-${desc.id}`}
                 title={t('dock.resize')}
                 role="separator"
-                aria-orientation="both"
                 aria-label={`${t('dock.resize')} ${desc.title}`}
                 onPointerDown={(e) =>
                   onFloatResizeDown(

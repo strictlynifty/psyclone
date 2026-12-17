@@ -19,7 +19,7 @@ export type ColourRangePresetKey = (typeof COLOUR_RANGE_PRESETS)[number]['key'];
 
 /** Pack RGB triples into the protocol `extra_rgb` byte array. */
 export function packExtraRgb(
-  samples: readonly readonly [number, number, number][],
+  samples: ReadonlyArray<readonly [number, number, number]>,
 ): number[] {
   const out: number[] = [];
   for (const s of samples) {

@@ -79,12 +79,14 @@ function toImageDataPixels(
   width: number,
   height: number,
   pixels: Uint8ClampedArray | Uint8Array,
-): Uint8ClampedArray | null {
+): Uint8ClampedArray<ArrayBuffer> | null {
   const needed = width * height * 4;
   if (width < 1 || height < 1 || pixels.length < needed) return null;
   // Always allocate a tight buffer — ImageData rejects shared/partial views in
-  // some environments (and jsdom is picky about buffer ownership).
-  const copy = new Uint8ClampedArray(needed);
+  // some environments (and jsdom is picky about buffer ownership). Typed as
+  // ArrayBuffer-backed so ImageData's ImageDataArray overload accepts it.
+  const buffer = new ArrayBuffer(needed);
+  const copy = new Uint8ClampedArray(buffer);
   copy.set(pixels.subarray(0, needed));
   return copy;
 }

@@ -51,8 +51,8 @@ export function sampleRoi(
   const half = Math.floor(size / 2);
   let x = Math.floor(cx) - half;
   let y = Math.floor(cy) - half;
-  let w = size;
-  let h = size;
+  let w: number = size;
+  let h: number = size;
   if (x < 0) {
     w += x;
     x = 0;

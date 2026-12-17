@@ -65,7 +65,7 @@ function getT(): TransformState | null {
 }
 
 function setT(t: TransformState): void {
-  (globalThis as { __psySelXform: TransformState }).__psySelXform = t;
+  (globalThis as unknown as { __psySelXform: TransformState }).__psySelXform = t;
 }
 
 function paintSelXform(

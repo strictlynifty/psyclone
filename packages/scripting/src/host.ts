@@ -3,7 +3,7 @@
  * filesystem/network require explicit capabilities.
  */
 
-import { ScriptSandbox, type Capability } from '../sandbox/index.ts';
+import { ScriptSandbox, type Capability } from '../sandbox/index.js';
 
 export type CommandHandler = (
   commandId: string,

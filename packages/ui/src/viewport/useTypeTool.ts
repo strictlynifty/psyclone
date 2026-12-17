@@ -503,7 +503,7 @@ export function rasterizeTextRgba(
   const img = ctx.getImageData(0, 0, w, h);
   let width = w;
   let height = h;
-  let pixels = img.data;
+  let pixels: Uint8ClampedArray = img.data;
   // Warp Text (**P3-18**) — mesh remap after glyph rasterization.
   if (
     (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend !== 0) ||
@@ -1244,7 +1244,7 @@ export function useTypeTool(): void {
         /* platform / fonts API */
       }
       // Core/host advances for wrap metrics + status (raster still canvas bake).
-      let advanceNote = faceSource;
+      let advanceNote: string = faceSource;
       let wrapAdvances: number[] | null = null;
       try {
         const { resolveAdvances, totalAdvance } = await import(

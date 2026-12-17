@@ -107,9 +107,7 @@ export async function loadHostFontData(
  * OS-common family names for multi-script fallback (**P3-16 / exit #6**).
  * Used by Type panel CSS stack and host→policy mapping — not a guarantee of ink.
  */
-export const SCRIPT_FALLBACK_FAMILIES: Readonly<
-  Record<string, readonly string[]>
-> = {
+export const SCRIPT_FALLBACK_FAMILIES = {
   latin: ['Segoe UI', 'Arial', 'Helvetica', 'system-ui', 'sans-serif'],
   cyrillic: ['Segoe UI', 'Arial', 'DejaVu Sans', 'Noto Sans', 'sans-serif'],
   greek: ['Segoe UI', 'Arial', 'Noto Sans', 'sans-serif'],
@@ -138,7 +136,7 @@ export const SCRIPT_FALLBACK_FAMILIES: Readonly<
     'Segoe UI Symbol',
     'emoji',
   ],
-} as const;
+} as const satisfies Record<string, readonly string[]>;
 
 /** CSS font-family stack for a script role (Type commit / preview). */
 export function cssStackForScript(script: keyof typeof SCRIPT_FALLBACK_FAMILIES): string {

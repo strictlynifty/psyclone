@@ -88,7 +88,7 @@ export function decodeTgaRgba8(
 
   if (!topLeft && h > 1) {
     const row = w * 4;
-    for (let y = 0; y < (h / 2) | 0; y++) {
+    for (let y = 0; y < ((h / 2) | 0); y++) {
       const a = y * row;
       const b = (h - 1 - y) * row;
       for (let x = 0; x < row; x++) {
