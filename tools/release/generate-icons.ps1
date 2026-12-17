@@ -75,13 +75,27 @@ foreach ($s in @(16,24,32,48,64,128,256,512,1024)) {
 Save-Png $master (Join-Path $outDir "icon.png") 1024
 Save-Png $master (Join-Path $outDir "icon-512.png") 512
 
-# ICO
+# ICO. BinaryWriter.Write([uint16]) is overload-resolved to a wider integer on
+# Windows PowerShell, which wrote a header whose image count was 0. electron-builder
+# then reports "provided: 0x0". Write each little-endian field as explicit bytes.
+function Write-Le16([IO.BinaryWriter]$bw, [int]$v) {
+  $bw.Write([byte]($v -band 0xFF))
+  $bw.Write([byte](($v -shr 8) -band 0xFF))
+}
+function Write-Le32([IO.BinaryWriter]$bw, [int]$v) {
+  $bw.Write([byte]($v -band 0xFF))
+  $bw.Write([byte](($v -shr 8) -band 0xFF))
+  $bw.Write([byte](($v -shr 16) -band 0xFF))
+  $bw.Write([byte](($v -shr 24) -band 0xFF))
+}
 $pngPaths = @(16,24,32,48,64,128,256) | ForEach-Object { Join-Path $iconsDir "${_}x${_}.png" }
 $pngList = New-Object System.Collections.Generic.List[byte[]]
 foreach ($p in $pngPaths) { $pngList.Add([IO.File]::ReadAllBytes($p)) | Out-Null }
 $ms = New-Object IO.MemoryStream
 $bw = New-Object IO.BinaryWriter $ms
-$bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]$pngList.Count)
+Write-Le16 $bw 0
+Write-Le16 $bw 1
+Write-Le16 $bw $pngList.Count
 $offset = 6 + 16 * $pngList.Count
 $metas = @()
 for ($i = 0; $i -lt $pngList.Count; $i++) {
@@ -93,7 +107,10 @@ for ($i = 0; $i -lt $pngList.Count; $i++) {
 }
 foreach ($e in $metas) {
   $bw.Write([byte]$e.wb); $bw.Write([byte]$e.hb); $bw.Write([byte]0); $bw.Write([byte]0)
-  $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$e.len); $bw.Write([uint32]$e.off)
+  Write-Le16 $bw 1
+  Write-Le16 $bw 32
+  Write-Le32 $bw $e.len
+  Write-Le32 $bw $e.off
 }
 foreach ($b in $pngList) { $bw.Write($b) }
 $bw.Flush(); [IO.File]::WriteAllBytes((Join-Path $outDir "icon.ico"), $ms.ToArray())
