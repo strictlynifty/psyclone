@@ -10072,7 +10072,6 @@ export function registerShellFileCommands(): void {
       id: asCommandId('file.saveAsPsd'),
       label: 'Save As PSD…',
       menuPath: ['File'],
-      accelerator: 'CmdOrCtrl+Shift+S',
       isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
       run: () => runExportPsd(),
     });
