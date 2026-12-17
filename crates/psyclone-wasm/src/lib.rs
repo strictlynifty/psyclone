@@ -968,6 +968,18 @@ pub fn psy_submit(batch_json: &str) -> String {
                     })?;
                     ensure_doc_has_layer(cw, ch, *layer, "Layer").map_err(cmd_err)?;
                 }
+                Command::SetPaintLayerName { layer, name } => {
+                    // Display name only (saved in .psy); no undo snapshot.
+                    PAINT.with(|p| {
+                        let mut slot = p.borrow_mut();
+                        if let Some(ws) = slot.as_mut()
+                            && ws.has_layer(*layer)
+                        {
+                            ws.set_layer_name(*layer, name.clone());
+                            revision = ws.revision().max(batch.seq);
+                        }
+                    });
+                }
                 Command::RemovePaintLayer { layer } => {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();

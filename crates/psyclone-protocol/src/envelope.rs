@@ -206,6 +206,14 @@ pub enum Command {
         /// Layer to drop.
         layer: crate::id::LayerId,
     },
+    /// Set a paint layer's display name so it is saved in the `.psy` manifest.
+    /// Metadata only: does not touch the DocTree and does not add an undo step.
+    SetPaintLayerName {
+        /// Layer identity (same ULID mapping as strokes).
+        layer: crate::id::LayerId,
+        /// New display name; empty clears it.
+        name: String,
+    },
     /// Translate a paint layer's pixels by `(dx, dy)` document pixels (**P1-25 / Move**).
     /// Content that leaves the canvas is clipped; empty space is transparent.
     TranslatePaintLayer {

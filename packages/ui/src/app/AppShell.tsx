@@ -6,6 +6,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { startLayerNameSync } from '../history/layerNameSync.js';
+
 import {
   asCommandId,
   runCommand,
@@ -1017,6 +1019,10 @@ export function AppShell() {
     });
   }, []);
   useCoreBoot();
+  // Mirror UI layer names into the core so .psy saves keep them.
+  useEffect(() => {
+    startLayerNameSync();
+  }, []);
   usePerfHudShortcut();
   useRegisterCommands();
   // Bridge registered accelerators (e.g. file.saveAs = CmdOrCtrl+Shift+S) to
