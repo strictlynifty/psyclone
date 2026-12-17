@@ -86,7 +86,7 @@ Pull requests are welcome, but this is a side project, so replies may be slow.
 ## Support
 
 Psyclone is free. If it's useful or fun for you and you'd like to say thanks, you can
-leave a tip at https://strictlynifty.gumroad.com. Totally optional.
+leave a tip at https://strictlynifty.gumroad.com/l/psyclone. Totally optional.
 
 ## Licence
 
