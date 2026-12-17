@@ -59,7 +59,6 @@ function tryReadDescriptor(raw: Uint8Array): { value: DescValue | null; error?: 
   try {
     // Some tagged blocks prefix version u32 before descriptor.
     if (raw.byteLength < 4) return { value: null, error: 'too short' };
-    const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     // Try at 0, then after u32 version (common for lfx2/SoLd).
     for (const start of [0, 4, 8]) {
       if (start >= raw.byteLength) break;

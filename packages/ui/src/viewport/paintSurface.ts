@@ -153,7 +153,7 @@ export function compositeToCanvas(
   }
   if (docW <= 0 || docH <= 0) return;
   const pad = 24 * dpr;
-  const { scale, ox, oy, dw, dh } = fitDocumentScale(
+  const { ox, oy, dw, dh } = fitDocumentScale(
     canvas.width,
     canvas.height,
     docW,

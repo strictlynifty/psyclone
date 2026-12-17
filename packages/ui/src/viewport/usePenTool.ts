@@ -27,7 +27,6 @@ import {
   getDraftAnchors,
   setDraftAnchors,
   smoothCurvatureHandles,
-  type PenAnchor,
 } from './pathSession.js';
 import { fitDocumentScale } from './paintSurface.js';
 

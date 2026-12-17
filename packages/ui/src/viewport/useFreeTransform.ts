@@ -20,7 +20,6 @@ import {
 import {
   applyHandleDelta,
   defaultTransform,
-  handlePositions,
   type TransformHandle,
   type TransformState,
 } from '../tools/transform/index.js';

@@ -228,7 +228,7 @@ export function Toolbar(): ReactNode {
 
   const onSlotPointerUp = (
     e: ReactPointerEvent<HTMLButtonElement>,
-    slot: ToolbarSlot,
+    _slot: ToolbarSlot,
     shownId: string,
   ): void => {
     const p = pressRef.current;

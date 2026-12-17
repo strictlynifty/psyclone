@@ -238,7 +238,6 @@ export function readAseSwatches(buf: Uint8Array): AseSwatch[] {
 /** Build a minimal synthetic ASE buffer for tests. */
 export function writeAseSwatchesForTest(swatches: readonly { name: string; r: number; g: number; b: number }[]): Uint8Array {
   const parts: Uint8Array[] = [];
-  const enc = new TextEncoder();
   // header ASEF + version 1.0 + count
   const header = new Uint8Array(12);
   header[0] = 0x41;

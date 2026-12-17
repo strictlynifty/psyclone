@@ -32,7 +32,6 @@ import {
 let basemap: HTMLCanvasElement | null = null;
 let thumb: HTMLCanvasElement | null = null;
 let thumbDocW = 0;
-let thumbDocH = 0;
 
 function captureBasemap(canvas: HTMLCanvasElement): void {
   const snap = document.createElement('canvas');
@@ -128,7 +127,6 @@ async function loadLayerThumb(mirrorId: string, docW: number, docH: number): Pro
   ctx.putImageData(img, 0, 0);
   thumb = c;
   thumbDocW = docW;
-  thumbDocH = docH;
   return true;
 }
 
@@ -549,16 +547,16 @@ export function useMoveTool(): void {
           try {
             const { autoNestLayer, getArtboards, getLayerArtboard } =
               await import('../panels/artboards/artboardsSession.js');
-            const b = await coreLayerContentBounds(id);
+            const b = await coreLayerContentBounds(moveId);
             if (b && b.width > 0) {
               const cx = Math.round(b.x + b.width / 2);
               const cy = Math.round(b.y + b.height / 2);
-              const prevBoard = getLayerArtboard(id);
-              const boardId = autoNestLayer(id, cx, cy);
+              const prevBoard = getLayerArtboard(moveId);
+              const boardId = autoNestLayer(moveId, cx, cy);
               // Best-effort core sync (no-op when wasm lacks psy_artboard_op).
               try {
                 const { coreArtboardAutoNest } = await import('./corePaint.js');
-                await coreArtboardAutoNest(id, cx, cy);
+                await coreArtboardAutoNest(moveId, cx, cy);
               } catch {
                 /* optional */
               }
@@ -574,7 +572,7 @@ export function useMoveTool(): void {
                       boardId
                         ? `Artboard membership → ${boardId}`
                         : 'Artboard membership clear',
-                      { layerId: id, artboardId: boardId },
+                      { layerId: moveId, artboardId: boardId },
                     );
                   }
                 } catch {

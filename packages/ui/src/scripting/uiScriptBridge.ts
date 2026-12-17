@@ -21,7 +21,6 @@ export function createUiScriptHandler(): CommandHandler {
       const v = Number(params[k]);
       return Number.isFinite(v) ? v : fallback;
     };
-    const bool = (k: string): boolean => Boolean(params[k]);
 
     switch (commandId) {
       case 'setLayerOpacity': {

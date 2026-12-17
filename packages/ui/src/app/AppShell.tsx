@@ -1970,7 +1970,6 @@ export function AppShell() {
               }
               const {
                 coreFlattenRgbaBytes,
-                coreEnsureLayer,
                 coreLoadLayerPixels,
                 coreFlattenToCanvas,
                 isCorePaintAvailable,
@@ -4339,7 +4338,7 @@ export function AppShell() {
                     await import('../patterns/patternStore.js')
                   ).resolveFillPatternId() ??
                   undefined
-                : styleParams?.patternId;
+                : undefined;
             const ok = await withStructuralSnapshot('Layer Style', before, () =>
               coreSetPaintLayerStyle(
                 layerId,
