@@ -795,22 +795,28 @@ export function LayersPanel(): ReactNode {
           title={t('layers.bringForward')}
           data-testid="layer-move-up"
           onClick={() => {
-            const id = useSessionStore.getState().document.activeLayerId;
-            const name =
-              id ? useSessionStore.getState().document.layers[id]?.name : null;
+            const before = useSessionStore.getState().document;
+            const id = before.activeLayerId;
+            const name = id ? before.layers[id]?.name : null;
             moveActiveLayer('up');
             if (id && isCorePaintAvailable()) {
               // coreReorderLayer records reorderLayer when Record is on.
-              void coreReorderLayer(id, true).then((ok) => {
-                presentActive();
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok
-                      ? `Brought “${name ?? id}” forward`
-                      : `Mirror moved “${name}”; core reorder failed`,
-                  );
-              });
+              void import('../../history/structuralHistory.js')
+                .then(({ withStructuralSnapshot }) =>
+                  withStructuralSnapshot('Bring Forward', before, () =>
+                    coreReorderLayer(id, true),
+                  ),
+                )
+                .then((ok) => {
+                  presentActive();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      ok
+                        ? `Brought “${name ?? id}” forward`
+                        : `Mirror moved “${name}”; core reorder failed`,
+                    );
+                });
             } else {
               if (id) {
                 void import('../actions/actionsSession.js').then(
@@ -835,21 +841,27 @@ export function LayersPanel(): ReactNode {
           title={t('layers.sendBackward')}
           data-testid="layer-move-down"
           onClick={() => {
-            const id = useSessionStore.getState().document.activeLayerId;
-            const name =
-              id ? useSessionStore.getState().document.layers[id]?.name : null;
+            const before = useSessionStore.getState().document;
+            const id = before.activeLayerId;
+            const name = id ? before.layers[id]?.name : null;
             moveActiveLayer('down');
             if (id && isCorePaintAvailable()) {
-              void coreReorderLayer(id, false).then((ok) => {
-                presentActive();
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok
-                      ? `Sent “${name ?? id}” backward`
-                      : `Mirror moved “${name}”; core reorder failed`,
-                  );
-              });
+              void import('../../history/structuralHistory.js')
+                .then(({ withStructuralSnapshot }) =>
+                  withStructuralSnapshot('Send Backward', before, () =>
+                    coreReorderLayer(id, false),
+                  ),
+                )
+                .then((ok) => {
+                  presentActive();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      ok
+                        ? `Sent “${name ?? id}” backward`
+                        : `Mirror moved “${name}”; core reorder failed`,
+                    );
+                });
             } else {
               if (id) {
                 void import('../actions/actionsSession.js').then(
@@ -874,11 +886,18 @@ export function LayersPanel(): ReactNode {
           title={t('layers.delete')}
           data-testid="layer-delete"
           onClick={() => {
+            const before = useSessionStore.getState().document;
             const id = removeActiveLayer();
             if (id && isCorePaintAvailable()) {
-              void coreRemoveLayer(id).then(() => {
-                presentActive();
-              });
+              void import('../../history/structuralHistory.js')
+                .then(({ withStructuralSnapshot }) =>
+                  withStructuralSnapshot('Delete Layer', before, () =>
+                    coreRemoveLayer(id),
+                  ),
+                )
+                .then(() => {
+                  presentActive();
+                });
             }
           }}
         >

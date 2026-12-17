@@ -4319,26 +4319,39 @@ export function AppShell() {
                 patternNote = ' · no defined pattern (Edit ▸ Define Pattern first)';
               }
             }
-            const ok = await coreSetPaintLayerStyle(
-              layerId,
-              effect,
-              enabled,
-              {
-                ...styleParams,
-                patternId:
-                  effect === 'patternOverlay'
-                    ? params?.patternId ??
-                      (await import('../patterns/patternStore.js')).resolveFillPatternId() ??
-                      undefined
-                    : styleParams?.patternId,
-              },
+            const before = useSessionStore.getState().document;
+            const { withStructuralSnapshot } = await import(
+              '../history/structuralHistory.js'
+            );
+            const resolvedPatternId =
+              effect === 'patternOverlay'
+                ? params?.patternId ??
+                  (
+                    await import('../patterns/patternStore.js')
+                  ).resolveFillPatternId() ??
+                  undefined
+                : styleParams?.patternId;
+            const ok = await withStructuralSnapshot('Layer Style', before, () =>
+              coreSetPaintLayerStyle(
+                layerId,
+                effect,
+                enabled,
+                {
+                  ...styleParams,
+                  patternId: resolvedPatternId,
+                },
+              ),
             );
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',
             );
             if (ok && canvas && coreDocumentHasPixels()) {
               const v = useSessionStore.getState().view;
-              // Style changes can expand exterior — force full flatten.
+              // Style changes can expand exterior — force full flatten and
+              // drop the doc-cache so the ROI patcher can't paper over the
+              // new shadow with the pre-style composite (handoff item 3).
+              const vp = await import('../viewport/viewPresent.js');
+              vp.clearDocCache();
               void coreFlattenToCanvas(
                 canvas,
                 d.width,

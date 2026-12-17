@@ -135,6 +135,17 @@ export async function coreResetWorkspace(width: number, height: number): Promise
   const r = await handle.submit(batch);
   if (isOk(r) && r.value.ok) {
     coreHasPixels = false;
+    // Core's `ResetPaintWorkspace` drops `PAINT_UNDO`; drop the UI-side
+    // structural mirror history too so a cross-document Undo can't restore
+    // the previous file's layer stack.
+    try {
+      const { clearStructuralHistory } = await import(
+        '../history/structuralHistory.js'
+      );
+      clearStructuralHistory();
+    } catch {
+      /* optional */
+    }
     return true;
   }
   return false;
@@ -2724,29 +2735,35 @@ export interface LayerThumbPixels {
 }
 
 /**
- * Move a paint layer one step in stack order.
+ * Move a paint layer one or more steps in stack order.
  * Records `reorderLayer` when Actions Record is on (unless `record: false`).
+ *
+ * `steps` defaults to 1 (Bring Forward / Send Backward). Bring to Front and
+ * Send to Back pass `steps > 1`; all N moves go through a single batch so the
+ * core's per-batch snapshot gives a single Undo entry for the whole move.
  */
 export async function coreReorderLayer(
   mirrorLayerId: string,
   towardTop: boolean,
-  opts?: { record?: boolean },
+  opts?: { record?: boolean; steps?: number },
 ): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
+  const steps = Math.max(1, Math.floor(opts?.steps ?? 1));
+  const layer = layerIdFromMirrorKey(mirrorLayerId);
+  const commands: Command[] = [];
+  for (let i = 0; i < steps; i++) {
+    commands.push({ op: 'ReorderPaintLayer', layer, toward_top: towardTop });
+  }
   const batch: CommandBatch = {
-    batchId: `reorder-${mirrorLayerId}-${towardTop}`,
+    batchId: `reorder-${mirrorLayerId}-${towardTop}-${steps}`,
     documentId: docId,
     baseRevision: null,
     transaction: 'atomic',
-    history: { kind: 'none' },
-    commands: [
-      {
-        op: 'ReorderPaintLayer',
-        layer: layerIdFromMirrorKey(mirrorLayerId),
-        toward_top: towardTop,
-      },
-    ],
+    // `kind: 'entry'` so the paint-host snapshot the core takes is paired with
+    // a UI-side structural mirror snapshot (handoff item 2).
+    history: { kind: 'entry', label: steps > 1 ? (towardTop ? 'Bring to Front' : 'Send to Back') : (towardTop ? 'Bring Forward' : 'Send Backward') },
+    commands,
     deadlineMs: null,
     seq: nextSeq(),
   };
@@ -2761,7 +2778,7 @@ export async function coreReorderLayer(
         recordActionStep(
           'reorderLayer',
           towardTop ? 'Bring layer forward' : 'Send layer backward',
-          { layerId: mirrorLayerId, towardTop },
+          { layerId: mirrorLayerId, towardTop, steps },
         );
       }
     } catch {
@@ -3925,6 +3942,15 @@ export async function coreImportPsy(bytes: Uint8Array): Promise<WorkspaceInfo | 
   const r = await handle.submit(batch);
   if (!isOk(r) || !r.value.ok) return null;
   coreHasPixels = true;
+  // Core `ImportPsy` clears paint history; drop UI structural snapshots too.
+  try {
+    const { clearStructuralHistory } = await import(
+      '../history/structuralHistory.js'
+    );
+    clearStructuralHistory();
+  } catch {
+    /* optional */
+  }
   return coreWorkspaceInfo();
 }
 

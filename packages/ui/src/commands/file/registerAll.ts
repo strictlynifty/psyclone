@@ -1534,14 +1534,20 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const colors = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'];
-        const n = run().document.roots.length;
+        const before = run().document;
+        const n = before.roots.length;
         const name = `Layer ${n}`;
         const color = colors[n % colors.length]!;
         run().addLayer(name, color);
         const d = run().document;
         const id = d.activeLayerId;
         if (isCorePaintAvailable() && id) {
-          const ok = await coreEnsureLayer(id, false);
+          const { withStructuralSnapshot } = await import(
+            '../../history/structuralHistory.js'
+          );
+          const ok = await withStructuralSnapshot('New Layer', before, () =>
+            coreEnsureLayer(id, false),
+          );
           presentCore(d.width, d.height);
           run().setStatusMessage(
             ok
@@ -1843,19 +1849,21 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => !!run().document.activeLayerId,
       run: async () => {
-        // The mirror moves the layer in one go; the core only moves one step
-        // at a time, so replay the same number of steps there. Without this
-        // the Layers panel and the rendered canvas disagree about the order.
         const before = run().document;
         const id = before.activeLayerId;
         const from = id ? before.roots.indexOf(id) : -1;
         run().bringActiveToFront();
         if (!id || from < 0 || !isCorePaintAvailable()) return;
         const steps = before.roots.length - 1 - from;
-        let ok = true;
-        for (let i = 0; i < steps && ok; i++) {
-          ok = await coreReorderLayer(id, true);
-        }
+        if (steps < 1) return;
+        const { withStructuralSnapshot } = await import(
+          '../../history/structuralHistory.js'
+        );
+        const ok = await withStructuralSnapshot(
+          'Bring to Front',
+          before,
+          () => coreReorderLayer(id, true, { steps }),
+        );
         presentCore(before.width, before.height);
         if (!ok) run().setStatusMessage('Bring to Front: core reorder failed');
       },
@@ -1872,19 +1880,21 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => !!run().document.activeLayerId,
       run: async () => {
-        // The mirror moves the layer in one go; the core only moves one step
-        // at a time, so replay the same number of steps there. Without this
-        // the Layers panel and the rendered canvas disagree about the order.
         const before = run().document;
         const id = before.activeLayerId;
         const from = id ? before.roots.indexOf(id) : -1;
         run().sendActiveToBack();
         if (!id || from < 0 || !isCorePaintAvailable()) return;
         const steps = from;
-        let ok = true;
-        for (let i = 0; i < steps && ok; i++) {
-          ok = await coreReorderLayer(id, false);
-        }
+        if (steps < 1) return;
+        const { withStructuralSnapshot } = await import(
+          '../../history/structuralHistory.js'
+        );
+        const ok = await withStructuralSnapshot(
+          'Send to Back',
+          before,
+          () => coreReorderLayer(id, false, { steps }),
+        );
         presentCore(before.width, before.height);
         if (!ok) run().setStatusMessage('Send to Back: core reorder failed');
       },
@@ -3707,7 +3717,8 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => !!run().document.activeLayerId,
       run: async () => {
-        const srcId = run().document.activeLayerId;
+        const before = run().document;
+        const srcId = before.activeLayerId;
         if (!srcId) return;
         const destId = run().duplicateActiveLayer();
         if (!destId) {
@@ -3716,8 +3727,14 @@ export function registerShellFileCommands(): void {
         }
         const d = run().document;
         if (isCorePaintAvailable()) {
-          // Dual-write records destLayerId/newLayerId inside coreDuplicateLayer.
-          const ok = await coreDuplicateLayer(srcId, destId);
+          const { withStructuralSnapshot } = await import(
+            '../../history/structuralHistory.js'
+          );
+          const ok = await withStructuralSnapshot(
+            'Duplicate Layer',
+            before,
+            () => coreDuplicateLayer(srcId, destId),
+          );
           presentCore(d.width, d.height);
           run().setStatusMessage(
             ok
@@ -3745,6 +3762,7 @@ export function registerShellFileCommands(): void {
         return !run().document.layers[id]?.locked;
       },
       run: async () => {
+        const before = run().document;
         const id = run().removeActiveLayer();
         if (!id) {
           run().setStatusMessage('Cannot delete (locked or none)');
@@ -3762,7 +3780,12 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
-          await coreRemoveLayer(id, { record: false });
+          const { withStructuralSnapshot } = await import(
+            '../../history/structuralHistory.js'
+          );
+          await withStructuralSnapshot('Delete Layer', before, () =>
+            coreRemoveLayer(id, { record: false }),
+          );
           const d = run().document;
           presentCore(d.width, d.height);
         }
@@ -3797,8 +3820,13 @@ export function registerShellFileCommands(): void {
         }
         const lower = roots[i - 1]!;
         if (isCorePaintAvailable()) {
+          const { withStructuralSnapshot } = await import(
+            '../../history/structuralHistory.js'
+          );
           // record:false — explicit step below carries intoLayerId.
-          const ok = await coreMergeDown(upper, { record: false });
+          const ok = await withStructuralSnapshot('Merge Down', d, () =>
+            coreMergeDown(upper, { record: false }),
+          );
           if (ok) {
             // Mirror: drop upper, keep lower active.
             run().setActiveLayer(upper);
@@ -4123,7 +4151,12 @@ export function registerShellFileCommands(): void {
             return L && L.visible && L.kind !== 'group';
           }) ?? d.roots[0];
         if (!dest) return;
-        const ok = await coreFlattenVisible(dest);
+        const { withStructuralSnapshot } = await import(
+          '../../history/structuralHistory.js'
+        );
+        const ok = await withStructuralSnapshot('Merge Visible', d, () =>
+          coreFlattenVisible(dest),
+        );
         if (!ok) {
           run().setStatusMessage('Merge Visible failed');
           return;
@@ -4165,7 +4198,12 @@ export function registerShellFileCommands(): void {
         const d = run().document;
         const dest = d.roots[0];
         if (!dest) return;
-        const ok = await coreFlattenVisible(dest);
+        const { withStructuralSnapshot } = await import(
+          '../../history/structuralHistory.js'
+        );
+        const ok = await withStructuralSnapshot('Flatten Image', d, () =>
+          coreFlattenVisible(dest),
+        );
         if (ok) {
           const doc = mirrorFromCoreLayers({
             title: d.title,
@@ -4187,10 +4225,15 @@ export function registerShellFileCommands(): void {
   }
 
   /**
-   * After paint undo/redo: restore **pixels only**. Never rebuild the document
-   * mirror from WorkspaceInfo — that was resetting every layer to blend "norm",
-   * generic names, and often wrong size perception (openDocument replace).
-   * Only patch width/height if crop/resize actually changed the canvas.
+   * After paint undo/redo: restore pixels **and** — when the just-undone entry
+   * was a structural op — the paired UI mirror snapshot (handoff item 2). For
+   * paint-only ops the mirror isn't touched so the Layers panel keeps names,
+   * blend modes, and group collapse state.
+   *
+   * The paired snapshot lives in `structuralHistory`; its `undoDepthBefore`
+   * matches the core's `PaintUndoInfo.undo_depth` *after* a successful
+   * `UndoPaint`. If it matches, the pre-op mirror is swapped in; otherwise
+   * the pure-paint message is shown.
    */
   async function afterPaintHistory(label: 'Undo' | 'Redo', ok: boolean): Promise<void> {
     if (!ok) {
@@ -4209,9 +4252,28 @@ export function registerShellFileCommands(): void {
     } catch {
       /* optional */
     }
-    // CRITICAL: never openDocument / mirrorFromCoreLayers here.
+    // Structural pair — swap the mirror to what it was before the structural
+    // op, otherwise the Layers panel still shows the post-op stack.
+    const {
+      onUndo: onStructuralUndo,
+      onRedo: onStructuralRedo,
+    } = await import('../../history/structuralHistory.js');
+    const { corePaintUndoInfo } = await import('../../viewport/corePaint.js');
+    const paintInfo = await corePaintUndoInfo();
+    let structuralApplied = false;
+    if (paintInfo) {
+      const currentMirror = run().document;
+      const restored =
+        label === 'Undo'
+          ? onStructuralUndo(paintInfo.undoDepth, currentMirror)
+          : onStructuralRedo(paintInfo.undoDepth, currentMirror);
+      if (restored) {
+        run().setDocument(restored);
+        structuralApplied = true;
+      }
+    }
+    // Pixel-only ops: never openDocument / mirrorFromCoreLayers here.
     // Structure (names, blend modes, groups) stays in the UI mirror.
-    // Only paint tiles change in the core.
     const d = run().document;
     const info = await coreWorkspaceInfo();
     const { paintHistorySizePatch } = await import('../../history/paintHistory.js');
@@ -4241,10 +4303,18 @@ export function registerShellFileCommands(): void {
       });
       presentCore(size.width, size.height);
     } else {
+      // Structural restore replaces the mirror but doesn't itself invalidate
+      // the present cache — drop it so the next flatten rebuilds from core.
+      if (structuralApplied) {
+        const vp = await import('../../viewport/viewPresent.js');
+        vp.clearDocCache();
+      }
       presentCore(d.width, d.height);
     }
     run().setStatusMessage(
-      `${label} · paint only (layer structure / blend modes kept)`,
+      structuralApplied
+        ? `${label} · layer structure restored`
+        : `${label} · paint only (layer structure / blend modes kept)`,
     );
   }
 
