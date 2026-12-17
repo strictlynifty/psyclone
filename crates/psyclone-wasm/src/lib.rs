@@ -847,8 +847,7 @@ pub fn psy_submit(batch_json: &str) -> String {
                     PAINT.with(|p| {
                         let mut slot = p.borrow_mut();
                         if slot.is_none() {
-                            *slot =
-                                Some(PaintWorkspace::new(800, 600, 128).map_err(|e| cmd_err(e))?);
+                            *slot = Some(PaintWorkspace::new(800, 600, 128).map_err(cmd_err)?);
                         }
                         let ws = slot.as_mut().ok_or_else(|| {
                             cmd_err(PsyError::new(
