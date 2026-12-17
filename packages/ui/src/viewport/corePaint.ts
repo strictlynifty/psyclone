@@ -11,6 +11,7 @@ import type { BrushSpec, Command, CommandBatch, LayerId } from '@psyclone/shared
 import { isOk } from '@psyclone/core-bindings';
 
 import { coreHandle } from '../app/coreConnection.js';
+import { emitCoreHistoryReset } from '../history/coreHistoryReset.js';
 
 /** Crockford base-32 ULID length on the wire (ADR-029). */
 const ULID_LEN = 26;
@@ -138,14 +139,7 @@ export async function coreResetWorkspace(width: number, height: number): Promise
     // Core's `ResetPaintWorkspace` drops `PAINT_UNDO`; drop the UI-side
     // structural mirror history too so a cross-document Undo can't restore
     // the previous file's layer stack.
-    try {
-      const { clearStructuralHistory } = await import(
-        '../history/structuralHistory.js'
-      );
-      clearStructuralHistory();
-    } catch {
-      /* optional */
-    }
+    emitCoreHistoryReset();
     return true;
   }
   return false;
@@ -3944,14 +3938,7 @@ export async function coreImportPsy(bytes: Uint8Array): Promise<WorkspaceInfo | 
   if (!isOk(r) || !r.value.ok) return null;
   coreHasPixels = true;
   // Core `ImportPsy` clears paint history; drop UI structural snapshots too.
-  try {
-    const { clearStructuralHistory } = await import(
-      '../history/structuralHistory.js'
-    );
-    clearStructuralHistory();
-  } catch {
-    /* optional */
-  }
+  emitCoreHistoryReset();
   return coreWorkspaceInfo();
 }
 

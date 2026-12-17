@@ -28,6 +28,8 @@
 
 import type { DocumentMirror } from '@psyclone/ui-state';
 
+import { onCoreHistoryReset } from './coreHistoryReset.js';
+
 interface Entry {
   /**
    * Value of the core's `PAINT_UNDO` depth **before** the structural op ran
@@ -109,6 +111,9 @@ export function clearStructuralHistory(): void {
   undoStack.length = 0;
   redoStack.length = 0;
 }
+
+// Core ResetPaintWorkspace / ImportPsy drop PAINT_UNDO; drop the mirror history with it.
+onCoreHistoryReset(clearStructuralHistory);
 
 /** Diagnostics: depth of each stack (tests, HUD). */
 export function structuralHistoryDepth(): {
