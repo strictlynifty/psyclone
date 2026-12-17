@@ -573,7 +573,7 @@ export function registerShellFileCommands(): void {
                 '../../viewport/corePaint.js'
               );
               await coreResetWorkspace(dec.width, dec.height);
-              const layerId = doc.roots[0].id;
+              const layerId = doc.roots[0];
               if (layerId) {
                 await coreLoadLayerPixels(
                   layerId,
@@ -629,7 +629,7 @@ export function registerShellFileCommands(): void {
                 '../../viewport/corePaint.js'
               );
               await coreResetWorkspace(dec.width, dec.height);
-              const layerId = doc.roots[0].id;
+              const layerId = doc.roots[0];
               if (layerId) {
                 await coreLoadLayerPixels(
                   layerId,
@@ -676,7 +676,7 @@ export function registerShellFileCommands(): void {
                 '../../viewport/corePaint.js'
               );
               await coreResetWorkspace(dec.width, dec.height);
-              const layerId = doc.roots[0].id;
+              const layerId = doc.roots[0];
               if (layerId) {
                 await coreLoadLayerPixels(
                   layerId,
@@ -1125,7 +1125,7 @@ export function registerShellFileCommands(): void {
           if (decoded) {
             w = decoded.width;
             h = decoded.height;
-            rgba = decoded.rgba;
+            rgba = new Uint8Array(decoded.rgba.buffer, decoded.rgba.byteOffset, decoded.rgba.byteLength);
           }
         }
         if (!rgba || w < 1 || h < 1) {
@@ -7598,12 +7598,12 @@ export function registerShellFileCommands(): void {
   async function rasterizeActiveToPixel(
     reason: string,
     target:
-      | 'layer'
+      | 'all'
       | 'type'
       | 'shape'
       | 'fill'
       | 'smartObject'
-      | 'vectorMask' = 'layer',
+      | 'vectorMask' = 'all',
   ): Promise<void> {
     const d = run().document;
     const id = d.activeLayerId;
@@ -7689,7 +7689,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'Rasterize'],
       isEnabled: () => !!run().document.activeLayerId,
       run: async () => {
-        await rasterizeActiveToPixel('layer', 'layer');
+        await rasterizeActiveToPixel('layer', 'all');
       },
     });
   } catch {
@@ -7822,13 +7822,14 @@ export function registerShellFileCommands(): void {
             '../../viewport/corePaint.js'
           );
           const d = run().document;
+          const v = run().view;
           await coreFlattenToCanvas(
             canvas,
             d.width,
             d.height,
-            d.view.zoom,
-            d.view.panX,
-            d.view.panY,
+            v.zoom,
+            v.panX,
+            v.panY,
             { preferDirty: false },
           );
         }
@@ -7965,7 +7966,6 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const {
-          journalNeedsRecovery,
           loadCheckpointPsy,
           loadJournal,
           journalClose,
@@ -9511,7 +9511,7 @@ export function registerShellFileCommands(): void {
               : format === 'ico'
                 ? encodeIcoRgba8(d.width, d.height, rgba)
                 : encodeHdrRgba8(d.width, d.height, rgba);
-        const ext = format === 'jpeg' ? 'jpg' : format;
+        const ext = format;
         const mime =
           format === 'bmp'
             ? 'image/bmp'
@@ -9752,6 +9752,8 @@ export function registerShellFileCommands(): void {
         right: number;
         defaultColor: number;
         a8: Uint8Array;
+        density?: number;
+        feather?: number;
       } | null;
       extraTagged?: Readonly<Record<string, Uint8Array>>;
     };
