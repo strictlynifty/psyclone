@@ -198,7 +198,7 @@ mod tests {
             x_offsets: vec![],
             y_offsets: vec![],
         };
-        let left = layout_lines_aligned(&[run.clone()], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Left);
+        let left = layout_lines_aligned(std::slice::from_ref(&run), [0.0, 0.0], Some(100.0), 0.0, TextAlign::Left);
         let center =
             layout_lines_aligned(&[run], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Center);
         assert!(center[0][0] > left[0][0], "center should shift right of left");

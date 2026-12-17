@@ -52,6 +52,10 @@
 //!    `withTiles()` — `packages/core-bindings/src/tiles/`.
 
 #![allow(clippy::unused_unit)] // wasm_bindgen's generated glue trips this
+// The nested `if let Some(_) = slot.as_mut()` + inner bounds-check / state-match
+// pattern is the standard way to unpack a RefCell-guarded workspace in this file;
+// collapsing it reads worse than the two-level nesting.
+#![allow(clippy::collapsible_if)]
 
 use std::cell::{Cell, RefCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -258,7 +262,7 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, PsyError> {
         .bytes()
         .filter(|b| !b.is_ascii_whitespace())
         .collect();
-    if clean.len() % 4 != 0 {
+    if !clean.len().is_multiple_of(4) {
         return Err(PsyError::new(
             PsyErrorCode::InvalidDocument,
             "base64 length must be a multiple of 4",

@@ -9,6 +9,11 @@
 //! - stroke seed is an argument, never wall-clock (ADR-032)
 
 #![allow(missing_docs)]
+// Paint command handlers in this module are entry points from the JSON protocol;
+// their parameter lists mirror the schema (brush params, dynamics, dab position,
+// colour, blend) and splitting them into structs just moves the parameter list
+// from the function signature to the call site.
+#![allow(clippy::too_many_arguments)]
 
 use hashbrown::HashMap;
 use psyclone_protocol::{
@@ -498,8 +503,8 @@ impl PaintWorkspace {
         }
         let r = radius.max(0.5);
         let r2 = r * r;
-        let w = self.width as i32;
-        let h = self.height as i32;
+        let w = self.width;
+        let h = self.height;
         let x0 = ((x - r).floor() as i32).max(0);
         let y0 = ((y - r).floor() as i32).max(0);
         let x1 = ((x + r).ceil() as i32).min(w - 1);
@@ -720,7 +725,7 @@ impl PaintWorkspace {
             m.density = d;
         }
         if let Some(f) = feather {
-            m.feather = f.max(0.0).min(64.0);
+            m.feather = f.clamp(0.0, 64.0);
         }
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -1011,7 +1016,7 @@ impl PaintWorkspace {
 
     /// Replace work path with a polyline (pen tool close) (**P3-12**).
     pub fn set_work_path_polyline(&mut self, coords: &[f32], closed: bool) -> PsyResult<()> {
-        if coords.len() < 6 || coords.len() % 2 != 0 {
+        if coords.len() < 6 || !coords.len().is_multiple_of(2) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "SetWorkPathPolyline: need ≥3 points (flat x,y pairs)",
@@ -1039,7 +1044,7 @@ impl PaintWorkspace {
                 "WorkPathBoolean: no work path",
             ));
         };
-        if other_coords.len() < 6 || other_coords.len() % 2 != 0 {
+        if other_coords.len() < 6 || !other_coords.len().is_multiple_of(2) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "WorkPathBoolean: other path needs ≥3 points",
@@ -1682,9 +1687,13 @@ impl PaintWorkspace {
                 }
             }
             "coloroverlay" | "color_overlay" | "color-overlay" => {
-                let mut co = ColorOverlayParams::default();
-                co.color = color.unwrap_or([80, 140, 255]);
-                co.common.opacity = opacity.unwrap_or(128);
+                let co = ColorOverlayParams {
+                    color: color.unwrap_or([80, 140, 255]),
+                    common: crate::style::engine::EffectCommon {
+                        opacity: opacity.unwrap_or(128),
+                        ..Default::default()
+                    },
+                };
                 if merge {
                     style.color_overlay.push(co);
                 } else {
@@ -1728,10 +1737,12 @@ impl PaintWorkspace {
             }
             // P3-08 approximate: Smooth technique only; params preserved for round-trip.
             "bevel" | "bevelemboss" | "bevel_emboss" | "bevel-emboss" | "emboss" => {
-                let mut b = crate::style::bevel::BevelEmbossParams::default();
-                // Always Smooth (MVP-0); Chisel not implemented.
-                b.technique = crate::style::bevel::BevelTechnique::Smooth;
-                b.style = crate::style::bevel::BevelStyle::InnerBevel;
+                let mut b = crate::style::bevel::BevelEmbossParams {
+                    // Always Smooth (MVP-0); Chisel not implemented.
+                    technique: crate::style::bevel::BevelTechnique::Smooth,
+                    style: crate::style::bevel::BevelStyle::InnerBevel,
+                    ..Default::default()
+                };
                 if let Some(s) = size {
                     b.size = s.max(0.0);
                 }
@@ -2592,7 +2603,7 @@ impl PaintWorkspace {
 
     /// Apply samples: interleaved x,y,pressure,tiltX,tiltY,t (6 floats each).
     pub fn stroke_samples(&mut self, samples: &[f32]) -> PsyResult<Option<DocRect>> {
-        if samples.len() % 6 != 0 {
+        if !samples.len().is_multiple_of(6) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "StrokeSamples length must be a multiple of 6",
@@ -3088,7 +3099,7 @@ impl PaintWorkspace {
             }
             return;
         }
-        let existing = self.selection.as_ref().map(|m| m.as_slice()).unwrap_or(&[]);
+        let existing = self.selection.as_deref().unwrap_or(&[]);
         let mut out = vec![0u8; n];
         for i in 0..n {
             let a = f32::from(existing.get(i).copied().unwrap_or(0)) / 255.0;
@@ -3320,7 +3331,7 @@ impl PaintWorkspace {
             }
             let i = idx * 4;
             // Soft mask: lerp toward fill by coverage.
-            if m >= 255 {
+            if m == 255 {
                 buf[i] = r;
                 buf[i + 1] = g;
                 buf[i + 2] = b;
@@ -3375,7 +3386,7 @@ impl PaintWorkspace {
     /// Polygonal selection from flat `[x0,y0,x1,y1,…]` (**P2-14** lasso).
     /// `mode`: new|add|subtract|intersect|exclude (`06` §3.3).
     pub fn set_selection_polygon(&mut self, coords: &[i32], mode: &str) -> PsyResult<()> {
-        if coords.len() < 6 || coords.len() % 2 != 0 {
+        if coords.len() < 6 || !coords.len().is_multiple_of(2) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "SetSelectionPolygon: need ≥3 points",
@@ -3896,7 +3907,7 @@ impl PaintWorkspace {
 
     /// Rotate canvas 90° clockwise `quarters` times (1..=3) (**P2-28**).
     pub fn rotate_90(&mut self, quarters: i32) -> PsyResult<()> {
-        let q = ((quarters % 4) + 4) % 4;
+        let q = quarters.rem_euclid(4);
         if q == 0 {
             return Ok(());
         }
@@ -5654,11 +5665,7 @@ impl PaintWorkspace {
                                     cnt += 1;
                                 }
                             }
-                            if cnt == 0 {
-                                255
-                            } else {
-                                (sum / cnt) as u8
-                            }
+                            sum.checked_div(cnt).map_or(255u8, |v| v as u8)
                         };
                         let m = ((u16::from(m) * dens) / 255) as u8;
                         let o = i * 4 + 3;
@@ -7562,7 +7569,7 @@ mod tests {
             d
         );
         assert!(
-            d.x <= 40 - 1,
+            d.x < 40,
             "dirty x should pad left of ink: {:?}",
             d
         );

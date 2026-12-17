@@ -341,20 +341,20 @@ pub fn dispatch_rgba8(
             let parse_rgb = |prefix: &str, def: [u8; 3]| -> [u8; 3] {
                 let key = |ch: &str| format!("{prefix}{ch}");
                 let r = params
-                    .get(&key("R"))
-                    .or_else(|| params.get(&format!("{prefix}r")))
+                    .get(key("R").as_str())
+                    .or_else(|| params.get(format!("{prefix}r").as_str()))
                     .and_then(|v| v.as_f64())
                     .unwrap_or(f64::from(def[0]))
                     .clamp(0.0, 255.0) as u8;
                 let g = params
-                    .get(&key("G"))
-                    .or_else(|| params.get(&format!("{prefix}g")))
+                    .get(key("G").as_str())
+                    .or_else(|| params.get(format!("{prefix}g").as_str()))
                     .and_then(|v| v.as_f64())
                     .unwrap_or(f64::from(def[1]))
                     .clamp(0.0, 255.0) as u8;
                 let b = params
-                    .get(&key("B"))
-                    .or_else(|| params.get(&format!("{prefix}b")))
+                    .get(key("B").as_str())
+                    .or_else(|| params.get(format!("{prefix}b").as_str()))
                     .and_then(|v| v.as_f64())
                     .unwrap_or(f64::from(def[2]))
                     .clamp(0.0, 255.0) as u8;

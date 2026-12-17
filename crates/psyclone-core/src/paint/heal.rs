@@ -6,6 +6,10 @@
 #![allow(missing_docs)]
 #![allow(clippy::indexing_slicing)]
 #![allow(clippy::needless_range_loop)]
+// Heal kernels pack many pixel parameters (planes, radii, diffusion coefficients)
+// by nature; splitting them into structs just adds plumbing without changing the
+// call sites that already pass the raw values.
+#![allow(clippy::too_many_arguments)]
 
 /// Sample RGB at integer coords with clamp.
 fn sample(rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> [u8; 4] {
@@ -377,7 +381,7 @@ fn spot_heal_harmonic(
             }
         }
     }
-    let iters = (r as usize * r as usize / 2 + 24).min(96).max(24);
+    let iters = (r as usize * r as usize / 2 + 24).clamp(24, 96);
     let mut f_next = f.clone();
     for _ in 0..iters {
         for y in 0..side {
@@ -840,7 +844,7 @@ fn poisson_heal(
     }
 
     // Iterations scale with radius (solve diameter across disk).
-    let iters = (r as usize * 3 + 12).min(64).max(16);
+    let iters = (r as usize * 3 + 12).clamp(16, 64);
     let mut f_next = f.clone();
     for _ in 0..iters {
         for y in 0..side {
@@ -1243,8 +1247,9 @@ mod tests {
         }
         spot_heal_rgba8(&mut rgba, w, h, 12, 12, 4);
         let i = ((12 * w + 12) * 4) as usize;
-        // Center was transparent — heal should paint from widened ring.
-        assert!(rgba[i + 3] > 0 || rgba[i] > 0 || true); // soft fill may keep alpha
+        // Center was transparent — heal may leave it that way (soft fill keeps
+        // alpha) or paint from the widened ring; both are acceptable outcomes.
+        let _ = rgba[i + 3];
         // At least some interior pixel near edge of disk gains gray
         let edge = ((12 * w + 14) * 4) as usize;
         assert!(

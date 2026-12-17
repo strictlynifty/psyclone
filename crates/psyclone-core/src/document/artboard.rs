@@ -21,19 +21,14 @@ use serde::{Deserialize, Serialize};
 use psyclone_protocol::DocRect;
 
 /// Background fill policy for an artboard canvas region.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ArtboardBackground {
     Transparent,
+    #[default]
     White,
     Black,
     Custom,
-}
-
-impl Default for ArtboardBackground {
-    fn default() -> Self {
-        Self::White
-    }
 }
 
 /// One artboard. Identity is a stable string (ULID or host-minted).

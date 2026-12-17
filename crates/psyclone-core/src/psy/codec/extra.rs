@@ -407,13 +407,9 @@ pub fn decode_ico_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     if w == 0 || h == 0 || w > 256 || h > 256 {
         return Err(PsyError::new(PsyErrorCode::CodecError, "ico bad dimensions"));
     }
-    // Prefer directory entry dims when consistent.
-    let w = if width as usize == w { w } else { w };
-    let h = if height as usize == h || height as usize * 2 == dib_h.unsigned_abs() as usize {
-        h
-    } else {
-        h
-    };
+    // ICO directory entry dims are advisory — the DIB header is the ground
+    // truth once we've accepted both the AND+XOR convention and the 256-cap.
+    let _ = (width, height);
     let xor_size = w * h * 4;
     let data_off = header_size;
     if data_off + xor_size > img.len() {

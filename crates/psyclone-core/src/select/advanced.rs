@@ -359,11 +359,7 @@ pub fn soft_selection_edge(mask: &CoverageBuffer) -> CoverageBuffer {
                     }
                 }
             }
-            let cov = if n == 0 {
-                0
-            } else {
-                ((sum * 255) / n) as u8
-            };
+            let cov = (sum * 255).checked_div(n).map_or(0u8, |v| v as u8);
             out.data[(y * w + x) as usize] = cov;
         }
     }

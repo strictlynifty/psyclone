@@ -249,6 +249,7 @@ pub fn apply_satin_alpha(w: u32, h: u32, layer_alpha: &[u8], params: &SatinParam
 /// - `scale` is percent (100 = 1:1 document px → pattern px).
 /// - `angle_deg` rotates sample space before tiling (CCW).
 /// - `offset` is document-space translation in px before scale/rotate.
+///
 /// Nearest-neighbour sample; alpha of pattern multiplies blend strength.
 pub fn apply_pattern_overlay_rgba8(
     rgba: &mut [u8],

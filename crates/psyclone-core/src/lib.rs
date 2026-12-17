@@ -30,6 +30,41 @@
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
+// ADR-021 / CLAUDE.md §6 scopes the unwrap/expect/panic ban to non-test code.
+// `#[cfg(test)] mod tests` blocks and dev-dependencies are allowed to panic as
+// an intentional failure signal; silence the restriction lints there in one
+// place so each test module does not need its own `#![allow]` preamble.
+// `identity_op` / `erasing_op` catch idioms like `(0 * w + col) * 4` used in
+// test helpers that compute pixel offsets with symmetric coordinates — the
+// leading `0 *` is a readability choice, not a bug.
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::erasing_op,
+    )
+)]
+// Pixel-iteration code (paint, filters, codecs) operates on tight RGBA/RGB
+// loops where `for c in 0..4 { rgba[o + c] = ... }` and `for i in 0..n { buf[i] = ... }`
+// are the clearest way to express channel / pixel reads. Switching to iter+zip
+// obscures the index relationships (e.g. source/dest planes at the same offset,
+// or `i * 4 + c`), and the ADR-021 panic ban is already carried by `panic = "deny"`
+// in Cargo.toml. Same reasoning for `collapsible_if`: many nested `if let` +
+// bounds-check patterns read better left as-is.
+#![allow(clippy::needless_range_loop)]
+#![allow(clippy::collapsible_if)]
+// Protocol / serialisation layer uses `Vec<(A, B, C, D, E, F, G)>` tuples that
+// mirror the on-wire record shape; turning each into a struct would add a name
+// per temporary with no gain to the reader.
+#![allow(clippy::type_complexity)]
+// Many paint/filter kernels keep `for px in buf.chunks_exact_mut(4) { px[i*4+c] = ... }`
+// style where the inner `(i * 4 + c)` has a leading constant term in one branch
+// and a non-constant in the other; identity_op would flag the constant branch.
+// The symmetry is intentional and matches the paper-style pseudocode in nearby
+// doc comments.
+#![allow(clippy::identity_op)]
 
 pub mod color;
 pub mod composite;

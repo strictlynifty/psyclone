@@ -226,17 +226,19 @@ mod tests {
         let w = 2u32;
         let h = 1u32;
         let mut rgba = vec![200u8, 200, 200, 255, 200, 200, 200, 255];
-        let mut style = LayerStyle::default();
-        style.pattern_overlay = Some(PatternOverlayParams {
-            common: EffectCommon {
-                enabled: true,
-                opacity: 255,
+        let style = LayerStyle {
+            pattern_overlay: Some(PatternOverlayParams {
+                common: EffectCommon {
+                    enabled: true,
+                    opacity: 255,
+                    ..Default::default()
+                },
+                pattern_id: "p".into(),
+                pattern_name: "p".into(),
                 ..Default::default()
-            },
-            pattern_id: "p".into(),
-            pattern_name: "p".into(),
+            }),
             ..Default::default()
-        });
+        };
         let tile = [255u8, 0, 0, 255, 0, 255, 0, 255];
         apply_layer_style_rgba8_with_pattern(
             &mut rgba,
