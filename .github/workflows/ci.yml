@@ -376,7 +376,9 @@ jobs:
               name=$(basename "$(readlink -f "$link")")
               echo "DRM driver: $name"
               case "$name" in
-                simpledrm|virtio_gpu|virtio-pci|vgem|vkms) ;;
+                # Framebuffers every GitHub-hosted VM has. hyperv_drm is the
+                # Azure display; the others are software or paravirtual nodes.
+                simpledrm|virtio_gpu|virtio-pci|vgem|vkms|hyperv_drm) ;;
                 *)
                   echo "::error::hardware GPU driver '$name' is present — this job must have no GPU"
                   hw=1
