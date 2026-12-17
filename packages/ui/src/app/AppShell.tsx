@@ -68,7 +68,6 @@ import { paintDocumentPreview } from '../viewport/canvasPreview.js';
 import {
   coreDefinePaintPattern,
   coreDocumentHasPixels,
-  coreEnsureLayer,
   coreFlattenToCanvas,
   coreSeedDemoDocument,
   coreSetPaintLayerStyle,
@@ -1073,7 +1072,6 @@ export function AppShell() {
   const pointerDoc = useSessionStore(selectPointerDoc);
   const selection = useSessionStore(selectSelection);
   const newDocument = useSessionStore((s) => s.newDocument);
-  const addLayer = useSessionStore((s) => s.addLayer);
   const setActiveTool = useSessionStore((s) => s.setActiveTool);
   const setView = useSessionStore((s) => s.setView);
 
@@ -3103,17 +3101,8 @@ export function AppShell() {
             type="button"
             data-testid="btn-add-layer"
             onClick={() => {
-              addLayer();
-              const d = useSessionStore.getState().document;
-              if (isCorePaintAvailable() && d.activeLayerId) {
-                void coreEnsureLayer(d.activeLayerId, false).then((ok) => {
-                  if (ok) {
-                    useSessionStore
-                      .getState()
-                      .setStatusMessage('Added layer · core tile store ready');
-                  }
-                });
-              }
+              // Same path as Layer ▸ New Layer so it is undoable (structural history).
+              void runCommand(asCommandId('layer.new'));
             }}
           >
             + Layer
