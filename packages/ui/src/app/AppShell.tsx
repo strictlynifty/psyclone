@@ -29,6 +29,9 @@ import {
 } from '@psyclone/ui-state';
 
 import { registerShellFileCommands } from '../commands/file/registerAll.js';
+import { useAcceleratorDispatcher } from '../keymap/useAcceleratorDispatcher.js';
+import { MenuBar } from './MenuBar.js';
+import { isElectronShell } from './shellEnv.js';
 import {
   ChannelsPanel,
   type ChannelRow,
@@ -1017,6 +1020,10 @@ export function AppShell() {
   useCoreBoot();
   usePerfHudShortcut();
   useRegisterCommands();
+  // Bridge registered accelerators (e.g. file.saveAs = CmdOrCtrl+Shift+S) to
+  // the browser. Electron binds them through its native menu, so the hook is
+  // a no-op there.
+  useAcceleratorDispatcher(!isElectronShell());
   usePaintTool();
   useBucketTool();
   useMagicWandTool();
@@ -3213,6 +3220,8 @@ export function AppShell() {
           </button>
         </div>
       </header>
+
+      {isElectronShell() ? null : <MenuBar />}
 
       <DocumentTabs />
 

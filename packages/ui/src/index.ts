@@ -85,6 +85,20 @@ export { paintLayerThumbnail } from './services/thumbnail.js';
 export { useBucketTool } from './viewport/useBucketTool.js';
 export { useMagicWandTool } from './viewport/useMagicWandTool.js';
 export { registerDefaultKeymap, DEFAULT_KEYMAP } from './keymap/default.js';
+export {
+  parseAccelerator,
+  matchesAccelerator,
+  matchesParsed,
+  formatAccelerator,
+} from './keymap/accelerator.js';
+export type { ParsedAccelerator } from './keymap/accelerator.js';
+export {
+  findMatchingCommand,
+  useAcceleratorDispatcher,
+} from './keymap/useAcceleratorDispatcher.js';
+export { MenuBar } from './app/MenuBar.js';
+export type { MenuBarProps } from './app/MenuBar.js';
+export { isElectronShell } from './app/shellEnv.js';
 export { ScrubbySlider } from './widgets/ScrubbySlider.js';
 export { parseNumericExpression } from './widgets/numeric.js';
 export { PreferencesPanel } from './panels/preferences/PreferencesPanel.js';
