@@ -1939,6 +1939,7 @@ export async function coreCloneStampDab(
       radius,
       hardness,
       flow,
+      sample_all_layers: false,
     },
   ]);
 }
@@ -3704,7 +3705,7 @@ export async function coreApplyLiquifyMesh(
   if (ok) {
     try {
       const { recordPaintMutation } = await import('../history/crashJournal.js');
-      void recordPaintMutation('Liquify');
+      void recordPaintMutation('Liquify', Date.now() % 1_000_000_000);
     } catch {
       /* optional history */
     }
@@ -4425,11 +4426,7 @@ export async function coreLoadIngestedDocument(
       {
         op: 'LoadExtraChannelA8',
         id,
-        a8_b64: bytesToBase64(
-          ch.a8 instanceof Uint8Array
-            ? ch.a8
-            : new Uint8Array(ch.a8.buffer, ch.a8.byteOffset, ch.a8.byteLength),
-        ),
+        a8_b64: bytesToBase64(ch.a8),
       },
     ]);
   }
