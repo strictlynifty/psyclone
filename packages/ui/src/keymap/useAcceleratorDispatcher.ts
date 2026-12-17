@@ -37,7 +37,7 @@ export function findMatchingCommand(
   commands: readonly CommandDescriptor[] = allCommands(),
 ): CommandDescriptor | null {
   for (const c of commands) {
-    if (c.accelerator === null) continue;
+    if (c.accelerator == null) continue;
     const parsed = parseAccelerator(c.accelerator);
     if (parsed === null) continue;
     if (matchesParsed(event, parsed)) return c;

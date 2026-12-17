@@ -173,7 +173,7 @@ export function MenuBar(props: MenuBarProps): ReactElement {
                       }}
                     >
                       <span className="psy-menu-item-label">{d.label}</span>
-                      {d.accelerator !== null ? (
+                      {d.accelerator != null ? (
                         <span className="psy-menu-item-accel">
                           {formatAccelerator(d.accelerator, mac)}
                         </span>
