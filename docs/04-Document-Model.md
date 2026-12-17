@@ -13,13 +13,13 @@ This document is the contract every other subsystem codes against. Where it give
 
 ### 1.1 The five principles
 
-**P1 — Immutable-ish with structural sharing.** The document tree is treated as a persistent data structure. A mutation produces a new `Document` value whose unchanged subtrees are shared by reference with the old one. "Immutable-ish" rather than immutable because the *pixel* layer beneath the tree is refcounted copy-on-write (§5.3), not literally immutable: a tile that has exactly one owner is written in place, and only a tile with more than one owner is cloned. This is exactly Krita's `KisTileData` model, where undo and COW are the same mechanism ([R1 §3.3](../research/R1-photopea-gimp-krita.md)). The consequence we want: **an undo step costs the tiles you touched, not the image.**
+**P1 — Immutable-ish with structural sharing.** The document tree is treated as a persistent data structure. A mutation produces a new `Document` value whose unchanged subtrees are shared by reference with the old one. "Immutable-ish" rather than immutable because the *pixel* layer beneath the tree is refcounted copy-on-write (§5.3), not literally immutable: a tile that has exactly one owner is written in place, and only a tile with more than one owner is cloned. This is exactly Krita's `KisTileData` model, where undo and COW are the same mechanism (R1 §3.3). The consequence we want: **an undo step costs the tiles you touched, not the image.**
 
 **P2 — Serializable.** Every field in `Document` is JSON-representable or is an explicit handle into the tile store / blob store. There are no closures, no `Map` of live objects with identity semantics that matter, no back-pointers. A document can be structurally cloned across a `postMessage` boundary or written to `.psy` without a custom walker per node type. This is forced by Spine Rule 3 — the UI/core boundary must be serializable — and by C6, which says we cannot assume `SharedArrayBuffer`.
 
 **P3 — Resolution-independent tree, tiled pixels.** The tree carries geometry in document coordinates as integers and floats; it never carries a resolution or a zoom. Pixels live exclusively in `TileStore` handles hung off leaf nodes. Rescaling a document rewrites tile stores and rect fields; it does not restructure the tree. This is what makes the mipmap pyramid (C2) a pure storage concern instead of a model concern.
 
-**P4 — A superset of what PSD can carry, with an escape hatch on every node.** We must be able to *represent* anything PSD carries even when we cannot yet *render* it. Photoshop adds tagged-block keys every release — `CAI `, `GenI`, `OCIO`, `frgb` are all recent — so **a parse-only design degrades over time by construction** ([R2 §6.1](../research/R2-psd-format-agpsd.md)). `ag-psd`'s biggest round-trip weakness is exactly that it drops unrecognised keys ([R2 §2.2](../research/R2-psd-format-agpsd.md)). Therefore every node in our model carries `unknownData`, and the PSD importer's default handler stashes anything it does not model there, in original order, for byte-exact re-emission.
+**P4 — A superset of what PSD can carry, with an escape hatch on every node.** We must be able to *represent* anything PSD carries even when we cannot yet *render* it. Photoshop adds tagged-block keys every release — `CAI `, `GenI`, `OCIO`, `frgb` are all recent — so **a parse-only design degrades over time by construction** (R2 §6.1). `ag-psd`'s biggest round-trip weakness is exactly that it drops unrecognised keys (R2 §2.2). Therefore every node in our model carries `unknownData`, and the PSD importer's default handler stashes anything it does not model there, in original order, for byte-exact re-emission.
 
 **P5 — Ids, not pointers.** Nodes reference each other by id. The tree of ids is separate from the map of nodes (§3.1). No node holds a reference to another node.
 
@@ -59,7 +59,7 @@ export interface DescriptorClassInfo {
 }
 ```
 
-Three rules make this work, all lifted from [R2 §2.2 and §3.5](../research/R2-psd-format-agpsd.md):
+Three rules make this work, all lifted from R2 §2.2 and §3.5:
 
 1. **Default-preserve, not default-drop.** The PSD reader is a registry of `{key → {read, write}}` with a fallback that produces a `PreservedBlock`. Unknown ≠ discarded.
 2. **Preserve `_classID` and `_name` on every descriptor we read**, not selectively. Losing these means re-emitting a descriptor with the wrong class, which Photoshop mis-interprets.
@@ -170,7 +170,7 @@ export type FracIndex = Brand<string, 'FracIndex'>;
  * Where a layer sits. ONE atomic property — `parent` and `frac` are read and
  * written together and are never assigned independently, because a separate
  * write of either can produce a node claiming a parent it has no valid index
- * in ([R7 §2.6](../research/R7-collaborative-design-tools.md)). ADR-030.
+ * in (R7 §2.6). ADR-030.
  */
 export interface LayerPosition {
   /** `null` for a root layer. */
@@ -255,11 +255,11 @@ Three different rectangles, routinely confused, and confusing them is a security
 
 | Name | Field | Definition | Constraints |
 |---|---|---|---|
-| **Canvas** | `Document.canvas` | The document's own rectangle. Always `{x:0, y:0, width:W, height:H}`. What gets exported when you "Save As PNG". | `1 ≤ W,H ≤ 300_000`. PSD caps at 30 000; PSB at 300 000 ([R2 §7.6](../research/R2-psd-format-agpsd.md)). |
-| **Layer bounds** | `LayerBase.bounds` | Tile-aligned bounding box of all *allocated* tiles in the layer's tile store, in document space. Cheap: derived from the tile index, no pixel scan. Krita calls this `extent()` ([R1 §3.4](../research/R1-photopea-gimp-krita.md)). | May be negative. **May extend arbitrarily far beyond the canvas.** |
+| **Canvas** | `Document.canvas` | The document's own rectangle. Always `{x:0, y:0, width:W, height:H}`. What gets exported when you "Save As PNG". | `1 ≤ W,H ≤ 300_000`. PSD caps at 30 000; PSB at 300 000 (R2 §7.6). |
+| **Layer bounds** | `LayerBase.bounds` | Tile-aligned bounding box of all *allocated* tiles in the layer's tile store, in document space. Cheap: derived from the tile index, no pixel scan. Krita calls this `extent()` (R1 §3.4). | May be negative. **May extend arbitrarily far beyond the canvas.** |
 | **Tight bounds** | `LayerBase.tightBounds` | Exact bounding box of pixels with `alpha > 0`. Requires a scan; cached and invalidated on write. Krita's `exactBounds()`. | Always ⊆ `bounds`. `null` when the layer is fully transparent. |
 
-**Layers may extend beyond the canvas, and this is normal, not exceptional.** Move a layer half off-canvas and its pixels are retained, not clipped. PSD stores layer bounds independently of document bounds and they may exceed them and may be negative — **never size a buffer from the document dimensions when decoding a layer**; that is the exact DoS vector `ag-psd` hardened against with its 2 GB decode budget ([R2 §5.6, §7.6](../research/R2-psd-format-agpsd.md)). Our importer applies the equivalent guard (§10, INV-27).
+**Layers may extend beyond the canvas, and this is normal, not exceptional.** Move a layer half off-canvas and its pixels are retained, not clipped. PSD stores layer bounds independently of document bounds and they may exceed them and may be negative — **never size a buffer from the document dimensions when decoding a layer**; that is the exact DoS vector `ag-psd` hardened against with its 2 GB decode budget (R2 §5.6, §7.6). Our importer applies the equivalent guard (§10, INV-27).
 
 Because storage is sparse and tiled (§5), an off-canvas layer costs only the tiles it actually occupies. There is no "canvas-sized buffer" anywhere in the model.
 
@@ -289,7 +289,7 @@ export interface LayerTree {
 }
 ```
 
-Reordering therefore writes **one property on one layer** — `SetPosition(id, (parent, frac))`, ADR-032 — and rebuilds one derived array. It does not rewrite a shared child array, which is what a positional `LayerId[]` would force, and which is why [R7 §4.2 item 3](../research/R7-collaborative-design-tools.md) rejects that shape outright. The raster payoff is immediate and has nothing to do with collaboration: *"reordering one layer among 5,000 becomes an O(1) single-property write instead of an O(n) array rewrite. Undo entries shrink. Autosave diffs shrink. Layer-panel virtual scrolling gets easier"* ([R7 §4.1 item 2](../research/R7-collaborative-design-tools.md)).
+Reordering therefore writes **one property on one layer** — `SetPosition(id, (parent, frac))`, ADR-032 — and rebuilds one derived array. It does not rewrite a shared child array, which is what a positional `LayerId[]` would force, and which is why R7 §4.2 item 3 rejects that shape outright. The raster payoff is immediate and has nothing to do with collaboration: *"reordering one layer among 5,000 becomes an O(1) single-property write instead of an O(n) array rewrite. Undo entries shrink. Autosave diffs shrink. Layer-panel virtual scrolling gets easier"* (R7 §4.1 item 2).
 
 PSD interop is unaffected: PSD's flat ordered layer list maps to a monotonic sweep of generated `frac` keys on import, and to a sorted traversal on export — argument 4 below is unchanged by this.
 
@@ -301,7 +301,7 @@ Five arguments for the flat map, in descending order of weight:
 
 3. **Undo becomes a diff over two flat maps.** A command records `{ layerId, before, after }` per touched entry. There is no path-encoding, no "the third child of the second group" fragility under concurrent reordering, and no need to serialize a subtree to snapshot a property.
 
-4. **It matches PSD's storage.** PSD stores layers **flat**, with groups expressed as a marker layer (`lsct` type 1 or 2) at the top and a hidden bounding-section-divider sentinel (`lsct` type 3) at the bottom, children between ([R2 §2.1](../research/R2-psd-format-agpsd.md)). "Getting the ordering right is the #1 structural bug in PSD writers." A flat map plus an explicit ordered id list is a near-isomorphic representation: import is a stack-machine over the flat list, export is a pre-order emission with sentinels. A nested-object model forces two lossy conversions per round trip, which is precisely the impedance mismatch [R2 §6.2](../research/R2-psd-format-agpsd.md) identifies as why Krita and GIMP round-trip worse than Photopea. **Model your in-memory document on PSD's actual structure, not on a "nice" abstraction.**
+4. **It matches PSD's storage.** PSD stores layers **flat**, with groups expressed as a marker layer (`lsct` type 1 or 2) at the top and a hidden bounding-section-divider sentinel (`lsct` type 3) at the bottom, children between (R2 §2.1). "Getting the ordering right is the #1 structural bug in PSD writers." A flat map plus an explicit ordered id list is a near-isomorphic representation: import is a stack-machine over the flat list, export is a pre-order emission with sentinels. A nested-object model forces two lossy conversions per round trip, which is precisely the impedance mismatch R2 §6.2 identifies as why Krita and GIMP round-trip worse than Photopea. **Model your in-memory document on PSD's actual structure, not on a "nice" abstraction.**
 
 5. **Serialization is flat.** `manifest.json` writes `layers` as an object, each carrying its own `position`. No `tree` is written at all — it is rebuilt on load (§9.3). No recursion depth limit, no stack overflow on the pathological 200-deep group nesting that `lsdk` exists to encode.
 
@@ -364,10 +364,10 @@ export interface DocumentMeta {
 }
 ```
 
-**`selection` is the committed mask, and it is document data. Settled 2026-08-06 — ADR-034, resolving OQ-04-09 and `03` OQ-03-15.** [R7 §4.1 item 4](../research/R7-collaborative-design-tools.md) lists "selection" among the state that must never enter the document; the ruling splits the concept rather than choosing a side, because "selection" names two things. Four reasons put the committed mask here:
+**`selection` is the committed mask, and it is document data. Settled 2026-08-06 — ADR-034, resolving OQ-04-09 and `03` OQ-03-15.** R7 §4.1 item 4 lists "selection" among the state that must never enter the document; the ruling splits the concept rather than choosing a side, because "selection" names two things. Four reasons put the committed mask here:
 
 1. **PSD fidelity requires it.** Photoshop's *Save Selection* writes an alpha channel, and a saved selection is document data that persists across save and reload. A selection mask that could not live in the document could not round-trip a PSD, and PSD fidelity is the product's market wedge ([`00` §4](00-Vision-and-Scope.md)).
-2. **It is a mask, and masks are tiles** ([R1 §5](../research/R1-photopea-gimp-krita.md) recommendation 5). In the document it inherits copy-on-write (§5.3), the LRU budget (§5.5), scratch paging (§5.6) and `.psy` serialization (§9) with no new machinery. Modelling it separately duplicates all of it.
+2. **It is a mask, and masks are tiles** (R1 §5 recommendation 5). In the document it inherits copy-on-write (§5.3), the LRU budget (§5.5), scratch paging (§5.6) and `.psy` serialization (§9) with no new machinery. Modelling it separately duplicates all of it.
 3. **Users expect selection changes to be undoable.** *Deselect* is undoable in Photoshop, and an editor where `Ctrl/⌘+Z` cannot recover a lost selection is broken. That requires history participation (`03` §9.3).
 4. **R7's rule is about a different product** — a multi-participant document where one user's selection must not appear as another's. That is a Phase 7 concern, and the Phase 7 change is *additive*: the mask becomes per-participant, keyed by author ([`14` §5.1](14-Collaborative-Design-Platform.md) item 4). Nothing here blocks it.
 
@@ -569,7 +569,7 @@ export interface LayerCompState {
 }
 ```
 
-> **Layer comps need both halves.** Image resource 1065 holds the comp list; the per-layer `cmls` sub-block inside `shmd` holds the saved state. Write one without the other and Photoshop shows comps that do nothing ([R2 §7.5](../research/R2-psd-format-agpsd.md)).
+> **Layer comps need both halves.** Image resource 1065 holds the comp list; the per-layer `cmls` sub-block inside `shmd` holds the saved state. Write one without the other and Photoshop shows comps that do nothing (R2 §7.5).
 
 ### 3.5 Rust core structs
 
@@ -584,7 +584,7 @@ The Rust side is the authority for pixels and compositing; the TS side is the au
 
 **Arena handles are a runtime accelerator only (ADR-029).** `LayerArena` keeps a `HashMap<LayerId, LayerHandle>` and resolves `LayerId → LayerHandle` once at the command-batch boundary; the hot code inside a batch works in handles. A `LayerHandle` must **never** appear in `.psy`, the plugin API, the undo log, the change feed, a history entry, or any other reference that outlives the process — because the arena is rebuilt densely on load and generations reset, which is precisely the failure OQ-04-13 raised and which ADR-029 closes. `ExternalLayerId` is retired as a separate name: it *was* `LayerId`.
 
-Ids are minted core-side today, because the core is the only writer. Nothing requires that: a ULID needs no coordination with any authority, and no id is ever assigned by a round trip — which is what makes the scheme safe for two participants that have never met ([R7 §2.6](../research/R7-collaborative-design-tools.md)).
+Ids are minted core-side today, because the core is the only writer. Nothing requires that: a ULID needs no coordination with any authority, and no id is ever assigned by a round trip — which is what makes the scheme safe for two participants that have never met (R7 §2.6).
 
 ```rust
 use std::sync::Arc;
@@ -846,7 +846,7 @@ Normalisation matters and is a classic bug source: PSD path coordinates are norm
 
 ### 3.8 `LayerEffects` — all 10
 
-Parameter lists confirmed against [R5 §7.4](../research/R5-photoshop-features-ui.md). Storage is PSD `lfx2` (descriptor v16); `lfxs` carries multiple instances of the same effect (multi-stroke, multi-shadow), which is why the multi-instance effects are arrays ([R2 §2.1](../research/R2-psd-format-agpsd.md)).
+Parameter lists confirmed against R5 §7.4. Storage is PSD `lfx2` (descriptor v16); `lfxs` carries multiple instances of the same effect (multi-stroke, multi-shadow), which is why the multi-instance effects are arrays (R2 §2.1).
 
 ```ts
 export interface LayerEffects {
@@ -989,7 +989,7 @@ export interface StrokeEffect extends EffectCommon {
 export interface PatternRef { readonly id: string; readonly name: string; }
 ```
 
-> **Known fidelity gap.** `ag-psd` reads and writes `patternOverlay` only as a name+ID reference — the actual pattern bitmap is not resolved, and zip-compressed pattern definitions (what real Photoshop writes) are unread ([R2 §2.1, §6.1](../research/R2-psd-format-agpsd.md)). `PatternRef` therefore resolves against our own pattern table, and an unresolvable reference renders as 50% grey with a warning rather than failing the document load.
+> **Known fidelity gap.** `ag-psd` reads and writes `patternOverlay` only as a name+ID reference — the actual pattern bitmap is not resolved, and zip-compressed pattern definitions (what real Photoshop writes) are unread (R2 §2.1, §6.1). `PatternRef` therefore resolves against our own pattern table, and an unresolvable reference renders as 50% grey with a warning rather than failing the document load.
 
 ---
 
@@ -1015,7 +1015,7 @@ export interface BlendParams {
 
 ### 4.1 `BlendMode` — PSD 4CC as the canonical wire value
 
-Per Spine §6, the 4-char PSD key **is** the value. All 27 modes plus `pass`, exactly the set in [R2 §1.4](../research/R2-psd-format-agpsd.md). Note the space padding: `'mul '`, `'div '`, `'hue '`, `'sat '`, `'lum '` are four characters including a trailing space.
+Per Spine §6, the 4-char PSD key **is** the value. All 27 modes plus `pass`, exactly the set in R2 §1.4. Note the space padding: `'mul '`, `'div '`, `'hue '`, `'sat '`, `'lum '` are four characters including a trailing space.
 
 ```ts
 export type BlendMode =
@@ -1041,16 +1041,16 @@ export type BlendMode =
 | | | `vLit` | Vivid Light | `colr` | Color |
 | | | `lLit` | Linear Light | `lum ` | Luminosity |
 
-`pass` is legal **only** on a `GroupLayer` (INV-12). Two 2026 gotchas the importer must handle, both from [R2 §1.4](../research/R2-psd-format-agpsd.md): Photoshop 2026 writes long-form enum values in descriptors (`'BlnM.normal'`, camelCase `'BlnM.colorBurn'`) rather than `'BlnM.Nrml'`; and the layer *record*'s blend key remains the 4CC. We normalise both forms to the 4CC on read.
+`pass` is legal **only** on a `GroupLayer` (INV-12). Two 2026 gotchas the importer must handle, both from R2 §1.4: Photoshop 2026 writes long-form enum values in descriptors (`'BlnM.normal'`, camelCase `'BlnM.colorBurn'`) rather than `'BlnM.Nrml'`; and the layer *record*'s blend key remains the 4CC. We normalise both forms to the 4CC on read.
 
 ### 4.2 Opacity and fill opacity
 
-Both are `u8`, `0..255`. PSD stores layer opacity as one byte in the layer record and fill opacity in the `iOpa` tagged block, which is undocumented but universal ([R2 §2.1](../research/R2-psd-format-agpsd.md)); silently wrong renders result if you ignore it.
+Both are `u8`, `0..255`. PSD stores layer opacity as one byte in the layer record and fill opacity in the `iOpa` tagged block, which is undocumented but universal (R2 §2.1); silently wrong renders result if you ignore it.
 
 - **Opacity** scales the layer *and its layer effects*.
 - **Fill opacity** scales only the layer's own pixels/shape/text, not its effects.
 
-For **8 blend modes** fill and opacity differ even with no effects present, because fill *modulates the blend function's input* rather than crossfading the output ([R3 §6.2](../research/R3-blend-modes-compositing.md)):
+For **8 blend modes** fill and opacity differ even with no effects present, because fill *modulates the blend function's input* rather than crossfading the output (R3 §6.2):
 
 | Key | Mode |
 |---|---|
@@ -1086,13 +1086,13 @@ export interface ChannelBlendFlags {
 }
 ```
 
-`Knockout` encoding is **[UNVERIFIED]** — the published spec table says "Knockout: boolean" while implementations read `0 = None, 1 = Shallow, 2 = Deep` ([R3 §4.5](../research/R3-blend-modes-compositing.md)). We store the semantic enum and round-trip the raw byte in `unknownData` when it is not 0/1/2.
+`Knockout` encoding is **[UNVERIFIED]** — the published spec table says "Knockout: boolean" while implementations read `0 = None, 1 = Shallow, 2 = Deep` (R3 §4.5). We store the semantic enum and round-trip the raw byte in `unknownData` when it is not 0/1/2.
 
-Isolation is **not** a stored per-layer flag in PSD. `GroupLayer.isolated` is derived: a group is isolated iff its blend mode is not `pass`, because Photoshop forces isolation on any non-pass-through group ([R3 §4.5](../research/R3-blend-modes-compositing.md)). We store the derived value for compositor convenience and validate the relation (INV-13).
+Isolation is **not** a stored per-layer flag in PSD. `GroupLayer.isolated` is derived: a group is isolated iff its blend mode is not `pass`, because Photoshop forces isolation on any non-pass-through group (R3 §4.5). We store the derived value for compositor convenience and validate the relation (INV-13).
 
 ### 4.4 `BlendIf`
 
-Layer blending ranges. Each range is four `u8` — the split-slider halves ([R3 §6.4](../research/R3-blend-modes-compositing.md)).
+Layer blending ranges. Each range is four `u8` — the split-slider halves (R3 §6.4).
 
 ```ts
 export interface BlendIfRange {
@@ -1116,7 +1116,7 @@ export const BLEND_IF_DEFAULT_RANGE: BlendIfRange =
   { blackLo: 0, blackHi: 0, whiteLo: 255, whiteHi: 255 };
 ```
 
-Unsplit sliders have `blackLo === blackHi` and `whiteLo === whiteHi` (hard cutoff); split sliders give a linear ramp. Defaults yield `k ≡ 1`. Blending ranges are present but irrelevant for Lab and Grayscale ([R2 §1.4](../research/R2-psd-format-agpsd.md)) — we still round-trip them.
+Unsplit sliders have `blackLo === blackHi` and `whiteLo === whiteHi` (hard cutoff); split sliders give a linear ramp. Defaults yield `k ≡ 1`. Blending ranges are present but irrelevant for Lab and Grayscale (R2 §1.4) — we still round-trip them.
 
 ### 4.5 Rust
 
@@ -1179,7 +1179,7 @@ impl Default for BlendParams {
 
 This section implements C1, C2, C3, C4, C5 and part of C6.
 
-**The line this section sits behind (ADR-031).** Everything in §1–§4 is the **`DocTree`**: ids, positions, names, bounds, blend parameters, effects, mask *structure*, ordering, metadata, and **references to pixel content**. Everything in this section is the **`PixelStore`**: content-addressed, immutable tile blobs. The two are never fused into one structure and never serialized as one (§9.2). A layer names its pixels through a `TileStoreId` handle and, at rest, through a content hash per tile (§9.4) — it never owns a buffer. That indirection is what buys free dedup, O(1) layer duplication, cheap version history and a metadata-only save path, all of which are raster-editor wins today ([R7 §4.1 item 3](../research/R7-collaborative-design-tools.md)); it is also, per [R7 §2.7](../research/R7-collaborative-design-tools.md), the one separation that cannot be retrofitted without a rewrite.
+**The line this section sits behind (ADR-031).** Everything in §1–§4 is the **`DocTree`**: ids, positions, names, bounds, blend parameters, effects, mask *structure*, ordering, metadata, and **references to pixel content**. Everything in this section is the **`PixelStore`**: content-addressed, immutable tile blobs. The two are never fused into one structure and never serialized as one (§9.2). A layer names its pixels through a `TileStoreId` handle and, at rest, through a content hash per tile (§9.4) — it never owns a buffer. That indirection is what buys free dedup, O(1) layer duplication, cheap version history and a metadata-only save path, all of which are raster-editor wins today (R7 §4.1 item 3); it is also, per R7 §2.7, the one separation that cannot be retrofitted without a rewrite.
 
 ### 5.1 Tile size: 128×128
 
@@ -1194,17 +1194,17 @@ Spine **A1 (revised) / ADR-013** fixes the default at **128×128 for all bit dep
 
 Per-tile bytes at 128×128 = 16 384 px, across the depths we support (Spine A1 ruling 5): **RGBA8 = 64 KiB · RGBA16F = 128 KiB · RGBA32F = 256 KiB.**
 
-Krita uses 64×64 and gets L1/L2 residency ([R1 §3.1, §3.8](../research/R1-photopea-gimp-krita.md)); GEGL uses 128×128 and pays 256 KiB per tile at `RGBA float` ([R1 §2.1](../research/R1-photopea-gimp-krita.md)) — a figure we now match exactly, because we land on the same tile size.
+Krita uses 64×64 and gets L1/L2 residency (R1 §3.1, §3.8); GEGL uses 128×128 and pays 256 KiB per tile at `RGBA float` (R1 §2.1) — a figure we now match exactly, because we land on the same tile size.
 
 **How this was settled.** An earlier draft of this section argued for 256×256 on three grounds: the UI/core boundary cost scales with tile *count*; the compositor is GPU-first and 256 is a comfortable GPU tile; and scratch I/O favours larger records. Spine A1 was revised on 2026-08-06 in direct response to that argument, and it splits the verdict — **the mechanism was adopted, the default was overridden.**
 
 - **Adopted: `tileSize` is per-store, not a compile-time constant.** A1 ruling 1 takes this section's design as-is: `tileSize` is a per-`TileStore` field, **persisted in `.psy` and carried through migration**. The reasoning holds regardless of which number wins — it makes the value a migration-safe tuning knob rather than an irreversible commitment, and it lets a store at one depth differ from a store at another. Permitted values are **64, 128, 256, 512**; nothing else.
-- **Overridden: the GPU argument no longer applies.** The load-bearing case for 256 was draw granularity, and A1 ruling 4 removes it: **GPU work batches over 512×512 atlas pages** assembled from N×N storage tiles, so storage granularity no longer drives draw-call count, atlas packing, or state changes. The GPU never sees a storage tile, and the `MAX_TEXTURE_SIZE` cliff that tiling exists to avoid (Photopea disables WebGL entirely past it, [R1 §1.3](../research/R1-photopea-gimp-krita.md)) is a property of the atlas page, not of the tile.
+- **Overridden: the GPU argument no longer applies.** The load-bearing case for 256 was draw granularity, and A1 ruling 4 removes it: **GPU work batches over 512×512 atlas pages** assembled from N×N storage tiles, so storage granularity no longer drives draw-call count, atlas packing, or state changes. The GPU never sees a storage tile, and the `MAX_TEXTURE_SIZE` cliff that tiling exists to avoid (Photopea disables WebGL entirely past it, R1 §1.3) is a property of the atlas page, not of the tile.
 - **The other two arguments survive but do not decide.** The boundary cost is real (Spine Rule 3: design as if the boundary were a network hop) but it discriminates against 64, not against 128: 5 922 tiles per layer × 20 layers = 118 440 addressable units per frame is intractable in JS, while 1 504 × 20 = 30 080 is not — and the compositor schedules by dirty-rect union and atlas page, not tile by tile. Scratch I/O genuinely favours larger records, and the answer to that is to batch adjacent tiles into one scratch record (§5.6), not to grow the storage tile.
 
 With the GPU argument neutralised, the remaining forces all point the same way, and none of them favours 256:
 
-1. **COW clone cost on small dabs.** A 12 px brush dab dirties one 128² tile — 64 KiB of clone — where at 256² the same dab would clone 256 KiB. This sits on the interactive path. (It is further mitigated by rendering dabs into a flat, non-tiled `FixedBuffer` and blitting at stroke-segment granularity — Krita's `KisFixedPaintDevice` trick, [R1 §3.6](../research/R1-photopea-gimp-krita.md) — so the COW cost is paid once per dirty tile per stroke, not once per dab. See §5.9.)
+1. **COW clone cost on small dabs.** A 12 px brush dab dirties one 128² tile — 64 KiB of clone — where at 256² the same dab would clone 256 KiB. This sits on the interactive path. (It is further mitigated by rendering dabs into a flat, non-tiled `FixedBuffer` and blitting at stroke-segment granularity — Krita's `KisFixedPaintDevice` trick, R1 §3.6 — so the COW cost is paid once per dirty tile per stroke, not once per dab. See §5.9.)
 2. **Cache residency for CPU SIMD.** 64 KiB is comfortably L2-resident on every target; a 256 KiB source tile plus its destination plus a filter's working buffer is not.
 3. **Eviction granularity.** Finer tiles let the LRU shed exactly the working set that went cold instead of rounding up 4× (§5.5).
 4. **The iPad memory ceiling (C3).** At a 400 MiB budget, allocation granularity is a real cost.
@@ -1295,7 +1295,7 @@ impl TileStore {
 }
 ```
 
-The **empty-tile sentinel** is `default_pixel`, not a shared zero buffer. Reads of an absent tile are answered from it without touching memory. This gives us Krita's infinite-canvas-with-a-default-pixel semantics ([R1 §3.4](../research/R1-photopea-gimp-krita.md)) for free, and it is what makes a mask's `defaultColor` (0 or 255, §7) cost nothing outside its bounds.
+The **empty-tile sentinel** is `default_pixel`, not a shared zero buffer. Reads of an absent tile are answered from it without touching memory. This gives us Krita's infinite-canvas-with-a-default-pixel semantics (R1 §3.4) for free, and it is what makes a mask's `defaultColor` (0 or 255, §7) cost nothing outside its bounds.
 
 The **all-one-colour optimisation** (`TileState::Solid`) matters more than it looks. A solid-colour fill layer, a fully-opaque mask region, a flat background: all collapse to 16 bytes per tile. `try_compact` runs after a write only when the write covered the whole tile, so the scan cost is bounded and amortised. A `Solid` tile promotes back to `Resident` on the first partial write.
 
@@ -1338,11 +1338,11 @@ pub fn write(&mut self, c: TileCoord) -> Result<&mut [u8], TileError> {
 }
 ```
 
-`Arc::make_mut` is the whole trick: it is `if Arc::strong_count(a) == 1 { in place } else { clone, swap, write }`, branchless from the caller's perspective, and it is exactly what Krita's `acquire()`/`release()` pair does by hand ([R1 §3.2](../research/R1-photopea-gimp-krita.md)) and what GEGL's `gegl_tile_unclone()` does with an inline atomic clone counter ([R1 §2.1](../research/R1-photopea-gimp-krita.md)).
+`Arc::make_mut` is the whole trick: it is `if Arc::strong_count(a) == 1 { in place } else { clone, swap, write }`, branchless from the caller's perspective, and it is exactly what Krita's `acquire()`/`release()` pair does by hand (R1 §3.2) and what GEGL's `gegl_tile_unclone()` does with an inline atomic clone counter (R1 §2.1).
 
 **When a write triggers a clone.** Exactly when the tile is shared: after a layer duplication, after a snapshot, or after a history commit that captured the tile. Not otherwise. A stroke that repeatedly hits the same tile clones it once — on the first write after the last commit — and then writes in place for the rest of the stroke.
 
-**Snapshots.** `TileStore::snapshot()` produces a `TileSnapshot` that clones the *index* (a `HashMap<TileCoord, Arc<TileData>>`) and bumps every `Arc`. Cost is O(present tiles) pointer copies and refcount increments — no pixel copying. This is O(1) layer duplication and O(touched-tiles) undo, which is the property [R1 §3.3](../research/R1-photopea-gimp-krita.md) identifies as the best design in the survey: *"an undo step costs only the tiles actually touched… and the 'old' state is available concurrently to readers."*
+**Snapshots.** `TileStore::snapshot()` produces a `TileSnapshot` that clones the *index* (a `HashMap<TileCoord, Arc<TileData>>`) and bumps every `Arc`. Cost is O(present tiles) pointer copies and refcount increments — no pixel copying. This is O(1) layer duplication and O(touched-tiles) undo, which is the property R1 §3.3 identifies as the best design in the survey: *"an undo step costs only the tiles actually touched… and the 'old' state is available concurrently to readers."*
 
 ```rust
 #[derive(Debug, Clone)]
@@ -1359,7 +1359,7 @@ impl TileStore {
 }
 ```
 
-**Concurrency.** A reader holding an `Arc<TileData>` is safe against any concurrent writer, because the writer will `make_mut` and get its own copy. This is what lets the compositor read a consistent snapshot while a stroke writes, with no lock on the pixel data. The *index* is guarded by a `parking_lot::RwLock` per store; the payload is not guarded at all. Krita reaches the same conclusion and additionally maintains `blockSwapping()`/`unblockSwapping()` so a reader's data cannot be paged out from under it ([R1 §3.2](../research/R1-photopea-gimp-krita.md)); our equivalent is that a paged-out tile's `Arc` is only dropped when `strong_count == 1`, so a live reader pins its own tile implicitly.
+**Concurrency.** A reader holding an `Arc<TileData>` is safe against any concurrent writer, because the writer will `make_mut` and get its own copy. This is what lets the compositor read a consistent snapshot while a stroke writes, with no lock on the pixel data. The *index* is guarded by a `parking_lot::RwLock` per store; the payload is not guarded at all. Krita reaches the same conclusion and additionally maintains `blockSwapping()`/`unblockSwapping()` so a reader's data cannot be paged out from under it (R1 §3.2); our equivalent is that a paged-out tile's `Arc` is only dropped when `strong_count == 1`, so a live reader pins its own tile implicitly.
 
 **Under C6 (no guaranteed `SharedArrayBuffer`)**: when cross-origin isolation is unavailable, worker threads are unavailable and the store runs single-threaded on the wasm instance; the `Arc`s become effectively `Rc`s with an unused atomic. The API does not change. This is the degradation path, not a second implementation.
 
@@ -1382,17 +1382,17 @@ pub struct MipPyramid {
 | How many levels | `maxLevel = ceil(log2(max(extentW, extentH) / tileSize))`, capped at 8. Stop when the level fits in one tile. For 6000×4000 at 128: `ceil(log2(6000/128)) = ceil(5.55) = 6`, so levels 0–6 (7 levels; L6 is 94×63, which fits one 128² tile — L5 at 188×125 does not). |
 | When generated | **Lazily, on demand.** A mip tile is generated when the compositor asks for level *n* and finds it absent or dirty. Never eagerly, never on write. |
 | Generation trigger | `TileStore::write` calls `mips.invalidate_above(coord)`, which marks the ancestor coordinate at every level up to `maxLevel` dirty. That is a `log2(n)`-length loop of set inserts, ~6 inserts, ~50 ns. Regeneration itself is deferred. |
-| Downsample filter | **2×2 box on premultiplied values.** Premultiply → average 4 samples → un-premultiply → store straight. Interpolating straight-alpha RGB across a transparent-to-opaque edge produces the classic dark or coloured halo ([R3 §3.2](../research/R3-blend-modes-compositing.md)), so the premultiply step is mandatory, not an optimisation. For masks and single-channel stores, plain box average. |
+| Downsample filter | **2×2 box on premultiplied values.** Premultiply → average 4 samples → un-premultiply → store straight. Interpolating straight-alpha RGB across a transparent-to-opaque edge produces the classic dark or coloured halo (R3 §3.2), so the premultiply step is mandatory, not an optimisation. For masks and single-channel stores, plain box average. |
 | Invalidation direction | **Up only.** Writes at level 0 dirty levels 1..max at the covering coordinate. Nothing ever propagates down; a mip level is never authoritative. |
 | Level selection | `level = clamp(floor(log2(1 / zoom)), 0, maxLevel)`. At 12% zoom: `log2(8.33) = 3.06 → level 3` (1/8 scale), then bilinear from there. The compositor may request `level-1` when a filter needs headroom; it may never request a level it has not first ensured. |
 
 Four level-0 tiles feed one level-1 tile, so one level-1 tile requires all four parents resident. Generation therefore pages back up to 4 tiles; the pyramid builder batches by parent quad to keep that bounded.
 
-Photopea's author put the cost of retrofitting mipmaps into an already-shipped compositor at *"like 1 000 hours of work"* ([R1 §1.6](../research/R1-photopea-gimp-krita.md)). That is precisely why C2 is a day-one constraint and why the pyramid lives inside `TileStore` rather than in the renderer.
+Photopea's author put the cost of retrofitting mipmaps into an already-shipped compositor at *"like 1 000 hours of work"* (R1 §1.6). That is precisely why C2 is a day-one constraint and why the pyramid lives inside `TileStore` rather than in the renderer.
 
 ### 5.5 The LRU cache with a hard byte budget
 
-C3. **One cache per renderer process, shared across all tile stores within that document process** — layers, masks, group intermediates, the composite cache, and history's retained tiles all draw on the same budget (the useful half of GEGL's process-global tile cache, [R1 §2.1](../research/R1-photopea-gimp-krita.md)), but without GEGL's single global mutex, which R1 explicitly flags as a design to reject.
+C3. **One cache per renderer process, shared across all tile stores within that document process** — layers, masks, group intermediates, the composite cache, and history's retained tiles all draw on the same budget (the useful half of GEGL's process-global tile cache, R1 §2.1), but without GEGL's single global mutex, which R1 explicitly flags as a design to reject.
 
 > **Amended.** An earlier draft of this section said "one cache per process, shared across **all open documents**". That cannot hold under Spine §4, which fixes **one document = one renderer process**: with one document per process, a per-process cache is a per-*document* cache, and a 1 GiB per-process default would mean N × 1 GiB across N open documents — 4 GiB of tile bytes with four documents open, on a machine that also has to run Chromium. [`03-Architecture-Overview.md` §5.1](03-Architecture-Overview.md) caught this and resolved it, registering **OQ-03-01**. The resolution is authoritative and this section defers to it: a **`MemoryBroker`** in the Electron main process (`03` C08) holds **one global ceiling**, default `min(1 GiB × 1.5, 0.5 × system RAM)`, and **divides it among live document processes**, weighted by focus and working-set size, re-granting on focus change and on `PressureLevel` transitions. **Each renderer's `TileCache.budget` is its current grant, not a per-process entitlement.** The table below gives the *shape* of the grant for a single open document; it is a starting point the broker adjusts downward, never a floor.
 
@@ -1437,9 +1437,9 @@ Pinned bytes are counted against the budget but are exempt from eviction; if pin
 
 | Platform | Default (one document) | Ceiling | Rationale |
 |---|---|---|---|
-| Desktop (Electron, native addon available) | **1 GiB** | `min(configured, 0.5 × system RAM)`, and never more than the broker's grant | The V8 heap is capped at 4 GB per process ([R4 §3](../research/R4-electron-gpu-constraints.md)); tile bytes live in wasm/native memory, not the JS heap, but the process still competes with it. |
-| Desktop (wasm only) | 1 GiB | `min(configured, 2.5 GiB)`, and never more than the broker's grant | wasm32 has a 4 GiB address space ceiling ([R4 §6](../research/R4-electron-gpu-constraints.md), [R6 §4](../research/R6-cross-platform-strategy.md)); leave headroom for code, stacks and fragmentation. |
-| **iPadOS** | **400 MiB** | 400 MiB, not user-raisable | WebKit's memory-pressure ladder starts deleting compiled JS at 65% and kills the content process above that. Photopea publicly hit a ~1 GB iPad wall. Safari has no Memory64 ([R6 §4](../research/R6-cross-platform-strategy.md)). |
+| Desktop (Electron, native addon available) | **1 GiB** | `min(configured, 0.5 × system RAM)`, and never more than the broker's grant | The V8 heap is capped at 4 GB per process (R4 §3); tile bytes live in wasm/native memory, not the JS heap, but the process still competes with it. |
+| Desktop (wasm only) | 1 GiB | `min(configured, 2.5 GiB)`, and never more than the broker's grant | wasm32 has a 4 GiB address space ceiling (R4 §6, R6 §4); leave headroom for code, stacks and fragmentation. |
+| **iPadOS** | **400 MiB** | 400 MiB, not user-raisable | WebKit's memory-pressure ladder starts deleting compiled JS at 65% and kills the content process above that. Photopea publicly hit a ~1 GB iPad wall. Safari has no Memory64 (R6 §4). |
 
 The **global** ceiling the broker divides is `min(1 GiB × 1.5, 0.5 × system RAM)` on desktop ([`03` §5.1](03-Architecture-Overview.md)), so four open documents share roughly what one used to claim alone. The weighting function is unmeasured and is the live part of **OQ-03-01**; this document takes the mechanism as settled and the weighting as `03`'s to fix.
 
@@ -1472,7 +1472,7 @@ pub struct ScratchRef { pub file: u32, pub offset: u64, pub len: u32 }
 
 | Impl | Context | Mechanism |
 |---|---|---|
-| `OpfsScratch` | browser, iPad WKWebView, Electron renderer when the native addon is unavailable | Origin Private File System via `createSyncAccessHandle()`, **inside a worker** (sync handles are worker-only). Segment files of 64 MiB, a new one created as demand grows. This is precisely Photoshop Web's design: a software virtual memory system with scratch files in OPFS as backing ([R6 §2.2](../research/R6-cross-platform-strategy.md)). |
+| `OpfsScratch` | browser, iPad WKWebView, Electron renderer when the native addon is unavailable | Origin Private File System via `createSyncAccessHandle()`, **inside a worker** (sync handles are worker-only). Segment files of 64 MiB, a new one created as demand grows. This is precisely Photoshop Web's design: a software virtual memory system with scratch files in OPFS as backing (R6 §2.2). |
 | `NodeFsScratch` | Electron desktop via the napi addon (ADR-012) | Real files in the OS temp dir, `pwrite`/`pread` at offsets, `O_TMPFILE`-style unlink-on-open where the platform allows it so a crash leaves no litter. |
 
 **On-disk record format.** Fixed 32-byte header, then payload:
@@ -1514,7 +1514,7 @@ Reasoning:
 - **zstd-1 is the better choice when the medium is slow.** On OPFS in Safari, where effective write throughput is meaningfully below native fs, the extra ~30% ratio buys back more than the compressor costs. So: `OpfsScratch` uses **zstd level 1**; `NodeFsScratch` uses **LZ4**. Both are wired through the same `codec` byte, so a scratch file is readable by either.
 - **`.psy` archival uses zstd level 3**, because that path is not interactive and file size is user-visible.
 
-**Write-back policy: write-behind, with a background wash.** Dirty tiles are not written on every stroke. A low-priority idle task ("the wash", named after GEGL's `gegl_tile_handler_cache_wash`, [R1 §2.1](../research/R1-photopea-gimp-krita.md)) proactively serialises the oldest dirty tiles so that when eviction eventually comes it is an O(1) unlink rather than a synchronous compress-and-write. The wash targets keeping dirty bytes below 15% of the budget. It is suspended while a stroke is in flight and resumed on stroke end.
+**Write-back policy: write-behind, with a background wash.** Dirty tiles are not written on every stroke. A low-priority idle task ("the wash", named after GEGL's `gegl_tile_handler_cache_wash`, R1 §2.1) proactively serialises the oldest dirty tiles so that when eviction eventually comes it is an O(1) unlink rather than a synchronous compress-and-write. The wash targets keeping dirty bytes below 15% of the budget. It is suspended while a stroke is in flight and resumed on stroke end.
 
 ### 5.7 Tile lifecycle
 
@@ -1581,7 +1581,7 @@ Mip pyramid, per layer, 50% coverage throughout. `maxLevel = ceil(log2(6000/128)
 | 6 | 94×63 | 1×1 | 1 | 0.063 MiB |
 | **1–6 total** | | | **257** | **16.063 MiB** |
 
-The pyramid is 34.2% of the base — the expected geometric sum with ratio ¼ ([R1 §2.3](../research/R1-photopea-gimp-krita.md): *"The pyramid levels constitute a geometric sum with a ratio of 1/4"*), which converges to ⅓ = 33.3%; the extra 0.9 points is the last few levels each rounding up to a whole tile.
+The pyramid is 34.2% of the base — the expected geometric sum with ratio ¼ (R1 §2.3: *"The pyramid levels constitute a geometric sum with a ratio of 1/4"*), which converges to ⅓ = 33.3%; the extra 0.9 points is the last few levels each rounding up to a whole tile.
 
 | Scenario | Bytes |
 |---|---|
@@ -1602,7 +1602,7 @@ Add for a realistic session: masks at 1 channel (¼ the bytes of a layer, so a f
 
 ### 5.9 `FixedBuffer` — the sanctioned flat, non-tiled buffer
 
-C1 governs **persistent layer storage**. Spine **A3 / ADR-015** carves out the complement: a flat, contiguous, bounded, short-lived buffer is explicitly sanctioned for brush dabs, filter working buffers and selection scratch, because SIMD dab compositing over a tiled structure is painful — Krita's `KisFixedPaintDevice` ([R1 §3.6](../research/R1-photopea-gimp-krita.md)). A3 requires this document **and** [`06-Tools-Specification.md`](06-Tools-Specification.md) §1.9 to spec it.
+C1 governs **persistent layer storage**. Spine **A3 / ADR-015** carves out the complement: a flat, contiguous, bounded, short-lived buffer is explicitly sanctioned for brush dabs, filter working buffers and selection scratch, because SIMD dab compositing over a tiled structure is painful — Krita's `KisFixedPaintDevice` (R1 §3.6). A3 requires this document **and** [`06-Tools-Specification.md`](06-Tools-Specification.md) §1.9 to spec it.
 
 **Division of labour:** this section is the **type-definition home** — the struct, the texel set, and where it may and may not appear in the model. [`06` §1.9](06-Tools-Specification.md) is the **behavioural and usage home** — it owns invariants **FB1–FB5** (size ceilings, pool allocation, no-refcount rule, no-boundary-crossing rule, stride padding) and the list of call sites. Where the two are read together, `06` governs behaviour; nothing here restates or overrides FB1–FB5.
 
@@ -1730,12 +1730,12 @@ Spine ADR-010 and §3 fix this and it is worth stating in one place because it i
 
 The reason is measured, not assumed: [`05-Compositing-and-Rendering.md` §13.3](05-Compositing-and-Rendering.md) shows that one f16 ULP near white spans **~32–64 sixteen-bit levels**, so a 16-bit document composited through an RGBA16F target silently truncates to roughly 11 effective bits **at every group boundary**, and the error compounds through a deep layer tree. A6 supersedes the flat "RGBA16F on GPU" line in Spine §3 and ratifies OQ-05-14. This bears on the model only at the edges — `BitDepth` is a document field (§6.1) and it is what the renderer reads to choose the format — but it is stated here because §6.2 is where the storage/compositing split is defined, and a reader who takes "RGBA16F" from this table alone would ship the defect.
 
-Two supporting facts, both from [R3 §3.2–3.3](../research/R3-blend-modes-compositing.md):
+Two supporting facts, both from R3 §3.2–3.3:
 
 - **Blending must use straight colour.** W3C is explicit: *"The blending calculations must not use pre-multiplied color values."* `B()` is nonlinear in every mode except Normal.
 - **8-bit premultiplied storage is lossy at low alpha** — at α = 1/255 you retain barely 1 bit of colour, with a worst-case round-trip error of 127 8-bit levels. Storing straight alpha in the model is therefore not a stylistic choice; at `BitDepth.U8` it is the only correct one.
 
-And C8/ADR-009: **blending happens in the document's working space, gamma-encoded, by default.** Photoshop blends encoded values; "correct" linear-light blending will not match it ([R3 §7.1](../research/R3-blend-modes-compositing.md)). The model therefore stores encoded values and carries no linearisation flag on tiles. A future "blend at gamma 1.0" option is a *renderer* setting that linearises explicitly in-shader, never a storage change.
+And C8/ADR-009: **blending happens in the document's working space, gamma-encoded, by default.** Photoshop blends encoded values; "correct" linear-light blending will not match it (R3 §7.1). The model therefore stores encoded values and carries no linearisation flag on tiles. A future "blend at gamma 1.0" option is a *renderer* setting that linearises explicitly in-shader, never a storage change.
 
 ### 6.3 Support matrix by phase
 
@@ -1754,11 +1754,11 @@ Per Spine §3 (bit depths: 8 v1, 16 v2, 32 v3; colour spaces: sRGB + Display P3 
 
 Notes bearing on the model rather than the codec:
 
-- **Indexed** needs `Document.palette` to survive even when we internally composite in RGB; PSD carries it as exactly 768 planar bytes and `ag-psd` throws on any other length ([R2 §1.2](../research/R2-psd-format-agpsd.md)).
-- **CMYK read lands in Phase 4, and it is not free.** Spine **A5 / ADR-014**: `ag-psd`'s CMYK decode branch exists but is unreachable behind a header check, so the library **throws** on CMYK ([R2 §5.3](../research/R2-psd-format-agpsd.md)). Phase 4 CMYK read is therefore explicitly scoped as *"patch or fork `ag-psd`"*, not as "turn on a flag". CMYK **write** and CMYK **editing** stay out of scope through v2. In the interim a CMYK PSD is **converted to RGB on import** and the document carries a clear, non-dismissable **provenance note** saying so, so the user is never misled about what they are editing. The `'cmyk'` `ColorMode` and the `Color.m === 'cmyk'` variant exist in the model from v1 regardless — they are needed to *describe* a converted document's origin and to keep the enum stable.
-- **CMYK values are stored inverted in PSD** (0 = full ink) — a classic trap ([R2 §7.4](../research/R2-psd-format-agpsd.md)). We de-invert on import; `Color.m === 'cmyk'` components are always ink fractions where 0 = no ink.
+- **Indexed** needs `Document.palette` to survive even when we internally composite in RGB; PSD carries it as exactly 768 planar bytes and `ag-psd` throws on any other length (R2 §1.2).
+- **CMYK read lands in Phase 4, and it is not free.** Spine **A5 / ADR-014**: `ag-psd`'s CMYK decode branch exists but is unreachable behind a header check, so the library **throws** on CMYK (R2 §5.3). Phase 4 CMYK read is therefore explicitly scoped as *"patch or fork `ag-psd`"*, not as "turn on a flag". CMYK **write** and CMYK **editing** stay out of scope through v2. In the interim a CMYK PSD is **converted to RGB on import** and the document carries a clear, non-dismissable **provenance note** saying so, so the user is never misled about what they are editing. The `'cmyk'` `ColorMode` and the `Color.m === 'cmyk'` variant exist in the model from v1 regardless — they are needed to *describe* a converted document's origin and to keep the enum stable.
+- **CMYK values are stored inverted in PSD** (0 = full ink) — a classic trap (R2 §7.4). We de-invert on import; `Color.m === 'cmyk'` components are always ink fractions where 0 = no ink.
 - **Duotone's colour-mode-data block is undocumented**; the spec itself says preserve verbatim. It lives in `DocumentMeta.duotoneSpec` as a `BlobRef` and is never parsed.
-- There is **no per-layer ICC profile** in PSD ([R2 §7.2](../research/R2-psd-format-agpsd.md)) and there is none in our model either. Profiles are document-level.
+- There is **no per-layer ICC profile** in PSD (R2 §7.2) and there is none in our model either. Profiles are document-level.
 
 ---
 
@@ -1773,13 +1773,13 @@ Notes bearing on the model rather than the codec:
 | **Vector mask** | a path, rasterised with anti-aliasing to a coverage value | `VectorMask.path` (PSD `vmsk`/`vsms`) | per `hidesEffects` (`vmgm`) |
 | **Clipping** | the *base* layer's alpha clipping a run above it | `BlendParams.clipping` on each clipped layer | base's effects render outside the clipped content |
 
-These are strictly multiplicative and commutative as shape factors ([R3 §6.1, §6.3](../research/R3-blend-modes-compositing.md)). Photoshop shows separate thumbnails; they collapse to one factor.
+These are strictly multiplicative and commutative as shape factors (R3 §6.1, §6.3). Photoshop shows separate thumbnails; they collapse to one factor.
 
 ### 7.2 A mask is independently positioned and may be a different size
 
 `LayerMask.bounds` is not `LayerBase.bounds`, and neither is derived from the other. A mask may be smaller than its layer (everything outside reads `defaultColor`), larger, or entirely disjoint. `positionRelativeToLayer` (PSD mask flags bit 0) says whether the stored rect is relative to the layer or absolute; we normalise to absolute document space on import and re-derive the flag on export. `linked` (the chain icon) is a *tool* behaviour — whether a move drags both — and does not affect rendering.
 
-`density` and `feather` are per-mask, stored only when PSD mask-flags bit 4 is set, in the Mask Parameters sub-record: bit 0 user density (1 byte), bit 1 user feather (8-byte double), bit 2 vector density, bit 3 vector feather ([R2 §1.4](../research/R2-psd-format-agpsd.md), [R3 §6.1](../research/R3-blend-modes-compositing.md)).
+`density` and `feather` are per-mask, stored only when PSD mask-flags bit 4 is set, in the Mask Parameters sub-record: bit 0 user density (1 byte), bit 1 user feather (8-byte double), bit 2 vector density, bit 3 vector feather (R2 §1.4, R3 §6.1).
 
 ### 7.3 Order of operations
 
@@ -1806,13 +1806,13 @@ For a pixel at document coordinate `p`, the layer's shape factor is:
 
 Three things to note.
 
-**Feather before density.** [R3 §6.1](../research/R3-blend-modes-compositing.md) marks the ordering **[UNVERIFIED]** but argues the natural order is feather first, then density, "since density is a range remap and feather is a spatial blur." We adopt that order and record it as OQ-04-05. Note the density formula's endpoints: `density = 255 → m' = m` (full effect), `density = 0 → m' = 1` (mask has no effect).
+**Feather before density.** R3 §6.1 marks the ordering **[UNVERIFIED]** but argues the natural order is feather first, then density, "since density is a range remap and feather is a spatial blur." We adopt that order and record it as OQ-04-05. Note the density formula's endpoints: `density = 255 → m' = m` (full effect), `density = 0 → m' = 1` (mask has no effect).
 
-**`hidesEffects` changes *where* the factor is applied, not the factor.** With `hidesEffects = false` (PSD `lmgm`/`vmgm` = 0), the mask multiplies shape *before* effects are generated, so effects follow the masked silhouette. With `true`, the mask multiplies the composited layer+effects at the very end as a crossfade. For old files lacking the key, the mask's *link status* supplies the value: an unlinked mask behaves as 1, a linked mask as 0 ([R3 §4.5](../research/R3-blend-modes-compositing.md)). Our importer applies that fallback and then stores an explicit boolean.
+**`hidesEffects` changes *where* the factor is applied, not the factor.** With `hidesEffects = false` (PSD `lmgm`/`vmgm` = 0), the mask multiplies shape *before* effects are generated, so effects follow the masked silhouette. With `true`, the mask multiplies the composited layer+effects at the very end as a crossfade. For old files lacking the key, the mask's *link status* supplies the value: an unlinked mask behaves as 1, a linked mask as 0 (R3 §4.5). Our importer applies that fallback and then stores an explicit boolean.
 
-**`transparencyShapesLayer` (PSD `tsly`) reroutes `a_pixel`.** When `tsly = 1` (default), the layer's own alpha feeds *shape* `f`. When `tsly = 0`, it feeds *opacity* `q` instead — "treated in the same way as fill opacity including modulating blend modes" — so effects extend to the full layer bounds instead of being clipped to the pixels. The model carries the flag; `05` implements the routing. The shape-vs-opacity distinction is also the reason the compositor must track shape separately from alpha at all: it is what makes fractional knockout expressible ([R3 §4.4](../research/R3-blend-modes-compositing.md)).
+**`transparencyShapesLayer` (PSD `tsly`) reroutes `a_pixel`.** When `tsly = 1` (default), the layer's own alpha feeds *shape* `f`. When `tsly = 0`, it feeds *opacity* `q` instead — "treated in the same way as fill opacity including modulating blend modes" — so effects extend to the full layer bounds instead of being clipped to the pixels. The model carries the flag; `05` implements the routing. The shape-vs-opacity distinction is also the reason the compositor must track shape separately from alpha at all: it is what makes fractional knockout expressible (R3 §4.4).
 
-**Clipping is not a mask on the clipped layer.** `α_clipBase` above is the *base* layer's alpha — the bottom-most layer of the clipping run, the one with `clipping === false`. Its layer mask and vector mask are already folded into that alpha. A mask on a clipped layer affects only that layer, never its siblings ([R3 §5](../research/R3-blend-modes-compositing.md)).
+**Clipping is not a mask on the clipped layer.** `α_clipBase` above is the *base* layer's alpha — the bottom-most layer of the clipping run, the one with `clipping === false`. Its layer mask and vector mask are already folded into that alpha. A mask on a clipped layer affects only that layer, never its siblings (R3 §5).
 
 ---
 
@@ -1820,7 +1820,7 @@ Three things to note.
 
 ### 8.1 Adjustment layers
 
-All 16 types Photoshop offers as adjustment layers ([R5 §5.1](../research/R5-photoshop-features-ui.md)), which is also the 17-key set in PSD minus the obsolete PS4 `hue ` ([R2 §2.1](../research/R2-psd-format-agpsd.md)).
+All 16 types Photoshop offers as adjustment layers (R5 §5.1), which is also the 17-key set in PSD minus the obsolete PS4 `hue ` (R2 §2.1).
 
 ```ts
 export type Adjustment =
@@ -1886,7 +1886,7 @@ export interface CurvePoint {
 
 **[INFERRED]** — Adobe does not publish the exact spline Photoshop uses, and R2 documents only that `curv` payloads are "same as the load file formats", i.e. small binary structs, without giving the interpolation. Monotone Hermite matches Photoshop closely but is not guaranteed bit-identical. Recorded as OQ-04-06.
 
-**Evaluation contract.** The compositor never evaluates the spline per pixel. At bind time the adjustment produces a LUT: 256 entries at `BitDepth.U8`, 1024 entries with linear interpolation at U16, and 1024 entries with linear interpolation **plus linear extrapolation past 1.0** at F32 (extrapolation is needed because F32 documents carry out-of-range values; Photopea does the same for its 256×1 curve LUT texture, [R1 §1.4](../research/R1-photopea-gimp-krita.md)).
+**Evaluation contract.** The compositor never evaluates the spline per pixel. At bind time the adjustment produces a LUT: 256 entries at `BitDepth.U8`, 1024 entries with linear interpolation at U16, and 1024 entries with linear interpolation **plus linear extrapolation past 1.0** at F32 (extrapolation is needed because F32 documents carry out-of-range values; Photopea does the same for its 256×1 curve LUT texture, R1 §1.4).
 
 ```ts
 /** PSD `expA`. */
@@ -2012,7 +2012,7 @@ export interface SelectiveColorEntry {
 }
 ```
 
-> `nvrt` has zero payload and `post`/`thrs` are two bytes each — those three are essentially free to support ([R2 §2.2](../research/R2-psd-format-agpsd.md)). Note also that **adjustment layers' channel image data is undefined in PSD** (usually all-white) — do not trust it ([R2 §1.4](../research/R2-psd-format-agpsd.md)); our importer discards it and allocates no tile store for an adjustment layer.
+> `nvrt` has zero payload and `post`/`thrs` are two bytes each — those three are essentially free to support (R2 §2.2). Note also that **adjustment layers' channel image data is undefined in PSD** (usually all-white) — do not trust it (R2 §1.4); our importer discards it and allocates no tile store for an adjustment layer.
 
 ### 8.2 Fill layers
 
@@ -2106,7 +2106,7 @@ i.e. the midpoint remaps the parameter so that 50% of the colour transition has 
 
 ### 8.3 Shape layers
 
-A shape layer in PSD is a fill block (`SoCo`/`GdFl`/`PtFl`) **plus** a vector mask (`vmsk`/`vsms`); missing either yields a blank layer ([R2 §2.2](../research/R2-psd-format-agpsd.md)). Our model makes the path a first-class field of `ShapeLayer` and synthesises the vector mask on export.
+A shape layer in PSD is a fill block (`SoCo`/`GdFl`/`PtFl`) **plus** a vector mask (`vmsk`/`vsms`); missing either yields a blank layer (R2 §2.2). Our model makes the path a first-class field of `ShapeLayer` and synthesises the vector mask on export.
 
 ```ts
 export interface ShapeStroke {
@@ -2146,13 +2146,13 @@ export type LiveShape =
   | { readonly type: 'custom'; readonly presetName: string };
 ```
 
-The `vogk` block is Tier B in [R2 §2.2](../research/R2-psd-format-agpsd.md) — "preserve opaquely, don't parse". We parse it when we can and preserve the original block in `unknownData` regardless, so a shape whose live parameters we mis-model still exports byte-identically as long as the user did not edit them.
+The `vogk` block is Tier B in R2 §2.2 — "preserve opaquely, don't parse". We parse it when we can and preserve the original block in `unknownData` regardless, so a shape whose live parameters we mis-model still exports byte-identically as long as the user did not edit them.
 
 ### 8.4 Text layers — an honest treatment
 
 **Position, stated plainly: our `TextData` is authoritative for rendering; Adobe's Engine Data is preserved as an opaque blob and is authoritative for round-trip.**
 
-The reason is in [R2 §4.4](../research/R2-psd-format-agpsd.md), and it is not a matter of effort:
+The reason is in R2 §4.4, and it is not a matter of effort:
 
 > **Rendering faithfully: effectively impossible in open source.** The `Rendered` sub-dictionary contains Photoshop's *output* — composed line boxes, glyph runs, positions. Reproducing that requires Adobe's line-breaking composer (Every-line vs Single-line composer), its OpenType feature application, kinsoku/burasagari CJK rules, faux bold/italic synthesis, and its specific hinting. **What open-source parsers do: nothing.**
 
@@ -2264,11 +2264,11 @@ export interface TextWarp {
 }
 ```
 
-The field names above deliberately mirror Engine Data's `StyleSheet` and `ParagraphSheet` property names (`FauxBold`, `AutoLeading`, `Tracking`, `BaselineShift`, `HorizontalScale`, `Hanging`, `Burasagari`, `KinsokuOrder`, `EveryLineComposer`, `WordSpacing`, `LetterSpacing`, `GlyphSpacing` — see the excerpt in [R2 §4.2](../research/R2-psd-format-agpsd.md)) so that the shallow decode is a rename rather than a semantic translation. That keeps the lossy step small and auditable.
+The field names above deliberately mirror Engine Data's `StyleSheet` and `ParagraphSheet` property names (`FauxBold`, `AutoLeading`, `Tracking`, `BaselineShift`, `HorizontalScale`, `Hanging`, `Burasagari`, `KinsokuOrder`, `EveryLineComposer`, `WordSpacing`, `LetterSpacing`, `GlyphSpacing` — see the excerpt in R2 §4.2) so that the shallow decode is a rename rather than a semantic translation. That keeps the lossy step small and auditable.
 
-**The staleness rule.** If nothing in `TextData` changed since import, we re-emit `engineData` byte-for-byte and the round trip is lossless. If anything changed, `engineDataStale = true` and the PSD exporter writes correct descriptor metadata and sets the equivalent of `invalidateTextLayers`, delegating redraw to Photoshop with its "Update text layers?" prompt. Editing Engine Data in place is possible in principle — you must fix `ParagraphRun`/`StyleRun` lengths to sum to the new character count, match Photoshop's `toFixed(5)`-then-strip float formatting, and hoist keys 98/99 to the front of dicts ([R2 §4.4](../research/R2-psd-format-agpsd.md)) — and we do not do it, because the `Rendered` sub-tree would be wrong anyway.
+**The staleness rule.** If nothing in `TextData` changed since import, we re-emit `engineData` byte-for-byte and the round trip is lossless. If anything changed, `engineDataStale = true` and the PSD exporter writes correct descriptor metadata and sets the equivalent of `invalidateTextLayers`, delegating redraw to Photoshop with its "Update text layers?" prompt. Editing Engine Data in place is possible in principle — you must fix `ParagraphRun`/`StyleRun` lengths to sum to the new character count, match Photoshop's `toFixed(5)`-then-strip float formatting, and hoist keys 98/99 to the front of dicts (R2 §4.4) — and we do not do it, because the `Rendered` sub-tree would be wrong anyway.
 
-There is a second, numerically-keyed Engine Data dialect used by `Txt2` in newer Photoshop, of which roughly two-thirds of the numeric keys are identified ([R2 §4.3](../research/R2-psd-format-agpsd.md)). We never parse `Txt2`; it lives in the document's `unknownData` as a `PreservedBlock`.
+There is a second, numerically-keyed Engine Data dialect used by `Txt2` in newer Photoshop, of which roughly two-thirds of the numeric keys are identified (R2 §4.3). We never parse `Txt2`; it lives in the document's `unknownData` as a `PreservedBlock`.
 
 ### 8.5 Smart objects
 
@@ -2314,9 +2314,9 @@ export interface SmartObjectWarp {
 }
 ```
 
-**Instancing.** Duplicating a smart object keeps the **same source**; editing one updates all ([R5 §7.1](../research/R5-photoshop-features-ui.md)). Our model gets this for free: two `SmartObjectLayer`s share a `BlobRef` / `DocumentId`. "New Smart Object via Copy" clones the blob and mints a new identifier.
+**Instancing.** Duplicating a smart object keeps the **same source**; editing one updates all (R5 §7.1). Our model gets this for free: two `SmartObjectLayer`s share a `BlobRef` / `DocumentId`. "New Smart Object via Copy" clones the blob and mints a new identifier.
 
-**Embedded vs linked.** Embedded sources are self-contained and inflate the file; linked sources are external and carry modified/missing state. PSD stores both in the document-level `lnk2`/`lnk3`/`lnkD`/`lnkE` link table ([R2 §2.1](../research/R2-psd-format-agpsd.md)); `.psy` stores embedded payloads under `linked/` (§9.3).
+**Embedded vs linked.** Embedded sources are self-contained and inflate the file; linked sources are external and carry modified/missing state. PSD stores both in the document-level `lnk2`/`lnk3`/`lnkD`/`lnkE` link table (R2 §2.1); `.psy` stores embedded payloads under `linked/` (§9.3).
 
 **Smart filters.**
 
@@ -2344,9 +2344,9 @@ export interface SmartFilter {
 }
 ```
 
-> **Correction to a common assumption.** Smart filters do **not** each get their own mask. Photoshop gives the entire smart-filter stack **one shared grayscale filter mask**; per-filter controls are limited to Blending Options (Mode + Opacity) ([R5 §7.2](../research/R5-photoshop-features-ui.md)). Our model matches Photoshop rather than the more general design, because diverging here would create an export path with no PSD home. If per-filter masks are ever wanted they go on `SmartFilter` as an additive field and export into `unknownData`.
+> **Correction to a common assumption.** Smart filters do **not** each get their own mask. Photoshop gives the entire smart-filter stack **one shared grayscale filter mask**; per-filter controls are limited to Blending Options (Mode + Opacity) (R5 §7.2). Our model matches Photoshop rather than the more general design, because diverging here would create an export path with no PSD home. If per-filter masks are ever wanted they go on `SmartFilter` as an additive field and export into `unknownData`.
 
-`ag-psd` supports "a basic set" of smart filters and drops anything exotic ([R2 §6.1](../research/R2-psd-format-agpsd.md)); the raw `filterFX` payload from `SoLd` is therefore always preserved in `SmartObject.unknownData` even when we parsed part of it.
+`ag-psd` supports "a basic set" of smart filters and drops anything exotic (R2 §6.1); the raw `filterFX` payload from `SoLd` is therefore always preserved in `SmartObject.unknownData` even when we parsed part of it.
 
 ---
 
@@ -2507,7 +2507,7 @@ The writer maintains a `HashSet<BlobName>` during save and skips any entry alrea
 
 > For any `.psy` or `.psd` file `F` that Psyclone can open, `save(open(F))` preserves every byte of every `PreservedBlock`, `PreservedResource`, `psyForward` value, and opaque `BlobRef` payload in `F`, in the same relative order, regardless of whether Psyclone models the data those bytes represent.
 
-`10-Testing-Strategy.md` owns the corpus that proves this. Note that this is a guarantee about *preserved* data, not about byte-exactness of the whole file: even a perfect semantic round trip will not be byte-identical for PSD, because padding, descriptor field ordering, float formatting and Pascal-string padding all vary ([R2 §6.1](../research/R2-psd-format-agpsd.md)).
+`10-Testing-Strategy.md` owns the corpus that proves this. Note that this is a guarantee about *preserved* data, not about byte-exactness of the whole file: even a perfect semantic round trip will not be byte-identical for PSD, because padding, descriptor field ordering, float formatting and Pascal-string padding all vary (R2 §6.1).
 
 ---
 
@@ -2549,7 +2549,7 @@ Numbered, stable, and referenced by test names. Each is checkable in O(n) or bet
 - **INV-24** — For every `TileStore`, `extent` equals the tile-aligned union of all present tile coordinates at level 0, or the empty rect when there are none.
 - **INV-25** — A `TileData` payload length is exactly `tileSize² × channelCount × bytesPerSample(depth)`.
 - **INV-26** — Mip level *n* exists only if level *n−1* exists at the covering coordinate, or that coordinate is `Absent`.
-- **INV-27** — On import, any single layer whose bounds exceed `MAX_IMPORT_LAYER_DIM` (default 30 000 in either axis) or whose total pixel count exceeds `MAX_IMPORT_LAYER_PIXELS` is rejected before allocation. Layer bounds are independent of document bounds and are attacker-controlled ([R2 §5.6](../research/R2-psd-format-agpsd.md)).
+- **INV-27** — On import, any single layer whose bounds exceed `MAX_IMPORT_LAYER_DIM` (default 30 000 in either axis) or whose total pixel count exceeds `MAX_IMPORT_LAYER_PIXELS` is rejected before allocation. Layer bounds are independent of document bounds and are attacker-controlled (R2 §5.6).
 - **INV-28** — Total resident tile bytes ≤ cache budget + pinned bytes.
 - **INV-29** — Pinned bytes ≤ 25% of the cache budget. Exceeding this is a renderer bug.
 
@@ -2562,7 +2562,7 @@ Numbered, stable, and referenced by test names. Each is checkable in O(n) or bet
 - **INV-34** — `Document.palette`, when present, has exactly 256 entries, and is present iff `colorMode === 'indexed'`.
 - **INV-35** — Every `BlobRef` in the document resolves in the blob store.
 - **INV-36** — `LayerComp.layerStates[*].layerId` all exist in `document.layers`.
-- **INV-37** — `Artboard.id` refers to a `GroupLayer` that is a root (artboards never nest, [R5 §6](../research/R5-photoshop-features-ui.md)).
+- **INV-37** — `Artboard.id` refers to a `GroupLayer` that is a root (artboards never nest, R5 §6).
 
 **Identity and ordering** (Spine A7; ADR-029, ADR-030, ADR-031)
 
@@ -2724,16 +2724,16 @@ Fidelity key: **F** = full round trip · **P** = partial, semantics preserved bu
 
 | ID | Question | Why it is open | Resolution path |
 |---|---|---|---|
-| **OQ-04-01** | The 128×128 default is settled *provisionally* — what locks it? | **Not open on the mechanism or the direction.** Spine **A1 (revised) / ADR-013** ruled 128×128 for all depths, per-store, GPU batched over 512×512 atlas pages, and adopted this document's per-store `tileSize` design (§5.1). ADR-013's status is "Accepted, **provisional**": the default is reasoned, not measured. Krita ships 64 and GEGL 128 for CPU cache reasons ([R1 §3.1, §2.1](../research/R1-photopea-gimp-krita.md)), and neither has our GPU path. | The **Phase 1 exit criterion** in `09-Implementation-Roadmap.md`: benchmark 64/128/256 on a representative document across both the CPU and GPU paths — brush latency, filter throughput, eviction rate, atlas-page assembly cost — and lock the default with data. Because `tileSize` is per-store and persisted in `.psy`, a change is a default plus a migration note, not a rewrite. Data showing >20% at 64 or 256 reopens ADR-013 (`03` R7). |
+| **OQ-04-01** | The 128×128 default is settled *provisionally* — what locks it? | **Not open on the mechanism or the direction.** Spine **A1 (revised) / ADR-013** ruled 128×128 for all depths, per-store, GPU batched over 512×512 atlas pages, and adopted this document's per-store `tileSize` design (§5.1). ADR-013's status is "Accepted, **provisional**": the default is reasoned, not measured. Krita ships 64 and GEGL 128 for CPU cache reasons (R1 §3.1, §2.1), and neither has our GPU path. | The **Phase 1 exit criterion** in `09-Implementation-Roadmap.md`: benchmark 64/128/256 on a representative document across both the CPU and GPU paths — brush latency, filter throughput, eviction rate, atlas-page assembly cost — and lock the default with data. Because `tileSize` is per-store and persisted in `.psy`, a change is a default plus a migration note, not a rewrite. Data showing >20% at 64 or 256 reopens ADR-013 (`03` R7). |
 | **OQ-04-02** | Should mip level 0 be storable at reduced bit depth for very large documents? | A 32-bit F32 document at 6000×4000 is 376 MiB per layer at level 0 (1 504 tiles × 256 KiB at the 128 default). iPad's 400 MiB budget cannot hold one such layer. | Consider a "proxy level" where levels ≥ 1 are stored at U8 regardless of document depth. Needs a correctness argument for filters that read from mips. |
-| **OQ-04-03** | Do we need a `shape` accumulator separate from `alpha` in the model, or only in the compositor? | Fractional knockout provably requires shape ≠ alpha ([R3 §4.4](../research/R3-blend-modes-compositing.md)), and `tsly = 0` reroutes alpha from shape to opacity. Today the model stores only alpha and the flags. | If `05` finds it needs a stored shape channel, it becomes a second channel on the tile store. Decide before knockout ships. |
-| **OQ-04-04** | Is `blendIf` a shape factor or a final crossfade? | [R3 §6.3](../research/R3-blend-modes-compositing.md) marks "affects effects?" as **[UNVERIFIED]**. | Empirical: build a test PSD with Blend If + a drop shadow, compare against Photoshop. Also test the known Adobe bug 657703 interaction with clipped layers. |
-| **OQ-04-05** | Mask density before or after feather? | [R3 §6.1](../research/R3-blend-modes-compositing.md) marks the ordering **[UNVERIFIED]**; §7.3 assumes feather-then-density. | Golden-image test against Photoshop with a feathered mask at density 50. |
+| **OQ-04-03** | Do we need a `shape` accumulator separate from `alpha` in the model, or only in the compositor? | Fractional knockout provably requires shape ≠ alpha (R3 §4.4), and `tsly = 0` reroutes alpha from shape to opacity. Today the model stores only alpha and the flags. | If `05` finds it needs a stored shape channel, it becomes a second channel on the tile store. Decide before knockout ships. |
+| **OQ-04-04** | Is `blendIf` a shape factor or a final crossfade? | R3 §6.3 marks "affects effects?" as **[UNVERIFIED]**. | Empirical: build a test PSD with Blend If + a drop shadow, compare against Photoshop. Also test the known Adobe bug 657703 interaction with clipped layers. |
+| **OQ-04-05** | Mask density before or after feather? | R3 §6.1 marks the ordering **[UNVERIFIED]**; §7.3 assumes feather-then-density. | Golden-image test against Photoshop with a feathered mask at density 50. |
 | **OQ-04-06** | Which spline does Photoshop's Curves use? | Not published. §8.1 specifies monotone cubic Hermite as **[INFERRED]**. | Fit: place 3–5 control points in Photoshop, export the resulting curve as an applied LUT, compare against Hermite / natural cubic / Catmull-Rom. |
 | **OQ-04-07** | Are gradient stop locations really 0..4096 and midpoints 0..100? | **[UNVERIFIED]** — R2 documents `GdFl` but not these descriptor field ranges. | Read a known gradient from a reference PSD and inspect. Cheap. |
-| **OQ-04-08** | How do we represent a pass-through group with a non-Normal blend mode? | PSD's `lsct` puts the folder type and the blend mode in the same slot, so the two are mutually exclusive in Photoshop; other formats permit both, and **there is no PDF representation of it either** ([R3 §4.5](../research/R3-blend-modes-compositing.md)). | Our model *can* express it (`blendMode` and `open`/`isolated` are separate fields). Decide whether to forbid it (INV-13 becomes an error) or allow it and mark it a lossy export. Currently INV-13 forbids it. |
-| **OQ-04-09** | ~~Does `Document.selection` belong in the document or in session state?~~ | **Resolved 2026-08-06 by architect's ruling — ADR-034. Both, because "selection" is two things.** The **committed mask** is document data and stays in `Document.selection`: PSD fidelity requires it (*Save Selection* writes an alpha channel that persists across save/reload, and PSD fidelity is the market wedge, [`00` §4](00-Vision-and-Scope.md)); it is a mask, so the document gives it COW, the LRU budget, scratch paging and `.psy` serialization for free ([R1 §5](../research/R1-photopea-gimp-krita.md) recommendation 5); *Deselect* is undoable in Photoshop, so it must participate in history; and [R7 §4.1 item 4](../research/R7-collaborative-design-tools.md)'s rule is written for a multi-participant document — a Phase 7 concern whose change is *additive* (per-participant, author-keyed). The **in-progress selection** is ephemeral and never enters the document or undo. The asymmetry broke the tie: moving the mask out later is cheaper than moving it in. | Closed, jointly with `03` **OQ-03-15**. §1.3 and §3.2 carry the split; `03` §7 carries the ephemeral-state rule; `06` §3.1 carries the commit boundary; ADR-034 carries the reasoning. |
+| **OQ-04-08** | How do we represent a pass-through group with a non-Normal blend mode? | PSD's `lsct` puts the folder type and the blend mode in the same slot, so the two are mutually exclusive in Photoshop; other formats permit both, and **there is no PDF representation of it either** (R3 §4.5). | Our model *can* express it (`blendMode` and `open`/`isolated` are separate fields). Decide whether to forbid it (INV-13 becomes an error) or allow it and mark it a lossy export. Currently INV-13 forbids it. |
+| **OQ-04-09** | ~~Does `Document.selection` belong in the document or in session state?~~ | **Resolved 2026-08-06 by architect's ruling — ADR-034. Both, because "selection" is two things.** The **committed mask** is document data and stays in `Document.selection`: PSD fidelity requires it (*Save Selection* writes an alpha channel that persists across save/reload, and PSD fidelity is the market wedge, [`00` §4](00-Vision-and-Scope.md)); it is a mask, so the document gives it COW, the LRU budget, scratch paging and `.psy` serialization for free (R1 §5 recommendation 5); *Deselect* is undoable in Photoshop, so it must participate in history; and R7 §4.1 item 4's rule is written for a multi-participant document — a Phase 7 concern whose change is *additive* (per-participant, author-keyed). The **in-progress selection** is ephemeral and never enters the document or undo. The asymmetry broke the tie: moving the mask out later is cheaper than moving it in. | Closed, jointly with `03` **OQ-03-15**. §1.3 and §3.2 carry the split; `03` §7 carries the ephemeral-state rule; `06` §3.1 carries the commit boundary; ADR-034 carries the reasoning. |
 | **OQ-04-10** | BLAKE3-128 for content addressing — right choice, right truncation? | **[INFERRED]**; no research source dictates a hash. | Measure hash throughput against tile compression throughput; if hashing is >10% of save time, consider hashing the *uncompressed* payload instead and caching the hash on `TileData`. |
 | **OQ-04-11** | LZ4 for Node scratch and zstd-1 for OPFS — do the crossover assumptions hold? | The throughput table in §5.6 is **[INFERRED]** from published library figures, not measured on our data or on Safari's OPFS. | Measure on real tiles: photographic, flat-art, and mask-heavy corpora, on Windows NVMe, macOS, and iPad Safari. |
-| **OQ-04-12** | Should smart filters get per-filter masks as an extension? | Photoshop gives the stack **one** shared mask ([R5 §7.2](../research/R5-photoshop-features-ui.md)); a per-filter design is more general but has no PSD home. | Ship stack-level only. Revisit if user research demands it; the field is additive. |
+| **OQ-04-12** | Should smart filters get per-filter masks as an extension? | Photoshop gives the stack **one** shared mask (R5 §7.2); a per-filter design is more general but has no PSD home. | Ship stack-level only. Revisit if user research demands it; the field is additive. |
 | **OQ-04-13** | ~~Does the arena's generation counter need to survive serialization?~~ | **Resolved 2026-08-06 — no, and the question is closed at its root.** The generation counter never needs to survive serialization because **nothing outside the process ever holds an arena handle**. Spine **A7 item 1 / ADR-029** makes the ULID the authoritative `LayerId` in both languages and demotes `LayerHandle { index, generation }` to a runtime accelerator resolved through `HashMap<LayerId, LayerHandle>` — barred from `.psy`, the plugin API, the undo log, the change feed and every other reference that outlives the process (§2.3, §3.5, INV-41). This generalises `03` §9.6's history-only ruling, which had answered the same question for one consumer; that ruling stands unchanged and is now an instance of the general rule. | Closed. `04` §2.3 and §3.5 carry the types; INV-38 and INV-41 carry the checks; `03` §9.2 carries the history shape. |
