@@ -57,7 +57,7 @@ async function syncNow(): Promise<void> {
   }
 }
 
-function schedule(): void {
+function enqueue(): void {
   if (pending) return;
   pending = true;
   chain = chain.then(
@@ -70,6 +70,24 @@ function schedule(): void {
         }, 50);
       }),
   );
+}
+
+/**
+ * A new layer can reach the core after the mirror already shows it, and the
+ * command is a no-op for layers the core does not have yet. So each change is
+ * followed by delayed re-sends of every name (a few small metadata commands).
+ */
+const RETRY_MS = [400, 1500, 4000];
+
+function schedule(): void {
+  sent.clear();
+  enqueue();
+  for (const ms of RETRY_MS) {
+    setTimeout(() => {
+      sent.clear();
+      enqueue();
+    }, ms);
+  }
 }
 
 /** Start mirroring layer names to the core. Safe to call more than once. */
