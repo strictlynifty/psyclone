@@ -262,7 +262,7 @@ import {
 import { useTransformSelectionTool } from '../viewport/useTransformSelection.js';
 
 /** Public web / shell phase label — phases 0–6 structural work is landed. */
-const PHASE_LABEL = 'Phase 6 · preview';
+const PHASE_LABEL = 'Early preview';
 
 function hexToRgba(hex: string | undefined): [number, number, number, number] {
   const h = (hex ?? '#888888').replace('#', '');
