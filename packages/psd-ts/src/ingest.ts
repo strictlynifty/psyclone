@@ -307,6 +307,15 @@ function nodeToIngested(
   return { ...base, styleJson: null, styleSource: null };
 }
 
+/**
+ * UTF-8 decoder. Present in browsers and Node, absent from the ES2023 lib
+ * this package typechecks against (it is not a DOM package).
+ */
+declare class TextDecoder {
+  constructor(label?: string, options?: { fatal?: boolean });
+  decode(input?: Uint8Array): string;
+}
+
 /** Decode `psyS` tagged block to UTF-8 JSON string. */
 export function extractPsyStyleJson(L: PsdLayerRecord): string | null {
   const raw = L.taggedBlocks['psyS'];

@@ -376,9 +376,10 @@ jobs:
               name=$(basename "$(readlink -f "$link")")
               echo "DRM driver: $name"
               case "$name" in
-                # Framebuffers every GitHub-hosted VM has. hyperv_drm is the
-                # Azure display; the others are software or paravirtual nodes.
-                simpledrm|virtio_gpu|virtio-pci|vgem|vkms|hyperv_drm) ;;
+                # Framebuffers the GitHub-hosted VM always has. The kernel
+                # reports them as simpledrm, simple-framebuffer, or hyperv_drm
+                # depending on the image. A hardware driver still fails.
+                *simple*|*framebuffer*|*hyperv*|*virtio*|vgem|vkms) ;;
                 *)
                   echo "::error::hardware GPU driver '$name' is present — this job must have no GPU"
                   hw=1
@@ -475,14 +476,16 @@ jobs:
   # from Linux, NSIS needs `wine` and DMG needs macOS-only `sips`/`hdiutil`. The Linux
   # targets all build anywhere; the other two do not, so each runs on its own runner.
   #
-  # `main` only, not every PR: the job downloads an Electron distribution and emits
-  # ~100–200 MB of artifacts (R4 §8), which is not worth paying on every push. The cheap
-  # half — the config invariants — already runs in stage 0 on every PR.
+  # Runs on pull requests and on main. It downloads an Electron distribution and
+  # emits ~100–200 MB of artifacts (R4 §8). The cheap config invariants also run in
+  # stage 0. Nothing is signed and nothing is published.
   # ---------------------------------------------------------------------------
   package:
     name: 'stage 4 · package (${{ matrix.os }}, unsigned)'
     needs: [gate, test-unit]
-    if: github.ref == 'refs/heads/main'
+    # Main, and pull requests, so a desktop typecheck break is caught before merge.
+    # The job is still unsigned and does not publish.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -511,6 +514,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y rpm
 
       - run: pnpm install --frozen-lockfile
+
+      - name: install the wasm target on the pinned toolchain
+        # rust-toolchain.toml selects 1.95.0. The action's `targets` input is
+        # applied to stable, so the std crate has to be added here too.
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: build:wasm
+        # electron-vite resolves the runtime wasm glue while bundling the
+        # desktop shell. The glue is produced by this step, not by `tsc`.
+        run: pnpm build:wasm
 
       - name: pnpm package
         # `turbo run build` then tools/release/package.mjs, which validates the config

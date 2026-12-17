@@ -59,6 +59,8 @@ function validate() {
 if (process.argv.includes('--validate')) {
   validate();
 } else {
+  // On Windows `pnpm` is a `.cmd` shim. spawnSync without a shell returns
+  // ENOENT and a null status, which is a silent exit 1 after the turbo build.
   const result = spawnSync(
     'pnpm',
     [
@@ -74,8 +76,12 @@ if (process.argv.includes('--validate')) {
     {
       cwd: root,
       stdio: 'inherit',
+      shell: process.platform === 'win32',
       env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' },
     },
   );
+  if (result.error) {
+    console.error('package: failed to start electron-builder:', result.error.message);
+  }
   process.exit(result.status ?? 1);
 }
