@@ -54,6 +54,40 @@ export function memory_epoch() {
 }
 
 /**
+ * Artboard ops on the live DocTree — **P6-15**.
+ *
+ * Coarse JSON batch (Spine Rule 3), not per-layer chatter.
+ *
+ * Request:
+ * ```json
+ * { "op": "autoNest"|"setMembership"|"list"|"new"|"delete"|"setBounds"|
+ *         "seed"|"clear"|"reparent"|"rename",
+ *   "layerId"?: string, "artboardId"?: string | null,
+ *   "x"?: number, "y"?: number, "width"?: number, "height"?: number,
+ *   "name"?: string, "cx"?: number, "cy"?: number,
+ *   "boards"?: SeedBoard[], "membership"?: { [layerId]: artboardId },
+ *   "activeId"?: string }
+ * ```
+ * Response (ok): op-specific object, e.g. `{ "artboardId": "ab-1" }` or board list.
+ * @param {string} request_json
+ * @returns {string}
+ */
+export function psy_artboard_op(request_json) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(request_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.psy_artboard_op(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * `08` §B.4.5's session-cumulative boundary-crossing counter for this instance.
  *
  * The returned figure **includes this call**, because reading the counter is itself a
@@ -154,6 +188,25 @@ export function psy_open_lease_count() {
 }
 
 /**
+ * Resize / (re)create the paint workspace to match the shell document.
+ * @param {number} width
+ * @param {number} height
+ * @returns {string}
+ */
+export function psy_paint_ensure(width, height) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const ret = wasm.psy_paint_ensure(width, height);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Drain up to `max_frames` of the core's ring, newest first, as JSON.
  *
  * The HUD (`03` §14.2), `Help > Export Performance Trace` and ADR-022's diagnostic
@@ -216,6 +269,30 @@ export function psy_perf_reset() {
 }
 
 /**
+ * Play a recorded Action JSON against the live DocTree + optional paint host — **P6-02**.
+ *
+ * Request: Action serialised as `{ "name", "steps": [{ "commandId", "params", "enabled", "modal" }] }`.
+ * Pixel-backed steps (`applyFilter`, `paintStroke`, `galleryFilter`, `liquifyCommit`) run on
+ * the paint workspace when present; structural steps always mutate DOC.
+ * @param {string} action_json
+ * @returns {string}
+ */
+export function psy_play_action(action_json) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(action_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.psy_play_action(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * `03` §6.7 — the version this build speaks, as `{"major":n,"minor":n}`.
  * @returns {string}
  */
@@ -249,6 +326,29 @@ export function psy_query(request_json) {
         const ptr0 = passStringToWasm0(request_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.psy_query(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Font fallback itemize — **P3-16** / `06` §4.12.
+ *
+ * Request: `{ "text": string, "requestedFamily"?: string }`.
+ * Response: `FallbackResolve` JSON (original family preserved; runs with substitutions).
+ * @param {string} request_json
+ * @returns {string}
+ */
+export function psy_resolve_fallback(request_json) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(request_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.psy_resolve_fallback(ptr0, len0);
         deferred2_0 = ret[0];
         deferred2_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -292,6 +392,32 @@ export function psy_scratch_reserve(bytes) {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Shape text with optional OpenType face bytes — **P3-15**.
+ *
+ * Request JSON: `{ "text": string, "fontSize": number, "fontB64"?: string, "faceIndex"?: number }`.
+ * When `fontB64` is missing or invalid, returns stub half-em advances (same as core
+ * without a face). Response is a wire `Result` of a serialised [`GlyphRun`].
+ *
+ * Coarse batch: one font blob + whole string, not per-glyph chatter (Spine Rule 3).
+ * @param {string} request_json
+ * @returns {string}
+ */
+export function psy_shape_text(request_json) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(request_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.psy_shape_text(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
 }
 

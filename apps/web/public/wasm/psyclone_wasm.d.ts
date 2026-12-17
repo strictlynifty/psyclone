@@ -28,6 +28,25 @@ export function __test_panic(): string;
 export function memory_epoch(): number;
 
 /**
+ * Artboard ops on the live DocTree — **P6-15**.
+ *
+ * Coarse JSON batch (Spine Rule 3), not per-layer chatter.
+ *
+ * Request:
+ * ```json
+ * { "op": "autoNest"|"setMembership"|"list"|"new"|"delete"|"setBounds"|
+ *         "seed"|"clear"|"reparent"|"rename",
+ *   "layerId"?: string, "artboardId"?: string | null,
+ *   "x"?: number, "y"?: number, "width"?: number, "height"?: number,
+ *   "name"?: string, "cx"?: number, "cy"?: number,
+ *   "boards"?: SeedBoard[], "membership"?: { [layerId]: artboardId },
+ *   "activeId"?: string }
+ * ```
+ * Response (ok): op-specific object, e.g. `{ "artboardId": "ab-1" }` or board list.
+ */
+export function psy_artboard_op(request_json: string): string;
+
+/**
  * `08` §B.4.5's session-cumulative boundary-crossing counter for this instance.
  *
  * The returned figure **includes this call**, because reading the counter is itself a
@@ -83,6 +102,11 @@ export function psy_log_set_level(level: string): string;
 export function psy_open_lease_count(): number;
 
 /**
+ * Resize / (re)create the paint workspace to match the shell document.
+ */
+export function psy_paint_ensure(width: number, height: number): string;
+
+/**
  * Drain up to `max_frames` of the core's ring, newest first, as JSON.
  *
  * The HUD (`03` §14.2), `Help > Export Performance Trace` and ADR-022's diagnostic
@@ -115,6 +139,15 @@ export function psy_perf_frame(frame_id: number, begin_us: number, present_us: n
 export function psy_perf_reset(): void;
 
 /**
+ * Play a recorded Action JSON against the live DocTree + optional paint host — **P6-02**.
+ *
+ * Request: Action serialised as `{ "name", "steps": [{ "commandId", "params", "enabled", "modal" }] }`.
+ * Pixel-backed steps (`applyFilter`, `paintStroke`, `galleryFilter`, `liquifyCommit`) run on
+ * the paint workspace when present; structural steps always mutate DOC.
+ */
+export function psy_play_action(action_json: string): string;
+
+/**
  * `03` §6.7 — the version this build speaks, as `{"major":n,"minor":n}`.
  */
 export function psy_protocol_version(): string;
@@ -128,6 +161,14 @@ export function psy_protocol_version(): string;
  * this same signature — not a finer-grained API.
  */
 export function psy_query(request_json: string): string;
+
+/**
+ * Font fallback itemize — **P3-16** / `06` §4.12.
+ *
+ * Request: `{ "text": string, "requestedFamily"?: string }`.
+ * Response: `FallbackResolve` JSON (original family preserved; runs with substitutions).
+ */
+export function psy_resolve_fallback(request_json: string): string;
 
 /**
  * Write a recognisable pattern into the scratch arena so a test can tell a live view
@@ -150,6 +191,17 @@ export function psy_scratch_fill(seed: number): void;
  * safepoint. ADR-021: this is an expected error value, never a panic.
  */
 export function psy_scratch_reserve(bytes: number): string;
+
+/**
+ * Shape text with optional OpenType face bytes — **P3-15**.
+ *
+ * Request JSON: `{ "text": string, "fontSize": number, "fontB64"?: string, "faceIndex"?: number }`.
+ * When `fontB64` is missing or invalid, returns stub half-em advances (same as core
+ * without a face). Response is a wire `Result` of a serialised [`GlyphRun`].
+ *
+ * Coarse batch: one font blob + whole string, not per-glyph chatter (Spine Rule 3).
+ */
+export function psy_shape_text(request_json: string): string;
 
 /**
  * Apply a [`CommandBatch`] (`03` §6.3). All of it or none of it.
@@ -186,14 +238,19 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __test_log: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly __test_panic: () => [number, number];
+    readonly psy_artboard_op: (a: number, b: number) => [number, number];
     readonly psy_log_drain: () => [number, number];
     readonly psy_log_set_level: (a: number, b: number) => [number, number];
+    readonly psy_paint_ensure: (a: number, b: number) => [number, number];
     readonly psy_perf_drain: (a: number) => [number, number];
     readonly psy_perf_frame: (a: number, b: number, c: number) => [number, number];
+    readonly psy_play_action: (a: number, b: number) => [number, number];
     readonly psy_protocol_version: () => [number, number];
     readonly psy_query: (a: number, b: number) => [number, number];
+    readonly psy_resolve_fallback: (a: number, b: number) => [number, number];
     readonly psy_scratch_fill: (a: number) => void;
     readonly psy_scratch_reserve: (a: number) => [number, number];
+    readonly psy_shape_text: (a: number, b: number) => [number, number];
     readonly psy_submit: (a: number, b: number) => [number, number];
     readonly psy_version_banner: () => [number, number];
     readonly scratch_len: () => number;
