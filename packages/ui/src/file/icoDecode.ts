@@ -5,22 +5,12 @@
  */
 
 export function sniffIco(bytes: Uint8Array): boolean {
-  return (
-    bytes.length >= 6 &&
-    bytes[0] === 0 &&
-    bytes[1] === 0 &&
-    bytes[2] === 1 &&
-    bytes[3] === 0
-  );
+  return bytes.length >= 6 && bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && bytes[3] === 0;
 }
 
 function isPng(img: Uint8Array): boolean {
   return (
-    img.length >= 8 &&
-    img[0] === 0x89 &&
-    img[1] === 0x50 &&
-    img[2] === 0x4e &&
-    img[3] === 0x47
+    img.length >= 8 && img[0] === 0x89 && img[1] === 0x50 && img[2] === 0x4e && img[3] === 0x47
   );
 }
 
@@ -31,8 +21,7 @@ function listIcoEntries(
   if (!sniffIco(bytes) || bytes.length < 22) return [];
   const count = bytes[4]! | (bytes[5]! << 8);
   if (count < 1) return [];
-  const out: { index: number; w: number; h: number; size: number; offset: number }[] =
-    [];
+  const out: { index: number; w: number; h: number; size: number; offset: number }[] = [];
   for (let i = 0; i < count; i++) {
     const e = 6 + i * 16;
     if (e + 16 > bytes.length) break;
@@ -41,15 +30,9 @@ function listIcoEntries(
     if (w === 0) w = 256;
     if (h === 0) h = 256;
     const size =
-      bytes[e + 8]! |
-      (bytes[e + 9]! << 8) |
-      (bytes[e + 10]! << 16) |
-      (bytes[e + 11]! << 24);
+      bytes[e + 8]! | (bytes[e + 9]! << 8) | (bytes[e + 10]! << 16) | (bytes[e + 11]! << 24);
     const offset =
-      bytes[e + 12]! |
-      (bytes[e + 13]! << 8) |
-      (bytes[e + 14]! << 16) |
-      (bytes[e + 15]! << 24);
+      bytes[e + 12]! | (bytes[e + 13]! << 8) | (bytes[e + 14]! << 16) | (bytes[e + 15]! << 24);
     out.push({ index: i, w, h, size, offset });
   }
   out.sort((a, b) => b.w * b.h - a.w * a.h);
@@ -67,15 +50,11 @@ export function decodeIcoRgba8(
     if (ent.offset + ent.size > bytes.length || ent.size < 8) continue;
     const img = bytes.subarray(ent.offset, ent.offset + ent.size);
     if (isPng(img)) continue; // async path
-    const headerSize =
-      img[0]! | (img[1]! << 8) | (img[2]! << 16) | (img[3]! << 24);
+    const headerSize = img[0]! | (img[1]! << 8) | (img[2]! << 16) | (img[3]! << 24);
     if (headerSize < 40) continue;
-    const dibW =
-      img[4]! | (img[5]! << 8) | (img[6]! << 16) | (img[7]! << 24);
-    const dibHSigned =
-      (img[8]! | (img[9]! << 8) | (img[10]! << 16) | (img[11]! << 24)) >>> 0;
-    const dibH =
-      dibHSigned > 0x7fffffff ? dibHSigned - 0x100000000 : dibHSigned;
+    const dibW = img[4]! | (img[5]! << 8) | (img[6]! << 16) | (img[7]! << 24);
+    const dibHSigned = (img[8]! | (img[9]! << 8) | (img[10]! << 16) | (img[11]! << 24)) >>> 0;
+    const dibH = dibHSigned > 0x7fffffff ? dibHSigned - 0x100000000 : dibHSigned;
     const bitcount = img[14]! | (img[15]! << 8);
     if (bitcount !== 32) continue;
     const w = Math.abs(dibW | 0);

@@ -42,15 +42,7 @@ function listUserFiles(exts: string[]): string[] {
 /** Full decode budget — larger local PSDs OOM vitest workers (observed ~4–8 GB). */
 const MAX_FULL_DECODE_BYTES = 8 * 1024 * 1024;
 
-const allMedia = listUserFiles([
-  '.psd',
-  '.psb',
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.webp',
-  '.gif',
-]);
+const allMedia = listUserFiles(['.psd', '.psb', '.png', '.jpg', '.jpeg', '.webp', '.gif']);
 
 /** Read only the first n bytes (never load multi-hundred-MB PSDs for sniff). */
 function readHead(path: string, n = 64): Uint8Array {

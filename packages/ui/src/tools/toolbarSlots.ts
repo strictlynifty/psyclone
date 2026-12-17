@@ -203,10 +203,7 @@ export function displayMemberId(
   return primaryMember(slot).id;
 }
 
-export function cycleNextMember(
-  slot: ToolbarSlot,
-  currentToolId: string,
-): string {
+export function cycleNextMember(slot: ToolbarSlot, currentToolId: string): string {
   const ids = slot.members.map((m) => m.id);
   const idx = ids.indexOf(currentToolId);
   const base = idx >= 0 ? idx : 0;
@@ -223,7 +220,5 @@ export function allLiveToolIds(): readonly string[] {
  * single-member slots omitted (plain letter still works via letter map).
  */
 export function flyoutGroupsFromSlots(): ReadonlyArray<readonly string[]> {
-  return TOOLBAR_SLOTS.filter((s) => s.members.length > 1).map((s) =>
-    s.members.map((m) => m.id),
-  );
+  return TOOLBAR_SLOTS.filter((s) => s.members.length > 1).map((s) => s.members.map((m) => m.id));
 }

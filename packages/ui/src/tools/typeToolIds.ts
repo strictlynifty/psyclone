@@ -2,12 +2,7 @@
  * Type toolbar flyout → typeToolSettings flags (`02` §5.1 Type slot).
  */
 
-export const TYPE_TOOL_IDS = [
-  'type',
-  'typeVertical',
-  'typeMask',
-  'typeVerticalMask',
-] as const;
+export const TYPE_TOOL_IDS = ['type', 'typeVertical', 'typeMask', 'typeVerticalMask'] as const;
 
 export type TypeToolId = (typeof TYPE_TOOL_IDS)[number];
 

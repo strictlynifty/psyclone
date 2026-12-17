@@ -5,6 +5,8 @@
  * Labels only in React; pixel bytes stay in this module Map (not Zustand).
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 export interface PaintSnapshotMeta {
   readonly id: string;
   readonly label: string;
@@ -39,7 +41,7 @@ export function pinPaintSnapshot(
   bytes: Uint8Array,
   nowMs = Date.now(),
 ): PaintSnapshotMeta {
-  const id = `snap\0${label}\0${nowMs}\0${Math.random().toString(36).slice(2, 8)}`;
+  const id = `snap\0${label}\0${nowMs}\0${idSuffix(6)}`;
   store.set(id, bytes);
   order.push(id);
   // Soft cap: keep last 12 pins (memory budget).

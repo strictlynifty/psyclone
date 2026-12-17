@@ -43,9 +43,7 @@ export function useMagneticLassoTool(): void {
       rgba.current = null;
       return;
     }
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -108,11 +106,7 @@ export function useMagneticLassoTool(): void {
       const snap = magneticLassoSnap(width, height, buf, from, toward, 6);
       const lx = pts.current[pts.current.length - 2];
       const ly = pts.current[pts.current.length - 1];
-      if (
-        lx !== undefined &&
-        ly !== undefined &&
-        Math.hypot(snap.x - lx, snap.y - ly) < 1.5
-      ) {
+      if (lx !== undefined && ly !== undefined && Math.hypot(snap.x - lx, snap.y - ly) < 1.5) {
         return;
       }
       pts.current.push(snap.x, snap.y);
@@ -125,9 +119,7 @@ export function useMagneticLassoTool(): void {
       void (async () => {
         const ok = await ensureComposite();
         if (!ok) {
-          useSessionStore
-            .getState()
-            .setStatusMessage('Magnetic lasso: need document pixels');
+          useSessionStore.getState().setStatusMessage('Magnetic lasso: need document pixels');
           return;
         }
         painting.current = true;

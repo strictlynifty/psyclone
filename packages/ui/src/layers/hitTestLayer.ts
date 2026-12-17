@@ -21,12 +21,7 @@ export function hitTestLayerAabb(
   let best: LayerHitBounds | null = null;
   for (const L of layers) {
     if (L.width < 1 || L.height < 1) continue;
-    if (
-      docX >= L.x &&
-      docY >= L.y &&
-      docX < L.x + L.width &&
-      docY < L.y + L.height
-    ) {
+    if (docX >= L.x && docY >= L.y && docX < L.x + L.width && docY < L.y + L.height) {
       if (!best || L.z >= best.z) best = L;
     }
   }

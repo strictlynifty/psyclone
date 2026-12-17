@@ -45,8 +45,7 @@ export function preflightMessages(edits: readonly PreflightEditKind[]): string[]
     const key = TABLE_KEYS[e];
     const m = key ? t(key) : undefined;
     // Adversarial: if t() returns the key itself, fall back to English.
-    const text =
-      m && m !== key ? m : TABLE_EN[e];
+    const text = m && m !== key ? m : TABLE_EN[e];
     if (text) set.add(text);
   }
   return [...set].sort();

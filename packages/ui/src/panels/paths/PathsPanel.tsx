@@ -43,10 +43,7 @@ export interface PathsPanelProps {
   stashAReady?: boolean;
 }
 
-function ActionGroup(props: {
-  label: string;
-  children: ReactNode;
-}): ReactNode {
+function ActionGroup(props: { label: string; children: ReactNode }): ReactNode {
   return (
     <div
       className="psy-paths-action-group"
@@ -64,10 +61,7 @@ function ActionGroup(props: {
       >
         {props.label}
       </div>
-      <div
-        className="psy-paths-actions"
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}
-      >
+      <div className="psy-paths-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {props.children}
       </div>
     </div>
@@ -100,8 +94,7 @@ export function PathsPanel({
         data-testid="path-stash-status"
         style={{ fontSize: 11, opacity: 0.75, margin: '0 0 6px' }}
       >
-        {t('paths.boolean')}:{' '}
-        {stashAReady ? t('paths.operandReady') : t('paths.stashAFirst')} ·{' '}
+        {t('paths.boolean')}: {stashAReady ? t('paths.operandReady') : t('paths.stashAFirst')} ·{' '}
         {t('paths.booleanNote')}
       </p>
       <ActionGroup label={t('paths.convert')}>
@@ -202,10 +195,7 @@ export function PathsPanel({
       </ActionGroup>
       <ul className="psy-paths-list" role="listbox" aria-label={t('a11y.pathsList')}>
         {paths.map((p) => (
-          <li
-            key={p.id}
-            style={{ display: 'flex', alignItems: 'center', gap: 4 }}
-          >
+          <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button
               type="button"
               data-testid={`path-vis-${p.id}`}
@@ -226,11 +216,7 @@ export function PathsPanel({
             </button>
             <button
               type="button"
-              className={
-                p.id === activeId
-                  ? 'psy-path-row psy-path-row-active'
-                  : 'psy-path-row'
-              }
+              className={p.id === activeId ? 'psy-path-row psy-path-row-active' : 'psy-path-row'}
               style={{ opacity: p.visible ? 1 : 0.5, flex: 1, textAlign: 'left' }}
               onClick={() => onSelect(p.id)}
             >
@@ -241,8 +227,8 @@ export function PathsPanel({
       </ul>
       {paths.length === 0 ? (
         <p className="psy-panel-hint">
-          Pen close path · Stash A · draw second path · Union/Subtract/Intersect ·
-          Stroke FG · Ctrl+T Free Transform.
+          Pen close path · Stash A · draw second path · Union/Subtract/Intersect · Stroke FG ·
+          Ctrl+T Free Transform.
         </p>
       ) : null}
     </div>

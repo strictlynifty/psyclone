@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  nudgeDelta,
-  nudgeStep,
-  rotateBoundsAboutCenter,
-} from '../src/layers/rotateLayer.js';
+import { nudgeDelta, nudgeStep, rotateBoundsAboutCenter } from '../src/layers/rotateLayer.js';
 
 describe('rotateBoundsAboutCenter', () => {
   it('90 CW swaps axes and keeps centre', () => {
     // centre 50,50; 40×20 → after 90: 20×40 centred
-    const r = rotateBoundsAboutCenter(
-      { x: 30, y: 40, width: 40, height: 20 },
-      1,
-    );
+    const r = rotateBoundsAboutCenter({ x: 30, y: 40, width: 40, height: 20 }, 1);
     expect(r.rotationDeg).toBe(90);
     expect(r.bounds.width).toBe(20);
     expect(r.bounds.height).toBe(40);
@@ -21,10 +14,7 @@ describe('rotateBoundsAboutCenter', () => {
   });
 
   it('180 keeps size', () => {
-    const r = rotateBoundsAboutCenter(
-      { x: 10, y: 20, width: 30, height: 40 },
-      2,
-    );
+    const r = rotateBoundsAboutCenter({ x: 10, y: 20, width: 30, height: 40 }, 2);
     expect(r.rotationDeg).toBe(180);
     expect(r.bounds.width).toBe(30);
     expect(r.bounds.height).toBe(40);

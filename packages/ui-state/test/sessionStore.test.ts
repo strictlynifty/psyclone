@@ -323,9 +323,7 @@ describe('Document mirror structure ops (Action play P6-02)', () => {
     const d1 = duplicateLayerStructure(doc, src, 'L-fixed-dest');
     expect(d1!.layers['L-fixed-dest']?.name).toMatch(/copy/);
     const d2 = duplicateLayerStructure(d1!, src, 'L-fixed-dest');
-    expect(Object.keys(d2!.layers).filter((k) => k === 'L-fixed-dest')).toHaveLength(
-      1,
-    );
+    expect(Object.keys(d2!.layers).filter((k) => k === 'L-fixed-dest')).toHaveLength(1);
   });
 
   it('mergeDownLayer folds name and drops upper', () => {

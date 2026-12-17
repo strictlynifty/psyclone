@@ -41,9 +41,7 @@ type LocalFont = {
   blob: () => Promise<Blob>;
 };
 
-type QueryLocalFonts = (options?: {
-  postscriptNames?: string[];
-}) => Promise<LocalFont[]>;
+type QueryLocalFonts = (options?: { postscriptNames?: string[] }) => Promise<LocalFont[]>;
 
 function getQueryLocalFonts(): QueryLocalFonts | null {
   const w = globalThis as { queryLocalFonts?: QueryLocalFonts };
@@ -70,9 +68,7 @@ export async function listHostFontFamilies(): Promise<HostFontFamily[]> {
           });
         }
       }
-      const list = [...byFamily.values()].sort((a, b) =>
-        a.family.localeCompare(b.family),
-      );
+      const list = [...byFamily.values()].sort((a, b) => a.family.localeCompare(b.family));
       if (list.length > 0) return list;
     } catch {
       // Permission denied or unsupported — fall through.
@@ -85,9 +81,7 @@ export async function listHostFontFamilies(): Promise<HostFontFamily[]> {
  * Load raw font bytes for a family when Local Font Access grants it.
  * Returns null when unavailable (shaping uses stub advances).
  */
-export async function loadHostFontData(
-  family: string,
-): Promise<ArrayBuffer | null> {
+export async function loadHostFontData(family: string): Promise<ArrayBuffer | null> {
   const q = getQueryLocalFonts();
   if (!q) return null;
   try {
@@ -113,13 +107,7 @@ export const SCRIPT_FALLBACK_FAMILIES = {
   greek: ['Segoe UI', 'Arial', 'Noto Sans', 'sans-serif'],
   hebrew: ['Segoe UI', 'Arial Hebrew', 'Noto Sans Hebrew', 'Tahoma', 'sans-serif'],
   arabic: ['Segoe UI', 'Tahoma', 'Noto Sans Arabic', 'Arial', 'sans-serif'],
-  hangul: [
-    'Malgun Gothic',
-    'Apple SD Gothic Neo',
-    'Noto Sans KR',
-    'NanumGothic',
-    'sans-serif',
-  ],
+  hangul: ['Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', 'NanumGothic', 'sans-serif'],
   thai: ['Tahoma', 'Leelawadee UI', 'Noto Sans Thai', 'sans-serif'],
   cjk: [
     'Microsoft YaHei',
@@ -129,13 +117,7 @@ export const SCRIPT_FALLBACK_FAMILIES = {
     'Yu Gothic',
     'sans-serif',
   ],
-  emoji: [
-    'Segoe UI Emoji',
-    'Apple Color Emoji',
-    'Noto Color Emoji',
-    'Segoe UI Symbol',
-    'emoji',
-  ],
+  emoji: ['Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI Symbol', 'emoji'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** CSS font-family stack for a script role (Type commit / preview). */
@@ -143,7 +125,9 @@ export function cssStackForScript(script: keyof typeof SCRIPT_FALLBACK_FAMILIES)
   const list = SCRIPT_FALLBACK_FAMILIES[script] ?? SCRIPT_FALLBACK_FAMILIES.latin;
   const parts = list.map((f) => (f.includes(' ') ? `"${f}"` : f));
   // Always terminate with a generic family so CSS never falls through empty.
-  if (!parts.some((p) => p === 'sans-serif' || p === 'serif' || p === 'monospace' || p === 'emoji')) {
+  if (
+    !parts.some((p) => p === 'sans-serif' || p === 'serif' || p === 'monospace' || p === 'emoji')
+  ) {
     parts.push('sans-serif');
   } else if (script === 'emoji' && !parts.includes('sans-serif')) {
     parts.push('sans-serif');
@@ -181,9 +165,7 @@ const registeredFaces = new Map<string, string>();
  * `measureText` / fillText use the real face (**P3-16** metrics path).
  * Returns the CSS family name to use (may be a unique synthetic name).
  */
-export async function ensureHostFontRegistered(
-  family: string,
-): Promise<string | null> {
+export async function ensureHostFontRegistered(family: string): Promise<string | null> {
   if (registeredFaces.has(family)) return registeredFaces.get(family)!;
   const data = await loadHostFontData(family);
   if (!data || typeof FontFace === 'undefined' || !document?.fonts) {

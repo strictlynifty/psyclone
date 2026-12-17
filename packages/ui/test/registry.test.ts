@@ -18,9 +18,7 @@ describe('registry P6-09', () => {
   });
 
   it('refuses external registration', () => {
-    expect(
-      tryRegisterExternal({ id: 'evil', kind: 'tool', label: 'Evil' }),
-    ).toBe(false);
+    expect(tryRegisterExternal({ id: 'evil', kind: 'tool', label: 'Evil' })).toBe(false);
   });
 
   it('summarises counts', () => {

@@ -1,9 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 
-import {
-  exportLayerFileNames,
-  substituteVariables,
-} from '../src/dialogs/Variables.js';
+import { exportLayerFileNames, substituteVariables } from '../src/dialogs/Variables.js';
 import {
   addVariableBinding,
   clearVariablesSession,
@@ -18,22 +15,18 @@ describe('variables P6-08', () => {
   });
 
   it('substitutes tokens', () => {
-    expect(
-      substituteVariables('Hello {name}!', [{ name: 'name', value: 'World' }]),
-    ).toBe('Hello World!');
-    expect(
-      substituteVariables('{x}-{x}', [{ name: 'x', value: '1' }]),
-    ).toBe('1-1');
+    expect(substituteVariables('Hello {name}!', [{ name: 'name', value: 'World' }])).toBe(
+      'Hello World!',
+    );
+    expect(substituteVariables('{x}-{x}', [{ name: 'x', value: '1' }])).toBe('1-1');
     // unknown stays
     expect(substituteVariables('{missing}', [])).toBe('{missing}');
   });
 
   it('plans export layer names', () => {
-    const names = exportLayerFileNames(
-      ['Sky', 'Ground'],
-      '{index}_{layer}_{sku}.png',
-      [{ name: 'sku', value: 'A1' }],
-    );
+    const names = exportLayerFileNames(['Sky', 'Ground'], '{index}_{layer}_{sku}.png', [
+      { name: 'sku', value: 'A1' },
+    ]);
     expect(names[0]).toBe('001_Sky_A1.png');
     expect(names[1]).toBe('002_Ground_A1.png');
   });

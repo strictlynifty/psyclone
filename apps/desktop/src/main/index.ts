@@ -87,9 +87,7 @@ app
           ? `[psyclone] native addon ready: ${status.caps.addonVersion} ` +
               `(core ${status.caps.coreVersion}, ${status.caps.target}, ` +
               `panic containment ${status.caps.panicContainment ? 'on' : 'OFF'})` +
-              (status.caps.displayProfileNote
-                ? ` · ${status.caps.displayProfileNote}`
-                : '')
+              (status.caps.displayProfileNote ? ` · ${status.caps.displayProfileNote}` : '')
           : `[psyclone] native addon unavailable (${status.reason}): ${status.detail}`,
       );
       // P5-11: push display-profile probe into renderers for soft-proof honesty (P6-19).
@@ -99,14 +97,11 @@ app
             const lenRes = await nativeHost.call({ kind: 'displayProfileIccByteLen' });
             const stRes = await nativeHost.call({ kind: 'displayProfileStatus' });
             const byteLen =
-              lenRes.ok && typeof lenRes.value.value === 'number'
-                ? lenRes.value.value
-                : 0;
+              lenRes.ok && typeof lenRes.value.value === 'number' ? lenRes.value.value : 0;
             const note =
               stRes.ok && typeof stRes.value.value === 'string'
                 ? stRes.value.value
-                : (status.caps.displayProfileNote ??
-                  'Display profile status from native addon.');
+                : (status.caps.displayProfileNote ?? 'Display profile status from native addon.');
             const available = byteLen > 0 || note.startsWith('available:');
             const payload = JSON.stringify({
               available,
@@ -118,9 +113,7 @@ app
             );
             for (const win of BrowserWindow.getAllWindows()) {
               void win.webContents
-                .executeJavaScript(
-                  `globalThis.__psyDisplayProfile = ${payload};`,
-                )
+                .executeJavaScript(`globalThis.__psyDisplayProfile = ${payload};`)
                 .catch(() => undefined);
             }
           } catch (err: unknown) {
@@ -148,27 +141,20 @@ app
     ipcMain.handle('psyclone:recovery-scan', async () => {
       return scanRecoveryOnLaunch(app.getPath('userData'));
     });
-    ipcMain.handle(
-      'psyclone:journal-write',
-      async (_e, documentId: string, json: string) => {
-        return writeJournalFile(app.getPath('userData'), documentId, json);
-      },
-    );
+    ipcMain.handle('psyclone:journal-write', async (_e, documentId: string, json: string) => {
+      return writeJournalFile(app.getPath('userData'), documentId, json);
+    });
     ipcMain.handle(
       'psyclone:checkpoint-write',
       async (_e, documentId: string, bytes: Uint8Array | number[]) => {
-        const u8 =
-          bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as number[]);
+        const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as number[]);
         return writeCheckpointFile(app.getPath('userData'), documentId, u8);
       },
     );
-    ipcMain.handle(
-      'psyclone:checkpoint-read',
-      async (_e, documentId: string) => {
-        const data = readCheckpointFile(app.getPath('userData'), documentId);
-        return data ? Array.from(data) : null;
-      },
-    );
+    ipcMain.handle('psyclone:checkpoint-read', async (_e, documentId: string) => {
+      const data = readCheckpointFile(app.getPath('userData'), documentId);
+      return data ? Array.from(data) : null;
+    });
     ipcMain.handle('psyclone:recovery-delete', async (_e, path: string) => {
       const store = createFsRecoveryStore(app.getPath('userData'));
       await store.deleteJournal(path);

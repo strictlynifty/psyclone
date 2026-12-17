@@ -24,20 +24,14 @@ export function useCropTool(): void {
   const panX = useSessionStore((s) => s.view.panX);
   const panY = useSessionStore((s) => s.view.panY);
   const setDocument = useSessionStore((s) => s.setDocument);
-  const drag = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(
-    null,
-  );
+  const drag = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 
   useEffect(() => {
     if (tool !== 'crop') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
-    useSessionStore
-      .getState()
-      .setStatusMessage('Crop: drag rect · Enter commit · Esc cancel');
+    useSessionStore.getState().setStatusMessage('Crop: drag rect · Enter commit · Esc cancel');
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
       if (width < 1 || height < 1) return null;
@@ -116,12 +110,7 @@ export function useCropTool(): void {
       const p = map(e);
       if (!p) return;
       drag.current = { ...drag.current, x1: p.x, y1: p.y };
-      strokeRect(
-        drag.current.x0,
-        drag.current.y0,
-        drag.current.x1,
-        drag.current.y1,
-      );
+      strokeRect(drag.current.x0, drag.current.y0, drag.current.x1, drag.current.y1);
     };
 
     const onUp = (): void => {
@@ -146,9 +135,7 @@ export function useCropTool(): void {
       strokeRect(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
       useSessionStore
         .getState()
-        .setStatusMessage(
-          `Crop ${rect.width}×${rect.height} @ ${rect.x},${rect.y} · Enter · Esc`,
-        );
+        .setStatusMessage(`Crop ${rect.width}×${rect.height} @ ${rect.x},${rect.y} · Enter · Esc`);
     };
 
     const onKey = (e: KeyboardEvent): void => {
@@ -169,12 +156,7 @@ export function useCropTool(): void {
       e.preventDefault();
       const rect = clampCrop(sel, width, height);
       void (async () => {
-        const ok = await coreCropWorkspace(
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height,
-        );
+        const ok = await coreCropWorkspace(rect.x, rect.y, rect.width, rect.height);
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Crop failed');
           return;
@@ -190,18 +172,10 @@ export function useCropTool(): void {
         useSessionStore.getState().setSelection(null);
         drag.current = null;
         const v = useSessionStore.getState().view;
-        void coreFlattenToCanvas(
-          canvas,
-          rect.width,
-          rect.height,
-          v.zoom,
-          v.panX,
-          v.panY,
-          { preferDirty: false },
-        );
-        useSessionStore
-          .getState()
-          .setStatusMessage(`Cropped to ${rect.width}×${rect.height}`);
+        void coreFlattenToCanvas(canvas, rect.width, rect.height, v.zoom, v.panX, v.panY, {
+          preferDirty: false,
+        });
+        useSessionStore.getState().setStatusMessage(`Cropped to ${rect.width}×${rect.height}`);
       })();
     };
 

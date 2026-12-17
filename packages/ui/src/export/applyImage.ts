@@ -5,20 +5,9 @@
 
 export type ApplyChannel = 'rgb' | 'r' | 'g' | 'b' | 'gray';
 
-export type ApplyBlending =
-  | 'normal'
-  | 'multiply'
-  | 'screen'
-  | 'add'
-  | 'subtract'
-  | 'difference';
+export type ApplyBlending = 'normal' | 'multiply' | 'screen' | 'add' | 'subtract' | 'difference';
 
-function channelValue(
-  r: number,
-  g: number,
-  b: number,
-  ch: ApplyChannel,
-): number {
+function channelValue(r: number, g: number, b: number, ch: ApplyChannel): number {
   if (ch === 'r') return r;
   if (ch === 'g') return g;
   if (ch === 'b') return b;

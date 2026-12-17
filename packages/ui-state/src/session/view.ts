@@ -83,11 +83,7 @@ export function mipLevelFromZoom(zoom: number, maxLevel: number): number {
 }
 
 /** Document point under a CSS pixel of the viewport. */
-export function viewToDoc(
-  view: ViewState,
-  cssX: number,
-  cssY: number,
-): { x: number; y: number } {
+export function viewToDoc(view: ViewState, cssX: number, cssY: number): { x: number; y: number } {
   return {
     x: view.panX + cssX / view.zoom,
     y: view.panY + cssY / view.zoom,

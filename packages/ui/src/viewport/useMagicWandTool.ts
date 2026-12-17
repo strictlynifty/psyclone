@@ -7,18 +7,11 @@ import { useEffect } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  coreMagicWand,
-  coreSelectionBounds,
-  isCorePaintAvailable,
-} from './corePaint.js';
+import { coreMagicWand, coreSelectionBounds, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { wandSampleSize, wandSettings } from './wandSettings.js';
 import { sampleScopeSettings } from './sampleScope.js';
-import {
-  combineModeFromModifiers,
-  combineModeLabel,
-} from '../layers/selectionCombine.js';
+import { combineModeFromModifiers, combineModeLabel } from '../layers/selectionCombine.js';
 
 export function useMagicWandTool(): void {
   const tool = useSessionStore((s) => s.activeToolId);
@@ -31,9 +24,7 @@ export function useMagicWandTool(): void {
 
   useEffect(() => {
     if (tool !== 'wand') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -103,9 +94,7 @@ export function useMagicWandTool(): void {
     canvas.addEventListener('pointerdown', onDown);
     useSessionStore
       .getState()
-      .setStatusMessage(
-        'Wand: click · Shift add · Alt subtract · Shift+Alt intersect',
-      );
+      .setStatusMessage('Wand: click · Shift add · Alt subtract · Shift+Alt intersect');
     return () => {
       canvas.style.cursor = '';
       canvas.removeEventListener('pointerdown', onDown);

@@ -107,9 +107,7 @@ export function VariablesDialog({
         </table>
         <button
           type="button"
-          onClick={() =>
-            onRowsChange([...rows, { name: `var${rows.length + 1}`, value: '' }])
-          }
+          onClick={() => onRowsChange([...rows, { name: `var${rows.length + 1}`, value: '' }])}
         >
           {t('variables.add')}
         </button>
@@ -123,9 +121,7 @@ export function VariablesDialog({
               <button
                 type="button"
                 aria-label={`${t('variables.removeBinding')} ${i + 1}`}
-                onClick={() =>
-                  onBindingsChange(bindings.filter((_, j) => j !== i))
-                }
+                onClick={() => onBindingsChange(bindings.filter((_, j) => j !== i))}
               >
                 {t('common.delete')}
               </button>
@@ -149,10 +145,7 @@ export function VariablesDialog({
 }
 
 /** Pure apply: substitute `{var}` tokens in a template (adversarial: unknown stays). */
-export function substituteVariables(
-  template: string,
-  rows: readonly VariableRow[],
-): string {
+export function substituteVariables(template: string, rows: readonly VariableRow[]): string {
   let out = template;
   for (const r of rows) {
     if (!r.name) continue;

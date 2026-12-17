@@ -49,16 +49,11 @@ export function validatePrefs(raw: unknown): PrefsV1 {
   if (version !== 1) {
     return migratePrefs(raw);
   }
-  const brightness = pick(
-    o.brightness,
-    ['darkest', 'dark', 'light', 'lightest'] as const,
-    'dark',
-  );
+  const brightness = pick(o.brightness, ['darkest', 'dark', 'light', 'lightest'] as const, 'dark');
   // Derive theme from brightness when theme is system or missing (mockup OQ-12-17).
   let theme = pick(o.theme, ['system', 'dark', 'light'] as const, 'system');
   if (theme === 'system') {
-    theme =
-      brightness === 'darkest' || brightness === 'dark' ? 'dark' : 'light';
+    theme = brightness === 'darkest' || brightness === 'dark' ? 'dark' : 'light';
   }
   return {
     schemaVersion: 1,

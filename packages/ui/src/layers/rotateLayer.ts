@@ -40,10 +40,7 @@ export function nudgeStep(shiftKey: boolean): number {
   return shiftKey ? 10 : 1;
 }
 
-export function nudgeDelta(
-  key: string,
-  shiftKey: boolean,
-): { dx: number; dy: number } | null {
+export function nudgeDelta(key: string, shiftKey: boolean): { dx: number; dy: number } | null {
   const s = nudgeStep(shiftKey);
   switch (key) {
     case 'ArrowLeft':

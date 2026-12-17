@@ -3,7 +3,7 @@
  * Workspaces capture dock layout; floating panels live inside the window.
  */
 
-export type DockZone = "left" | "right" | "bottom" | "float";
+export type DockZone = 'left' | 'right' | 'bottom' | 'float';
 
 export interface DockPanelState {
   id: string;
@@ -35,16 +35,14 @@ export interface WorkspaceLayout {
 }
 
 /** Collapsed dock columns render as 44 px icon rails (`02` §3.2). */
-export type RailCollapsed = Partial<
-  Record<'left' | 'right' | 'bottom', boolean>
->;
+export type RailCollapsed = Partial<Record<'left' | 'right' | 'bottom', boolean>>;
 
 /**
  * Flex weights for accordion stacks in a zone (`02` §3.1).
  * Keys are stack indices as decimal strings; missing → weight 1.
  */
 export type ZoneStackWeights = Partial<
-  Record<"left" | "right" | "bottom", Readonly<Record<string, number>>>
+  Record<'left' | 'right' | 'bottom', Readonly<Record<string, number>>>
 >;
 
 export interface DockModel {
@@ -61,29 +59,26 @@ export interface DockModel {
 
 /** Right-dock panel catalogue for built-in workspaces (**P3-25** / `02` §3.4). */
 const ALL_RIGHT: DockPanelState[] = [
-  { id: "layers", zone: "right", order: 0, width: 280 },
-  { id: "smartFilters", zone: "right", order: 1, width: 280 },
-  { id: "channels", zone: "right", order: 2, width: 280 },
-  { id: "histogram", zone: "right", order: 3, width: 280 },
-  { id: "history", zone: "right", order: 4, width: 280 },
-  { id: "actions", zone: "right", order: 5, width: 280 },
-  { id: "comps", zone: "right", order: 6, width: 280 },
-  { id: "artboards", zone: "right", order: 7, width: 280 },
-  { id: "type", zone: "right", order: 8, width: 280 },
-  { id: "paths", zone: "right", order: 9, width: 280 },
-  { id: "properties", zone: "right", order: 10, width: 280 },
-  { id: "cloneSource", zone: "right", order: 11, width: 280 },
-  { id: "color", zone: "right", order: 12, width: 280 },
-  { id: "patterns", zone: "right", order: 13, width: 280 },
-  { id: "preferences", zone: "right", order: 14, width: 280 },
-  { id: "info", zone: "right", order: 15, width: 280 },
-  { id: "navigator", zone: "right", order: 16, width: 280 },
+  { id: 'layers', zone: 'right', order: 0, width: 280 },
+  { id: 'smartFilters', zone: 'right', order: 1, width: 280 },
+  { id: 'channels', zone: 'right', order: 2, width: 280 },
+  { id: 'histogram', zone: 'right', order: 3, width: 280 },
+  { id: 'history', zone: 'right', order: 4, width: 280 },
+  { id: 'actions', zone: 'right', order: 5, width: 280 },
+  { id: 'comps', zone: 'right', order: 6, width: 280 },
+  { id: 'artboards', zone: 'right', order: 7, width: 280 },
+  { id: 'type', zone: 'right', order: 8, width: 280 },
+  { id: 'paths', zone: 'right', order: 9, width: 280 },
+  { id: 'properties', zone: 'right', order: 10, width: 280 },
+  { id: 'cloneSource', zone: 'right', order: 11, width: 280 },
+  { id: 'color', zone: 'right', order: 12, width: 280 },
+  { id: 'patterns', zone: 'right', order: 13, width: 280 },
+  { id: 'preferences', zone: 'right', order: 14, width: 280 },
+  { id: 'info', zone: 'right', order: 15, width: 280 },
+  { id: 'navigator', zone: 'right', order: 16, width: 280 },
 ];
 
-function layoutFromIds(
-  ids: readonly string[],
-  collapsedOthers = true,
-): DockPanelState[] {
+function layoutFromIds(ids: readonly string[], collapsedOthers = true): DockPanelState[] {
   const want = new Set(ids);
   let order = 0;
   return ALL_RIGHT.map((p) => {
@@ -102,39 +97,39 @@ function layoutFromIds(
  */
 export const BUILTIN_WORKSPACES: readonly WorkspaceLayout[] = [
   {
-    id: "ws-builtin-essentials",
-    name: "Essentials (Default)",
+    id: 'ws-builtin-essentials',
+    name: 'Essentials (Default)',
     panels: layoutFromIds(
       [
-        "layers",
-        "properties",
-        "color",
-        "history",
-        "actions",
-        "comps",
-        "artboards",
-        "info",
-        "navigator",
+        'layers',
+        'properties',
+        'color',
+        'history',
+        'actions',
+        'comps',
+        'artboards',
+        'info',
+        'navigator',
       ],
       true,
     ),
     capturedAtMs: 0,
   },
   {
-    id: "ws-builtin-painting",
-    name: "Painting",
+    id: 'ws-builtin-painting',
+    name: 'Painting',
     // Spec `02` §3.4: left dock holds Clone Source (+ patterns stand-in for Tool Presets).
     panels: (() => {
       const base = layoutFromIds(
-        ["layers", "color", "cloneSource", "patterns", "history", "navigator"],
+        ['layers', 'color', 'cloneSource', 'patterns', 'history', 'navigator'],
         true,
       );
       return base.map((p) => {
-        if (p.id === "cloneSource") {
-          return { ...p, zone: "left" as const, order: 0, width: 260, collapsed: false };
+        if (p.id === 'cloneSource') {
+          return { ...p, zone: 'left' as const, order: 0, width: 260, collapsed: false };
         }
-        if (p.id === "patterns") {
-          return { ...p, zone: "left" as const, order: 1, width: 260, collapsed: false };
+        if (p.id === 'patterns') {
+          return { ...p, zone: 'left' as const, order: 1, width: 260, collapsed: false };
         }
         return p;
       });
@@ -142,20 +137,17 @@ export const BUILTIN_WORKSPACES: readonly WorkspaceLayout[] = [
     capturedAtMs: 0,
   },
   {
-    id: "ws-builtin-typography",
-    name: "Typography",
-    panels: layoutFromIds(
-      ["layers", "type", "character", "paragraph", "properties", "info"],
-      true,
-    ),
+    id: 'ws-builtin-typography',
+    name: 'Typography',
+    panels: layoutFromIds(['layers', 'type', 'character', 'paragraph', 'properties', 'info'], true),
     capturedAtMs: 0,
   },
   {
-    id: "ws-builtin-photography",
-    name: "Photography",
+    id: 'ws-builtin-photography',
+    name: 'Photography',
     // `02` §3.4: Histogram+Info · Adjustments stand-in · Layers · History
     panels: layoutFromIds(
-      ["histogram", "info", "layers", "channels", "paths", "history", "properties"],
+      ['histogram', 'info', 'layers', 'channels', 'paths', 'history', 'properties'],
       true,
     ),
     capturedAtMs: 0,
@@ -176,12 +168,10 @@ export function ensureBuiltinWorkspaces(model: DockModel): DockModel {
 /** Reset active layout to a built-in workspace by id (or essentials). */
 export function resetToBuiltinWorkspace(
   model: DockModel,
-  workspaceId = "ws-builtin-essentials",
+  workspaceId = 'ws-builtin-essentials',
 ): DockModel {
   const withBuiltins = ensureBuiltinWorkspaces(model);
-  const ws =
-    withBuiltins.workspaces.find((w) => w.id === workspaceId) ??
-    BUILTIN_WORKSPACES[0]!;
+  const ws = withBuiltins.workspaces.find((w) => w.id === workspaceId) ?? BUILTIN_WORKSPACES[0]!;
   return {
     ...withBuiltins,
     panels: ws.panels.map((p) => ({ ...p })),
@@ -192,7 +182,7 @@ export function resetToBuiltinWorkspace(
 export const DEFAULT_DOCK: DockModel = {
   panels: ALL_RIGHT.map((p) => ({ ...p })),
   workspaces: [...BUILTIN_WORKSPACES],
-  activeWorkspaceId: "ws-builtin-essentials",
+  activeWorkspaceId: 'ws-builtin-essentials',
 };
 
 /** Stack index for a panel (default 0). */
@@ -219,10 +209,7 @@ export function panelsInZone(model: DockModel, zone: DockZone): DockPanelState[]
 }
 
 /** Unique column indices present in a left/right zone (ascending). */
-export function columnsInZone(
-  model: DockModel,
-  zone: 'left' | 'right',
-): number[] {
+export function columnsInZone(model: DockModel, zone: 'left' | 'right'): number[] {
   const set = new Set<number>();
   for (const p of model.panels) {
     if (p.zone === zone) set.add(panelColumn(p));
@@ -273,9 +260,7 @@ export function setPanelCollapsed(
 ): DockModel {
   return {
     ...model,
-    panels: model.panels.map((p) =>
-      p.id === panelId ? { ...p, collapsed } : p,
-    ),
+    panels: model.panels.map((p) => (p.id === panelId ? { ...p, collapsed } : p)),
   };
 }
 
@@ -299,13 +284,10 @@ export function deserializeDock(json: string): DockModel | null {
       workspaces: Array.isArray(v.workspaces) ? v.workspaces : [],
       activeWorkspaceId: v.activeWorkspaceId ?? null,
       lockDocking: v.lockDocking === true,
-      railCollapsed: v.railCollapsed && typeof v.railCollapsed === 'object'
-        ? { ...v.railCollapsed }
-        : undefined,
+      railCollapsed:
+        v.railCollapsed && typeof v.railCollapsed === 'object' ? { ...v.railCollapsed } : undefined,
       stackWeights:
-        v.stackWeights && typeof v.stackWeights === "object"
-          ? { ...v.stackWeights }
-          : undefined,
+        v.stackWeights && typeof v.stackWeights === 'object' ? { ...v.stackWeights } : undefined,
     };
   } catch {
     return null;
@@ -318,11 +300,11 @@ export const DEFAULT_STACK_WEIGHT = 1;
 /** Read flex weight for one stack in a zone (`02` §3.1 flexible height). */
 export function getStackWeight(
   model: DockModel,
-  zone: Exclude<DockZone, "float">,
+  zone: Exclude<DockZone, 'float'>,
   stack: number,
 ): number {
   const w = model.stackWeights?.[zone]?.[String(stack)];
-  if (typeof w === "number" && Number.isFinite(w) && w > 0) return w;
+  if (typeof w === 'number' && Number.isFinite(w) && w > 0) return w;
   return DEFAULT_STACK_WEIGHT;
 }
 
@@ -367,7 +349,7 @@ export function transferStackWeight(
  */
 export function resizeAdjacentStacks(
   model: DockModel,
-  zone: Exclude<DockZone, "float">,
+  zone: Exclude<DockZone, 'float'>,
   upperStack: number,
   lowerStack: number,
   deltaPx: number,
@@ -379,12 +361,7 @@ export function resizeAdjacentStacks(
   }
   const u0 = getStackWeight(model, zone, upperStack);
   const l0 = getStackWeight(model, zone, lowerStack);
-  const { upper, lower } = transferStackWeight(
-    u0,
-    l0,
-    deltaPx / pairSpanPx,
-    minWeight,
-  );
+  const { upper, lower } = transferStackWeight(u0, l0, deltaPx / pairSpanPx, minWeight);
   const zoneMap: Record<string, number> = {
     ...(model.stackWeights?.[zone] ?? {}),
     [String(upperStack)]: upper,
@@ -416,10 +393,7 @@ export function setRailCollapsed(
   return { ...model, railCollapsed };
 }
 
-export function isRailCollapsed(
-  model: DockModel,
-  zone: 'left' | 'right' | 'bottom',
-): boolean {
+export function isRailCollapsed(model: DockModel, zone: 'left' | 'right' | 'bottom'): boolean {
   return model.railCollapsed?.[zone] === true;
 }
 
@@ -431,9 +405,7 @@ export function panelsForRail(
   model: DockModel,
   zone: 'left' | 'right' | 'bottom',
 ): DockPanelState[] {
-  return model.panels
-    .filter((p) => p.zone === zone)
-    .sort((a, b) => a.order - b.order);
+  return model.panels.filter((p) => p.zone === zone).sort((a, b) => a.order - b.order);
 }
 
 /**
@@ -453,9 +425,7 @@ export function persistDockModel(model: DockModel): void {
     /* private / quota */
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent(DOCK_CHANGED_EVENT, { detail: model }),
-    );
+    window.dispatchEvent(new CustomEvent(DOCK_CHANGED_EVENT, { detail: model }));
   }
 }
 
@@ -479,10 +449,7 @@ export function loadDockModel(): DockModel {
 }
 
 /** Resolve workspace by id or case-insensitive name substring (first match). */
-export function findWorkspace(
-  model: DockModel,
-  query: string,
-): WorkspaceLayout | null {
+export function findWorkspace(model: DockModel, query: string): WorkspaceLayout | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = model.workspaces.find((w) => w.id === query.trim());
@@ -494,14 +461,19 @@ export function findWorkspace(
   );
 }
 
-export function movePanel(model: DockModel, panelId: string, zone: DockZone, order: number): DockModel {
+export function movePanel(
+  model: DockModel,
+  panelId: string,
+  zone: DockZone,
+  order: number,
+): DockModel {
   const panels = model.panels.map((p) =>
     p.id === panelId
       ? {
           ...p,
           zone,
           order,
-          ...(zone === "float"
+          ...(zone === 'float'
             ? { floatX: p.floatX ?? 80, floatY: p.floatY ?? 80 }
             : { floatX: undefined, floatY: undefined }),
         }
@@ -511,20 +483,15 @@ export function movePanel(model: DockModel, panelId: string, zone: DockZone, ord
 }
 
 /** Tear a panel off the dock into a floating window at optional shell coords. */
-export function floatPanel(
-  model: DockModel,
-  panelId: string,
-  x = 96,
-  y = 96,
-): DockModel {
+export function floatPanel(model: DockModel, panelId: string, x = 96, y = 96): DockModel {
   const maxOrder = model.panels
-    .filter((p) => p.zone === "float")
+    .filter((p) => p.zone === 'float')
     .reduce((m, p) => Math.max(m, p.order), -1);
   const panels = model.panels.map((p) =>
     p.id === panelId
       ? {
           ...p,
-          zone: "float" as const,
+          zone: 'float' as const,
           order: maxOrder + 1,
           floatX: Math.max(0, Math.floor(x)),
           floatY: Math.max(0, Math.floor(y)),
@@ -541,7 +508,7 @@ export function floatPanel(
 export function redockPanel(
   model: DockModel,
   panelId: string,
-  zone: DockZone = "right",
+  zone: DockZone = 'right',
 ): DockModel {
   const maxOrder = model.panels
     .filter((p) => p.zone === zone)
@@ -556,7 +523,7 @@ export function redockPanel(
 export function placePanelAt(
   model: DockModel,
   panelId: string,
-  zone: Exclude<DockZone, "float">,
+  zone: Exclude<DockZone, 'float'>,
   insertIndex: number,
   stack = 0,
   column = 0,
@@ -622,7 +589,7 @@ export function placePanelAt(
 export function placePanelInNewStack(
   model: DockModel,
   panelId: string,
-  zone: Exclude<DockZone, "float">,
+  zone: Exclude<DockZone, 'float'>,
   insertBeforeStack: number,
   column = 0,
 ): DockModel {
@@ -664,10 +631,7 @@ export function placePanelInNewColumn(
 }
 
 /** Normalize stack indices in a zone to 0..n-1 dense. */
-export function compactStacks(
-  model: DockModel,
-  zone: Exclude<DockZone, "float">,
-): DockModel {
+export function compactStacks(model: DockModel, zone: Exclude<DockZone, 'float'>): DockModel {
   const present = stacksInZone(model, zone);
   if (present.length === 0) return model;
   const map = new Map<number, number>();
@@ -689,11 +653,7 @@ export function hasPanelsInZone(model: DockModel, zone: DockZone): boolean {
 }
 
 /** Preferred width for a vertical dock (left/right) from panel metadata. */
-export function dockColumnWidth(
-  model: DockModel,
-  zone: "left" | "right",
-  fallback = 280,
-): number {
+export function dockColumnWidth(model: DockModel, zone: 'left' | 'right', fallback = 280): number {
   const list = panelsInZone(model, zone);
   if (list.length === 0) return 0;
   return list.reduce((m, p) => Math.max(m, p.width ?? fallback), fallback);
@@ -701,7 +661,7 @@ export function dockColumnWidth(
 
 /** Preferred height for the bottom dock. */
 export function dockRowHeight(model: DockModel, fallback = 180): number {
-  const list = panelsInZone(model, "bottom");
+  const list = panelsInZone(model, 'bottom');
   if (list.length === 0) return 0;
   return list.reduce((m, p) => Math.max(m, p.height ?? fallback), fallback);
 }
@@ -738,26 +698,21 @@ export function setFloatSize(
   const h = Math.max(120, Math.floor(height));
   return {
     ...model,
-    panels: model.panels.map((p) =>
-      p.id === panelId ? { ...p, width: w, height: h } : p,
-    ),
+    panels: model.panels.map((p) => (p.id === panelId ? { ...p, width: w, height: h } : p)),
   };
 }
 
 /** Ensure every descriptor id exists in the dock model (merge defaults). */
-export function ensureDockPanels(
-  model: DockModel,
-  ids: readonly string[],
-): DockModel {
+export function ensureDockPanels(model: DockModel, ids: readonly string[]): DockModel {
   const have = new Set(model.panels.map((p) => p.id));
   let maxRight = model.panels
-    .filter((p) => p.zone === "right")
+    .filter((p) => p.zone === 'right')
     .reduce((m, p) => Math.max(m, p.order), -1);
   const extra: DockPanelState[] = [];
   for (const id of ids) {
     if (have.has(id)) continue;
     maxRight += 1;
-    extra.push({ id, zone: "right", order: maxRight, width: 280 });
+    extra.push({ id, zone: 'right', order: maxRight, width: 280 });
   }
   if (extra.length === 0) return model;
   return { ...model, panels: [...model.panels, ...extra] };
@@ -787,9 +742,7 @@ export function captureWorkspace(
   const includeLockState = opts.includeLockState !== false;
   let panels = model.panels.map((p) => ({ ...p }));
   if (!includeFloating) {
-    let order = panels
-      .filter((p) => p.zone === 'right')
-      .reduce((m, p) => Math.max(m, p.order), -1);
+    let order = panels.filter((p) => p.zone === 'right').reduce((m, p) => Math.max(m, p.order), -1);
     panels = panels.map((p) => {
       if (p.zone !== 'float') return p;
       order += 1;
@@ -842,28 +795,19 @@ export function deleteWorkspace(model: DockModel, workspaceId: string): DockMode
   return {
     ...model,
     workspaces,
-    activeWorkspaceId:
-      model.activeWorkspaceId === workspaceId ? null : model.activeWorkspaceId,
+    activeWorkspaceId: model.activeWorkspaceId === workspaceId ? null : model.activeWorkspaceId,
   };
 }
 
 /** Rename a workspace; no-op if id missing. */
-export function renameWorkspace(
-  model: DockModel,
-  workspaceId: string,
-  name: string,
-): DockModel {
+export function renameWorkspace(model: DockModel, workspaceId: string, name: string): DockModel {
   return {
     ...model,
-    workspaces: model.workspaces.map((w) =>
-      w.id === workspaceId ? { ...w, name } : w,
-    ),
+    workspaces: model.workspaces.map((w) => (w.id === workspaceId ? { ...w, name } : w)),
   };
 }
 
 /** List workspaces newest-first (by capturedAtMs). */
-export function listWorkspacesNewestFirst(
-  model: DockModel,
-): readonly WorkspaceLayout[] {
+export function listWorkspacesNewestFirst(model: DockModel): readonly WorkspaceLayout[] {
   return [...model.workspaces].sort((a, b) => b.capturedAtMs - a.capturedAtMs);
 }

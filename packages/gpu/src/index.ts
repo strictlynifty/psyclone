@@ -26,11 +26,7 @@ export type {
   WebGpuProbe,
 } from './probe.js';
 
-export {
-  TextureUsage,
-  assertNotSrgbDocumentFormat,
-  shaderKeyId,
-} from './backend.js';
+export { TextureUsage, assertNotSrgbDocumentFormat, shaderKeyId } from './backend.js';
 export type {
   BufferDesc,
   BufferHandle,

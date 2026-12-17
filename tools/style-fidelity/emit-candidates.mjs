@@ -11,13 +11,12 @@
  *   PSYCLONE_STYLE_GOLDENS=D:\goldens node tools/style-fidelity/emit-candidates.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
 const outDir =
-  process.env.PSYCLONE_STYLE_GOLDENS ||
-  join(root, 'tests/golden/style-fidelity/candidates');
+  process.env.PSYCLONE_STYLE_GOLDENS || join(root, 'tests/golden/style-fidelity/candidates');
 
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
@@ -27,8 +26,7 @@ const report = {
   outDir,
   size,
   wroteGoldens: false, // hard invariant
-  note:
-    'Writes case-NN.out.rgba via cargo run -p psyclone-bench --bin style-emit-candidates. Goldens (case-N.rgba) must come from Photoshop.',
+  note: 'Writes case-NN.out.rgba via cargo run -p psyclone-bench --bin style-emit-candidates. Goldens (case-N.rgba) must come from Photoshop.',
 };
 
 const r = spawnSync(

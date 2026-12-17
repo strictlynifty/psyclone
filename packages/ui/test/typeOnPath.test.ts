@@ -32,9 +32,7 @@ describe('type on path P3-18', () => {
   });
 
   it('rasterizeTypeOnPath returns buffer when canvas available', () => {
-    const r = rasterizeTypeOnPath([10, 40, 200, 40], 'Hi', 'sans-serif', 24, [
-      0, 0, 0, 255,
-    ]);
+    const r = rasterizeTypeOnPath([10, 40, 200, 40], 'Hi', 'sans-serif', 24, [0, 0, 0, 255]);
     // jsdom may or may not support 2d fully
     if (r) {
       expect(r.width).toBeGreaterThan(0);

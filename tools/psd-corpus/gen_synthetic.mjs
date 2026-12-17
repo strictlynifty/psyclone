@@ -3,7 +3,7 @@
  * Legal: generated-by-psyclone, redistributable, no Adobe assets.
  * Categories map to 07 §13.2.
  */
-import { mkdirSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -12,13 +12,40 @@ const root = join(__dirname, '../..');
 const outDir = join(root, 'corpus/synthetic');
 mkdirSync(outDir, { recursive: true });
 
-const { writePsdTier2 } = await import(pathToFileURL(join(root, 'packages/psd-ts/src/write/tier2.ts')).href);
+const { writePsdTier2 } = await import(
+  pathToFileURL(join(root, 'packages/psd-ts/src/write/tier2.ts')).href
+);
 
 // PSD blend 4CC keys (28) — trailing spaces preserved where needed
 const BLEND_MODES = [
-  'norm', 'diss', 'dark', 'mul ', 'idiv', 'lbrn', 'dkCl', 'lite', 'scrn', 'div ',
-  'lddg', 'lgCl', 'over', 'sLit', 'hLit', 'vLit', 'lLit', 'pLit', 'hMix', 'diff',
-  'smud', 'fsub', 'fdiv', 'hue ', 'sat ', 'colr', 'lum ', 'pass',
+  'norm',
+  'diss',
+  'dark',
+  'mul ',
+  'idiv',
+  'lbrn',
+  'dkCl',
+  'lite',
+  'scrn',
+  'div ',
+  'lddg',
+  'lgCl',
+  'over',
+  'sLit',
+  'hLit',
+  'vLit',
+  'lLit',
+  'pLit',
+  'hMix',
+  'diff',
+  'smud',
+  'fsub',
+  'fdiv',
+  'hue ',
+  'sat ',
+  'colr',
+  'lum ',
+  'pass',
 ];
 
 function solidRgba(w, h, r, g, b, a = 255) {
@@ -117,7 +144,14 @@ const manifest = [];
       rgba: solidRgba(16, 16, 200, 80, 40, 200),
     });
     manifest.push(
-      writeDoc(`blend_${key}_100.psd`, 16, 16, [bg, topFull], 'blend', `blend mode ${JSON.stringify(mode)} @100%`),
+      writeDoc(
+        `blend_${key}_100.psd`,
+        16,
+        16,
+        [bg, topFull],
+        'blend',
+        `blend mode ${JSON.stringify(mode)} @100%`,
+      ),
     );
     const topHalf = layer({
       name: `Blend_${key}_50`,
@@ -128,7 +162,14 @@ const manifest = [];
       rgba: solidRgba(16, 16, 200, 80, 40, 200),
     });
     manifest.push(
-      writeDoc(`blend_${key}_50.psd`, 16, 16, [bg, topHalf], 'blend', `blend mode ${JSON.stringify(mode)} @50% opacity`),
+      writeDoc(
+        `blend_${key}_50.psd`,
+        16,
+        16,
+        [bg, topHalf],
+        'blend',
+        `blend mode ${JSON.stringify(mode)} @50% opacity`,
+      ),
     );
   }
 }
@@ -140,16 +181,39 @@ const manifest = [];
   // Our writer emits layers bottom-to-top as given.
   const gOpen = layer({ name: 'Group', bottom: 0, right: 0, rgba: null, sectionDivider: 1 });
   const gClosed = layer({ name: 'Closed', bottom: 0, right: 0, rgba: null, sectionDivider: 2 });
-  const gDiv = layer({ name: '</Layer group>', bottom: 0, right: 0, rgba: null, sectionDivider: 3 });
-  const member = layer({ name: 'InGroup', bottom: 8, right: 8, rgba: solidRgba(8, 8, 10, 200, 10) });
+  const gDiv = layer({
+    name: '</Layer group>',
+    bottom: 0,
+    right: 0,
+    rgba: null,
+    sectionDivider: 3,
+  });
+  const member = layer({
+    name: 'InGroup',
+    bottom: 8,
+    right: 8,
+    rgba: solidRgba(8, 8, 10, 200, 10),
+  });
+  manifest.push(writeDoc('group_flat.psd', 8, 8, [member], 'groups', 'single layer no group'));
   manifest.push(
-    writeDoc('group_flat.psd', 8, 8, [member], 'groups', 'single layer no group'),
+    writeDoc(
+      'group_open_1deep.psd',
+      8,
+      8,
+      [gDiv, member, gOpen],
+      'groups',
+      '1-deep open group lsct',
+    ),
   );
   manifest.push(
-    writeDoc('group_open_1deep.psd', 8, 8, [gDiv, member, gOpen], 'groups', '1-deep open group lsct'),
-  );
-  manifest.push(
-    writeDoc('group_closed_1deep.psd', 8, 8, [gDiv, member, gClosed], 'groups', '1-deep closed group'),
+    writeDoc(
+      'group_closed_1deep.psd',
+      8,
+      8,
+      [gDiv, member, gClosed],
+      'groups',
+      '1-deep closed group',
+    ),
   );
   // 2 deep
   const gDiv2 = layer({ name: '</g2>', bottom: 0, right: 0, rgba: null, sectionDivider: 3 });
@@ -158,12 +222,17 @@ const manifest = [];
   const gOpen1 = layer({ name: 'Inner', bottom: 0, right: 0, rgba: null, sectionDivider: 1 });
   const m2 = layer({ name: 'Leaf', bottom: 8, right: 8, rgba: solidRgba(8, 8, 0, 0, 255) });
   manifest.push(
-    writeDoc('group_2deep.psd', 8, 8, [gDiv1, m2, gOpen1, gDiv2, gOpen2], 'groups', '2-deep nested groups'),
+    writeDoc(
+      'group_2deep.psd',
+      8,
+      8,
+      [gDiv1, m2, gOpen1, gDiv2, gOpen2],
+      'groups',
+      '2-deep nested groups',
+    ),
   );
   // empty group
-  manifest.push(
-    writeDoc('group_empty.psd', 8, 8, [gDiv, gOpen], 'groups', 'empty group'),
-  );
+  manifest.push(writeDoc('group_empty.psd', 8, 8, [gDiv, gOpen], 'groups', 'empty group'));
   // 6 deep
   const deep = [];
   for (let d = 0; d < 6; d++) {
@@ -196,7 +265,9 @@ const manifest = [];
     clipping: true,
     rgba: solidRgba(16, 16, 255, 0, 0, 180),
   });
-  manifest.push(writeDoc('clip_single.psd', 16, 16, [base, clip1], 'clipping', 'single clipped layer'));
+  manifest.push(
+    writeDoc('clip_single.psd', 16, 16, [base, clip1], 'clipping', 'single clipped layer'),
+  );
   const clip2 = layer({
     name: 'Clip2',
     bottom: 16,
@@ -212,7 +283,14 @@ const manifest = [];
     rgba: solidRgba(16, 16, 0, 0, 255, 180),
   });
   manifest.push(
-    writeDoc('clip_chain3.psd', 16, 16, [base, clip1, clip2, clip3], 'clipping', 'chain of three clipped'),
+    writeDoc(
+      'clip_chain3.psd',
+      16,
+      16,
+      [base, clip1, clip2, clip3],
+      'clipping',
+      'chain of three clipped',
+    ),
   );
   const burn = layer({
     name: 'BurnClip',
@@ -252,8 +330,23 @@ const manifest = [];
 // --- Category 5: adjustment-like opaque keys ---
 {
   const adjKeys = [
-    'levl', 'curv', 'brit', 'blnc', 'hue2', 'selc', 'thrs', 'nvrt',
-    'post', 'mixr', 'expA', 'vibA', 'blwh', 'phfl', 'CgEd', 'grdm', 'clrL',
+    'levl',
+    'curv',
+    'brit',
+    'blnc',
+    'hue2',
+    'selc',
+    'thrs',
+    'nvrt',
+    'post',
+    'mixr',
+    'expA',
+    'vibA',
+    'blwh',
+    'phfl',
+    'CgEd',
+    'grdm',
+    'clrL',
   ];
   // Dedup keys so filenames never collide (adversarial: same key twice was a real bug).
   const seenAdj = new Set();
@@ -268,7 +361,14 @@ const manifest = [];
       extraTagged: { [k]: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]) },
     });
     manifest.push(
-      writeDoc(`adj_${k.trim()}.psd`, 8, 8, [L], 'adjustment', `adjustment-like key ${k} as opaque`),
+      writeDoc(
+        `adj_${k.trim()}.psd`,
+        8,
+        8,
+        [L],
+        'adjustment',
+        `adjustment-like key ${k} as opaque`,
+      ),
     );
   }
 }
@@ -289,7 +389,14 @@ const manifest = [];
         extraTagged: { [k]: payload },
       });
       manifest.push(
-        writeDoc(`fx_${k.trim()}_${i}.psd`, 12, 12, [L], 'effects', `effect block ${k} variant ${i}`),
+        writeDoc(
+          `fx_${k.trim()}_${i}.psd`,
+          12,
+          12,
+          [L],
+          'effects',
+          `effect block ${k} variant ${i}`,
+        ),
       );
     }
   }
@@ -310,9 +417,7 @@ const manifest = [];
         Txt2: new Uint8Array([0, i, 1, 2]),
       },
     });
-    manifest.push(
-      writeDoc(`text_tysh_${i}.psd`, 32, 8, [L], 'text', `text EngineData bait ${i}`),
-    );
+    manifest.push(writeDoc(`text_tysh_${i}.psd`, 32, 8, [L], 'text', `text EngineData bait ${i}`));
   }
 }
 
@@ -350,9 +455,7 @@ const manifest = [];
         vstk: new Uint8Array([1, 2, 3, 4]),
       },
     });
-    manifest.push(
-      writeDoc(`shape_${i}.psd`, 16, 16, [L], 'shape', `shape/vector opaque ${i}`),
-    );
+    manifest.push(writeDoc(`shape_${i}.psd`, 16, 16, [L], 'shape', `shape/vector opaque ${i}`));
   }
 }
 
@@ -538,7 +641,14 @@ const manifest = [];
       extraTagged: { [k]: payload },
     });
     manifest.push(
-      writeDoc(`preserve_${k.trim() || 'space'}.psd`, 8, 8, [L], 'preservation', `unknown key bait ${JSON.stringify(k)}`),
+      writeDoc(
+        `preserve_${k.trim() || 'space'}.psd`,
+        8,
+        8,
+        [L],
+        'preservation',
+        `unknown key bait ${JSON.stringify(k)}`,
+      ),
     );
   }
   // multi-opaque ordinal order
@@ -555,7 +665,14 @@ const manifest = [];
     },
   });
   manifest.push(
-    writeDoc('preserve_multi_ordinal.psd', 8, 8, [multi], 'preservation', 'multiple opaque tags for ordinal order'),
+    writeDoc(
+      'preserve_multi_ordinal.psd',
+      8,
+      8,
+      [multi],
+      'preservation',
+      'multiple opaque tags for ordinal order',
+    ),
   );
 }
 
@@ -579,7 +696,7 @@ const manifest = [];
       'name_special_chars.psd',
       4,
       4,
-      [layer({ name: "a/b\\c:d*e?", bottom: 4, right: 4, rgba: solidRgba(4, 4, 9, 9, 9) })],
+      [layer({ name: 'a/b\\c:d*e?', bottom: 4, right: 4, rgba: solidRgba(4, 4, 9, 9, 9) })],
       'adversarial',
       'special chars in layer name',
     ),
@@ -592,7 +709,9 @@ const manifest = [];
     rgba: solidRgba(4, 4, 7, 7, 7),
     extraTagged: { oddX: new Uint8Array([1, 2, 3]) },
   });
-  manifest.push(writeDoc('preserve_odd_pad.psd', 4, 4, [odd], 'preservation', 'odd-length opaque payload'));
+  manifest.push(
+    writeDoc('preserve_odd_pad.psd', 4, 4, [odd], 'preservation', 'odd-length opaque payload'),
+  );
 
   // fill opacity distinction bait (iOpa)
   const fill = layer({
@@ -603,7 +722,9 @@ const manifest = [];
     rgba: solidRgba(8, 8, 255, 128, 0),
     extraTagged: { iOpa: new Uint8Array([128]) },
   });
-  manifest.push(writeDoc('fill_opacity_iopa.psd', 8, 8, [fill], 'blend', 'iOpa fill opacity tagged'));
+  manifest.push(
+    writeDoc('fill_opacity_iopa.psd', 8, 8, [fill], 'blend', 'iOpa fill opacity tagged'),
+  );
 }
 
 // --- Blend If / knockout / flags as opaque bln* keys ---
@@ -624,7 +745,14 @@ const manifest = [];
       },
     });
     manifest.push(
-      writeDoc(`blending_flags_${i}.psd`, 8, 8, [L], 'blendflags', `blending option flags case ${i}`),
+      writeDoc(
+        `blending_flags_${i}.psd`,
+        8,
+        8,
+        [L],
+        'blendflags',
+        `blending option flags case ${i}`,
+      ),
     );
   }
 }
@@ -660,9 +788,7 @@ const manifest = [];
         clipping: n % 5 === 0,
         rgba: solidRgba(w, h, 255 - ((n * 5) & 255), 128, (n * 11) & 255, 200),
         extraTagged:
-          n % 3 === 0
-            ? { zPad: new Uint8Array([n & 255, (n >> 8) & 255, 0xaa]) }
-            : undefined,
+          n % 3 === 0 ? { zPad: new Uint8Array([n & 255, (n >> 8) & 255, 0xaa]) } : undefined,
       }),
     ];
     const entry = writeDoc(fname, w, h, layers, 'structure', `padding corpus file ${n}`);
@@ -711,6 +837,4 @@ if (manifest.length < 500) {
     `WARN: corpus ${manifest.length} < 500 (P6 CLI exit); set CORPUS_PAD_TARGET=500 (default)`,
   );
 }
-console.log(
-  manifest.length >= 500 ? 'P4-06/P6 corpus OK (≥500)' : 'P4-06 corpus OK (≥200)',
-);
+console.log(manifest.length >= 500 ? 'P4-06/P6 corpus OK (≥500)' : 'P4-06 corpus OK (≥200)');

@@ -8,19 +8,9 @@
  * web and the Electron menu dispatch to the identical handler.
  */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactElement,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
-import {
-  allCommands,
-  type CommandDescriptor,
-} from '@psyclone/ui-state';
+import { allCommands, type CommandDescriptor } from '@psyclone/ui-state';
 
 import { formatAccelerator } from '../keymap/accelerator.js';
 
@@ -51,9 +41,7 @@ interface MenuEntry {
   readonly descriptor: CommandDescriptor;
 }
 
-function groupCommandsByTop(
-  commands: readonly CommandDescriptor[],
-): readonly MenuGroup[] {
+function groupCommandsByTop(commands: readonly CommandDescriptor[]): readonly MenuGroup[] {
   const buckets = new Map<string, CommandDescriptor[]>();
   for (const c of commands) {
     const top = c.menuPath[0] ?? '';
@@ -97,8 +85,7 @@ export function MenuBar(props: MenuBarProps): ReactElement {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mac = useMemo(
     () =>
-      typeof navigator !== 'undefined' &&
-      /mac|iphone|ipad|ipod/i.test(navigator.platform ?? ''),
+      typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform ?? ''),
     [],
   );
 

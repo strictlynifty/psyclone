@@ -31,10 +31,7 @@ describe('preserve ingest/write P4-01', () => {
       ownerId: 'layer:1:FX',
     });
     const layers = applyPreserveToWriteLayers(
-      [
-        { name: 'BG', extraTagged: { SoCo: new Uint8Array([0]) } },
-        { name: 'FX' },
-      ],
+      [{ name: 'BG', extraTagged: { SoCo: new Uint8Array([0]) } }, { name: 'FX' }],
       bag,
     );
     expect(layers[0]!.extraTagged?.zzzz).toEqual(new Uint8Array([9, 9]));

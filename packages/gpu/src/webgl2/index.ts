@@ -42,7 +42,10 @@ export const WEBGL2_DEGRADATION: readonly { capability: string; fallback: string
   { capability: 'compute shaders', fallback: 'fullscreen-quad gather passes' },
   { capability: 'separable Gaussian', fallback: '2 fragment passes (~1.5–2× bandwidth)' },
   { capability: 'histogram / prefix sum', fallback: 'transform feedback or CPU proxy' },
-  { capability: 'large convolution >15 taps', fallback: 'mip-downsample + blur + upsample earlier' },
+  {
+    capability: 'large convolution >15 taps',
+    fallback: 'mip-downsample + blur + upsample earlier',
+  },
   { capability: 'push constants', fallback: 'UBO rebinding per draw' },
   { capability: 'storage textures', fallback: 'none' },
   { capability: 'timestamp queries', fallback: 'EXT_disjoint_timer_query_webgl2 (unreliable)' },
@@ -164,17 +167,7 @@ export class WebGl2Backend implements GpuBackend {
     // A6 / ADR-026: composite RTs are depth-dependent (RGBA16F / RGBA32F).
     // Storage/display LUT stays RGBA8. Never *-srgb for document pixels (C8).
     const fmt = glFormatFor(gl, d.format);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      fmt.internal,
-      d.width,
-      d.height,
-      0,
-      fmt.format,
-      fmt.type,
-      null,
-    );
+    gl.texImage2D(gl.TEXTURE_2D, 0, fmt.internal, d.width, d.height, 0, fmt.format, fmt.type, null);
     this.#textures.set(id, { tex, desc: d });
     return { id, width: d.width, height: d.height, format: d.format };
   }
@@ -185,12 +178,7 @@ export class WebGl2Backend implements GpuBackend {
     this.#textures.delete(t.id);
   }
 
-  writeTexture(
-    t: TextureHandle,
-    r: DocRect,
-    data: ArrayBufferView,
-    _bytesPerRow: number,
-  ): void {
+  writeTexture(t: TextureHandle, r: DocRect, data: ArrayBufferView, _bytesPerRow: number): void {
     const gl = this.#requireGl();
     const e = this.#textures.get(t.id);
     if (!e) throw new Error(`unknown texture ${t.id}`);
@@ -287,13 +275,7 @@ export class WebGl2Backend implements GpuBackend {
         const e = this.#textures.get(op.target.id);
         if (e && fbo) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-          gl.framebufferTexture2D(
-            gl.FRAMEBUFFER,
-            gl.COLOR_ATTACHMENT0,
-            gl.TEXTURE_2D,
-            e.tex,
-            0,
-          );
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.tex, 0);
           const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
           if (status === gl.FRAMEBUFFER_COMPLETE) {
             gl.viewport(0, 0, e.desc.width, e.desc.height);
@@ -310,8 +292,7 @@ export class WebGl2Backend implements GpuBackend {
         const dst = this.#textures.get(op.dst.id);
         if (src && dst && fbo) {
           // Same-format: copyTexSubImage2D. Cross-format (rgba8 → A6 float): sample blit.
-          const sameFmt =
-            src.desc.format.toLowerCase() === dst.desc.format.toLowerCase();
+          const sameFmt = src.desc.format.toLowerCase() === dst.desc.format.toLowerCase();
           if (sameFmt) {
             const readFbo = gl.createFramebuffer();
             if (readFbo) {
@@ -351,12 +332,7 @@ export class WebGl2Backend implements GpuBackend {
             );
             if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
               const sr = op.srcRect;
-              gl.viewport(
-                op.dstOrigin.x,
-                op.dstOrigin.y,
-                sr.width,
-                sr.height,
-              );
+              gl.viewport(op.dstOrigin.x, op.dstOrigin.y, sr.width, sr.height);
               this.#sampleBlit(src.tex, dst.desc.width, dst.desc.height);
               binds += 1;
             }
@@ -419,11 +395,7 @@ export class WebGl2Backend implements GpuBackend {
     return { id: this.#frame, submittedAt: t1 };
   }
 
-  present(
-    _token: FrameToken,
-    _viewport: DocRect,
-    displayLut: TextureHandle | null,
-  ): void {
+  present(_token: FrameToken, _viewport: DocRect, displayLut: TextureHandle | null): void {
     const gl = this.#requireGl();
     // Default framebuffer — full composite graph still targets document 2D;
     // this surface exercises the real GL present + P2-09 LUT fullscreen pass.

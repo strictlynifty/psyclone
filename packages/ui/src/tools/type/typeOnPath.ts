@@ -22,10 +22,7 @@ export type TypeOnPathPlan = {
  * Sample `count` baseline positions along flat coords `[x0,y0,…]`.
  * Angles are degrees of the local segment tangent.
  */
-export function planTypeOnPath(
-  coords: readonly number[],
-  count: number,
-): TypeOnPathPlan {
+export function planTypeOnPath(coords: readonly number[], count: number): TypeOnPathPlan {
   if (coords.length < 4 || coords.length % 2 !== 0) {
     return { ok: false, samples: [], reason: 'need a path with ≥2 points' };
   }
@@ -77,10 +74,7 @@ export function planTypeOnPathForText(
   const seglen: number[] = [];
   let total = 0;
   for (let i = 0; i < pts.length - 1; i++) {
-    const L = Math.hypot(
-      pts[i + 1]!.x - pts[i]!.x,
-      pts[i + 1]!.y - pts[i]!.y,
-    );
+    const L = Math.hypot(pts[i + 1]!.x - pts[i]!.x, pts[i + 1]!.y - pts[i]!.y);
     seglen.push(L);
     total += L;
   }
@@ -171,8 +165,10 @@ export function rasterizeTypeOnPath(
   const font = `${style} ${weight} ${sizePx}px "${family}", sans-serif`;
   measure.font = font;
   const tracking = Math.max(0, opts.tracking ?? 0);
-  const plan = planTypeOnPathForText(coords, body, (ch) =>
-    measure.measureText(ch).width + tracking,
+  const plan = planTypeOnPathForText(
+    coords,
+    body,
+    (ch) => measure.measureText(ch).width + tracking,
   );
   if (!plan.ok || plan.samples.length === 0) return null;
 

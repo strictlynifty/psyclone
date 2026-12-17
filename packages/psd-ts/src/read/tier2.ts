@@ -28,10 +28,7 @@ import {
   decodeDisplayInfo,
   type DecodedDisplayInfo,
 } from '../write/tier2.js';
-import {
-  decodeLayerCompsResource1065,
-  type CompExport,
-} from '../write/layerComps.js';
+import { decodeLayerCompsResource1065, type CompExport } from '../write/layerComps.js';
 
 /** One channel slot on a layer record. */
 export interface PsdChannelInfo {
@@ -138,9 +135,7 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
         }
       }
     } catch (e) {
-      notes.push(
-        `image resources: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      notes.push(`image resources: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   const resStart = off;
@@ -159,7 +154,7 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
   off += header.isPsb ? 8 : 4;
   const layerSecEnd = off + layerSecLen;
 
-  let layers: PsdLayerRecord[] = [];
+  const layers: PsdLayerRecord[] = [];
   let globalAlpha = false;
 
   if (layerSecLen > 0) {
@@ -284,15 +279,10 @@ export function readPsdTier2(buf: ArrayBufferView | ArrayBuffer): PsdTier2Result
         }
         for (let c = start; c < planes.length; c++) {
           const idx = c - start;
-          const name =
-            alphaNames[c - baseCh] ??
-            alphaNames[idx] ??
-            `Alpha ${c - baseCh + 1}`;
+          const name = alphaNames[c - baseCh] ?? alphaNames[idx] ?? `Alpha ${c - baseCh + 1}`;
           const di = displayInfo[idx];
           const kind: 'alpha' | 'spot' =
-            di?.kind === 'spot' || /\(spot\)\s*$/i.test(name)
-              ? 'spot'
-              : 'alpha';
+            di?.kind === 'spot' || /\(spot\)\s*$/i.test(name) ? 'spot' : 'alpha';
           const src = planes[c]!;
           const a8 = new Uint8Array(plane);
           a8.set(src.subarray(0, Math.min(src.length, plane)));

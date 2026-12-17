@@ -74,8 +74,7 @@ export function hostGlyphInkReport(): {
   const emoji = measureGlyphInk('😀', 'Segoe UI Emoji', 40);
   const hangul = measureGlyphInk('한글', 'Malgun Gothic', 40);
   const cyrillic = measureGlyphInk('Привет', 'Segoe UI', 40);
-  const platform =
-    typeof navigator !== 'undefined' ? navigator.platform || 'unknown' : 'unknown';
+  const platform = typeof navigator !== 'undefined' ? navigator.platform || 'unknown' : 'unknown';
   const zeroTofuLikely = latin.ok && cjk.ok && emoji.ok;
   return {
     platform,

@@ -1,4 +1,8 @@
-﻿import { runBatch, destPath, assertBoundedRetain } from '../../packages/ui/src/dialogs/batchRunner.ts';
+﻿import {
+  runBatch,
+  destPath,
+  assertBoundedRetain,
+} from '../../packages/ui/src/dialogs/batchRunner.ts';
 
 const files = Array.from({ length: 20 }, (_, i) => `in/f${i}.psd`);
 const retained = [];

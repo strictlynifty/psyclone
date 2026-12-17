@@ -108,12 +108,7 @@ export function FilterParamDialog({
 }
 
 /** Clamp filter param for dialogs. */
-export function clampFilterParam(
-  n: number,
-  min: number,
-  max: number,
-  fallback: number,
-): number {
+export function clampFilterParam(n: number, min: number, max: number, fallback: number): number {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 }

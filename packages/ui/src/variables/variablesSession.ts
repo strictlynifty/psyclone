@@ -33,10 +33,7 @@ export function clearVariablesSession(): void {
 export function addVariableBinding(b: VariableBinding): void {
   if (
     bindings.some(
-      (x) =>
-        x.layerId === b.layerId &&
-        x.variable === b.variable &&
-        x.target === b.target,
+      (x) => x.layerId === b.layerId && x.variable === b.variable && x.target === b.target,
     )
   ) {
     return;

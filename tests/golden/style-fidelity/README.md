@@ -6,11 +6,11 @@
 
 Point `PSYCLONE_STYLE_GOLDENS` at a directory containing:
 
-| File | Source |
-|------|--------|
-| `case-00.rgba` … `case-39.rgba` | Raw straight RGBA8 from Photoshop (width×height×4) |
-| `case-00.out.rgba` … | Optional: Psyclone render for comparison (max \|Δ\| ≤ 2) |
-| `manifest.json` | Optional: `{ "width": N, "height": N, "cases": 40 }` |
+| File                            | Source                                                   |
+| ------------------------------- | -------------------------------------------------------- |
+| `case-00.rgba` … `case-39.rgba` | Raw straight RGBA8 from Photoshop (width×height×4)       |
+| `case-00.out.rgba` …            | Optional: Psyclone render for comparison (max \|Δ\| ≤ 2) |
+| `manifest.json`                 | Optional: `{ "width": N, "height": N, "cases": 40 }`     |
 
 ## Run
 

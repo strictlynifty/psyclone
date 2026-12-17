@@ -18,10 +18,7 @@ export function listColourRangeExtras(): readonly RgbSample[] {
   return extras;
 }
 
-export function addColourRangeSample(
-  rgb: RgbSample,
-  xy?: readonly [number, number],
-): void {
+export function addColourRangeSample(rgb: RgbSample, xy?: readonly [number, number]): void {
   if (extras.length >= 16) {
     extras.shift();
     extraXy.shift();

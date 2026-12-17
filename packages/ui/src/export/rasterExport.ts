@@ -198,8 +198,7 @@ export async function exportRgbaViaCanvas(
   } catch {
     return null;
   }
-  const mime =
-    format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
+  const mime = format === 'png' ? 'image/png' : format === 'jpeg' ? 'image/jpeg' : 'image/webp';
   return new Promise((resolve) => {
     c.toBlob((b) => resolve(b), mime, quality);
   });
@@ -212,7 +211,10 @@ export function baseName(title: string): string {
 /** Safe fragment for layer export filenames (no path separators). */
 export function safeLayerFilename(name: string, index: number): string {
   const cleaned = (name || '')
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .replace(
+      new RegExp(`[<>:"/\\\\|?*${String.fromCharCode(0)}-${String.fromCharCode(31)}]`, 'g'),
+      '_',
+    )
     .replace(/\s+/g, '-')
     .replace(/\.+/g, '.')
     .replace(/-+/g, '-')

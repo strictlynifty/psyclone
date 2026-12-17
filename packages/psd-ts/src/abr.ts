@@ -158,11 +158,7 @@ function scanAbrSamples(buf: Uint8Array): SampleDecoded[] {
 /** ASE: 'ASEF' signature. */
 export function isAse(buf: Uint8Array): boolean {
   return (
-    buf.length >= 4 &&
-    buf[0] === 0x41 &&
-    buf[1] === 0x53 &&
-    buf[2] === 0x45 &&
-    buf[3] === 0x46
+    buf.length >= 4 && buf[0] === 0x41 && buf[1] === 0x53 && buf[2] === 0x45 && buf[3] === 0x46
   );
 }
 
@@ -236,7 +232,9 @@ export function readAseSwatches(buf: Uint8Array): AseSwatch[] {
 }
 
 /** Build a minimal synthetic ASE buffer for tests. */
-export function writeAseSwatchesForTest(swatches: readonly { name: string; r: number; g: number; b: number }[]): Uint8Array {
+export function writeAseSwatchesForTest(
+  swatches: readonly { name: string; r: number; g: number; b: number }[],
+): Uint8Array {
   const parts: Uint8Array[] = [];
   // header ASEF + version 1.0 + count
   const header = new Uint8Array(12);

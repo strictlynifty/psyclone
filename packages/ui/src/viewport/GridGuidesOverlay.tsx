@@ -50,9 +50,7 @@ export function GridGuidesOverlay(): ReactNode {
       canvas.height = 0;
       return;
     }
-    const host = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const host = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!host) return;
     const rect = host.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -184,17 +182,7 @@ export function GridGuidesOverlay(): ReactNode {
         ctx.stroke();
       }
     }
-  }, [
-    extras,
-    gridOn,
-    guidesOn,
-    guides,
-    doc.width,
-    doc.height,
-    view.zoom,
-    view.panX,
-    view.panY,
-  ]);
+  }, [extras, gridOn, guidesOn, guides, doc.width, doc.height, view.zoom, view.panX, view.panY]);
 
   if (!extras) return null;
   if (!gridOn && !(guidesOn && guides.length > 0) && view.zoom < 6) return null;

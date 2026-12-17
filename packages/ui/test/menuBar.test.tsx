@@ -41,9 +41,7 @@ afterEach(() => {
 describe('MenuBar', () => {
   it('renders registered top-level menus in canonical order', () => {
     registerCommand(mkCmd('file.save', 'Save', ['File'], 'CmdOrCtrl+S'));
-    registerCommand(
-      mkCmd('file.saveAs', 'Save As…', ['File'], 'CmdOrCtrl+Shift+S'),
-    );
+    registerCommand(mkCmd('file.saveAs', 'Save As…', ['File'], 'CmdOrCtrl+Shift+S'));
     registerCommand(mkCmd('edit.undo', 'Undo', ['Edit'], 'CmdOrCtrl+Z'));
     registerCommand(mkCmd('view.fit', 'Fit on Screen', ['View'], 'CmdOrCtrl+0'));
     render(<MenuBar />);
@@ -83,11 +81,7 @@ describe('MenuBar', () => {
 
   it('accepts an explicit commands prop (does not depend on module state)', () => {
     const run = vi.fn();
-    render(
-      <MenuBar
-        commands={[mkCmd('image.imageSize', 'Image Size…', ['Image'], null, run)]}
-      />,
-    );
+    render(<MenuBar commands={[mkCmd('image.imageSize', 'Image Size…', ['Image'], null, run)]} />);
     fireEvent.click(screen.getByTestId('menu-top-image'));
     fireEvent.click(screen.getByTestId('menu-item-image.imageSize'));
     expect(run).toHaveBeenCalledTimes(1);

@@ -95,14 +95,11 @@ export function DockColumn(props: DockColumnProps): ReactNode {
         return { state: d, desc };
       })
       .filter(
-        (x): x is { state: (typeof dock.panels)[number]; desc: PanelDescriptor } =>
-          x !== null,
+        (x): x is { state: (typeof dock.panels)[number]; desc: PanelDescriptor } => x !== null,
       );
   }, [dock, byId, zone]);
 
-  const [active, setActive] = useState<PanelId | undefined>(
-    initialActive ?? docked[0]?.id,
-  );
+  const [active, setActive] = useState<PanelId | undefined>(initialActive ?? docked[0]?.id);
 
   useEffect(() => {
     if (active && docked.some((p) => p.id === active)) return;
@@ -162,9 +159,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     zone: string;
   } | null>(null);
   /** Per-stack active tab id. */
-  const [activeByStack, setActiveByStack] = useState<Record<number, string>>(
-    {},
-  );
+  const [activeByStack, setActiveByStack] = useState<Record<number, string>>({});
 
   /** Live accordion seam resize (`02` §3.1 4 px splitters). */
   const seamRef = useRef<{
@@ -255,67 +250,34 @@ export function DockColumn(props: DockColumnProps): ReactNode {
     (panelId: string, target: DockDropTarget) => {
       if (target.kind === 'tab-insert') {
         onDockChange(
-          placePanelAt(
-            dock,
-            panelId,
-            target.zone,
-            target.index,
-            target.stack,
-            target.column,
-          ),
+          placePanelAt(dock, panelId, target.zone, target.index, target.stack, target.column),
         );
         return;
       }
       if (target.kind === 'column-split') {
-        onDockChange(
-          placePanelInNewColumn(
-            dock,
-            panelId,
-            target.zone,
-            target.insertBeforeColumn,
-          ),
-        );
+        onDockChange(placePanelInNewColumn(dock, panelId, target.zone, target.insertBeforeColumn));
         return;
       }
       if (target.kind === 'rail') {
         // Expand rail and append as new stack at end of column 0.
         let next = setRailCollapsed(dock, target.zone, false);
         const stacks = stacksInZone(next, target.zone, 0);
-        const insertAt =
-          stacks.length > 0 ? (stacks[stacks.length - 1] ?? 0) + 1 : 0;
+        const insertAt = stacks.length > 0 ? (stacks[stacks.length - 1] ?? 0) + 1 : 0;
         next = placePanelInNewStack(next, panelId, target.zone, insertAt, 0);
         onDockChange(next);
         return;
       }
       if (target.kind === 'stack-split') {
         onDockChange(
-          placePanelInNewStack(
-            dock,
-            panelId,
-            target.zone,
-            target.insertBeforeStack,
-            target.column,
-          ),
+          placePanelInNewStack(dock, panelId, target.zone, target.insertBeforeStack, target.column),
         );
         return;
       }
       if (target.kind === 'zone') {
-        const n = panelsInStack(
-          dock,
-          target.zone,
-          target.stack,
-          target.column,
-        ).filter((p) => p.id !== panelId).length;
-        onDockChange(
-          placePanelAt(
-            dock,
-            panelId,
-            target.zone,
-            n,
-            target.stack,
-            target.column,
-          ),
-        );
+        const n = panelsInStack(dock, target.zone, target.stack, target.column).filter(
+          (p) => p.id !== panelId,
+        ).length;
+        onDockChange(placePanelAt(dock, panelId, target.zone, n, target.stack, target.column));
         return;
       }
       onFloat(panelId, target.x, target.y);
@@ -405,11 +367,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
   const isBottom = zone === 'bottom';
   const baseClass =
     className ??
-    (zone === 'left'
-      ? 'psy-dock-left'
-      : zone === 'bottom'
-        ? 'psy-dock-bottom'
-        : 'psy-dock-right');
+    (zone === 'left' ? 'psy-dock-left' : zone === 'bottom' ? 'psy-dock-bottom' : 'psy-dock-right');
 
   if (rail) {
     const railStyle = isBottom
@@ -478,9 +436,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
   }
 
   const stackIds = stacksInZone(dock, zone, column);
-  const sizeStyle = isBottom
-    ? { height: sizePx, width: '100%' as const }
-    : { width: sizePx };
+  const sizeStyle = isBottom ? { height: sizePx, width: '100%' as const } : { width: sizePx };
 
   return (
     <aside
@@ -512,12 +468,10 @@ export function DockColumn(props: DockColumnProps): ReactNode {
             .filter((p): p is PanelDescriptor => p !== undefined);
           if (stackPanels.length === 0) return null;
           const stackActiveId =
-            activeByStack[stackId] &&
-            stackPanels.some((p) => p.id === activeByStack[stackId])
+            activeByStack[stackId] && stackPanels.some((p) => p.id === activeByStack[stackId])
               ? activeByStack[stackId]
               : stackPanels[0]!.id;
-          const stackCurrent =
-            stackPanels.find((p) => p.id === stackActiveId) ?? stackPanels[0]!;
+          const stackCurrent = stackPanels.find((p) => p.id === stackActiveId) ?? stackPanels[0]!;
           const weight = getStackWeight(dock, zone, stackId);
           const prevStackId = stackPos > 0 ? stackIds[stackPos - 1]! : null;
           return (
@@ -545,11 +499,7 @@ export function DockColumn(props: DockColumnProps): ReactNode {
                 />
               ) : null}
               <div
-                className={
-                  isBottom
-                    ? 'psy-panel-tabs psy-panel-tabs-bottom'
-                    : 'psy-panel-tabs'
-                }
+                className={isBottom ? 'psy-panel-tabs psy-panel-tabs-bottom' : 'psy-panel-tabs'}
                 role="tablist"
                 data-dock-tabstrip=""
               >

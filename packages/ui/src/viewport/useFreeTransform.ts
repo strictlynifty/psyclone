@@ -194,9 +194,7 @@ function hitHandle(
 }
 
 export async function beginFreeTransformSession(): Promise<boolean> {
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas || !isCorePaintAvailable() || !coreDocumentHasPixels()) return false;
   const d = useSessionStore.getState().document;
   const layerId = d.activeLayerId;
@@ -242,9 +240,7 @@ export async function beginFreeTransformSession(): Promise<boolean> {
   paintXform(canvas, d.width, d.height, v.zoom, v.panX, v.panY, t);
   useSessionStore
     .getState()
-    .setStatusMessage(
-      'Free Transform: scale · rotate (pink handle) · Enter commit · Esc cancel',
-    );
+    .setStatusMessage('Free Transform: scale · rotate (pink handle) · Enter commit · Esc cancel');
   return true;
 }
 
@@ -304,9 +300,7 @@ export function useFreeTransformTool(): void {
 
     const onDown = (e: PointerEvent): void => {
       if (!active) return;
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       if (!canvas) return;
       const t = (globalThis as { __psyXform?: TransformState }).__psyXform;
       if (!t) return;
@@ -325,9 +319,7 @@ export function useFreeTransformTool(): void {
 
     const onMove = (e: PointerEvent): void => {
       if (!active || !drag.current) return;
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       if (!canvas) return;
       const p = mapEvent(e, canvas);
       if (!p) return;
@@ -336,8 +328,7 @@ export function useFreeTransformTool(): void {
       if (handle === 'rotate') {
         const cx = start.x + start.width / 2;
         const cy = start.y + start.height / 2;
-        const ang =
-          (Math.atan2(p.y - cy, p.x - cx) * 180) / Math.PI + 90;
+        const ang = (Math.atan2(p.y - cy, p.x - cx) * 180) / Math.PI + 90;
         next = { ...start, rotationDeg: ang };
       } else {
         // Deltas in unrotated local space for stable scale
@@ -359,9 +350,7 @@ export function useFreeTransformTool(): void {
     const onUp = (e: PointerEvent): void => {
       if (!drag.current) return;
       drag.current = null;
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       try {
         canvas?.releasePointerCapture(e.pointerId);
       } catch {
@@ -370,9 +359,7 @@ export function useFreeTransformTool(): void {
     };
 
     async function endSession(commit: boolean): Promise<void> {
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       const d = useSessionStore.getState().document;
       const v = useSessionStore.getState().view;
       const t = (globalThis as { __psyXform?: TransformState }).__psyXform;
@@ -458,9 +445,7 @@ export function useFreeTransformTool(): void {
     }
 
     window.addEventListener('keydown', onKey);
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     canvas?.addEventListener('pointerdown', onDown);
     canvas?.addEventListener('pointermove', onMove);
     canvas?.addEventListener('pointerup', onUp);

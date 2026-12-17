@@ -7,6 +7,11 @@
 import { useSessionStore } from '@psyclone/ui-state';
 
 import type { CommandHandler } from '@psyclone/scripting';
+import type {
+  PaintFilterName,
+  PaintLayerStyleEffect,
+  PaintLayerStyleParams,
+} from '../viewport/corePaint.js';
 
 /**
  * Build a ScriptHost handler bound to the live session.
@@ -30,9 +35,8 @@ export function createUiScriptHandler(): CommandHandler {
         st.setLayerOpacity(id, opacity);
         let coreRecorded = false;
         try {
-          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             // coreSetLayerBlend records when Record is on.
             coreRecorded = await coreSetLayerBlend(id, { opacity });
@@ -42,9 +46,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('setLayerOpacity', `Opacity ${opacity}`, {
                 layerId: id,
@@ -60,16 +63,12 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerFillOpacity': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerFillOpacity: layerId required');
-        const fillOpacity = Math.max(
-          0,
-          Math.min(255, Math.round(num('fillOpacity', 255))),
-        );
+        const fillOpacity = Math.max(0, Math.min(255, Math.round(num('fillOpacity', 255))));
         st.setLayerFillOpacity(id, fillOpacity);
         let coreRecorded = false;
         try {
-          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             coreRecorded = await coreSetLayerBlend(id, { fillOpacity });
           }
@@ -78,18 +77,13 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
-              recordActionStep(
-                'setLayerFillOpacity',
-                `Fill opacity ${fillOpacity}`,
-                {
-                  layerId: id,
-                  fillOpacity,
-                },
-              );
+              recordActionStep('setLayerFillOpacity', `Fill opacity ${fillOpacity}`, {
+                layerId: id,
+                fillOpacity,
+              });
             }
           } catch {
             /* optional */
@@ -100,14 +94,12 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerClipping': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerClipping: layerId required');
-        const clipping =
-          params.clipping === undefined ? true : Boolean(params.clipping);
+        const clipping = params.clipping === undefined ? true : Boolean(params.clipping);
         st.setLayerClipping(id, clipping);
         let coreRecorded = false;
         try {
-          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             coreRecorded = await coreSetLayerBlend(id, { clipping });
           }
@@ -116,9 +108,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep(
                 'setLayerClipping',
@@ -139,8 +130,7 @@ export function createUiScriptHandler(): CommandHandler {
           params.density === undefined
             ? undefined
             : Math.max(0, Math.min(255, Math.round(num('density', 255))));
-        const feather =
-          params.feather === undefined ? undefined : num('feather', 0);
+        const feather = params.feather === undefined ? undefined : num('feather', 0);
         if (density !== undefined || feather !== undefined) {
           st.setLayerMaskMeta(id, {
             hasLayerMask: true,
@@ -150,9 +140,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         let coreRecorded = false;
         try {
-          const { coreSetLayerMaskParams, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreSetLayerMaskParams, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             coreRecorded = await coreSetLayerMaskParams(id, {
               density,
@@ -164,9 +153,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               const p: Record<string, unknown> = { layerId: id };
               if (density !== undefined) p.density = density;
@@ -186,14 +174,12 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerVisible': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerVisible: layerId required');
-        const visible =
-          params.visible === undefined ? true : Boolean(params.visible);
+        const visible = params.visible === undefined ? true : Boolean(params.visible);
         st.setLayerVisible(id, visible);
         let coreRecorded = false;
         try {
-          const { coreSetLayerVisible, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreSetLayerVisible, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             coreRecorded = await coreSetLayerVisible(id, visible);
           }
@@ -202,9 +188,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('setLayerVisible', `Visible ${visible}`, {
                 layerId: id,
@@ -223,9 +208,8 @@ export function createUiScriptHandler(): CommandHandler {
         const name = str('name') || 'Layer';
         st.renameLayer(id, name);
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('setLayerName', `Rename “${name}”`, {
               layerId: id,
@@ -255,9 +239,8 @@ export function createUiScriptHandler(): CommandHandler {
         });
         let coreRecorded = false;
         try {
-          const { coreSetLayerBlend, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             coreRecorded = await coreSetLayerBlend(id, { blendMode: mode });
           }
@@ -266,9 +249,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('setBlendMode', `Blend ${mode}`, {
                 layerId: id,
@@ -284,14 +266,12 @@ export function createUiScriptHandler(): CommandHandler {
       case 'reorderLayer': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('reorderLayer: layerId required');
-        const towardTop =
-          params.towardTop === undefined ? true : Boolean(params.towardTop);
+        const towardTop = params.towardTop === undefined ? true : Boolean(params.towardTop);
         st.reorderLayer(id, towardTop);
         let coreRecorded = false;
         try {
-          const { coreReorderLayer, isCorePaintAvailable } = await import(
-            '../viewport/corePaint.js'
-          );
+          const { coreReorderLayer, isCorePaintAvailable } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             coreRecorded = await coreReorderLayer(id, towardTop);
           }
@@ -300,9 +280,8 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!coreRecorded) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep(
                 'reorderLayer',
@@ -319,19 +298,16 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerLocked': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerLocked: layerId required');
-        const locked =
-          params.locked === undefined ? true : Boolean(params.locked);
+        const locked = params.locked === undefined ? true : Boolean(params.locked);
         st.setLayerLocked(id, locked);
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
-            recordActionStep(
-              'setLayerLocked',
-              locked ? 'Lock layer' : 'Unlock layer',
-              { layerId: id, locked },
-            );
+            recordActionStep('setLayerLocked', locked ? 'Lock layer' : 'Unlock layer', {
+              layerId: id,
+              locked,
+            });
           }
         } catch {
           /* optional */
@@ -344,11 +320,8 @@ export function createUiScriptHandler(): CommandHandler {
         const dx = Math.round(num('dx', 0));
         const dy = Math.round(num('dy', 0));
         if (dx === 0 && dy === 0) return;
-        const {
-          coreTranslateLayer,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreTranslateLayer, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script translateLayer: core not ready');
           return;
@@ -356,19 +329,10 @@ export function createUiScriptHandler(): CommandHandler {
         const ok = await coreTranslateLayer(id, dx, dy);
         if (!ok) throw new Error('script translateLayer failed');
         const doc = useSessionStore.getState().document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = useSessionStore.getState().view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         st.markDirty();
         return;
@@ -376,21 +340,16 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerColorLabel': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerColorLabel: layerId required');
-        const colorLabel = Math.max(
-          0,
-          Math.min(7, Math.round(num('colorLabel', 0))),
-        );
+        const colorLabel = Math.max(0, Math.min(7, Math.round(num('colorLabel', 0))));
         st.setLayerColorLabel(id, colorLabel);
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
-            recordActionStep(
-              'setLayerColorLabel',
-              `Colour label ${colorLabel}`,
-              { layerId: id, colorLabel },
-            );
+            recordActionStep('setLayerColorLabel', `Colour label ${colorLabel}`, {
+              layerId: id,
+              colorLabel,
+            });
           }
         } catch {
           /* optional */
@@ -433,9 +392,8 @@ export function createUiScriptHandler(): CommandHandler {
         const id = useSessionStore.getState().document.activeLayerId;
         if (id) {
           try {
-            const { coreEnsureLayer, isCorePaintAvailable } = await import(
-              '../viewport/corePaint.js'
-            );
+            const { coreEnsureLayer, isCorePaintAvailable } =
+              await import('../viewport/corePaint.js');
             if (isCorePaintAvailable()) {
               await coreEnsureLayer(id, false);
             }
@@ -443,9 +401,8 @@ export function createUiScriptHandler(): CommandHandler {
             /* optional */
           }
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('newLayer', `New Layer “${name}”`, {
                 layerId: id,
@@ -492,9 +449,8 @@ export function createUiScriptHandler(): CommandHandler {
           st.addGroup(name);
         }
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           const id = useSessionStore.getState().document.activeLayerId;
           if (isActionsRecording() && id) {
             recordActionStep('newGroup', `New Group “${name}”`, {
@@ -514,11 +470,8 @@ export function createUiScriptHandler(): CommandHandler {
         const g = Math.round(num('g', 0)) & 255;
         const b = Math.round(num('b', 0)) & 255;
         const a = Math.round(num('a', 255)) & 255;
-        const {
-          coreFillLayer,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreFillLayer, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script fillLayer: core not ready');
           return;
@@ -526,19 +479,10 @@ export function createUiScriptHandler(): CommandHandler {
         const ok = await coreFillLayer(id, r, g, b, a);
         if (!ok) throw new Error('script fillLayer failed');
         const doc = useSessionStore.getState().document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = useSessionStore.getState().view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         st.markDirty();
         return;
@@ -553,15 +497,11 @@ export function createUiScriptHandler(): CommandHandler {
         const b = Math.round(num('b', 0)) & 255;
         const a = Math.round(num('a', 255)) & 255;
         const tolerance = Math.round(num('tolerance', 32));
-        const contiguous =
-          params.contiguous === undefined ? true : Boolean(params.contiguous);
+        const contiguous = params.contiguous === undefined ? true : Boolean(params.contiguous);
         const sampleAllLayers = Boolean(params.sampleAllLayers);
         const sampleSize = Math.round(num('sampleSize', 1));
-        const {
-          coreFloodFill,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreFloodFill, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script floodFill: core not ready');
           return;
@@ -581,19 +521,10 @@ export function createUiScriptHandler(): CommandHandler {
         );
         if (!ok) throw new Error('script floodFill failed');
         const doc = useSessionStore.getState().document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = useSessionStore.getState().view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         st.markDirty();
         return;
@@ -603,11 +534,8 @@ export function createUiScriptHandler(): CommandHandler {
         const y = Math.floor(num('y', 0));
         const width = Math.max(1, Math.floor(num('width', d.width)));
         const height = Math.max(1, Math.floor(num('height', d.height)));
-        const {
-          coreCropWorkspace,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreCropWorkspace, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (isCorePaintAvailable()) {
           const ok = await coreCropWorkspace(x, y, width, height);
           if (!ok) throw new Error('script cropDocument failed');
@@ -621,30 +549,18 @@ export function createUiScriptHandler(): CommandHandler {
         });
         st.setSelection(null);
         const doc = useSessionStore.getState().document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && isCorePaintAvailable()) {
           const v = useSessionStore.getState().view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         return;
       }
       case 'flipDocument': {
         const horizontal = Boolean(params.horizontal);
         const vertical = Boolean(params.vertical);
-        const {
-          coreFlip,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreFlip, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script flipDocument: core not ready');
           return;
@@ -663,14 +579,7 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
@@ -679,17 +588,14 @@ export function createUiScriptHandler(): CommandHandler {
         const w = Math.max(1, d.width);
         const h = Math.max(1, d.height);
         st.setSelection({ x: 0, y: 0, width: w, height: h });
-        const {
-          coreSetSelectionRect,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+        const { coreSetSelectionRect, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (isCorePaintAvailable()) {
           await coreSetSelectionRect(0, 0, w, h, 'new', { record: false });
         }
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('selectAll', 'Select All', {
               width: w,
@@ -703,16 +609,14 @@ export function createUiScriptHandler(): CommandHandler {
       }
       case 'deselect': {
         st.setSelection(null);
-        const { coreClearSelection, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreClearSelection, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (isCorePaintAvailable()) {
           await coreClearSelection({ record: false });
         }
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('deselect', 'Deselect', {});
           }
@@ -731,21 +635,16 @@ export function createUiScriptHandler(): CommandHandler {
           return;
         }
         st.setSelection({ x, y, width, height });
-        const {
-          coreSetSelectionRect,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+        const { coreSetSelectionRect, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (isCorePaintAvailable()) {
           await coreSetSelectionRect(x, y, width, height, 'new');
         }
         return;
       }
       case 'selectInverse': {
-        const {
-          coreModifySelection,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreModifySelection, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectInverse: core not ready');
           return;
@@ -764,14 +663,9 @@ export function createUiScriptHandler(): CommandHandler {
         const op = String(params.op ?? params.mode ?? 'expand');
         const param = num('param', num('px', 1));
         const atCanvasBounds =
-          params.atCanvasBounds === undefined
-            ? true
-            : Boolean(params.atCanvasBounds);
-        const {
-          coreModifySelection,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+          params.atCanvasBounds === undefined ? true : Boolean(params.atCanvasBounds);
+        const { coreModifySelection, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectModify: core not ready');
           return;
@@ -792,17 +686,12 @@ export function createUiScriptHandler(): CommandHandler {
         const x = Math.floor(num('x', 0));
         const y = Math.floor(num('y', 0));
         const tolerance = Math.round(num('tolerance', 32));
-        const contiguous =
-          params.contiguous === undefined ? true : Boolean(params.contiguous);
+        const contiguous = params.contiguous === undefined ? true : Boolean(params.contiguous);
         const sampleAllLayers = Boolean(params.sampleAllLayers);
-        const antiAlias =
-          params.antiAlias === undefined ? true : Boolean(params.antiAlias);
+        const antiAlias = params.antiAlias === undefined ? true : Boolean(params.antiAlias);
         const sampleSize = Math.round(num('sampleSize', 1));
-        const {
-          coreMagicWand,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreMagicWand, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectMagicWand: core not ready');
           return;
@@ -830,11 +719,8 @@ export function createUiScriptHandler(): CommandHandler {
       case 'selectTransparency': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('selectTransparency: layerId required');
-        const {
-          coreSelectTransparency,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreSelectTransparency, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectTransparency: core not ready');
           return;
@@ -864,10 +750,8 @@ export function createUiScriptHandler(): CommandHandler {
           return;
         }
         st.setSelection({ x, y, width, height });
-        const {
-          coreSetSelectionEllipse,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+        const { coreSetSelectionEllipse, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (isCorePaintAvailable()) {
           await coreSetSelectionEllipse(x, y, width, height, 'new');
         }
@@ -881,11 +765,8 @@ export function createUiScriptHandler(): CommandHandler {
         if (coords.length < 6) {
           throw new Error('selectPolygon: need ≥3 points in coords');
         }
-        const {
-          coreSetSelectionPolygon,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreSetSelectionPolygon, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectPolygon: core not ready');
           return;
@@ -918,11 +799,8 @@ export function createUiScriptHandler(): CommandHandler {
         const c0 = asRgba('c0', [0, 0, 0, 255]);
         const c1 = asRgba('c1', [255, 255, 255, 0]);
         const radial = Boolean(params.radial);
-        const {
-          coreApplyGradient,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreApplyGradient, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script applyGradient: core not ready');
           return;
@@ -931,19 +809,10 @@ export function createUiScriptHandler(): CommandHandler {
         if (!ok) throw new Error('script applyGradient failed');
         st.markDirty();
         const doc = useSessionStore.getState().document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = useSessionStore.getState().view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         return;
       }
@@ -959,16 +828,10 @@ export function createUiScriptHandler(): CommandHandler {
         const g = Math.round(num('g', 0)) & 255;
         const b = Math.round(num('b', 0)) & 255;
         const a = Math.round(num('a', 255)) & 255;
-        const { strokeSelectionRgba } = await import(
-          '../clipboard/pixelClipboard.js'
-        );
+        const { strokeSelectionRgba } = await import('../clipboard/pixelClipboard.js');
         const frame = strokeSelectionRgba(width, height, strokeWidth, r, g, b, a);
-        const {
-          coreEnsureLayer,
-          coreLoadLayerPixels,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreEnsureLayer, coreLoadLayerPixels, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script strokeSelection: core not ready');
           return;
@@ -979,9 +842,8 @@ export function createUiScriptHandler(): CommandHandler {
         });
         if (!ok) throw new Error('script strokeSelection failed');
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('strokeSelection', `Stroke ${strokeWidth}px`, {
               layerId: id,
@@ -1007,14 +869,7 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
@@ -1027,23 +882,13 @@ export function createUiScriptHandler(): CommandHandler {
         const width = Math.max(1, Math.floor(num('width', 1)));
         const height = Math.max(1, Math.floor(num('height', 1)));
         const rotationDeg = num('rotationDeg', 0);
-        const {
-          coreTransformLayer,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreTransformLayer, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script transformLayer: core not ready');
           return;
         }
-        const ok = await coreTransformLayer(
-          id,
-          x,
-          y,
-          width,
-          height,
-          rotationDeg,
-        );
+        const ok = await coreTransformLayer(id, x, y, width, height, rotationDeg);
         if (!ok) throw new Error('script transformLayer failed');
         st.markDirty();
         {
@@ -1053,23 +898,14 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
       }
       case 'selectionToWorkPath': {
-        const {
-          coreSelectionToWorkPath,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+        const { coreSelectionToWorkPath, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectionToWorkPath: core not ready');
           return;
@@ -1081,11 +917,8 @@ export function createUiScriptHandler(): CommandHandler {
       }
       case 'workPathToSelection': {
         const soft = Math.max(0, num('soft', 0));
-        const {
-          coreWorkPathToSelection,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreWorkPathToSelection, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script workPathToSelection: core not ready');
           return;
@@ -1100,11 +933,8 @@ export function createUiScriptHandler(): CommandHandler {
       }
       case 'fadeLastOp': {
         const amount = Math.max(0, Math.min(100, Math.round(num('amount', 50))));
-        const {
-          coreFadeLastOp,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreFadeLastOp, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script fadeLastOp: core not ready');
           return;
@@ -1122,14 +952,7 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
@@ -1139,9 +962,8 @@ export function createUiScriptHandler(): CommandHandler {
         const y = Math.floor(num('y', 0));
         const width = Math.max(1, Math.floor(num('width', 1)));
         const height = Math.max(1, Math.floor(num('height', 1)));
-        const { coreSetWorkPathRect, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreSetWorkPathRect, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script setWorkPathRect: core not ready');
           return;
@@ -1158,11 +980,9 @@ export function createUiScriptHandler(): CommandHandler {
         if (coords.length < 6) {
           throw new Error('setWorkPathPolyline: need ≥3 points');
         }
-        const closed =
-          params.closed === undefined ? true : Boolean(params.closed);
-        const { coreSetWorkPathPolyline, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const closed = params.closed === undefined ? true : Boolean(params.closed);
+        const { coreSetWorkPathPolyline, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script setWorkPathPolyline: core not ready');
           return;
@@ -1179,16 +999,11 @@ export function createUiScriptHandler(): CommandHandler {
         if (coords.length < 6) {
           throw new Error('workPathBoolean: need ≥3 other points');
         }
-        const otherClosed =
-          params.otherClosed === undefined
-            ? true
-            : Boolean(params.otherClosed);
-        const booleanOp = String(
-          params.booleanOp ?? params.op ?? 'combine',
-        ) as 'combine' | 'subtract' | 'intersect' | 'exclude';
-        const { coreWorkPathBoolean, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const otherClosed = params.otherClosed === undefined ? true : Boolean(params.otherClosed);
+        const booleanOp = String(params.booleanOp ?? params.op ?? 'combine') as
+          'combine' | 'subtract' | 'intersect' | 'exclude';
+        const { coreWorkPathBoolean, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script workPathBoolean: core not ready');
           return;
@@ -1206,24 +1021,13 @@ export function createUiScriptHandler(): CommandHandler {
         const radius = Math.max(1, Math.floor(num('radius', 16)));
         const mode = str('mode') || 'add';
         const sampleAllLayers = Boolean(params.sampleAllLayers);
-        const {
-          coreQuickSelect,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreQuickSelect, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectQuick: core not ready');
           return;
         }
-        const ok = await coreQuickSelect(
-          id,
-          x,
-          y,
-          fuzziness,
-          radius,
-          mode,
-          sampleAllLayers,
-        );
+        const ok = await coreQuickSelect(id, x, y, fuzziness, radius, mode, sampleAllLayers);
         if (!ok) throw new Error('script selectQuick failed');
         const b = await coreSelectionBounds();
         if (b?.has && b.bounds) st.setSelection(b.bounds);
@@ -1232,16 +1036,11 @@ export function createUiScriptHandler(): CommandHandler {
       case 'selectLayerChannel': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('selectLayerChannel: layerId required');
-        const channel = Math.max(
-          0,
-          Math.min(4, Math.floor(num('channel', 0))),
-        ) as 0 | 1 | 2 | 3 | 4;
+        const channel = Math.max(0, Math.min(4, Math.floor(num('channel', 0)))) as
+          0 | 1 | 2 | 3 | 4;
         const invert = Boolean(params.invert);
-        const {
-          coreSelectLayerChannel,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreSelectLayerChannel, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectLayerChannel: core not ready');
           return;
@@ -1261,16 +1060,12 @@ export function createUiScriptHandler(): CommandHandler {
         const heal = Boolean(params.heal);
         const sampleAllLayers = Boolean(params.sampleAllLayers);
         const destination = Boolean(params.destination);
-        const diffusion = Math.max(
-          0,
-          Math.min(255, Math.round(num('diffusion', 5))),
-        );
+        const diffusion = Math.max(0, Math.min(255, Math.round(num('diffusion', 5))));
         const transparent = Boolean(params.transparent);
         const usePattern = Boolean(params.usePattern);
         const patternId = str('patternId') || str('pattern_id') || '';
-        const { corePatchSelection, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { corePatchSelection, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script patchSelection: core not ready');
           return;
@@ -1294,9 +1089,8 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setGlobalLight': {
         const angleDeg = num('angleDeg', num('angle_deg', 120));
         const altitudeDeg = num('altitudeDeg', num('altitude_deg', 30));
-        const { coreSetGlobalLight, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreSetGlobalLight, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script setGlobalLight: core not ready');
           return;
@@ -1308,9 +1102,8 @@ export function createUiScriptHandler(): CommandHandler {
       case 'rasterizeLayerStyle': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('rasterizeLayerStyle: layerId required');
-        const { coreRasterizeLayerStyle, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreRasterizeLayerStyle, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script rasterizeLayerStyle: core not ready');
           return;
@@ -1337,18 +1130,13 @@ export function createUiScriptHandler(): CommandHandler {
             };
           })
           .filter((d) => Number.isFinite(d.dx) && Number.isFinite(d.dy));
-        const { coreCloneStampDabs, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreCloneStampDabs, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script cloneStamp: core not ready');
           return;
         }
-        const ok = await coreCloneStampDabs(
-          id,
-          dabs,
-          Boolean(params.sampleAllLayers),
-        );
+        const ok = await coreCloneStampDabs(id, dabs, Boolean(params.sampleAllLayers));
         if (!ok) throw new Error('script cloneStamp failed');
         return;
       }
@@ -1368,9 +1156,7 @@ export function createUiScriptHandler(): CommandHandler {
             };
           })
           .filter((d) => Number.isFinite(d.dx) && Number.isFinite(d.dy));
-        const { coreHealDabs, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreHealDabs, isCorePaintAvailable } = await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script healBrush: core not ready');
           return;
@@ -1400,9 +1186,7 @@ export function createUiScriptHandler(): CommandHandler {
             };
           })
           .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
-        const { coreSpotHealDabs, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreSpotHealDabs, isCorePaintAvailable } = await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script spotHeal: core not ready');
           return;
@@ -1419,9 +1203,8 @@ export function createUiScriptHandler(): CommandHandler {
       case 'smudge': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('smudge: layerId required');
-        const { coreSmudgeSegment, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreSmudgeSegment, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script smudge: core not ready');
           return;
@@ -1453,9 +1236,7 @@ export function createUiScriptHandler(): CommandHandler {
             };
           })
           .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
-        const { coreRedEyeDabs, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreRedEyeDabs, isCorePaintAvailable } = await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script redEye: core not ready');
           return;
@@ -1479,9 +1260,8 @@ export function createUiScriptHandler(): CommandHandler {
             };
           })
           .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y));
-        const { coreBackgroundEraserDabs, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreBackgroundEraserDabs, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script backgroundEraser: core not ready');
           return;
@@ -1495,9 +1275,7 @@ export function createUiScriptHandler(): CommandHandler {
         if (!id) throw new Error('dodgeBurn: layerId required');
         const burn = Boolean(params.burn);
         const amount = Math.max(0, Math.min(1, num('amount', 0.35)));
-        const { coreDodgeBurn, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreDodgeBurn, isCorePaintAvailable } = await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script dodgeBurn: core not ready');
           return;
@@ -1510,19 +1288,12 @@ export function createUiScriptHandler(): CommandHandler {
         const patternId = str('patternId') || str('pattern_id');
         if (!patternId) throw new Error('definePaintPattern: patternId required');
         const name = str('name') || str('patternName') || patternId;
-        const tileW = Math.max(
-          1,
-          Math.floor(num('tileWidth', num('width', 0))),
-        );
-        const tileH = Math.max(
-          1,
-          Math.floor(num('tileHeight', num('height', 0))),
-        );
+        const tileW = Math.max(1, Math.floor(num('tileWidth', num('width', 0))));
+        const tileH = Math.max(1, Math.floor(num('tileHeight', num('height', 0))));
         const rgbaB64 = str('rgbaB64') || str('rgba_b64');
         if (!rgbaB64) throw new Error('definePaintPattern: rgbaB64 required');
-        const { coreDefinePaintPattern, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreDefinePaintPattern, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script definePaintPattern: core not ready');
           return;
@@ -1535,13 +1306,7 @@ export function createUiScriptHandler(): CommandHandler {
         } catch {
           throw new Error('definePaintPattern: invalid base64');
         }
-        const ok = await coreDefinePaintPattern(
-          patternId,
-          name,
-          tileW,
-          tileH,
-          bytes,
-        );
+        const ok = await coreDefinePaintPattern(patternId, name, tileW, tileH, bytes);
         if (!ok) throw new Error('script definePaintPattern failed');
         return;
       }
@@ -1592,9 +1357,8 @@ export function createUiScriptHandler(): CommandHandler {
             };
           })
           .filter((e) => e.filter.length > 0);
-        const { coreReevalSmartFilters, isCorePaintAvailable } = await import(
-          '../viewport/corePaint.js'
-        );
+        const { coreReevalSmartFilters, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script reevalSmartFilters: core not ready');
           return;
@@ -1608,10 +1372,8 @@ export function createUiScriptHandler(): CommandHandler {
         if (!channelId) throw new Error('selectionToExtraChannel: channelId required');
         const name = str('name') || channelId;
         const kind = (str('kind') === 'spot' ? 'spot' : 'alpha') as 'alpha' | 'spot';
-        const {
-          coreSelectionToExtraChannel,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+        const { coreSelectionToExtraChannel, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectionToExtraChannel: core not ready');
           return;
@@ -1624,11 +1386,8 @@ export function createUiScriptHandler(): CommandHandler {
         const channelId = str('channelId') || str('id');
         if (!channelId) throw new Error('extraChannelToSelection: channelId required');
         const invert = Boolean(params.invert);
-        const {
-          coreExtraChannelToSelection,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreExtraChannelToSelection, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script extraChannelToSelection: core not ready');
           return;
@@ -1642,62 +1401,47 @@ export function createUiScriptHandler(): CommandHandler {
       case 'setLayerStyle': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error('setLayerStyle: layerId required');
-        const effect = (str('effect') || 'none') as import(
-          '../viewport/corePaint.js'
-        ).PaintLayerStyleEffect;
+        const effect = (str('effect') || 'none') as PaintLayerStyleEffect;
         const enabled = params.enabled !== false && effect !== 'none';
-        const colorArr = Array.isArray(params.color)
-          ? (params.color as number[])
-          : null;
-        const styleParams: import('../viewport/corePaint.js').PaintLayerStyleParams =
-          {
-            merge: Boolean(params.merge),
-            distance:
-              params.distance !== undefined
-                ? num('distance', 0)
-                : undefined,
-            size: params.size !== undefined ? num('size', 0) : undefined,
-            opacity:
-              params.opacity !== undefined
-                ? Math.round(num('opacity', 255))
-                : undefined,
-            color:
-              colorArr && colorArr.length >= 3
+        const colorArr = Array.isArray(params.color) ? (params.color as number[]) : null;
+        const styleParams: PaintLayerStyleParams = {
+          merge: Boolean(params.merge),
+          distance: params.distance !== undefined ? num('distance', 0) : undefined,
+          size: params.size !== undefined ? num('size', 0) : undefined,
+          opacity: params.opacity !== undefined ? Math.round(num('opacity', 255)) : undefined,
+          color:
+            colorArr && colorArr.length >= 3
+              ? [
+                  Math.round(colorArr[0]!) & 255,
+                  Math.round(colorArr[1]!) & 255,
+                  Math.round(colorArr[2]!) & 255,
+                ]
+              : params.colorR !== undefined
                 ? [
-                    Math.round(colorArr[0]!) & 255,
-                    Math.round(colorArr[1]!) & 255,
-                    Math.round(colorArr[2]!) & 255,
+                    Math.round(num('colorR', 0)) & 255,
+                    Math.round(num('colorG', 0)) & 255,
+                    Math.round(num('colorB', 0)) & 255,
                   ]
-                : params.colorR !== undefined
-                  ? [
-                      Math.round(num('colorR', 0)) & 255,
-                      Math.round(num('colorG', 0)) & 255,
-                      Math.round(num('colorB', 0)) & 255,
-                    ]
-                  : undefined,
-            patternId: str('patternId') || undefined,
-            spread:
-              params.spread !== undefined ? num('spread', 0) : undefined,
-            choke: params.choke !== undefined ? num('choke', 0) : undefined,
-            noise: params.noise !== undefined ? num('noise', 0) : undefined,
-            angleDeg:
-              params.angleDeg !== undefined
-                ? num('angleDeg', 120)
-                : params.angle_deg !== undefined
-                  ? num('angle_deg', 120)
-                  : undefined,
-            useGlobalLight:
-              params.useGlobalLight !== undefined
-                ? Boolean(params.useGlobalLight)
-                : params.use_global_light !== undefined
-                  ? Boolean(params.use_global_light)
-                  : undefined,
-          };
-        const {
-          coreSetPaintLayerStyle,
-          coreDefinePaintPattern,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+                : undefined,
+          patternId: str('patternId') || undefined,
+          spread: params.spread !== undefined ? num('spread', 0) : undefined,
+          choke: params.choke !== undefined ? num('choke', 0) : undefined,
+          noise: params.noise !== undefined ? num('noise', 0) : undefined,
+          angleDeg:
+            params.angleDeg !== undefined
+              ? num('angleDeg', 120)
+              : params.angle_deg !== undefined
+                ? num('angle_deg', 120)
+                : undefined,
+          useGlobalLight:
+            params.useGlobalLight !== undefined
+              ? Boolean(params.useGlobalLight)
+              : params.use_global_light !== undefined
+                ? Boolean(params.use_global_light)
+                : undefined,
+        };
+        const { coreSetPaintLayerStyle, coreDefinePaintPattern, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script setLayerStyle: core not ready');
           return;
@@ -1722,12 +1466,7 @@ export function createUiScriptHandler(): CommandHandler {
             /* best-effort */
           }
         }
-        const ok = await coreSetPaintLayerStyle(
-          id,
-          effect,
-          enabled,
-          styleParams,
-        );
+        const ok = await coreSetPaintLayerStyle(id, effect, enabled, styleParams);
         if (!ok) throw new Error('script setLayerStyle failed');
         return;
       }
@@ -1740,11 +1479,8 @@ export function createUiScriptHandler(): CommandHandler {
         const y = Math.round(num('y', 0));
         const width = Math.max(1, Math.round(num('width', 1)));
         const height = Math.max(1, Math.round(num('height', 1)));
-        const {
-          coreDefinePaintPattern,
-          coreFillPaintPattern,
-          isCorePaintAvailable,
-        } = await import('../viewport/corePaint.js');
+        const { coreDefinePaintPattern, coreFillPaintPattern, isCorePaintAvailable } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script fillPaintPattern: core not ready');
           return;
@@ -1768,14 +1504,7 @@ export function createUiScriptHandler(): CommandHandler {
             /* best-effort define */
           }
         }
-        const ok = await coreFillPaintPattern(
-          id,
-          patternId,
-          x,
-          y,
-          width,
-          height,
-        );
+        const ok = await coreFillPaintPattern(id, patternId, x, y, width, height);
         if (!ok) throw new Error('script fillPaintPattern failed');
         return;
       }
@@ -1786,11 +1515,8 @@ export function createUiScriptHandler(): CommandHandler {
         const g = Math.round(num('g', 0)) & 255;
         const b = Math.round(num('b', 0)) & 255;
         const fuzziness = num('fuzziness', 40);
-        const {
-          coreColourRange,
-          isCorePaintAvailable,
-          coreSelectionBounds,
-        } = await import('../viewport/corePaint.js');
+        const { coreColourRange, isCorePaintAvailable, coreSelectionBounds } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script selectColourRange: core not ready');
           return;
@@ -1844,19 +1570,10 @@ export function createUiScriptHandler(): CommandHandler {
         }
         if (!ok) throw new Error(`script ${commandId} failed`);
         const doc = useSessionStore.getState().document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = useSessionStore.getState().view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         return;
       }
@@ -1867,11 +1584,8 @@ export function createUiScriptHandler(): CommandHandler {
         const y = Math.floor(num('y', 0));
         const width = Math.max(1, Math.floor(num('width', 1)));
         const height = Math.max(1, Math.floor(num('height', 1)));
-        const {
-          coreClearLayerRect,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreClearLayerRect, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script clearLayerRect: core not ready');
           return;
@@ -1890,14 +1604,7 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
@@ -1923,13 +1630,7 @@ export function createUiScriptHandler(): CommandHandler {
         if (!exp || exp.width < 1 || !exp.rgba) {
           throw new Error('flipLayer: empty layer');
         }
-        const flipped = flipRgbaBuffer(
-          exp.width,
-          exp.height,
-          exp.rgba,
-          horizontal,
-          vertical,
-        );
+        const flipped = flipRgbaBuffer(exp.width, exp.height, exp.rgba, horizontal, vertical);
         await coreClearLayerRect(id, exp.left, exp.top, exp.width, exp.height, {
           record: false,
         });
@@ -1944,9 +1645,8 @@ export function createUiScriptHandler(): CommandHandler {
         );
         if (!ok) throw new Error('script flipLayer failed');
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('flipLayer', 'Flip Layer', {
               layerId: id,
@@ -1969,26 +1669,15 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
       }
       case 'rotateDocument': {
         let quarters = Math.round(num('quarters', 1));
-        const {
-          coreRotate90,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-          coreWorkspaceInfo,
-        } = await import('../viewport/corePaint.js');
+        const { coreRotate90, isCorePaintAvailable, coreFlattenToCanvas, coreWorkspaceInfo } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           st.setStatusMessage('script rotateDocument: core not ready');
           return;
@@ -2029,14 +1718,7 @@ export function createUiScriptHandler(): CommandHandler {
           );
           if (canvas) {
             const v = useSessionStore.getState().view;
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
         }
         return;
@@ -2065,38 +1747,20 @@ export function createUiScriptHandler(): CommandHandler {
           });
         }
         try {
-          const {
-            coreSetSmartPlacementAndReeval,
-            isCorePaintAvailable,
-            coreFlattenToCanvas,
-          } = await import('../viewport/corePaint.js');
+          const { coreSetSmartPlacementAndReeval, isCorePaintAvailable, coreFlattenToCanvas } =
+            await import('../viewport/corePaint.js');
           if (isCorePaintAvailable()) {
             const filters = (L?.smartFilters ?? [])
               .filter((f) => f.enabled)
               .map((f) => ({ filter: f.filterType, param: f.param }));
-            await coreSetSmartPlacementAndReeval(
-              id,
-              x,
-              y,
-              width,
-              height,
-              rotationDeg,
-              filters,
-            );
+            await coreSetSmartPlacementAndReeval(id, x, y, width, height, rotationDeg, filters);
             const doc = useSessionStore.getState().document;
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',
             );
             if (canvas) {
               const v = useSessionStore.getState().view;
-              await coreFlattenToCanvas(
-                canvas,
-                doc.width,
-                doc.height,
-                v.zoom,
-                v.panX,
-                v.panY,
-              );
+              await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
             }
           }
         } catch {
@@ -2148,49 +1812,28 @@ export function createUiScriptHandler(): CommandHandler {
       case 'galleryFilter': {
         const id = str('layerId') || d.activeLayerId;
         if (!id) throw new Error(`${commandId}: layerId required`);
-        const filter =
-          str('filterId') ||
-          str('filter') ||
-          str('name') ||
-          'gaussianBlur';
+        const filter = str('filterId') || str('filter') || str('name') || 'gaussianBlur';
         const nested = params.params as { radius?: number; amount?: number } | undefined;
-        const amount = num(
-          'amount',
-          nested?.radius ?? nested?.amount ?? num('param', 2),
-        );
-        const {
-          coreApplyPaintFilter,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const amount = num('amount', nested?.radius ?? nested?.amount ?? num('param', 2));
+        const { coreApplyPaintFilter, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
-          st.setStatusMessage(
-            `script ${commandId}: core not ready (${filter})`,
-          );
+          st.setStatusMessage(`script ${commandId}: core not ready (${filter})`);
           return;
         }
         const ok = await coreApplyPaintFilter(
           id,
-          filter as import('../viewport/corePaint.js').PaintFilterName,
+          filter as PaintFilterName,
           amount,
           null,
           commandId === 'galleryFilter' ? 'galleryFilter' : 'applyFilter',
         );
         if (!ok) throw new Error(`script ${commandId}: filter ${filter} failed`);
         const doc = st.document;
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = st.view;
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         st.setStatusMessage(`script ${commandId}: ${filter} @ ${amount}`);
         return;
@@ -2198,11 +1841,8 @@ export function createUiScriptHandler(): CommandHandler {
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', d.width)));
         const height = Math.max(1, Math.round(num('height', d.height)));
-        const {
-          coreResize,
-          isCorePaintAvailable,
-          coreFlattenToCanvas,
-        } = await import('../viewport/corePaint.js');
+        const { coreResize, isCorePaintAvailable, coreFlattenToCanvas } =
+          await import('../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           // Session chrome only when no paint host.
           st.setDocument({
@@ -2212,9 +1852,7 @@ export function createUiScriptHandler(): CommandHandler {
             revision: d.revision + 1,
             dirty: true,
           });
-          st.setStatusMessage(
-            `script resizeDocument: session ${width}×${height} (no core)`,
-          );
+          st.setStatusMessage(`script resizeDocument: session ${width}×${height} (no core)`);
           return;
         }
         const ok = await coreResize(width, height, 'bilinear');
@@ -2226,9 +1864,7 @@ export function createUiScriptHandler(): CommandHandler {
           revision: st.document.revision + 1,
           dirty: true,
         });
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
           const v = st.view;
           await coreFlattenToCanvas(canvas, width, height, v.zoom, v.panX, v.panY);
@@ -2242,11 +1878,8 @@ export function createUiScriptHandler(): CommandHandler {
         const map = applyComp(id);
         if (!map) throw new Error(`applyLayerComp: unknown ${id}`);
         try {
-          const {
-            coreSetLayerVisible,
-            isCorePaintAvailable,
-            coreFlattenToCanvas,
-          } = await import('../viewport/corePaint.js');
+          const { coreSetLayerVisible, isCorePaintAvailable, coreFlattenToCanvas } =
+            await import('../viewport/corePaint.js');
           const coreUp = isCorePaintAvailable();
           for (const [layerId, visible] of map) {
             st.setLayerVisible(layerId, visible);
@@ -2260,15 +1893,9 @@ export function createUiScriptHandler(): CommandHandler {
             '[data-testid="document-canvas"]',
           );
           if (canvas && coreUp && doc.width > 0) {
-            await coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-              { preferDirty: false },
-            );
+            await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY, {
+              preferDirty: false,
+            });
           }
         } catch {
           // Session visibility still applied above on the host path.
@@ -2279,9 +1906,8 @@ export function createUiScriptHandler(): CommandHandler {
         st.setStatusMessage(`script applied Layer Comp #${id}`);
         globalThis.dispatchEvent(new CustomEvent('psy:comps-changed'));
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           // Play does not re-record (recording is off during playNamedAction host path).
           if (isActionsRecording()) {
             recordActionStep('applyLayerComp', `Apply Comp #${id}`, {
@@ -2304,9 +1930,8 @@ export function createUiScriptHandler(): CommandHandler {
         st.setStatusMessage(`script newLayerComp #${cid} “${name}”`);
         globalThis.dispatchEvent(new CustomEvent('psy:comps-changed'));
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           // Avoid double-record when this handler is the Actions play path itself:
           // recording only applies to live UI; play does not re-enter record.
           if (isActionsRecording()) {
@@ -2336,9 +1961,7 @@ export function createUiScriptHandler(): CommandHandler {
             `script ${commandId}: host export started (path ${str('path') || '(download)'})`,
           );
         } catch (e) {
-          throw new Error(
-            `script ${commandId}: ${e instanceof Error ? e.message : String(e)}`,
-          );
+          throw new Error(`script ${commandId}: ${e instanceof Error ? e.message : String(e)}`);
         }
         return;
       }
@@ -2346,13 +1969,9 @@ export function createUiScriptHandler(): CommandHandler {
         try {
           const { runCommand, asCommandId } = await import('@psyclone/ui-state');
           await runCommand(asCommandId('file.open'));
-          st.setStatusMessage(
-            `script openDocument: File ▸ Open (hint ${str('path') || ''})`,
-          );
+          st.setStatusMessage(`script openDocument: File ▸ Open (hint ${str('path') || ''})`);
         } catch (e) {
-          throw new Error(
-            `script openDocument: ${e instanceof Error ? e.message : String(e)}`,
-          );
+          throw new Error(`script openDocument: ${e instanceof Error ? e.message : String(e)}`);
         }
         return;
       }
@@ -2366,9 +1985,8 @@ export function createUiScriptHandler(): CommandHandler {
         return;
       }
       case 'newArtboard': {
-        const { newArtboard, getArtboards } = await import(
-          '../panels/artboards/artboardsSession.js'
-        );
+        const { newArtboard, getArtboards } =
+          await import('../panels/artboards/artboardsSession.js');
         const name = str('name') || undefined;
         const width = num('width', 800) || undefined;
         const height = num('height', 600) || undefined;
@@ -2404,9 +2022,8 @@ export function createUiScriptHandler(): CommandHandler {
         st.setStatusMessage(`script newArtboard ${id}`);
         globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('newArtboard', `New Artboard “${name ?? id}”`, {
               artboardId: id,
@@ -2421,9 +2038,8 @@ export function createUiScriptHandler(): CommandHandler {
         return;
       }
       case 'setArtboardMembership': {
-        const { setLayerArtboardMembership } = await import(
-          '../panels/artboards/artboardsSession.js'
-        );
+        const { setLayerArtboardMembership } =
+          await import('../panels/artboards/artboardsSession.js');
         const lid = str('layerId') || d.activeLayerId;
         if (!lid) throw new Error('setArtboardMembership: layerId required');
         const bid = str('artboardId');
@@ -2439,19 +2055,15 @@ export function createUiScriptHandler(): CommandHandler {
         } catch {
           /* optional */
         }
-        st.setStatusMessage(
-          `script membership ${lid} → ${bid || '(clear)'}`,
-        );
+        st.setStatusMessage(`script membership ${lid} → ${bid || '(clear)'}`);
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
-            recordActionStep(
-              'setArtboardMembership',
-              `Membership ${lid} → ${bid || '(clear)'}`,
-              { layerId: lid, artboardId: bid || null },
-            );
+            recordActionStep('setArtboardMembership', `Membership ${lid} → ${bid || '(clear)'}`, {
+              layerId: lid,
+              artboardId: bid || null,
+            });
           }
         } catch {
           /* optional */
@@ -2471,9 +2083,7 @@ export function createUiScriptHandler(): CommandHandler {
                 ? 'untagged'
                 : 'srgb';
         try {
-          const { assignProfile, profileStatusLine } = await import(
-            '../color/profileSession.js'
-          );
+          const { assignProfile, profileStatusLine } = await import('../color/profileSession.js');
           assignProfile(space);
           st.setDocument({
             ...st.document,
@@ -2481,9 +2091,7 @@ export function createUiScriptHandler(): CommandHandler {
             revision: st.document.revision + 1,
             dirty: true,
           });
-          st.setStatusMessage(
-            `script convertProfile: ${space} · ${profileStatusLine()}`,
-          );
+          st.setStatusMessage(`script convertProfile: ${space} · ${profileStatusLine()}`);
         } catch {
           st.setDocument({
             ...st.document,
@@ -2494,9 +2102,8 @@ export function createUiScriptHandler(): CommandHandler {
           st.setStatusMessage(`script convertProfile: tagged ${space}`);
         }
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('convertProfile', `Convert Profile ${space}`, {
               profileId: space,
@@ -2553,19 +2160,14 @@ export async function runUiScriptJson(
     }
     const commandId = String((step as { commandId?: string }).commandId ?? '');
     const params =
-      ((step as { params?: Record<string, unknown> }).params as Record<
-        string,
-        unknown
-      >) ?? {};
+      ((step as { params?: Record<string, unknown> }).params as Record<string, unknown>) ?? {};
     try {
       await host.runCommand(commandId, params);
       ok += 1;
       log.push(`ok ${commandId}`);
     } catch (e) {
       failed += 1;
-      log.push(
-        `fail ${commandId}: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      log.push(`fail ${commandId}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   return { ok, failed, log };

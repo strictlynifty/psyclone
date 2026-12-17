@@ -50,7 +50,10 @@ export function listArtboards(): readonly ArtboardRow[] {
 }
 
 export function getArtboards(): readonly ArtboardRecord[] {
-  return boards.map((b) => ({ ...b, backgroundRgba: [...b.backgroundRgba] as [number, number, number, number] }));
+  return boards.map((b) => ({
+    ...b,
+    backgroundRgba: [...b.backgroundRgba] as [number, number, number, number],
+  }));
 }
 
 export function activeArtboardId(): string | null {
@@ -111,7 +114,12 @@ export function seedArtboardsFromIngest(
       height: Math.max(1, row.height | 0),
       background: row.background,
       backgroundRgba: row.backgroundRgba
-        ? [row.backgroundRgba[0], row.backgroundRgba[1], row.backgroundRgba[2], row.backgroundRgba[3]]
+        ? [
+            row.backgroundRgba[0],
+            row.backgroundRgba[1],
+            row.backgroundRgba[2],
+            row.backgroundRgba[3],
+          ]
         : [255, 255, 255, 255],
       rulerOriginX: 0,
       rulerOriginY: 0,
@@ -144,9 +152,7 @@ export function getMembershipForExport(): ReadonlyMap<string, string> {
 }
 
 /** Preset sizes (mockup Options bar). */
-export function artboardPresetBounds(
-  name: string,
-): { width: number; height: number } | null {
+export function artboardPresetBounds(name: string): { width: number; height: number } | null {
   switch (name) {
     case 'Web 1920×1080':
     case 'Web 1920x1080':
@@ -300,10 +306,7 @@ export function deleteArtboard(id: string): boolean {
 }
 
 /** Assign layer to artboard (or clear with null). */
-export function setLayerArtboardMembership(
-  layerId: string,
-  artboardId: string | null,
-): void {
+export function setLayerArtboardMembership(layerId: string, artboardId: string | null): void {
   if (artboardId === null) {
     membership.delete(layerId);
     return;
@@ -328,11 +331,7 @@ export function listMembers(artboardId: string): readonly string[] {
  * Auto-nest membership: place layer centre into smallest board (or clear).
  * Respects preventAutoNest. Returns board id or null.
  */
-export function autoNestLayer(
-  layerId: string,
-  centreX: number,
-  centreY: number,
-): string | null {
+export function autoNestLayer(layerId: string, centreX: number, centreY: number): string | null {
   const board = autoNestTarget(centreX, centreY);
   if (!board) {
     membership.delete(layerId);
@@ -385,27 +384,15 @@ export function setPreventAutoNest(id: string, prevent: boolean): boolean {
 }
 
 /** Half-open contains. */
-export function artboardContainsPoint(
-  b: ArtboardRecord,
-  x: number,
-  y: number,
-): boolean {
-  return (
-    x >= b.x &&
-    y >= b.y &&
-    x < b.x + b.width &&
-    y < b.y + b.height
-  );
+export function artboardContainsPoint(b: ArtboardRecord, x: number, y: number): boolean {
+  return x >= b.x && y >= b.y && x < b.x + b.width && y < b.y + b.height;
 }
 
 /**
  * Auto-nest: smallest area board containing point that allows nesting.
  * Core parity with `auto_nest_target`.
  */
-export function autoNestTarget(
-  x: number,
-  y: number,
-): ArtboardRecord | null {
+export function autoNestTarget(x: number, y: number): ArtboardRecord | null {
   let best: ArtboardRecord | null = null;
   let bestArea = Number.POSITIVE_INFINITY;
   for (const b of boards) {

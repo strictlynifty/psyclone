@@ -245,13 +245,9 @@ describe('DockModel stacks + placePanelAt P3-25', () => {
   });
 
   it('photography builtin exists', () => {
-    const photo = DEFAULT_DOCK.workspaces.find(
-      (w) => w.id === 'ws-builtin-photography',
-    );
+    const photo = DEFAULT_DOCK.workspaces.find((w) => w.id === 'ws-builtin-photography');
     expect(photo?.name).toMatch(/Photo/i);
-    expect(photo?.panels.some((p) => p.id === 'histogram' && !p.collapsed)).toBe(
-      true,
-    );
+    expect(photo?.panels.some((p) => p.id === 'histogram' && !p.collapsed)).toBe(true);
   });
 
   it('placePanelAt reorders within zone stack 0', () => {
@@ -266,23 +262,21 @@ describe('DockModel stacks + placePanelAt P3-25', () => {
   });
 
   it('placePanelAt moves across zones', () => {
-    let m = placePanelAt(DEFAULT_DOCK, 'info', 'left', 0, 0);
+    const m = placePanelAt(DEFAULT_DOCK, 'info', 'left', 0, 0);
     expect(m.panels.find((p) => p.id === 'info')?.zone).toBe('left');
     expect(panelsInZone(m, 'left').some((p) => p.id === 'info')).toBe(true);
   });
 
   it('placePanelInNewStack creates second accordion stack', () => {
-    let m = placePanelInNewStack(DEFAULT_DOCK, 'info', 'right', 1);
+    const m = placePanelInNewStack(DEFAULT_DOCK, 'info', 'right', 1);
     expect(stacksInZone(m, 'right').length).toBeGreaterThanOrEqual(2);
     const info = m.panels.find((p) => p.id === 'info');
     expect(info?.stack).toBe(1);
-    expect(panelsInStack(m, 'right', 1).some((p) => p.id === 'info')).toBe(
-      true,
-    );
+    expect(panelsInStack(m, 'right', 1).some((p) => p.id === 'info')).toBe(true);
   });
 
   it('placePanelInNewColumn creates second dock column', () => {
-    let m = placePanelInNewColumn(DEFAULT_DOCK, 'info', 'right', 1);
+    const m = placePanelInNewColumn(DEFAULT_DOCK, 'info', 'right', 1);
     expect(columnsInZone(m, 'right').length).toBeGreaterThanOrEqual(2);
     const info = m.panels.find((p) => p.id === 'info');
     expect(info?.column).toBe(1);
@@ -308,8 +302,7 @@ describe('DockModel stacks + placePanelAt P3-25', () => {
     m = resizeAdjacentStacks(m, 'right', 0, 1, 40, 200);
     expect(getStackWeight(m, 'right', 0)).toBeGreaterThan(1);
     expect(getStackWeight(m, 'right', 1)).toBeLessThan(1);
-    const sum =
-      getStackWeight(m, 'right', 0) + getStackWeight(m, 'right', 1);
+    const sum = getStackWeight(m, 'right', 0) + getStackWeight(m, 'right', 1);
     expect(sum).toBeCloseTo(2, 5);
   });
 });

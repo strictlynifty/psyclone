@@ -80,7 +80,10 @@ function tryReadDescriptor(raw: Uint8Array): { value: DescValue | null; error?: 
 function extractIdentifier(desc: DescValue | null): string | undefined {
   if (!desc || desc.t !== 'Objc') return undefined;
   for (const it of desc.items) {
-    if ((it.key === 'Idnt' || it.key === 'placedLayerIdentifyer' || it.key === 'Idnt') && it.value.t === 'str') {
+    if (
+      (it.key === 'Idnt' || it.key === 'placedLayerIdentifyer' || it.key === 'Idnt') &&
+      it.value.t === 'str'
+    ) {
       return it.value.v;
     }
   }
@@ -141,8 +144,7 @@ export function parseLayerTier3(layer: PsdLayerRecord, notes: string[] = []): Ps
       });
     } else if (VECTOR_KEYS.has(key) || key.startsWith('v')) {
       const isPathMask = key === 'vmsk' || key === 'vsms';
-      const isDescVector =
-        key === 'vstk' || key === 'vscg' || key === 'vogk' || key === 'vogk';
+      const isDescVector = key === 'vstk' || key === 'vscg' || key === 'vogk' || key === 'vogk';
       let descriptor: DescValue | null = null;
       let parseError: string | undefined;
       if (isDescVector) {
@@ -214,7 +216,5 @@ export function tier3Summary(r: PsdTier3Result): {
 /** True when any layer carries Tier-3 style/SO/vector extras. */
 export function hasTier3Content(r: PsdTier3Result): boolean {
   const s = tier3Summary(r);
-  return (
-    s.layersWithStyles + s.layersWithSmartObjects + s.layersWithVectors > 0
-  );
+  return s.layersWithStyles + s.layersWithSmartObjects + s.layersWithVectors > 0;
 }

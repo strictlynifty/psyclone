@@ -7,10 +7,7 @@
  */
 
 import { getLayerSurface } from '../viewport/paintSurface.js';
-import {
-  coreLayerThumb,
-  isCorePaintAvailable,
-} from '../viewport/corePaint.js';
+import { coreLayerThumb, isCorePaintAvailable } from '../viewport/corePaint.js';
 
 export interface ThumbnailRequest {
   readonly layerId: string;
@@ -38,17 +35,13 @@ export function paintLayerThumbnail(
   const cell = 4;
   for (let y = 0; y < size; y += cell) {
     for (let x = 0; x < size; x += cell) {
-      const on = ((x / cell) + (y / cell)) % 2 === 0;
+      const on = (x / cell + y / cell) % 2 === 0;
       ctx.fillStyle = on ? '#ccc' : '#eee';
       ctx.fillRect(x, y, cell, cell);
     }
   }
 
-  const drawPixels = (
-    pixels: Uint8ClampedArray | Uint8Array,
-    sw: number,
-    sh: number,
-  ): void => {
+  const drawPixels = (pixels: Uint8ClampedArray | Uint8Array, sw: number, sh: number): void => {
     if (sw < 1 || sh < 1 || pixels.length < sw * sh * 4) return;
     const tmp = document.createElement('canvas');
     tmp.width = sw;
@@ -73,8 +66,7 @@ export function paintLayerThumbnail(
     drawPixels(surf.data, surf.width, surf.height);
   } else {
     let h = 0;
-    for (let i = 0; i < layerId.length; i++)
-      h = (h * 31 + layerId.charCodeAt(i)) >>> 0;
+    for (let i = 0; i < layerId.length; i++) h = (h * 31 + layerId.charCodeAt(i)) >>> 0;
     const r = (h >> 16) & 0xff;
     const g = (h >> 8) & 0xff;
     const b = h & 0xff;
@@ -93,7 +85,7 @@ export function paintLayerThumbnail(
     // Re-paint checker then pixels (async).
     for (let y = 0; y < size; y += cell) {
       for (let x = 0; x < size; x += cell) {
-        const on = ((x / cell) + (y / cell)) % 2 === 0;
+        const on = (x / cell + y / cell) % 2 === 0;
         ctx.fillStyle = on ? '#ccc' : '#eee';
         ctx.fillRect(x, y, cell, cell);
       }

@@ -27,10 +27,7 @@
 import { beginFrame, frameCounters, frameRecorder, sessionCounters } from '@psyclone/core-bindings';
 import { probeGpu, summarizeProbe } from '@psyclone/gpu';
 
-import {
-  presentSessionInfo,
-  presentSessionLabel,
-} from '../../viewport/presentSession.js';
+import { presentSessionInfo, presentSessionLabel } from '../../viewport/presentSession.js';
 import type { CrossingCounts, PerfHudSources, TileCacheReadout } from './perfHud.js';
 
 const NO_CACHE: TileCacheReadout = {

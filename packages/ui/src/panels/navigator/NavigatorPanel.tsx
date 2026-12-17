@@ -5,19 +5,10 @@
 
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
-import {
-  selectDocument,
-  selectView,
-  useSessionStore,
-  zoomAt,
-} from '@psyclone/ui-state';
+import { selectDocument, selectView, useSessionStore, zoomAt } from '@psyclone/ui-state';
 
 import { t } from '../../i18n/index.js';
-import {
-  clampNavZoomPercent,
-  computeNavLayout,
-  panToNavPoint,
-} from './navigatorMath.js';
+import { clampNavZoomPercent, computeNavLayout, panToNavPoint } from './navigatorMath.js';
 
 const NAV_CSS = 180;
 
@@ -41,9 +32,7 @@ export function NavigatorPanel(): ReactNode {
     ctx.fillStyle = 'var(--bg-canvas-void, #111)';
     ctx.fillRect(0, 0, NAV_CSS, NAV_CSS);
 
-    const docCanvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const docCanvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     const viewCssW = docCanvas?.clientWidth ?? 800;
     const viewCssH = docCanvas?.clientHeight ?? 600;
     const layout = computeNavLayout(
@@ -75,12 +64,7 @@ export function NavigatorPanel(): ReactNode {
       );
     } else {
       ctx.strokeStyle = 'var(--psy-border, #444)';
-      ctx.strokeRect(
-        layout.ox,
-        layout.oy,
-        doc.width * layout.scale,
-        doc.height * layout.scale,
-      );
+      ctx.strokeRect(layout.ox, layout.oy, doc.width * layout.scale, doc.height * layout.scale);
     }
 
     // View rect (red)
@@ -106,9 +90,7 @@ export function NavigatorPanel(): ReactNode {
     const rect = canvas.getBoundingClientRect();
     const navX = e.clientX - rect.left;
     const navY = e.clientY - rect.top;
-    const docCanvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const docCanvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     const viewCssW = docCanvas?.clientWidth ?? 800;
     const viewCssH = docCanvas?.clientHeight ?? 600;
     const layout = computeNavLayout(

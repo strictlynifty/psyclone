@@ -23,10 +23,7 @@ export interface CompsPanelProps {
   onUpdate: (id: number) => void;
   onDelete: (id: number) => void;
   /** Toggle captured-info bits (V/P/A). */
-  onToggleFlag?: (
-    id: number,
-    flag: 'visibility' | 'position' | 'appearance',
-  ) => void;
+  onToggleFlag?: (id: number, flag: 'visibility' | 'position' | 'appearance') => void;
 }
 
 export function CompsPanel({
@@ -51,7 +48,10 @@ export function CompsPanel({
             <button type="button" onClick={() => onApply(c.id)}>
               {c.name}
             </button>
-            <span className="psy-comps-flags" style={{ display: 'inline-flex', gap: 4, marginInline: 6 }}>
+            <span
+              className="psy-comps-flags"
+              style={{ display: 'inline-flex', gap: 4, marginInline: 6 }}
+            >
               <button
                 type="button"
                 data-testid={`comp-flag-v-${c.id}`}

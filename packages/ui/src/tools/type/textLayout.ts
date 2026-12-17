@@ -66,9 +66,7 @@ const fontB64Cache = new Map<string, string | null>();
 async function loadHostFontB64(family: string): Promise<string | null> {
   if (fontB64Cache.has(family)) return fontB64Cache.get(family) ?? null;
   try {
-    const { loadHostFontData, canLoadHostFontData } = await import(
-      '@psyclone/platform'
-    );
+    const { loadHostFontData, canLoadHostFontData } = await import('@psyclone/platform');
     if (!canLoadHostFontData()) {
       fontB64Cache.set(family, null);
       return null;
@@ -291,11 +289,7 @@ export function wrapTextByWidthFn(
 /**
  * Sum advances over a codepoint range [start, end).
  */
-export function sumAdvances(
-  advances: readonly number[],
-  start: number,
-  end: number,
-): number {
+export function sumAdvances(advances: readonly number[], start: number, end: number): number {
   let w = 0;
   const lo = Math.max(0, start);
   const hi = Math.min(advances.length, end);
@@ -388,8 +382,7 @@ export function measureFnFromAdvances(
       }
       return prefix[i + needle.length]! - prefix[i]!;
     }
-    const avg =
-      advances.reduce((a, b) => a + b, 0) / Math.max(1, advances.length);
+    const avg = advances.reduce((a, b) => a + b, 0) / Math.max(1, advances.length);
     return needle.length * avg;
   };
 }

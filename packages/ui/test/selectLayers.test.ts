@@ -18,11 +18,7 @@ describe('selectLayers', () => {
   const order = ['a', 'b', 'c'] as const;
 
   it('collects non-group roots and one-level group children', () => {
-    expect(collectSelectableLayerIds(['a', 'b', 'g'], layers)).toEqual([
-      'a',
-      'b',
-      'c',
-    ]);
+    expect(collectSelectableLayerIds(['a', 'b', 'g'], layers)).toEqual(['a', 'b', 'c']);
   });
 
   it('findLayersByName is case-insensitive substring', () => {
@@ -39,11 +35,7 @@ describe('selectLayers', () => {
   });
 
   it('rangeSelectLayerIds additive unions without dupes', () => {
-    expect(rangeSelectLayerIds(order, 'a', 'b', ['c'], true)).toEqual([
-      'c',
-      'a',
-      'b',
-    ]);
+    expect(rangeSelectLayerIds(order, 'a', 'b', ['c'], true)).toEqual(['c', 'a', 'b']);
   });
 
   it('moveTargetLayerIds expands multi-select when primary is included', () => {

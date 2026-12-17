@@ -2,12 +2,7 @@
  * View command pure helpers — zoom fit / actual / selection.
  */
 
-import {
-  clampZoom,
-  fitToRect,
-  type ViewState,
-  zoomAt,
-} from '@psyclone/ui-state';
+import { clampZoom, fitToRect, type ViewState, zoomAt } from '@psyclone/ui-state';
 
 export function zoomInView(view: ViewState, cx: number, cy: number): ViewState {
   return zoomAt(view, 1.25, cx, cy);

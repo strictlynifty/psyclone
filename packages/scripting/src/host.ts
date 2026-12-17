@@ -101,12 +101,7 @@ const RECORDABLE = new Set([
   'clearSmartFilterMask',
 ]);
 
-const FS_COMMANDS = new Set([
-  'openDocument',
-  'exportPng',
-  'exportJpeg',
-  'exportTiff',
-]);
+const FS_COMMANDS = new Set(['openDocument', 'exportPng', 'exportJpeg', 'exportTiff']);
 
 export function isRecordableCommand(commandId: string): boolean {
   return RECORDABLE.has(commandId);

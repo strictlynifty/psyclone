@@ -106,3 +106,5 @@ export {
   zoomAt,
 } from './session/view.js';
 export type { ViewState } from './session/view.js';
+
+export { idSuffix } from './idSuffix.js';

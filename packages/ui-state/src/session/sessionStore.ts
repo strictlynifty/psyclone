@@ -6,6 +6,8 @@
 
 import { create } from 'zustand';
 
+import { idSuffix } from '../idSuffix.js';
+
 import {
   EMPTY_MIRROR,
   addGroupLayer,
@@ -276,10 +278,10 @@ function tabFromDoc(
   };
 }
 
-function withActive(tabs: readonly DocumentTab[], activeTabId: string | null): Pick<
-  SessionState,
-  'tabs' | 'activeTabId' | 'document' | 'view' | 'guides'
-> {
+function withActive(
+  tabs: readonly DocumentTab[],
+  activeTabId: string | null,
+): Pick<SessionState, 'tabs' | 'activeTabId' | 'document' | 'view' | 'guides'> {
   const tab = tabs.find((t) => t.id === activeTabId) ?? tabs[tabs.length - 1] ?? null;
   if (!tab) {
     return {
@@ -304,9 +306,7 @@ function updateActiveDoc(
   fn: (doc: DocumentMirror) => DocumentMirror,
 ): Partial<SessionState> {
   if (!s.activeTabId) return {};
-  const tabs = s.tabs.map((t) =>
-    t.id === s.activeTabId ? { ...t, document: fn(t.document) } : t,
-  );
+  const tabs = s.tabs.map((t) => (t.id === s.activeTabId ? { ...t, document: fn(t.document) } : t));
   return withActive(tabs, s.activeTabId);
 }
 
@@ -385,10 +385,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   setBucket: (partial) => {
     set((s) => ({
       bucket: {
-        tolerance: Math.max(
-          0,
-          Math.min(255, partial.tolerance ?? s.bucket.tolerance),
-        ),
+        tolerance: Math.max(0, Math.min(255, partial.tolerance ?? s.bucket.tolerance)),
       },
     }));
   },
@@ -705,16 +702,14 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       if (s.guidesLocked) {
         return { statusMessage: 'Guides locked — unlock to add' };
       }
-      const id = `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const id = `g-${Date.now().toString(36)}-${idSuffix(4)}`;
       const guide: DocumentGuide = {
         id,
         orientation,
         position: Math.round(position),
       };
       const tabs = s.tabs.map((t) =>
-        t.id === s.activeTabId
-          ? { ...t, guides: [...(t.guides ?? []), guide] }
-          : t,
+        t.id === s.activeTabId ? { ...t, guides: [...(t.guides ?? []), guide] } : t,
       );
       return {
         ...withActive(tabs, s.activeTabId),
@@ -728,9 +723,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       if (s.guidesLocked) {
         return { statusMessage: 'Guides locked — unlock to change layout' };
       }
-      const tabs = s.tabs.map((t) =>
-        t.id === s.activeTabId ? { ...t, guides: [...guides] } : t,
-      );
+      const tabs = s.tabs.map((t) => (t.id === s.activeTabId ? { ...t, guides: [...guides] } : t));
       return {
         ...withActive(tabs, s.activeTabId),
         statusMessage: `Guides layout · ${guides.length} guide(s)`,
@@ -745,9 +738,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         t.id === s.activeTabId
           ? {
               ...t,
-              guides: (t.guides ?? []).map((g) =>
-                g.id === id ? { ...g, position: pos } : g,
-              ),
+              guides: (t.guides ?? []).map((g) => (g.id === id ? { ...g, position: pos } : g)),
             }
           : t,
       );
@@ -760,9 +751,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       if (s.guidesLocked) {
         return { statusMessage: 'Guides locked — unlock to clear' };
       }
-      const tabs = s.tabs.map((t) =>
-        t.id === s.activeTabId ? { ...t, guides: [] } : t,
-      );
+      const tabs = s.tabs.map((t) => (t.id === s.activeTabId ? { ...t, guides: [] } : t));
       return {
         ...withActive(tabs, s.activeTabId),
         statusMessage: 'Guides cleared',
@@ -773,9 +762,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set((s) => {
       if (!s.activeTabId || s.guidesLocked) return s;
       const tabs = s.tabs.map((t) =>
-        t.id === s.activeTabId
-          ? { ...t, guides: (t.guides ?? []).filter((g) => g.id !== id) }
-          : t,
+        t.id === s.activeTabId ? { ...t, guides: (t.guides ?? []).filter((g) => g.id !== id) } : t,
       );
       return withActive(tabs, s.activeTabId);
     });
@@ -890,9 +877,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
   setLayerColorLabel: (id, colorLabel) => {
     set((s) => {
-      const updated = updateActiveDoc(s, (d) =>
-        setLayerColorLabel(d, id, colorLabel),
-      );
+      const updated = updateActiveDoc(s, (d) => setLayerColorLabel(d, id, colorLabel));
       return {
         ...updated,
         statusMessage: `Colour label ${colorLabel}`,
@@ -945,11 +930,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       const src = s.document.layers[srcId];
       if (!src || src.kind === 'group') return s;
       const updated = updateActiveDoc(s, (d) => {
-        const next = addPixelLayer(
-          d,
-          `${src.name} copy`,
-          src.previewColor ?? '#888888',
-        );
+        const next = addPixelLayer(d, `${src.name} copy`, src.previewColor ?? '#888888');
         const nid = next.activeLayerId;
         if (!nid) return next;
         newId = nid;
@@ -999,8 +980,7 @@ export const selectCoreTopology = (s: SessionState): CoreTopology => s.coreTopol
 export const selectCoreError = (s: SessionState): string | null => s.coreError;
 export const selectCrossOriginIsolated = (s: SessionState): boolean => s.crossOriginIsolated;
 export const selectActiveToolId = (s: SessionState): string => s.activeToolId;
-export const selectSelectedLayerIds = (s: SessionState): readonly string[] =>
-  s.selectedLayerIds;
+export const selectSelectedLayerIds = (s: SessionState): readonly string[] => s.selectedLayerIds;
 export const selectDocument = (s: SessionState): DocumentMirror => s.document;
 export const selectView = (s: SessionState): ViewState => s.view;
 export const selectRightDockPx = (s: SessionState): number => s.rightDockPx;
@@ -1011,11 +991,8 @@ export const selectGuidesVisible = (s: SessionState): boolean => s.guidesVisible
 export const selectSnapEnabled = (s: SessionState): boolean => s.snapEnabled;
 export const selectGuidesLocked = (s: SessionState): boolean => s.guidesLocked;
 export const selectExtrasVisible = (s: SessionState): boolean => s.extrasVisible;
-export const selectGuides = (s: SessionState): readonly DocumentGuide[] =>
-  s.guides;
-export const selectPointerDoc = (
-  s: SessionState,
-): SessionState['pointerDoc'] => s.pointerDoc;
+export const selectGuides = (s: SessionState): readonly DocumentGuide[] => s.guides;
+export const selectPointerDoc = (s: SessionState): SessionState['pointerDoc'] => s.pointerDoc;
 export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
@@ -1024,9 +1001,7 @@ export const selectBrush = (s: SessionState): BrushToolOptions => s.brush;
 export const selectBucket = (s: SessionState): BucketToolOptions => s.bucket;
 export const selectForegroundHex = (s: SessionState): string => s.foregroundHex;
 export const selectBackgroundHex = (s: SessionState): string => s.backgroundHex;
-export const selectSelection = (
-  s: SessionState,
-): SessionState['selection'] => s.selection;
+export const selectSelection = (s: SessionState): SessionState['selection'] => s.selection;
 
 export function resetSessionStore(): void {
   const doc = demoMirror();

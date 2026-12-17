@@ -6,11 +6,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { t } from '../i18n/index.js';
-import {
-  CurveEditor,
-  pointsToLut,
-  type CurvePoint,
-} from '../widgets/CurveEditor.js';
+import { CurveEditor, pointsToLut, type CurvePoint } from '../widgets/CurveEditor.js';
 
 /** Dialog aria-label: catalog key when present, else English fallback. */
 function dlgLabel(key: string, fallback: string): string {
@@ -27,32 +23,21 @@ export function lutBytesToMaster(lut: Uint8Array): number[] {
   return out;
 }
 
-export function levelsParamsJson(
-  black: number,
-  white: number,
-  gamma: number,
-): string {
+export function levelsParamsJson(black: number, white: number, gamma: number): string {
   const b = Math.min(0.99, Math.max(0, black));
   const w = Math.min(1, Math.max(b + 0.01, white));
   const g = Math.min(10, Math.max(0.1, gamma));
   return JSON.stringify({ black: b, white: w, gamma: g });
 }
 
-export function brightnessContrastJson(
-  brightness: number,
-  contrast: number,
-): string {
+export function brightnessContrastJson(brightness: number, contrast: number): string {
   return JSON.stringify({
     brightness: Math.min(150, Math.max(-150, brightness)),
     contrast: Math.min(100, Math.max(-100, contrast)),
   });
 }
 
-export function exposureJson(
-  exposure: number,
-  offset: number,
-  gamma: number,
-): string {
+export function exposureJson(exposure: number, offset: number, gamma: number): string {
   return JSON.stringify({
     exposure: Math.min(5, Math.max(-5, exposure)),
     offset: Math.min(0.5, Math.max(-0.5, offset)),
@@ -89,11 +74,7 @@ export interface LevelsDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function LevelsDialog({
-  open,
-  onCancel,
-  onApply,
-}: LevelsDialogProps): ReactNode {
+export function LevelsDialog({ open, onCancel, onApply }: LevelsDialogProps): ReactNode {
   const [black, setBlack] = useState(0);
   const [white, setWhite] = useState(1);
   const [gamma, setGamma] = useState(1);
@@ -227,9 +208,7 @@ export function BrightnessContrastDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="bc-apply"
-            onClick={() =>
-              onApply(brightnessContrastJson(brightness, contrast))
-            }
+            onClick={() => onApply(brightnessContrastJson(brightness, contrast))}
           >
             {t('common.ok')}
           </button>
@@ -245,11 +224,7 @@ export interface CurvesDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function CurvesDialog({
-  open,
-  onCancel,
-  onApply,
-}: CurvesDialogProps): ReactNode {
+export function CurvesDialog({ open, onCancel, onApply }: CurvesDialogProps): ReactNode {
   const [points, setPoints] = useState<CurvePoint[]>([
     { x: 0, y: 0 },
     { x: 1, y: 1 },
@@ -303,11 +278,7 @@ export interface ExposureDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function ExposureDialog({
-  open,
-  onCancel,
-  onApply,
-}: ExposureDialogProps): ReactNode {
+export function ExposureDialog({ open, onCancel, onApply }: ExposureDialogProps): ReactNode {
   const [exposure, setExposure] = useState(0);
   const [offset, setOffset] = useState(0);
   const [gamma, setGamma] = useState(1);
@@ -381,11 +352,7 @@ export function ExposureDialog({
   );
 }
 
-export function hueSaturationJson(
-  hue: number,
-  saturation: number,
-  lightness: number,
-): string {
+export function hueSaturationJson(hue: number, saturation: number, lightness: number): string {
   return JSON.stringify({
     hue: Math.min(180, Math.max(-180, hue)),
     saturation: Math.min(100, Math.max(-100, saturation)),
@@ -393,21 +360,14 @@ export function hueSaturationJson(
   });
 }
 
-export function shadowsHighlightsJson(
-  shadows: number,
-  highlights: number,
-): string {
+export function shadowsHighlightsJson(shadows: number, highlights: number): string {
   return JSON.stringify({
     shadows: Math.min(100, Math.max(0, shadows)),
     highlights: Math.min(100, Math.max(0, highlights)),
   });
 }
 
-export function colorBalanceJson(
-  midR: number,
-  midG: number,
-  midB: number,
-): string {
+export function colorBalanceJson(midR: number, midG: number, midB: number): string {
   const clamp = (v: number) => Math.min(100, Math.max(-100, v));
   return JSON.stringify({
     shadows: [0, 0, 0],
@@ -416,11 +376,7 @@ export function colorBalanceJson(
   });
 }
 
-export function smartSharpenJson(
-  radius: number,
-  amount: number,
-  threshold: number,
-): string {
+export function smartSharpenJson(radius: number, amount: number, threshold: number): string {
   return JSON.stringify({
     radius: Math.min(20, Math.max(0.1, radius)),
     amount: Math.min(5, Math.max(0, amount)),
@@ -473,11 +429,7 @@ export function vibranceJson(vibrance: number, saturation: number): string {
 }
 
 /** Black & White weights as 0..200 percent (kernel maps >1.5 → /100). */
-export function blackAndWhiteJson(
-  red: number,
-  green: number,
-  blue: number,
-): string {
+export function blackAndWhiteJson(red: number, green: number, blue: number): string {
   const c = (v: number) => Math.min(200, Math.max(0, v));
   return JSON.stringify({
     red: c(red),
@@ -921,9 +873,7 @@ export function ReplaceColorDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="rc-apply"
-            onClick={() =>
-              onApply(replaceColorJson(fuzz, tR, tG, tB, rR, rG, rB))
-            }
+            onClick={() => onApply(replaceColorJson(fuzz, tR, tG, tB, rR, rG, rB))}
           >
             {t('common.ok')}
           </button>
@@ -939,11 +889,7 @@ export interface PhotoFilterDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function PhotoFilterDialog({
-  open,
-  onCancel,
-  onApply,
-}: PhotoFilterDialogProps): ReactNode {
+export function PhotoFilterDialog({ open, onCancel, onApply }: PhotoFilterDialogProps): ReactNode {
   const [density, setDensity] = useState(25);
   const [r, setR] = useState(236);
   const [g, setG] = useState(138);
@@ -1006,9 +952,7 @@ export function PhotoFilterDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="pf-apply"
-            onClick={() =>
-              onApply(photoFilterJson(density, r, g, b, preserve))
-            }
+            onClick={() => onApply(photoFilterJson(density, r, g, b, preserve))}
           >
             {t('common.ok')}
           </button>
@@ -1024,11 +968,7 @@ export interface VibranceDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function VibranceDialog({
-  open,
-  onCancel,
-  onApply,
-}: VibranceDialogProps): ReactNode {
+export function VibranceDialog({ open, onCancel, onApply }: VibranceDialogProps): ReactNode {
   const [vibrance, setVibrance] = useState(30);
   const [saturation, setSaturation] = useState(15);
   if (!open) return null;
@@ -1271,9 +1211,7 @@ export function ChannelMixerDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="cm-apply"
-            onClick={() =>
-              onApply(channelMixerJson(red, green, blue, constant, monochrome))
-            }
+            onClick={() => onApply(channelMixerJson(red, green, blue, constant, monochrome))}
           >
             {t('common.ok')}
           </button>
@@ -1341,9 +1279,7 @@ export function SelectiveColorDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="sc-apply"
-            onClick={() =>
-              onApply(selectiveColorJson(cyan, magenta, yellow, black))
-            }
+            onClick={() => onApply(selectiveColorJson(cyan, magenta, yellow, black))}
           >
             {t('common.ok')}
           </button>
@@ -1393,11 +1329,7 @@ export function gradientMapJson(
 }
 
 /** 3×3 custom convolution (k0..k8 row-major) + scale/offset. */
-export function customFilterJson(
-  k: readonly number[],
-  scale: number,
-  offset: number,
-): string {
+export function customFilterJson(k: readonly number[], scale: number, offset: number): string {
   const o: Record<string, number> = {
     scale: Math.min(999, Math.max(0.001, scale)),
     offset: Math.min(255, Math.max(-255, offset)),
@@ -1444,12 +1376,7 @@ function DualOkFooter({
       <button type="button" className="psy-layer-blend" onClick={onCancel}>
         Cancel
       </button>
-      <button
-        type="button"
-        className="psy-layer-blend"
-        data-testid={testId}
-        onClick={onApply}
-      >
+      <button type="button" className="psy-layer-blend" data-testid={testId} onClick={onApply}>
         {t('common.ok')}
       </button>
     </footer>
@@ -1462,11 +1389,7 @@ export interface SurfaceBlurDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function SurfaceBlurDialog({
-  open,
-  onCancel,
-  onApply,
-}: SurfaceBlurDialogProps): ReactNode {
+export function SurfaceBlurDialog({ open, onCancel, onApply }: SurfaceBlurDialogProps): ReactNode {
   const [radius, setRadius] = useState(2);
   const [threshold, setThreshold] = useState(15);
   if (!open) return null;
@@ -1524,11 +1447,7 @@ export interface MotionBlurDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function MotionBlurDialog({
-  open,
-  onCancel,
-  onApply,
-}: MotionBlurDialogProps): ReactNode {
+export function MotionBlurDialog({ open, onCancel, onApply }: MotionBlurDialogProps): ReactNode {
   const [length, setLength] = useState(10);
   const [angle, setAngle] = useState(0);
   if (!open) return null;
@@ -1586,11 +1505,7 @@ export interface UnsharpMaskDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function UnsharpMaskDialog({
-  open,
-  onCancel,
-  onApply,
-}: UnsharpMaskDialogProps): ReactNode {
+export function UnsharpMaskDialog({ open, onCancel, onApply }: UnsharpMaskDialogProps): ReactNode {
   const [radius, setRadius] = useState(1);
   const [amount, setAmount] = useState(0.6);
   if (!open) return null;
@@ -1710,11 +1625,7 @@ export interface GradientMapDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function GradientMapDialog({
-  open,
-  onCancel,
-  onApply,
-}: GradientMapDialogProps): ReactNode {
+export function GradientMapDialog({ open, onCancel, onApply }: GradientMapDialogProps): ReactNode {
   const [black, setBlack] = useState('#000028');
   const [white, setWhite] = useState('#ffdcb4');
   if (!open) return null;
@@ -1759,9 +1670,7 @@ export function GradientMapDialog({
         <DualOkFooter
           onCancel={onCancel}
           testId="gm-apply"
-          onApply={() =>
-            onApply(gradientMapJson(hexToRgb(black), hexToRgb(white)))
-          }
+          onApply={() => onApply(gradientMapJson(hexToRgb(black), hexToRgb(white)))}
         />
       </div>
     </div>
@@ -1888,11 +1797,7 @@ export interface AddNoiseDialogProps {
   readonly onApply: (extraJson: string) => void;
 }
 
-export function AddNoiseDialog({
-  open,
-  onCancel,
-  onApply,
-}: AddNoiseDialogProps): ReactNode {
+export function AddNoiseDialog({ open, onCancel, onApply }: AddNoiseDialogProps): ReactNode {
   const [amount, setAmount] = useState(0.15);
   const [seed, setSeed] = useState(1);
   if (!open) return null;

@@ -58,9 +58,7 @@ export function setSmartFilterParam(
 }
 
 /** Remove last filter (PS "clear last"). */
-export function clearLastSmartFilter(
-  stack: readonly SmartFilterEntry[],
-): SmartFilterEntry[] {
+export function clearLastSmartFilter(stack: readonly SmartFilterEntry[]): SmartFilterEntry[] {
   if (stack.length === 0) return [];
   return stack.slice(0, -1);
 }
@@ -84,15 +82,14 @@ export function reorderSmartFilter(
   return next;
 }
 
-export function enabledSmartFilters(
-  stack: readonly SmartFilterEntry[],
-): SmartFilterEntry[] {
+export function enabledSmartFilters(stack: readonly SmartFilterEntry[]): SmartFilterEntry[] {
   return stack.filter((f) => f.enabled);
 }
 
 /** Mint a content id for Convert / New via Copy. */
 export function mintSmartObjectId(): string {
-  return `so-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+  seq += 1;
+  return `so-${Date.now().toString(36)}-${seq.toString(36)}`;
 }
 
 /**

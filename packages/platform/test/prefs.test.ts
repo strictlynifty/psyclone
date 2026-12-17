@@ -27,18 +27,12 @@ describe('prefs P2-05', () => {
     expect(p.brightness).toBe('lightest');
     expect(p.theme).toBe('light');
     expect(p.historyStates).toBe(200);
-    expect(validatePrefs({ schemaVersion: 1, historyStates: 9999 }).historyStates).toBe(
-      1000,
-    );
+    expect(validatePrefs({ schemaVersion: 1, historyStates: 9999 }).historyStates).toBe(1000);
   });
 
   it('validates density tiers', () => {
-    expect(validatePrefs({ schemaVersion: 1, density: 'compact' }).density).toBe(
-      'compact',
-    );
-    expect(validatePrefs({ schemaVersion: 1, density: 'nope' }).density).toBe(
-      'default',
-    );
+    expect(validatePrefs({ schemaVersion: 1, density: 'compact' }).density).toBe('compact');
+    expect(validatePrefs({ schemaVersion: 1, density: 'nope' }).density).toBe('default');
     expect(DEFAULT_PREFS.density).toBe('default');
   });
 });

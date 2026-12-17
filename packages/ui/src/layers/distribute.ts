@@ -18,9 +18,7 @@ export function distributeCenterDeltas(
   axis: 'h' | 'v',
 ): Array<{ id: string; dx: number; dy: number }> {
   if (items.length < 3) return [];
-  const sorted = [...items].sort((a, b) =>
-    axis === 'h' ? a.cx - b.cx : a.cy - b.cy,
-  );
+  const sorted = [...items].sort((a, b) => (axis === 'h' ? a.cx - b.cx : a.cy - b.cy));
   const first = sorted[0]!;
   const last = sorted[sorted.length - 1]!;
   const span = axis === 'h' ? last.cx - first.cx : last.cy - first.cy;

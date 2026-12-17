@@ -105,10 +105,7 @@ describe('patternStore P3-30', () => {
     const tile = new Uint8ClampedArray([
       255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
     ]);
-    const p = definePattern(
-      { name: 'chk', width: 2, height: 2, sourceRef: 't' },
-      tile,
-    );
+    const p = definePattern({ name: 'chk', width: 2, height: 2, sourceRef: 't' }, tile);
     expect(hasPatternPixels(p.id)).toBe(true);
     const dst = new Uint8ClampedArray(4 * 4 * 4);
     expect(fillRectWithPattern(dst, 4, 4, p.id)).toBe(true);

@@ -3,26 +3,17 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatRasterizeWarnings,
-  planMirrorRasterize,
-} from '../src/layers/rasterizePlan.js';
+import { formatRasterizeWarnings, planMirrorRasterize } from '../src/layers/rasterizePlan.js';
 
 describe('rasterizePlan P3-31', () => {
   it('blocks groups', () => {
-    const p = planMirrorRasterize(
-      { id: 'g', name: 'G', kind: 'group' },
-      'layer',
-    );
+    const p = planMirrorRasterize({ id: 'g', name: 'G', kind: 'group' }, 'layer');
     expect(p.canProceed).toBe(false);
     expect(p.warnings[0]).toMatch(/group/i);
   });
 
   it('blocks already-pixel for layer target', () => {
-    const p = planMirrorRasterize(
-      { id: 'p', name: 'P', kind: 'pixel' },
-      'layer',
-    );
+    const p = planMirrorRasterize({ id: 'p', name: 'P', kind: 'pixel' }, 'layer');
     expect(p.canProceed).toBe(false);
   });
 
@@ -42,22 +33,15 @@ describe('rasterizePlan P3-31', () => {
 
   it('type and shape warn about live params', () => {
     expect(
-      planMirrorRasterize({ id: 't', name: 'T', kind: 'type' }, 'type').warnings.join(
-        ' ',
-      ),
+      planMirrorRasterize({ id: 't', name: 'T', kind: 'type' }, 'type').warnings.join(' '),
     ).toMatch(/text|Type/i);
     expect(
-      planMirrorRasterize({ id: 's', name: 'S', kind: 'shape' }, 'shape').warnings.join(
-        ' ',
-      ),
+      planMirrorRasterize({ id: 's', name: 'S', kind: 'shape' }, 'shape').warnings.join(' '),
     ).toMatch(/shape/i);
   });
 
   it('vector mask without mask blocked', () => {
-    const p = planMirrorRasterize(
-      { id: 'p', name: 'P', kind: 'pixel' },
-      'vectorMask',
-    );
+    const p = planMirrorRasterize({ id: 'p', name: 'P', kind: 'pixel' }, 'vectorMask');
     expect(p.canProceed).toBe(false);
   });
 
@@ -70,10 +54,7 @@ describe('rasterizePlan P3-31', () => {
   });
 
   it('formatRasterizeWarnings joins', () => {
-    const p = planMirrorRasterize(
-      { id: 't', name: 'Hi', kind: 'type' },
-      'type',
-    );
+    const p = planMirrorRasterize({ id: 't', name: 'Hi', kind: 'type' }, 'type');
     expect(formatRasterizeWarnings(p).length).toBeGreaterThan(5);
   });
 
@@ -95,10 +76,7 @@ describe('rasterizePlan P3-31', () => {
   });
 
   it('blocks adjustment layers (no empty-shell success)', () => {
-    const p = planMirrorRasterize(
-      { id: 'a', name: 'Curves', kind: 'adjustment' },
-      'layer',
-    );
+    const p = planMirrorRasterize({ id: 'a', name: 'Curves', kind: 'adjustment' }, 'layer');
     expect(p.canProceed).toBe(false);
     expect(p.warnings.join(' ')).toMatch(/not implemented|Merge|Flatten/i);
   });

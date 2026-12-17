@@ -36,9 +36,7 @@ export function useBucketTool(): void {
 
   useEffect(() => {
     if (tool !== 'bucket') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -62,9 +60,7 @@ export function useBucketTool(): void {
 
     const onDown = (e: PointerEvent): void => {
       if (!activeLayerId || !isCorePaintAvailable()) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Paint bucket needs core + active layer');
+        useSessionStore.getState().setStatusMessage('Paint bucket needs core + active layer');
         return;
       }
       const p = map(e);
@@ -91,14 +87,7 @@ export function useBucketTool(): void {
         if (ok && coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;
           const v = useSessionStore.getState().view;
-          void coreFlattenToCanvas(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
           useSessionStore
             .getState()
             .setStatusMessage(

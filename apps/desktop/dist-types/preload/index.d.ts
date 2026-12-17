@@ -25,24 +25,46 @@
  */
 /** The entire renderer-visible surface. Keep it auditable. */
 export interface PsycloneBridge {
-  /** `02` §10.4's platform keymap mapping depends on this. */
-  readonly platform: NodeJS.Platform;
-  /** Electron/Chromium/Node versions, for Help ▸ About and crash reports. */
-  readonly versions: {
-    readonly electron: string;
-    readonly chrome: string;
-    readonly node: string;
-  };
-  /**
-   * Report the renderer's threading mode to the main process at boot.
-   *
-   * `09` §4 Phase 0 exit criterion 11: "`crossOriginIsolated === true` in the packaged
-   * app under the `psy://` protocol, and the app **logs which threading mode it
-   * selected**." The renderer is the only place that can observe this, and the main
-   * process is the only place that can log it durably.
-   */
-  reportThreadingMode(isolated: boolean): void;
-  /** Menu ▸ command dispatch (`03` §4 C03/C24, `09` §5 day 6). */
-  onMenuCommand(handler: (commandId: string) => void): () => void;
+    /** `02` §10.4's platform keymap mapping depends on this. */
+    readonly platform: NodeJS.Platform;
+    /** Electron/Chromium/Node versions, for Help ▸ About and crash reports. */
+    readonly versions: {
+        readonly electron: string;
+        readonly chrome: string;
+        readonly node: string;
+    };
+    /**
+     * Report the renderer's threading mode to the main process at boot.
+     *
+     * `09` §4 Phase 0 exit criterion 11: "`crossOriginIsolated === true` in the packaged
+     * app under the `psy://` protocol, and the app **logs which threading mode it
+     * selected**." The renderer is the only place that can observe this, and the main
+     * process is the only place that can log it durably.
+     */
+    reportThreadingMode(isolated: boolean): void;
+    /** Menu ▸ command dispatch (`03` §4 C03/C24, `09` §5 day 6). */
+    onMenuCommand(handler: (commandId: string) => void): () => void;
+    /**
+     * Persist crash journal JSON under userData/journals (**P3-26 / P5-12**).
+     * Returns absolute path written.
+     */
+    writeJournal(documentId: string, json: string): Promise<string>;
+    /** Dual-write .psy checkpoint next to journal (**P3-26**). */
+    writeCheckpoint(documentId: string, bytes: Uint8Array): Promise<string>;
+    /** Read durable checkpoint bytes if present. */
+    readCheckpoint(documentId: string): Promise<number[] | null>;
+    /** Scan dirty journals on disk. */
+    recoveryScan(): Promise<{
+        needsRecovery: number;
+        candidates: Array<{
+            documentId: string;
+            journalPath: string;
+            revision: number;
+            dirty: boolean;
+        }>;
+        skipped: string[];
+    }>;
+    /** Delete a recovered/dismissed journal file. */
+    recoveryDelete(path: string): Promise<boolean>;
 }
 //# sourceMappingURL=index.d.ts.map

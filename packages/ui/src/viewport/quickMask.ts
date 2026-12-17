@@ -19,7 +19,5 @@ export function toggleQuickMask(): boolean {
 }
 
 export function quickMaskStatus(on: boolean = quickMaskOn): string {
-  return on
-    ? 'Quick Mask ON (ruby outside selection · ants dimmed)'
-    : 'Quick Mask OFF';
+  return on ? 'Quick Mask ON (ruby outside selection · ants dimmed)' : 'Quick Mask OFF';
 }

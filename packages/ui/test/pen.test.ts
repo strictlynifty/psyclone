@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { assessInkHealth } from '../src/viewport/input/pen.js';
-import {
-  flattenCubic,
-  flattenPenAnchors,
-  type PenAnchor,
-} from '../src/viewport/usePenTool.js';
+import { flattenCubic, flattenPenAnchors, type PenAnchor } from '../src/viewport/usePenTool.js';
 
 describe('Windows Ink detection P2-22', () => {
   it('flags stuck 0.5 pressure', () => {

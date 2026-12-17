@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  rasterizeShape,
-  typeSampleWorkPathCoords,
-} from '../src/tools/shape/shapeRaster.js';
+import { rasterizeShape, typeSampleWorkPathCoords } from '../src/tools/shape/shapeRaster.js';
 
 describe('rasterizeShape (P3-13)', () => {
   it('returns null-or-buffer for rect (jsdom may lack 2d)', () => {

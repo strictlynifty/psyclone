@@ -4,29 +4,17 @@
 
 import type { ReactNode } from 'react';
 
-import {
-  selectActiveTabId,
-  selectTabs,
-  useSessionStore,
-} from '@psyclone/ui-state';
+import { selectActiveTabId, selectTabs, useSessionStore } from '@psyclone/ui-state';
 
 import { t as tr } from '../i18n/index.js';
-import {
-  dropTabPaint,
-  storeTabPaint,
-  takeTabPaint,
-} from '../viewport/tabPaintCache.js';
+import { dropTabPaint, storeTabPaint, takeTabPaint } from '../viewport/tabPaintCache.js';
 
 async function presentActiveCanvas(): Promise<void> {
   const d = useSessionStore.getState().document;
   const v = useSessionStore.getState().view;
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas) return;
-  const { coreFlattenToCanvas, isCorePaintAvailable } = await import(
-    '../viewport/corePaint.js'
-  );
+  const { coreFlattenToCanvas, isCorePaintAvailable } = await import('../viewport/corePaint.js');
   if (!isCorePaintAvailable()) return;
   await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
     preferDirty: false,
@@ -39,9 +27,7 @@ async function presentActiveCanvas(): Promise<void> {
 export async function stashActiveTabPaint(): Promise<void> {
   const active = useSessionStore.getState().activeTabId;
   if (!active) return;
-  const { coreExportPsy, isCorePaintAvailable } = await import(
-    '../viewport/corePaint.js'
-  );
+  const { coreExportPsy, isCorePaintAvailable } = await import('../viewport/corePaint.js');
   if (!isCorePaintAvailable()) return;
   const psy = await coreExportPsy();
   if (psy && psy.byteLength >= 8) {
@@ -55,19 +41,14 @@ export async function stashActiveTabPaint(): Promise<void> {
  * Never used on Undo — only tab restore / duplicate.
  */
 export async function restoreTabPaint(tabId: string): Promise<void> {
-  const {
-    coreImportPsy,
-    coreSyncNewDocument,
-    isCorePaintAvailable,
-  } = await import('../viewport/corePaint.js');
+  const { coreImportPsy, coreSyncNewDocument, isCorePaintAvailable } =
+    await import('../viewport/corePaint.js');
   if (!isCorePaintAvailable()) return;
   const cached = takeTabPaint(tabId);
   if (cached && cached.byteLength >= 8) {
     const info = await coreImportPsy(cached);
     if (info) {
-      const { reconcileMirrorWithHost } = await import(
-        '../viewport/reconcileMirrorHost.js'
-      );
+      const { reconcileMirrorWithHost } = await import('../viewport/reconcileMirrorHost.js');
       useSessionStore.setState((s) => {
         const tab = s.tabs.find((t) => t.id === tabId);
         if (!tab) return s;
@@ -77,15 +58,11 @@ export async function restoreTabPaint(tabId: string): Promise<void> {
           layerIds: info.layerIds,
         });
         if (nextDoc === tab.document) return s;
-        const tabs = s.tabs.map((t) =>
-          t.id === tabId ? { ...t, document: nextDoc } : t,
-        );
+        const tabs = s.tabs.map((t) => (t.id === tabId ? { ...t, document: nextDoc } : t));
         return {
           tabs,
           document: nextDoc,
-          selectedLayerIds: nextDoc.activeLayerId
-            ? [nextDoc.activeLayerId]
-            : [],
+          selectedLayerIds: nextDoc.activeLayerId ? [nextDoc.activeLayerId] : [],
         };
       });
       return;
@@ -106,9 +83,7 @@ export async function switchDocumentTab(nextTabId: string): Promise<void> {
   await presentActiveCanvas();
   useSessionStore
     .getState()
-    .setStatusMessage(
-      `Document: ${useSessionStore.getState().document.title}`,
-    );
+    .setStatusMessage(`Document: ${useSessionStore.getState().document.title}`);
 }
 
 export function DocumentTabs(): ReactNode {
@@ -148,17 +123,11 @@ export function DocumentTabs(): ReactNode {
             const id = useSessionStore.getState().activeTabId;
             const d = useSessionStore.getState().document;
             if (id) {
-              const { coreSyncNewDocument, isCorePaintAvailable } = await import(
-                '../viewport/corePaint.js'
-              );
+              const { coreSyncNewDocument, isCorePaintAvailable } =
+                await import('../viewport/corePaint.js');
               if (isCorePaintAvailable()) {
                 const bg = d.activeLayerId ?? d.roots[0] ?? 'bg';
-                await coreSyncNewDocument(
-                  d.documentId ?? id,
-                  d.width,
-                  d.height,
-                  bg,
-                );
+                await coreSyncNewDocument(d.documentId ?? id, d.width, d.height, bg);
               }
               await presentActiveCanvas();
             }

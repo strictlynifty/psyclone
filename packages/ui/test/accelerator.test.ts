@@ -8,11 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  asCommandId,
-  registerCommand,
-  resetCommandRegistry,
-} from '@psyclone/ui-state';
+import { asCommandId, registerCommand, resetCommandRegistry } from '@psyclone/ui-state';
 
 import {
   formatAccelerator,
@@ -41,9 +37,7 @@ describe('parseAccelerator', () => {
   });
 
   it('parses CommandOrControl as an alias of CmdOrCtrl', () => {
-    expect(parseAccelerator('CommandOrControl+O')).toEqual(
-      parseAccelerator('CmdOrCtrl+O'),
-    );
+    expect(parseAccelerator('CommandOrControl+O')).toEqual(parseAccelerator('CmdOrCtrl+O'));
   });
 
   it('parses function keys preserving case', () => {
@@ -60,10 +54,9 @@ describe('parseAccelerator', () => {
 });
 
 describe('matchesAccelerator', () => {
-  const ev = (partial: Partial<KeyboardEvent>): Pick<
-    KeyboardEvent,
-    'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'
-  > => ({
+  const ev = (
+    partial: Partial<KeyboardEvent>,
+  ): Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'> => ({
     key: partial.key ?? '',
     ctrlKey: partial.ctrlKey ?? false,
     altKey: partial.altKey ?? false,
@@ -73,47 +66,29 @@ describe('matchesAccelerator', () => {
 
   it('matches Ctrl+Shift+S on Windows (ctrl, no meta)', () => {
     expect(
-      matchesAccelerator(
-        ev({ key: 'S', ctrlKey: true, shiftKey: true }),
-        'CmdOrCtrl+Shift+S',
-      ),
+      matchesAccelerator(ev({ key: 'S', ctrlKey: true, shiftKey: true }), 'CmdOrCtrl+Shift+S'),
     ).toBe(true);
   });
 
   it('matches ⌘⇧S on macOS (meta, no ctrl)', () => {
     expect(
-      matchesAccelerator(
-        ev({ key: 'S', metaKey: true, shiftKey: true }),
-        'CmdOrCtrl+Shift+S',
-      ),
+      matchesAccelerator(ev({ key: 'S', metaKey: true, shiftKey: true }), 'CmdOrCtrl+Shift+S'),
     ).toBe(true);
   });
 
   it('does not match Ctrl+S against Ctrl+Shift+S', () => {
-    expect(
-      matchesAccelerator(
-        ev({ key: 's', ctrlKey: true }),
-        'CmdOrCtrl+Shift+S',
-      ),
-    ).toBe(false);
+    expect(matchesAccelerator(ev({ key: 's', ctrlKey: true }), 'CmdOrCtrl+Shift+S')).toBe(false);
   });
 
   it('does not match Ctrl+Shift+S against Ctrl+S (subset safety)', () => {
-    expect(
-      matchesAccelerator(
-        ev({ key: 'S', ctrlKey: true, shiftKey: true }),
-        'CmdOrCtrl+S',
-      ),
-    ).toBe(false);
+    expect(matchesAccelerator(ev({ key: 'S', ctrlKey: true, shiftKey: true }), 'CmdOrCtrl+S')).toBe(
+      false,
+    );
   });
 
   it('matches the letter case-insensitively', () => {
-    expect(matchesAccelerator(ev({ key: 'z', ctrlKey: true }), 'CmdOrCtrl+Z')).toBe(
-      true,
-    );
-    expect(matchesAccelerator(ev({ key: 'Z', ctrlKey: true }), 'CmdOrCtrl+Z')).toBe(
-      true,
-    );
+    expect(matchesAccelerator(ev({ key: 'z', ctrlKey: true }), 'CmdOrCtrl+Z')).toBe(true);
+    expect(matchesAccelerator(ev({ key: 'Z', ctrlKey: true }), 'CmdOrCtrl+Z')).toBe(true);
   });
 });
 

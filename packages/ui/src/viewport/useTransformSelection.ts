@@ -30,11 +30,7 @@ import {
   statusTransformSelectionCommitted,
   transformSelectionPreviewLabel,
 } from '../tools/type/textWarp.js';
-import {
-  coreSelectionBounds,
-  coreSetSelectionRect,
-  isCorePaintAvailable,
-} from './corePaint.js';
+import { coreSelectionBounds, coreSetSelectionRect, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 let basemap: HTMLCanvasElement | null = null;
@@ -119,9 +115,7 @@ function paintSelXform(
 
 async function endSession(commit: boolean): Promise<void> {
   if (!active) return;
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   const t = getT();
   const d = useSessionStore.getState().document;
   active = false;
@@ -149,9 +143,7 @@ async function endSession(commit: boolean): Promise<void> {
 
 export async function beginTransformSelectionSession(): Promise<boolean> {
   if (active) return true;
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas || !isCorePaintAvailable()) {
     useSessionStore.getState().setStatusMessage(statusNothingToTransform());
     return false;
@@ -178,9 +170,7 @@ export async function beginTransformSelectionSession(): Promise<boolean> {
   paintSelXform(canvas, d.width, d.height, v.zoom, v.panX, v.panY, t);
   useSessionStore
     .getState()
-    .setStatusMessage(
-      'Transform Selection · drag handles · Enter commit · Esc cancel',
-    );
+    .setStatusMessage('Transform Selection · drag handles · Enter commit · Esc cancel');
   return true;
 }
 
@@ -235,9 +225,7 @@ export function useTransformSelectionTool(): void {
 
     const onDown = (e: PointerEvent): void => {
       if (!active) return;
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       if (!canvas) return;
       const t = getT();
       if (!t) return;
@@ -271,9 +259,7 @@ export function useTransformSelectionTool(): void {
 
     const onMove = (e: PointerEvent): void => {
       if (!active || !drag.current) return;
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       if (!canvas) return;
       const p = mapEvent(e, canvas);
       if (!p) return;

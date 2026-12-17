@@ -219,15 +219,10 @@ export class CoreClient implements CoreHandle {
   }
 
   /** P6-15: coarse artboard op on DocTree membership/geometry. */
-  async artboardOp(
-    request: Record<string, unknown>,
-  ): Promise<Result<unknown, CoreError>> {
+  async artboardOp(request: Record<string, unknown>): Promise<Result<unknown, CoreError>> {
     if (this.#disposed || this.#poisoned) return err(this.#deadError());
     try {
-      const frame = await this.#transport.call(
-        'artboardOp',
-        JSON.stringify(request),
-      );
+      const frame = await this.#transport.call('artboardOp', JSON.stringify(request));
       return decodeWireResult(frame);
     } catch (cause) {
       return err(this.#poison(cause));

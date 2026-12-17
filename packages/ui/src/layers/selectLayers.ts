@@ -94,10 +94,7 @@ function uniqueIds(ids: readonly string[]): string[] {
  * Layers the Move tool should translate together:
  * multi-select if it includes the primary (active/drag) id, else just primary.
  */
-export function moveTargetLayerIds(
-  primaryId: string,
-  selectedIds: readonly string[],
-): string[] {
+export function moveTargetLayerIds(primaryId: string, selectedIds: readonly string[]): string[] {
   if (selectedIds.length > 1 && selectedIds.includes(primaryId)) {
     return uniqueIds([...selectedIds]);
   }

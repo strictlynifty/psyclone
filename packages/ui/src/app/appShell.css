@@ -1540,13 +1540,7 @@ html[data-psy-screen-mode='2'] .psy-menu-bar {
   height: 240px;
   border: 1px dashed var(--psy-accent, #5b9bd5);
   border-radius: 4px;
-  background: repeating-linear-gradient(
-    45deg,
-    #1a1a1e,
-    #1a1a1e 8px,
-    #222228 8px,
-    #222228 16px
-  );
+  background: repeating-linear-gradient(45deg, #1a1a1e, #1a1a1e 8px, #222228 8px, #222228 16px);
   cursor: crosshair;
   touch-action: none;
 }

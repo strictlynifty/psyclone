@@ -42,9 +42,7 @@ describe('builtin workspaces P3-25', () => {
   });
 
   it('findWorkspace by name', () => {
-    expect(findWorkspace(DEFAULT_DOCK, 'painting')?.id).toBe(
-      'ws-builtin-painting',
-    );
+    expect(findWorkspace(DEFAULT_DOCK, 'painting')?.id).toBe('ws-builtin-painting');
   });
 
   it('resetToBuiltinWorkspace', () => {

@@ -54,12 +54,7 @@ describe('psdWriteOrder groups P2-32', () => {
       dirty: false,
     };
     const order = flattenMirrorToPsdWriteOrder(doc);
-    expect(order.map((e) => e.kind)).toEqual([
-      'pixel',
-      'groupMarker',
-      'pixel',
-      'groupMarker',
-    ]);
+    expect(order.map((e) => e.kind)).toEqual(['pixel', 'groupMarker', 'pixel', 'groupMarker']);
     expect(order[0]).toMatchObject({ kind: 'pixel', name: 'Bg' });
     expect(order[1]).toMatchObject({ kind: 'groupMarker', sectionDivider: 3 });
     expect(order[2]).toMatchObject({ kind: 'pixel', name: 'Child', opacity: 200 });

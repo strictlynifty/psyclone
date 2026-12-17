@@ -144,13 +144,7 @@ if (argv.includes('--checklist')) {
 if (argv[0] === '--assert-journal' && argv[1]) {
   const scanResult = await scan(argv[1]);
   const pass = scanResult.needsRecovery >= 1;
-  console.log(
-    JSON.stringify(
-      { suite: 'assert_journal', pass, ...scanResult },
-      null,
-      2,
-    ),
-  );
+  console.log(JSON.stringify({ suite: 'assert_journal', pass, ...scanResult }, null, 2));
   process.exit(pass ? 0 : 1);
 }
 
@@ -213,8 +207,8 @@ try {
   report.steps.push({ step: 'openOnlyDirty', openOnly });
 
   // Heal/patch labels present in mid-stroke journal (P3-26 submitPaint journal).
-  const midLabels = JSON.parse(scen.json).records
-    .filter((r) => r.kind === 'commit')
+  const midLabels = JSON.parse(scen.json)
+    .records.filter((r) => r.kind === 'commit')
     .map((r) => r.label);
   const hasHealPath = midLabels.some(
     (l) => typeof l === 'string' && (l.includes('heal') || l.includes('patch')),
@@ -222,12 +216,7 @@ try {
   report.steps.push({ step: 'healPatchLabels', hasHealPath, midLabels });
 
   report.pass =
-    midDirty &&
-    scan1.needsRecovery >= 1 &&
-    ckOk &&
-    !cleanListedDirty &&
-    openOnly &&
-    hasHealPath;
+    midDirty && scan1.needsRecovery >= 1 && ckOk && !cleanListedDirty && openOnly && hasHealPath;
   report.summary = {
     midDirty,
     found: scan1.needsRecovery,

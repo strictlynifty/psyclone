@@ -20,7 +20,13 @@ const B1 = [
   { id: 'P5', name: 'Layer reorder 60', hardMs: 100, stretchMs: 33 },
   { id: 'P6', name: 'Adjustment drag frame', hardMs: 16.7, stretchMs: 8.3 },
   { id: 'P7', name: 'Adjustment commit', hardMs: 300, stretchMs: 100 },
-  { id: 'P8', name: 'PSD open structured', hardMs: null, stretchMs: null, note: '120ms/MB+40ms/layer' },
+  {
+    id: 'P8',
+    name: 'PSD open structured',
+    hardMs: null,
+    stretchMs: null,
+    note: '120ms/MB+40ms/layer',
+  },
   { id: 'P9', name: 'PSD first paint', hardMs: 500, stretchMs: 200 },
   { id: 'P10', name: 'Save psy', hardMs: null, stretchMs: null, note: '80ms/MB' },
   { id: 'P11', name: 'Export PNG 6k×4k', hardMs: 3000, stretchMs: 1000 },
@@ -63,7 +69,7 @@ md += `- cargo test -p psyclone-core --lib: **${testOk ? 'PASS' : 'FAIL'}** in $
 md += `## B.1 budget gap table\n\n`;
 md += `| ID | Operation | Hard | Stretch | Measured | Status |\n|---|---|---|---|---|---|\n`;
 for (const b of B1) {
-  const hard = b.hardMs != null ? `${b.hardMs} ms` : b.note ?? '—';
+  const hard = b.hardMs != null ? `${b.hardMs} ms` : (b.note ?? '—');
   const stretch = b.stretchMs != null ? `${b.stretchMs} ms` : '—';
   md += `| ${b.id} | ${b.name} | ${hard} | ${stretch} | *unmeasured on reference* | **GAP** |\n`;
 }

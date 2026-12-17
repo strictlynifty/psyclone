@@ -154,8 +154,7 @@ export class WebGpuBackend implements GpuBackend {
       void device.lost.then((info) => {
         this.#lost = true;
         this.#deadAll();
-        const reason: LostReason =
-          info.reason === 'destroyed' ? 'device-lost' : 'unknown';
+        const reason: LostReason = info.reason === 'destroyed' ? 'device-lost' : 'unknown';
         for (const cb of this.#lostCbs) cb(reason);
       });
     } catch {
@@ -202,12 +201,7 @@ export class WebGpuBackend implements GpuBackend {
     this.#textures.delete(t.id);
   }
 
-  writeTexture(
-    t: TextureHandle,
-    r: DocRect,
-    data: ArrayBufferView,
-    bytesPerRow: number,
-  ): void {
+  writeTexture(t: TextureHandle, r: DocRect, data: ArrayBufferView, bytesPerRow: number): void {
     this.#requireDevice();
     const e = this.#textures.get(t.id);
     if (!e) throw new Error(`unknown texture ${t.id}`);
@@ -320,9 +314,7 @@ export class WebGpuBackend implements GpuBackend {
             } else {
               // Cross-format: sample blit rgba8 → A6 float RT.
               if (!this.#sampleBlit) {
-                this.#sampleBlit = createSampleBlitResources(
-                  device as unknown as SampleBlitDevice,
-                );
+                this.#sampleBlit = createSampleBlitResources(device as unknown as SampleBlitDevice);
               }
               let did = false;
               if (this.#sampleBlit) {
@@ -369,11 +361,7 @@ export class WebGpuBackend implements GpuBackend {
     return { id: this.#frame, submittedAt: t1 };
   }
 
-  present(
-    _token: FrameToken,
-    _viewport: DocRect,
-    displayLut: TextureHandle | null,
-  ): void {
+  present(_token: FrameToken, _viewport: DocRect, displayLut: TextureHandle | null): void {
     this.#requireDevice();
     // P2-09: WebGPU fullscreen lut.wgsl needs a colour attachment from the
     // composite IR (document still presents via CPU FlattenRgba). Count the

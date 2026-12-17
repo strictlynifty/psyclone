@@ -46,9 +46,8 @@ describe('crash recovery kill simulation P3-26 / exit #9', () => {
   });
 
   it('persist round-trip after kill still dirty', () => {
-    let j = emptyJournal('doc-persist');
-    j = journalOpen(j, 'doc-persist', 0, 1);
-    j = journalCommit(j, 'mid-stroke', 1, {}, 2);
+    const opened = journalOpen(emptyJournal('doc-persist'), 'doc-persist', 0, 1);
+    journalCommit(opened, 'mid-stroke', 1, {}, 2);
     // saveJournal already called; reload
     const back = loadJournal();
     expect(journalNeedsRecovery(back)).toBe(true);
@@ -93,13 +92,8 @@ describe('crash recovery kill simulation P3-26 / exit #9', () => {
   });
 
   it('planRecovery journalOnly when dirty without psy', async () => {
-    const {
-      planRecovery,
-      emptyJournal,
-      journalOpen,
-      journalCommit,
-      clearJournalStorage,
-    } = await import('../src/history/crashJournal.js');
+    const { planRecovery, emptyJournal, journalOpen, journalCommit, clearJournalStorage } =
+      await import('../src/history/crashJournal.js');
     clearJournalStorage();
     let j = emptyJournal('no-psy');
     j = journalOpen(j, 'no-psy', 0, 1);

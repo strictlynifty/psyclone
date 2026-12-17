@@ -129,11 +129,7 @@ void main() {
 }
 `;
 
-function compile(
-  gl: WebGL2RenderingContext,
-  type: number,
-  src: string,
-): WebGLShader | null {
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
   const sh = gl.createShader(type);
   if (!sh) return null;
   gl.shaderSource(sh, src);
@@ -154,9 +150,7 @@ export interface CompositePassResources {
   readonly blendModeLoc: WebGLUniformLocation | null;
 }
 
-export function createCompositePass(
-  gl: WebGL2RenderingContext,
-): CompositePassResources | null {
+export function createCompositePass(gl: WebGL2RenderingContext): CompositePassResources | null {
   const vs = compile(gl, gl.VERTEX_SHADER, VS);
   const fs = compile(gl, gl.FRAGMENT_SHADER, FS);
   if (!vs || !fs) {

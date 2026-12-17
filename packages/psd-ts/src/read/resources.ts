@@ -62,8 +62,7 @@ export function readImageResources(
   const out: ImageResource[] = [];
   let off = start;
   while (off + 12 <= end) {
-    const sig =
-      String.fromCharCode(u8[off]!, u8[off + 1]!, u8[off + 2]!, u8[off + 3]!);
+    const sig = String.fromCharCode(u8[off]!, u8[off + 1]!, u8[off + 2]!, u8[off + 3]!);
     if (sig !== '8BIM' && sig !== 'MeSa') break;
     off += 4;
     const id = readU16(view, off);

@@ -23,17 +23,8 @@ export {
   encodeArtd,
   nestLayersIntoArtboardGroups,
 } from './artboards.js';
-export type {
-  ArtboardBgExport,
-  ArtboardExport,
-  ArtboardGroupMarker,
-} from './artboards.js';
-export type {
-  WriteDocument,
-  WriteLayer,
-  WriteLayerMask,
-  WriteExtraChannel,
-} from './tier2.js';
+export type { ArtboardBgExport, ArtboardExport, ArtboardGroupMarker } from './artboards.js';
+export type { WriteDocument, WriteLayer, WriteLayerMask, WriteExtraChannel } from './tier2.js';
 export {
   encodeAlphaChannelNames,
   decodeAlphaChannelNames,
@@ -50,8 +41,4 @@ export {
   writeModelledPsd,
   writePsdWithModelledLayers,
 } from './layers.js';
-export type {
-  ModelledLayerKind,
-  ModelledWriteDocument,
-  ModelledWriteLayer,
-} from './layers.js';
+export type { ModelledLayerKind, ModelledWriteDocument, ModelledWriteLayer } from './layers.js';

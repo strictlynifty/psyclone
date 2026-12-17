@@ -40,9 +40,7 @@ export function IndexedColorDialog({
     last.source === 'custom' ? 'custom' : last.source,
   );
   const [table, setTable] = useState<HostPalette>(() =>
-    last.custom && last.custom.length > 0
-      ? last.custom
-      : buildGrayPalette(last.colors),
+    last.custom && last.custom.length > 0 ? last.custom : buildGrayPalette(last.colors),
   );
 
   useEffect(() => {
@@ -51,11 +49,7 @@ export function IndexedColorDialog({
     setColors(L.colors);
     setDither(L.dither);
     setSource(L.source === 'custom' ? 'custom' : L.source);
-    setTable(
-      L.custom && L.custom.length > 0
-        ? L.custom
-        : buildGrayPalette(L.colors),
-    );
+    setTable(L.custom && L.custom.length > 0 ? L.custom : buildGrayPalette(L.colors));
   }, [open]);
 
   const preview = useMemo(() => {
@@ -245,11 +239,7 @@ export interface BitmapDialogProps {
   readonly onApply: (opts: BitmapOptions) => void;
 }
 
-export function BitmapDialog({
-  open,
-  onCancel,
-  onApply,
-}: BitmapDialogProps): ReactNode {
+export function BitmapDialog({ open, onCancel, onApply }: BitmapDialogProps): ReactNode {
   const last = getLastBitmapOptions();
   const [threshold, setThreshold] = useState(last.threshold);
   const [method, setMethod] = useState<BitmapMethod>(last.method);
@@ -365,9 +355,7 @@ export function BitmapDialog({
             type="button"
             className="psy-layer-blend"
             data-testid="bitmap-apply"
-            onClick={() =>
-              onApply({ threshold, method, cellSize, angleDeg })
-            }
+            onClick={() => onApply({ threshold, method, cellSize, angleDeg })}
           >
             {t('common.ok')}
           </button>

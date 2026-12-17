@@ -61,9 +61,7 @@ describe('icoDecode', () => {
 
   it('sync path skips pure PNG-in-ICO (async handles those)', () => {
     // ICONDIR + one entry pointing at a PNG signature payload (not BITMAP).
-    const pngSig = new Uint8Array([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
-    ]);
+    const pngSig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
     const out = new Uint8Array(22 + pngSig.length);
     out[2] = 1;
     out[4] = 1;

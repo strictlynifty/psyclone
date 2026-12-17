@@ -58,10 +58,7 @@ export function PatternsPanel(): ReactNode {
           {t('hist.refresh')}
         </button>
       </div>
-      <ul
-        data-testid="patterns-list"
-        style={{ listStyle: 'none', margin: 0, padding: 0 }}
-      >
+      <ul data-testid="patterns-list" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {patterns.length === 0 ? (
           <li className="psy-panel-hint">{t('patterns.empty')}</li>
         ) : (
@@ -80,11 +77,7 @@ export function PatternsPanel(): ReactNode {
                   borderBottom: '1px solid var(--psy-border, #333)',
                 }}
               >
-                <PatternThumb
-                  width={p.width}
-                  height={p.height}
-                  rgba={thumb}
-                />
+                <PatternThumb width={p.width} height={p.height} rgba={thumb} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12 }}>{p.name}</div>
                   <div className="psy-panel-hint" style={{ margin: 0 }}>
@@ -96,17 +89,11 @@ export function PatternsPanel(): ReactNode {
                   type="button"
                   className="psy-layer-blend"
                   disabled={!hasPx}
-                  title={
-                    hasPx
-                      ? 'Fill active layer with this pattern'
-                      : 'No pixel tile'
-                  }
+                  title={hasPx ? 'Fill active layer with this pattern' : 'No pixel tile'}
                   onClick={() => {
                     setLastPatternId(p.id);
                     void runCommand(asCommandId('edit.fillPattern'));
-                    useSessionStore
-                      .getState()
-                      .setStatusMessage(`Fill pattern “${p.name}”`);
+                    useSessionStore.getState().setStatusMessage(`Fill pattern “${p.name}”`);
                   }}
                 >
                   Fill

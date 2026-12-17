@@ -17,10 +17,7 @@ import {
 import { extractLfx2StyleJson } from './read/lfx2Style.js';
 import type { LayerTreeNode, PsdLayerRecord } from './read/tier2.js';
 import { layersToTree, readPsdTier2 } from './read/tier2.js';
-import {
-  collectArtboardsFromTagged,
-  collectMembershipFromLayerOrder,
-} from './write/artboards.js';
+import { collectArtboardsFromTagged, collectMembershipFromLayerOrder } from './write/artboards.js';
 import type { ArtboardExport } from './write/artboards.js';
 import { decodeLayerCmls, extractCmlsFromShmd } from './write/layerComps.js';
 
@@ -198,9 +195,7 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
         : `psyS styles: ${styleLayers}`,
     );
   }
-  const lfxPreserve = bag.blocks.filter((b) =>
-    SHALLOW_REEMIT_TAGGED_KEYS.has(b.key),
-  ).length;
+  const lfxPreserve = bag.blocks.filter((b) => SHALLOW_REEMIT_TAGGED_KEYS.has(b.key)).length;
   if (lfxPreserve > 0) {
     notes.push(`preserve lfx raw: ${lfxPreserve}`);
   }
@@ -264,8 +259,7 @@ export function ingestPsd(buf: ArrayBufferView | ArrayBuffer): IngestedDocument 
       colorRgb: c.colorRgb,
     })),
     layerComps: r.layerComps.length > 0 ? r.layerComps : undefined,
-    layerCompEnables:
-      layerCompEnables.length > 0 ? layerCompEnables : undefined,
+    layerCompEnables: layerCompEnables.length > 0 ? layerCompEnables : undefined,
     artboards: artboards.length > 0 ? artboards : undefined,
     artboardMembershipByName:
       artboardMembershipByName.size > 0 ? artboardMembershipByName : undefined,
@@ -286,9 +280,7 @@ function nodeToIngested(
       blendMode: n.blendMode === 'pass' ? 'pass' : n.blendMode,
       opacity: n.opacity,
       open: n.open,
-      children: n.children.map((c) =>
-        nodeToIngested(c, docW, docH, onMask, onStyle),
-      ),
+      children: n.children.map((c) => nodeToIngested(c, docW, docH, onMask, onStyle)),
     };
   }
   const px = layerToPixel(n.layer);
@@ -333,8 +325,7 @@ export function extractPsyStyleJson(L: PsdLayerRecord): string | null {
 function layerToPixel(L: PsdLayerRecord): IngestedPixelLayer {
   const width = Math.max(0, L.right - L.left);
   const height = Math.max(0, L.bottom - L.top);
-  const rgba =
-    width > 0 && height > 0 ? assembleLayerRgba(L, width, height) : null;
+  const rgba = width > 0 && height > 0 ? assembleLayerRgba(L, width, height) : null;
   return {
     kind: 'pixel',
     name: L.unicodeName ?? L.name,

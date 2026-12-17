@@ -3,10 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-  tabToPaintEffect,
-  type StyleEffectTab,
-} from '../src/panels/style/LayerStyleDialog.js';
+import { tabToPaintEffect, type StyleEffectTab } from '../src/panels/style/LayerStyleDialog.js';
 
 const TABS: StyleEffectTab[] = [
   'dropShadow',

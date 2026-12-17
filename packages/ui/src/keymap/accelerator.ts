@@ -119,10 +119,7 @@ function normalizeEventKey(key: string): string {
  * so accelerators with overlapping modifier subsets stay distinct.
  */
 export function matchesAccelerator(
-  event: Pick<
-    KeyboardEvent,
-    'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'
-  >,
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>,
   accel: string,
 ): boolean {
   const parsed = parseAccelerator(accel);
@@ -131,17 +128,12 @@ export function matchesAccelerator(
 }
 
 export function matchesParsed(
-  event: Pick<
-    KeyboardEvent,
-    'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'
-  >,
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>,
   parsed: ParsedAccelerator,
 ): boolean {
   // CmdOrCtrl: either Ctrl OR Meta must be pressed; others must NOT be pressed.
   const wantsCtrlOrMeta = parsed.ctrl && parsed.meta;
-  const ctrlOk = wantsCtrlOrMeta
-    ? event.ctrlKey || event.metaKey
-    : event.ctrlKey === parsed.ctrl;
+  const ctrlOk = wantsCtrlOrMeta ? event.ctrlKey || event.metaKey : event.ctrlKey === parsed.ctrl;
   const metaOk = wantsCtrlOrMeta ? true : event.metaKey === parsed.meta;
   if (!ctrlOk || !metaOk) return false;
   if (event.altKey !== parsed.alt) return false;

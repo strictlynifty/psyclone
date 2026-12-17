@@ -37,10 +37,7 @@ export function exposureMultiplier(stops: number): number {
  * Apply exposure to a straight RGBA8 buffer in place (display-referred).
  * Used when document bitDepth is 32 and preview is enabled.
  */
-export function applyF32PreviewRgba8(
-  rgba: Uint8ClampedArray | Uint8Array,
-  stops: number,
-): void {
+export function applyF32PreviewRgba8(rgba: Uint8ClampedArray | Uint8Array, stops: number): void {
   if (Math.abs(stops) < 1e-6) return;
   const m = exposureMultiplier(stops);
   const n = Math.floor(rgba.length / 4);

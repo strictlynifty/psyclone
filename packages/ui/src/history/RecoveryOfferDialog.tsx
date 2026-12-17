@@ -48,8 +48,7 @@ export function RecoveryOfferDialog({
         <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.45, opacity: 0.9 }}>
           {offer.body}
         </p>
-        {offer.plan.kind === 'restoreCheckpoint' &&
-        offer.plan.labelsAfterCheckpoint.length > 0 ? (
+        {offer.plan.kind === 'restoreCheckpoint' && offer.plan.labelsAfterCheckpoint.length > 0 ? (
           <p
             data-testid="recovery-post-labels"
             style={{ fontSize: 12, opacity: 0.7, marginBottom: 12 }}
@@ -70,9 +69,7 @@ export function RecoveryOfferDialog({
             onClick={onRestore}
             style={{ fontWeight: 600 }}
           >
-            {offer.canRestorePixels
-              ? t('recovery.restore')
-              : t('recovery.noCheckpoint')}
+            {offer.canRestorePixels ? t('recovery.restore') : t('recovery.noCheckpoint')}
           </button>
         </div>
       </div>

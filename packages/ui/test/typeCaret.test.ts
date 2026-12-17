@@ -23,14 +23,14 @@ describe('type caret / IME P3-17', () => {
   });
 
   it('replaces selection on insert', () => {
-    let s = selectAll(DEFAULT_TYPE_STATE, 5);
+    const s = selectAll(DEFAULT_TYPE_STATE, 5);
     const r = insertText('Hello', s, 'X');
     expect(r.text).toBe('X');
     expect(r.state.selection).toBeNull();
   });
 
   it('delete backward and forward', () => {
-    let s = { ...DEFAULT_TYPE_STATE, caret: { offset: 3, preferNext: false } };
+    const s = { ...DEFAULT_TYPE_STATE, caret: { offset: 3, preferNext: false } };
     let r = deleteText('abcd', s, 'backward');
     expect(r.text).toBe('abd');
     expect(r.state.caret.offset).toBe(2);

@@ -7,10 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  listRecentColors,
-  pushRecentColor,
-} from '../../color/recentColors.js';
+import { listRecentColors, pushRecentColor } from '../../color/recentColors.js';
 import { t } from '../../i18n/index.js';
 import {
   addSwatch,
@@ -175,9 +172,7 @@ export function ColorSwatchesPanel(): ReactNode {
             onClick={(e) => {
               if (e.altKey) {
                 persist(removeSwatch(h, swatches));
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(`Removed swatch ${h}`);
+                useSessionStore.getState().setStatusMessage(`Removed swatch ${h}`);
                 return;
               }
               setFg(h);
@@ -201,9 +196,7 @@ export function ColorSwatchesPanel(): ReactNode {
             const next = addSwatch(fg, swatches);
             if (next) {
               persist(next);
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Added swatch ${fg}`);
+              useSessionStore.getState().setStatusMessage(`Added swatch ${fg}`);
             }
           }}
         >
@@ -253,9 +246,7 @@ export function ColorSwatchesPanel(): ReactNode {
           </div>
         </>
       ) : null}
-      <p className="psy-panel-hint">
-        Click swatch → FG · right-click → BG · Alt-click remove
-      </p>
+      <p className="psy-panel-hint">Click swatch → FG · right-click → BG · Alt-click remove</p>
     </div>
   );
 }

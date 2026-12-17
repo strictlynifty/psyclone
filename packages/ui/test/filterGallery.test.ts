@@ -17,8 +17,6 @@ describe('filterGallery', () => {
   it('filters by category', () => {
     const blur = filterGalleryByCategory('Blur');
     expect(blur.every((i) => i.category === 'Blur')).toBe(true);
-    expect(filterGalleryByCategory('all').length).toBe(
-      FILTER_GALLERY_ITEMS.length,
-    );
+    expect(filterGalleryByCategory('all').length).toBe(FILTER_GALLERY_ITEMS.length);
   });
 });

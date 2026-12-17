@@ -135,19 +135,9 @@ export interface GpuBackend {
 
   createTexture(d: TextureDesc): TextureHandle;
   destroyTexture(t: TextureHandle): void;
-  writeTexture(
-    t: TextureHandle,
-    r: DocRect,
-    data: ArrayBufferView,
-    bytesPerRow: number,
-  ): void;
+  writeTexture(t: TextureHandle, r: DocRect, data: ArrayBufferView, bytesPerRow: number): void;
   readTexture(t: TextureHandle, r: DocRect): Promise<ArrayBuffer>;
-  copyTexture(
-    src: TextureHandle,
-    srcRect: DocRect,
-    dst: TextureHandle,
-    dstOrigin: DocPoint,
-  ): void;
+  copyTexture(src: TextureHandle, srcRect: DocRect, dst: TextureHandle, dstOrigin: DocPoint): void;
   generateMips(t: TextureHandle, levels: number): void;
   createBuffer(d: BufferDesc): BufferHandle;
   destroyBuffer(b: BufferHandle): void;
@@ -157,20 +147,14 @@ export interface GpuBackend {
   precompile(keys: readonly ShaderKey[]): Promise<void>;
 
   submit(graph: RenderGraph): FrameToken;
-  present(
-    token: FrameToken,
-    viewport: DocRect,
-    displayLut: TextureHandle | null,
-  ): void;
+  present(token: FrameToken, viewport: DocRect, displayLut: TextureHandle | null): void;
   stats(token: FrameToken): PresentStats;
 }
 
 /** Assert a format is not sRGB for document pixels (Spine C8). */
 export function assertNotSrgbDocumentFormat(format: string): void {
   if (format.toLowerCase().includes('srgb')) {
-    throw new Error(
-      `document pixel format must not be sRGB (Spine C8 / 05 §7.2): got ${format}`,
-    );
+    throw new Error(`document pixel format must not be sRGB (Spine C8 / 05 §7.2): got ${format}`);
   }
 }
 

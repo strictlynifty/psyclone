@@ -5,10 +5,7 @@
  * Also applies **P6-10** 32-bit preview exposure when document is F32.
  */
 
-import {
-  applyF32PreviewRgba8,
-  getF32Preview,
-} from './f32Preview.js';
+import { applyF32PreviewRgba8, getF32Preview } from './f32Preview.js';
 import {
   proofGamutWarningActive,
   proofPaperWhiteActive,
@@ -35,8 +32,7 @@ export function applyProofPresentToCanvas(
   docBitDepth: 8 | 16 | 32 = 8,
 ): void {
   const f32Prev = getF32Preview();
-  const wantF32 =
-    docBitDepth === 32 && f32Prev.enabled && Math.abs(f32Prev.exposure) > 1e-6;
+  const wantF32 = docBitDepth === 32 && f32Prev.enabled && Math.abs(f32Prev.exposure) > 1e-6;
   if (!proofPresentActive() && !wantF32) return;
   if (dw < 1 || dh < 1) return;
   const x = Math.max(0, Math.floor(ox));

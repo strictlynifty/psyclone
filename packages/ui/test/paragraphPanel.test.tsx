@@ -27,15 +27,9 @@ describe('ParagraphPanel P3-18', () => {
       target: { value: '12' },
     });
     fireEvent.click(screen.getByTestId('para-hyphenate'));
-    expect((screen.getByTestId('para-space-before') as HTMLInputElement).value).toBe(
-      '8',
-    );
-    expect((screen.getByTestId('para-space-after') as HTMLInputElement).value).toBe(
-      '12',
-    );
-    expect((screen.getByTestId('para-hyphenate') as HTMLInputElement).checked).toBe(
-      true,
-    );
+    expect((screen.getByTestId('para-space-before') as HTMLInputElement).value).toBe('8');
+    expect((screen.getByTestId('para-space-after') as HTMLInputElement).value).toBe('12');
+    expect((screen.getByTestId('para-hyphenate') as HTMLInputElement).checked).toBe(true);
   });
 
   it('exposes left/right indent', () => {
@@ -46,11 +40,7 @@ describe('ParagraphPanel P3-18', () => {
     fireEvent.change(screen.getByTestId('para-right-indent'), {
       target: { value: '24' },
     });
-    expect((screen.getByTestId('para-left-indent') as HTMLInputElement).value).toBe(
-      '16',
-    );
-    expect((screen.getByTestId('para-right-indent') as HTMLInputElement).value).toBe(
-      '24',
-    );
+    expect((screen.getByTestId('para-left-indent') as HTMLInputElement).value).toBe('16');
+    expect((screen.getByTestId('para-right-indent') as HTMLInputElement).value).toBe('24');
   });
 });

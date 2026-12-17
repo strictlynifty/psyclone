@@ -30,10 +30,7 @@ export interface AcceleratorBinding {
 
 /** Returns the first command whose accelerator matches `event`, if any. */
 export function findMatchingCommand(
-  event: Pick<
-    KeyboardEvent,
-    'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'
-  >,
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>,
   commands: readonly CommandDescriptor[] = allCommands(),
 ): CommandDescriptor | null {
   for (const c of commands) {
@@ -56,15 +53,7 @@ function isTextTarget(target: EventTarget | null): boolean {
     const t = ((el as HTMLInputElement).type || 'text').toLowerCase();
     // Checkboxes / buttons / ranges don't eat key input in a way that should
     // block shortcuts, but text-like inputs do.
-    const textLike = new Set([
-      'text',
-      'search',
-      'url',
-      'email',
-      'tel',
-      'password',
-      'number',
-    ]);
+    const textLike = new Set(['text', 'search', 'url', 'email', 'tel', 'password', 'number']);
     return textLike.has(t);
   }
   return false;

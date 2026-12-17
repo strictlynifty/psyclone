@@ -39,9 +39,7 @@ describe('viewCommands', () => {
   it('zoomMarqueeDocRect rejects tiny drags', () => {
     const map = (x: number, y: number) => ({ x, y });
     expect(zoomMarqueeDocRect(10, 10, 12, 12, map)).toBeNull();
-    expect(
-      zoomMarqueeDocRect(0, 0, ZOOM_MARQUEE_MIN_CSS_PX - 1, 0, map),
-    ).toBeNull();
+    expect(zoomMarqueeDocRect(0, 0, ZOOM_MARQUEE_MIN_CSS_PX - 1, 0, map)).toBeNull();
   });
 
   it('zoomMarqueeDocRect normalizes and maps CSS→doc', () => {

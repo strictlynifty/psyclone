@@ -103,9 +103,7 @@ export function planMirrorRasterize(
     warnings.push('Active layer is not a fill; proceeding as generic rasterize.');
   }
   if (target === 'smartObject' || k === 'smartObject') {
-    warnings.push(
-      'Rasterizing a smart object discards transform editability and smart filters.',
-    );
+    warnings.push('Rasterizing a smart object discards transform editability and smart filters.');
     if ((layer.smartFilters?.length ?? 0) > 0) {
       warnings.push(
         `${layer.smartFilters!.length} smart filter(s) will be baked into pixels or dropped.`,
@@ -124,7 +122,9 @@ export function planMirrorRasterize(
         warnings.push('No user/vector mask on this layer.');
         canProceed = false;
       } else {
-        warnings.push('Rasterize Vector Mask: mask is already raster A8 in paint host; link may clear.');
+        warnings.push(
+          'Rasterize Vector Mask: mask is already raster A8 in paint host; link may clear.',
+        );
       }
     }
     if (target === 'fill' && k === 'fill') {

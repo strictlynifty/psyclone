@@ -5,11 +5,7 @@
  * Flyout membership is defined once in `toolbarSlots.ts` (`02` §5.1).
  */
 
-import {
-  flyoutGroupsFromSlots,
-  slotForTool,
-  TOOLBAR_SLOTS,
-} from './toolbarSlots.js';
+import { flyoutGroupsFromSlots, slotForTool, TOOLBAR_SLOTS } from './toolbarSlots.js';
 
 /** Tools that use brush size/hardness/opacity digit shortcuts. */
 export const PAINTING_TOOL_IDS = new Set([
@@ -29,8 +25,7 @@ export const PAINTING_TOOL_IDS = new Set([
  * Toolbar flyout groups (`02` § flyout): plain letter → last-used / primary;
  * Shift+letter cycles next member. Derived from TOOLBAR_SLOTS.
  */
-export const TOOL_FLYOUT_GROUPS: ReadonlyArray<readonly string[]> =
-  flyoutGroupsFromSlots();
+export const TOOL_FLYOUT_GROUPS: ReadonlyArray<readonly string[]> = flyoutGroupsFromSlots();
 
 /** Single-letter tool accelerators — primary of each slot (`02` §5.1). */
 export const TOOL_LETTER_MAP: Readonly<Record<string, string>> = (() => {

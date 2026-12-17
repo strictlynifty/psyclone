@@ -26,10 +26,7 @@ export function inspectCubeText(text: string): CubeLutHeader {
     if (upper.startsWith('TITLE')) {
       const q0 = line.indexOf('"');
       const q1 = line.lastIndexOf('"');
-      title =
-        q0 >= 0 && q1 > q0
-          ? line.slice(q0 + 1, q1)
-          : line.split(/\s+/).slice(1).join(' ');
+      title = q0 >= 0 && q1 > q0 ? line.slice(q0 + 1, q1) : line.split(/\s+/).slice(1).join(' ');
       continue;
     }
     if (upper.startsWith('LUT_3D_SIZE')) {

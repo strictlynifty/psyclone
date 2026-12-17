@@ -46,12 +46,7 @@ export const WARP_STYLE_OPTIONS: readonly { id: WarpStyle; label: string }[] = [
 ] as const;
 
 /** bend: -100..100 (PS-like). */
-export function warpDisplacementY(
-  style: WarpStyle,
-  u: number,
-  v: number,
-  bend: number,
-): number {
+export function warpDisplacementY(style: WarpStyle, u: number, v: number, bend: number): number {
   if (style === 'none' || bend === 0) return 0;
   const b = Math.max(-100, Math.min(100, bend)) / 100;
   const cx = u - 0.5;
@@ -100,12 +95,7 @@ export function warpDisplacementY(
 }
 
 /** Horizontal displacement for styles that need 2D warp (twist/squeeze/fisheye). */
-export function warpDisplacementX(
-  style: WarpStyle,
-  u: number,
-  v: number,
-  bend: number,
-): number {
+export function warpDisplacementX(style: WarpStyle, u: number, v: number, bend: number): number {
   if (style === 'none' || bend === 0) return 0;
   const b = Math.max(-100, Math.min(100, bend)) / 100;
   const cx = u - 0.5;
@@ -166,11 +156,7 @@ export function warpRgba(
   if ((!hasStyle && !hasDistort) || width < 1 || height < 1) {
     return { width, height, pixels: src };
   }
-  const amp = Math.max(
-    Math.abs(bend) / 100,
-    Math.abs(distortH) / 100,
-    Math.abs(distortV) / 100,
-  );
+  const amp = Math.max(Math.abs(bend) / 100, Math.abs(distortH) / 100, Math.abs(distortV) / 100);
   const padY = Math.max(2, Math.ceil(height * amp * 0.45));
   const needsX =
     hasDistort ||
@@ -299,9 +285,7 @@ export function applyChannelIsolateInPlace(
   }
 }
 
-export function channelKindToIsolate(
-  kind: string,
-): ChannelIsolate {
+export function channelKindToIsolate(kind: string): ChannelIsolate {
   switch (kind) {
     case 'red':
       return 'red';
@@ -347,10 +331,7 @@ export function applyChannelVisibilityInPlace(
 }
 
 /** Posterize levels (2..256) in place — destructive adjust helper (CPU). */
-export function posterizeInPlace(
-  pixels: Uint8ClampedArray | Uint8Array,
-  levels: number,
-): void {
+export function posterizeInPlace(pixels: Uint8ClampedArray | Uint8Array, levels: number): void {
   const L = Math.max(2, Math.min(256, Math.floor(levels)));
   const step = 255 / (L - 1);
   const n = pixels.length;
@@ -364,10 +345,7 @@ export function posterizeInPlace(
 }
 
 /** Threshold in place (luma → black/white). */
-export function thresholdInPlace(
-  pixels: Uint8ClampedArray | Uint8Array,
-  level: number,
-): void {
+export function thresholdInPlace(pixels: Uint8ClampedArray | Uint8Array, level: number): void {
   const t = Math.max(0, Math.min(255, Math.floor(level)));
   const n = pixels.length;
   for (let i = 0; i + 3 < n; i += 4) {
@@ -425,10 +403,7 @@ export function selectionFromTransformBox(
   return { x, y, width, height };
 }
 
-export function opaquePixelCount(
-  pixels: Uint8ClampedArray | Uint8Array,
-  threshold = 16,
-): number {
+export function opaquePixelCount(pixels: Uint8ClampedArray | Uint8Array, threshold = 16): number {
   let n = 0;
   for (let i = 3; i < pixels.length; i += 4) {
     if ((pixels[i] ?? 0) >= threshold) n += 1;
@@ -567,9 +542,7 @@ export function thresholdLabel(level: number): string {
   return `Threshold ${Math.max(0, Math.min(255, Math.floor(level)))}`;
 }
 
-export function transformSelectionLabel(
-  rect: { width: number; height: number },
-): string {
+export function transformSelectionLabel(rect: { width: number; height: number }): string {
   return `Transform Selection ${rect.width}×${rect.height}`;
 }
 
@@ -663,17 +636,11 @@ export function mergeChannelRows(
   return out;
 }
 
-export function countVisibleChannels(
-  channels: readonly { visible: boolean }[],
-): number {
+export function countVisibleChannels(channels: readonly { visible: boolean }[]): number {
   return channels.filter((c) => c.visible).length;
 }
 
-export function activeChannelStatus(
-  name: string,
-  kind: string,
-  isolated: boolean,
-): string {
+export function activeChannelStatus(name: string, kind: string, isolated: boolean): string {
   if (!isolated || kind === 'composite') return `Channel: ${name}`;
   return `Channel isolate: ${name}`;
 }
@@ -739,11 +706,7 @@ export function maxWarpPad(height: number, bend: number): number {
   return Math.max(2, Math.ceil(height * amp * 0.45));
 }
 
-export function sampleWarpAt(
-  style: WarpStyle,
-  u: number,
-  bend: number,
-): number {
+export function sampleWarpAt(style: WarpStyle, u: number, bend: number): number {
   return warpDisplacementY(style, u, 0.5, bend);
 }
 
@@ -802,10 +765,7 @@ export function scaleFromHandles(
   };
 }
 
-export function transformSelectionPreviewLabel(
-  scaleX: number,
-  scaleY: number,
-): string {
+export function transformSelectionPreviewLabel(scaleX: number, scaleY: number): string {
   return `Transform Selection · ${Math.round(scaleX * 100)}% × ${Math.round(scaleY * 100)}%`;
 }
 
@@ -929,17 +889,12 @@ export function applyPresentChannelFilters(
   applyChannelIsolateInPlace(pixels, isolate);
 }
 
-export function presentNeedsChannelFilter(
-  isolate: ChannelIsolate,
-  vis: ChannelVisMask,
-): boolean {
+export function presentNeedsChannelFilter(isolate: ChannelIsolate, vis: ChannelVisMask): boolean {
   if (isolate !== 'composite') return true;
   return !(vis.r && vis.g && vis.b);
 }
 
-export function copyRgba(
-  pixels: Uint8ClampedArray | Uint8Array,
-): Uint8ClampedArray {
+export function copyRgba(pixels: Uint8ClampedArray | Uint8Array): Uint8ClampedArray {
   return new Uint8ClampedArray(pixels);
 }
 
@@ -954,15 +909,11 @@ export function filterPixelsForPresent(
   return copy;
 }
 
-export function typeToolCommitKind(
-  typeMask: boolean,
-): 'mask' | 'layer' {
+export function typeToolCommitKind(typeMask: boolean): 'mask' | 'layer' {
   return typeMask ? 'mask' : 'layer';
 }
 
-export function selectionRectArea(
-  r: { width: number; height: number },
-): number {
+export function selectionRectArea(r: { width: number; height: number }): number {
   return Math.max(0, r.width) * Math.max(0, r.height);
 }
 
@@ -996,12 +947,10 @@ export function shrinkRect(
   return { x: r.x + pad, y: r.y + pad, width, height };
 }
 
-export function centerOfRect(r: {
+export function centerOfRect(r: { x: number; y: number; width: number; height: number }): {
   x: number;
   y: number;
-  width: number;
-  height: number;
-}): { x: number; y: number } {
+} {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 }
 
@@ -1243,10 +1192,7 @@ export function statusNothingToTransform(): string {
   return 'Transform Selection needs an active selection';
 }
 
-export function statusTransformSelectionCommitted(
-  w: number,
-  h: number,
-): string {
+export function statusTransformSelectionCommitted(w: number, h: number): string {
   return `Transform Selection committed · ${w}×${h}`;
 }
 
@@ -1447,15 +1393,7 @@ export function selfCheckModule(): boolean {
   if (typeof w !== 'number') return false;
   const empty = alphaBounds(new Uint8ClampedArray(16), 2, 2);
   if (empty !== null) return false;
-  const t = transformSelectionRect(
-    { x: 10, y: 10, width: 20, height: 20 },
-    2,
-    2,
-    0,
-    0,
-    100,
-    100,
-  );
+  const t = transformSelectionRect({ x: 10, y: 10, width: 20, height: 20 }, 2, 2, 0, 0, 100, 100);
   if (t.width < 20) return false;
   return true;
 }

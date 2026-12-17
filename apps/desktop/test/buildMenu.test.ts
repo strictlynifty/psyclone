@@ -5,10 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Electron Menu is not available in vitest node env — unit-test the command lists
 // and pure enablement policy helpers instead of building a real Menu.
-import {
-  MENU_COMMANDS,
-  MENU_DOC_COMMANDS,
-} from '../src/main/menu/buildMenu.js';
+import { MENU_COMMANDS, MENU_DOC_COMMANDS } from '../src/main/menu/buildMenu.js';
 
 describe('native menu command map (C03)', () => {
   it('exports shell-owned command ids', () => {

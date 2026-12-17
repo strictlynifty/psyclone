@@ -43,9 +43,7 @@ export function CloneSourcePanel(): ReactNode {
       <dl className="psy-info-grid">
         <dt>{t('clone.source')}</dt>
         <dd data-testid="clone-source-point">
-          {src
-            ? `${Math.round(src.x)}, ${Math.round(src.y)}`
-            : t('clone.noSource')}
+          {src ? `${Math.round(src.x)}, ${Math.round(src.y)}` : t('clone.noSource')}
         </dd>
         <dt>{t('clone.offsetX')}</dt>
         <dd>

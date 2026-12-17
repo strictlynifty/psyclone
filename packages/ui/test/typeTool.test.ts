@@ -113,4 +113,3 @@ describe('justifiedWordPositions P3-18', () => {
     expect(xs[1]).toBeCloseTo(60, 5);
   });
 });
-

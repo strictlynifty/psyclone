@@ -8,10 +8,7 @@
 
 import type { DescItem, DescValue } from '../descriptor/read.js';
 import { writeDescriptor } from '../descriptor/write.js';
-import {
-  applyPreserveToWriteLayers,
-  type PreserveBag,
-} from '../preserve.js';
+import { applyPreserveToWriteLayers, type PreserveBag } from '../preserve.js';
 import { encodeVmskRect } from '../read/vmsk.js';
 import {
   writePsdTier2,

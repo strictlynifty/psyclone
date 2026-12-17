@@ -3,6 +3,8 @@
  * Structure only — no React pixels (Spine Rule 2).
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 export type PenAnchor = {
   x: number;
   y: number;
@@ -102,7 +104,7 @@ export function listNamedPaths(): readonly NamedPathEntry[] {
 export function saveCommittedAsNamedPath(name: string): NamedPathEntry | null {
   if (!committed || committed.length < 2) return null;
   const entry: NamedPathEntry = {
-    id: `path-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `path-${Date.now().toString(36)}-${idSuffix(4)}`,
     name: name.trim() || `Path ${namedPaths.length + 1}`,
     anchors: committed.map((a) => ({ ...a })),
     closed: committedClosed,
@@ -195,16 +197,12 @@ export function smoothCurvatureHandles(pts: PenAnchor[]): PenAnchor[] {
 }
 
 /** Convert anchor to corner (zero handles) or smooth (mirrored handles). */
-export function convertAnchorKind(
-  a: PenAnchor,
-  to: 'corner' | 'smooth',
-): PenAnchor {
+export function convertAnchorKind(a: PenAnchor, to: 'corner' | 'smooth'): PenAnchor {
   if (to === 'corner') {
     return { ...a, outX: a.x, outY: a.y, inX: a.x, inY: a.y };
   }
   // Smooth: if already has handles, keep; else invent small horizontal handles.
-  const has =
-    a.outX !== a.x || a.outY !== a.y || a.inX !== a.x || a.inY !== a.y;
+  const has = a.outX !== a.x || a.outY !== a.y || a.inX !== a.x || a.inY !== a.y;
   if (has) {
     // Mirror out about anchor to re-link.
     const ox = a.outX - a.x;
@@ -231,11 +229,7 @@ export function deleteCommittedAnchor(index: number): boolean {
  * Insert anchor on the closest segment to (x,y). Returns new index or -1.
  * Parametric projection onto chord of segment i→i+1.
  */
-export function insertAnchorOnClosestSegment(
-  x: number,
-  y: number,
-  threshold: number,
-): number {
+export function insertAnchorOnClosestSegment(x: number, y: number, threshold: number): number {
   if (!committed || committed.length < 2) return -1;
   const n = committed.length;
   const segs = committedClosed ? n : n - 1;
@@ -268,18 +262,11 @@ export function insertAnchorOnClosestSegment(
   const nx = a.x + (b.x - a.x) * bestT;
   const ny = a.y + (b.y - a.y) * bestT;
   const neu = corner(nx, ny);
-  committed = [
-    ...committed.slice(0, bestI + 1),
-    neu,
-    ...committed.slice(bestI + 1),
-  ];
+  committed = [...committed.slice(0, bestI + 1), neu, ...committed.slice(bestI + 1)];
   return bestI + 1;
 }
 
-export function convertCommittedAnchor(
-  index: number,
-  to: 'corner' | 'smooth',
-): boolean {
+export function convertCommittedAnchor(index: number, to: 'corner' | 'smooth'): boolean {
   if (!committed || index < 0 || index >= committed.length) return false;
   committed[index] = convertAnchorKind(committed[index]!, to);
   return true;
@@ -376,13 +363,7 @@ export function flattenPenAnchors(
   for (let i = 0; i < segs; i++) {
     const a = pts[i]!;
     const b = pts[(i + 1) % n]!;
-    const chunk = flattenCubic(
-      [a.x, a.y],
-      [a.outX, a.outY],
-      [b.inX, b.inY],
-      [b.x, b.y],
-      tol,
-    );
+    const chunk = flattenCubic([a.x, a.y], [a.outX, a.outY], [b.inX, b.inY], [b.x, b.y], tol);
     if (poly.length > 0 && chunk.length > 0) chunk.shift();
     poly.push(...chunk);
   }

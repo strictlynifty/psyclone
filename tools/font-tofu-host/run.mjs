@@ -50,11 +50,7 @@ function fontDirsForPlatform() {
     return [join(windir, 'Fonts')];
   }
   if (platform === 'darwin') {
-    return [
-      '/System/Library/Fonts',
-      '/Library/Fonts',
-      join(homedir(), 'Library/Fonts'),
-    ];
+    return ['/System/Library/Fonts', '/Library/Fonts', join(homedir(), 'Library/Fonts')];
   }
   if (platform === 'linux') {
     return [
@@ -124,8 +120,7 @@ const report = {
   cjkFaces: [],
   latinFaces: [],
   zeroTofuLikely: false,
-  note:
-    'Filename heuristic only — not glyph coverage. Full glyph rendering proof still open.',
+  note: 'Filename heuristic only — not glyph coverage. Full glyph rendering proof still open.',
 };
 
 if (!report.skipped && names.length > 0) {
@@ -139,9 +134,7 @@ if (!report.skipped && names.length > 0) {
   report.cjkFaces = [...new Set(report.cjkFaces)].slice(0, 20);
   report.latinFaces = [...new Set(report.latinFaces)].slice(0, 20);
   report.zeroTofuLikely =
-    report.emojiFaces.length > 0 &&
-    report.cjkFaces.length > 0 &&
-    report.latinFaces.length > 0;
+    report.emojiFaces.length > 0 && report.cjkFaces.length > 0 && report.latinFaces.length > 0;
 }
 
 console.log(JSON.stringify(report, null, 2));

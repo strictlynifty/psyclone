@@ -39,9 +39,7 @@ export function compsWritePairingComplete(
 /**
  * Encode image resource 1065 payload: version 16 + descriptor.
  */
-export function encodeLayerCompsResource1065(
-  comps: readonly CompExport[],
-): Uint8Array {
+export function encodeLayerCompsResource1065(comps: readonly CompExport[]): Uint8Array {
   const listItems: DescValue[] = comps.map((c) => {
     const items: DescItem[] = [
       { key: 'compID', value: { t: 'long', v: c.id | 0 } },
@@ -56,9 +54,7 @@ export function encodeLayerCompsResource1065(
     }
     return { t: 'Objc', classId: 'Comp', items };
   });
-  const body = writeDescriptor('null', [
-    { key: 'list', value: { t: 'VlLs', items: listItems } },
-  ]);
+  const body = writeDescriptor('null', [{ key: 'list', value: { t: 'VlLs', items: listItems } }]);
   const out = new Uint8Array(4 + body.length);
   // Descriptor version = 16 (big-endian)
   out[0] = 0;
@@ -148,9 +144,7 @@ export function encodeImageResource1065(comps: readonly CompExport[]): Uint8Arra
  * Decode image resource 1065 payload (version u32 + descriptor) → comps.
  * Self-round-trip for our encoder; progressive vs Adobe field sets.
  */
-export function decodeLayerCompsResource1065(
-  data: Uint8Array,
-): CompExport[] {
+export function decodeLayerCompsResource1065(data: Uint8Array): CompExport[] {
   if (data.length < 8) return [];
   // version is 4 bytes BE; descriptor follows
   try {
@@ -226,12 +220,7 @@ export function extractCmlsFromShmd(shmd: Uint8Array): Uint8Array | null {
   const count = view.getUint32(0);
   let off = 4;
   for (let i = 0; i < count && off + 16 <= shmd.length; i++) {
-    const key = String.fromCharCode(
-      shmd[off + 4]!,
-      shmd[off + 5]!,
-      shmd[off + 6]!,
-      shmd[off + 7]!,
-    );
+    const key = String.fromCharCode(shmd[off + 4]!, shmd[off + 5]!, shmd[off + 6]!, shmd[off + 7]!);
     off += 8; // sig+key
     off += 4; // copy + pad
     if (off + 4 > shmd.length) return null;
@@ -268,8 +257,7 @@ export function buildCompsPairingFromSession(
   const exports: CompExport[] = comps.map((c) => ({
     id: c.id,
     name: c.name,
-    capturedInfo:
-      (c.visibility ? 1 : 0) | (c.position ? 2 : 0) | (c.appearance ? 4 : 0),
+    capturedInfo: (c.visibility ? 1 : 0) | (c.position ? 2 : 0) | (c.appearance ? 4 : 0),
   }));
   const resource1065 = encodeImageResource1065(exports);
   const cmlsByLayer = new Map<string, Uint8Array>();

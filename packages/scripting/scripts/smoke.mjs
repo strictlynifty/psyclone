@@ -8,9 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const hostMod = await import(pathToFileURL(join(root, 'src/host.ts')).href);
 const { ScriptHost, isRecordableCommand, listRecordableCommands } = hostMod;
-const { runHostileScriptChecks } = await import(
-  pathToFileURL(join(root, 'sandbox/index.ts')).href
-);
+const { runHostileScriptChecks } = await import(pathToFileURL(join(root, 'sandbox/index.ts')).href);
 
 const h = runHostileScriptChecks();
 if (!h.fetchDenied || !h.fsDenied) {

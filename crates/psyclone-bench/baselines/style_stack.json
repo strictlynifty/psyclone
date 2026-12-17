@@ -10,9 +10,21 @@
   "recordedAt": "2026-08-07T20:00:00Z",
   "note": "Criterion [lower estimate upper] mapped to p50=estimate, p95=upper. Gate: p50 +10% / p95 +20%.",
   "cases": {
-    "ten_effects_256": { "p50_ns": 138950000, "p95_ns": 141130000, "criterion": "style-stack/ten-effects/256" },
-    "twenty_layers_ten_effects_128": { "p50_ns": 693280000, "p95_ns": 695360000, "criterion": "style-stack/20-layers-ten-effects/128" },
-    "forty_case_64": { "p50_ns": 20947000, "p95_ns": 20979000, "criterion": "style-fidelity/40-case/64" }
+    "ten_effects_256": {
+      "p50_ns": 138950000,
+      "p95_ns": 141130000,
+      "criterion": "style-stack/ten-effects/256"
+    },
+    "twenty_layers_ten_effects_128": {
+      "p50_ns": 693280000,
+      "p95_ns": 695360000,
+      "criterion": "style-stack/20-layers-ten-effects/128"
+    },
+    "forty_case_64": {
+      "p50_ns": 20947000,
+      "p95_ns": 20979000,
+      "criterion": "style-fidelity/40-case/64"
+    }
   },
   "regressionGate": { "p50_pct": 10, "p95_pct": 20 }
 }

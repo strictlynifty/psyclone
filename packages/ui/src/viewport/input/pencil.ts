@@ -45,7 +45,10 @@ export function sampleStylus(ev: Touch | PointerEvent): StylusSample {
 }
 
 /** Map altitude/azimuth to brush oval axes (tilt). */
-export function tiltToOval(altitude: number, azimuth: number): { scaleX: number; scaleY: number; rotation: number } {
+export function tiltToOval(
+  altitude: number,
+  azimuth: number,
+): { scaleX: number; scaleY: number; rotation: number } {
   // altitude 0 = flat on glass, π/2 = perpendicular
   const flat = 1 - Math.sin(Math.max(0, Math.min(Math.PI / 2, altitude)));
   const scaleX = 1 + flat * 1.5;

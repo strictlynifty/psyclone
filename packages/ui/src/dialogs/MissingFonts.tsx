@@ -27,11 +27,7 @@ export function MissingFontsDialog({
 }: MissingFontsProps): ReactNode {
   if (!open || fonts.length === 0) return null;
   return (
-    <div
-      role="dialog"
-      aria-label={t('dialog.missingFonts')}
-      data-testid="missing-fonts"
-    >
+    <div role="dialog" aria-label={t('dialog.missingFonts')} data-testid="missing-fonts">
       <h2>{t('dialog.missingFonts')}</h2>
       <p style={{ fontSize: 12 }}>{t('fonts.missingNote')}</p>
       <ul>

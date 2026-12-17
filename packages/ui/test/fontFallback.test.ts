@@ -18,9 +18,7 @@ describe('fontFallback P3-16 client itemize', () => {
   it('itemizes latin+cjk+emoji into multiple runs', () => {
     const runs = itemizeScripts('A中😀');
     expect(runs.length).toBeGreaterThanOrEqual(3);
-    expect(runs.map((r) => r.script)).toEqual(
-      expect.arrayContaining(['latin', 'cjk', 'emoji']),
-    );
+    expect(runs.map((r) => r.script)).toEqual(expect.arrayContaining(['latin', 'cjk', 'emoji']));
   });
 
   it('preserves original family in status line', () => {

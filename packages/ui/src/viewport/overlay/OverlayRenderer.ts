@@ -51,10 +51,7 @@ export class OverlayRenderer {
    * Draw scene in **view CSS pixels** (scaled by DPR internally).
    * `toView` maps document rects → view CSS space.
    */
-  draw(
-    scene: OverlayScene,
-    toView: (r: OverlayBounds) => OverlayBounds,
-  ): void {
+  draw(scene: OverlayScene, toView: (r: OverlayBounds) => OverlayBounds): void {
     const ctx = this.#ctx;
     if (!ctx) return;
     this.clear();

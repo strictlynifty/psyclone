@@ -5,16 +5,7 @@
  * document content inside the new canvas.
  */
 
-export type CanvasAnchor =
-  | 'nw'
-  | 'n'
-  | 'ne'
-  | 'w'
-  | 'c'
-  | 'e'
-  | 'sw'
-  | 's'
-  | 'se';
+export type CanvasAnchor = 'nw' | 'n' | 'ne' | 'w' | 'c' | 'e' | 'sw' | 's' | 'se';
 
 /** Parse single-letter / compass / numeric keypad-style anchor (default centre). */
 export function parseCanvasAnchor(raw: string | null | undefined): CanvasAnchor {
@@ -116,11 +107,7 @@ export function unionDocRects(rects: readonly DocRect[]): DocRect | null {
 }
 
 /** Clamp a rect into the document, returning null if empty. */
-export function clampDocRect(
-  r: DocRect,
-  docW: number,
-  docH: number,
-): DocRect | null {
+export function clampDocRect(r: DocRect, docW: number, docH: number): DocRect | null {
   const x0 = Math.max(0, Math.floor(r.x));
   const y0 = Math.max(0, Math.floor(r.y));
   const x1 = Math.min(docW, Math.floor(r.x + r.width));

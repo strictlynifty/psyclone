@@ -16,7 +16,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '../..');
@@ -35,19 +35,23 @@ function run(cmd, args, opts = {}) {
 console.log('test:fidelity — P1-33 blend + model harness\n');
 
 // 1) Rust blend matrix (testkit + core unit vectors)
-const rust = run(cargo, [
-  'test',
-  '-p',
-  'psyclone-testkit',
-  '-p',
-  'psyclone-core',
-  '--test',
-  'blend_conformance',
-  '--lib',
-  'composite::cpu',
-  '--',
-  '--nocapture',
-], { env: { ...process.env, PATH: process.env.PATH } });
+const rust = run(
+  cargo,
+  [
+    'test',
+    '-p',
+    'psyclone-testkit',
+    '-p',
+    'psyclone-core',
+    '--test',
+    'blend_conformance',
+    '--lib',
+    'composite::cpu',
+    '--',
+    '--nocapture',
+  ],
+  { env: { ...process.env, PATH: process.env.PATH } },
+);
 
 if (rust.status !== 0) {
   console.error(rust.stdout || '');

@@ -103,9 +103,7 @@ function keyId(k: AtlasPageKey): string {
 
 function assertPermittedTileSize(tileSize: number): void {
   if (tileSize !== 64 && tileSize !== 128 && tileSize !== 256 && tileSize !== 512) {
-    throw new Error(
-      `tileSize must be 64/128/256/512 (Spine A1); got ${tileSize}`,
-    );
+    throw new Error(`tileSize must be 64/128/256/512 (Spine A1); got ${tileSize}`);
   }
   if (ATLAS_PAGE_SIZE % tileSize !== 0) {
     throw new Error(`tileSize ${tileSize} does not divide ATLAS_PAGE_SIZE`);
@@ -134,7 +132,11 @@ export class AtlasAllocator {
    * @param capacity — max resident pages (budget-driven; desktop default ~256).
    * @param bytesPerPage — e.g. 512² × 8 for RGBA16F.
    */
-  constructor(tileSize: number, capacity = 256, bytesPerPage = ATLAS_PAGE_SIZE * ATLAS_PAGE_SIZE * 8) {
+  constructor(
+    tileSize: number,
+    capacity = 256,
+    bytesPerPage = ATLAS_PAGE_SIZE * ATLAS_PAGE_SIZE * 8,
+  ) {
     assertPermittedTileSize(tileSize);
     this.tileSize = tileSize;
     this.tilesPerEdge = tilesPerPageEdge(tileSize);

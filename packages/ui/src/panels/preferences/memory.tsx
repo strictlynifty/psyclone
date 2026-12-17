@@ -6,10 +6,7 @@
 import type { ReactNode } from 'react';
 
 import { t } from '../../i18n/index.js';
-import {
-  DEFAULT_PROXY_VIEW_THRESHOLD,
-  evaluateProxyView,
-} from '../../services/proxyView.js';
+import { DEFAULT_PROXY_VIEW_THRESHOLD, evaluateProxyView } from '../../services/proxyView.js';
 
 export interface MemoryPrefsProps {
   /** User-configured budget (desktop only). */
@@ -58,9 +55,7 @@ export function MemoryPrefs({
         {proxy.engaged ? ' — engaged' : ' — idle'}
       </p>
       {isIpad ? (
-        <p role="status">
-          iPad tile budget is fixed at 400 MiB and cannot be raised (Spine C3).
-        </p>
+        <p role="status">iPad tile budget is fixed at 400 MiB and cannot be raised (Spine C3).</p>
       ) : (
         <label>
           Cache budget

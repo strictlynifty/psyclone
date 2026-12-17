@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  nextBlendMode,
-  normalizeBlendKey,
-  parseOpacityPercent,
-} from '../src/layers/blendCycle.js';
+import { nextBlendMode, normalizeBlendKey, parseOpacityPercent } from '../src/layers/blendCycle.js';
 import {
   actualPixelsView,
   fitDocumentView,
@@ -36,23 +32,14 @@ describe('viewCommands P3', () => {
   });
 
   it('actual pixels snaps to 1', () => {
-    const v = actualPixelsView(
-      { zoom: 0.5, panX: 10, panY: 10, rotationDeg: 0 },
-      0,
-      0,
-    );
+    const v = actualPixelsView({ zoom: 0.5, panX: 10, panY: 10, rotationDeg: 0 }, 0, 0);
     expect(v.zoom).toBeCloseTo(1, 5);
   });
 
   it('fit and zoom to selection', () => {
     const fit = fitDocumentView(2000, 1000, 800, 600);
     expect(fit.zoom).toBeLessThan(1);
-    const z = zoomToSelectionView(
-      fit,
-      { x: 100, y: 100, width: 200, height: 100 },
-      800,
-      600,
-    );
+    const z = zoomToSelectionView(fit, { x: 100, y: 100, width: 200, height: 100 }, 800, 600);
     expect(z.zoom).toBeGreaterThan(fit.zoom);
   });
 });

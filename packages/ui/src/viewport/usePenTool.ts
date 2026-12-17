@@ -185,9 +185,7 @@ async function closePath(
   emitWorkPathChanged(`Work Path (${n} anchors)`);
   useSessionStore
     .getState()
-    .setStatusMessage(
-      `Pen: closed ${n}-point path · Direct Select (A) to edit · Paths ▸ Stroke`,
-    );
+    .setStatusMessage(`Pen: closed ${n}-point path · Direct Select (A) to edit · Paths ▸ Stroke`);
 }
 
 export function usePenTool(): void {
@@ -203,17 +201,14 @@ export function usePenTool(): void {
   const freeformStroke = useRef(false);
 
   useEffect(() => {
-    const isPenFamily =
-      tool === 'pen' || tool === 'freeformPen' || tool === 'curvaturePen';
+    const isPenFamily = tool === 'pen' || tool === 'freeformPen' || tool === 'curvaturePen';
     if (!isPenFamily) {
       clearDraft();
       basemap = null;
       freeformStroke.current = false;
       return;
     }
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY).then((ok) => {
@@ -255,9 +250,7 @@ export function usePenTool(): void {
         } catch {
           /* ignore */
         }
-        useSessionStore
-          .getState()
-          .setStatusMessage('Freeform Pen: drag · release to close path');
+        useSessionStore.getState().setStatusMessage('Freeform Pen: drag · release to close path');
         redraw(canvas, width, height, zoom, panX, panY, null, null);
         return;
       }
@@ -283,24 +276,20 @@ export function usePenTool(): void {
       } catch {
         /* ignore */
       }
-      useSessionStore.getState().setStatusMessage(
-        tool === 'curvaturePen'
-          ? `Curvature: ${next.length} points · dbl-click/Enter close`
-          : `Pen: ${next.length} anchors · drag for curve · Enter/dbl-click close`,
-      );
+      useSessionStore
+        .getState()
+        .setStatusMessage(
+          tool === 'curvaturePen'
+            ? `Curvature: ${next.length} points · dbl-click/Enter close`
+            : `Pen: ${next.length} anchors · drag for curve · Enter/dbl-click close`,
+        );
       redraw(canvas, width, height, zoom, panX, panY, null, null);
     };
 
     const onMove = (e: PointerEvent): void => {
       const p = mapEvent(e);
       if (tool === 'freeformPen' && freeformStroke.current && p) {
-        const next = appendFreeformSample(
-          getDraftAnchors(),
-          p.x,
-          p.y,
-          4,
-          freeformResidual.current,
-        );
+        const next = appendFreeformSample(getDraftAnchors(), p.x, p.y, 4, freeformResidual.current);
         setDraftAnchors(next);
         redraw(canvas, width, height, zoom, panX, panY, null, null);
         return;

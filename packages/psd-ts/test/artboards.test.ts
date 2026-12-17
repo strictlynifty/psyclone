@@ -31,9 +31,7 @@ describe('artboards PSD artb/artd', () => {
 
   it('background code round-trip', () => {
     expect(codeToBackground(backgroundToCode('black'))).toBe('black');
-    expect(codeToBackground(backgroundToCode('transparent'))).toBe(
-      'transparent',
-    );
+    expect(codeToBackground(backgroundToCode('transparent'))).toBe('transparent');
   });
 
   it('artb self-round-trip', () => {
@@ -103,13 +101,7 @@ describe('artboards PSD artb/artd', () => {
       ['L1', 'ab-1'],
       ['L3', 'ab-2'],
     ]);
-    const nested = nestLayersIntoArtboardGroups(
-      boards,
-      layers,
-      ids,
-      membership,
-      markers,
-    );
+    const nested = nestLayersIntoArtboardGroups(boards, layers, ids, membership, markers);
     // open Web, A, close, open Phone, C, close, B unassigned
     const names = nested.map((x) => x.name);
     expect(names[0]).toBe('Web');

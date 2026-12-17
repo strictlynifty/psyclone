@@ -9,10 +9,7 @@ import {
   isCommandBlocked,
   onToolSwitch,
 } from '../src/modal/ModalSession.js';
-import {
-  applyHandleDelta,
-  defaultTransform,
-} from '../src/tools/transform/index.js';
+import { applyHandleDelta, defaultTransform } from '../src/tools/transform/index.js';
 
 describe('modal framework P2-27', () => {
   it('blocks merge while transforming', () => {

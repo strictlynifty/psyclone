@@ -84,12 +84,7 @@ export async function typeToWorkPathFromContour(args: {
     /* fall through */
   }
   if (!baked) {
-    baked = rasterizeTypeAlpha(
-      args.text,
-      args.family,
-      args.sizePx,
-      args.fillCss ?? '#000000',
-    );
+    baked = rasterizeTypeAlpha(args.text, args.family, args.sizePx, args.fillCss ?? '#000000');
   }
   if (!baked) {
     // Headless fallback plan (rect only).
@@ -160,8 +155,8 @@ export async function typeToWorkPathFromContour(args: {
 }
 
 /** Plan-only shape convert (mirror rename) after contour path is set. */
-export function planShapeFromTypeContour(src: TypeConvertSource): ReturnType<
-  typeof convertTypeToShape
-> {
+export function planShapeFromTypeContour(
+  src: TypeConvertSource,
+): ReturnType<typeof convertTypeToShape> {
   return convertTypeToShape(src);
 }

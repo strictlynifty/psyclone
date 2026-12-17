@@ -5,12 +5,7 @@
 
 import type { ShapeKind } from './shape/shapeRaster.js';
 
-export const SHAPE_TOOL_IDS = [
-  'shape',
-  'shapeEllipse',
-  'shapePolygon',
-  'shapeLine',
-] as const;
+export const SHAPE_TOOL_IDS = ['shape', 'shapeEllipse', 'shapePolygon', 'shapeLine'] as const;
 
 export type ShapeToolId = (typeof SHAPE_TOOL_IDS)[number];
 

@@ -53,7 +53,14 @@ describe('lfx2Style shallow map P3-28', () => {
     const { style, effects, masterEnabled } = mapLfxDescriptorToStyle(root);
     expect(masterEnabled).toBe(true);
     expect(effects).toContain('dropShadow');
-    const ds = (style.dropShadow as { distance: number; size: number; common: { opacity: number }; color: number[] }[])[0]!;
+    const ds = (
+      style.dropShadow as {
+        distance: number;
+        size: number;
+        common: { opacity: number };
+        color: number[];
+      }[]
+    )[0]!;
     expect(ds.distance).toBe(12);
     expect(ds.size).toBe(8);
     expect(ds.common.opacity).toBe(Math.round(50 * 2.55)); // 50% → ~127/128

@@ -39,12 +39,8 @@ describe('shape stroke options P3-13', () => {
 
 describe('vectorMask plan P3-14', () => {
   it('requires active layer and work path', () => {
-    expect(
-      planWorkPathAsVectorMask({ hasActiveLayer: false, hasWorkPath: true }).ok,
-    ).toBe(false);
-    expect(
-      planWorkPathAsVectorMask({ hasActiveLayer: true, hasWorkPath: false }).ok,
-    ).toBe(false);
+    expect(planWorkPathAsVectorMask({ hasActiveLayer: false, hasWorkPath: true }).ok).toBe(false);
+    expect(planWorkPathAsVectorMask({ hasActiveLayer: true, hasWorkPath: false }).ok).toBe(false);
     const ok = planWorkPathAsVectorMask({
       hasActiveLayer: true,
       hasWorkPath: true,

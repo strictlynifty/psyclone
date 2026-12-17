@@ -1,10 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 
-import {
-  emptyPreserveBag,
-  pushBlock,
-  countOpaque,
-} from '@psyclone/psd-ts';
+import { emptyPreserveBag, pushBlock, countOpaque } from '@psyclone/psd-ts';
 import {
   clearSessionPreserve,
   getSessionPreserveCount,
@@ -59,9 +55,7 @@ describe('sessionPreserve P4-01', () => {
     });
     const remapped = remapPreserveToLayer0(bag, 'Background');
     expect(countOpaque(remapped)).toBe(2);
-    expect(remapped.blocks.every((b) => b.ownerId === 'layer:0:Background')).toBe(
-      true,
-    );
+    expect(remapped.blocks.every((b) => b.ownerId === 'layer:0:Background')).toBe(true);
   });
 
   it('remaps multi-layer export owners by index', () => {
@@ -95,15 +89,9 @@ describe('sessionPreserve P4-01', () => {
     });
     const remapped = remapPreserveToExportLayers(bag, ['Bg', 'Fg']);
     expect(countOpaque(remapped)).toBe(3);
-    expect(remapped.blocks.find((b) => b.key === 'aaaa')?.ownerId).toBe(
-      'layer:0:Bg',
-    );
-    expect(remapped.blocks.find((b) => b.key === 'bbbb')?.ownerId).toBe(
-      'layer:1:Fg',
-    );
+    expect(remapped.blocks.find((b) => b.key === 'aaaa')?.ownerId).toBe('layer:0:Bg');
+    expect(remapped.blocks.find((b) => b.key === 'bbbb')?.ownerId).toBe('layer:1:Fg');
     // Out-of-range index clamps to layer 0
-    expect(remapped.blocks.find((b) => b.key === 'cccc')?.ownerId).toBe(
-      'layer:0:Bg',
-    );
+    expect(remapped.blocks.find((b) => b.key === 'cccc')?.ownerId).toBe('layer:0:Bg');
   });
 });

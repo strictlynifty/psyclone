@@ -34,10 +34,7 @@ import { registerShellFileCommands } from '../commands/file/registerAll.js';
 import { useAcceleratorDispatcher } from '../keymap/useAcceleratorDispatcher.js';
 import { MenuBar } from './MenuBar.js';
 import { isElectronShell } from './shellEnv.js';
-import {
-  ChannelsPanel,
-  type ChannelRow,
-} from '../panels/channels/ChannelsPanel.js';
+import { ChannelsPanel, type ChannelRow } from '../panels/channels/ChannelsPanel.js';
 import {
   canDeleteChannel,
   canSplitChannels,
@@ -54,10 +51,7 @@ import { useMagicEraserTool } from '../viewport/useMagicEraserTool.js';
 import { ColourRangeDialog } from '../dialogs/ColourRangeDialog.js';
 import { useShapeTool } from '../viewport/useShapeTool.js';
 import { LayerStyleDialog } from '../panels/style/LayerStyleDialog.js';
-import {
-  MissingFontsDialog,
-  type MissingFontEntry,
-} from '../dialogs/MissingFonts.js';
+import { MissingFontsDialog, type MissingFontEntry } from '../dialogs/MissingFonts.js';
 import { RecoveryOfferDialog } from '../history/RecoveryOfferDialog.js';
 import { buildRecoveryOffer, type RecoveryOffer } from '../history/recoveryOffer.js';
 import { PropertiesPanel } from '../panels/properties/PropertiesPanel.js';
@@ -76,6 +70,7 @@ import {
   coreSetGlobalLight,
   coreSyncNewDocument,
   isCorePaintAvailable,
+  type PaintFilterName,
 } from '../viewport/corePaint.js';
 import {
   clearSurfaces,
@@ -145,10 +140,7 @@ import {
   setArtboardBackground,
   setPreventAutoNest,
 } from '../panels/artboards/artboardsSession.js';
-import {
-  ArtboardsOverlay,
-  notifyArtboardsOverlay,
-} from '../viewport/ArtboardsOverlay.js';
+import { ArtboardsOverlay, notifyArtboardsOverlay } from '../viewport/ArtboardsOverlay.js';
 import { t } from '../i18n/index.js';
 import { a11yLabelsFromI18n } from '../a11y/index.js';
 import { FilterGalleryDialog } from '../dialogs/FilterGallery.js';
@@ -172,10 +164,7 @@ import {
   type BlurGalleryKind,
 } from '../modal/blurgallery/BlurGallery.js';
 import { FilterParamDialog } from '../dialogs/FilterParamDialog.js';
-import {
-  BitmapDialog,
-  IndexedColorDialog,
-} from '../dialogs/IndexedColorDialog.js';
+import { BitmapDialog, IndexedColorDialog } from '../dialogs/IndexedColorDialog.js';
 import {
   AddNoiseDialog,
   BlackAndWhiteDialog,
@@ -199,10 +188,7 @@ import {
   UnsharpMaskDialog,
   VibranceDialog,
 } from '../dialogs/AdjustDialogs.js';
-import {
-  PathsPanel,
-  type PathListItem,
-} from '../panels/paths/PathsPanel.js';
+import { PathsPanel, type PathListItem } from '../panels/paths/PathsPanel.js';
 import { TypePanel } from '../panels/type/TypePanel.js';
 import { useBucketTool } from '../viewport/useBucketTool.js';
 import { useCloneStampTool } from '../viewport/useCloneStampTool.js';
@@ -321,16 +307,7 @@ function blitViewOnly(
   if (doc.width <= 0 || doc.height <= 0) return;
   const view = useSessionStore.getState().view;
   void import('../viewport/viewPresent.js').then((m) => {
-    if (
-      m.blitDocCacheToViewport(
-        canvas,
-        doc.width,
-        doc.height,
-        view.zoom,
-        view.panX,
-        view.panY,
-      )
-    ) {
+    if (m.blitDocCacheToViewport(canvas, doc.width, doc.height, view.zoom, view.panX, view.panY)) {
       coldViewFillInFlight = false;
       return;
     }
@@ -364,12 +341,7 @@ function repaintLocalSurfaces(
       if (!layer) continue;
       if (i === 0) {
         const rgba = hexToRgba(layer.previewColor);
-        ensureLayerSurface(id, doc.width, doc.height, [
-          rgba[0],
-          rgba[1],
-          rgba[2],
-          255,
-        ]);
+        ensureLayerSurface(id, doc.width, doc.height, [rgba[0], rgba[1], rgba[2], 255]);
       } else {
         ensureLayerSurface(id, doc.width, doc.height);
       }
@@ -405,16 +377,14 @@ function useCoreBoot(): void {
           topology: info.topology,
         });
         // P3-26: checkpoint on tab hide when dirty (web recovery depth).
-        void import('../history/crashJournal.js').then(
-          ({ installVisibilityCheckpoint }) => {
-            void import('../viewport/corePaint.js').then(({ coreExportPsy }) => {
-              installVisibilityCheckpoint(
-                () => coreExportPsy(),
-                () => useSessionStore.getState().document.revision,
-              );
-            });
-          },
-        );
+        void import('../history/crashJournal.js').then(({ installVisibilityCheckpoint }) => {
+          void import('../viewport/corePaint.js').then(({ coreExportPsy }) => {
+            installVisibilityCheckpoint(
+              () => coreExportPsy(),
+              () => useSessionStore.getState().document.revision,
+            );
+          });
+        });
         // Exit #9 / P3-26: offer recovery dialog when dirty journal exists.
         try {
           const {
@@ -433,22 +403,23 @@ function useCoreBoot(): void {
           const offer = buildRecoveryOffer(j, psy, electron.needsRecovery);
           if (offer.kind === 'offer') {
             // Broadcast for AppShell dialog (module event — no Zustand pixels).
-            (
-              globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }
-            ).__psyRecoveryOffer = offer;
+            (globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }).__psyRecoveryOffer =
+              offer;
             window.dispatchEvent(new CustomEvent('psy-recovery-offer'));
-            useSessionStore.getState().setStatusMessage(
-              `Recovery available` +
-                (localDirty
-                  ? ` · journal ${sum.commits} commit(s)` +
-                    (sum.lastLabel ? ` last “${sum.lastLabel}”` : '') +
-                    (hasCkpt ? ' · checkpoint ready' : ' · no .psy checkpoint')
-                  : '') +
-                (electron.needsRecovery > 0
-                  ? ` · Electron ${electron.needsRecovery} dirty`
-                  : '') +
-                ' — dialog open or File ▸ Recover',
-            );
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                `Recovery available` +
+                  (localDirty
+                    ? ` · journal ${sum.commits} commit(s)` +
+                      (sum.lastLabel ? ` last “${sum.lastLabel}”` : '') +
+                      (hasCkpt ? ' · checkpoint ready' : ' · no .psy checkpoint')
+                    : '') +
+                  (electron.needsRecovery > 0
+                    ? ` · Electron ${electron.needsRecovery} dirty`
+                    : '') +
+                  ' — dialog open or File ▸ Recover',
+              );
           }
         } catch {
           /* journal optional */
@@ -491,9 +462,7 @@ function useCoreBoot(): void {
                 'Ready · paint on “Layer 1” (top). Hide Sky to see Background underpaint.',
               );
           } else if (!cancelled) {
-            useSessionStore
-              .getState()
-              .setStatusMessage('Demo seed failed — try File › New');
+            useSessionStore.getState().setStatusMessage('Demo seed failed — try File › New');
           }
         }
         unsubscribeReload = onCoreReloaded((report) => {
@@ -550,9 +519,7 @@ function usePerfHudShortcut(): void {
       // ⇧⌘J = Layer via Cut.
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault();
-        void runCommand(
-          asCommandId(e.shiftKey ? 'layer.viaCut' : 'layer.viaCopy'),
-        );
+        void runCommand(asCommandId(e.shiftKey ? 'layer.viaCut' : 'layer.viaCopy'));
       }
       if (e.altKey && e.key === 'Backspace') {
         e.preventDefault();
@@ -565,10 +532,7 @@ function usePerfHudShortcut(): void {
       // Photoshop X / D — skip when typing in form controls.
       const t = e.target as HTMLElement | null;
       const typing =
-        t &&
-        (t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA' ||
-          t.isContentEditable);
+        t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
       if (typing) return;
       // Clipboard (host pixel clipboard — not system OS clipboard).
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c') {
@@ -653,11 +617,7 @@ function usePerfHudShortcut(): void {
         void runCommand(asCommandId('view.grid'));
       }
       // Command palette — `02` maps Ctrl/⌘+P (Shift+P also accepted to avoid print habits).
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        e.key.toLowerCase() === 'p' &&
-        !e.altKey
-      ) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && !e.altKey) {
         e.preventDefault();
         void runCommand(asCommandId('edit.commandPalette'));
         return;
@@ -738,9 +698,7 @@ function useRegisterCommands(): void {
             }
           },
         );
-        useSessionStore
-          .getState()
-          .setStatusMessage(`Select All ${d.width}×${d.height}`);
+        useSessionStore.getState().setStatusMessage(`Select All ${d.width}×${d.height}`);
       },
       deselect: () => {
         useSessionStore.getState().setSelection(null);
@@ -793,18 +751,14 @@ function useRegisterCommands(): void {
         void import('../viewport/corePaint.js').then(
           async ({ coreModifySelection, isCorePaintAvailable }) => {
             if (!isCorePaintAvailable()) return;
-            const { getAtCanvasBounds } = await import(
-              '../viewport/selectionModify.js'
-            );
+            const { getAtCanvasBounds } = await import('../viewport/selectionModify.js');
             const bounds = getAtCanvasBounds();
             const ok = await coreModifySelection('expand', px, bounds);
             if (ok) {
               await syncBounds();
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  `Expand ${px}px${bounds ? '' : ' · open (no canvas edge)'}`,
-                );
+                .setStatusMessage(`Expand ${px}px${bounds ? '' : ' · open (no canvas edge)'}`);
             }
           },
         );
@@ -813,18 +767,14 @@ function useRegisterCommands(): void {
         void import('../viewport/corePaint.js').then(
           async ({ coreModifySelection, isCorePaintAvailable }) => {
             if (!isCorePaintAvailable()) return;
-            const { getAtCanvasBounds } = await import(
-              '../viewport/selectionModify.js'
-            );
+            const { getAtCanvasBounds } = await import('../viewport/selectionModify.js');
             const bounds = getAtCanvasBounds();
             const ok = await coreModifySelection('contract', px, bounds);
             if (ok) {
               await syncBounds();
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  `Contract ${px}px${bounds ? '' : ' · open (no canvas edge)'}`,
-                );
+                .setStatusMessage(`Contract ${px}px${bounds ? '' : ' · open (no canvas edge)'}`);
             }
           },
         );
@@ -874,9 +824,7 @@ function useRegisterCommands(): void {
             const ok = await coreModifySelection('smooth', px);
             if (ok) {
               await syncBounds();
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Smooth (majority) ${px}px`);
+              useSessionStore.getState().setStatusMessage(`Smooth (majority) ${px}px`);
             }
           },
         );
@@ -904,44 +852,39 @@ function useRegisterCommands(): void {
           }
         });
         // Use store flag so register-once effect can still open later mounts.
-        (
-          globalThis as unknown as { __psyOpenColourRange?: () => void }
-        ).__psyOpenColourRange?.();
+        (globalThis as unknown as { __psyOpenColourRange?: () => void }).__psyOpenColourRange?.();
       },
       colourRangePreset: (preset: string) => {
         const id = useSessionStore.getState().document.activeLayerId;
         if (!id) return;
         void import('../color/colorRangeSession.js').then((sess) => {
-          void import('../tools/type/selectAmount.js').then(
-            ({ promptSelectAmount }) => {
-              const fuzz = promptSelectAmount(
-                `Color Range “${preset}” fuzziness`,
-                sess.getColourRangeFuzz(),
-                { min: 0, max: 200, integer: true },
-              );
-              if (fuzz == null) return;
-              sess.setColourRangeFuzz(fuzz);
-              const invert = sess.getColourRangeInvert();
-              void import('../viewport/corePaint.js').then(
-                async ({ coreColourRange, isCorePaintAvailable }) => {
-                  if (!isCorePaintAvailable()) return;
-                  const ok = await coreColourRange(id, 0, 0, 0, fuzz, {
-                    preset,
-                    invert,
-                  });
-                  if (ok) {
-                    await syncBounds();
-                    useSessionStore
-                      .getState()
-                      .setStatusMessage(
-                        `Color Range preset “${preset}” fuzz ${fuzz}` +
-                          (invert ? ' invert' : ''),
-                      );
-                  }
-                },
-              );
-            },
-          );
+          void import('../tools/type/selectAmount.js').then(({ promptSelectAmount }) => {
+            const fuzz = promptSelectAmount(
+              `Color Range “${preset}” fuzziness`,
+              sess.getColourRangeFuzz(),
+              { min: 0, max: 200, integer: true },
+            );
+            if (fuzz == null) return;
+            sess.setColourRangeFuzz(fuzz);
+            const invert = sess.getColourRangeInvert();
+            void import('../viewport/corePaint.js').then(
+              async ({ coreColourRange, isCorePaintAvailable }) => {
+                if (!isCorePaintAvailable()) return;
+                const ok = await coreColourRange(id, 0, 0, 0, fuzz, {
+                  preset,
+                  invert,
+                });
+                if (ok) {
+                  await syncBounds();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      `Color Range preset “${preset}” fuzz ${fuzz}` + (invert ? ' invert' : ''),
+                    );
+                }
+              },
+            );
+          });
         });
       },
       colourRangeAddFgSample: () => {
@@ -977,9 +920,7 @@ function useRegisterCommands(): void {
           sess.setColourRangeInvert(next);
           useSessionStore
             .getState()
-            .setStatusMessage(
-              next ? 'Color Range invert ON' : 'Color Range invert OFF',
-            );
+            .setStatusMessage(next ? 'Color Range invert ON' : 'Color Range invert OFF');
         });
       },
       colourRangeToggleLocalized: () => {
@@ -1086,21 +1027,15 @@ export function AppShell() {
   /** P3-07 Layer Style dialog → paint host presets. */
   const [styleOpen, setStyleOpen] = useState(false);
   /** P4-13 Missing fonts (preserve original family; display substitute). */
-  const [missingFonts, setMissingFonts] = useState<readonly MissingFontEntry[]>(
-    [],
-  );
-  const [fontReplacements, setFontReplacements] = useState<
-    Record<string, string>
-  >({});
+  const [missingFonts, setMissingFonts] = useState<readonly MissingFontEntry[]>([]);
+  const [fontReplacements, setFontReplacements] = useState<Record<string, string>>({});
   /** P3-26 crash recovery offer (exit #9 product half). */
   const [recoveryOffer, setRecoveryOffer] = useState<Extract<
     RecoveryOffer,
     { kind: 'offer' }
   > | null>(null);
   /** P5-08 Proxy View badge (gate 4) — numbers only in React. */
-  const [proxySnap, setProxySnap] = useState<ProxySessionSnapshot>(() =>
-    getProxySession(),
-  );
+  const [proxySnap, setProxySnap] = useState<ProxySessionSnapshot>(() => getProxySession());
   /** P6-19 soft-proof status chrome (no pixels). */
   const [proofSnap, setProofSnap] = useState({
     enabled: false,
@@ -1141,8 +1076,7 @@ export function AppShell() {
   const [ipStatus, setIpStatus] = useState('');
   /** P6-17 Blur Gallery. */
   const [blurGalleryOpen, setBlurGalleryOpen] = useState(false);
-  const [blurGalleryKind, setBlurGalleryKind] =
-    useState<BlurGalleryKind>('field');
+  const [blurGalleryKind, setBlurGalleryKind] = useState<BlurGalleryKind>('field');
   const [blurGalleryRadius, setBlurGalleryRadius] = useState(8);
   /** P3-20 single-param filter dialog (e.g. Gaussian Blur radius). */
   const [filterParam, setFilterParam] = useState<{
@@ -1222,45 +1156,42 @@ export function AppShell() {
     return () => window.removeEventListener(DOCK_CHANGED_EVENT, onDockEvt);
   }, []);
 
-  const syncChannelPresent = useCallback(
-    (rows: ChannelRow[], activeId: string | null) => {
-      const active = rows.find((c) => c.id === activeId);
-      if (active) {
-        setPresentChannelIsolateFromKind(active.kind);
-      } else {
-        setPresentChannelIsolateFromKind('composite');
-      }
-      setPresentChannelVisibility(rows);
-      writeChannelPresentGlobals();
-      // Force re-present so channel isolate is visible.
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
+  const syncChannelPresent = useCallback((rows: ChannelRow[], activeId: string | null) => {
+    const active = rows.find((c) => c.id === activeId);
+    if (active) {
+      setPresentChannelIsolateFromKind(active.kind);
+    } else {
+      setPresentChannelIsolateFromKind('composite');
+    }
+    setPresentChannelVisibility(rows);
+    writeChannelPresentGlobals();
+    // Force re-present so channel isolate is visible.
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
+    const d = useSessionStore.getState().document;
+    if (canvas && d.width > 0) {
+      void coreFlattenToCanvas(
+        canvas,
+        d.width,
+        d.height,
+        useSessionStore.getState().view.zoom,
+        useSessionStore.getState().view.panX,
+        useSessionStore.getState().view.panY,
+        { preferDirty: false },
       );
-      const d = useSessionStore.getState().document;
-      if (canvas && d.width > 0) {
-        void coreFlattenToCanvas(
-          canvas,
-          d.width,
-          d.height,
-          useSessionStore.getState().view.zoom,
-          useSessionStore.getState().view.panX,
-          useSessionStore.getState().view.panY,
-          { preferDirty: false },
-        );
-      }
-    },
-    [],
-  );
+    }
+  }, []);
 
   // Save Selection: append one row. Open PSD: full rebuild from core list.
   useEffect(() => {
     const onExtra = (ev: Event): void => {
-      const d = (ev as CustomEvent<{
-        id: string;
-        name: string;
-        kind: 'alpha' | 'spot';
-        action?: string;
-      }>).detail;
+      const d = (
+        ev as CustomEvent<{
+          id: string;
+          name: string;
+          kind: 'alpha' | 'spot';
+          action?: string;
+        }>
+      ).detail;
       if (!d?.id || !d.name) return;
       // Open path uses psy:channels-from-core; ignore per-id open noise.
       if (d.action === 'open') return;
@@ -1288,9 +1219,7 @@ export function AppShell() {
             setActiveChannelId('ch-rgb');
             return;
           }
-          const { buildChannelRowsWithExtras } = await import(
-            '../panels/channels/channelOps.js'
-          );
+          const { buildChannelRowsWithExtras } = await import('../panels/channels/channelOps.js');
           const list = await coreExtraChannelList();
           const rows = buildChannelRowsWithExtras(list);
           setChannels(rows);
@@ -1327,18 +1256,14 @@ export function AppShell() {
       const detail = (ev as CustomEvent<{ families?: string[] }>).detail;
       const families = detail?.families ?? [];
       if (families.length === 0) return;
-      void import('../tools/type/missingFontDetect.js').then(
-        ({ detectMissingFamilies }) => {
-          const entries = detectMissingFamilies(families, fontReplacements);
-          if (entries.length === 0) {
-            useSessionStore
-              .getState()
-              .setStatusMessage('Fonts produce ink on this host');
-            return;
-          }
-          setMissingFonts(entries);
-        },
-      );
+      void import('../tools/type/missingFontDetect.js').then(({ detectMissingFamilies }) => {
+        const entries = detectMissingFamilies(families, fontReplacements);
+        if (entries.length === 0) {
+          useSessionStore.getState().setStatusMessage('Fonts produce ink on this host');
+          return;
+        }
+        setMissingFonts(entries);
+      });
     };
     window.addEventListener('psy:missing-fonts', onMissing);
     // Sync replacements for type bake display family.
@@ -1365,9 +1290,7 @@ export function AppShell() {
       const layerCount = Object.keys(d.layers).length;
       const cache = sources.tileCache();
       const budget =
-        cache.wired && cache.budgetBytes > 0
-          ? cache.budgetBytes
-          : getProxySession().budgetBytes;
+        cache.wired && cache.budgetBytes > 0 ? cache.budgetBytes : getProxySession().budgetBytes;
       const pinned =
         cache.wired && cache.pinnedBytes > 0
           ? cache.pinnedBytes
@@ -1475,17 +1398,13 @@ export function AppShell() {
 
   // Pixel changes / resize → full FlattenRgba into cache.
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (canvas) repaintDocumentCanvas(canvas, doc);
   }, [doc.revision, docIdentity, viewportSize.width, viewportSize.height, doc.width, doc.height]);
 
   // Pan/zoom only → blit cached composite (Hand tool must stay 60fps).
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (canvas) blitViewOnly(canvas, doc);
   }, [view.zoom, view.panX, view.panY, doc.width, doc.height]);
 
@@ -1518,9 +1437,7 @@ export function AppShell() {
       if (g.__psyDisplayProfile) {
         m.setDisplayProfileProbe({
           available: Boolean(g.__psyDisplayProfile.available),
-          note:
-            g.__psyDisplayProfile.note ??
-            'Display profile status from host.',
+          note: g.__psyDisplayProfile.note ?? 'Display profile status from host.',
           byteLen: g.__psyDisplayProfile.byteLen ?? 0,
         });
       } else {
@@ -1532,8 +1449,7 @@ export function AppShell() {
   useEffect(() => {
     const open = (): void => setFilterGalleryOpen(true);
     globalThis.addEventListener('psy:open-filter-gallery', open);
-    return () =>
-      globalThis.removeEventListener('psy:open-filter-gallery', open);
+    return () => globalThis.removeEventListener('psy:open-filter-gallery', open);
   }, []);
 
   // P6-02 Actions play — same allow-listed bridge as Automate ▸ Run Script (JSON).
@@ -1582,8 +1498,7 @@ export function AppShell() {
       if (d?.filter) setFilterParam(d);
     };
     globalThis.addEventListener('psy:open-filter-param', open);
-    return () =>
-      globalThis.removeEventListener('psy:open-filter-param', open);
+    return () => globalThis.removeEventListener('psy:open-filter-param', open);
   }, []);
 
   useEffect(() => {
@@ -1616,8 +1531,7 @@ export function AppShell() {
       }
     };
     globalThis.addEventListener('psy:open-adjust-dialog', open);
-    return () =>
-      globalThis.removeEventListener('psy:open-adjust-dialog', open);
+    return () => globalThis.removeEventListener('psy:open-adjust-dialog', open);
   }, []);
 
   // P6-13: Indexed Color / Bitmap mode dialogs.
@@ -1646,8 +1560,7 @@ export function AppShell() {
       notifyArtboardsOverlay();
     };
     globalThis.addEventListener('psy:artboards-changed', bump);
-    return () =>
-      globalThis.removeEventListener('psy:artboards-changed', bump);
+    return () => globalThis.removeEventListener('psy:artboards-changed', bump);
   }, []);
 
   // P6-08: Variables dialog open from command registry.
@@ -1664,27 +1577,24 @@ export function AppShell() {
   useEffect(() => {
     const open = (): void => setPaletteOpen(true);
     globalThis.addEventListener('psy:open-command-palette', open);
-    return () =>
-      globalThis.removeEventListener('psy:open-command-palette', open);
+    return () => globalThis.removeEventListener('psy:open-command-palette', open);
   }, []);
 
   // P6-19: re-render status when soft-proof toggles (chrome only).
   useEffect(() => {
     let unsub: (() => void) | undefined;
-    void import('../color/proofSession.js').then(
-      ({ subscribeProof, getProofSettings }) => {
-        const pull = (): void => {
-          const s = getProofSettings();
-          setProofSnap({
-            enabled: s.enabled,
-            gamutWarning: s.gamutWarning,
-            simulatePaperWhite: s.simulatePaperWhite,
-          });
-        };
-        pull();
-        unsub = subscribeProof(pull);
-      },
-    );
+    void import('../color/proofSession.js').then(({ subscribeProof, getProofSettings }) => {
+      const pull = (): void => {
+        const s = getProofSettings();
+        setProofSnap({
+          enabled: s.enabled,
+          gamutWarning: s.gamutWarning,
+          simulatePaperWhite: s.simulatePaperWhite,
+        });
+      };
+      pull();
+      unsub = subscribeProof(pull);
+    });
     return () => {
       unsub?.();
     };
@@ -1767,9 +1677,7 @@ export function AppShell() {
                   setExtraChannelPaintTarget(ch.id);
                   useSessionStore
                     .getState()
-                    .setStatusMessage(
-                      `Paint target: channel “${ch.name}” (brush paints plane)`,
-                    );
+                    .setStatusMessage(`Paint target: channel “${ch.name}” (brush paints plane)`);
                 } else {
                   setExtraChannelPaintTarget(null);
                   setPaintTarget('pixels');
@@ -1786,9 +1694,7 @@ export function AppShell() {
           }}
           onToggleVisible={(id) => {
             setChannels((prev) => {
-              const next = prev.map((c) =>
-                c.id === id ? { ...c, visible: !c.visible } : c,
-              );
+              const next = prev.map((c) => (c.id === id ? { ...c, visible: !c.visible } : c));
               syncChannelPresent(next, activeChannelId);
               return next;
             });
@@ -1820,10 +1726,7 @@ export function AppShell() {
             setChannels((prev) => {
               const name = nextAlphaChannelName(prev.map((c) => c.name));
               const id = channelIdForName(name);
-              const next: ChannelRow[] = [
-                ...prev,
-                { id, name, kind: 'alpha', visible: false },
-              ];
+              const next: ChannelRow[] = [...prev, { id, name, kind: 'alpha', visible: false }];
               void import('../viewport/corePaint.js').then(
                 async ({ coreUpsertExtraChannel, isCorePaintAvailable }) => {
                   if (isCorePaintAvailable()) {
@@ -1853,9 +1756,7 @@ export function AppShell() {
               void import('../viewport/corePaint.js').then(
                 async ({ coreUpsertExtraChannel, isCorePaintAvailable }) => {
                   if (isCorePaintAvailable()) {
-                    await coreUpsertExtraChannel(id, name, 'spot', 100, [
-                      255, 0, 255, 255,
-                    ]);
+                    await coreUpsertExtraChannel(id, name, 'spot', 100, [255, 0, 255, 255]);
                   }
                 },
               );
@@ -1890,14 +1791,9 @@ export function AppShell() {
                     `${src.name} copy`,
                     src.kind === 'spot' ? 'spot' : 'alpha',
                     src.solidity ?? 100,
-                    src.kind === 'spot'
-                      ? [255, 0, 255, 255]
-                      : [128, 128, 128, 255],
+                    src.kind === 'spot' ? [255, 0, 255, 255] : [128, 128, 128, 255],
                   );
-                  const loaded = await coreExtraChannelToSelection(
-                    activeChannelId,
-                    false,
-                  );
+                  const loaded = await coreExtraChannelToSelection(activeChannelId, false);
                   if (loaded) {
                     await coreSelectionToExtraChannel(
                       result.newId,
@@ -1918,13 +1814,10 @@ export function AppShell() {
             if (!activeChannelId) return;
             const result = deleteChannel(channels, activeChannelId);
             if (!result.ok) {
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Delete channel: ${result.reason}`);
+              useSessionStore.getState().setStatusMessage(`Delete channel: ${result.reason}`);
               return;
             }
-            const name =
-              channels.find((c) => c.id === activeChannelId)?.name ?? activeChannelId;
+            const name = channels.find((c) => c.id === activeChannelId)?.name ?? activeChannelId;
             const delId = activeChannelId;
             setChannels(result.channels);
             setActiveChannelId('rgb');
@@ -1936,9 +1829,7 @@ export function AppShell() {
                 }
               },
             );
-            useSessionStore
-              .getState()
-              .setStatusMessage(`Deleted channel “${name}”`);
+            useSessionStore.getState().setStatusMessage(`Deleted channel “${name}”`);
           }}
           splitEnabled={canSplitChannels(channels)}
           mergeEnabled={(() => {
@@ -1961,15 +1852,11 @@ export function AppShell() {
           })()}
           onSplit={() => {
             void (async () => {
-              const {
-                planSplitChannels,
-                extractChannelGrayscaleRgba,
-              } = await import('../panels/channels/channelOps.js');
+              const { planSplitChannels, extractChannelGrayscaleRgba } =
+                await import('../panels/channels/channelOps.js');
               const plan = planSplitChannels(channels);
               if (!plan.ok) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(`Split Channels: ${plan.reason}`);
+                useSessionStore.getState().setStatusMessage(`Split Channels: ${plan.reason}`);
                 return;
               }
               const {
@@ -1979,9 +1866,7 @@ export function AppShell() {
                 isCorePaintAvailable,
               } = await import('../viewport/corePaint.js');
               if (!isCorePaintAvailable()) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Split Channels: core not ready');
+                useSessionStore.getState().setStatusMessage('Split Channels: core not ready');
                 return;
               }
               const d0 = useSessionStore.getState().document;
@@ -1989,21 +1874,14 @@ export function AppShell() {
               const h = d0.height;
               const flat = await coreFlattenRgbaBytes(w, h);
               if (!flat || flat.length < w * h * 4) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Split Channels: flatten failed');
+                useSessionStore.getState().setStatusMessage('Split Channels: flatten failed');
                 return;
               }
               // P3-24: three grayscale *document tabs* + restore source tab.
-              const { stashActiveTabPaint, restoreTabPaint } = await import(
-                './DocumentTabs.js',
-              );
-              const { coreSyncNewDocument, coreExportPsy } = await import(
-                '../viewport/corePaint.js',
-              );
-              const { storeTabPaint } = await import(
-                '../viewport/tabPaintCache.js',
-              );
+              const { stashActiveTabPaint, restoreTabPaint } = await import('./DocumentTabs.js');
+              const { coreSyncNewDocument, coreExportPsy } =
+                await import('../viewport/corePaint.js');
+              const { storeTabPaint } = await import('../viewport/tabPaintCache.js');
               await stashActiveTabPaint();
               const sourceTabId = useSessionStore.getState().activeTabId;
               const names = ['Red', 'Green', 'Blue'] as const;
@@ -2015,14 +1893,8 @@ export function AppShell() {
                 useSessionStore.getState().newDocument(w, h, name);
                 const dNew = useSessionStore.getState().document;
                 const tabId = useSessionStore.getState().activeTabId;
-                const bgId =
-                  dNew.roots[0] ?? dNew.activeLayerId ?? `bg-${name}`;
-                await coreSyncNewDocument(
-                  dNew.documentId ?? tabId,
-                  w,
-                  h,
-                  bgId,
-                );
+                const bgId = dNew.roots[0] ?? dNew.activeLayerId ?? `bg-${name}`;
+                await coreSyncNewDocument(dNew.documentId ?? tabId, w, h, bgId);
                 // Load grayscale into the background layer of the new tab.
                 await coreLoadLayerPixels(bgId, 0, 0, w, h, gray);
                 if (tabId) {
@@ -2054,11 +1926,8 @@ export function AppShell() {
           }}
           onMerge={() => {
             void (async () => {
-              const {
-                pickMergeLayerIds,
-                pickMergeTabIds,
-                mergeGrayscalePlanesRgba,
-              } = await import('../panels/channels/channelOps.js');
+              const { pickMergeLayerIds, pickMergeTabIds, mergeGrayscalePlanesRgba } =
+                await import('../panels/channels/channelOps.js');
               const {
                 coreLayerRgba,
                 coreEnsureLayer,
@@ -2070,9 +1939,7 @@ export function AppShell() {
                 isCorePaintAvailable,
               } = await import('../viewport/corePaint.js');
               if (!isCorePaintAvailable()) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Merge Channels: core not ready');
+                useSessionStore.getState().setStatusMessage('Merge Channels: core not ready');
                 return;
               }
               const st = useSessionStore.getState();
@@ -2109,12 +1976,8 @@ export function AppShell() {
                 return full;
               };
               if (tabPick) {
-                const { stashActiveTabPaint, restoreTabPaint } = await import(
-                  './DocumentTabs.js',
-                );
-                const { storeTabPaint } = await import(
-                  '../viewport/tabPaintCache.js',
-                );
+                const { stashActiveTabPaint, restoreTabPaint } = await import('./DocumentTabs.js');
+                const { storeTabPaint } = await import('../viewport/tabPaintCache.js');
                 await stashActiveTabPaint();
                 const loadTabPlane = async (
                   tabId: string,
@@ -2137,24 +2000,12 @@ export function AppShell() {
                 }
                 const w = Math.min(redP.w, greenP.w, blueP.w);
                 const h = Math.min(redP.h, greenP.h, blueP.h);
-                const merged = mergeGrayscalePlanesRgba(
-                  redP.rgba,
-                  greenP.rgba,
-                  blueP.rgba,
-                  w,
-                  h,
-                );
+                const merged = mergeGrayscalePlanesRgba(redP.rgba, greenP.rgba, blueP.rgba, w, h);
                 useSessionStore.getState().newDocument(w, h, 'RGB (Merged)');
                 const dNew = useSessionStore.getState().document;
                 const tabId = useSessionStore.getState().activeTabId;
-                const bgId =
-                  dNew.roots[0] ?? dNew.activeLayerId ?? 'bg-merged';
-                await coreSyncNewDocument(
-                  dNew.documentId ?? tabId,
-                  w,
-                  h,
-                  bgId,
-                );
+                const bgId = dNew.roots[0] ?? dNew.activeLayerId ?? 'bg-merged';
+                await coreSyncNewDocument(dNew.documentId ?? tabId, w, h, bgId);
                 await coreLoadLayerPixels(bgId, 0, 0, w, h, merged);
                 if (tabId) {
                   const psy = await coreExportPsy();
@@ -2166,15 +2017,9 @@ export function AppShell() {
                 const d = useSessionStore.getState().document;
                 const v = useSessionStore.getState().view;
                 if (canvas) {
-                  await coreFlattenToCanvas(
-                    canvas,
-                    d.width,
-                    d.height,
-                    v.zoom,
-                    v.panX,
-                    v.panY,
-                    { preferDirty: false },
-                  );
+                  await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                    preferDirty: false,
+                  });
                 }
                 useSessionStore.getState().markDirty();
                 useSessionStore
@@ -2193,9 +2038,7 @@ export function AppShell() {
               if (!ids) {
                 useSessionStore
                   .getState()
-                  .setStatusMessage(
-                    'Merge Channels: need Red/Green/Blue layers or tabs',
-                  );
+                  .setStatusMessage('Merge Channels: need Red/Green/Blue layers or tabs');
                 return;
               }
               const w = d0.width;
@@ -2212,9 +2055,7 @@ export function AppShell() {
                 h,
               );
               if (merged.length < need) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Merge Channels: empty planes');
+                useSessionStore.getState().setStatusMessage('Merge Channels: empty planes');
                 return;
               }
               useSessionStore.getState().addLayer('RGB (Merged)', '#cccccc');
@@ -2237,9 +2078,7 @@ export function AppShell() {
               useSessionStore.getState().markDirty();
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  'Merge Channels → layer “RGB (Merged)” from Red/Green/Blue',
-                );
+                .setStatusMessage('Merge Channels → layer “RGB (Merged)” from Red/Green/Blue');
             })();
           }}
           onLoadAsSelection={(id, invert) => {
@@ -2298,10 +2137,7 @@ export function AppShell() {
             const ch = channels.find((c) => c.id === id);
             if (!ch || (ch.kind !== 'alpha' && ch.kind !== 'spot')) return;
             void import('../viewport/corePaint.js').then(
-              async ({
-                coreSelectionToExtraChannel,
-                isCorePaintAvailable,
-              }) => {
+              async ({ coreSelectionToExtraChannel, isCorePaintAvailable }) => {
                 if (!isCorePaintAvailable()) return;
                 const ok = await coreSelectionToExtraChannel(
                   ch.id,
@@ -2311,9 +2147,7 @@ export function AppShell() {
                 useSessionStore
                   .getState()
                   .setStatusMessage(
-                    ok
-                      ? `Saved selection → “${ch.name}”`
-                      : `Save selection to ${ch.name} failed`,
+                    ok ? `Saved selection → “${ch.name}”` : `Save selection to ${ch.name} failed`,
                   );
               },
             );
@@ -2327,10 +2161,7 @@ export function AppShell() {
               ),
             );
             void import('../viewport/corePaint.js').then(
-              async ({
-                coreSetExtraChannelSolidity,
-                isCorePaintAvailable,
-              }) => {
+              async ({ coreSetExtraChannelSolidity, isCorePaintAvailable }) => {
                 if (!isCorePaintAvailable()) return;
                 await coreSetExtraChannelSolidity(id, solidity);
               },
@@ -2358,9 +2189,7 @@ export function AppShell() {
           }}
           onSelectAction={(setName, actionName) => {
             setCurrentAction(setName, actionName);
-            useSessionStore
-              .getState()
-              .setStatusMessage(`Actions: current “${actionName}”`);
+            useSessionStore.getState().setStatusMessage(`Actions: current “${actionName}”`);
             setActionsTick((n) => n + 1);
           }}
           onNewAction={() => {
@@ -2376,14 +2205,8 @@ export function AppShell() {
             }
             void import('../export/rasterExport.js').then(({ downloadBytes, baseName }) => {
               const bytes = new TextEncoder().encode(json);
-              downloadBytes(
-                bytes,
-                `${baseName(actionName)}.action.json`,
-                'application/json',
-              );
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Exported action “${actionName}” JSON`);
+              downloadBytes(bytes, `${baseName(actionName)}.action.json`, 'application/json');
+              useSessionStore.getState().setStatusMessage(`Exported action “${actionName}” JSON`);
             });
           }}
           onImportAction={() => {
@@ -2396,24 +2219,20 @@ export function AppShell() {
                 : null;
             if (raw == null) return;
             const r = importActionJson(raw);
-            useSessionStore.getState().setStatusMessage(
-              r.ok ? r.message : `Import failed: ${r.message}`,
-            );
+            useSessionStore
+              .getState()
+              .setStatusMessage(r.ok ? r.message : `Import failed: ${r.message}`);
             setActionsTick((n) => n + 1);
           }}
           onClearSteps={(setName, actionName) => {
             if (clearActionSteps(setName, actionName)) {
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Cleared steps: ${actionName}`);
+              useSessionStore.getState().setStatusMessage(`Cleared steps: ${actionName}`);
               setActionsTick((n) => n + 1);
             }
           }}
           onDeleteAction={(setName, actionName) => {
             if (deleteAction(setName, actionName)) {
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Deleted action: ${actionName}`);
+              useSessionStore.getState().setStatusMessage(`Deleted action: ${actionName}`);
               setActionsTick((n) => n + 1);
             }
           }}
@@ -2469,11 +2288,8 @@ export function AppShell() {
               });
             }
             void (async () => {
-              const {
-                coreSetLayerVisible,
-                isCorePaintAvailable,
-                coreFlattenToCanvas,
-              } = await import('../viewport/corePaint.js');
+              const { coreSetLayerVisible, isCorePaintAvailable, coreFlattenToCanvas } =
+                await import('../viewport/corePaint.js');
               for (const [layerId, visible] of map) {
                 st.setLayerVisible(layerId, visible);
                 if (isCorePaintAvailable()) {
@@ -2486,15 +2302,9 @@ export function AppShell() {
                 '[data-testid="document-canvas"]',
               );
               if (canvas && isCorePaintAvailable() && d.width > 0) {
-                await coreFlattenToCanvas(
-                  canvas,
-                  d.width,
-                  d.height,
-                  v.zoom,
-                  v.panX,
-                  v.panY,
-                  { preferDirty: false },
-                );
+                await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                  preferDirty: false,
+                });
               }
               st.setStatusMessage(`Applied Layer Comp #${id}`);
               setCompsTick((n) => n + 1);
@@ -2524,9 +2334,7 @@ export function AppShell() {
             if (setCompCaptureFlags(id, { [flag]: next })) {
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  `Comp #${id} ${flag}: ${next ? 'on' : 'off'}`,
-                );
+                .setStatusMessage(`Comp #${id} ${flag}: ${next ? 'on' : 'off'}`);
               setCompsTick((n) => n + 1);
             }
           }}
@@ -2541,9 +2349,7 @@ export function AppShell() {
           boards={listArtboards()}
           activeId={activeArtboardId()}
           onNew={(preset) => {
-            const id = newArtboard(
-              preset ? { presetName: preset, name: preset } : undefined,
-            );
+            const id = newArtboard(preset ? { presetName: preset, name: preset } : undefined);
             const full = getArtboards().find((b) => b.id === id);
             // Dual-write core DocTree artboard list when wasm is up (**P6-15**).
             if (full) {
@@ -2578,9 +2384,7 @@ export function AppShell() {
             useSessionStore
               .getState()
               .setStatusMessage(
-                full
-                  ? `Artboard “${full.name}” ${full.width}×${full.height}`
-                  : 'Artboard created',
+                full ? `Artboard “${full.name}” ${full.width}×${full.height}` : 'Artboard created',
               );
             setArtboardsTick((n) => n + 1);
             notifyArtboardsOverlay();
@@ -2616,9 +2420,7 @@ export function AppShell() {
               void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
                 void coreArtboardOp({ op: 'setBackground', artboardId: id, background: bg });
               });
-              useSessionStore
-                .getState()
-                .setStatusMessage(`Artboard background: ${bg}`);
+              useSessionStore.getState().setStatusMessage(`Artboard background: ${bg}`);
               setArtboardsTick((n) => n + 1);
               notifyArtboardsOverlay();
             }
@@ -2637,9 +2439,7 @@ export function AppShell() {
             });
             useSessionStore
               .getState()
-              .setStatusMessage(
-                next ? 'Prevent auto-nesting' : 'Auto-nest enabled',
-              );
+              .setStatusMessage(next ? 'Prevent auto-nesting' : 'Auto-nest enabled');
             setArtboardsTick((n) => n + 1);
             notifyArtboardsOverlay();
           }}
@@ -2666,11 +2466,7 @@ export function AppShell() {
           activeId={activePathId}
           onSelect={setActivePathId}
           onToggleVisible={(id) => {
-            setPaths((prev) =>
-              prev.map((p) =>
-                p.id === id ? { ...p, visible: !p.visible } : p,
-              ),
-            );
+            setPaths((prev) => prev.map((p) => (p.id === id ? { ...p, visible: !p.visible } : p)));
           }}
           onMakeWorkPath={() => {
             const d = useSessionStore.getState().document;
@@ -2699,11 +2495,7 @@ export function AppShell() {
           }}
           onPathToSelection={() => {
             void import('../viewport/corePaint.js').then(
-              async ({
-                coreWorkPathToSelection,
-                coreSelectionBounds,
-                isCorePaintAvailable,
-              }) => {
+              async ({ coreWorkPathToSelection, coreSelectionBounds, isCorePaintAvailable }) => {
                 if (!isCorePaintAvailable()) return;
                 const ok = await coreWorkPathToSelection(0);
                 if (ok) {
@@ -2713,7 +2505,9 @@ export function AppShell() {
                   }
                   useSessionStore.getState().setStatusMessage('Path → Selection');
                 } else {
-                  useSessionStore.getState().setStatusMessage('Path → Selection failed (no work path?)');
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage('Path → Selection failed (no work path?)');
                 }
               },
             );
@@ -2739,17 +2533,13 @@ export function AppShell() {
           onStrokePath={() => {
             void import('../viewport/usePathSelectTool.js').then(
               async ({ strokeCommittedPath }) => {
-                const {
-                  coreFlattenToCanvas,
-                  isCorePaintAvailable,
-                } = await import('../viewport/corePaint.js');
+                const { coreFlattenToCanvas, isCorePaintAvailable } =
+                  await import('../viewport/corePaint.js');
                 if (!isCorePaintAvailable()) {
                   useSessionStore.getState().setStatusMessage('Stroke: core not ready');
                   return;
                 }
-                const { promptSelectAmount } = await import(
-                  '../tools/type/selectAmount.js'
-                );
+                const { promptSelectAmount } = await import('../tools/type/selectAmount.js');
                 const strokeW =
                   promptSelectAmount('Stroke width', 3, {
                     min: 1,
@@ -2763,18 +2553,9 @@ export function AppShell() {
                 );
                 const v = useSessionStore.getState().view;
                 if (ok && canvas) {
-                  await coreFlattenToCanvas(
-                    canvas,
-                    d.width,
-                    d.height,
-                    v.zoom,
-                    v.panX,
-                    v.panY,
-                  );
+                  await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
                   useSessionStore.getState().markDirty();
-                  useSessionStore
-                    .getState()
-                    .setStatusMessage('Path stroke (FG) on active layer');
+                  useSessionStore.getState().setStatusMessage('Path stroke (FG) on active layer');
                 } else {
                   useSessionStore
                     .getState()
@@ -2784,42 +2565,27 @@ export function AppShell() {
             );
           }}
           onFillPath={() => {
-            void import('../viewport/usePathSelectTool.js').then(
-              async ({ fillCommittedPath }) => {
-                const {
-                  coreFlattenToCanvas,
-                  isCorePaintAvailable,
-                } = await import('../viewport/corePaint.js');
-                if (!isCorePaintAvailable()) {
-                  useSessionStore.getState().setStatusMessage('Fill: core not ready');
-                  return;
-                }
-                const ok = await fillCommittedPath();
-                const d = useSessionStore.getState().document;
-                const canvas = document.querySelector<HTMLCanvasElement>(
-                  '[data-testid="document-canvas"]',
-                );
-                const v = useSessionStore.getState().view;
-                if (ok && canvas) {
-                  await coreFlattenToCanvas(
-                    canvas,
-                    d.width,
-                    d.height,
-                    v.zoom,
-                    v.panX,
-                    v.panY,
-                  );
-                  useSessionStore.getState().markDirty();
-                  useSessionStore
-                    .getState()
-                    .setStatusMessage('Path fill (FG) on active layer');
-                } else {
-                  useSessionStore
-                    .getState()
-                    .setStatusMessage('Fill failed — close a Pen path first');
-                }
-              },
-            );
+            void import('../viewport/usePathSelectTool.js').then(async ({ fillCommittedPath }) => {
+              const { coreFlattenToCanvas, isCorePaintAvailable } =
+                await import('../viewport/corePaint.js');
+              if (!isCorePaintAvailable()) {
+                useSessionStore.getState().setStatusMessage('Fill: core not ready');
+                return;
+              }
+              const ok = await fillCommittedPath();
+              const d = useSessionStore.getState().document;
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                '[data-testid="document-canvas"]',
+              );
+              const v = useSessionStore.getState().view;
+              if (ok && canvas) {
+                await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
+                useSessionStore.getState().markDirty();
+                useSessionStore.getState().setStatusMessage('Path fill (FG) on active layer');
+              } else {
+                useSessionStore.getState().setStatusMessage('Fill failed — close a Pen path first');
+              }
+            });
           }}
           onWorkPathAsLayerMask={() => {
             void runCommand(asCommandId('layer.workPathToLayerMask'));
@@ -2840,54 +2606,40 @@ export function AppShell() {
                     .getState()
                     .setStatusMessage(`Saved “${entry.name}” (${entry.anchors.length} anchors)`);
                 } else {
-                  useSessionStore
-                    .getState()
-                    .setStatusMessage('Save Path: close a Pen path first');
+                  useSessionStore.getState().setStatusMessage('Save Path: close a Pen path first');
                 }
               },
             );
           }}
           onLoadNamedPath={() => {
             if (!activePathId || activePathId === 'work-path') {
-              useSessionStore
-                .getState()
-                .setStatusMessage('Load: select a named path first');
+              useSessionStore.getState().setStatusMessage('Load: select a named path first');
               return;
             }
-            void import('../viewport/pathSession.js').then(
-              ({ loadNamedPathToCommitted }) => {
-                const ok = loadNamedPathToCommitted(activePathId);
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok
-                      ? `Loaded named path as work path`
-                      : 'Load failed — unknown path',
-                  );
-              },
-            );
+            void import('../viewport/pathSession.js').then(({ loadNamedPathToCommitted }) => {
+              const ok = loadNamedPathToCommitted(activePathId);
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  ok ? `Loaded named path as work path` : 'Load failed — unknown path',
+                );
+            });
           }}
           onDeleteNamedPath={() => {
             if (!activePathId || activePathId === 'work-path') {
-              useSessionStore
-                .getState()
-                .setStatusMessage('Delete: select a named path first');
+              useSessionStore.getState().setStatusMessage('Delete: select a named path first');
               return;
             }
-            void import('../viewport/pathSession.js').then(
-              ({ deleteNamedPath }) => {
-                const ok = deleteNamedPath(activePathId);
-                if (ok) {
-                  setPaths((prev) => prev.filter((p) => p.id !== activePathId));
-                  setActivePathId(null);
-                }
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok ? 'Named path deleted' : 'Delete failed',
-                  );
-              },
-            );
+            void import('../viewport/pathSession.js').then(({ deleteNamedPath }) => {
+              const ok = deleteNamedPath(activePathId);
+              if (ok) {
+                setPaths((prev) => prev.filter((p) => p.id !== activePathId));
+                setActivePathId(null);
+              }
+              useSessionStore
+                .getState()
+                .setStatusMessage(ok ? 'Named path deleted' : 'Delete failed');
+            });
           }}
           onStashPathA={() => {
             void import('../viewport/pathSession.js').then(({ stashCommittedAsOperandA }) => {
@@ -2904,33 +2656,23 @@ export function AppShell() {
           }}
           onStashNamedAsA={() => {
             if (!activePathId || activePathId === 'work-path') {
-              useSessionStore
-                .getState()
-                .setStatusMessage('Named → A: select a named path');
+              useSessionStore.getState().setStatusMessage('Named → A: select a named path');
               return;
             }
-            void import('../viewport/pathSession.js').then(
-              ({ stashNamedPathAsOperandA }) => {
-                const ok = stashNamedPathAsOperandA(activePathId);
-                setPathStashAReady(ok);
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok
-                      ? 'Named path stashed as A — close B, then boolean'
-                      : 'Named → A failed',
-                  );
-              },
-            );
+            void import('../viewport/pathSession.js').then(({ stashNamedPathAsOperandA }) => {
+              const ok = stashNamedPathAsOperandA(activePathId);
+              setPathStashAReady(ok);
+              useSessionStore
+                .getState()
+                .setStatusMessage(
+                  ok ? 'Named path stashed as A — close B, then boolean' : 'Named → A failed',
+                );
+            });
           }}
           onPathBoolean={(op) => {
             void (async () => {
-              const {
-                getCommittedPath,
-                getStashedOperandA,
-                flattenPenAnchors,
-                commitPath,
-              } = await import('../viewport/pathSession.js');
+              const { getCommittedPath, getStashedOperandA, flattenPenAnchors, commitPath } =
+                await import('../viewport/pathSession.js');
               const {
                 coreSetWorkPathPolyline,
                 coreWorkPathBoolean,
@@ -2971,18 +2713,9 @@ export function AppShell() {
                 );
                 const v = useSessionStore.getState().view;
                 if (canvas) {
-                  await coreFlattenToCanvas(
-                    canvas,
-                    d.width,
-                    d.height,
-                    v.zoom,
-                    v.panX,
-                    v.panY,
-                  );
+                  await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
                 }
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(`Path boolean ${op} → selection`);
+                useSessionStore.getState().setStatusMessage(`Path boolean ${op} → selection`);
               } else {
                 useSessionStore.getState().setStatusMessage(`Path boolean ${op} failed`);
               }
@@ -3000,48 +2733,27 @@ export function AppShell() {
   ): Promise<void> => {
     const id = useSessionStore.getState().document.activeLayerId;
     if (!id || !isCorePaintAvailable()) {
-      useSessionStore
-        .getState()
-        .setStatusMessage(`${label}: need active layer + core`);
+      useSessionStore.getState().setStatusMessage(`${label}: need active layer + core`);
       return;
     }
     try {
-      const { notePaintUndoLabel } = await import(
-        '../history/paintUndoLabels.js'
-      );
+      const { notePaintUndoLabel } = await import('../history/paintUndoLabels.js');
       notePaintUndoLabel(label);
     } catch {
       /* */
     }
-    const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
-      '../viewport/corePaint.js'
-    );
-    const ok = await coreApplyPaintFilter(
-      id,
-      filter as import('../viewport/corePaint.js').PaintFilterName,
-      0,
-      extraJson,
-    );
+    const { coreApplyPaintFilter, coreFlattenToCanvas } = await import('../viewport/corePaint.js');
+    const ok = await coreApplyPaintFilter(id, filter as PaintFilterName, 0, extraJson);
     const d = useSessionStore.getState().document;
     const v = useSessionStore.getState().view;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (canvas) {
-      await coreFlattenToCanvas(
-        canvas,
-        d.width,
-        d.height,
-        v.zoom,
-        v.panX,
-        v.panY,
-        { preferDirty: false },
-      );
+      await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+        preferDirty: false,
+      });
     }
     useSessionStore.getState().markDirty();
-    useSessionStore
-      .getState()
-      .setStatusMessage(ok ? `${label} applied` : `${label} failed`);
+    useSessionStore.getState().setStatusMessage(ok ? `${label} applied` : `${label} failed`);
   };
 
   const a11y = a11yLabelsFromI18n(t);
@@ -3073,31 +2785,28 @@ export function AppShell() {
               newDocument();
               const d = useSessionStore.getState().document;
               if (isCorePaintAvailable() && d.activeLayerId) {
-                void coreSyncNewDocument(
-                  d.documentId,
-                  d.width,
-                  d.height,
-                  d.activeLayerId,
-                ).then((ok) => {
-                  if (ok) {
-                    const canvas = document.querySelector<HTMLCanvasElement>(
-                      '[data-testid="document-canvas"]',
-                    );
-                    if (canvas) {
-                      void coreFlattenToCanvas(
-                        canvas,
-                        d.width,
-                        d.height,
-                        useSessionStore.getState().view.zoom,
+                void coreSyncNewDocument(d.documentId, d.width, d.height, d.activeLayerId).then(
+                  (ok) => {
+                    if (ok) {
+                      const canvas = document.querySelector<HTMLCanvasElement>(
+                        '[data-testid="document-canvas"]',
                       );
+                      if (canvas) {
+                        void coreFlattenToCanvas(
+                          canvas,
+                          d.width,
+                          d.height,
+                          useSessionStore.getState().view.zoom,
+                        );
+                      }
+                      useSessionStore
+                        .getState()
+                        .setStatusMessage(
+                          `Created ${d.title} (${d.width}×${d.height}) · core tiles ready`,
+                        );
                     }
-                    useSessionStore
-                      .getState()
-                      .setStatusMessage(
-                        `Created ${d.title} (${d.width}×${d.height}) · core tiles ready`,
-                      );
-                  }
-                });
+                  },
+                );
               }
             }}
           >
@@ -3235,11 +2944,7 @@ export function AppShell() {
           onDockChange={onDockChange}
         />
         <div className="psy-center-column">
-          <main
-            className="psy-canvas-region"
-            data-testid="canvas-region"
-            aria-label={a11y.canvas}
-          >
+          <main className="psy-canvas-region" data-testid="canvas-region" aria-label={a11y.canvas}>
             <div className="psy-viewport-wrap" ref={viewportWrapRef}>
               <ViewportHost
                 width={viewportSize.width}
@@ -3260,9 +2965,7 @@ export function AppShell() {
                   setProxySnap(getProxySession());
                   useSessionStore
                     .getState()
-                    .setStatusMessage(
-                      'Proxy View: rendering this viewport at full resolution',
-                    );
+                    .setStatusMessage('Proxy View: rendering this viewport at full resolution');
                   // Re-blit so override takes effect immediately.
                   const canvas = document.querySelector(
                     '[data-testid="document-canvas"]',
@@ -3395,10 +3098,7 @@ export function AppShell() {
         <span data-testid="status-profile" title={t('status.profile')}>
           {doc.colorSpace ?? 'srgb'}
         </span>
-        <span
-          data-testid="status-proof"
-          title={t('status.proofTitle')}
-        >
+        <span data-testid="status-proof" title={t('status.proofTitle')}>
           {proofSnap.enabled
             ? `proof${proofSnap.gamutWarning ? '+gamut' : ''}${
                 proofSnap.simulatePaperWhite ? '+paper' : ''
@@ -3409,9 +3109,7 @@ export function AppShell() {
           {doc.bitDepth ?? 8}-bit
         </span>
         <span data-testid="status-pointer" title={t('status.pointer')}>
-          {pointerDoc
-            ? `${pointerDoc.x}, ${pointerDoc.y}`
-            : '—, —'}
+          {pointerDoc ? `${pointerDoc.x}, ${pointerDoc.y}` : '—, —'}
         </span>
         <span data-testid="status-selection" title={t('status.selection')}>
           {selection && selection.width > 0
@@ -3423,9 +3121,7 @@ export function AppShell() {
         </span>
         <span data-testid="status-tool">{tool}</span>
         <span data-testid="status-message">{statusMessage}</span>
-        <span className="psy-status-hud">
-          HUD {perfHudOpen ? 'on' : 'off'} · Ctrl/⌘+Alt+P
-        </span>
+        <span className="psy-status-hud">HUD {perfHudOpen ? 'on' : 'off'} · Ctrl/⌘+Alt+P</span>
       </footer>
 
       {recoveryOffer ? (
@@ -3433,18 +3129,14 @@ export function AppShell() {
           offer={recoveryOffer}
           onDismiss={() => {
             setRecoveryOffer(null);
-            (
-              globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }
-            ).__psyRecoveryOffer = undefined;
-            useSessionStore
-              .getState()
-              .setStatusMessage('Recovery dismissed — continue editing');
+            (globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }).__psyRecoveryOffer =
+              undefined;
+            useSessionStore.getState().setStatusMessage('Recovery dismissed — continue editing');
           }}
           onRestore={() => {
             setRecoveryOffer(null);
-            (
-              globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }
-            ).__psyRecoveryOffer = undefined;
+            (globalThis as unknown as { __psyRecoveryOffer?: RecoveryOffer }).__psyRecoveryOffer =
+              undefined;
             void runCommand(asCommandId('file.journalRecover'));
           }}
         />
@@ -3452,10 +3144,7 @@ export function AppShell() {
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
-      <VariablesDialogHost
-        open={variablesOpen}
-        onClose={() => setVariablesOpen(false)}
-      />
+      <VariablesDialogHost open={variablesOpen} onClose={() => setVariablesOpen(false)} />
 
       <BatchDialog
         open={batchOpen}
@@ -3492,7 +3181,16 @@ export function AppShell() {
                     {
                       description: 'Images / PSD',
                       accept: {
-                        'image/*': ['.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp', '.tga', '.hdr'],
+                        'image/*': [
+                          '.png',
+                          '.jpg',
+                          '.jpeg',
+                          '.tif',
+                          '.tiff',
+                          '.bmp',
+                          '.tga',
+                          '.hdr',
+                        ],
                         'application/octet-stream': ['.psd', '.psb'],
                       },
                     },
@@ -3508,9 +3206,7 @@ export function AppShell() {
             }
             const dest = batchDest || 'out';
             const actionLabel = batchAction || 'Default';
-            const planned = names.map((f, i) =>
-              destPath(batchTemplate, dest, f, i, actionLabel),
-            );
+            const planned = names.map((f, i) => destPath(batchTemplate, dest, f, i, actionLabel));
             // Pure runner: O(1) retain — only log destinations (no pixel buffers).
             // When an action exists by name, play it once on the active document
             // after planning (web has no multi-doc FS; CLI owns folder throughput).
@@ -3527,11 +3223,8 @@ export function AppShell() {
             );
             let playNote = '';
             try {
-              const {
-                getActionSetsRaw,
-                playNamedAction,
-                getCurrentActionNames,
-              } = await import('../panels/actions/actionsSession.js');
+              const { getActionSetsRaw, playNamedAction, getCurrentActionNames } =
+                await import('../panels/actions/actionsSession.js');
               const sets = getActionSetsRaw();
               let setName = getCurrentActionNames().setName;
               let found = false;
@@ -3582,10 +3275,7 @@ export function AppShell() {
         }}
       />
 
-      <ColourRangeDialog
-        open={colourRangeOpen}
-        onClose={() => setColourRangeOpen(false)}
-      />
+      <ColourRangeDialog open={colourRangeOpen} onClose={() => setColourRangeOpen(false)} />
 
       <LevelsDialog
         open={adjustKind === 'levels'}
@@ -3608,11 +3298,7 @@ export function AppShell() {
         onCancel={() => setAdjustKind(null)}
         onApply={(extraJson) => {
           setAdjustKind(null);
-          void applyAdjustFilter(
-            'brightnessContrast',
-            'Brightness/Contrast',
-            extraJson,
-          );
+          void applyAdjustFilter('brightnessContrast', 'Brightness/Contrast', extraJson);
         }}
       />
       <ExposureDialog
@@ -3636,11 +3322,7 @@ export function AppShell() {
         onCancel={() => setAdjustKind(null)}
         onApply={(extraJson) => {
           setAdjustKind(null);
-          void applyAdjustFilter(
-            'shadowsHighlights',
-            'Shadows/Highlights',
-            extraJson,
-          );
+          void applyAdjustFilter('shadowsHighlights', 'Shadows/Highlights', extraJson);
         }}
       />
       <ColorBalanceDialog
@@ -3688,11 +3370,7 @@ export function AppShell() {
         onCancel={() => setAdjustKind(null)}
         onApply={(extraJson) => {
           setAdjustKind(null);
-          void applyAdjustFilter(
-            'blackAndWhite',
-            'Black & White',
-            extraJson,
-          );
+          void applyAdjustFilter('blackAndWhite', 'Black & White', extraJson);
         }}
       />
       <ChannelMixerDialog
@@ -3708,11 +3386,7 @@ export function AppShell() {
         onCancel={() => setAdjustKind(null)}
         onApply={(extraJson) => {
           setAdjustKind(null);
-          void applyAdjustFilter(
-            'selectiveColor',
-            'Selective Color',
-            extraJson,
-          );
+          void applyAdjustFilter('selectiveColor', 'Selective Color', extraJson);
         }}
       />
       <SurfaceBlurDialog
@@ -3778,10 +3452,7 @@ export function AppShell() {
         onApply={(opts) => {
           setIndexedOpen(false);
           void (async () => {
-            const {
-              applyIndexed,
-              setLastIndexedOptions,
-            } = await import('../color/indexedHost.js');
+            const { applyIndexed, setLastIndexedOptions } = await import('../color/indexedHost.js');
             setLastIndexedOptions(opts);
             const id = useSessionStore.getState().document.activeLayerId;
             if (!id) return;
@@ -3792,60 +3463,32 @@ export function AppShell() {
                 isCorePaintAvailable: online,
               } = await import('../viewport/corePaint.js');
               if (!online()) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Indexed Color: core offline');
+                useSessionStore.getState().setStatusMessage('Indexed Color: core offline');
                 return;
               }
               const exp = await coreLayerRgba(id, false);
               if (!exp || exp.width < 1) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Indexed Color: empty layer');
+                useSessionStore.getState().setStatusMessage('Indexed Color: empty layer');
                 return;
               }
               try {
-                const { notePaintUndoLabel } = await import(
-                  '../history/paintUndoLabels.js'
-                );
-                notePaintUndoLabel(
-                  `Indexed Color ${opts.colors} ${opts.dither}`,
-                );
+                const { notePaintUndoLabel } = await import('../history/paintUndoLabels.js');
+                notePaintUndoLabel(`Indexed Color ${opts.colors} ${opts.dither}`);
               } catch {
                 /* */
               }
-              const { rgba: out, colors } = applyIndexed(
-                exp.rgba,
-                exp.width,
-                exp.height,
-                opts,
-              );
-              await coreLoadLayerPixels(
-                id,
-                exp.left,
-                exp.top,
-                exp.width,
-                exp.height,
-                out,
-              );
+              const { rgba: out, colors } = applyIndexed(exp.rgba, exp.width, exp.height, opts);
+              await coreLoadLayerPixels(id, exp.left, exp.top, exp.width, exp.height, out);
               const d = useSessionStore.getState().document;
               const canvas = document.querySelector<HTMLCanvasElement>(
                 '[data-testid="document-canvas"]',
               );
               if (canvas) {
-                const { coreFlattenToCanvas } = await import(
-                  '../viewport/corePaint.js'
-                );
+                const { coreFlattenToCanvas } = await import('../viewport/corePaint.js');
                 const v = useSessionStore.getState().view;
-                await coreFlattenToCanvas(
-                  canvas,
-                  d.width,
-                  d.height,
-                  v.zoom,
-                  v.panX,
-                  v.panY,
-                  { preferDirty: false },
-                );
+                await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                  preferDirty: false,
+                });
               }
               useSessionStore.getState().markDirty();
               useSessionStore
@@ -3870,9 +3513,7 @@ export function AppShell() {
         onApply={(opts) => {
           setBitmapOpen(false);
           void (async () => {
-            const { applyBitmap, setLastBitmapOptions } = await import(
-              '../color/indexedHost.js'
-            );
+            const { applyBitmap, setLastBitmapOptions } = await import('../color/indexedHost.js');
             setLastBitmapOptions(opts);
             const id = useSessionStore.getState().document.activeLayerId;
             if (!id) return;
@@ -3883,71 +3524,41 @@ export function AppShell() {
                 isCorePaintAvailable: online,
               } = await import('../viewport/corePaint.js');
               if (!online()) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Bitmap: core offline');
+                useSessionStore.getState().setStatusMessage('Bitmap: core offline');
                 return;
               }
               const exp = await coreLayerRgba(id, false);
               if (!exp || exp.width < 1) {
-                useSessionStore
-                  .getState()
-                  .setStatusMessage('Bitmap: empty layer');
+                useSessionStore.getState().setStatusMessage('Bitmap: empty layer');
                 return;
               }
               try {
-                const { notePaintUndoLabel } = await import(
-                  '../history/paintUndoLabels.js'
-                );
+                const { notePaintUndoLabel } = await import('../history/paintUndoLabels.js');
                 notePaintUndoLabel(`Bitmap ${opts.method} ${opts.threshold}`);
               } catch {
                 /* */
               }
-              const out = applyBitmap(
-                exp.rgba,
-                exp.width,
-                exp.height,
-                opts,
-              );
-              await coreLoadLayerPixels(
-                id,
-                exp.left,
-                exp.top,
-                exp.width,
-                exp.height,
-                out,
-              );
+              const out = applyBitmap(exp.rgba, exp.width, exp.height, opts);
+              await coreLoadLayerPixels(id, exp.left, exp.top, exp.width, exp.height, out);
               const d = useSessionStore.getState().document;
               const canvas = document.querySelector<HTMLCanvasElement>(
                 '[data-testid="document-canvas"]',
               );
               if (canvas) {
-                const { coreFlattenToCanvas } = await import(
-                  '../viewport/corePaint.js'
-                );
+                const { coreFlattenToCanvas } = await import('../viewport/corePaint.js');
                 const v = useSessionStore.getState().view;
-                await coreFlattenToCanvas(
-                  canvas,
-                  d.width,
-                  d.height,
-                  v.zoom,
-                  v.panX,
-                  v.panY,
-                  { preferDirty: false },
-                );
+                await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                  preferDirty: false,
+                });
               }
               useSessionStore.getState().markDirty();
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  `Image Mode: Bitmap (${opts.method} · thr ${opts.threshold})`,
-                );
+                .setStatusMessage(`Image Mode: Bitmap (${opts.method} · thr ${opts.threshold})`);
             } catch (e) {
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  `Bitmap failed: ${e instanceof Error ? e.message : String(e)}`,
-                );
+                .setStatusMessage(`Bitmap failed: ${e instanceof Error ? e.message : String(e)}`);
             }
           })();
         }}
@@ -3970,45 +3581,28 @@ export function AppShell() {
             const id = useSessionStore.getState().document.activeLayerId;
             if (!id || !isCorePaintAvailable()) return;
             try {
-              const { notePaintUndoLabel } = await import(
-                '../history/paintUndoLabels.js'
-              );
+              const { notePaintUndoLabel } = await import('../history/paintUndoLabels.js');
               notePaintUndoLabel(`${spec.title} ${param}`);
             } catch {
               /* */
             }
-            const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
-              '../viewport/corePaint.js'
-            );
-            const ok = await coreApplyPaintFilter(
-              id,
-              spec.filter as import('../viewport/corePaint.js').PaintFilterName,
-              param,
-            );
+            const { coreApplyPaintFilter, coreFlattenToCanvas } =
+              await import('../viewport/corePaint.js');
+            const ok = await coreApplyPaintFilter(id, spec.filter as PaintFilterName, param);
             const d = useSessionStore.getState().document;
             const v = useSessionStore.getState().view;
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',
             );
             if (canvas) {
-              await coreFlattenToCanvas(
-                canvas,
-                d.width,
-                d.height,
-                v.zoom,
-                v.panX,
-                v.panY,
-                { preferDirty: false },
-              );
+              await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                preferDirty: false,
+              });
             }
             useSessionStore.getState().markDirty();
             useSessionStore
               .getState()
-              .setStatusMessage(
-                ok
-                  ? `${spec.title}: ${param}`
-                  : `${spec.title} failed`,
-              );
+              .setStatusMessage(ok ? `${spec.title}: ${param}` : `${spec.title} failed`);
           })();
         }}
       />
@@ -4028,43 +3622,28 @@ export function AppShell() {
             const id = useSessionStore.getState().document.activeLayerId;
             setBlurGalleryOpen(false);
             if (!id || !isCorePaintAvailable()) {
-              useSessionStore
-                .getState()
-                .setStatusMessage('Blur Gallery: need active layer + core');
+              useSessionStore.getState().setStatusMessage('Blur Gallery: need active layer + core');
               return;
             }
             const filter = blurGalleryToPaintFilter(blurGalleryKind);
-            const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
-              '../viewport/corePaint.js'
-            );
+            const { coreApplyPaintFilter, coreFlattenToCanvas } =
+              await import('../viewport/corePaint.js');
             try {
-              const { notePaintUndoLabel } = await import(
-                '../history/paintUndoLabels.js'
-              );
+              const { notePaintUndoLabel } = await import('../history/paintUndoLabels.js');
               notePaintUndoLabel(`Blur Gallery ${blurGalleryKind}`);
             } catch {
               /* optional */
             }
-            const ok = await coreApplyPaintFilter(
-              id,
-              filter,
-              blurGalleryRadius,
-            );
+            const ok = await coreApplyPaintFilter(id, filter, blurGalleryRadius);
             const d = useSessionStore.getState().document;
             const v = useSessionStore.getState().view;
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',
             );
             if (canvas) {
-              await coreFlattenToCanvas(
-                canvas,
-                d.width,
-                d.height,
-                v.zoom,
-                v.panX,
-                v.panY,
-                { preferDirty: false },
-              );
+              await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                preferDirty: false,
+              });
             }
             useSessionStore.getState().markDirty();
             useSessionStore
@@ -4125,14 +3704,11 @@ export function AppShell() {
             setLiquifyOpen(false);
             setLiquifyUi(getLiquifySession());
             if (!id || !mesh || !isCorePaintAvailable()) {
-              useSessionStore
-                .getState()
-                .setStatusMessage('Liquify: need active layer + core');
+              useSessionStore.getState().setStatusMessage('Liquify: need active layer + core');
               return;
             }
-            const { coreApplyLiquifyMesh, coreFlattenToCanvas } = await import(
-              '../viewport/corePaint.js'
-            );
+            const { coreApplyLiquifyMesh, coreFlattenToCanvas } =
+              await import('../viewport/corePaint.js');
             const ok = await coreApplyLiquifyMesh(id, mesh);
             const d = useSessionStore.getState().document;
             const v = useSessionStore.getState().view;
@@ -4140,20 +3716,12 @@ export function AppShell() {
               '[data-testid="document-canvas"]',
             );
             if (canvas) {
-              await coreFlattenToCanvas(
-                canvas,
-                d.width,
-                d.height,
-                v.zoom,
-                v.panX,
-                v.panY,
-                { preferDirty: false },
-              );
+              await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                preferDirty: false,
+              });
             }
             useSessionStore.getState().markDirty();
-            useSessionStore
-              .getState()
-              .setStatusMessage(ok ? 'Liquify applied' : 'Liquify failed');
+            useSessionStore.getState().setStatusMessage(ok ? 'Liquify applied' : 'Liquify failed');
           })();
         }}
       />
@@ -4171,19 +3739,16 @@ export function AppShell() {
               return;
             }
             try {
-              const { notePaintUndoLabel } = await import(
-                '../history/paintUndoLabels.js'
-              );
+              const { notePaintUndoLabel } = await import('../history/paintUndoLabels.js');
               notePaintUndoLabel(item.label);
             } catch {
               /* */
             }
-            const { coreApplyPaintFilter, coreFlattenToCanvas } = await import(
-              '../viewport/corePaint.js'
-            );
+            const { coreApplyPaintFilter, coreFlattenToCanvas } =
+              await import('../viewport/corePaint.js');
             const ok = await coreApplyPaintFilter(
               id,
-              item.filter as import('../viewport/corePaint.js').PaintFilterName,
+              item.filter as PaintFilterName,
               param,
               null,
               'galleryFilter',
@@ -4194,15 +3759,9 @@ export function AppShell() {
               '[data-testid="document-canvas"]',
             );
             if (canvas) {
-              await coreFlattenToCanvas(
-                canvas,
-                d.width,
-                d.height,
-                v.zoom,
-                v.panX,
-                v.panY,
-                { preferDirty: false },
-              );
+              await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                preferDirty: false,
+              });
             }
             useSessionStore.getState().markDirty();
             useSessionStore
@@ -4231,9 +3790,7 @@ export function AppShell() {
           });
           setMissingFonts((prev) =>
             prev.map((f) =>
-              f.originalName === original
-                ? { ...f, replacementName: replacement }
-                : f,
+              f.originalName === original ? { ...f, replacementName: replacement } : f,
             ),
           );
           useSessionStore
@@ -4246,9 +3803,7 @@ export function AppShell() {
           setMissingFonts([]);
           useSessionStore
             .getState()
-            .setStatusMessage(
-              'Missing fonts dismissed — original names preserved for PSD',
-            );
+            .setStatusMessage('Missing fonts dismissed — original names preserved for PSD');
         }}
       />
 
@@ -4277,11 +3832,7 @@ export function AppShell() {
                     const h = params.colorHex.replace('#', '');
                     if (h.length !== 6) return undefined;
                     const n = parseInt(h, 16);
-                    return [
-                      (n >> 16) & 255,
-                      (n >> 8) & 255,
-                      n & 255,
-                    ] as [number, number, number];
+                    return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as [number, number, number];
                   })(),
                   spread: params.spread,
                   choke: params.choke,
@@ -4294,14 +3845,12 @@ export function AppShell() {
             // Pattern Overlay: push chosen/last defined pattern into paint host so flatten can tile it.
             let patternNote = '';
             if (enabled && effect === 'patternOverlay') {
-              const { listPatterns, getPatternPixels } = await import(
-                '../patterns/patternStore.js'
-              );
+              const { listPatterns, getPatternPixels } =
+                await import('../patterns/patternStore.js');
               const list = listPatterns();
               const wantId = params?.patternId;
               const chosen =
-                (wantId ? list.find((p) => p.id === wantId) : undefined) ??
-                list[list.length - 1];
+                (wantId ? list.find((p) => p.id === wantId) : undefined) ?? list[list.length - 1];
               if (chosen) {
                 const px = getPatternPixels(chosen.id);
                 if (px) {
@@ -4312,9 +3861,7 @@ export function AppShell() {
                     chosen.height,
                     px,
                   );
-                  patternNote = okDef
-                    ? ` · pattern “${chosen.name}”`
-                    : ' · pattern define failed';
+                  patternNote = okDef ? ` · pattern “${chosen.name}”` : ' · pattern define failed';
                 } else {
                   patternNote = ' · pattern has no pixel tile';
                 }
@@ -4323,27 +3870,18 @@ export function AppShell() {
               }
             }
             const before = useSessionStore.getState().document;
-            const { withStructuralSnapshot } = await import(
-              '../history/structuralHistory.js'
-            );
+            const { withStructuralSnapshot } = await import('../history/structuralHistory.js');
             const resolvedPatternId =
               effect === 'patternOverlay'
-                ? params?.patternId ??
-                  (
-                    await import('../patterns/patternStore.js')
-                  ).resolveFillPatternId() ??
-                  undefined
+                ? (params?.patternId ??
+                  (await import('../patterns/patternStore.js')).resolveFillPatternId() ??
+                  undefined)
                 : undefined;
             const ok = await withStructuralSnapshot('Layer Style', before, () =>
-              coreSetPaintLayerStyle(
-                layerId,
-                effect,
-                enabled,
-                {
-                  ...styleParams,
-                  patternId: resolvedPatternId,
-                },
-              ),
+              coreSetPaintLayerStyle(layerId, effect, enabled, {
+                ...styleParams,
+                patternId: resolvedPatternId,
+              }),
             );
             const canvas = document.querySelector<HTMLCanvasElement>(
               '[data-testid="document-canvas"]',
@@ -4355,23 +3893,19 @@ export function AppShell() {
               // new shadow with the pre-style composite (handoff item 3).
               const vp = await import('../viewport/viewPresent.js');
               vp.clearDocCache();
-              void coreFlattenToCanvas(
-                canvas,
-                d.width,
-                d.height,
-                v.zoom,
-                v.panX,
-                v.panY,
-                { preferDirty: false },
-              );
+              void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                preferDirty: false,
+              });
             }
-            useSessionStore.getState().setStatusMessage(
-              ok
-                ? enabled
-                  ? `Layer Style: ${effect} (d=${params?.distance ?? '—'} s=${params?.size ?? '—'})${patternNote}`
-                  : 'Layer Style cleared'
-                : 'Layer Style failed',
-            );
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                ok
+                  ? enabled
+                    ? `Layer Style: ${effect} (d=${params?.distance ?? '—'} s=${params?.size ?? '—'})${patternNote}`
+                    : 'Layer Style cleared'
+                  : 'Layer Style failed',
+              );
           })();
         }}
         onCommand={(cmd) => {
@@ -4380,9 +3914,7 @@ export function AppShell() {
             const angle = typeof p.angleDeg === 'number' ? p.angleDeg : 30;
             const alt = typeof p.altitudeDeg === 'number' ? p.altitudeDeg : 30;
             if (!isCorePaintAvailable()) {
-              useSessionStore
-                .getState()
-                .setStatusMessage('Global Light: core paint unavailable');
+              useSessionStore.getState().setStatusMessage('Global Light: core paint unavailable');
               return;
             }
             void coreSetGlobalLight(angle, alt).then((ok) => {
@@ -4392,29 +3924,17 @@ export function AppShell() {
               );
               if (ok && canvas && coreDocumentHasPixels()) {
                 const v = useSessionStore.getState().view;
-                void coreFlattenToCanvas(
-                  canvas,
-                  d.width,
-                  d.height,
-                  v.zoom,
-                  v.panX,
-                  v.panY,
-                  { preferDirty: false },
-                );
+                void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+                  preferDirty: false,
+                });
               }
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  ok
-                    ? `Global Light ${angle}° / ${alt}°`
-                    : 'Global Light failed',
-                );
+                .setStatusMessage(ok ? `Global Light ${angle}° / ${alt}°` : 'Global Light failed');
             });
             return;
           }
-          useSessionStore
-            .getState()
-            .setStatusMessage(`Layer Style: ${cmd.type}`);
+          useSessionStore.getState().setStatusMessage(`Layer Style: ${cmd.type}`);
         }}
       />
     </div>

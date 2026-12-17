@@ -50,22 +50,13 @@ describe('pathSession P3-12', () => {
     expect(pts).toHaveLength(1); // residual not yet minDist
     pts = appendFreeformSample(pts, 10, 0, 5, residual);
     expect(pts.length).toBeGreaterThanOrEqual(2);
-    const smooth = smoothCurvatureHandles([
-      corner(0, 0),
-      corner(20, 0),
-      corner(20, 20),
-    ]);
+    const smooth = smoothCurvatureHandles([corner(0, 0), corner(20, 0), corner(20, 20)]);
     expect(smooth[1]!.outX).not.toBe(smooth[1]!.x);
   });
 
   it('add/delete/convert anchor on committed path', () => {
-    commitPath(
-      [corner(0, 0), corner(40, 0), corner(40, 40), corner(0, 40)],
-      true,
-    );
-    expect(distanceToPathSegments(getCommittedPath()!.anchors, true, 20, 0)).toBeLessThan(
-      2,
-    );
+    commitPath([corner(0, 0), corner(40, 0), corner(40, 40), corner(0, 40)], true);
+    expect(distanceToPathSegments(getCommittedPath()!.anchors, true, 20, 0)).toBeLessThan(2);
     const idx = insertAnchorOnClosestSegment(20, 0, 20);
     expect(idx).toBeGreaterThan(0);
     expect(getCommittedPath()!.anchors.length).toBe(5);

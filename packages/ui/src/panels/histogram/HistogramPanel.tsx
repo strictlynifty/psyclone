@@ -55,11 +55,8 @@ export function HistogramPanel(): ReactNode {
     setBusy(true);
     setError(null);
     try {
-      const {
-        coreFlattenRgbaBytes,
-        coreLayerRgba,
-        isCorePaintAvailable,
-      } = await import('../../viewport/corePaint.js');
+      const { coreFlattenRgbaBytes, coreLayerRgba, isCorePaintAvailable } =
+        await import('../../viewport/corePaint.js');
       if (!isCorePaintAvailable()) {
         setError(t('hist.offline'));
         setResult(null);
@@ -77,9 +74,7 @@ export function HistogramPanel(): ReactNode {
         rgba = await coreFlattenRgbaBytes(doc.width, doc.height);
       }
       if (!rgba || rgba.length < 4) {
-        setError(
-          source === 'layer' ? t('hist.noLayerPixels') : t('hist.noComposite'),
-        );
+        setError(source === 'layer' ? t('hist.noLayerPixels') : t('hist.noComposite'));
         setResult(null);
         setRgbBins(null);
         return;
@@ -106,15 +101,7 @@ export function HistogramPanel(): ReactNode {
     } finally {
       setBusy(false);
     }
-  }, [
-    channel,
-    source,
-    cacheLevel,
-    doc.width,
-    doc.height,
-    doc.revision,
-    doc.activeLayerId,
-  ]);
+  }, [channel, source, cacheLevel, doc.width, doc.height, doc.revision, doc.activeLayerId]);
 
   // Auto-refresh when document revision advances (debounced).
   useEffect(() => {
@@ -150,9 +137,7 @@ export function HistogramPanel(): ReactNode {
           className="psy-layer-blend"
           data-testid="histogram-source"
           value={source}
-          onChange={(e) =>
-            setSource(e.target.value === 'layer' ? 'layer' : 'composite')
-          }
+          onChange={(e) => setSource(e.target.value === 'layer' ? 'layer' : 'composite')}
           title={t('hist.sourceTitle')}
         >
           <option value="composite">{t('hist.entireImage')}</option>
@@ -233,10 +218,7 @@ export function HistogramPanel(): ReactNode {
           </dd>
         </dl>
       ) : (
-        !busy &&
-        !error && (
-          <p className="psy-panel-hint">No opaque samples</p>
-        )
+        !busy && !error && <p className="psy-panel-hint">No opaque samples</p>
       )}
     </div>
   );

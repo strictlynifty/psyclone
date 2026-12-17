@@ -5,11 +5,7 @@
  * `acceleratorConflicts()` at registration.
  */
 
-import {
-  asCommandId,
-  registerCommand,
-  type CommandDescriptor,
-} from '@psyclone/ui-state';
+import { asCommandId, registerCommand, type CommandDescriptor } from '@psyclone/ui-state';
 
 export interface KeyBinding {
   readonly commandId: string;
@@ -25,8 +21,18 @@ export const DEFAULT_KEYMAP: readonly KeyBinding[] = [
   { commandId: 'file.save', accelerator: 'CmdOrCtrl+S', label: 'Save', menuPath: ['File'] },
   { commandId: 'edit.undo', accelerator: 'CmdOrCtrl+Z', label: 'Undo', menuPath: ['Edit'] },
   { commandId: 'edit.redo', accelerator: 'CmdOrCtrl+Shift+Z', label: 'Redo', menuPath: ['Edit'] },
-  { commandId: 'edit.deselect', accelerator: 'CmdOrCtrl+D', label: 'Deselect', menuPath: ['Select'] },
-  { commandId: 'edit.selectAll', accelerator: 'CmdOrCtrl+A', label: 'Select All', menuPath: ['Select'] },
+  {
+    commandId: 'edit.deselect',
+    accelerator: 'CmdOrCtrl+D',
+    label: 'Deselect',
+    menuPath: ['Select'],
+  },
+  {
+    commandId: 'edit.selectAll',
+    accelerator: 'CmdOrCtrl+A',
+    label: 'Select All',
+    menuPath: ['Select'],
+  },
   { commandId: 'view.zoomIn', accelerator: 'CmdOrCtrl+=', label: 'Zoom In', menuPath: ['View'] },
   { commandId: 'view.zoomOut', accelerator: 'CmdOrCtrl+-', label: 'Zoom Out', menuPath: ['View'] },
   { commandId: 'view.fit', accelerator: 'CmdOrCtrl+0', label: 'Fit on Screen', menuPath: ['View'] },
@@ -36,7 +42,12 @@ export const DEFAULT_KEYMAP: readonly KeyBinding[] = [
   { commandId: 'tool.brush', accelerator: 'B', label: 'Brush Tool', menuPath: ['Tools'] },
   { commandId: 'tool.marquee', accelerator: 'M', label: 'Marquee Tool', menuPath: ['Tools'] },
   { commandId: 'tool.pen', accelerator: 'P', label: 'Pen Tool', menuPath: ['Tools'] },
-  { commandId: 'tool.pathSelect', accelerator: 'A', label: 'Direct Selection', menuPath: ['Tools'] },
+  {
+    commandId: 'tool.pathSelect',
+    accelerator: 'A',
+    label: 'Direct Selection',
+    menuPath: ['Tools'],
+  },
   { commandId: 'tool.type', accelerator: 'T', label: 'Type Tool', menuPath: ['Tools'] },
   {
     commandId: 'edit.freeTransform',
@@ -44,7 +55,12 @@ export const DEFAULT_KEYMAP: readonly KeyBinding[] = [
     label: 'Free Transform',
     menuPath: ['Edit'],
   },
-  { commandId: 'window.perfHud', accelerator: 'CmdOrCtrl+Alt+P', label: 'Toggle Perf HUD', menuPath: ['Window'] },
+  {
+    commandId: 'window.perfHud',
+    accelerator: 'CmdOrCtrl+Alt+P',
+    label: 'Toggle Perf HUD',
+    menuPath: ['Window'],
+  },
 ];
 
 export type CommandHandler = () => void | Promise<void>;

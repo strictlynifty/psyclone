@@ -97,14 +97,7 @@ export interface MirrorLayer {
    * `type` / `shape` are live-authored markers with baked paint tiles underneath
    * until Rasterize (P3-31). Not separate core storage types yet.
    */
-  readonly kind:
-    | 'pixel'
-    | 'group'
-    | 'adjustment'
-    | 'fill'
-    | 'smartObject'
-    | 'type'
-    | 'shape';
+  readonly kind: 'pixel' | 'group' | 'adjustment' | 'fill' | 'smartObject' | 'type' | 'shape';
   readonly opacity: number;
   /**
    * Fill opacity 0–255 (PSD). Scales layer **pixels** only; layer styles
@@ -265,11 +258,7 @@ export function demoMirror(): DocumentMirror {
 }
 
 /** Create a new blank document with a single Background layer. */
-export function newDocumentMirror(
-  width = 800,
-  height = 600,
-  title = 'Untitled',
-): DocumentMirror {
+export function newDocumentMirror(width = 800, height = 600, title = 'Untitled'): DocumentMirror {
   const id = nextId('doc');
   const bgId = nextId('L');
   const bg: MirrorLayer = {
@@ -331,10 +320,7 @@ export function addPixelLayer(
  * Remove a layer by id (structure only). Returns null if missing/locked.
  * Used by Action play session mirror after core delete (**P6-02**).
  */
-export function removeLayerById(
-  doc: DocumentMirror,
-  id: string,
-): DocumentMirror | null {
+export function removeLayerById(doc: DocumentMirror, id: string): DocumentMirror | null {
   const layer = doc.layers[id];
   if (!layer || layer.locked) return null;
   const { [id]: _drop, ...rest } = doc.layers;
@@ -378,10 +364,7 @@ export function removeLayerById(
  * Structural merge-down stub (name fold + drop upper) — mirrors core
  * `layer_ops::merge_down` for session chrome after Action play.
  */
-export function mergeDownLayer(
-  doc: DocumentMirror,
-  upperId: string,
-): DocumentMirror | null {
+export function mergeDownLayer(doc: DocumentMirror, upperId: string): DocumentMirror | null {
   const roots = doc.roots;
   const i = roots.indexOf(upperId);
   if (i <= 0) return null;
@@ -471,10 +454,7 @@ export function duplicateLayerStructure(
  * Empty folder group in the mirror tree (**P3** layer structure).
  * Paint host does not store groups — UI structure only until merge.
  */
-export function addGroupLayer(
-  doc: DocumentMirror,
-  name = 'Group',
-): DocumentMirror {
+export function addGroupLayer(doc: DocumentMirror, name = 'Group'): DocumentMirror {
   const id = nextId('G');
   const layer: MirrorLayer = {
     id,
@@ -503,10 +483,7 @@ export function addGroupLayer(
  * Nest the active layer under a new group (structure only).
  * If active is already a group, wraps it. Adversarial: no-op without active.
  */
-export function groupActiveLayer(
-  doc: DocumentMirror,
-  groupName = 'Group',
-): DocumentMirror {
+export function groupActiveLayer(doc: DocumentMirror, groupName = 'Group'): DocumentMirror {
   const childId = doc.activeLayerId;
   if (!childId) return doc;
   const child = doc.layers[childId];
@@ -564,11 +541,7 @@ export function groupActiveLayer(
 }
 
 /** Rename a layer (mirror structure only). */
-export function renameLayer(
-  doc: DocumentMirror,
-  id: string,
-  name: string,
-): DocumentMirror {
+export function renameLayer(doc: DocumentMirror, id: string, name: string): DocumentMirror {
   const L = doc.layers[id];
   if (!L) return doc;
   const trimmed = name.trim();
@@ -608,11 +581,7 @@ export function ungroupActiveLayer(doc: DocumentMirror): DocumentMirror {
   if (parentId === null) {
     const at = doc.roots.indexOf(gid);
     if (at >= 0) {
-      roots = [
-        ...doc.roots.slice(0, at),
-        ...kids,
-        ...doc.roots.slice(at + 1),
-      ];
+      roots = [...doc.roots.slice(0, at), ...kids, ...doc.roots.slice(at + 1)];
     } else {
       roots = [...roots, ...kids];
     }
@@ -629,8 +598,7 @@ export function ungroupActiveLayer(doc: DocumentMirror): DocumentMirror {
     }
   }
 
-  const activeLayerId =
-    kids[kids.length - 1] ?? parentId ?? roots[roots.length - 1] ?? null;
+  const activeLayerId = kids[kids.length - 1] ?? parentId ?? roots[roots.length - 1] ?? null;
   return {
     ...doc,
     roots,
@@ -642,11 +610,7 @@ export function ungroupActiveLayer(doc: DocumentMirror): DocumentMirror {
 }
 
 /** Toggle or set layer lock (structure). Locked layers skip remove. */
-export function setLayerLocked(
-  doc: DocumentMirror,
-  id: string,
-  locked: boolean,
-): DocumentMirror {
+export function setLayerLocked(doc: DocumentMirror, id: string, locked: boolean): DocumentMirror {
   const L = doc.layers[id];
   if (!L || L.locked === locked) return doc;
   return {
@@ -688,10 +652,7 @@ export function setLayerColorLabel(
  * Solo: only `soloId` is visible; other layers hidden. Groups stay visible
  * as containers (children drive paint).
  */
-export function soloLayerVisibility(
-  doc: DocumentMirror,
-  soloId: string,
-): DocumentMirror {
+export function soloLayerVisibility(doc: DocumentMirror, soloId: string): DocumentMirror {
   if (!doc.layers[soloId]) return doc;
   const layers: Record<string, MirrorLayer> = { ...doc.layers };
   for (const id of Object.keys(layers)) {
@@ -818,10 +779,7 @@ export function mirrorFromPsdIngest(info: {
   let colorI = 0;
   let lastPixelId: string | null = null;
 
-  const addPixel = (
-    row: MirrorIngestLayer,
-    parent: string | null,
-  ): string => {
+  const addPixel = (row: MirrorIngestLayer, parent: string | null): string => {
     const lid = nextId('L');
     const blend = (row.blendMode ?? 'norm').padEnd(4, ' ').slice(0, 4);
     layers[lid] = {
@@ -866,10 +824,7 @@ export function mirrorFromPsdIngest(info: {
     return gid;
   };
 
-  const walk = (
-    nodes: readonly MirrorIngestNode[],
-    parent: string | null,
-  ): string[] => {
+  const walk = (nodes: readonly MirrorIngestNode[], parent: string | null): string[] => {
     const ids: string[] = [];
     for (const n of nodes) {
       if (n.kind === 'group') {

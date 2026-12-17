@@ -121,18 +121,14 @@ export function SelectAndMaskWorkspace({
             min={0}
             max={100}
             value={Math.round(settings.decontaminateStrength * 100)}
-            onChange={(e) =>
-              onSettings({ decontaminateStrength: Number(e.target.value) / 100 })
-            }
+            onChange={(e) => onSettings({ decontaminateStrength: Number(e.target.value) / 100 })}
           />
         </label>
         <label>
           {tr('sam.view')}
           <select
             value={settings.viewMode}
-            onChange={(e) =>
-              onSettings({ viewMode: e.target.value as SamSettings['viewMode'] })
-            }
+            onChange={(e) => onSettings({ viewMode: e.target.value as SamSettings['viewMode'] })}
           >
             <option value="onion">{tr('sam.viewOnion')}</option>
             <option value="onWhite">{tr('sam.viewWhite')}</option>

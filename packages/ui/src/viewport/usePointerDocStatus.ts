@@ -14,9 +14,7 @@ export function usePointerDocStatus(): void {
   const setPointerDoc = useSessionStore((s) => s.setPointerDoc);
 
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const onMove = (e: PointerEvent): void => {
@@ -54,12 +52,5 @@ export function usePointerDocStatus(): void {
       canvas.removeEventListener('pointerleave', onLeave);
       setPointerDoc(null);
     };
-  }, [
-    doc.width,
-    doc.height,
-    view.zoom,
-    view.panX,
-    view.panY,
-    setPointerDoc,
-  ]);
+  }, [doc.width, doc.height, view.zoom, view.panX, view.panY, setPointerDoc]);
 }

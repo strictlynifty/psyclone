@@ -20,19 +20,12 @@ export type TypeStylePatch = {
 };
 
 /** Single run covering full text (legacy typeMeta). */
-export function singleStyleRun(
-  text: string,
-  family: string,
-  sizePx: number,
-): TypeStyleRun[] {
+export function singleStyleRun(text: string, family: string, sizePx: number): TypeStyleRun[] {
   if (!text) return [];
   return [{ start: 0, len: text.length, family, sizePx }];
 }
 
-export function runsCoverText(
-  text: string,
-  runs: readonly TypeStyleRun[],
-): boolean {
+export function runsCoverText(text: string, runs: readonly TypeStyleRun[]): boolean {
   if (text.length === 0) return runs.length === 0;
   if (runs.length === 0) return false;
   const sorted = [...runs].sort((a, b) => a.start - b.start);
@@ -85,7 +78,9 @@ export function applyStyleToRange(
   b = Math.min(b, n);
   if (a >= b || n === 0) {
     return mergeAdjacentRuns(
-      runsIn.length ? runsIn : singleStyleRun(text, patch.family ?? 'sans-serif', patch.sizePx ?? 12),
+      runsIn.length
+        ? runsIn
+        : singleStyleRun(text, patch.family ?? 'sans-serif', patch.sizePx ?? 12),
     );
   }
   const base =
@@ -158,9 +153,7 @@ export function coerceRunsForText(
   return singleStyleRun(text, fallbackFamily, fallbackSize);
 }
 
-export function primaryRunStyle(
-  runs: readonly TypeStyleRun[],
-): { family: string; sizePx: number } {
+export function primaryRunStyle(runs: readonly TypeStyleRun[]): { family: string; sizePx: number } {
   const r = runs[0];
   return {
     family: r?.family ?? 'sans-serif',

@@ -74,13 +74,17 @@ describe('Electron recovery kill e2e (FS)', () => {
   });
 
   it('adversarial: malformed JSON is skipped, other dirty still found', async () => {
-    writeJournalFile(userData, 'good-dirty', JSON.stringify({
-      documentId: 'good-dirty',
-      records: [
-        { kind: 'open', documentId: 'good-dirty', revision: 0, wallMs: 1 },
-        { kind: 'commit', entryId: 'e', revisionAfter: 1, label: 'x', command: {}, wallMs: 2 },
-      ],
-    }));
+    writeJournalFile(
+      userData,
+      'good-dirty',
+      JSON.stringify({
+        documentId: 'good-dirty',
+        records: [
+          { kind: 'open', documentId: 'good-dirty', revision: 0, wallMs: 1 },
+          { kind: 'commit', entryId: 'e', revisionAfter: 1, label: 'x', command: {}, wallMs: 2 },
+        ],
+      }),
+    );
     // Write garbage journal directly
     const dir = join(userData, 'journals');
     writeFileSync(join(dir, 'broken.json'), '{not json', 'utf8');
@@ -115,13 +119,17 @@ describe('Electron recovery kill e2e (FS)', () => {
   });
 
   it('deleteJournal clears recovered candidate', async () => {
-    writeJournalFile(userData, 'done', JSON.stringify({
-      documentId: 'done',
-      records: [
-        { kind: 'open', documentId: 'done', revision: 0, wallMs: 1 },
-        { kind: 'commit', entryId: 'e', revisionAfter: 1, label: 'x', command: {}, wallMs: 2 },
-      ],
-    }));
+    writeJournalFile(
+      userData,
+      'done',
+      JSON.stringify({
+        documentId: 'done',
+        records: [
+          { kind: 'open', documentId: 'done', revision: 0, wallMs: 1 },
+          { kind: 'commit', entryId: 'e', revisionAfter: 1, label: 'x', command: {}, wallMs: 2 },
+        ],
+      }),
+    );
     const store = createFsRecoveryStore(userData);
     let scan = await findRecoveryCandidates(store);
     expect(scan.candidates.length).toBe(1);

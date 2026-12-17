@@ -52,9 +52,7 @@ export function useCloneStampTool(): void {
 
   useEffect(() => {
     if (tool !== 'clone') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -91,11 +89,7 @@ export function useCloneStampTool(): void {
       const batch = pending.current;
       pending.current = [];
       if (!activeLayerId || batch.length === 0) return;
-      void coreCloneStampDabs(
-        activeLayerId,
-        batch,
-        getCloneSampleAll(),
-      ).then((ok) => {
+      void coreCloneStampDabs(activeLayerId, batch, getCloneSampleAll()).then((ok) => {
         // Present only after batch flush — not per dab (web lag).
         if (ok) present();
       });
@@ -133,9 +127,7 @@ export function useCloneStampTool(): void {
         setCloneSource({ x: p.x, y: p.y });
         useSessionStore
           .getState()
-          .setStatusMessage(
-            `Clone source @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
-          );
+          .setStatusMessage(`Clone source @ (${Math.floor(p.x)},${Math.floor(p.y)})`);
         return;
       }
       const sample = getCloneSamplePoint();

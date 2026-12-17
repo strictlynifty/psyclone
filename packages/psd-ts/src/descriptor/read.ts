@@ -6,23 +6,10 @@
  */
 
 import { PsdReadError } from '../read/errors.js';
+import type { DescItem, DescValue } from './types.js';
 import { rawDesc, skipUnknownOsType } from './unknown.js';
 
-export type DescValue =
-  | { readonly t: 'str'; readonly v: string }
-  | { readonly t: 'enum'; readonly type: string; readonly value: string }
-  | { readonly t: 'long'; readonly v: number }
-  | { readonly t: 'doub'; readonly v: number }
-  | { readonly t: 'bool'; readonly v: boolean }
-  | { readonly t: 'Objc'; readonly classId: string; readonly items: readonly DescItem[] }
-  | { readonly t: 'VlLs'; readonly items: readonly DescValue[] }
-  | { readonly t: 'UntF'; readonly unit: string; readonly v: number }
-  | { readonly t: 'raw'; readonly key: string; readonly bytes: Uint8Array };
-
-export interface DescItem {
-  readonly key: string;
-  readonly value: DescValue;
-}
+export type { DescItem, DescValue };
 
 function toU8(buf: ArrayBufferView | ArrayBuffer): Uint8Array {
   if (buf instanceof ArrayBuffer) return new Uint8Array(buf);

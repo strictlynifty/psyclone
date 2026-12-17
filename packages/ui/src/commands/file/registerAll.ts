@@ -10,6 +10,7 @@ import {
   registerCommand,
   registerOrReplaceCommand,
   runCommand,
+  idSuffix,
   useSessionStore,
   type MirrorIngestNode,
 } from '@psyclone/ui-state';
@@ -66,10 +67,7 @@ import {
   profileStatusLine,
   type WorkingSpace,
 } from '../../color/profileSession.js';
-import {
-  setPresentDisplayInvert,
-  setPresentDisplayLut,
-} from '../../viewport/presentSession.js';
+import { setPresentDisplayInvert, setPresentDisplayLut } from '../../viewport/presentSession.js';
 import { openBySignature } from './open.js';
 import { readPsyLayerNames } from './psyManifest.js';
 import { registerFileCommands } from './save.js';
@@ -87,9 +85,7 @@ function pickFile(accept: string): Promise<File | null> {
 }
 
 function presentCore(docW: number, docH: number): void {
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas) return;
   const v = useSessionStore.getState().view;
   void coreFlattenToCanvas(canvas, docW, docH, v.zoom, v.panX, v.panY);
@@ -246,9 +242,7 @@ export function registerShellFileCommands(): void {
     if (!layer) return;
 
     try {
-      const { notePaintUndoLabel } = await import(
-        '../../history/paintUndoLabels.js'
-      );
+      const { notePaintUndoLabel } = await import('../../history/paintUndoLabels.js');
       notePaintUndoLabel(label);
     } catch {
       /* optional */
@@ -295,9 +289,7 @@ export function registerShellFileCommands(): void {
 
     const ok = await coreApplyPaintFilter(id, filter, param);
     presentCore(d.width, d.height);
-    run().setStatusMessage(
-      ok ? `${label} on ${layer.name}` : `${label} failed`,
-    );
+    run().setStatusMessage(ok ? `${label} on ${layer.name}` : `${label} failed`);
   }
 
   try {
@@ -316,17 +308,14 @@ export function registerShellFileCommands(): void {
           /* optional */
         }
         try {
-          const { clearCompsSession } = await import(
-            '../../panels/comps/compsSession.js'
-          );
+          const { clearCompsSession } = await import('../../panels/comps/compsSession.js');
           clearCompsSession();
         } catch {
           /* optional */
         }
         try {
-          const { clearArtboardsSession } = await import(
-            '../../panels/artboards/artboardsSession.js'
-          );
+          const { clearArtboardsSession } =
+            await import('../../panels/artboards/artboardsSession.js');
           clearArtboardsSession();
           globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
         } catch {
@@ -334,12 +323,7 @@ export function registerShellFileCommands(): void {
         }
         const d = run().document;
         if (isCorePaintAvailable() && d.activeLayerId) {
-          const ok = await coreSyncNewDocument(
-            d.documentId,
-            d.width,
-            d.height,
-            d.activeLayerId,
-          );
+          const ok = await coreSyncNewDocument(d.documentId, d.width, d.height, d.activeLayerId);
           presentCore(d.width, d.height);
           run().setStatusMessage(
             ok
@@ -368,9 +352,8 @@ export function registerShellFileCommands(): void {
         /** Record open once per successful path (P6-01 seed openDocument). */
         const recordOpen = async (format: string): Promise<void> => {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('openDocument', `Open “${file.name}”`, {
                 path: file.name,
@@ -401,9 +384,8 @@ export function registerShellFileCommands(): void {
           run().openDocument(doc);
           // P4-01: hold opaque tagged blocks for Export PSD re-emit.
           try {
-            const { setSessionPreserve, sessionPreserveStatusLine } = await import(
-              '../../preserve/sessionPreserve.js'
-            );
+            const { setSessionPreserve, sessionPreserveStatusLine } =
+              await import('../../preserve/sessionPreserve.js');
             setSessionPreserve(result.psd.preserve, file.name);
             void sessionPreserveStatusLine;
           } catch {
@@ -411,9 +393,8 @@ export function registerShellFileCommands(): void {
           }
           // P6-14: seed Layer Comps panel from IR 1065 + cmls enables when present.
           try {
-            const { seedCompsFromIngest, clearCompsSession } = await import(
-              '../../panels/comps/compsSession.js'
-            );
+            const { seedCompsFromIngest, clearCompsSession } =
+              await import('../../panels/comps/compsSession.js');
             if (result.psd.layerComps && result.psd.layerComps.length > 0) {
               const mirrorIds = collectMirrorPixelIds(doc);
               const n = seedCompsFromIngest(result.psd.layerComps, {
@@ -457,9 +438,8 @@ export function registerShellFileCommands(): void {
               }
               // Dual-write DocTree (seed + optional arena reparent).
               try {
-                const { coreArtboardOp, isCorePaintAvailable } = await import(
-                  '../../viewport/corePaint.js'
-                );
+                const { coreArtboardOp, isCorePaintAvailable } =
+                  await import('../../viewport/corePaint.js');
                 if (isCorePaintAvailable()) {
                   const boards = getArtboardsForExport().map((b) => ({
                     id: b.id,
@@ -486,16 +466,14 @@ export function registerShellFileCommands(): void {
                 /* core optional */
               }
               run().setStatusMessage(
-                `Artboards: ${n} from PSD` +
-                  (memberN > 0 ? ` · ${memberN} nested member(s)` : ''),
+                `Artboards: ${n} from PSD` + (memberN > 0 ? ` · ${memberN} nested member(s)` : ''),
               );
               globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
             } else {
               clearArtboardsSession();
               try {
-                const { coreArtboardOp, isCorePaintAvailable } = await import(
-                  '../../viewport/corePaint.js'
-                );
+                const { coreArtboardOp, isCorePaintAvailable } =
+                  await import('../../viewport/corePaint.js');
                 if (isCorePaintAvailable()) {
                   await coreArtboardOp({ op: 'clear' });
                 }
@@ -510,10 +488,7 @@ export function registerShellFileCommands(): void {
           let pixelNote = 'structure only';
           if (isCorePaintAvailable()) {
             const pixelIds = collectMirrorPixelIds(doc);
-            const { loaded, failed } = await coreLoadIngestedDocument(
-              result.psd,
-              pixelIds,
-            );
+            const { loaded, failed } = await coreLoadIngestedDocument(result.psd, pixelIds);
             const skipped = Math.max(0, pixels.length - loaded - failed);
             pixelNote =
               loaded > 0
@@ -524,12 +499,9 @@ export function registerShellFileCommands(): void {
             presentCore(doc.width, doc.height);
           }
           const preserveNote =
-            result.psd.preserveCount > 0
-              ? `; preserve ${result.psd.preserveCount} opaque`
-              : '';
+            result.psd.preserveCount > 0 ? `; preserve ${result.psd.preserveCount} opaque` : '';
           const extraN = result.psd.extraChannels?.length ?? 0;
-          const extraNote =
-            extraN > 0 ? `; ${extraN} alpha/spot plane(s)` : '';
+          const extraNote = extraN > 0 ? `; ${extraN} alpha/spot plane(s)` : '';
           try {
             const { pushRecent } = await import('../../file/recentDocuments.js');
             pushRecent({
@@ -545,9 +517,8 @@ export function registerShellFileCommands(): void {
             `Opened PSD: ${file.name} (${result.psd.width}×${result.psd.height}; ${pixelNote}${preserveNote}${extraNote}; groups in panel)`,
           );
           try {
-            const { journalOpen, loadJournal, clearJournalStorage } = await import(
-              '../../history/crashJournal.js'
-            );
+            const { journalOpen, loadJournal, clearJournalStorage } =
+              await import('../../history/crashJournal.js');
             // New document session: start journal open after open.
             clearJournalStorage();
             journalOpen(loadJournal(), doc.documentId ?? file.name, doc.revision);
@@ -570,20 +541,12 @@ export function registerShellFileCommands(): void {
             if (doc.documentId) setPaintDocumentId(doc.documentId);
             run().openDocument(doc);
             if (isCorePaintAvailable() && doc.roots[0]) {
-              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
-                '../../viewport/corePaint.js'
-              );
+              const { coreLoadLayerPixels, coreResetWorkspace } =
+                await import('../../viewport/corePaint.js');
               await coreResetWorkspace(dec.width, dec.height);
               const layerId = doc.roots[0];
               if (layerId) {
-                await coreLoadLayerPixels(
-                  layerId,
-                  0,
-                  0,
-                  dec.width,
-                  dec.height,
-                  dec.rgba,
-                );
+                await coreLoadLayerPixels(layerId, 0, 0, dec.width, dec.height, dec.rgba);
               }
               presentCore(dec.width, dec.height);
             }
@@ -626,26 +589,16 @@ export function registerShellFileCommands(): void {
             if (doc.documentId) setPaintDocumentId(doc.documentId);
             run().openDocument(doc);
             if (isCorePaintAvailable() && doc.roots[0]) {
-              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
-                '../../viewport/corePaint.js'
-              );
+              const { coreLoadLayerPixels, coreResetWorkspace } =
+                await import('../../viewport/corePaint.js');
               await coreResetWorkspace(dec.width, dec.height);
               const layerId = doc.roots[0];
               if (layerId) {
-                await coreLoadLayerPixels(
-                  layerId,
-                  0,
-                  0,
-                  dec.width,
-                  dec.height,
-                  dec.rgba,
-                );
+                await coreLoadLayerPixels(layerId, 0, 0, dec.width, dec.height, dec.rgba);
               }
               presentCore(dec.width, dec.height);
             }
-            run().setStatusMessage(
-              `Opened TGA: ${file.name} (${dec.width}×${dec.height})`,
-            );
+            run().setStatusMessage(`Opened TGA: ${file.name} (${dec.width}×${dec.height})`);
             await recordOpen('tga');
           } catch (e) {
             run().setStatusMessage(
@@ -659,9 +612,7 @@ export function registerShellFileCommands(): void {
             const { decodeIcoRgba8Async } = await import('../../file/icoDecode.js');
             const dec = await decodeIcoRgba8Async(buf);
             if (!dec) {
-              run().setStatusMessage(
-                'ICO open failed: need 32-bpp BITMAP or PNG-in-ICO entry',
-              );
+              run().setStatusMessage('ICO open failed: need 32-bpp BITMAP or PNG-in-ICO entry');
               return;
             }
             const doc = mirrorFromPsdIngest({
@@ -673,26 +624,16 @@ export function registerShellFileCommands(): void {
             if (doc.documentId) setPaintDocumentId(doc.documentId);
             run().openDocument(doc);
             if (isCorePaintAvailable() && doc.roots[0]) {
-              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
-                '../../viewport/corePaint.js'
-              );
+              const { coreLoadLayerPixels, coreResetWorkspace } =
+                await import('../../viewport/corePaint.js');
               await coreResetWorkspace(dec.width, dec.height);
               const layerId = doc.roots[0];
               if (layerId) {
-                await coreLoadLayerPixels(
-                  layerId,
-                  0,
-                  0,
-                  dec.width,
-                  dec.height,
-                  dec.rgba,
-                );
+                await coreLoadLayerPixels(layerId, 0, 0, dec.width, dec.height, dec.rgba);
               }
               presentCore(dec.width, dec.height);
             }
-            run().setStatusMessage(
-              `Opened ICO: ${file.name} (${dec.width}×${dec.height})`,
-            );
+            run().setStatusMessage(`Opened ICO: ${file.name} (${dec.width}×${dec.height})`);
             await recordOpen('ico');
           } catch (e) {
             run().setStatusMessage(
@@ -705,9 +646,8 @@ export function registerShellFileCommands(): void {
         if (result.svgImport && result.format === 'svg') {
           try {
             const text = new TextDecoder().decode(buf);
-            const { importSvgDocument, rasterizeSvgPaths } = await import(
-              '../../file/svgImport.js'
-            );
+            const { importSvgDocument, rasterizeSvgPaths } =
+              await import('../../file/svgImport.js');
             const imp = importSvgDocument(text);
             if (!imp || imp.paths.length === 0) {
               run().setStatusMessage('SVG open failed: no path data');
@@ -748,20 +688,12 @@ export function registerShellFileCommands(): void {
             if (doc.documentId) setPaintDocumentId(doc.documentId);
             run().openDocument(withMeta);
             if (isCorePaintAvailable() && rootIds[0]) {
-              const { coreLoadLayerPixels, coreResetWorkspace } = await import(
-                '../../viewport/corePaint.js'
-              );
+              const { coreLoadLayerPixels, coreResetWorkspace } =
+                await import('../../viewport/corePaint.js');
               await coreResetWorkspace(imp.width, imp.height);
               // Flattened stroke bake on first layer for present (Rule 2: temp canvas only).
               const rgba = rasterizeSvgPaths(imp.width, imp.height, imp.paths);
-              await coreLoadLayerPixels(
-                rootIds[0],
-                0,
-                0,
-                imp.width,
-                imp.height,
-                rgba,
-              );
+              await coreLoadLayerPixels(rootIds[0], 0, 0, imp.width, imp.height, rgba);
               presentCore(imp.width, imp.height);
             }
             run().setStatusMessage(
@@ -807,17 +739,10 @@ export function registerShellFileCommands(): void {
               if (ctx) {
                 ctx.drawImage(bmp, 0, 0);
                 const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
-                const ok = await coreLoadFullCanvas(
-                  doc.roots[0],
-                  bmp.width,
-                  bmp.height,
-                  img.data,
-                );
+                const ok = await coreLoadFullCanvas(doc.roots[0], bmp.width, bmp.height, img.data);
                 presentCore(doc.width, doc.height);
                 try {
-                  const { pushRecent } = await import(
-                    '../../file/recentDocuments.js'
-                  );
+                  const { pushRecent } = await import('../../file/recentDocuments.js');
                   pushRecent({
                     title: file.name,
                     format: result.format,
@@ -838,9 +763,7 @@ export function registerShellFileCommands(): void {
               }
             }
             try {
-              const { pushRecent } = await import(
-                '../../file/recentDocuments.js'
-              );
+              const { pushRecent } = await import('../../file/recentDocuments.js');
               pushRecent({
                 title: file.name,
                 format: result.format,
@@ -889,9 +812,8 @@ export function registerShellFileCommands(): void {
                   );
                 }
                 try {
-                  const { journalOpen, loadJournal } = await import(
-                    '../../history/crashJournal.js'
-                  );
+                  const { journalOpen, loadJournal } =
+                    await import('../../history/crashJournal.js');
                   journalOpen(loadJournal(), doc.documentId ?? file.name, doc.revision);
                 } catch {
                   /* optional */
@@ -946,17 +868,13 @@ export function registerShellFileCommands(): void {
           return;
         }
         try {
-          const { clearPaintUndoLabels } = await import(
-            '../../history/paintUndoLabels.js'
-          );
+          const { clearPaintUndoLabels } = await import('../../history/paintUndoLabels.js');
           clearPaintUndoLabels();
         } catch {
           /* optional */
         }
         const prefsRaw =
-          typeof localStorage !== 'undefined'
-            ? localStorage.getItem('psy.prefs.v1')
-            : null;
+          typeof localStorage !== 'undefined' ? localStorage.getItem('psy.prefs.v1') : null;
         let max = 50;
         if (prefsRaw) {
           try {
@@ -987,10 +905,8 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         const { coreExportPsy } = await import('../../viewport/corePaint.js');
-        const {
-          pinPaintSnapshot,
-          formatSnapshotSize,
-        } = await import('../../history/paintSnapshots.js');
+        const { pinPaintSnapshot, formatSnapshotSize } =
+          await import('../../history/paintSnapshots.js');
         const bytes = await coreExportPsy();
         if (!bytes || bytes.length < 8) {
           run().setStatusMessage('Snapshot: export failed');
@@ -998,19 +914,14 @@ export function registerShellFileCommands(): void {
         }
         const label =
           typeof globalThis.prompt === 'function'
-            ? globalThis.prompt(
-                'Snapshot name',
-                `Snapshot ${new Date().toLocaleTimeString()}`,
-              )
+            ? globalThis.prompt('Snapshot name', `Snapshot ${new Date().toLocaleTimeString()}`)
             : `Snapshot ${Date.now()}`;
         if (label == null || !String(label).trim()) {
           run().setStatusMessage('Snapshot cancelled');
           return;
         }
         const meta = pinPaintSnapshot(String(label).trim(), bytes);
-        run().setStatusMessage(
-          `Pinned “${meta.label}” · ${formatSnapshotSize(meta.byteLength)}`,
-        );
+        run().setStatusMessage(`Pinned “${meta.label}” · ${formatSnapshotSize(meta.byteLength)}`);
       },
     });
   } catch {
@@ -1032,13 +943,9 @@ export function registerShellFileCommands(): void {
         }
       },
       run: async () => {
-        const {
-          listPaintSnapshots,
-          getPaintSnapshotBytes,
-        } = await import('../../history/paintSnapshots.js');
-        const { coreImportPsy, coreFlattenToCanvas } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { listPaintSnapshots, getPaintSnapshotBytes } =
+          await import('../../history/paintSnapshots.js');
+        const { coreImportPsy, coreFlattenToCanvas } = await import('../../viewport/corePaint.js');
         const pins = listPaintSnapshots();
         if (pins.length === 0) {
           run().setStatusMessage('No pinned snapshots');
@@ -1063,20 +970,11 @@ export function registerShellFileCommands(): void {
         } else {
           run().markDirty();
         }
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         const doc = run().document;
         const v = run().view;
         if (canvas) {
-          await coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
         }
         run().setStatusMessage(`Restored snapshot “${latest.label}”`);
       },
@@ -1126,7 +1024,11 @@ export function registerShellFileCommands(): void {
           if (decoded) {
             w = decoded.width;
             h = decoded.height;
-            rgba = new Uint8Array(decoded.rgba.buffer, decoded.rgba.byteOffset, decoded.rgba.byteLength);
+            rgba = new Uint8Array(
+              decoded.rgba.buffer,
+              decoded.rgba.byteOffset,
+              decoded.rgba.byteLength,
+            );
           }
         }
         if (!rgba || w < 1 || h < 1) {
@@ -1188,19 +1090,14 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const { loadRecent, clearRecent } = await import(
-          '../../file/recentDocuments.js'
-        );
+        const { loadRecent, clearRecent } = await import('../../file/recentDocuments.js');
         const list = loadRecent();
         if (list.length === 0) {
           run().setStatusMessage('Open Recent: empty (open a file first)');
           return;
         }
         const lines = list
-          .map(
-            (e, i) =>
-              `${i + 1}. ${e.title} (${e.format} ${e.width}×${e.height})`,
-          )
+          .map((e, i) => `${i + 1}. ${e.title} (${e.format} ${e.width}×${e.height})`)
           .join('\n');
         const raw =
           typeof window !== 'undefined'
@@ -1310,8 +1207,7 @@ export function registerShellFileCommands(): void {
       label: 'Grayscale',
       menuPath: ['Image', 'Mode'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         // Honest partial: desaturate active layer + tag mode (not multi-channel gray doc).
         const d = run().document;
@@ -1362,9 +1258,7 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const d = run().document;
         if (isCorePaintAvailable()) {
-          const { coreConvertPaintBitDepth } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreConvertPaintBitDepth } = await import('../../viewport/corePaint.js');
           const ok = await coreConvertPaintBitDepth(8);
           if (!ok) {
             run().setStatusMessage('8 Bits/Channel: paint convert failed');
@@ -1377,15 +1271,9 @@ export function registerShellFileCommands(): void {
           revision: d.revision + 1,
           dirty: true,
         });
-        const { renderTargetFormatForDepth } = await import(
-          '../../color/bitDepth.js'
-        );
-        const { setPresentDocBitDepth } = await import(
-          '../../viewport/presentSession.js'
-        );
-        const { setPresentBlitBitDepth } = await import(
-          '../../viewport/viewPresent.js'
-        );
+        const { renderTargetFormatForDepth } = await import('../../color/bitDepth.js');
+        const { setPresentDocBitDepth } = await import('../../viewport/presentSession.js');
+        const { setPresentBlitBitDepth } = await import('../../viewport/viewPresent.js');
         setPresentDocBitDepth(8);
         setPresentBlitBitDepth(8);
         presentCore(run().document.width, run().document.height);
@@ -1408,9 +1296,7 @@ export function registerShellFileCommands(): void {
       run: async () => {
         const d = run().document;
         if (isCorePaintAvailable()) {
-          const { coreConvertPaintBitDepth } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreConvertPaintBitDepth } = await import('../../viewport/corePaint.js');
           const ok = await coreConvertPaintBitDepth(16);
           if (!ok) {
             run().setStatusMessage('16 Bits/Channel: paint convert failed');
@@ -1423,15 +1309,9 @@ export function registerShellFileCommands(): void {
           revision: d.revision + 1,
           dirty: true,
         });
-        const { renderTargetFormatForDepth } = await import(
-          '../../color/bitDepth.js'
-        );
-        const { setPresentDocBitDepth } = await import(
-          '../../viewport/presentSession.js'
-        );
-        const { setPresentBlitBitDepth } = await import(
-          '../../viewport/viewPresent.js'
-        );
+        const { renderTargetFormatForDepth } = await import('../../color/bitDepth.js');
+        const { setPresentDocBitDepth } = await import('../../viewport/presentSession.js');
+        const { setPresentBlitBitDepth } = await import('../../viewport/viewPresent.js');
         setPresentDocBitDepth(16);
         setPresentBlitBitDepth(16);
         presentCore(run().document.width, run().document.height);
@@ -1459,21 +1339,13 @@ export function registerShellFileCommands(): void {
           revision: d.revision + 1,
           dirty: true,
         });
-        const { renderTargetFormatForDepth } = await import(
-          '../../color/bitDepth.js'
-        );
-        const { setPresentDocBitDepth } = await import(
-          '../../viewport/presentSession.js'
-        );
-        const { setPresentBlitBitDepth } = await import(
-          '../../viewport/viewPresent.js'
-        );
+        const { renderTargetFormatForDepth } = await import('../../color/bitDepth.js');
+        const { setPresentDocBitDepth } = await import('../../viewport/presentSession.js');
+        const { setPresentBlitBitDepth } = await import('../../viewport/viewPresent.js');
         setPresentDocBitDepth(32);
         setPresentBlitBitDepth(32);
         try {
-          const { coreConvertPaintBitDepth } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreConvertPaintBitDepth } = await import('../../viewport/corePaint.js');
           const ok = await coreConvertPaintBitDepth(32);
           presentCore(run().document.width, run().document.height);
           run().setStatusMessage(
@@ -1543,9 +1415,7 @@ export function registerShellFileCommands(): void {
         const d = run().document;
         const id = d.activeLayerId;
         if (isCorePaintAvailable() && id) {
-          const { withStructuralSnapshot } = await import(
-            '../../history/structuralHistory.js'
-          );
+          const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
           const ok = await withStructuralSnapshot('New Layer', before, () =>
             coreEnsureLayer(id, false),
           );
@@ -1558,9 +1428,8 @@ export function registerShellFileCommands(): void {
         }
         if (id) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('newLayer', `New Layer “${name}”`, {
                 layerId: id,
@@ -1615,9 +1484,7 @@ export function registerShellFileCommands(): void {
         }
         presentCore(cur.width, cur.height);
         run().setStatusMessage(
-          ok
-            ? `Solid fill layer rgb(${r},${g},${b})`
-            : 'Solid fill: layer added, fill failed',
+          ok ? `Solid fill layer rgb(${r},${g},${b})` : 'Solid fill: layer added, fill failed',
         );
       },
     });
@@ -1633,9 +1500,8 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const { fillLinearGradientRgba, hexToRgbaTuple } = await import(
-          '../../fills/gradientFill.js'
-        );
+        const { fillLinearGradientRgba, hexToRgbaTuple } =
+          await import('../../fills/gradientFill.js');
         const fg = run().foregroundHex ?? '#00cae3';
         const bg = '#1a1a1a';
         const d = run().document;
@@ -1670,9 +1536,7 @@ export function registerShellFileCommands(): void {
         }
         presentCore(d.width, d.height);
         run().setStatusMessage(
-          ok
-            ? `Gradient fill layer ${d.width}×${d.height} FG→dark`
-            : 'Gradient fill load failed',
+          ok ? `Gradient fill layer ${d.width}×${d.height} FG→dark` : 'Gradient fill load failed',
         );
       },
     });
@@ -1688,9 +1552,7 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: () => {
-        const n = Object.values(run().document.layers).filter(
-          (L) => L.kind === 'group',
-        ).length;
+        const n = Object.values(run().document.layers).filter((L) => L.kind === 'group').length;
         const name = `Group ${n + 1}`;
         run().addGroup(name);
         const id = run().document.activeLayerId;
@@ -1724,9 +1586,7 @@ export function registerShellFileCommands(): void {
       accelerator: 'CmdOrCtrl+G',
       isEnabled: () => !!run().document.activeLayerId,
       run: () => {
-        const n = Object.values(run().document.layers).filter(
-          (L) => L.kind === 'group',
-        ).length;
+        const n = Object.values(run().document.layers).filter((L) => L.kind === 'group').length;
         run().groupActive(`Group ${n + 1}`);
       },
     });
@@ -1772,11 +1632,10 @@ export function registerShellFileCommands(): void {
           void import('../../panels/actions/actionsSession.js').then(
             ({ isActionsRecording, recordActionStep }) => {
               if (isActionsRecording()) {
-                recordActionStep(
-                  'setLayerLocked',
-                  locked ? 'Lock layer' : 'Unlock layer',
-                  { layerId: id, locked },
-                );
+                recordActionStep('setLayerLocked', locked ? 'Lock layer' : 'Unlock layer', {
+                  layerId: id,
+                  locked,
+                });
               }
             },
           );
@@ -1801,9 +1660,7 @@ export function registerShellFileCommands(): void {
         run().soloActiveLayer();
         const d = run().document;
         if (isCorePaintAvailable()) {
-          const { coreSetLayerVisible } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreSetLayerVisible } = await import('../../viewport/corePaint.js');
           for (const L of Object.values(d.layers)) {
             if (L.kind === 'group') continue;
             await coreSetLayerVisible(L.id, L.visible);
@@ -1827,9 +1684,7 @@ export function registerShellFileCommands(): void {
         run().showAllLayers();
         const d = run().document;
         if (isCorePaintAvailable()) {
-          const { coreSetLayerVisible } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreSetLayerVisible } = await import('../../viewport/corePaint.js');
           for (const L of Object.values(d.layers)) {
             if (L.kind === 'group') continue;
             await coreSetLayerVisible(L.id, true);
@@ -1857,13 +1712,9 @@ export function registerShellFileCommands(): void {
         if (!id || from < 0 || !isCorePaintAvailable()) return;
         const steps = before.roots.length - 1 - from;
         if (steps < 1) return;
-        const { withStructuralSnapshot } = await import(
-          '../../history/structuralHistory.js'
-        );
-        const ok = await withStructuralSnapshot(
-          'Bring to Front',
-          before,
-          () => coreReorderLayer(id, true, { steps }),
+        const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
+        const ok = await withStructuralSnapshot('Bring to Front', before, () =>
+          coreReorderLayer(id, true, { steps }),
         );
         presentCore(before.width, before.height);
         if (!ok) run().setStatusMessage('Bring to Front: core reorder failed');
@@ -1888,13 +1739,9 @@ export function registerShellFileCommands(): void {
         if (!id || from < 0 || !isCorePaintAvailable()) return;
         const steps = from;
         if (steps < 1) return;
-        const { withStructuralSnapshot } = await import(
-          '../../history/structuralHistory.js'
-        );
-        const ok = await withStructuralSnapshot(
-          'Send to Back',
-          before,
-          () => coreReorderLayer(id, false, { steps }),
+        const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
+        const ok = await withStructuralSnapshot('Send to Back', before, () =>
+          coreReorderLayer(id, false, { steps }),
         );
         presentCore(before.width, before.height);
         if (!ok) run().setStatusMessage('Send to Back: core reorder failed');
@@ -1916,9 +1763,7 @@ export function registerShellFileCommands(): void {
         if (!id) return;
         const L = run().document.layers[id];
         if (!L) return;
-        const { parseOpacityPercent } = await import(
-          '../../layers/blendCycle.js'
-        );
+        const { parseOpacityPercent } = await import('../../layers/blendCycle.js');
         const curPct = Math.round((L.opacity / 255) * 100);
         const raw =
           typeof window !== 'undefined'
@@ -1937,17 +1782,14 @@ export function registerShellFileCommands(): void {
         run().setLayerOpacity(id, op);
         let coreOk = false;
         if (isCorePaintAvailable()) {
-          const { coreSetLayerBlend } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend } = await import('../../viewport/corePaint.js');
           coreOk = await coreSetLayerBlend(id, { opacity: op });
           presentCore(run().document.width, run().document.height);
         }
         if (!coreOk) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('setLayerOpacity', `Opacity ${op}`, {
                 layerId: id,
@@ -1978,17 +1820,12 @@ export function registerShellFileCommands(): void {
         if (!id) return;
         const L = run().document.layers[id];
         if (!L) return;
-        const { parseOpacityPercent } = await import(
-          '../../layers/blendCycle.js'
-        );
+        const { parseOpacityPercent } = await import('../../layers/blendCycle.js');
         const cur = L.fillOpacity ?? 255;
         const curPct = Math.round((cur / 255) * 100);
         const raw =
           typeof window !== 'undefined'
-            ? window.prompt(
-                'Fill opacity 0–100% (pixels only; styles unscaled)',
-                String(curPct),
-              )
+            ? window.prompt('Fill opacity 0–100% (pixels only; styles unscaled)', String(curPct))
             : null;
         if (raw == null) {
           run().setStatusMessage('Fill opacity cancelled');
@@ -2003,18 +1840,15 @@ export function registerShellFileCommands(): void {
         run().setLayerFillOpacity(id, fo);
         let coreOk = false;
         if (isCorePaintAvailable()) {
-          const { coreSetLayerBlend } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend } = await import('../../viewport/corePaint.js');
           coreOk = await coreSetLayerBlend(id, { fillOpacity: fo });
           presentCore(run().document.width, run().document.height);
         }
         // Host-only: coreSetLayerBlend records when paint is live.
         if (!coreOk) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('setLayerFillOpacity', `Fill opacity ${fo}`, {
                 layerId: id,
@@ -2048,26 +1882,21 @@ export function registerShellFileCommands(): void {
         const mode = nextBlendMode(L.blendMode);
         run().setLayerBlendMode(id, mode);
         try {
-          const { setPresentCompositeBlendMode } = await import(
-            '../../viewport/presentSession.js'
-          );
+          const { setPresentCompositeBlendMode } = await import('../../viewport/presentSession.js');
           setPresentCompositeBlendMode(mode);
         } catch {
           /* optional */
         }
         let coreOk = false;
         if (isCorePaintAvailable()) {
-          const { coreSetLayerBlend } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreSetLayerBlend } = await import('../../viewport/corePaint.js');
           coreOk = await coreSetLayerBlend(id, { blendMode: mode });
           presentCore(run().document.width, run().document.height);
         }
         if (!coreOk) {
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('setBlendMode', `Blend ${mode}`, {
                 layerId: id,
@@ -2094,9 +1923,8 @@ export function registerShellFileCommands(): void {
       isEnabled: () => run().document.width > 0,
       run: () => {
         void (async () => {
-          const { newArtboard, listArtboards, getArtboards } = await import(
-            '../../panels/artboards/artboardsSession.js'
-          );
+          const { newArtboard, listArtboards, getArtboards } =
+            await import('../../panels/artboards/artboardsSession.js');
           const d = run().document;
           const id = newArtboard({
             name: 'Artboard 1',
@@ -2109,9 +1937,7 @@ export function registerShellFileCommands(): void {
           const full = getArtboards().find((b) => b.id === id);
           if (full) {
             try {
-              const { coreArtboardOp } = await import(
-                '../../viewport/corePaint.js'
-              );
+              const { coreArtboardOp } = await import('../../viewport/corePaint.js');
               await coreArtboardOp({
                 op: 'new',
                 artboardId: id,
@@ -2126,15 +1952,12 @@ export function registerShellFileCommands(): void {
             }
           }
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep(
                 'newArtboard',
-                row
-                  ? `New Artboard ${row.width}×${row.height}`
-                  : `New Artboard ${id}`,
+                row ? `New Artboard ${row.width}×${row.height}` : `New Artboard ${id}`,
                 {
                   artboardId: id,
                   name: row?.name ?? 'Artboard 1',
@@ -2146,11 +1969,7 @@ export function registerShellFileCommands(): void {
           } catch {
             /* optional */
           }
-          run().setStatusMessage(
-            row
-              ? `New Artboard ${row.width}×${row.height}`
-              : 'New Artboard',
-          );
+          run().setStatusMessage(row ? `New Artboard ${row.width}×${row.height}` : 'New Artboard');
           globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
         })();
       },
@@ -2168,18 +1987,15 @@ export function registerShellFileCommands(): void {
       isEnabled: () => run().document.width > 0,
       run: () => {
         void (async () => {
-          const { newArtboard, ARTBOARD_PRESETS, getArtboards } = await import(
-            '../../panels/artboards/artboardsSession.js'
-          );
+          const { newArtboard, ARTBOARD_PRESETS, getArtboards } =
+            await import('../../panels/artboards/artboardsSession.js');
           // Default to first web preset (dialog residual = panel preset select).
           const preset = ARTBOARD_PRESETS[0];
           const id = newArtboard({ presetName: preset, name: preset });
           const full = getArtboards().find((b) => b.id === id);
           if (full) {
             try {
-              const { coreArtboardOp } = await import(
-                '../../viewport/corePaint.js'
-              );
+              const { coreArtboardOp } = await import('../../viewport/corePaint.js');
               await coreArtboardOp({
                 op: 'new',
                 artboardId: id,
@@ -2194,19 +2010,14 @@ export function registerShellFileCommands(): void {
             }
           }
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
-              recordActionStep(
-                'newArtboard',
-                `Artboard preset “${preset}”`,
-                {
-                  artboardId: id,
-                  name: preset,
-                  presetName: preset,
-                },
-              );
+              recordActionStep('newArtboard', `Artboard preset “${preset}”`, {
+                artboardId: id,
+                name: preset,
+                presetName: preset,
+              });
             }
           } catch {
             /* optional */
@@ -2227,8 +2038,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'New'],
       // Photoshop: ⌘J = via copy when selection; else duplicate whole layer.
       accelerator: 'CmdOrCtrl+J',
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         // If selection exists, copy selection pixels to a new layer; else fall
         // through to whole-layer duplicate (caller also has layer.duplicate).
@@ -2288,9 +2098,7 @@ export function registerShellFileCommands(): void {
         });
         presentCore(d.width, d.height);
         run().setStatusMessage(
-          ok
-            ? `Layer via Copy ${w}×${h} @ ${ix0},${iy0}`
-            : 'Layer via Copy load failed',
+          ok ? `Layer via Copy ${w}×${h} @ ${ix0},${iy0}` : 'Layer via Copy load failed',
         );
       },
     });
@@ -2420,10 +2228,7 @@ export function registerShellFileCommands(): void {
         const { parseGuidePrompt } = await import('../../viewport/guidesGrid.js');
         const raw =
           typeof window !== 'undefined'
-            ? window.prompt(
-                'New guide: v|h POSITION (e.g. v 120 or h 50)',
-                'v 100',
-              )
+            ? window.prompt('New guide: v|h POSITION (e.g. v 120 or h 50)', 'v 100')
             : null;
         if (raw == null) {
           run().setStatusMessage('New Guide cancelled');
@@ -2463,9 +2268,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['View'],
       accelerator: null,
       isEnabled: () =>
-        !run().guidesLocked &&
-        !!run().document.activeLayerId &&
-        isCorePaintAvailable(),
+        !run().guidesLocked && !!run().document.activeLayerId && isCorePaintAvailable(),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) {
@@ -2476,23 +2279,15 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Guides From Shape: unlock guides first');
           return;
         }
-        const { coreLayerContentBounds } = await import(
-          '../../viewport/corePaint.js'
-        );
-        const {
-          guidesFromBounds,
-          mergeGuides,
-        } = await import('../../viewport/guidesFromBounds.js');
+        const { coreLayerContentBounds } = await import('../../viewport/corePaint.js');
+        const { guidesFromBounds, mergeGuides } =
+          await import('../../viewport/guidesFromBounds.js');
         const b = await coreLayerContentBounds(id);
         const specs = guidesFromBounds(
-          b
-            ? { x: b.x, y: b.y, width: b.width, height: b.height }
-            : null,
+          b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null,
         );
         if (specs.length === 0) {
-          run().setStatusMessage(
-            'Guides From Shape: empty content bounds on active layer',
-          );
+          run().setStatusMessage('Guides From Shape: empty content bounds on active layer');
           return;
         }
         const existing = run().guides.map((g) => ({
@@ -2503,15 +2298,12 @@ export function registerShellFileCommands(): void {
         const merged = mergeGuides(existing, specs);
         for (const s of specs) {
           const dup = existing.some(
-            (e) =>
-              e.orientation === s.orientation && e.position === s.position,
+            (e) => e.orientation === s.orientation && e.position === s.position,
           );
           if (!dup) run().addGuide(s.orientation, s.position);
         }
         if (!run().guidesVisible) run().toggleGuidesVisible();
-        run().setStatusMessage(
-          `Guides From Shape: +${merged.length - before} (layer bounds)`,
-        );
+        run().setStatusMessage(`Guides From Shape: +${merged.length - before} (layer bounds)`);
       },
     });
   } catch {
@@ -2530,17 +2322,12 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Guides From Selection: unlock guides first');
           return;
         }
-        const {
-          guidesFromBounds,
-          mergeGuides,
-        } = await import('../../viewport/guidesFromBounds.js');
+        const { guidesFromBounds, mergeGuides } =
+          await import('../../viewport/guidesFromBounds.js');
         // Prefer core selection bounds (ellipse/lasso); fall back to marquee rect.
-        const { coreSelectionBounds } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreSelectionBounds } = await import('../../viewport/corePaint.js');
         const coreB = await coreSelectionBounds();
-        let rect: { x: number; y: number; width: number; height: number } | null =
-          null;
+        let rect: { x: number; y: number; width: number; height: number } | null = null;
         if (coreB?.has && coreB.bounds) {
           rect = coreB.bounds;
         } else {
@@ -2567,15 +2354,12 @@ export function registerShellFileCommands(): void {
         const merged = mergeGuides(existing, specs);
         for (const s of specs) {
           const dup = existing.some(
-            (e) =>
-              e.orientation === s.orientation && e.position === s.position,
+            (e) => e.orientation === s.orientation && e.position === s.position,
           );
           if (!dup) run().addGuide(s.orientation, s.position);
         }
         if (!run().guidesVisible) run().toggleGuidesVisible();
-        run().setStatusMessage(
-          `Guides From Selection: +${merged.length - before}`,
-        );
+        run().setStatusMessage(`Guides From Selection: +${merged.length - before}`);
       },
     });
   } catch {
@@ -2630,9 +2414,7 @@ export function registerShellFileCommands(): void {
           return;
         }
         // Fallback: dispatch custom event PanelHost may listen to later.
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', { detail: { id: 'info' } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:focus-panel', { detail: { id: 'info' } }));
         run().setStatusMessage('Info panel — open Info tab in the right dock');
       },
     });
@@ -2648,14 +2430,11 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const { clearColorSamplers, listColorSamplers } = await import(
-          '../../color/colorSamplers.js'
-        );
+        const { clearColorSamplers, listColorSamplers } =
+          await import('../../color/colorSamplers.js');
         clearColorSamplers();
         run().setStatusMessage(
-          listColorSamplers().length === 0
-            ? 'Colour Samplers cleared'
-            : 'Clear samplers failed',
+          listColorSamplers().length === 0 ? 'Colour Samplers cleared' : 'Clear samplers failed',
         );
       },
     });
@@ -2707,9 +2486,7 @@ export function registerShellFileCommands(): void {
         behavior: 'smooth',
       });
     }, 50);
-    run().setStatusMessage(
-      `Preferences · ${section[0]!.toUpperCase()}${section.slice(1)}`,
-    );
+    run().setStatusMessage(`Preferences · ${section[0]!.toUpperCase()}${section.slice(1)}`);
   };
 
   try {
@@ -2760,9 +2537,7 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Color panel');
           return;
         }
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', { detail: { id: 'color' } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:focus-panel', { detail: { id: 'color' } }));
         run().setStatusMessage('Color panel — open Color tab');
       },
     });
@@ -2804,17 +2579,13 @@ export function registerShellFileCommands(): void {
       accelerator: 'F7',
       isEnabled: () => true,
       run: () => {
-        const tab = document.querySelector<HTMLElement>(
-          '[data-testid="panel-tab-layers"]',
-        );
+        const tab = document.querySelector<HTMLElement>('[data-testid="panel-tab-layers"]');
         if (tab) {
           tab.click();
           run().setStatusMessage('Layers panel');
           return;
         }
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', { detail: { id: 'layers' } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:focus-panel', { detail: { id: 'layers' } }));
         run().setStatusMessage('Layers panel');
       },
     });
@@ -2830,9 +2601,7 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: () => {
-        const tab = document.querySelector<HTMLElement>(
-          '[data-testid="panel-tab-navigator"]',
-        );
+        const tab = document.querySelector<HTMLElement>('[data-testid="panel-tab-navigator"]');
         if (tab) {
           tab.click();
           run().setStatusMessage('Navigator panel');
@@ -2856,17 +2625,13 @@ export function registerShellFileCommands(): void {
       accelerator: 'Alt+F10',
       isEnabled: () => true,
       run: () => {
-        const tab = document.querySelector<HTMLElement>(
-          '[data-testid="panel-tab-history"]',
-        );
+        const tab = document.querySelector<HTMLElement>('[data-testid="panel-tab-history"]');
         if (tab) {
           tab.click();
           run().setStatusMessage('History panel');
           return;
         }
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', { detail: { id: 'history' } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:focus-panel', { detail: { id: 'history' } }));
         run().setStatusMessage('History panel');
       },
     });
@@ -2882,17 +2647,13 @@ export function registerShellFileCommands(): void {
       accelerator: 'Alt+F9',
       isEnabled: () => true,
       run: () => {
-        const tab = document.querySelector<HTMLElement>(
-          '[data-testid="panel-tab-actions"]',
-        );
+        const tab = document.querySelector<HTMLElement>('[data-testid="panel-tab-actions"]');
         if (tab) {
           tab.click();
           run().setStatusMessage('Actions panel');
           return;
         }
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', { detail: { id: 'actions' } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:focus-panel', { detail: { id: 'actions' } }));
         run().setStatusMessage('Actions panel');
       },
     });
@@ -2908,17 +2669,13 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: () => {
-        const tab = document.querySelector<HTMLElement>(
-          '[data-testid="panel-tab-comps"]',
-        );
+        const tab = document.querySelector<HTMLElement>('[data-testid="panel-tab-comps"]');
         if (tab) {
           tab.click();
           run().setStatusMessage('Layer Comps panel');
           return;
         }
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:focus-panel', { detail: { id: 'comps' } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:focus-panel', { detail: { id: 'comps' } }));
         run().setStatusMessage('Layer Comps panel — capture visibility (1065+cmls on export)');
       },
     });
@@ -3040,16 +2797,11 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => !run().guidesLocked,
       run: async () => {
-        const {
-          parseGuideLayoutPrompt,
-          buildGuideLayout,
-        } = await import('../../viewport/guidesGrid.js');
+        const { parseGuideLayoutPrompt, buildGuideLayout } =
+          await import('../../viewport/guidesGrid.js');
         const raw =
           typeof window !== 'undefined'
-            ? window.prompt(
-                'Guide layout: COLS ROWS [MARGIN]  e.g. 3 2  or  c:4 r:3 m:16',
-                '3 3',
-              )
+            ? window.prompt('Guide layout: COLS ROWS [MARGIN]  e.g. 3 2  or  c:4 r:3 m:16', '3 3')
             : null;
         if (raw == null) {
           run().setStatusMessage('Guide layout cancelled');
@@ -3057,19 +2809,11 @@ export function registerShellFileCommands(): void {
         }
         const layout = parseGuideLayoutPrompt(raw);
         if (!layout) {
-          run().setStatusMessage(
-            'Guide layout: invalid (e.g. “3 2” or “c:4 r:3 m:16”)',
-          );
+          run().setStatusMessage('Guide layout: invalid (e.g. “3 2” or “c:4 r:3 m:16”)');
           return;
         }
         const d = run().document;
-        const guides = buildGuideLayout(
-          d.width,
-          d.height,
-          layout.cols,
-          layout.rows,
-          layout.margin,
-        );
+        const guides = buildGuideLayout(d.width, d.height, layout.cols, layout.rows, layout.margin);
         run().setGuides(guides);
         if (!run().guidesVisible) run().toggleGuidesVisible();
       },
@@ -3114,8 +2858,7 @@ export function registerShellFileCommands(): void {
           if (kind === 'in') next = zoomInView(v, cx, cy);
           else if (kind === 'out') next = zoomOutView(v, cx, cy);
           else if (kind === 'actual') next = actualPixelsView(v, cx, cy);
-          else if (kind === 'fit')
-            next = fitDocumentView(d.width, d.height, viewW, viewH);
+          else if (kind === 'fit') next = fitDocumentView(d.width, d.height, viewW, viewH);
           else if (kind === 'sel') {
             const sel = run().selection;
             if (!sel || sel.width < 1) {
@@ -3142,8 +2885,7 @@ export function registerShellFileCommands(): void {
       label: 'Fit Layer(s)',
       menuPath: ['View'],
       accelerator: 'CmdOrCtrl+Alt+0',
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         // Union content bounds of multi-selected (or active) pixel layers.
         const d = run().document;
@@ -3170,9 +2912,7 @@ export function registerShellFileCommands(): void {
           return;
         }
         const { fitLayersView } = await import('../../view/viewCommands.js');
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         const viewW = canvas?.clientWidth ?? 800;
         const viewH = canvas?.clientHeight ?? 600;
         const next = fitLayersView(run().view, union, viewW, viewH);
@@ -3194,9 +2934,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['File', 'Export'],
       accelerator: null,
       isEnabled: () =>
-        isCorePaintAvailable() &&
-        !!run().selection &&
-        (run().selection?.width ?? 0) > 0,
+        isCorePaintAvailable() && !!run().selection && (run().selection?.width ?? 0) > 0,
       run: async () => {
         const d = run().document;
         const sel = run().selection;
@@ -3204,14 +2942,9 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Export Selection: no selection');
           return;
         }
-        const { coreFlattenRgbaBytes } = await import(
-          '../../viewport/corePaint.js'
-        );
-        const {
-          baseName,
-          downloadBytes,
-          exportRgbaViaCanvas,
-        } = await import('../../export/rasterExport.js');
+        const { coreFlattenRgbaBytes } = await import('../../viewport/corePaint.js');
+        const { baseName, downloadBytes, exportRgbaViaCanvas } =
+          await import('../../export/rasterExport.js');
         const full = await coreFlattenRgbaBytes(d.width, d.height);
         if (!full) {
           run().setStatusMessage('Export Selection: flatten failed');
@@ -3256,8 +2989,7 @@ export function registerShellFileCommands(): void {
       label: 'Export Layers as PNG…',
       menuPath: ['File', 'Export'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && collectMirrorPixelIds(run().document).length > 0,
+      isEnabled: () => isCorePaintAvailable() && collectMirrorPixelIds(run().document).length > 0,
       run: async () => {
         // One PNG per pixel-bearing layer (document-sized canvas with layer content).
         const d = run().document;
@@ -3266,12 +2998,8 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Export Layers: no pixel layers');
           return;
         }
-        const {
-          baseName,
-          downloadBytes,
-          exportRgbaViaCanvas,
-          safeLayerFilename,
-        } = await import('../../export/rasterExport.js');
+        const { baseName, downloadBytes, exportRgbaViaCanvas, safeLayerFilename } =
+          await import('../../export/rasterExport.js');
         const root = baseName(d.title);
         let n = 0;
         for (let i = 0; i < ids.length; i++) {
@@ -3295,13 +3023,7 @@ export function registerShellFileCommands(): void {
               canvas[di + 3] = exp.rgba[si + 3]!;
             }
           }
-          const blob = await exportRgbaViaCanvas(
-            d.width,
-            d.height,
-            canvas,
-            'png',
-            1,
-          );
+          const blob = await exportRgbaViaCanvas(d.width, d.height, canvas, 'png', 1);
           if (!blob) continue;
           const buf = new Uint8Array(await blob.arrayBuffer());
           const name = safeLayerFilename(L.name, i + 1);
@@ -3311,9 +3033,7 @@ export function registerShellFileCommands(): void {
           await new Promise((r) => setTimeout(r, 40));
         }
         run().setStatusMessage(
-          n > 0
-            ? `Exported ${n} layer PNG(s)`
-            : 'Export Layers: nothing to export',
+          n > 0 ? `Exported ${n} layer PNG(s)` : 'Export Layers: nothing to export',
         );
       },
     });
@@ -3335,10 +3055,7 @@ export function registerShellFileCommands(): void {
         if (!L) return;
         const raw =
           typeof window !== 'undefined'
-            ? window.prompt(
-                'Colour label 0–7 (0=none, 1=red … 7=gray)',
-                String(L.colorLabel ?? 0),
-              )
+            ? window.prompt('Colour label 0–7 (0=none, 1=red … 7=gray)', String(L.colorLabel ?? 0))
             : null;
         if (raw == null) {
           run().setStatusMessage('Colour label cancelled');
@@ -3355,20 +3072,17 @@ export function registerShellFileCommands(): void {
           void import('../../panels/actions/actionsSession.js').then(
             ({ isActionsRecording, recordActionStep }) => {
               if (isActionsRecording()) {
-                recordActionStep(
-                  'setLayerColorLabel',
-                  `Colour label ${label}`,
-                  { layerId: id, colorLabel: label },
-                );
+                recordActionStep('setLayerColorLabel', `Colour label ${label}`, {
+                  layerId: id,
+                  colorLabel: label,
+                });
               }
             },
           );
         } catch {
           /* optional */
         }
-        run().setStatusMessage(
-          label === 0 ? 'Colour label cleared' : `Colour label ${label}`,
-        );
+        run().setStatusMessage(label === 0 ? 'Colour label cleared' : `Colour label ${label}`);
       },
     });
   } catch {
@@ -3477,9 +3191,7 @@ export function registerShellFileCommands(): void {
               (r.log[0] ? ` · ${r.log.slice(0, 3).join('; ')}` : ''),
           );
         } catch (e) {
-          run().setStatusMessage(
-            `Script failed: ${e instanceof Error ? e.message : String(e)}`,
-          );
+          run().setStatusMessage(`Script failed: ${e instanceof Error ? e.message : String(e)}`);
         }
       },
     });
@@ -3496,11 +3208,8 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          playNamedAction,
-          getCurrentActionNames,
-          getActionSets,
-        } = await import('../../panels/actions/actionsSession.js');
+        const { playNamedAction, getCurrentActionNames, getActionSets } =
+          await import('../../panels/actions/actionsSession.js');
         const sets = getActionSets();
         if (sets.length === 0 || !sets[0]?.actions.length) {
           run().setStatusMessage('Play Action: no actions in Default set');
@@ -3508,9 +3217,7 @@ export function registerShellFileCommands(): void {
         }
         const cur = getCurrentActionNames();
         const r = await playNamedAction(cur.setName, cur.actionName);
-        run().setStatusMessage(
-          r.ok ? `Action: ${r.message}` : `Action failed: ${r.message}`,
-        );
+        run().setStatusMessage(r.ok ? `Action: ${r.message}` : `Action failed: ${r.message}`);
       },
     });
   } catch {
@@ -3529,10 +3236,7 @@ export function registerShellFileCommands(): void {
         if (!id) return;
         const L = run().document.layers[id];
         if (!L) return;
-        const next =
-          typeof window !== 'undefined'
-            ? window.prompt('Layer name', L.name)
-            : null;
+        const next = typeof window !== 'undefined' ? window.prompt('Layer name', L.name) : null;
         if (next == null) {
           run().setStatusMessage('Rename cancelled');
           return;
@@ -3567,9 +3271,7 @@ export function registerShellFileCommands(): void {
         const list = listPatterns();
         const last = list[list.length - 1];
         if (!last) {
-          run().setStatusMessage(
-            'Pattern Fill: Define Pattern first (Edit ▸ Define Pattern)',
-          );
+          run().setStatusMessage('Pattern Fill: Define Pattern first (Edit ▸ Define Pattern)');
           return;
         }
         const d = run().document;
@@ -3581,16 +3283,9 @@ export function registerShellFileCommands(): void {
         let ok = false;
         const px = getPatternPixels(last.id);
         if (px) {
-          const { coreDefinePaintPattern, coreFillPaintPattern } = await import(
-            '../../viewport/corePaint.js'
-          );
-          await coreDefinePaintPattern(
-            last.id,
-            last.name,
-            last.width,
-            last.height,
-            px,
-          );
+          const { coreDefinePaintPattern, coreFillPaintPattern } =
+            await import('../../viewport/corePaint.js');
+          await coreDefinePaintPattern(last.id, last.name, last.width, last.height, px);
           ok = await coreFillPaintPattern(id, last.id, 0, 0, d.width, d.height, {
             define: {
               name: last.name,
@@ -3618,9 +3313,7 @@ export function registerShellFileCommands(): void {
         }
         presentCore(d.width, d.height);
         run().setStatusMessage(
-          ok
-            ? `Pattern fill “${last.name}” ${d.width}×${d.height}`
-            : 'Pattern fill failed',
+          ok ? `Pattern fill “${last.name}” ${d.width}×${d.height}` : 'Pattern fill failed',
         );
       },
     });
@@ -3636,15 +3329,11 @@ export function registerShellFileCommands(): void {
       accelerator: 'Q',
       isEnabled: () => true,
       run: async () => {
-        const { toggleQuickMask, quickMaskStatus } = await import(
-          '../../viewport/quickMask.js'
-        );
+        const { toggleQuickMask, quickMaskStatus } = await import('../../viewport/quickMask.js');
         const on = toggleQuickMask();
         run().setStatusMessage(quickMaskStatus(on));
         // Keep toolbar QM chrome in sync (`02` §5.1 footer).
-        globalThis.dispatchEvent(
-          new CustomEvent('psy:quick-mask', { detail: { on } }),
-        );
+        globalThis.dispatchEvent(new CustomEvent('psy:quick-mask', { detail: { on } }));
       },
     });
   } catch {
@@ -3660,9 +3349,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const { glyphInkSuite } = await import('../../tools/type/glyphInk.js');
-        const { hostGlyphInkReport } = await import(
-          '../../tools/type/missingFontDetect.js'
-        );
+        const { hostGlyphInkReport } = await import('../../tools/type/missingFontDetect.js');
         const s = glyphInkSuite();
         const rep = hostGlyphInkReport();
         run().setStatusMessage(
@@ -3686,9 +3373,7 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const { typeToolSettings } = await import(
-          '../../viewport/useTypeTool.js'
-        );
+        const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
         const families = [typeToolSettings.family];
         // Also scan type layers' original families (preserve names).
         const d = run().document;
@@ -3728,13 +3413,9 @@ export function registerShellFileCommands(): void {
         }
         const d = run().document;
         if (isCorePaintAvailable()) {
-          const { withStructuralSnapshot } = await import(
-            '../../history/structuralHistory.js'
-          );
-          const ok = await withStructuralSnapshot(
-            'Duplicate Layer',
-            before,
-            () => coreDuplicateLayer(srcId, destId),
+          const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
+          const ok = await withStructuralSnapshot('Duplicate Layer', before, () =>
+            coreDuplicateLayer(srcId, destId),
           );
           presentCore(d.width, d.height);
           run().setStatusMessage(
@@ -3772,18 +3453,15 @@ export function registerShellFileCommands(): void {
         if (isCorePaintAvailable()) {
           // Mirror already dropped; record with captured id before paint remove.
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep('deleteLayer', 'Delete Layer', { layerId: id });
             }
           } catch {
             /* optional */
           }
-          const { withStructuralSnapshot } = await import(
-            '../../history/structuralHistory.js'
-          );
+          const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
           await withStructuralSnapshot('Delete Layer', before, () =>
             coreRemoveLayer(id, { record: false }),
           );
@@ -3821,9 +3499,7 @@ export function registerShellFileCommands(): void {
         }
         const lower = roots[i - 1]!;
         if (isCorePaintAvailable()) {
-          const { withStructuralSnapshot } = await import(
-            '../../history/structuralHistory.js'
-          );
+          const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
           // record:false — explicit step below carries intoLayerId.
           const ok = await withStructuralSnapshot('Merge Down', d, () =>
             coreMergeDown(upper, { record: false }),
@@ -3835,9 +3511,8 @@ export function registerShellFileCommands(): void {
             run().setActiveLayer(lower);
             presentCore(d.width, d.height);
             try {
-              const { isActionsRecording, recordActionStep } = await import(
-                '../../panels/actions/actionsSession.js'
-              );
+              const { isActionsRecording, recordActionStep } =
+                await import('../../panels/actions/actionsSession.js');
               if (isActionsRecording()) {
                 recordActionStep('mergeDown', 'Merge Down', {
                   layerId: upper,
@@ -3919,23 +3594,18 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          coreSelectionToExtraChannel,
-          isCorePaintAvailable,
-        } = await import('../../viewport/corePaint.js');
+        const { coreSelectionToExtraChannel, isCorePaintAvailable } =
+          await import('../../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           run().setStatusMessage('Save Selection: paint host offline');
           return;
         }
         const name =
-          window.prompt('Save selection as channel name', 'Alpha 1')?.trim() ||
-          'Alpha 1';
+          window.prompt('Save selection as channel name', 'Alpha 1')?.trim() || 'Alpha 1';
         const id = `ch-a-${Date.now().toString(36)}`;
         const ok = await coreSelectionToExtraChannel(id, name, 'alpha');
         run().setStatusMessage(
-          ok
-            ? `Saved selection → “${name}” (use Channels panel Load)`
-            : 'Save Selection failed',
+          ok ? `Saved selection → “${name}” (use Channels panel Load)` : 'Save Selection failed',
         );
         // Notify chrome to append row if a listener exists.
         window.dispatchEvent(
@@ -3957,19 +3627,13 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          coreExtraChannelToSelection,
-          coreSelectionBounds,
-          isCorePaintAvailable,
-        } = await import('../../viewport/corePaint.js');
+        const { coreExtraChannelToSelection, coreSelectionBounds, isCorePaintAvailable } =
+          await import('../../viewport/corePaint.js');
         if (!isCorePaintAvailable()) {
           run().setStatusMessage('Load Selection: paint host offline');
           return;
         }
-        const raw = window.prompt(
-          'Load selection from channel id (prefix ! to invert)',
-          '',
-        );
+        const raw = window.prompt('Load selection from channel id (prefix ! to invert)', '');
         if (raw == null || !raw.trim()) return;
         let id = raw.trim();
         let invert = false;
@@ -4003,9 +3667,7 @@ export function registerShellFileCommands(): void {
       accelerator: 'CmdOrCtrl+Alt+A',
       isEnabled: () => run().document.roots.length > 0,
       run: async () => {
-        const { collectSelectableLayerIds } = await import(
-          '../../layers/selectLayers.js'
-        );
+        const { collectSelectableLayerIds } = await import('../../layers/selectLayers.js');
         const d = run().document;
         const ids = collectSelectableLayerIds(d.roots, d.layers);
         if (ids.length === 0) {
@@ -4030,9 +3692,7 @@ export function registerShellFileCommands(): void {
       run: () => {
         const id = run().document.activeLayerId;
         run().setSelectedLayerIds(id ? [id] : []);
-        run().setStatusMessage(
-          id ? 'Deselected multi-layer selection' : 'No active layer',
-        );
+        run().setStatusMessage(id ? 'Deselected multi-layer selection' : 'No active layer');
       },
     });
   } catch {
@@ -4117,19 +3777,11 @@ export function registerShellFileCommands(): void {
         const destId = run().document.activeLayerId;
         if (!destId) return;
         await coreEnsureLayer(destId, false);
-        const ok = await coreLoadLayerPixels(
-          destId,
-          0,
-          0,
-          d.width,
-          d.height,
-          flat,
-          { sourceOver: false },
-        );
+        const ok = await coreLoadLayerPixels(destId, 0, 0, d.width, d.height, flat, {
+          sourceOver: false,
+        });
         presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok ? 'Stamped visible layers' : 'Stamp Visible load failed',
-        );
+        run().setStatusMessage(ok ? 'Stamped visible layers' : 'Stamp Visible load failed');
       },
     });
   } catch {
@@ -4152,12 +3804,8 @@ export function registerShellFileCommands(): void {
             return L && L.visible && L.kind !== 'group';
           }) ?? d.roots[0];
         if (!dest) return;
-        const { withStructuralSnapshot } = await import(
-          '../../history/structuralHistory.js'
-        );
-        const ok = await withStructuralSnapshot('Merge Visible', d, () =>
-          coreFlattenVisible(dest),
-        );
+        const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
+        const ok = await withStructuralSnapshot('Merge Visible', d, () => coreFlattenVisible(dest));
         if (!ok) {
           run().setStatusMessage('Merge Visible failed');
           return;
@@ -4171,9 +3819,8 @@ export function registerShellFileCommands(): void {
         run().setActiveLayer(dest);
         presentCore(d.width, d.height);
         try {
-          const { isActionsRecording, recordActionStep } = await import(
-            '../../panels/actions/actionsSession.js'
-          );
+          const { isActionsRecording, recordActionStep } =
+            await import('../../panels/actions/actionsSession.js');
           if (isActionsRecording()) {
             recordActionStep('flattenVisible', 'Merge Visible', {
               destLayerId: dest,
@@ -4199,12 +3846,8 @@ export function registerShellFileCommands(): void {
         const d = run().document;
         const dest = d.roots[0];
         if (!dest) return;
-        const { withStructuralSnapshot } = await import(
-          '../../history/structuralHistory.js'
-        );
-        const ok = await withStructuralSnapshot('Flatten Image', d, () =>
-          coreFlattenVisible(dest),
-        );
+        const { withStructuralSnapshot } = await import('../../history/structuralHistory.js');
+        const ok = await withStructuralSnapshot('Flatten Image', d, () => coreFlattenVisible(dest));
         if (ok) {
           const doc = mirrorFromCoreLayers({
             title: d.title,
@@ -4238,16 +3881,11 @@ export function registerShellFileCommands(): void {
    */
   async function afterPaintHistory(label: 'Undo' | 'Redo', ok: boolean): Promise<void> {
     if (!ok) {
-      run().setStatusMessage(
-        label === 'Undo' ? 'Nothing to undo' : 'Nothing to redo',
-      );
+      run().setStatusMessage(label === 'Undo' ? 'Nothing to undo' : 'Nothing to redo');
       return;
     }
     try {
-      const {
-        notePaintUndo,
-        notePaintRedo,
-      } = await import('../../history/paintUndoLabels.js');
+      const { notePaintUndo, notePaintRedo } = await import('../../history/paintUndoLabels.js');
       if (label === 'Undo') notePaintUndo();
       else notePaintRedo();
     } catch {
@@ -4255,10 +3893,8 @@ export function registerShellFileCommands(): void {
     }
     // Structural pair — swap the mirror to what it was before the structural
     // op, otherwise the Layers panel still shows the post-op stack.
-    const {
-      onUndo: onStructuralUndo,
-      onRedo: onStructuralRedo,
-    } = await import('../../history/structuralHistory.js');
+    const { onUndo: onStructuralUndo, onRedo: onStructuralRedo } =
+      await import('../../history/structuralHistory.js');
     const { corePaintUndoInfo } = await import('../../viewport/corePaint.js');
     const paintInfo = await corePaintUndoInfo();
     let structuralApplied = false;
@@ -4361,8 +3997,7 @@ export function registerShellFileCommands(): void {
       label: 'Filter Gallery…',
       menuPath: ['Filter'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: () => {
         globalThis.dispatchEvent(new CustomEvent('psy:open-filter-gallery'));
         run().setStatusMessage('Filter Gallery');
@@ -4378,8 +4013,7 @@ export function registerShellFileCommands(): void {
       label: 'Liquify…',
       menuPath: ['Filter'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: () => {
         globalThis.dispatchEvent(new CustomEvent('psy:open-liquify'));
         run().setStatusMessage('Liquify');
@@ -4395,8 +4029,7 @@ export function registerShellFileCommands(): void {
       label: 'Blur Gallery…',
       menuPath: ['Filter'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: () => {
         globalThis.dispatchEvent(new CustomEvent('psy:open-blur-gallery'));
         run().setStatusMessage('Blur Gallery');
@@ -4412,8 +4045,7 @@ export function registerShellFileCommands(): void {
       label: 'Fill with Foreground…',
       menuPath: ['Edit'],
       accelerator: 'Alt+Backspace',
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         const d = run().document;
         if (!d.activeLayerId) return;
@@ -4425,18 +4057,14 @@ export function registerShellFileCommands(): void {
         const b = n & 255;
         await syncHostSelectionToCore();
         try {
-          const { notePaintUndoLabel } = await import(
-            '../../history/paintUndoLabels.js'
-          );
+          const { notePaintUndoLabel } = await import('../../history/paintUndoLabels.js');
           notePaintUndoLabel('Fill FG');
         } catch {
           /* */
         }
         const ok = await coreFillLayer(d.activeLayerId, r, g, b, 255);
         presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok ? `Filled layer with #${hex}` : 'Fill failed',
-        );
+        run().setStatusMessage(ok ? `Filled layer with #${hex}` : 'Fill failed');
       },
     });
   } catch {
@@ -4449,8 +4077,7 @@ export function registerShellFileCommands(): void {
       label: 'Fill with Background…',
       menuPath: ['Edit'],
       accelerator: 'CmdOrCtrl+Backspace',
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         const d = run().document;
         if (!d.activeLayerId) return;
@@ -4463,9 +4090,7 @@ export function registerShellFileCommands(): void {
         await syncHostSelectionToCore();
         const ok = await coreFillLayer(d.activeLayerId, r, g, b, 255);
         presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok ? `Filled layer with BG #${hex}` : 'Fill BG failed',
-        );
+        run().setStatusMessage(ok ? `Filled layer with BG #${hex}` : 'Fill BG failed');
       },
     });
   } catch {
@@ -4478,28 +4103,20 @@ export function registerShellFileCommands(): void {
       label: 'Copy',
       menuPath: ['Edit'],
       accelerator: 'CmdOrCtrl+C',
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         const d = run().document;
         const srcId = d.activeLayerId;
         if (!srcId) return;
-        const {
-          cropRgbaFromExport,
-          setPixelClipboard,
-        } = await import('../../clipboard/pixelClipboard.js');
+        const { cropRgbaFromExport, setPixelClipboard } =
+          await import('../../clipboard/pixelClipboard.js');
         const { coreLayerRgba } = await import('../../viewport/corePaint.js');
         const exp = await coreLayerRgba(srcId, false);
         if (!exp || exp.width < 1 || !exp.rgba) {
           run().setStatusMessage('Copy: source empty');
           return;
         }
-        const crop = cropRgbaFromExport(
-          exp,
-          run().selection,
-          d.width,
-          d.height,
-        );
+        const crop = cropRgbaFromExport(exp, run().selection, d.width, d.height);
         if (!crop) {
           run().setStatusMessage('Copy: selection misses layer');
           return;
@@ -4512,9 +4129,7 @@ export function registerShellFileCommands(): void {
           kind: 'layer',
           rgba: crop.rgba,
         });
-        run().setStatusMessage(
-          `Copied ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`,
-        );
+        run().setStatusMessage(`Copied ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`);
       },
     });
   } catch {
@@ -4530,13 +4145,9 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         const d = run().document;
-        const { coreFlattenRgbaBytes } = await import(
-          '../../viewport/corePaint.js'
-        );
-        const {
-          cropRgbaFromExport,
-          setPixelClipboard,
-        } = await import('../../clipboard/pixelClipboard.js');
+        const { coreFlattenRgbaBytes } = await import('../../viewport/corePaint.js');
+        const { cropRgbaFromExport, setPixelClipboard } =
+          await import('../../clipboard/pixelClipboard.js');
         const flat = await coreFlattenRgbaBytes(d.width, d.height);
         if (!flat) {
           run().setStatusMessage('Copy Merged: flatten failed');
@@ -4566,9 +4177,7 @@ export function registerShellFileCommands(): void {
           kind: 'merged',
           rgba: crop.rgba,
         });
-        run().setStatusMessage(
-          `Copy Merged ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`,
-        );
+        run().setStatusMessage(`Copy Merged ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`);
       },
     });
   } catch {
@@ -4583,10 +4192,8 @@ export function registerShellFileCommands(): void {
       accelerator: 'CmdOrCtrl+V',
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const {
-          getPixelClipboard,
-          hasPixelClipboard,
-        } = await import('../../clipboard/pixelClipboard.js');
+        const { getPixelClipboard, hasPixelClipboard } =
+          await import('../../clipboard/pixelClipboard.js');
         if (!hasPixelClipboard()) {
           run().setStatusMessage('Paste: clipboard empty');
           return;
@@ -4596,9 +4203,8 @@ export function registerShellFileCommands(): void {
         run().addLayer('Pasted Layer', '#88aacc');
         const destId = run().document.activeLayerId;
         if (!destId) return;
-        const { coreEnsureLayer, coreLoadLayerPixels } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreEnsureLayer, coreLoadLayerPixels } =
+          await import('../../viewport/corePaint.js');
         await coreEnsureLayer(destId, false);
         const ok = await coreLoadLayerPixels(
           destId,
@@ -4628,15 +4234,11 @@ export function registerShellFileCommands(): void {
       menuPath: ['Edit'],
       accelerator: 'CmdOrCtrl+Alt+Shift+V',
       isEnabled: () =>
-        isCorePaintAvailable() &&
-        !!run().selection &&
-        (run().selection?.width ?? 0) > 0,
+        isCorePaintAvailable() && !!run().selection && (run().selection?.width ?? 0) > 0,
       run: async () => {
         // Paste clipped to the current selection AABB (Photoshop-ish).
-        const {
-          getPixelClipboard,
-          hasPixelClipboard,
-        } = await import('../../clipboard/pixelClipboard.js');
+        const { getPixelClipboard, hasPixelClipboard } =
+          await import('../../clipboard/pixelClipboard.js');
         if (!hasPixelClipboard()) {
           run().setStatusMessage('Paste Into: clipboard empty');
           return;
@@ -4676,9 +4278,7 @@ export function registerShellFileCommands(): void {
         });
         presentCore(d.width, d.height);
         run().setStatusMessage(
-          ok
-            ? `Paste Into ${cw}×${ch} @ ${sx},${sy}`
-            : 'Paste Into load failed',
+          ok ? `Paste Into ${cw}×${ch} @ ${sx},${sy}` : 'Paste Into load failed',
         );
       },
     });
@@ -4692,16 +4292,14 @@ export function registerShellFileCommands(): void {
       label: 'Cut',
       menuPath: ['Edit'],
       accelerator: 'CmdOrCtrl+X',
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         // Copy then hole source (selection or whole layer content AABB).
         const srcId = run().document.activeLayerId;
         if (!srcId) return;
         await runCommand(asCommandId('edit.copy'));
-        const { hasPixelClipboard, getPixelClipboard } = await import(
-          '../../clipboard/pixelClipboard.js'
-        );
+        const { hasPixelClipboard, getPixelClipboard } =
+          await import('../../clipboard/pixelClipboard.js');
         if (!hasPixelClipboard()) return;
         const clip = getPixelClipboard()!;
         const ok = await coreClearLayerRect(
@@ -4749,17 +4347,14 @@ export function registerShellFileCommands(): void {
         const r = (n >> 16) & 255;
         const g = (n >> 8) & 255;
         const b = n & 255;
-        const { strokeSelectionRgba } = await import(
-          '../../clipboard/pixelClipboard.js'
-        );
+        const { strokeSelectionRgba } = await import('../../clipboard/pixelClipboard.js');
         const sx = Math.floor(sel.x);
         const sy = Math.floor(sel.y);
         const w = Math.floor(sel.width);
         const h = Math.floor(sel.height);
         const frame = strokeSelectionRgba(w, h, sw, r, g, b, 255);
-        const { coreEnsureLayer, coreLoadLayerPixels } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreEnsureLayer, coreLoadLayerPixels } =
+          await import('../../viewport/corePaint.js');
         await coreEnsureLayer(id, false);
         const ok = await coreLoadLayerPixels(id, sx, sy, w, h, frame, {
           sourceOver: true,
@@ -4769,22 +4364,18 @@ export function registerShellFileCommands(): void {
             void import('../../panels/actions/actionsSession.js').then(
               ({ isActionsRecording, recordActionStep }) => {
                 if (isActionsRecording()) {
-                  recordActionStep(
-                    'strokeSelection',
-                    `Stroke ${sw}px #${hex}`,
-                    {
-                      layerId: id,
-                      x: sx,
-                      y: sy,
-                      width: w,
-                      height: h,
-                      strokeWidth: sw,
-                      r,
-                      g,
-                      b,
-                      a: 255,
-                    },
-                  );
+                  recordActionStep('strokeSelection', `Stroke ${sw}px #${hex}`, {
+                    layerId: id,
+                    x: sx,
+                    y: sy,
+                    width: w,
+                    height: h,
+                    strokeWidth: sw,
+                    r,
+                    g,
+                    b,
+                    a: 255,
+                  });
                 }
               },
             );
@@ -4794,9 +4385,7 @@ export function registerShellFileCommands(): void {
         }
         presentCore(d.width, d.height);
         run().setStatusMessage(
-          ok
-            ? `Stroked selection ${w}×${h} · ${sw}px · #${hex}`
-            : 'Stroke selection failed',
+          ok ? `Stroked selection ${w}×${h} · ${sw}px · #${hex}` : 'Stroke selection failed',
         );
       },
     });
@@ -4839,8 +4428,7 @@ export function registerShellFileCommands(): void {
       id: asCommandId('edit.fillTransparent'),
       label: 'Clear Layer (transparent)',
       menuPath: ['Edit'],
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         const d = run().document;
         if (!d.activeLayerId) return;
@@ -4902,16 +4490,12 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const { getF32Preview, setF32PreviewExposure } = await import(
-          '../../color/f32Preview.js'
-        );
+        const { getF32Preview, setF32PreviewExposure } = await import('../../color/f32Preview.js');
         const cur = getF32Preview().exposure;
         setF32PreviewExposure(cur - 1);
         const d = run().document;
         presentCore(d.width, d.height);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && d.width > 0) {
           const { blitDocCacheToViewport, setPresentBlitBitDepth } =
             await import('../../viewport/viewPresent.js');
@@ -4937,16 +4521,12 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const { getF32Preview, setF32PreviewExposure } = await import(
-          '../../color/f32Preview.js'
-        );
+        const { getF32Preview, setF32PreviewExposure } = await import('../../color/f32Preview.js');
         const cur = getF32Preview().exposure;
         setF32PreviewExposure(cur + 1);
         const d = run().document;
         presentCore(d.width, d.height);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && d.width > 0) {
           const { blitDocCacheToViewport, setPresentBlitBitDepth } =
             await import('../../viewport/viewPresent.js');
@@ -4976,13 +4556,9 @@ export function registerShellFileCommands(): void {
         setF32PreviewExposure(0);
         const d = run().document;
         presentCore(d.width, d.height);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && d.width > 0) {
-          const { blitDocCacheToViewport } = await import(
-            '../../viewport/viewPresent.js'
-          );
+          const { blitDocCacheToViewport } = await import('../../viewport/viewPresent.js');
           const v = run().view;
           blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
         }
@@ -5001,30 +4577,16 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          toggleProofColors,
-          softProofNote,
-          getProofSettings,
-        } = await import('../../color/proofSession.js');
+        const { toggleProofColors, softProofNote, getProofSettings } =
+          await import('../../color/proofSession.js');
         const s = toggleProofColors();
         const d = run().document;
         presentCore(d.width, d.height);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && d.width > 0) {
-          const { blitDocCacheToViewport } = await import(
-            '../../viewport/viewPresent.js'
-          );
+          const { blitDocCacheToViewport } = await import('../../viewport/viewPresent.js');
           const v = run().view;
-          blitDocCacheToViewport(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
         }
         run().setStatusMessage(
           s.enabled
@@ -5045,11 +4607,8 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          toggleGamutWarning,
-          getProofSettings,
-          softProofNote,
-        } = await import('../../color/proofSession.js');
+        const { toggleGamutWarning, getProofSettings, softProofNote } =
+          await import('../../color/proofSession.js');
         const s = toggleGamutWarning();
         if (s.gamutWarning && !s.enabled) {
           const { setProofSettings } = await import('../../color/proofSession.js');
@@ -5057,28 +4616,15 @@ export function registerShellFileCommands(): void {
         }
         const d = run().document;
         presentCore(d.width, d.height);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && d.width > 0) {
-          const { blitDocCacheToViewport } = await import(
-            '../../viewport/viewPresent.js'
-          );
+          const { blitDocCacheToViewport } = await import('../../viewport/viewPresent.js');
           const v = run().view;
-          blitDocCacheToViewport(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
         }
         const st = getProofSettings();
         run().setStatusMessage(
-          st.gamutWarning
-            ? `Gamut Warning ON · ${softProofNote()}`
-            : 'Gamut Warning OFF',
+          st.gamutWarning ? `Gamut Warning ON · ${softProofNote()}` : 'Gamut Warning OFF',
         );
       },
     });
@@ -5094,33 +4640,19 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          toggleSimulatePaperWhite,
-          getProofSettings,
-          setProofSettings,
-        } = await import('../../color/proofSession.js');
+        const { toggleSimulatePaperWhite, getProofSettings, setProofSettings } =
+          await import('../../color/proofSession.js');
         const s = toggleSimulatePaperWhite();
         if (s.simulatePaperWhite && !s.enabled) {
           setProofSettings({ enabled: true });
         }
         const d = run().document;
         presentCore(d.width, d.height);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas && d.width > 0) {
-          const { blitDocCacheToViewport } = await import(
-            '../../viewport/viewPresent.js'
-          );
+          const { blitDocCacheToViewport } = await import('../../viewport/viewPresent.js');
           const v = run().view;
-          blitDocCacheToViewport(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          blitDocCacheToViewport(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
         }
         run().setStatusMessage(
           getProofSettings().simulatePaperWhite
@@ -5141,11 +4673,8 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          softProofNote,
-          isDisplayProfileAvailable,
-          getDisplayIccByteLen,
-        } = await import('../../color/proofSession.js');
+        const { softProofNote, isDisplayProfileAvailable, getDisplayIccByteLen } =
+          await import('../../color/proofSession.js');
         const avail = isDisplayProfileAvailable();
         run().setStatusMessage(
           avail
@@ -5254,8 +4783,7 @@ export function registerShellFileCommands(): void {
         label,
         menuPath: ['Edit', 'Transform'],
         accelerator: null,
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
           const d = run().document;
           const layerId = d.activeLayerId;
@@ -5265,13 +4793,9 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(`${label}: empty layer`);
             return;
           }
-          const { rotateBoundsAboutCenter } = await import(
-            '../../layers/rotateLayer.js'
-          );
+          const { rotateBoundsAboutCenter } = await import('../../layers/rotateLayer.js');
           const { bounds, rotationDeg } = rotateBoundsAboutCenter(b, quarters);
-          const { coreTransformLayer } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreTransformLayer } = await import('../../viewport/corePaint.js');
           const ok = await coreTransformLayer(
             layerId,
             bounds.x,
@@ -5309,20 +4833,15 @@ export function registerShellFileCommands(): void {
         label,
         menuPath: ['Edit', 'Transform'],
         accelerator: null,
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
           const d = run().document;
           const idLayer = d.activeLayerId;
           if (!idLayer) return;
-          const { coreTranslateLayer } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreTranslateLayer } = await import('../../viewport/corePaint.js');
           const ok = await coreTranslateLayer(idLayer, dx, dy);
           presentCore(d.width, d.height);
-          run().setStatusMessage(
-            ok ? `Nudged ${dx},${dy}` : 'Nudge failed',
-          );
+          run().setStatusMessage(ok ? `Nudged ${dx},${dy}` : 'Nudge failed');
         },
       });
     } catch {
@@ -5340,8 +4859,7 @@ export function registerShellFileCommands(): void {
         label,
         menuPath: ['Edit', 'Transform'],
         accelerator: null,
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
           const d = run().document;
           const layerId = d.activeLayerId;
@@ -5352,24 +4870,13 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(`${label}: empty layer`);
             return;
           }
-          const flipped = flipRgbaBuffer(
-            exp.width,
-            exp.height,
-            exp.rgba,
-            horiz,
-            vert,
-          );
+          const flipped = flipRgbaBuffer(exp.width, exp.height, exp.rgba, horiz, vert);
           // Transform flip: same content AABB, pixels mirrored about centre.
           // (Image ▸ Flip Horizontal/Vertical still flips the whole canvas.)
           // Skip clearLayerRect record — whole op records as flipLayer below.
-          await coreClearLayerRect(
-            layerId,
-            exp.left,
-            exp.top,
-            exp.width,
-            exp.height,
-            { record: false },
-          );
+          await coreClearLayerRect(layerId, exp.left, exp.top, exp.width, exp.height, {
+            record: false,
+          });
           const ok = await coreLoadLayerPixels(
             layerId,
             exp.left,
@@ -5381,24 +4888,18 @@ export function registerShellFileCommands(): void {
           );
           presentCore(d.width, d.height);
           run().setStatusMessage(
-            ok
-              ? `${label} ${exp.width}×${exp.height} @ ${exp.left},${exp.top}`
-              : `${label} failed`,
+            ok ? `${label} ${exp.width}×${exp.height} @ ${exp.left},${exp.top}` : `${label} failed`,
           );
           if (ok) {
             try {
               void import('../../panels/actions/actionsSession.js').then(
                 ({ isActionsRecording, recordActionStep }) => {
                   if (isActionsRecording()) {
-                    recordActionStep(
-                      'flipLayer',
-                      `${label}`,
-                      {
-                        layerId,
-                        horizontal: horiz,
-                        vertical: vert,
-                      },
-                    );
+                    recordActionStep('flipLayer', `${label}`, {
+                      layerId,
+                      horizontal: horiz,
+                      vertical: vert,
+                    });
                   }
                 },
               );
@@ -5418,8 +4919,7 @@ export function registerShellFileCommands(): void {
       id: asCommandId('image.cropToSelection'),
       label: 'Crop to Selection',
       menuPath: ['Image'],
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().selection && run().selection!.width > 0,
+      isEnabled: () => isCorePaintAvailable() && !!run().selection && run().selection!.width > 0,
       run: async () => {
         const sel = run().selection;
         const d = run().document;
@@ -5440,9 +4940,7 @@ export function registerShellFileCommands(): void {
           });
           run().setSelection(null);
           presentCore(rect.width, rect.height);
-          run().setStatusMessage(
-            `Cropped to ${rect.width}×${rect.height} @ (${rect.x},${rect.y})`,
-          );
+          run().setStatusMessage(`Cropped to ${rect.width}×${rect.height} @ (${rect.x},${rect.y})`);
         } else {
           run().setStatusMessage('Crop failed');
         }
@@ -5734,8 +5232,7 @@ export function registerShellFileCommands(): void {
         id: asCommandId(f.id),
         label: f.label,
         menuPath: f.menu,
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: () => {
           globalThis.dispatchEvent(
             new CustomEvent('psy:open-filter-param', {
@@ -5801,8 +5298,7 @@ export function registerShellFileCommands(): void {
         id: asCommandId(f.id),
         label: f.label,
         menuPath: f.menu ?? ['Filter'],
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
           await applyFilterOnActive(f.filter, f.param, f.label);
         },
@@ -5863,9 +5359,7 @@ export function registerShellFileCommands(): void {
           height: info.height,
           layerIds: info.layerIds,
           // Saved names live in the archive manifest (core keeps them too).
-          layerNames: info.layerIds.map(
-            (lid, i) => psyNames.get(lid) ?? `Layer ${i + 1}`,
-          ),
+          layerNames: info.layerIds.map((lid, i) => psyNames.get(lid) ?? `Layer ${i + 1}`),
         });
         if (doc.documentId) setPaintDocumentId(doc.documentId);
         run().openDocument(doc);
@@ -5968,10 +5462,7 @@ export function registerShellFileCommands(): void {
         const d = run().document;
         const raw =
           typeof window !== 'undefined'
-            ? window.prompt(
-                'New size WIDTH×HEIGHT (px)',
-                `${d.width}×${d.height}`,
-              )
+            ? window.prompt('New size WIDTH×HEIGHT (px)', `${d.width}×${d.height}`)
             : null;
         if (raw == null) {
           run().setStatusMessage('Image Size cancelled');
@@ -6024,20 +5515,14 @@ export function registerShellFileCommands(): void {
         }
         const anchorRaw =
           typeof window !== 'undefined'
-            ? window.prompt(
-                'Anchor: c / nw / n / ne / w / e / sw / s / se',
-                'c',
-              )
+            ? window.prompt('Anchor: c / nw / n / ne / w / e / sw / s / se', 'c')
             : 'c';
         if (anchorRaw === null) {
           run().setStatusMessage('Canvas Size cancelled');
           return;
         }
-        const {
-          parseCanvasAnchor,
-          canvasShrinkCrop,
-          canvasContentOffset,
-        } = await import('../../layers/canvasSize.js');
+        const { parseCanvasAnchor, canvasShrinkCrop, canvasContentOffset } =
+          await import('../../layers/canvasSize.js');
         const anchor = parseCanvasAnchor(anchorRaw);
         const { width: nw, height: nh } = dims;
         // Pure shrink → crop path.
@@ -6124,15 +5609,9 @@ export function registerShellFileCommands(): void {
         // Reload all captured layers (including bg) at offset.
         for (const s of snaps) {
           await coreEnsureLayer(s.id, false);
-          await coreLoadLayerPixels(
-            s.id,
-            s.left + dx,
-            s.top + dy,
-            s.width,
-            s.height,
-            s.rgba,
-            { sourceOver: true },
-          );
+          await coreLoadLayerPixels(s.id, s.left + dx, s.top + dy, s.width, s.height, s.rgba, {
+            sourceOver: true,
+          });
         }
         // Ensure mirror-only layers still have tile stores.
         for (const id of pixelIds) {
@@ -6148,9 +5627,7 @@ export function registerShellFileCommands(): void {
           dirty: true,
         });
         presentCore(nw, nh);
-        run().setStatusMessage(
-          `Canvas Size ${nw}×${nh} (expand Δ${dx},${dy} · ${anchor})`,
-        );
+        run().setStatusMessage(`Canvas Size ${nw}×${nh} (expand Δ${dx},${dy} · ${anchor})`);
       },
     },
   ];
@@ -6169,10 +5646,7 @@ export function registerShellFileCommands(): void {
     }
   }
 
-  async function runChannelMath(opts: {
-    writeToNewLayer: boolean;
-    label: string;
-  }): Promise<void> {
+  async function runChannelMath(opts: { writeToNewLayer: boolean; label: string }): Promise<void> {
     const d = run().document;
     const destId = d.activeLayerId;
     if (!destId) {
@@ -6204,23 +5678,11 @@ export function registerShellFileCommands(): void {
     }
     const parts = raw.split(/[,\s]+/).map((s) => s.trim().toLowerCase());
     const blending = (parts[0] ?? 'multiply') as
-      | 'normal'
-      | 'multiply'
-      | 'screen'
-      | 'add'
-      | 'subtract'
-      | 'difference';
+      'normal' | 'multiply' | 'screen' | 'add' | 'subtract' | 'difference';
     const channel = (parts[1] ?? 'rgb') as 'rgb' | 'r' | 'g' | 'b' | 'gray';
     const opacity = Number(parts[2] ?? 100);
     const invert = (parts[3] ?? '0') === '1' || parts[3] === 'true';
-    const allowedBlend = new Set([
-      'normal',
-      'multiply',
-      'screen',
-      'add',
-      'subtract',
-      'difference',
-    ]);
+    const allowedBlend = new Set(['normal', 'multiply', 'screen', 'add', 'subtract', 'difference']);
     const allowedCh = new Set(['rgb', 'r', 'g', 'b', 'gray']);
     if (!allowedBlend.has(blending) || !allowedCh.has(channel)) {
       run().setStatusMessage(`${opts.label}: invalid blending/channel`);
@@ -6298,10 +5760,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         // Clone paint host + mirror structure into a new tab (tab paint cache).
-        const {
-          stashActiveTabPaint,
-          restoreTabPaint,
-        } = await import('../../app/DocumentTabs.js');
+        const { stashActiveTabPaint, restoreTabPaint } = await import('../../app/DocumentTabs.js');
         const { storeTabPaint } = await import('../../viewport/tabPaintCache.js');
         await stashActiveTabPaint();
         const psy = await coreExportPsy();
@@ -6311,7 +5770,7 @@ export function registerShellFileCommands(): void {
         }
         const src = run().document;
         const title = `${src.title} copy`;
-        const newId = `dup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+        const newId = `dup-${Date.now().toString(36)}-${idSuffix(5)}`;
         // Keep layer ids — ImportPsy restores paint with those keys.
         const clone = {
           ...src,
@@ -6328,21 +5787,13 @@ export function registerShellFileCommands(): void {
         }
         storeTabPaint(tabId, psy);
         await restoreTabPaint(tabId);
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         const d = run().document;
         const v = run().view;
         if (canvas) {
-          await coreFlattenToCanvas(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-            { preferDirty: false },
-          );
+          await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+            preferDirty: false,
+          });
         }
         run().setStatusMessage(`Duplicated “${src.title}” → “${d.title}”`);
       },
@@ -6357,8 +5808,7 @@ export function registerShellFileCommands(): void {
       label: 'Apply Image…',
       menuPath: ['Image'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         await runChannelMath({ writeToNewLayer: false, label: 'Apply Image' });
       },
@@ -6373,8 +5823,7 @@ export function registerShellFileCommands(): void {
       label: 'Calculations…',
       menuPath: ['Image'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         // Photoshop Calculations typically makes a new channel/doc; we write a new layer.
         await runChannelMath({ writeToNewLayer: true, label: 'Calculations' });
@@ -6394,11 +5843,8 @@ export function registerShellFileCommands(): void {
       run: async () => {
         // Crop canvas to union of visible layer content bounds (Photoshop Trim).
         const d = run().document;
-        const { unionDocRects, clampDocRect } = await import(
-          '../../layers/canvasSize.js'
-        );
-        const rects: { x: number; y: number; width: number; height: number }[] =
-          [];
+        const { unionDocRects, clampDocRect } = await import('../../layers/canvasSize.js');
+        const rects: { x: number; y: number; width: number; height: number }[] = [];
         for (const id of collectMirrorPixelIds(d)) {
           const L = d.layers[id];
           if (L && L.visible === false) continue;
@@ -6429,9 +5875,7 @@ export function registerShellFileCommands(): void {
             dirty: true,
           });
           presentCore(crop.width, crop.height);
-          run().setStatusMessage(
-            `Trimmed to ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`,
-          );
+          run().setStatusMessage(`Trimmed to ${crop.width}×${crop.height} @ ${crop.x},${crop.y}`);
         } else {
           run().setStatusMessage('Trim failed');
         }
@@ -6447,8 +5891,7 @@ export function registerShellFileCommands(): void {
       label: 'Trim to Active Layer',
       menuPath: ['Image'],
       accelerator: null,
-      isEnabled: () =>
-        isCorePaintAvailable() && !!run().document.activeLayerId,
+      isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
         const d = run().document;
         const id = d.activeLayerId;
@@ -6474,9 +5917,7 @@ export function registerShellFileCommands(): void {
             dirty: true,
           });
           presentCore(crop.width, crop.height);
-          run().setStatusMessage(
-            `Trimmed to active layer ${crop.width}×${crop.height}`,
-          );
+          run().setStatusMessage(`Trimmed to active layer ${crop.width}×${crop.height}`);
         } else {
           run().setStatusMessage('Trim Active failed');
         }
@@ -6495,8 +5936,7 @@ export function registerShellFileCommands(): void {
         id: asCommandId(id),
         label,
         menuPath: ['Image'],
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: async () => {
           const d = run().document;
           if (!d.activeLayerId) return;
@@ -6517,16 +5957,11 @@ export function registerShellFileCommands(): void {
       label: 'Patch Selection…',
       menuPath: ['Edit'],
       isEnabled: () =>
-        isCorePaintAvailable() &&
-        !!run().document.activeLayerId &&
-        !!run().selection,
+        isCorePaintAvailable() && !!run().document.activeLayerId && !!run().selection,
       run: async () => {
         const d = run().document;
         if (!d.activeLayerId) return;
-        const rawOff = window.prompt(
-          'Source offset as dx,dy (e.g. -40,0 or 0,-32)',
-          '-32,0',
-        );
+        const rawOff = window.prompt('Source offset as dx,dy (e.g. -40,0 or 0,-32)', '-32,0');
         if (rawOff == null) return;
         const parts = rawOff.split(/[, ]+/).map((s) => Number(s.trim()));
         const offX = Number.isFinite(parts[0]) ? parts[0]! : -32;
@@ -6534,14 +5969,7 @@ export function registerShellFileCommands(): void {
         const rawF = window.prompt('Edge feather (px)', '2');
         if (rawF == null) return;
         const feather = Math.max(0, Math.round(Number(rawF) || 0));
-        const ok = await corePatchSelection(
-          d.activeLayerId,
-          offX,
-          offY,
-          feather,
-          false,
-          false,
-        );
+        const ok = await corePatchSelection(d.activeLayerId, offX, offY, feather, false, false);
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok
@@ -6561,16 +5989,11 @@ export function registerShellFileCommands(): void {
       label: 'Patch Selection (Heal)…',
       menuPath: ['Edit'],
       isEnabled: () =>
-        isCorePaintAvailable() &&
-        !!run().document.activeLayerId &&
-        !!run().selection,
+        isCorePaintAvailable() && !!run().document.activeLayerId && !!run().selection,
       run: async () => {
         const d = run().document;
         if (!d.activeLayerId) return;
-        const rawOff = window.prompt(
-          'Heal patch source offset as dx,dy (e.g. -40,0)',
-          '-32,0',
-        );
+        const rawOff = window.prompt('Heal patch source offset as dx,dy (e.g. -40,0)', '-32,0');
         if (rawOff == null) return;
         const parts = rawOff.split(/[, ]+/).map((s) => Number(s.trim()));
         const offX = Number.isFinite(parts[0]) ? parts[0]! : -32;
@@ -6578,16 +6001,8 @@ export function registerShellFileCommands(): void {
         const rawF = window.prompt('Edge feather (px)', '4');
         if (rawF == null) return;
         const feather = Math.max(0, Math.round(Number(rawF) || 0));
-        const sampleAll =
-          window.confirm('Sample All Layers for heal patch source?') === true;
-        const ok = await corePatchSelection(
-          d.activeLayerId,
-          offX,
-          offY,
-          feather,
-          true,
-          sampleAll,
-        );
+        const sampleAll = window.confirm('Sample All Layers for heal patch source?') === true;
+        const ok = await corePatchSelection(d.activeLayerId, offX, offY, feather, true, sampleAll);
         presentCore(d.width, d.height);
         run().setStatusMessage(
           ok
@@ -6646,9 +6061,7 @@ export function registerShellFileCommands(): void {
         label: patch.label,
         menuPath: ['Edit'],
         isEnabled: () =>
-          isCorePaintAvailable() &&
-          !!run().document.activeLayerId &&
-          !!run().selection,
+          isCorePaintAvailable() && !!run().document.activeLayerId && !!run().selection,
         run: async () => {
           const d = run().document;
           if (!d.activeLayerId) return;
@@ -6682,9 +6095,7 @@ export function registerShellFileCommands(): void {
       accelerator: 'CmdOrCtrl+T',
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const { beginFreeTransformSession } = await import(
-          '../../viewport/useFreeTransform.js'
-        );
+        const { beginFreeTransformSession } = await import('../../viewport/useFreeTransform.js');
         const ok = await beginFreeTransformSession();
         run().setStatusMessage(
           ok ? 'Free Transform active · Enter commit · Esc cancel' : 'Free Transform failed',
@@ -6749,16 +6160,11 @@ export function registerShellFileCommands(): void {
         run: async () => {
           const d = run().document;
           if (!d.activeLayerId) return;
-          const {
-            coreLayerContentBounds,
-            coreTranslateLayer,
-            coreFlattenToCanvas,
-          } = await import('../../viewport/corePaint.js');
+          const { coreLayerContentBounds, coreTranslateLayer, coreFlattenToCanvas } =
+            await import('../../viewport/corePaint.js');
           // Multi-select: align every selected pixel layer to canvas.
           const ids =
-            run().selectedLayerIds.length > 0
-              ? [...run().selectedLayerIds]
-              : [d.activeLayerId];
+            run().selectedLayerIds.length > 0 ? [...run().selectedLayerIds] : [d.activeLayerId];
           let any = false;
           for (const id of ids) {
             const layer = d.layers[id];
@@ -6778,15 +6184,9 @@ export function registerShellFileCommands(): void {
           );
           const v = run().view;
           if (canvas) {
-            await coreFlattenToCanvas(
-              canvas,
-              d.width,
-              d.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-              { preferDirty: false },
-            );
+            await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+              preferDirty: false,
+            });
           }
           if (any) run().markDirty();
           run().setStatusMessage(
@@ -6809,14 +6209,10 @@ export function registerShellFileCommands(): void {
         id: asCommandId(dist.id),
         label: dist.label,
         menuPath: ['Layer', 'Align'],
-        isEnabled: () =>
-          isCorePaintAvailable() && run().selectedLayerIds.length >= 3,
+        isEnabled: () => isCorePaintAvailable() && run().selectedLayerIds.length >= 3,
         run: async () => {
-          const {
-            coreLayerContentBounds,
-            coreTranslateLayer,
-            coreFlattenToCanvas,
-          } = await import('../../viewport/corePaint.js');
+          const { coreLayerContentBounds, coreTranslateLayer, coreFlattenToCanvas } =
+            await import('../../viewport/corePaint.js');
           const d = run().document;
           const ids = run().selectedLayerIds.filter((id) => {
             const L = d.layers[id];
@@ -6853,9 +6249,7 @@ export function registerShellFileCommands(): void {
             run().setStatusMessage(`${dist.label}: need ≥3 non-empty layers`);
             return;
           }
-          const { distributeCenterDeltas } = await import(
-            '../../layers/distribute.js'
-          );
+          const { distributeCenterDeltas } = await import('../../layers/distribute.js');
           const deltas = distributeCenterDeltas(
             entries.map((e) => ({ id: e.id, cx: e.cx, cy: e.cy })),
             dist.axis,
@@ -6868,15 +6262,9 @@ export function registerShellFileCommands(): void {
           );
           const v = run().view;
           if (canvas) {
-            await coreFlattenToCanvas(
-              canvas,
-              d.width,
-              d.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-              { preferDirty: false },
-            );
+            await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+              preferDirty: false,
+            });
           }
           run().markDirty();
           run().setStatusMessage(`${dist.label} · ${entries.length} layers`);
@@ -6923,9 +6311,7 @@ export function registerShellFileCommands(): void {
           | undefined;
         if (isCorePaintAvailable()) {
           snapped = await coreSnapshotSmartSource(id);
-          const { coreLayerContentBounds } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreLayerContentBounds } = await import('../../viewport/corePaint.js');
           const b = await coreLayerContentBounds(id);
           if (b) {
             place = {
@@ -7025,14 +6411,11 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.addLayerMask'),
       label: 'Add Layer Mask from Selection',
       menuPath: ['Layer', 'Layer Mask'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { coreSelectionToLayerMask } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreSelectionToLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreSelectionToLayerMask(id);
         if (ok) {
           useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: true });
@@ -7052,22 +6435,17 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.revealAllMask'),
       label: 'Reveal All',
       menuPath: ['Layer', 'Layer Mask'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { coreRevealAllLayerMask } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreRevealAllLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreRevealAllLayerMask(id);
         if (ok) {
           useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: true });
         }
         presentCore(run().document.width, run().document.height);
-        run().setStatusMessage(
-          ok ? 'Layer mask: Reveal All' : 'Reveal All Layer Mask failed',
-        );
+        run().setStatusMessage(ok ? 'Layer mask: Reveal All' : 'Reveal All Layer Mask failed');
       },
     });
   } catch {
@@ -7079,22 +6457,17 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.hideAllMask'),
       label: 'Hide All',
       menuPath: ['Layer', 'Layer Mask'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { coreHideAllLayerMask } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreHideAllLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreHideAllLayerMask(id);
         if (ok) {
           useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: true });
         }
         presentCore(run().document.width, run().document.height);
-        run().setStatusMessage(
-          ok ? 'Layer mask: Hide All' : 'Hide All Layer Mask failed',
-        );
+        run().setStatusMessage(ok ? 'Layer mask: Hide All' : 'Hide All Layer Mask failed');
       },
     });
   } catch {
@@ -7106,24 +6479,17 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.applyLayerMask'),
       label: 'Apply',
       menuPath: ['Layer', 'Layer Mask'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { coreApplyLayerMask } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreApplyLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreApplyLayerMask(id);
         if (ok) {
-          useSessionStore
-            .getState()
-            .setLayerMaskMeta(id, { hasLayerMask: false });
+          useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: false });
         }
         presentCore(run().document.width, run().document.height);
-        run().setStatusMessage(
-          ok ? 'Layer mask applied into pixels' : 'Apply Layer Mask failed',
-        );
+        run().setStatusMessage(ok ? 'Layer mask applied into pixels' : 'Apply Layer Mask failed');
       },
     });
   } catch {
@@ -7135,17 +6501,14 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.deleteLayerMask'),
       label: 'Delete',
       menuPath: ['Layer', 'Layer Mask'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
         const { coreClearLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreClearLayerMask(id);
         if (ok) {
-          useSessionStore
-            .getState()
-            .setLayerMaskMeta(id, { hasLayerMask: false });
+          useSessionStore.getState().setLayerMaskMeta(id, { hasLayerMask: false });
           presentCore(run().document.width, run().document.height);
           run().setStatusMessage('Layer mask deleted');
         } else {
@@ -7169,14 +6532,11 @@ export function registerShellFileCommands(): void {
         id: asCommandId(id),
         label,
         menuPath: ['Layer', 'Layer Mask'],
-        isEnabled: () =>
-          isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+        isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
         run: async () => {
           const lid = run().document.activeLayerId;
           if (!lid) return;
-          const { coreSetLayerMaskParams } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreSetLayerMaskParams } = await import('../../viewport/corePaint.js');
           const ok = await coreSetLayerMaskParams(lid, {
             density: density as number | undefined,
             feather: feather as number | undefined,
@@ -7205,12 +6565,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'Layer Mask'],
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const { togglePaintTarget } = await import(
-          '../../layers/maskPaintTarget.js'
-        );
-        const { paintTargetStatusLine } = await import(
-          '../../layers/maskPaintTarget.js'
-        );
+        const { togglePaintTarget } = await import('../../layers/maskPaintTarget.js');
+        const { paintTargetStatusLine } = await import('../../layers/maskPaintTarget.js');
         togglePaintTarget();
         run().setStatusMessage(paintTargetStatusLine());
       },
@@ -7225,17 +6581,13 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.copyStyle'),
       label: 'Copy Layer Style',
       menuPath: ['Layer', 'Layer Style'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { coreLayerStyleJson } = await import(
-          '../../viewport/corePaint.js'
-        );
-        const { copyStyleJson, styleClipboardSummary } = await import(
-          '../../layers/styleClipboard.js'
-        );
+        const { coreLayerStyleJson } = await import('../../viewport/corePaint.js');
+        const { copyStyleJson, styleClipboardSummary } =
+          await import('../../layers/styleClipboard.js');
         const json = await coreLayerStyleJson(id);
         const ok = copyStyleJson(json);
         run().setStatusMessage(
@@ -7256,10 +6608,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'Layer Style'],
       isEnabled: () => {
         // hasStyleClipboard is sync module state
-        return (
-          isCorePaintAvailable() &&
-          Boolean(run().document.activeLayerId)
-        );
+        return isCorePaintAvailable() && Boolean(run().document.activeLayerId);
       },
       run: async () => {
         const id = run().document.activeLayerId;
@@ -7275,15 +6624,11 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Paste Layer Style: clipboard empty');
           return;
         }
-        const { coreImportLayerStyle } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreImportLayerStyle } = await import('../../viewport/corePaint.js');
         const ok = await coreImportLayerStyle(id, json);
         if (ok) presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
-          ok
-            ? `Pasted layer style (${styleClipboardSummary()})`
-            : 'Paste Layer Style failed',
+          ok ? `Pasted layer style (${styleClipboardSummary()})` : 'Paste Layer Style failed',
         );
       },
     });
@@ -7296,22 +6641,15 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.clearStyle'),
       label: 'Clear Layer Style',
       menuPath: ['Layer', 'Layer Style'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { EMPTY_LAYER_STYLE_JSON } = await import(
-          '../../layers/styleClipboard.js'
-        );
-        const { coreImportLayerStyle } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { EMPTY_LAYER_STYLE_JSON } = await import('../../layers/styleClipboard.js');
+        const { coreImportLayerStyle } = await import('../../viewport/corePaint.js');
         const ok = await coreImportLayerStyle(id, EMPTY_LAYER_STYLE_JSON);
         if (ok) presentCore(run().document.width, run().document.height);
-        run().setStatusMessage(
-          ok ? 'Cleared layer style' : 'Clear Layer Style failed',
-        );
+        run().setStatusMessage(ok ? 'Cleared layer style' : 'Clear Layer Style failed');
       },
     });
   } catch {
@@ -7325,14 +6663,10 @@ export function registerShellFileCommands(): void {
       menuPath: ['Layer', 'Layer Style'],
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const { coreSetGlobalLight } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreSetGlobalLight } = await import('../../viewport/corePaint.js');
         const ok = await coreSetGlobalLight(30, 30);
         if (ok) presentCore(run().document.width, run().document.height);
-        run().setStatusMessage(
-          ok ? 'Global Light 30° / 30°' : 'Global Light failed',
-        );
+        run().setStatusMessage(ok ? 'Global Light 30° / 30°' : 'Global Light failed');
       },
     });
   } catch {
@@ -7400,8 +6734,7 @@ export function registerShellFileCommands(): void {
           );
         }
         presentCore(run().document.width, run().document.height);
-        (globalThis as unknown as { __psySoEditId?: string }).__psySoEditId =
-          undefined;
+        (globalThis as unknown as { __psySoEditId?: string }).__psySoEditId = undefined;
         run().setStatusMessage(
           ok
             ? `Updated Smart Object “${L.name}” · ${stack.length} filter(s) re-applied`
@@ -7603,13 +6936,7 @@ export function registerShellFileCommands(): void {
   // **P3-31** Rasterize family — mirror-kind → pixel; paint host already holds tiles.
   async function rasterizeActiveToPixel(
     reason: string,
-    target:
-      | 'all'
-      | 'type'
-      | 'shape'
-      | 'fill'
-      | 'smartObject'
-      | 'vectorMask' = 'all',
+    target: 'all' | 'type' | 'shape' | 'fill' | 'smartObject' | 'vectorMask' = 'all',
   ): Promise<void> {
     const d = run().document;
     const id = d.activeLayerId;
@@ -7619,9 +6946,8 @@ export function registerShellFileCommands(): void {
     }
     const layer = d.layers[id];
     if (!layer) return;
-    const { planMirrorRasterize, formatRasterizeWarnings } = await import(
-      '../../layers/rasterizePlan.js'
-    );
+    const { planMirrorRasterize, formatRasterizeWarnings } =
+      await import('../../layers/rasterizePlan.js');
     const plan = planMirrorRasterize(
       {
         id,
@@ -7640,9 +6966,7 @@ export function registerShellFileCommands(): void {
     }
     // Photopea-style confirm when there are non-empty warnings.
     if (plan.warnings.length > 0 && typeof window !== 'undefined') {
-      const ok = window.confirm(
-        `Rasterize “${layer.name}”?\n\n${plan.warnings.join('\n')}`,
-      );
+      const ok = window.confirm(`Rasterize “${layer.name}”?\n\n${plan.warnings.join('\n')}`);
       if (!ok) {
         run().setStatusMessage('Rasterize cancelled');
         return;
@@ -7681,11 +7005,8 @@ export function registerShellFileCommands(): void {
       revision: d.revision + 1,
       dirty: true,
     });
-    const warn =
-      plan.warnings.length > 0 ? ` · ${formatRasterizeWarnings(plan)}` : '';
-    run().setStatusMessage(
-      `Rasterized “${layer.name}” → pixel (${reason})${warn}`,
-    );
+    const warn = plan.warnings.length > 0 ? ` · ${formatRasterizeWarnings(plan)}` : '';
+    run().setStatusMessage(`Rasterized “${layer.name}” → pixel (${reason})${warn}`);
   }
 
   try {
@@ -7783,15 +7104,13 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.rasterizeLayerStyle'),
       label: 'Rasterize Layer Style',
       menuPath: ['Layer', 'Rasterize'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id || !isCorePaintAvailable()) return;
         const styleJson = await coreLayerStyleJson(id);
-        const { planMirrorRasterize, formatRasterizeWarnings } = await import(
-          '../../layers/rasterizePlan.js'
-        );
+        const { planMirrorRasterize, formatRasterizeWarnings } =
+          await import('../../layers/rasterizePlan.js');
         const layer = run().document.layers[id];
         const plan = planMirrorRasterize(
           {
@@ -7820,24 +7139,14 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Rasterize Layer Style failed');
           return;
         }
-        const canvas = document.querySelector<HTMLCanvasElement>(
-          '[data-testid="document-canvas"]',
-        );
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
         if (canvas) {
-          const { coreFlattenToCanvas } = await import(
-            '../../viewport/corePaint.js'
-          );
+          const { coreFlattenToCanvas } = await import('../../viewport/corePaint.js');
           const d = run().document;
           const v = run().view;
-          await coreFlattenToCanvas(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-            { preferDirty: false },
-          );
+          await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+            preferDirty: false,
+          });
         }
         run().setStatusMessage(
           `Rasterized layer style on “${layer?.name ?? id}” · effects baked, style cleared`,
@@ -7854,14 +7163,11 @@ export function registerShellFileCommands(): void {
       id: asCommandId('layer.workPathToLayerMask'),
       label: 'Work Path as Layer Mask',
       menuPath: ['Layer', 'Vector Mask'],
-      isEnabled: () =>
-        isCorePaintAvailable() && Boolean(run().document.activeLayerId),
+      isEnabled: () => isCorePaintAvailable() && Boolean(run().document.activeLayerId),
       run: async () => {
         const id = run().document.activeLayerId;
         if (!id) return;
-        const { planWorkPathAsVectorMask } = await import(
-          '../../tools/pen/vectorMask.js'
-        );
+        const { planWorkPathAsVectorMask } = await import('../../tools/pen/vectorMask.js');
         const plan = planWorkPathAsVectorMask({
           hasActiveLayer: true,
           hasWorkPath: true,
@@ -7872,9 +7178,7 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage(`Vector Mask: ${plan.reason}`);
           return;
         }
-        const { coreWorkPathToLayerMask } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { coreWorkPathToLayerMask } = await import('../../viewport/corePaint.js');
         const ok = await coreWorkPathToLayerMask(id, 0);
         if (ok) {
           useSessionStore.getState().setLayerMaskMeta(id, {
@@ -7944,16 +7248,10 @@ export function registerShellFileCommands(): void {
       menuPath: ['File'],
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const { journalCheckpoint, loadJournal } = await import(
-          '../../history/crashJournal.js'
-        );
+        const { journalCheckpoint, loadJournal } = await import('../../history/crashJournal.js');
         const bytes = await coreExportPsy();
         const d = run().document;
-        const j = journalCheckpoint(
-          loadJournal(),
-          d.revision,
-          bytes,
-        );
+        const j = journalCheckpoint(loadJournal(), d.revision, bytes);
         run().setStatusMessage(
           `Journal checkpoint @ rev ${d.revision} · ${j.records.length} records` +
             (bytes ? ` · psy ${bytes.byteLength} B` : ''),
@@ -7971,13 +7269,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['File'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          loadCheckpointPsy,
-          loadJournal,
-          journalClose,
-          journalSummary,
-          planRecovery,
-        } = await import('../../history/crashJournal.js');
+        const { loadCheckpointPsy, loadJournal, journalClose, journalSummary, planRecovery } =
+          await import('../../history/crashJournal.js');
         const j = loadJournal();
         const sum = journalSummary(j);
         const bytes = loadCheckpointPsy();
@@ -8043,12 +7336,8 @@ export function registerShellFileCommands(): void {
         accelerator: null,
         isEnabled: () => true,
         run: async () => {
-          const {
-            applyWorkspace,
-            ensureBuiltinWorkspaces,
-            loadDockModel,
-            persistDockModel,
-          } = await import('../../app/docking/DockModel.js');
+          const { applyWorkspace, ensureBuiltinWorkspaces, loadDockModel, persistDockModel } =
+            await import('../../app/docking/DockModel.js');
           let model = ensureBuiltinWorkspaces(loadDockModel());
           model = applyWorkspace(model, wsId);
           persistDockModel(model);
@@ -8068,11 +7357,8 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const {
-          resetToBuiltinWorkspace,
-          persistDockModel,
-          loadDockModel,
-        } = await import('../../app/docking/DockModel.js');
+        const { resetToBuiltinWorkspace, persistDockModel, loadDockModel } =
+          await import('../../app/docking/DockModel.js');
         const next = resetToBuiltinWorkspace(loadDockModel());
         persistDockModel(next);
         run().setStatusMessage('Workspace reset to Essentials');
@@ -8089,12 +7375,12 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          captureWorkspace,
-          loadDockModel,
-          persistDockModel,
-        } = await import('../../app/docking/DockModel.js');
-        const nameRaw = window.prompt('Workspace name', `Workspace ${new Date().toLocaleTimeString()}`);
+        const { captureWorkspace, loadDockModel, persistDockModel } =
+          await import('../../app/docking/DockModel.js');
+        const nameRaw = window.prompt(
+          'Workspace name',
+          `Workspace ${new Date().toLocaleTimeString()}`,
+        );
         if (nameRaw == null) return;
         const name = nameRaw.trim() || `Workspace ${new Date().toLocaleTimeString()}`;
         const id = `ws-${Date.now().toString(36)}`;
@@ -8104,9 +7390,7 @@ export function registerShellFileCommands(): void {
           includePanelSizes: true,
         });
         persistDockModel(next);
-        run().setStatusMessage(
-          `Workspace “${name}” captured · ${next.workspaces.length} saved`,
-        );
+        run().setStatusMessage(`Workspace “${name}” captured · ${next.workspaces.length} saved`);
       },
     });
   } catch {
@@ -8120,12 +7404,12 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          captureWorkspace,
-          loadDockModel,
-          persistDockModel,
-        } = await import('../../app/docking/DockModel.js');
-        const nameRaw = window.prompt('Workspace name', `Docked ${new Date().toLocaleTimeString()}`);
+        const { captureWorkspace, loadDockModel, persistDockModel } =
+          await import('../../app/docking/DockModel.js');
+        const nameRaw = window.prompt(
+          'Workspace name',
+          `Docked ${new Date().toLocaleTimeString()}`,
+        );
         if (nameRaw == null) return;
         const name = nameRaw.trim() || `Docked ${new Date().toLocaleTimeString()}`;
         const id = `ws-d-${Date.now().toString(36)}`;
@@ -8151,12 +7435,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          applyWorkspace,
-          listWorkspacesNewestFirst,
-          loadDockModel,
-          persistDockModel,
-        } = await import('../../app/docking/DockModel.js');
+        const { applyWorkspace, listWorkspacesNewestFirst, loadDockModel, persistDockModel } =
+          await import('../../app/docking/DockModel.js');
         const model = loadDockModel();
         const list = listWorkspacesNewestFirst(model);
         const last = list[0];
@@ -8198,9 +7478,9 @@ export function registerShellFileCommands(): void {
         if (raw == null) return;
         const trimmed = raw.trim();
         const asNum = Number.parseInt(trimmed, 10);
-        let ws =
+        const ws =
           Number.isFinite(asNum) && asNum >= 1 && asNum <= list.length
-            ? list[asNum - 1] ?? null
+            ? (list[asNum - 1] ?? null)
             : findWorkspace(model, trimmed);
         if (!ws) {
           run().setStatusMessage(`No workspace matching “${trimmed}”`);
@@ -8222,12 +7502,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          listWorkspacesNewestFirst,
-          loadDockModel,
-          persistDockModel,
-          renameWorkspace,
-        } = await import('../../app/docking/DockModel.js');
+        const { listWorkspacesNewestFirst, loadDockModel, persistDockModel, renameWorkspace } =
+          await import('../../app/docking/DockModel.js');
         const model = loadDockModel();
         const last = listWorkspacesNewestFirst(model)[0];
         if (!last) {
@@ -8257,10 +7533,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          listWorkspacesNewestFirst,
-          loadDockModel,
-        } = await import('../../app/docking/DockModel.js');
+        const { listWorkspacesNewestFirst, loadDockModel } =
+          await import('../../app/docking/DockModel.js');
         const list = listWorkspacesNewestFirst(loadDockModel());
         if (list.length === 0) {
           run().setStatusMessage('No saved workspaces');
@@ -8282,12 +7556,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const {
-          deleteWorkspace,
-          listWorkspacesNewestFirst,
-          loadDockModel,
-          persistDockModel,
-        } = await import('../../app/docking/DockModel.js');
+        const { deleteWorkspace, listWorkspacesNewestFirst, loadDockModel, persistDockModel } =
+          await import('../../app/docking/DockModel.js');
         const model = loadDockModel();
         const last = listWorkspacesNewestFirst(model)[0];
         if (!last) {
@@ -8310,13 +7580,9 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const { DEFAULT_DOCK, persistDockModel } = await import(
-          '../../app/docking/DockModel.js'
-        );
+        const { DEFAULT_DOCK, persistDockModel } = await import('../../app/docking/DockModel.js');
         // Keep named workspaces; only reset panel layout.
-        const model = await import('../../app/docking/DockModel.js').then((m) =>
-          m.loadDockModel(),
-        );
+        const model = await import('../../app/docking/DockModel.js').then((m) => m.loadDockModel());
         persistDockModel({
           ...DEFAULT_DOCK,
           workspaces: model.workspaces,
@@ -8337,9 +7603,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const { loadDockModel, persistDockModel, setLockDocking } = await import(
-          '../../app/docking/DockModel.js'
-        );
+        const { loadDockModel, persistDockModel, setLockDocking } =
+          await import('../../app/docking/DockModel.js');
         const model = loadDockModel();
         const next = setLockDocking(model, true);
         persistDockModel(next);
@@ -8357,9 +7622,8 @@ export function registerShellFileCommands(): void {
       menuPath: ['Window', 'Workspace'],
       isEnabled: () => true,
       run: async () => {
-        const { loadDockModel, persistDockModel, setLockDocking } = await import(
-          '../../app/docking/DockModel.js'
-        );
+        const { loadDockModel, persistDockModel, setLockDocking } =
+          await import('../../app/docking/DockModel.js');
         const model = loadDockModel();
         const next = setLockDocking(model, false);
         persistDockModel(next);
@@ -8420,11 +7684,8 @@ export function registerShellFileCommands(): void {
         menuPath: ['Window', 'Arrange'],
         isEnabled: () => true,
         run: async () => {
-          const {
-            loadDockModel,
-            persistDockModel,
-            redockPanel,
-          } = await import('../../app/docking/DockModel.js');
+          const { loadDockModel, persistDockModel, redockPanel } =
+            await import('../../app/docking/DockModel.js');
           // Prefer last focused panel via custom event payload; else layers.
           let panelId = 'layers';
           try {
@@ -8452,12 +7713,8 @@ export function registerShellFileCommands(): void {
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const { typeSampleWorkPathCoords } = await import(
-          '../../tools/shape/shapeRaster.js'
-        );
-        const { coreSetWorkPathPolyline } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { typeSampleWorkPathCoords } = await import('../../tools/shape/shapeRaster.js');
+        const { coreSetWorkPathPolyline } = await import('../../viewport/corePaint.js');
         const d = run().document;
         const size = typeToolSettings.sizePx;
         const sample = typeToolSettings.sample || 'Text';
@@ -8469,15 +7726,11 @@ export function registerShellFileCommands(): void {
         const coords = typeSampleWorkPathCoords(ox, oy, w, h);
         const ok = await coreSetWorkPathPolyline(coords, true);
         run().setStatusMessage(
-          ok
-            ? `Type → Work Path · sample “${sample.slice(0, 24)}” box`
-            : 'Type → Work Path failed',
+          ok ? `Type → Work Path · sample “${sample.slice(0, 24)}” box` : 'Type → Work Path failed',
         );
         if (ok) {
           try {
-            const { emitWorkPathChanged } = await import(
-              '../../viewport/pathEvents.js'
-            );
+            const { emitWorkPathChanged } = await import('../../viewport/pathEvents.js');
             emitWorkPathChanged('Type Sample');
           } catch {
             /* optional */
@@ -8497,9 +7750,8 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const { cycleWarpStyle, optionsWarpLabel, syncWarpGlobals } = await import(
-          '../../tools/type/textWarp.js'
-        );
+        const { cycleWarpStyle, optionsWarpLabel, syncWarpGlobals } =
+          await import('../../tools/type/textWarp.js');
         typeToolSettings.warpStyle = cycleWarpStyle(typeToolSettings.warpStyle);
         if (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend === 0) {
           typeToolSettings.warpBend = 50;
@@ -8543,9 +7795,8 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const { optionsTypeMaskLabel, syncTypeMaskGlobal } = await import(
-          '../../tools/type/textWarp.js'
-        );
+        const { optionsTypeMaskLabel, syncTypeMaskGlobal } =
+          await import('../../tools/type/textWarp.js');
         typeToolSettings.typeMask = !typeToolSettings.typeMask;
         syncTypeMaskGlobal(typeToolSettings.typeMask);
         run().setActiveTool('type');
@@ -8575,26 +7826,24 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Convert to Shape: active layer must be type');
           return;
         }
-        const { convertTypeToShape, estimateTypeBounds } = await import(
-          '../../tools/type/typeConvert.js'
-        );
-        const { typeToWorkPathFromContour } = await import(
-          '../../tools/type/typeContourConvert.js'
-        );
+        const { convertTypeToShape, estimateTypeBounds } =
+          await import('../../tools/type/typeConvert.js');
+        const { typeToWorkPathFromContour } =
+          await import('../../tools/type/typeContourConvert.js');
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const {
-          coreSelectionToWorkPath,
-          isCorePaintAvailable,
-        } = await import('../../viewport/corePaint.js');
-        const meta = L.typeMeta as {
-          text?: string;
-          family?: string;
-          sizePx?: number;
-          originX?: number;
-          originY?: number;
-          boxW?: number;
-          fillHex?: string;
-        } | undefined;
+        const { coreSelectionToWorkPath, isCorePaintAvailable } =
+          await import('../../viewport/corePaint.js');
+        const meta = L.typeMeta as
+          | {
+              text?: string;
+              family?: string;
+              sizePx?: number;
+              originX?: number;
+              originY?: number;
+              boxW?: number;
+              fillHex?: string;
+            }
+          | undefined;
         const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
         const family = meta?.family ?? typeToolSettings.family;
         const sizePx = meta?.sizePx ?? typeToolSettings.sizePx;
@@ -8613,11 +7862,7 @@ export function registerShellFileCommands(): void {
             originX: ox,
             originY: oy,
             layerId: id,
-            fillCss:
-              meta?.fillHex ??
-              typeToolSettings.fillHex ??
-              run().foregroundHex ??
-              '#000000',
+            fillCss: meta?.fillHex ?? typeToolSettings.fillHex ?? run().foregroundHex ?? '#000000',
             boxW: meta?.boxW,
             coreSelectionToWorkPath,
           });
@@ -8673,42 +7918,23 @@ export function registerShellFileCommands(): void {
       menuPath: ['Type'],
       isEnabled: () => isCorePaintAvailable(),
       run: async () => {
-        const { rasterizeTypeOnPath, planTypeOnPath } = await import(
-          '../../tools/type/typeOnPath.js'
-        );
-        const { flattenPenAnchors, getCommittedPath } = await import(
-          '../../viewport/pathSession.js'
-        );
+        const { rasterizeTypeOnPath, planTypeOnPath } =
+          await import('../../tools/type/typeOnPath.js');
+        const { flattenPenAnchors, getCommittedPath } =
+          await import('../../viewport/pathSession.js');
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const {
-          coreEnsureLayer,
-          coreLoadLayerPixels,
-        } = await import('../../viewport/corePaint.js');
+        const { coreEnsureLayer, coreLoadLayerPixels } =
+          await import('../../viewport/corePaint.js');
         const d = run().document;
         let coords: number[];
         const committed = getCommittedPath();
         if (committed && committed.anchors.length >= 2) {
-          coords = flattenPenAnchors(
-            committed.anchors,
-            committed.closed,
-            0.75,
-          );
+          coords = flattenPenAnchors(committed.anchors, committed.closed, 0.75);
         } else {
-          const margin = Math.max(
-            8,
-            Math.floor(Math.min(d.width, d.height) * 0.15),
-          );
-          coords = [
-            margin,
-            d.height / 2,
-            d.width - margin,
-            d.height / 2,
-          ];
+          const margin = Math.max(8, Math.floor(Math.min(d.width, d.height) * 0.15));
+          coords = [margin, d.height / 2, d.width - margin, d.height / 2];
         }
-        const text =
-          typeToolSettings.sample?.trim() ||
-          typeToolSettings.sample ||
-          'Psyclone';
+        const text = typeToolSettings.sample?.trim() || typeToolSettings.sample || 'Psyclone';
         const fg = run().foregroundHex ?? '#00cae3';
         const hex = fg.replace('#', '');
         const rgba: [number, number, number, number] =
@@ -8745,21 +7971,13 @@ export function registerShellFileCommands(): void {
         }
         // Post-raster anti-alias (**P3-18** Character panel methods).
         if (typeToolSettings.antiAlias !== 'none') {
-          const { applyAntiAliasRgba } = await import(
-            '../../tools/type/typeConvert.js'
-          );
-          applyAntiAliasRgba(
-            baked.pixels,
-            baked.width,
-            baked.height,
-            typeToolSettings.antiAlias,
-          );
+          const { applyAntiAliasRgba } = await import('../../tools/type/typeConvert.js');
+          applyAntiAliasRgba(baked.pixels, baked.width, baked.height, typeToolSettings.antiAlias);
         }
         // Type Mask mode: soft A8 selection from glyph alpha (temp layer + SelectLayerTransparency).
         if (typeToolSettings.typeMask) {
-          const { applySoftTypeMaskFromRaster } = await import(
-            '../../tools/type/typeMaskSelect.js'
-          );
+          const { applySoftTypeMaskFromRaster } =
+            await import('../../tools/type/typeMaskSelect.js');
           const { typeMaskStatus } = await import('../../tools/type/textWarp.js');
           const soft = await applySoftTypeMaskFromRaster(
             baked.pixels,
@@ -8854,27 +8072,24 @@ export function registerShellFileCommands(): void {
         if (!id) return;
         const L = run().document.layers[id];
         if (!L) return;
-        const { convertTypeToWorkPath, estimateTypeBounds } = await import(
-          '../../tools/type/typeConvert.js'
-        );
-        const { typeToWorkPathFromContour } = await import(
-          '../../tools/type/typeContourConvert.js'
-        );
+        const { convertTypeToWorkPath, estimateTypeBounds } =
+          await import('../../tools/type/typeConvert.js');
+        const { typeToWorkPathFromContour } =
+          await import('../../tools/type/typeContourConvert.js');
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const {
-          coreSetWorkPathRect,
-          coreSelectionToWorkPath,
-          isCorePaintAvailable,
-        } = await import('../../viewport/corePaint.js');
-        const meta = L.typeMeta as {
-          text?: string;
-          family?: string;
-          sizePx?: number;
-          originX?: number;
-          originY?: number;
-          boxW?: number;
-          fillHex?: string;
-        } | undefined;
+        const { coreSetWorkPathRect, coreSelectionToWorkPath, isCorePaintAvailable } =
+          await import('../../viewport/corePaint.js');
+        const meta = L.typeMeta as
+          | {
+              text?: string;
+              family?: string;
+              sizePx?: number;
+              originX?: number;
+              originY?: number;
+              boxW?: number;
+              fillHex?: string;
+            }
+          | undefined;
         const text = meta?.text ?? typeToolSettings.sample ?? 'Type';
         const family = meta?.family ?? typeToolSettings.family;
         const sizePx = meta?.sizePx ?? typeToolSettings.sizePx;
@@ -8888,11 +8103,7 @@ export function registerShellFileCommands(): void {
             originX: ox,
             originY: oy,
             layerId: id,
-            fillCss:
-              meta?.fillHex ??
-              typeToolSettings.fillHex ??
-              run().foregroundHex ??
-              '#000000',
+            fillCss: meta?.fillHex ?? typeToolSettings.fillHex ?? run().foregroundHex ?? '#000000',
             boxW: meta?.boxW,
             coreSelectionToWorkPath,
           });
@@ -8945,108 +8156,28 @@ export function registerShellFileCommands(): void {
     ['image.levels', 'Levels…', 'levels', ['Image', 'Adjustments']],
     ['image.curves', 'Curves…', 'curves', ['Image', 'Adjustments']],
     ['image.exposure', 'Exposure…', 'exposure', ['Image', 'Adjustments']],
-    [
-      'image.hueSaturationDialog',
-      'Hue/Saturation…',
-      'hueSaturation',
-      ['Image', 'Adjustments'],
-    ],
+    ['image.hueSaturationDialog', 'Hue/Saturation…', 'hueSaturation', ['Image', 'Adjustments']],
     [
       'image.shadowsHighlightsDialog',
       'Shadows/Highlights…',
       'shadowsHighlights',
       ['Image', 'Adjustments'],
     ],
-    [
-      'image.colorBalance',
-      'Color Balance…',
-      'colorBalance',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'filter.smartSharpenDialog',
-      'Smart Sharpen…',
-      'smartSharpen',
-      ['Filter', 'Sharpen'],
-    ],
-    [
-      'image.replaceColorDialog',
-      'Replace Color…',
-      'replaceColor',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'image.photoFilterDialog',
-      'Photo Filter…',
-      'photoFilter',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'image.vibranceDialog',
-      'Vibrance…',
-      'vibrance',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'image.blackAndWhiteDialog',
-      'Black & White…',
-      'blackAndWhite',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'image.channelMixerDialog',
-      'Channel Mixer…',
-      'channelMixer',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'image.selectiveColorDialog',
-      'Selective Color…',
-      'selectiveColor',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'filter.surfaceBlurDialog',
-      'Surface Blur…',
-      'surfaceBlur',
-      ['Filter', 'Blur'],
-    ],
-    [
-      'filter.motionBlurDialog',
-      'Motion Blur…',
-      'motionBlur',
-      ['Filter', 'Blur'],
-    ],
-    [
-      'filter.unsharpMaskDialog',
-      'Unsharp Mask…',
-      'unsharpMask',
-      ['Filter', 'Sharpen'],
-    ],
-    [
-      'filter.offsetDialog',
-      'Offset…',
-      'offsetFilter',
-      ['Filter', 'Other'],
-    ],
-    [
-      'image.gradientMapDialog',
-      'Gradient Map…',
-      'gradientMap',
-      ['Image', 'Adjustments'],
-    ],
-    [
-      'filter.customDialog',
-      'Custom…',
-      'customFilter',
-      ['Filter', 'Other'],
-    ],
-    [
-      'filter.addNoiseDialog',
-      'Add Noise…',
-      'addNoise',
-      ['Filter', 'Noise'],
-    ],
+    ['image.colorBalance', 'Color Balance…', 'colorBalance', ['Image', 'Adjustments']],
+    ['filter.smartSharpenDialog', 'Smart Sharpen…', 'smartSharpen', ['Filter', 'Sharpen']],
+    ['image.replaceColorDialog', 'Replace Color…', 'replaceColor', ['Image', 'Adjustments']],
+    ['image.photoFilterDialog', 'Photo Filter…', 'photoFilter', ['Image', 'Adjustments']],
+    ['image.vibranceDialog', 'Vibrance…', 'vibrance', ['Image', 'Adjustments']],
+    ['image.blackAndWhiteDialog', 'Black & White…', 'blackAndWhite', ['Image', 'Adjustments']],
+    ['image.channelMixerDialog', 'Channel Mixer…', 'channelMixer', ['Image', 'Adjustments']],
+    ['image.selectiveColorDialog', 'Selective Color…', 'selectiveColor', ['Image', 'Adjustments']],
+    ['filter.surfaceBlurDialog', 'Surface Blur…', 'surfaceBlur', ['Filter', 'Blur']],
+    ['filter.motionBlurDialog', 'Motion Blur…', 'motionBlur', ['Filter', 'Blur']],
+    ['filter.unsharpMaskDialog', 'Unsharp Mask…', 'unsharpMask', ['Filter', 'Sharpen']],
+    ['filter.offsetDialog', 'Offset…', 'offsetFilter', ['Filter', 'Other']],
+    ['image.gradientMapDialog', 'Gradient Map…', 'gradientMap', ['Image', 'Adjustments']],
+    ['filter.customDialog', 'Custom…', 'customFilter', ['Filter', 'Other']],
+    ['filter.addNoiseDialog', 'Add Noise…', 'addNoise', ['Filter', 'Noise']],
   ] as const) {
     try {
       registerCommand({
@@ -9054,8 +8185,7 @@ export function registerShellFileCommands(): void {
         label,
         menuPath: [...menuPath],
         accelerator: null,
-        isEnabled: () =>
-          isCorePaintAvailable() && !!run().document.activeLayerId,
+        isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
         run: () => {
           globalThis.dispatchEvent(
             new CustomEvent('psy:open-adjust-dialog', {
@@ -9437,17 +8567,7 @@ export function registerShellFileCommands(): void {
   }
 
   async function exportFlattened(
-    format:
-      | 'png'
-      | 'jpeg'
-      | 'webp'
-      | 'tiff'
-      | 'tiffRgba'
-      | 'gif'
-      | 'bmp'
-      | 'tga'
-      | 'ico'
-      | 'hdr',
+    format: 'png' | 'jpeg' | 'webp' | 'tiff' | 'tiffRgba' | 'gif' | 'bmp' | 'tga' | 'ico' | 'hdr',
   ): Promise<void> {
     const d = run().document;
     if (d.width < 1 || d.height < 1) {
@@ -9459,13 +8579,8 @@ export function registerShellFileCommands(): void {
       return;
     }
     const { coreFlattenRgbaBytes } = await import('../../viewport/corePaint.js');
-    const {
-      baseName,
-      downloadBytes,
-      encodeTiffRgb8,
-      encodeTiffRgba8,
-      exportRgbaViaCanvas,
-    } = await import('../../export/rasterExport.js');
+    const { baseName, downloadBytes, encodeTiffRgb8, encodeTiffRgba8, exportRgbaViaCanvas } =
+      await import('../../export/rasterExport.js');
     const rgba = await coreFlattenRgbaBytes(d.width, d.height);
     if (!rgba) {
       run().setStatusMessage('Export: flatten failed');
@@ -9498,12 +8613,8 @@ export function registerShellFileCommands(): void {
     }
     // **P6-11** hand-rolled BMP/TGA/ICO/HDR (no ADR-025 deps).
     if (format === 'bmp' || format === 'tga' || format === 'ico' || format === 'hdr') {
-      const {
-        encodeBmpRgba8,
-        encodeTgaRgba8,
-        encodeIcoRgba8,
-        encodeHdrRgba8,
-      } = await import('../../export/extraFormats.js');
+      const { encodeBmpRgba8, encodeTgaRgba8, encodeIcoRgba8, encodeHdrRgba8 } =
+        await import('../../export/extraFormats.js');
       try {
         if (format === 'ico' && (d.width > 256 || d.height > 256)) {
           run().setStatusMessage('Export ICO: canvas must be ≤256×256');
@@ -9547,13 +8658,7 @@ export function registerShellFileCommands(): void {
         quality = Math.max(0.01, Math.min(1, q / 100));
       }
     }
-    const blob = await exportRgbaViaCanvas(
-      d.width,
-      d.height,
-      rgba,
-      format,
-      quality,
-    );
+    const blob = await exportRgbaViaCanvas(d.width, d.height, rgba, format, quality);
     if (!blob) {
       run().setStatusMessage(`Export ${format.toUpperCase()} failed (canvas)`);
       return;
@@ -9585,11 +8690,9 @@ export function registerShellFileCommands(): void {
     },
     close: () => {
       try {
-        void import('../../history/crashJournal.js').then(
-          ({ journalClose, loadJournal }) => {
-            journalClose(loadJournal(), run().document.revision);
-          },
-        );
+        void import('../../history/crashJournal.js').then(({ journalClose, loadJournal }) => {
+          journalClose(loadJournal(), run().document.revision);
+        });
       } catch {
         /* */
       }
@@ -9646,9 +8749,8 @@ export function registerShellFileCommands(): void {
           const scriptId = exportScriptCmd[fmt];
           if (!scriptId) return;
           try {
-            const { isActionsRecording, recordActionStep } = await import(
-              '../../panels/actions/actionsSession.js'
-            );
+            const { isActionsRecording, recordActionStep } =
+              await import('../../panels/actions/actionsSession.js');
             if (isActionsRecording()) {
               recordActionStep(scriptId, `Export ${fmt.toUpperCase()}`, {
                 format: fmt,
@@ -9674,9 +8776,7 @@ export function registerShellFileCommands(): void {
       isEnabled: () => run().document.width > 0,
       run: async () => {
         const d = run().document;
-        const { exportSvgDocument, shapeMetaToPathD } = await import(
-          '../../file/svgImport.js'
-        );
+        const { exportSvgDocument, shapeMetaToPathD } = await import('../../file/svgImport.js');
         const { downloadBytes, baseName } = await import('../../export/rasterExport.js');
         const pathDs: string[] = [];
         for (const id of Object.keys(d.layers)) {
@@ -9687,16 +8787,12 @@ export function registerShellFileCommands(): void {
         }
         if (pathDs.length === 0) {
           // Fallback: document bounds as a rect so export is never empty silence.
-          pathDs.push(
-            `M 0 0 L ${d.width} 0 L ${d.width} ${d.height} L 0 ${d.height} Z`,
-          );
+          pathDs.push(`M 0 0 L ${d.width} 0 L ${d.width} ${d.height} L 0 ${d.height} Z`);
         }
         const svg = exportSvgDocument(d.width, d.height, pathDs);
         const bytes = new TextEncoder().encode(svg);
         downloadBytes(bytes, `${baseName(d.title)}.svg`, 'image/svg+xml');
-        run().setStatusMessage(
-          `Exported SVG ${d.width}×${d.height} (${pathDs.length} path(s))`,
-        );
+        run().setStatusMessage(`Exported SVG ${d.width}×${d.height} (${pathDs.length} path(s))`);
       },
     });
   } catch {
@@ -9734,9 +8830,7 @@ export function registerShellFileCommands(): void {
       nestLayersIntoArtboardGroups,
     } = await import('@psyclone/psd-ts');
     const { baseName, downloadBytes } = await import('../../export/rasterExport.js');
-    const { flattenMirrorToPsdWriteOrder } = await import(
-      '../../export/psdWriteOrder.js'
-    );
+    const { flattenMirrorToPsdWriteOrder } = await import('../../export/psdWriteOrder.js');
 
     type WriteLayer = {
       name: string;
@@ -9786,9 +8880,7 @@ export function registerShellFileCommands(): void {
     }
 
     /** Psyclone style snapshot + optional retained vector-mask `vmsk`. */
-    async function layerTags(
-      mirrorId: string,
-    ): Promise<Record<string, Uint8Array> | undefined> {
+    async function layerTags(mirrorId: string): Promise<Record<string, Uint8Array> | undefined> {
       const tags: Record<string, Uint8Array> = {};
       const json = await coreLayerStyleJson(mirrorId);
       if (json) {
@@ -9833,8 +8925,7 @@ export function registerShellFileCommands(): void {
           continue;
         }
         const exp = await coreLayerRgba(entry.mirrorId, true);
-        const empty =
-          !exp || exp.width < 1 || exp.height < 1 || exp.rgba.length === 0;
+        const empty = !exp || exp.width < 1 || exp.height < 1 || exp.rgba.length === 0;
         layers.push({
           name: entry.name,
           top: empty || !exp ? 0 : exp.top,
@@ -9842,9 +8933,7 @@ export function registerShellFileCommands(): void {
           bottom: empty || !exp ? 0 : exp.top + exp.height,
           right: empty || !exp ? 0 : exp.left + exp.width,
           opacity: exp?.opacity ?? entry.opacity,
-          blendMode: exp
-            ? (exp.blendMode + '    ').slice(0, 4)
-            : entry.blendMode,
+          blendMode: exp ? (exp.blendMode + '    ').slice(0, 4) : entry.blendMode,
           visible: exp?.visible ?? entry.visible,
           clipping: exp?.clipping ?? entry.clipping,
           rgba: empty || !exp ? null : exp.rgba,
@@ -9947,9 +9036,7 @@ export function registerShellFileCommands(): void {
     let artboardsNote = '';
     let extraImageResources: Uint8Array[] | undefined;
     try {
-      const { getCompsForExport } = await import(
-        '../../panels/comps/compsSession.js'
-      );
+      const { getCompsForExport } = await import('../../panels/comps/compsSession.js');
       const hostComps = getCompsForExport();
       if (hostComps.length > 0) {
         // Prefer mirror layer ids when present on write entries.
@@ -9989,9 +9076,8 @@ export function registerShellFileCommands(): void {
 
     // P6-15: Artboards — nest member layers into open/close groups with artb/artd.
     try {
-      const { getArtboardsForExport, getMembershipForExport } = await import(
-        '../../panels/artboards/artboardsSession.js'
-      );
+      const { getArtboardsForExport, getMembershipForExport } =
+        await import('../../panels/artboards/artboardsSession.js');
       const hostBoards = getArtboardsForExport();
       if (hostBoards.length > 0) {
         const exportBoards = hostBoards.map((b) => ({
@@ -10010,13 +9096,7 @@ export function registerShellFileCommands(): void {
         const membership = getMembershipForExport();
         // Pad layerIds if fallback Background was pushed without id.
         while (layerIds.length < layers.length) layerIds.push(undefined);
-        layers = nestLayersIntoArtboardGroups(
-          exportBoards,
-          layers,
-          layerIds,
-          membership,
-          markers,
-        );
+        layers = nestLayersIntoArtboardGroups(exportBoards, layers, layerIds, membership, markers);
         groupMarkers += hostBoards.length * 2;
         let nestedCount = 0;
         for (const bid of membership.values()) {
@@ -10098,9 +9178,7 @@ export function registerShellFileCommands(): void {
       menuPath: ['File'],
       isEnabled: () => true,
       run: async () => {
-        const { sessionPreserveStatusLine } = await import(
-          '../../preserve/sessionPreserve.js'
-        );
+        const { sessionPreserveStatusLine } = await import('../../preserve/sessionPreserve.js');
         run().setStatusMessage(sessionPreserveStatusLine());
       },
     });
@@ -10165,16 +9243,9 @@ export function registerShellFileCommands(): void {
       menuPath: ['Edit'],
       isEnabled: () => isCorePaintAvailable() && run().document.width > 0,
       run: async () => {
-        const {
-          definePattern,
-          nextPatternName,
-          patternCount,
-          MAX_PATTERN_EDGE,
-          hasPatternPixels,
-        } = await import('../../patterns/patternStore.js');
-        const { coreLayerRgba, coreFlattenRgbaBytes } = await import(
-          '../../viewport/corePaint.js'
-        );
+        const { definePattern, nextPatternName, patternCount, MAX_PATTERN_EDGE, hasPatternPixels } =
+          await import('../../patterns/patternStore.js');
+        const { coreLayerRgba, coreFlattenRgbaBytes } = await import('../../viewport/corePaint.js');
         const d = run().document;
         const sel = run().selection;
         const name = nextPatternName();
@@ -10257,20 +9328,14 @@ export function registerShellFileCommands(): void {
       menuPath: ['Edit', 'Fill'],
       isEnabled: () => isCorePaintAvailable() && !!run().document.activeLayerId,
       run: async () => {
-        const {
-          listPatterns,
-          getPatternPixels,
-          resolveFillPatternId,
-        } = await import('../../patterns/patternStore.js');
-        const {
-          coreDefinePaintPattern,
-          coreFillPaintPattern,
-          coreLoadLayerPixels,
-        } = await import('../../viewport/corePaint.js');
+        const { listPatterns, getPatternPixels, resolveFillPatternId } =
+          await import('../../patterns/patternStore.js');
+        const { coreDefinePaintPattern, coreFillPaintPattern, coreLoadLayerPixels } =
+          await import('../../viewport/corePaint.js');
         const patId = resolveFillPatternId();
         const list = listPatterns();
         const last = patId
-          ? list.find((p) => p.id === patId) ?? list[list.length - 1]
+          ? (list.find((p) => p.id === patId) ?? list[list.length - 1])
           : list[list.length - 1];
         if (!last || !patId) {
           run().setStatusMessage(
@@ -10290,13 +9355,7 @@ export function registerShellFileCommands(): void {
         const px = getPatternPixels(last.id);
         let ok = false;
         if (px) {
-          await coreDefinePaintPattern(
-            last.id,
-            last.name,
-            last.width,
-            last.height,
-            px,
-          );
+          await coreDefinePaintPattern(last.id, last.name, last.width, last.height, px);
           ok = await coreFillPaintPattern(id, last.id, x, y, w, h, {
             define: {
               name: last.name,
@@ -10307,9 +9366,7 @@ export function registerShellFileCommands(): void {
           });
         }
         if (!ok && px) {
-          const { fillRectWithPattern } = await import(
-            '../../patterns/patternStore.js'
-          );
+          const { fillRectWithPattern } = await import('../../patterns/patternStore.js');
           const buf = new Uint8ClampedArray(w * h * 4);
           if (fillRectWithPattern(buf, w, h, last.id)) {
             ok = await coreLoadLayerPixels(id, x, y, w, h, buf, {
@@ -10318,11 +9375,7 @@ export function registerShellFileCommands(): void {
           }
         }
         presentCore(d.width, d.height);
-        run().setStatusMessage(
-          ok
-            ? `Filled ${w}×${h} with “${last.name}”`
-            : 'Fill Pattern failed',
-        );
+        run().setStatusMessage(ok ? `Filled ${w}×${h} with “${last.name}”` : 'Fill Pattern failed');
       },
     });
   } catch {
@@ -10346,9 +9399,7 @@ export function registerShellFileCommands(): void {
           const ok = await coreFadeLastOp(amt);
           presentCore(run().document.width, run().document.height);
           run().setStatusMessage(
-            ok
-              ? `Fade ${amt}% (pre-filter ↔ post-filter)`
-              : 'Fade: no prior filter/fill',
+            ok ? `Fade ${amt}% (pre-filter ↔ post-filter)` : 'Fade: no prior filter/fill',
           );
         },
       });
@@ -10383,9 +9434,7 @@ export function registerShellFileCommands(): void {
         const ok = await coreFadeLastOp(amt);
         presentCore(run().document.width, run().document.height);
         run().setStatusMessage(
-          ok
-            ? `Fade ${amt}% (pre-filter ↔ post-filter)`
-            : 'Fade: no prior filter/fill',
+          ok ? `Fade ${amt}% (pre-filter ↔ post-filter)` : 'Fade: no prior filter/fill',
         );
       },
     });
@@ -10401,9 +9450,7 @@ export function registerShellFileCommands(): void {
       accelerator: null,
       isEnabled: () => true,
       run: async () => {
-        const { listPatterns, deletePattern } = await import(
-          '../../patterns/patternStore.js'
-        );
+        const { listPatterns, deletePattern } = await import('../../patterns/patternStore.js');
         const list = listPatterns();
         const last = list[list.length - 1];
         if (!last) {
@@ -10432,9 +9479,7 @@ export function registerShellFileCommands(): void {
           run().setStatusMessage('Patterns: (none)');
           return;
         }
-        const summary = list
-          .map((p) => `${p.name} ${p.width}×${p.height}`)
-          .join(' · ');
+        const summary = list.map((p) => `${p.name} ${p.width}×${p.height}`).join(' · ');
         run().setStatusMessage(`Patterns (${list.length}): ${summary}`);
       },
     });
@@ -10442,9 +9487,7 @@ export function registerShellFileCommands(): void {
     /* already */
   }
 
-  async function convertActiveLayerProfile(
-    to: 'srgb' | 'adobeRgb' | 'displayP3',
-  ): Promise<void> {
+  async function convertActiveLayerProfile(to: 'srgb' | 'adobeRgb' | 'displayP3'): Promise<void> {
     const d = run().document;
     const fromRaw = (d.colorSpace as string | undefined) ?? getDocumentProfile().space;
     const from: WorkingSpace =
@@ -10517,9 +9560,8 @@ export function registerShellFileCommands(): void {
       revision: run().document.revision + 1,
     });
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../../panels/actions/actionsSession.js');
       if (isActionsRecording()) {
         recordActionStep('convertProfile', `Convert Profile ${from}→${to}`, {
           profileId: to,
@@ -10616,9 +9658,8 @@ export function registerShellFileCommands(): void {
       isEnabled: () => true,
       run: async () => {
         const { typeToolSettings } = await import('../../viewport/useTypeTool.js');
-        const { ensureHostFontRegistered, canLoadHostFontData } = await import(
-          '@psyclone/platform'
-        );
+        const { ensureHostFontRegistered, canLoadHostFontData } =
+          await import('@psyclone/platform');
         if (!canLoadHostFontData()) {
           run().setStatusMessage(
             'Host font faces unavailable (no Local Font Access) — canvas system fonts only',
@@ -10628,11 +9669,7 @@ export function registerShellFileCommands(): void {
         const css = await ensureHostFontRegistered(typeToolSettings.family);
         const { resolveAdvances } = await import('../../tools/type/textLayout.js');
         const sample = typeToolSettings.sample || 'Psyclone';
-        const m = await resolveAdvances(
-          sample,
-          typeToolSettings.family,
-          typeToolSettings.sizePx,
-        );
+        const m = await resolveAdvances(sample, typeToolSettings.family, typeToolSettings.sizePx);
         run().setStatusMessage(
           css
             ? `Font face “${typeToolSettings.family}” registered · advances ${m.source} · sample w≈${m.advances.reduce((a, b) => a + b, 0).toFixed(1)}px`

@@ -6,11 +6,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 
-import {
-  canLoadHostFontData,
-  listHostFontFamilies,
-  type HostFontFamily,
-} from '@psyclone/platform';
+import { canLoadHostFontData, listHostFontFamilies, type HostFontFamily } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
 import { t } from '../../i18n/index.js';
@@ -24,16 +20,8 @@ import {
   type WarpStyle,
 } from '../../tools/type/textWarp.js';
 import { typeToolSettings } from '../../viewport/useTypeTool.js';
-import {
-  CharacterPanel,
-  DEFAULT_CHARACTER,
-  type CharacterStyleVM,
-} from './CharacterPanel.js';
-import {
-  DEFAULT_PARAGRAPH,
-  ParagraphPanel,
-  type ParagraphStyleVM,
-} from './ParagraphPanel.js';
+import { CharacterPanel, DEFAULT_CHARACTER, type CharacterStyleVM } from './CharacterPanel.js';
+import { DEFAULT_PARAGRAPH, ParagraphPanel, type ParagraphStyleVM } from './ParagraphPanel.js';
 
 function syncCharFromSettings(): CharacterStyleVM {
   return {
@@ -52,10 +40,7 @@ function syncCharFromSettings(): CharacterStyleVM {
     scaleX: typeToolSettings.scaleX,
     scaleY: typeToolSettings.scaleY,
     antiAlias: typeToolSettings.antiAlias,
-    fill:
-      typeToolSettings.fillHex ??
-      useSessionStore.getState().foregroundHex ??
-      '#000000',
+    fill: typeToolSettings.fillHex ?? useSessionStore.getState().foregroundHex ?? '#000000',
   };
 }
 
@@ -99,9 +84,7 @@ export function TypePanel(): ReactNode {
       }
       const lfa = canLoadHostFontData();
       setStatus(
-        lfa
-          ? `${list.length} faces (Local Font Access)`
-          : `${list.length} standard families`,
+        lfa ? `${list.length} faces (Local Font Access)` : `${list.length} standard families`,
       );
     });
     return () => {
@@ -109,11 +92,7 @@ export function TypePanel(): ReactNode {
     };
   }, [family]);
 
-  const syncSettings = (next: {
-    family?: string;
-    size?: number;
-    sample?: string;
-  }): void => {
+  const syncSettings = (next: { family?: string; size?: number; sample?: string }): void => {
     if (next.family !== undefined) {
       setFamily(next.family);
       typeToolSettings.family = next.family;

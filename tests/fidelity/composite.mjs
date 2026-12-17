@@ -136,7 +136,11 @@ for (const rel of files) {
     entry.status = 'fail';
     entry.errors.push(String(e.message || e));
     report.gates.open.fail++;
-    if (String(e.message || '').toLowerCase().includes('skip')) {
+    if (
+      String(e.message || '')
+        .toLowerCase()
+        .includes('skip')
+    ) {
       report.unexpectedSkips.push(rel);
       report.gates.skipPolicy.fail++;
     }

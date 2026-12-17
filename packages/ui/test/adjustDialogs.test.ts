@@ -94,9 +94,7 @@ describe('adjust dialogs helpers P3-19', () => {
   });
 
   it('replaceColorJson and photoFilterJson', async () => {
-    const { replaceColorJson, photoFilterJson } = await import(
-      '../src/dialogs/AdjustDialogs.js'
-    );
+    const { replaceColorJson, photoFilterJson } = await import('../src/dialogs/AdjustDialogs.js');
     const rc = JSON.parse(replaceColorJson(999, -1, 300, 0, 0, 0, 0)) as {
       fuzziness: number;
       targetR: number;
@@ -126,9 +124,7 @@ describe('adjust dialogs helpers P3-19', () => {
   });
 
   it('blackAndWhiteJson and channelMixerJson', async () => {
-    const { blackAndWhiteJson, channelMixerJson } = await import(
-      '../src/dialogs/AdjustDialogs.js'
-    );
+    const { blackAndWhiteJson, channelMixerJson } = await import('../src/dialogs/AdjustDialogs.js');
     const bw = JSON.parse(blackAndWhiteJson(-10, 300, 50)) as {
       red: number;
       green: number;
@@ -148,9 +144,7 @@ describe('adjust dialogs helpers P3-19', () => {
   });
 
   it('selectiveColorJson clamps', async () => {
-    const { selectiveColorJson } = await import(
-      '../src/dialogs/AdjustDialogs.js'
-    );
+    const { selectiveColorJson } = await import('../src/dialogs/AdjustDialogs.js');
     const j = JSON.parse(selectiveColorJson(200, -200, 0, 50)) as {
       cyan: number;
       magenta: number;
@@ -162,13 +156,8 @@ describe('adjust dialogs helpers P3-19', () => {
   });
 
   it('surface/motion/usm/offset/gradientMap json helpers', async () => {
-    const {
-      surfaceBlurJson,
-      motionBlurJson,
-      unsharpMaskJson,
-      offsetFilterJson,
-      gradientMapJson,
-    } = await import('../src/dialogs/AdjustDialogs.js');
+    const { surfaceBlurJson, motionBlurJson, unsharpMaskJson, offsetFilterJson, gradientMapJson } =
+      await import('../src/dialogs/AdjustDialogs.js');
     expect(JSON.parse(surfaceBlurJson(99, 0))).toMatchObject({
       radius: 50,
       threshold: 1,
@@ -185,9 +174,10 @@ describe('adjust dialogs helpers P3-19', () => {
       dx: 11,
       dy: -3,
     });
-    expect(
-      JSON.parse(gradientMapJson([0, 0, 40], [255, 220, 180])),
-    ).toEqual({ black: [0, 0, 40], white: [255, 220, 180] });
+    expect(JSON.parse(gradientMapJson([0, 0, 40], [255, 220, 180]))).toEqual({
+      black: [0, 0, 40],
+      white: [255, 220, 180],
+    });
   });
 
   it('addNoiseJson clamps', async () => {
@@ -201,14 +191,9 @@ describe('adjust dialogs helpers P3-19', () => {
   });
 
   it('customFilterJson identity and emboss preset', async () => {
-    const {
-      customFilterJson,
-      customIdentityPreset,
-      customEmbossPreset,
-    } = await import('../src/dialogs/AdjustDialogs.js');
-    const id = JSON.parse(
-      customFilterJson(customIdentityPreset(), 1, 0),
-    ) as Record<string, number>;
+    const { customFilterJson, customIdentityPreset, customEmbossPreset } =
+      await import('../src/dialogs/AdjustDialogs.js');
+    const id = JSON.parse(customFilterJson(customIdentityPreset(), 1, 0)) as Record<string, number>;
     expect(id.k4).toBe(1);
     expect(id.k0).toBe(0);
     expect(id.scale).toBe(1);

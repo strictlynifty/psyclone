@@ -49,10 +49,7 @@ import {
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
-import {
-  collectSelectableLayerIds,
-  rangeSelectLayerIds,
-} from '../../layers/selectLayers.js';
+import { collectSelectableLayerIds, rangeSelectLayerIds } from '../../layers/selectLayers.js';
 import { MockupIcon } from '../../icons/toolIcons.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
@@ -77,9 +74,7 @@ const BLEND_OPTIONS: readonly { key: string; label: string }[] = [
 function presentActive(): void {
   if (!coreDocumentHasPixels()) return;
   const d = useSessionStore.getState().document;
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas) return;
   const v = useSessionStore.getState().view;
   void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
@@ -135,9 +130,7 @@ async function commitLayerMaskParams(
     return;
   }
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } = await import('../actions/actionsSession.js');
     if (isActionsRecording()) {
       recordActionStep('setLayerMaskParams', `Mask density/feather ${density} / ${feather}`, {
         layerId,
@@ -163,9 +156,7 @@ async function commitLayerOpacity(
     return;
   }
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } = await import('../actions/actionsSession.js');
     if (isActionsRecording()) {
       recordActionStep('setLayerOpacity', `Opacity ${op}`, {
         layerId,
@@ -191,9 +182,7 @@ async function commitLayerFill(
     return;
   }
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } = await import('../actions/actionsSession.js');
     if (isActionsRecording()) {
       recordActionStep('setLayerFillOpacity', `Fill opacity ${fo}`, {
         layerId,
@@ -297,9 +286,7 @@ function LayerRow({
           } else {
             // Pixel / fill / SO: rename (PS double-click name region).
             const raw =
-              typeof window !== 'undefined'
-                ? window.prompt('Layer name', layer.name)
-                : null;
+              typeof window !== 'undefined' ? window.prompt('Layer name', layer.name) : null;
             if (raw == null) return;
             const name = raw.trim();
             if (!name) {
@@ -331,17 +318,13 @@ function LayerRow({
         <button
           type="button"
           className="psy-layer-vis"
-          aria-label={
-            layer.visible ? t('layers.hide') : t('layers.show')
-          }
+          aria-label={layer.visible ? t('layers.hide') : t('layers.show')}
           title={layer.visible ? t('layers.hide') : t('layers.show')}
           onClick={(e) => {
             e.stopPropagation();
             const next = !layer.visible;
             // Group eye: cascade to pixel descendants so paint flatten matches panel.
-            const ids = isGroup
-              ? collectPixelDescendants(doc, layer.id)
-              : [layer.id];
+            const ids = isGroup ? collectPixelDescendants(doc, layer.id) : [layer.id];
             for (const id of ids) {
               setLayerVisible(id, next);
             }
@@ -358,14 +341,7 @@ function LayerRow({
                 );
                 if (canvas) {
                   const v = useSessionStore.getState().view;
-                  void coreFlattenToCanvas(
-                    canvas,
-                    d.width,
-                    d.height,
-                    v.zoom,
-                    v.panX,
-                    v.panY,
-                  );
+                  void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
                 }
               })();
             }
@@ -382,11 +358,7 @@ function LayerRow({
             ▾
           </span>
         ) : (
-          <LayerThumb
-            layerId={layer.id}
-            revision={doc.revision}
-            paintTick={paintTick}
-          />
+          <LayerThumb layerId={layer.id} revision={doc.revision} paintTick={paintTick} />
         )}
         <span className="psy-layer-name">
           {isGroup
@@ -411,16 +383,17 @@ function LayerRow({
                 borderRadius: 2,
                 marginLeft: 4,
                 verticalAlign: 'middle',
-                background: [
-                  'transparent',
-                  '#e74c3c',
-                  '#e67e22',
-                  '#f1c40f',
-                  '#2ecc71',
-                  '#3498db',
-                  '#9b59b6',
-                  '#95a5a6',
-                ][layer.colorLabel] ?? '#95a5a6',
+                background:
+                  [
+                    'transparent',
+                    '#e74c3c',
+                    '#e67e22',
+                    '#f1c40f',
+                    '#2ecc71',
+                    '#3498db',
+                    '#9b59b6',
+                    '#95a5a6',
+                  ][layer.colorLabel] ?? '#95a5a6',
               }}
             />
           ) : null}
@@ -756,9 +729,7 @@ function LayerRow({
       {isGroup && layer.children
         ? [...layer.children].reverse().map((cid) => {
             const child = doc.layers[cid];
-            return child ? (
-              <LayerRow key={cid} layer={child} depth={depth + 1} />
-            ) : null;
+            return child ? <LayerRow key={cid} layer={child} depth={depth + 1} /> : null;
           })
         : null}
     </>
@@ -790,9 +761,7 @@ export function LayersPanel(): ReactNode {
           title={t('layers.addMask')}
           data-testid="layer-add-mask"
           onClick={(e) => {
-            void runCommand(
-              asCommandId(e.altKey ? 'layer.hideAllMask' : 'layer.revealAllMask'),
-            );
+            void runCommand(asCommandId(e.altKey ? 'layer.hideAllMask' : 'layer.revealAllMask'));
           }}
         >
           <MockupIcon id="layers" size={14} label={t('layers.addMask')} />
@@ -820,9 +789,7 @@ export function LayersPanel(): ReactNode {
               // coreReorderLayer records reorderLayer when Record is on.
               void import('../../history/structuralHistory.js')
                 .then(({ withStructuralSnapshot }) =>
-                  withStructuralSnapshot('Bring Forward', before, () =>
-                    coreReorderLayer(id, true),
-                  ),
+                  withStructuralSnapshot('Bring Forward', before, () => coreReorderLayer(id, true)),
                 )
                 .then((ok) => {
                   presentActive();
@@ -908,9 +875,7 @@ export function LayersPanel(): ReactNode {
             if (id && isCorePaintAvailable()) {
               void import('../../history/structuralHistory.js')
                 .then(({ withStructuralSnapshot }) =>
-                  withStructuralSnapshot('Delete Layer', before, () =>
-                    coreRemoveLayer(id),
-                  ),
+                  withStructuralSnapshot('Delete Layer', before, () => coreRemoveLayer(id)),
                 )
                 .then(() => {
                   presentActive();

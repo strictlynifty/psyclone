@@ -6,8 +6,10 @@
  * Present: FlattenRgba (imperative viewport only — Spine Rule 2).
  */
 
+import type { WarpMesh } from '../modal/liquify/warpMesh.js';
 import type { IngestedDocument, IngestedNode, IngestedPixelLayer } from '@psyclone/psd-ts';
 import type { BrushSpec, Command, CommandBatch, LayerId } from '@psyclone/shared-types';
+import { idSuffix } from '@psyclone/ui-state';
 import { isOk } from '@psyclone/core-bindings';
 
 import { coreHandle } from '../app/coreConnection.js';
@@ -146,10 +148,7 @@ export async function coreResetWorkspace(width: number, height: number): Promise
 }
 
 /** Ensure a paint tile store for a mirror layer (New / + Layer). */
-export async function coreEnsureLayer(
-  mirrorLayerId: string,
-  fillWhite: boolean,
-): Promise<boolean> {
+export async function coreEnsureLayer(mirrorLayerId: string, fillWhite: boolean): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -226,15 +225,16 @@ export async function coreClearLayerRect(
   const ok = await coreLoadLayerPixels(mirrorLayerId, cx, cy, cw, ch, rgba);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'clearLayerRect',
-          `Clear ${cw}×${ch} @ (${cx},${cy})`,
-          { layerId: mirrorLayerId, x: cx, y: cy, width: cw, height: ch },
-        );
+        recordActionStep('clearLayerRect', `Clear ${cw}×${ch} @ (${cx},${cy})`, {
+          layerId: mirrorLayerId,
+          x: cx,
+          y: cy,
+          width: cw,
+          height: ch,
+        });
       }
     } catch {
       /* optional */
@@ -286,15 +286,16 @@ export async function coreFillLayer(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
-          recordActionStep(
-            'fillLayer',
-            `Fill layer rgba(${rr},${gg},${bb},${aa})`,
-            { layerId: mirrorLayerId, r: rr, g: gg, b: bb, a: aa },
-          );
+          recordActionStep('fillLayer', `Fill layer rgba(${rr},${gg},${bb},${aa})`, {
+            layerId: mirrorLayerId,
+            r: rr,
+            g: gg,
+            b: bb,
+            a: aa,
+          });
         }
       } catch {
         /* optional */
@@ -343,23 +344,18 @@ export async function coreSetSelectionRect(
   };
   const res = await handle.submit(batch);
   const ok = isOk(res) && res.value.ok;
-  if (
-    ok &&
-    opts?.record !== false &&
-    mode === 'new' &&
-    sw >= 1 &&
-    sh >= 1
-  ) {
+  if (ok && opts?.record !== false && mode === 'new' && sw >= 1 && sh >= 1) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectRect',
-          `Select ${sw}×${sh} @ (${sx},${sy})`,
-          { x: sx, y: sy, width: sw, height: sh, mode },
-        );
+        recordActionStep('selectRect', `Select ${sw}×${sh} @ (${sx},${sy})`, {
+          x: sx,
+          y: sy,
+          width: sw,
+          height: sh,
+          mode,
+        });
       }
     } catch {
       /* optional */
@@ -369,9 +365,7 @@ export async function coreSetSelectionRect(
 }
 
 /** Clear selection. Records `deselect` when Actions Record is on. */
-export async function coreClearSelection(
-  opts?: { record?: boolean },
-): Promise<boolean> {
+export async function coreClearSelection(opts?: { record?: boolean }): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -388,9 +382,8 @@ export async function coreClearSelection(
   const ok = isOk(res) && res.value.ok;
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('deselect', 'Deselect', {});
       }
@@ -450,25 +443,20 @@ export async function coreMagicWand(
   const ok = isOk(res) && res.value.ok;
   if (ok && opts?.record !== false && mode === 'new') {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectMagicWand',
-          `Wand @ ${fx},${fy} tol ${tol}`,
-          {
-            layerId: mirrorLayerId,
-            x: fx,
-            y: fy,
-            tolerance: tol,
-            contiguous,
-            mode,
-            sampleAllLayers,
-            antiAlias,
-            sampleSize: sz,
-          },
-        );
+        recordActionStep('selectMagicWand', `Wand @ ${fx},${fy} tol ${tol}`, {
+          layerId: mirrorLayerId,
+          x: fx,
+          y: fy,
+          tolerance: tol,
+          contiguous,
+          mode,
+          sampleAllLayers,
+          antiAlias,
+          sampleSize: sz,
+        });
       }
     } catch {
       /* optional */
@@ -507,9 +495,8 @@ export async function coreMergeDown(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
           recordActionStep('mergeDown', 'Merge Down', {
             layerId: upperMirrorId,
@@ -618,9 +605,7 @@ export async function corePaintUndoInfo(): Promise<PaintUndoInfo | null> {
 
 /** Cap paint-host undo stack depth (prefs `historyStates`; byte budget still applies). */
 /** Convert paint-host tiles between 8 / 16 / 32 bpc (**P5-09** F32 host). */
-export async function coreConvertPaintBitDepth(
-  bits: 8 | 16 | 32,
-): Promise<boolean> {
+export async function coreConvertPaintBitDepth(bits: 8 | 16 | 32): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -671,11 +656,7 @@ export async function coreSelectionBounds(): Promise<{
   return { has: v.has, bounds: v.bounds };
 }
 
-async function submitPaint(
-  batchId: string,
-  commands: Command[],
-  label?: string,
-): Promise<boolean> {
+async function submitPaint(batchId: string, commands: Command[], label?: string): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -737,15 +718,16 @@ export async function coreSetSelectionEllipse(
   ]);
   if (ok && opts?.record !== false && mode === 'new' && sw >= 1 && sh >= 1) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectEllipse',
-          `Select ellipse ${sw}×${sh} @ (${sx},${sy})`,
-          { x: sx, y: sy, width: sw, height: sh, mode },
-        );
+        recordActionStep('selectEllipse', `Select ellipse ${sw}×${sh} @ (${sx},${sy})`, {
+          x: sx,
+          y: sy,
+          width: sw,
+          height: sh,
+          mode,
+        });
       }
     } catch {
       /* optional */
@@ -763,20 +745,16 @@ export async function coreSetSelectionPolygon(
   opts?: { record?: boolean },
 ): Promise<boolean> {
   const flat = coords.map((n) => Math.floor(n));
-  const ok = await submitPaint('sel-poly', [
-    { op: 'SetSelectionPolygon', coords: flat, mode },
-  ]);
+  const ok = await submitPaint('sel-poly', [{ op: 'SetSelectionPolygon', coords: flat, mode }]);
   if (ok && opts?.record !== false && mode === 'new' && flat.length >= 6) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectPolygon',
-          `Select polygon (${flat.length / 2} pts)`,
-          { coords: flat, mode },
-        );
+        recordActionStep('selectPolygon', `Select polygon (${flat.length / 2} pts)`, {
+          coords: flat,
+          mode,
+        });
       }
     } catch {
       /* optional */
@@ -785,15 +763,10 @@ export async function coreSetSelectionPolygon(
   return ok;
 }
 
-async function recordMaskStep(
-  commandId: string,
-  label: string,
-  layerId: string,
-): Promise<void> {
+async function recordMaskStep(commandId: string, label: string, layerId: string): Promise<void> {
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../panels/actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } =
+      await import('../panels/actions/actionRecord.js');
     if (isActionsRecording()) {
       recordActionStep(commandId, label, { layerId });
     }
@@ -824,22 +797,17 @@ export async function coreModifySelection(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         if (m === 'invert') {
           recordActionStep('selectInverse', 'Inverse selection', {});
         } else {
-          recordActionStep(
-            'selectModify',
-            `Selection ${m} ${p}`,
-            {
-              op: m,
-              param: p,
-              atCanvasBounds,
-            },
-          );
+          recordActionStep('selectModify', `Selection ${m} ${p}`, {
+            op: m,
+            param: p,
+            atCanvasBounds,
+          });
         }
       }
     } catch {
@@ -864,15 +832,12 @@ export async function coreSelectTransparency(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectTransparency',
-          'Load transparency as selection',
-          { layerId: mirrorLayerId },
-        );
+        recordActionStep('selectTransparency', 'Load transparency as selection', {
+          layerId: mirrorLayerId,
+        });
       }
     } catch {
       /* optional */
@@ -902,9 +867,8 @@ export async function coreSelectLayerChannel(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep(
           'selectLayerChannel',
@@ -964,15 +928,14 @@ export async function coreSelectionToExtraChannel(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectionToExtraChannel',
-          `Save selection → “${name}”`,
-          { channelId: id, name, kind },
-        );
+        recordActionStep('selectionToExtraChannel', `Save selection → “${name}”`, {
+          channelId: id,
+          name,
+          kind,
+        });
       }
     } catch {
       /* optional */
@@ -995,9 +958,8 @@ export async function coreExtraChannelToSelection(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep(
           'extraChannelToSelection',
@@ -1013,10 +975,7 @@ export async function coreExtraChannelToSelection(
 }
 
 /** Spot solidity 0..=100. */
-export async function coreSetExtraChannelSolidity(
-  id: string,
-  solidity: number,
-): Promise<boolean> {
+export async function coreSetExtraChannelSolidity(id: string, solidity: number): Promise<boolean> {
   return submitPaint(`extra-sol-${id}`, [
     {
       op: 'SetExtraChannelSolidity',
@@ -1066,9 +1025,7 @@ export interface ExtraChannelExport {
 }
 
 /** Fetch document-level alpha/spot plane for overlay (**P3-24**). */
-export async function coreExtraChannel(
-  id: string,
-): Promise<ExtraChannelExport | null> {
+export async function coreExtraChannel(id: string): Promise<ExtraChannelExport | null> {
   const handle = coreHandle();
   if (!handle) return null;
   const r = await handle.query({ kind: 'ExtraChannel', id });
@@ -1107,9 +1064,7 @@ export interface ExtraChannelListEntry {
 }
 
 /** List paint-host document-level alpha/spot channels (**P3-24** PSD export). */
-export async function coreExtraChannelList(): Promise<
-  readonly ExtraChannelListEntry[]
-> {
+export async function coreExtraChannelList(): Promise<readonly ExtraChannelListEntry[]> {
   const handle = coreHandle();
   if (!handle) return [];
   const r = await handle.query({ kind: 'ExtraChannelList' });
@@ -1131,11 +1086,7 @@ export async function coreExtraChannelList(): Promise<
       name: v.names[i] ?? v.ids[i]!,
       channelKind: v.channel_kinds[i] ?? 'alpha',
       solidity: v.solidities[i] ?? 100,
-      colorRgb: [
-        v.color_rs?.[i] ?? 255,
-        v.color_gs?.[i] ?? 0,
-        v.color_bs?.[i] ?? 255,
-      ],
+      colorRgb: [v.color_rs?.[i] ?? 255, v.color_gs?.[i] ?? 0, v.color_bs?.[i] ?? 255],
     });
   }
   return out;
@@ -1179,21 +1130,16 @@ export async function coreDefinePaintPattern(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'definePaintPattern',
-          `Define Pattern “${name}”`,
-          {
-            patternId,
-            name,
-            tileWidth: width,
-            tileHeight: height,
-            rgbaB64,
-          },
-        );
+        recordActionStep('definePaintPattern', `Define Pattern “${name}”`, {
+          patternId,
+          name,
+          tileWidth: width,
+          tileHeight: height,
+          rgbaB64,
+        });
       }
     } catch {
       /* optional */
@@ -1237,9 +1183,8 @@ export async function coreFillPaintPattern(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         const params: Record<string, unknown> = {
           layerId: mirrorLayerId,
@@ -1263,11 +1208,7 @@ export async function coreFillPaintPattern(
           params.tileHeight = opts.define.tileHeight;
           params.rgbaB64 = bytesToBase64(flat);
         }
-        recordActionStep(
-          'fillPaintPattern',
-          `Pattern fill “${patternId}”`,
-          params,
-        );
+        recordActionStep('fillPaintPattern', `Pattern fill “${patternId}”`, params);
       }
     } catch {
       /* optional */
@@ -1285,14 +1226,11 @@ export async function coreFadeLastOp(
   opts?: { record?: boolean },
 ): Promise<boolean> {
   const amt = Math.max(0, Math.min(100, Math.round(amount)));
-  const ok = await submitPaint(`fade-${amt}`, [
-    { op: 'FadeLastOp', amount: amt },
-  ]);
+  const ok = await submitPaint(`fade-${amt}`, [{ op: 'FadeLastOp', amount: amt }]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('fadeLastOp', `Fade ${amt}%`, { amount: amt });
       }
@@ -1342,26 +1280,21 @@ export async function coreColourRange(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectColourRange',
-          `Colour Range rgb(${rr},${gg},${bb}) fuzz ${fuzz}`,
-          {
-            layerId: mirrorLayerId,
-            r: rr,
-            g: gg,
-            b: bb,
-            fuzziness: fuzz,
-            extraRgb: opts?.extraRgb ? Array.from(opts.extraRgb) : [],
-            invert: opts?.invert ?? false,
-            preset: opts?.preset ?? '',
-            sampleXy: opts?.sampleXy ? Array.from(opts.sampleXy) : [],
-            localizedRange: opts?.localizedRange ?? 0,
-          },
-        );
+        recordActionStep('selectColourRange', `Colour Range rgb(${rr},${gg},${bb}) fuzz ${fuzz}`, {
+          layerId: mirrorLayerId,
+          r: rr,
+          g: gg,
+          b: bb,
+          fuzziness: fuzz,
+          extraRgb: opts?.extraRgb ? Array.from(opts.extraRgb) : [],
+          invert: opts?.invert ?? false,
+          preset: opts?.preset ?? '',
+          sampleXy: opts?.sampleXy ? Array.from(opts.sampleXy) : [],
+          localizedRange: opts?.localizedRange ?? 0,
+        });
       }
     } catch {
       /* optional */
@@ -1402,23 +1335,18 @@ export async function coreQuickSelect(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'selectQuick',
-          `Quick Select @ ${fx},${fy} r ${rad}`,
-          {
-            layerId: mirrorLayerId,
-            x: fx,
-            y: fy,
-            fuzziness: fuzz,
-            radius: rad,
-            mode,
-            sampleAllLayers,
-          },
-        );
+        recordActionStep('selectQuick', `Quick Select @ ${fx},${fy} r ${rad}`, {
+          layerId: mirrorLayerId,
+          x: fx,
+          y: fy,
+          fuzziness: fuzz,
+          radius: rad,
+          mode,
+          sampleAllLayers,
+        });
       }
     } catch {
       /* optional */
@@ -1431,17 +1359,12 @@ export async function coreQuickSelect(
  * Selection → work path (**P3-14**).
  * Records `selectionToWorkPath` when Actions Record is on.
  */
-export async function coreSelectionToWorkPath(
-  opts?: { record?: boolean },
-): Promise<boolean> {
-  const ok = await submitPaint('path-from-sel', [
-    { op: 'SelectionToWorkPath' },
-  ]);
+export async function coreSelectionToWorkPath(opts?: { record?: boolean }): Promise<boolean> {
+  const ok = await submitPaint('path-from-sel', [{ op: 'SelectionToWorkPath' }]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('selectionToWorkPath', 'Selection to Work Path', {});
       }
@@ -1461,14 +1384,11 @@ export async function coreWorkPathToSelection(
   opts?: { record?: boolean },
 ): Promise<boolean> {
   const s = Math.max(0, soft);
-  const ok = await submitPaint('path-to-sel', [
-    { op: 'WorkPathToSelection', soft: s },
-  ]);
+  const ok = await submitPaint('path-to-sel', [{ op: 'WorkPathToSelection', soft: s }]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('workPathToSelection', 'Work Path to Selection', {
           soft: s,
@@ -1501,15 +1421,15 @@ export async function coreSetWorkPathRect(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'setWorkPathRect',
-          `Work Path rect ${sw}×${sh}`,
-          { x: sx, y: sy, width: sw, height: sh },
-        );
+        recordActionStep('setWorkPathRect', `Work Path rect ${sw}×${sh}`, {
+          x: sx,
+          y: sy,
+          width: sw,
+          height: sh,
+        });
       }
     } catch {
       /* optional */
@@ -1529,20 +1449,16 @@ export async function coreSetWorkPathPolyline(
 ): Promise<boolean> {
   if (coords.length < 6) return false;
   const flat = coords.map((n) => Number(n));
-  const ok = await submitPaint('path-poly', [
-    { op: 'SetWorkPathPolyline', coords: flat, closed },
-  ]);
+  const ok = await submitPaint('path-poly', [{ op: 'SetWorkPathPolyline', coords: flat, closed }]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'setWorkPathPolyline',
-          `Work Path polyline (${flat.length / 2} pts)`,
-          { coords: flat, closed },
-        );
+        recordActionStep('setWorkPathPolyline', `Work Path polyline (${flat.length / 2} pts)`, {
+          coords: flat,
+          closed,
+        });
       }
     } catch {
       /* optional */
@@ -1573,19 +1489,14 @@ export async function coreWorkPathBoolean(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'workPathBoolean',
-          `Work Path ${booleanOp}`,
-          {
-            otherCoords: flat,
-            otherClosed,
-            booleanOp,
-          },
-        );
+        recordActionStep('workPathBoolean', `Work Path ${booleanOp}`, {
+          otherCoords: flat,
+          otherClosed,
+          booleanOp,
+        });
       }
     } catch {
       /* optional */
@@ -1640,22 +1551,17 @@ export async function coreTransformLayer(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
-          recordActionStep(
-            'transformLayer',
-            `Transform ${cw}×${ch} @ (${cx},${cy})`,
-            {
-              layerId: mirrorLayerId,
-              x: cx,
-              y: cy,
-              width: cw,
-              height: ch,
-              rotationDeg: rot,
-            },
-          );
+          recordActionStep('transformLayer', `Transform ${cw}×${ch} @ (${cx},${cy})`, {
+            layerId: mirrorLayerId,
+            x: cx,
+            y: cy,
+            width: cw,
+            height: ch,
+            rotationDeg: rot,
+          });
         }
       } catch {
         /* optional */
@@ -1719,24 +1625,19 @@ export async function coreApplyGradient(
   );
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'applyGradient',
-          radial ? 'Radial gradient' : 'Linear gradient',
-          {
-            layerId: mirrorLayerId,
-            x0,
-            y0,
-            x1,
-            y1,
-            c0: [...c0],
-            c1: [...c1],
-            radial,
-          },
-        );
+        recordActionStep('applyGradient', radial ? 'Radial gradient' : 'Linear gradient', {
+          layerId: mirrorLayerId,
+          x0,
+          y0,
+          x1,
+          y1,
+          c0: [...c0],
+          c1: [...c1],
+          radial,
+        });
       }
     } catch {
       /* optional */
@@ -1761,18 +1662,10 @@ export async function coreFlip(
   );
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        const axis =
-          horizontal && vertical
-            ? 'H+V'
-            : horizontal
-              ? 'H'
-              : vertical
-                ? 'V'
-                : 'none';
+        const axis = horizontal && vertical ? 'H+V' : horizontal ? 'H' : vertical ? 'V' : 'none';
         recordActionStep('flipDocument', `Flip ${axis}`, {
           horizontal,
           vertical,
@@ -1794,16 +1687,11 @@ export async function coreRotate90(
   opts?: { record?: boolean },
 ): Promise<boolean> {
   const q = Math.trunc(quarters);
-  const ok = await submitPaint(
-    `rot-${q}`,
-    [{ op: 'RotatePaintWorkspace', quarters: q }],
-    'Rotate',
-  );
+  const ok = await submitPaint(`rot-${q}`, [{ op: 'RotatePaintWorkspace', quarters: q }], 'Rotate');
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('rotateDocument', `Rotate 90° × ${q}`, {
           quarters: q,
@@ -1835,9 +1723,8 @@ export async function coreResize(
   );
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('resizeDocument', `Resize ${w}×${h}`, {
           width: w,
@@ -1876,15 +1763,14 @@ export async function coreDodgeBurn(
   );
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'dodgeBurn',
-          burn ? `Burn ${amount}` : `Dodge ${amount}`,
-          { layerId: mirrorLayerId, burn, amount },
-        );
+        recordActionStep('dodgeBurn', burn ? `Burn ${amount}` : `Dodge ${amount}`, {
+          layerId: mirrorLayerId,
+          burn,
+          amount,
+        });
       }
     } catch {
       /* optional */
@@ -1973,27 +1859,22 @@ export async function coreCloneStampDabs(
   const ok = await submitPaint(`clone-batch-${dabs.length}`, commands);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'cloneStamp',
-          `Clone stamp (${dabs.length})`,
-          {
-            layerId: mirrorLayerId,
-            sampleAllLayers,
-            dabs: dabs.map((d) => ({
-              dx: d.dx,
-              dy: d.dy,
-              sx: d.sx,
-              sy: d.sy,
-              radius: d.radius,
-              hardness: d.hardness,
-              flow: d.flow,
-            })),
-          },
-        );
+        recordActionStep('cloneStamp', `Clone stamp (${dabs.length})`, {
+          layerId: mirrorLayerId,
+          sampleAllLayers,
+          dabs: dabs.map((d) => ({
+            dx: d.dx,
+            dy: d.dy,
+            sx: d.sx,
+            sy: d.sy,
+            radius: d.radius,
+            hardness: d.hardness,
+            flow: d.flow,
+          })),
+        });
       }
     } catch {
       /* optional */
@@ -2027,9 +1908,8 @@ export async function coreSpotHealDabs(
   const ok = await submitPaint(`spot-heal-${dabs.length}`, commands);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('spotHeal', `Spot heal (${dabs.length})`, {
           layerId: mirrorLayerId,
@@ -2082,9 +1962,8 @@ export async function coreHealDabs(
   const ok = await submitPaint(`heal-${dabs.length}`, commands);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('healBrush', `Heal brush (${dabs.length})`, {
           layerId: mirrorLayerId,
@@ -2130,9 +2009,8 @@ export async function coreRedEyeDabs(
   const ok = await submitPaint(`redeye-${dabs.length}`, commands);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('redEye', `Red eye (${dabs.length})`, {
           layerId: mirrorLayerId,
@@ -2190,27 +2068,22 @@ export async function corePatchSelection(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'patchSelection',
-          heal ? `Patch heal ${ox},${oy}` : `Patch ${ox},${oy}`,
-          {
-            layerId: mirrorLayerId,
-            offX: ox,
-            offY: oy,
-            feather: f,
-            heal,
-            sampleAllLayers,
-            destination,
-            diffusion,
-            transparent,
-            usePattern,
-            patternId,
-          },
-        );
+        recordActionStep('patchSelection', heal ? `Patch heal ${ox},${oy}` : `Patch ${ox},${oy}`, {
+          layerId: mirrorLayerId,
+          offX: ox,
+          offY: oy,
+          feather: f,
+          heal,
+          sampleAllLayers,
+          destination,
+          diffusion,
+          transparent,
+          usePattern,
+          patternId,
+        });
       }
     } catch {
       /* optional */
@@ -2235,9 +2108,8 @@ export async function coreSnapshotSmartSource(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('snapshotSmartSource', 'Convert to Smart Object', {
           layerId: mirrorLayerId,
@@ -2266,9 +2138,8 @@ export async function coreClearSmartSource(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('clearSmartSource', 'Rasterize Smart Object', {
           layerId: mirrorLayerId,
@@ -2297,9 +2168,8 @@ export async function coreRestoreSmartSource(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('restoreSmartSource', 'Restore Smart Source', {
           layerId: mirrorLayerId,
@@ -2332,9 +2202,8 @@ export async function coreReevalSmartFilters(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('reevalSmartFilters', 'Re-evaluate Smart Filters', {
           layerId: mirrorLayerId,
@@ -2367,15 +2236,12 @@ export async function coreSetSmartFilterMaskFromSelection(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'setSmartFilterMask',
-          'Set Smart Filter Mask from Selection',
-          { layerId: mirrorLayerId },
-        );
+        recordActionStep('setSmartFilterMask', 'Set Smart Filter Mask from Selection', {
+          layerId: mirrorLayerId,
+        });
       }
     } catch {
       /* optional */
@@ -2400,9 +2266,8 @@ export async function coreClearSmartFilterMask(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('clearSmartFilterMask', 'Clear Smart Filter Mask', {
           layerId: mirrorLayerId,
@@ -2434,30 +2299,21 @@ export async function coreBackgroundEraserDabs(
     radius: d.radius,
     tolerance: d.tolerance,
   }));
-  const ok = await submitPaint(
-    `bg-erase-${dabs.length}`,
-    commands,
-    'Background Eraser',
-  );
+  const ok = await submitPaint(`bg-erase-${dabs.length}`, commands, 'Background Eraser');
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'backgroundEraser',
-          `Background eraser (${dabs.length})`,
-          {
-            layerId: mirrorLayerId,
-            dabs: dabs.map((d) => ({
-              x: d.x,
-              y: d.y,
-              radius: d.radius,
-              tolerance: d.tolerance,
-            })),
-          },
-        );
+        recordActionStep('backgroundEraser', `Background eraser (${dabs.length})`, {
+          layerId: mirrorLayerId,
+          dabs: dabs.map((d) => ({
+            x: d.x,
+            y: d.y,
+            radius: d.radius,
+            tolerance: d.tolerance,
+          })),
+        });
       }
     } catch {
       /* optional */
@@ -2503,29 +2359,20 @@ export async function coreSetSmartPlacementAndReeval(
       params: filters.map((f) => f.param),
     },
   ];
-  const ok = await submitPaint(
-    `so-place-${mirrorLayerId}`,
-    commands,
-    'SO Placement',
-  );
+  const ok = await submitPaint(`so-place-${mirrorLayerId}`, commands, 'SO Placement');
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        recordActionStep(
-          'setSmartPlacement',
-          `SO placement ${rw}×${rh} @ ${rx},${ry}`,
-          {
-            layerId: mirrorLayerId,
-            x: rx,
-            y: ry,
-            width: rw,
-            height: rh,
-            rotationDeg,
-          },
-        );
+        recordActionStep('setSmartPlacement', `SO placement ${rw}×${rh} @ ${rx},${ry}`, {
+          layerId: mirrorLayerId,
+          x: rx,
+          y: ry,
+          width: rw,
+          height: rh,
+          rotationDeg,
+        });
       }
     } catch {
       /* optional */
@@ -2562,9 +2409,8 @@ export async function coreSmudgeSegment(
   ]);
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('smudge', `Smudge ${x0},${y0}→${x1},${y1}`, {
           layerId: mirrorLayerId,
@@ -2642,27 +2488,22 @@ export async function coreFloodFill(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
-          recordActionStep(
-            'floodFill',
-            `Flood fill @ ${fx},${fy} tol ${tol}`,
-            {
-              layerId: mirrorLayerId,
-              x: fx,
-              y: fy,
-              r: rr,
-              g: gg,
-              b: bb,
-              a: aa,
-              tolerance: tol,
-              contiguous,
-              sampleAllLayers,
-              sampleSize: sz,
-            },
-          );
+          recordActionStep('floodFill', `Flood fill @ ${fx},${fy} tol ${tol}`, {
+            layerId: mirrorLayerId,
+            x: fx,
+            y: fy,
+            r: rr,
+            g: gg,
+            b: bb,
+            a: aa,
+            tolerance: tol,
+            contiguous,
+            sampleAllLayers,
+            sampleSize: sz,
+          });
         }
       } catch {
         /* optional */
@@ -2704,9 +2545,8 @@ export async function coreDuplicateLayer(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
           recordActionStep('duplicateLayer', 'Duplicate Layer', {
             layerId: sourceMirrorId,
@@ -2757,7 +2597,17 @@ export async function coreReorderLayer(
     transaction: 'atomic',
     // `kind: 'entry'` so the paint-host snapshot the core takes is paired with
     // a UI-side structural mirror snapshot (handoff item 2).
-    history: { kind: 'entry', label: steps > 1 ? (towardTop ? 'Bring to Front' : 'Send to Back') : (towardTop ? 'Bring Forward' : 'Send Backward') },
+    history: {
+      kind: 'entry',
+      label:
+        steps > 1
+          ? towardTop
+            ? 'Bring to Front'
+            : 'Send to Back'
+          : towardTop
+            ? 'Bring Forward'
+            : 'Send Backward',
+    },
     commands,
     deadlineMs: null,
     seq: nextSeq(),
@@ -2766,9 +2616,8 @@ export async function coreReorderLayer(
   const ok = isOk(res) && res.value.ok;
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep(
           'reorderLayer',
@@ -2825,15 +2674,15 @@ export async function coreCropWorkspace(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
-          recordActionStep(
-            'cropDocument',
-            `Crop ${cw}×${ch} @ (${cx},${cy})`,
-            { x: cx, y: cy, width: cw, height: ch },
-          );
+          recordActionStep('cropDocument', `Crop ${cw}×${ch} @ (${cx},${cy})`, {
+            x: cx,
+            y: cy,
+            width: cw,
+            height: ch,
+          });
         }
       } catch {
         /* optional */
@@ -2994,11 +2843,7 @@ export async function coreSelectionToLayerMask(
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
     if (opts?.record !== false) {
-      await recordMaskStep(
-        'addLayerMask',
-        'Add Layer Mask from Selection',
-        mirrorLayerId,
-      );
+      await recordMaskStep('addLayerMask', 'Add Layer Mask from Selection', mirrorLayerId);
     }
     return true;
   }
@@ -3006,10 +2851,7 @@ export async function coreSelectionToLayerMask(
 }
 
 /** Work path → layer user mask + retain vector path (**P3-14**). */
-export async function coreWorkPathToLayerMask(
-  mirrorLayerId: string,
-  soft = 0,
-): Promise<boolean> {
+export async function coreWorkPathToLayerMask(mirrorLayerId: string, soft = 0): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -3037,10 +2879,7 @@ export async function coreWorkPathToLayerMask(
 }
 
 /** Re-raster retained vector mask path (**P3-14**). */
-export async function coreRerasterizeVectorMask(
-  mirrorLayerId: string,
-  soft = 0,
-): Promise<boolean> {
+export async function coreRerasterizeVectorMask(mirrorLayerId: string, soft = 0): Promise<boolean> {
   return submitPaint(`vmask-reraster-${mirrorLayerId}`, [
     {
       op: 'RerasterizeVectorMask',
@@ -3079,10 +2918,7 @@ export async function coreClearLayerMask(
   return ok;
 }
 
-export async function coreLoadLayerMaskA8(
-  mirrorLayerId: string,
-  a8: Uint8Array,
-): Promise<boolean> {
+export async function coreLoadLayerMaskA8(mirrorLayerId: string, a8: Uint8Array): Promise<boolean> {
   const handle = coreHandle();
   if (!handle) return false;
   const batch: CommandBatch = {
@@ -3117,9 +2953,7 @@ export async function coreRevealAllLayerMask(
     baseRevision: null,
     transaction: 'atomic',
     history: { kind: 'entry', label: 'Reveal All Layer Mask' },
-    commands: [
-      { op: 'RevealAllLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) },
-    ],
+    commands: [{ op: 'RevealAllLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) }],
     deadlineMs: null,
     seq: nextSeq(),
   };
@@ -3127,11 +2961,7 @@ export async function coreRevealAllLayerMask(
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
     if (opts?.record !== false) {
-      await recordMaskStep(
-        'revealAllLayerMask',
-        'Reveal All Layer Mask',
-        mirrorLayerId,
-      );
+      await recordMaskStep('revealAllLayerMask', 'Reveal All Layer Mask', mirrorLayerId);
     }
     return true;
   }
@@ -3150,9 +2980,7 @@ export async function coreHideAllLayerMask(
     baseRevision: null,
     transaction: 'atomic',
     history: { kind: 'entry', label: 'Hide All Layer Mask' },
-    commands: [
-      { op: 'HideAllLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) },
-    ],
+    commands: [{ op: 'HideAllLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) }],
     deadlineMs: null,
     seq: nextSeq(),
   };
@@ -3160,11 +2988,7 @@ export async function coreHideAllLayerMask(
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
     if (opts?.record !== false) {
-      await recordMaskStep(
-        'hideAllLayerMask',
-        'Hide All Layer Mask',
-        mirrorLayerId,
-      );
+      await recordMaskStep('hideAllLayerMask', 'Hide All Layer Mask', mirrorLayerId);
     }
     return true;
   }
@@ -3183,9 +3007,7 @@ export async function coreApplyLayerMask(
     baseRevision: null,
     transaction: 'atomic',
     history: { kind: 'entry', label: 'Apply Layer Mask' },
-    commands: [
-      { op: 'ApplyLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) },
-    ],
+    commands: [{ op: 'ApplyLayerMask', layer: layerIdFromMirrorKey(mirrorLayerId) }],
     deadlineMs: null,
     seq: nextSeq(),
   };
@@ -3211,9 +3033,7 @@ export async function coreSetLayerMaskParams(
   const handle = coreHandle();
   if (!handle) return false;
   const density =
-    opts.density !== undefined
-      ? Math.max(0, Math.min(255, Math.round(opts.density)))
-      : undefined;
+    opts.density !== undefined ? Math.max(0, Math.min(255, Math.round(opts.density))) : undefined;
   const feather = opts.feather !== undefined ? opts.feather : undefined;
   const batch: CommandBatch = {
     batchId: `mask-params-${mirrorLayerId}`,
@@ -3236,9 +3056,8 @@ export async function coreSetLayerMaskParams(
   const ok = isOk(r) && r.value.ok;
   if (ok && opts.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         const params: Record<string, unknown> = { layerId: mirrorLayerId };
         if (density !== undefined) params.density = density;
@@ -3256,9 +3075,7 @@ export async function coreSetLayerMaskParams(
   return ok;
 }
 
-export async function coreLayerStyleJson(
-  mirrorLayerId: string,
-): Promise<string | null> {
+export async function coreLayerStyleJson(mirrorLayerId: string): Promise<string | null> {
   const handle = coreHandle();
   if (!handle) return null;
   const r = await handle.query({
@@ -3271,9 +3088,7 @@ export async function coreLayerStyleJson(
 }
 
 /** Retained vector-mask polyline for PSD `vmsk` export (**P3-14/28**). */
-export async function coreLayerVectorPath(
-  mirrorLayerId: string,
-): Promise<number[] | null> {
+export async function coreLayerVectorPath(mirrorLayerId: string): Promise<number[] | null> {
   const handle = coreHandle();
   if (!handle) return null;
   const r = await handle.query({
@@ -3455,9 +3270,7 @@ export async function coreApplyPaintFilter(
         layer: layerIdFromMirrorKey(mirrorLayerId),
         filter,
         param,
-        ...(extraJson
-          ? { extra_json: extraJson }
-          : { extra_json: null }),
+        ...(extraJson ? { extra_json: extraJson } : { extra_json: null }),
       },
     ],
     deadlineMs: null,
@@ -3467,12 +3280,10 @@ export async function coreApplyPaintFilter(
   if (isOk(r) && r.value.ok) {
     coreHasPixels = true;
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
-        const cmd =
-          recordCommandId === 'galleryFilter' ? 'galleryFilter' : 'applyFilter';
+        const cmd = recordCommandId === 'galleryFilter' ? 'galleryFilter' : 'applyFilter';
         recordActionStep(cmd, `Filter ${filter}`, {
           layerId: mirrorLayerId,
           filterId: filter,
@@ -3554,9 +3365,8 @@ export async function coreSetGlobalLight(
   const ok = isOk(r) && r.value.ok;
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('setGlobalLight', `Global Light ${angleDeg}° / ${altitudeDeg}°`, {
           angleDeg,
@@ -3599,9 +3409,8 @@ export async function coreRasterizeLayerStyle(
   });
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('rasterizeLayerStyle', 'Rasterize Layer Style', {
           layerId: mirrorLayerId,
@@ -3637,9 +3446,7 @@ export async function corePlayAction(action: {
  * Coarse artboard op against core DocTree (**P6-15**).
  * Host membership remains authoritative for UI; this dual-writes when core is up.
  */
-export async function coreArtboardOp(
-  request: Record<string, unknown>,
-): Promise<unknown | null> {
+export async function coreArtboardOp(request: Record<string, unknown>): Promise<unknown | null> {
   const handle = coreHandle();
   if (!handle?.artboardOp) return null;
   const r = await handle.artboardOp(request);
@@ -3679,15 +3486,13 @@ export async function coreApplyLiquifyMesh(
 ): Promise<boolean> {
   const exp = await coreLayerRgba(mirrorLayerId, false);
   if (!exp || exp.width <= 0 || exp.height <= 0) return false;
-  const { sampleWarpedRgba8, meshHasDisplacement } = await import(
-    '../modal/liquify/warpMesh.js'
-  );
-  if (!meshHasDisplacement(mesh as import('../modal/liquify/warpMesh.js').WarpMesh)) {
+  const { sampleWarpedRgba8, meshHasDisplacement } = await import('../modal/liquify/warpMesh.js');
+  if (!meshHasDisplacement(mesh as WarpMesh)) {
     return true;
   }
   const src = exp.rgba;
   const dst = new Uint8ClampedArray(src.length);
-  sampleWarpedRgba8(src, dst, exp.width, exp.height, mesh as import('../modal/liquify/warpMesh.js').WarpMesh);
+  sampleWarpedRgba8(src, dst, exp.width, exp.height, mesh as WarpMesh);
   const ok = await coreLoadLayerPixels(
     mirrorLayerId,
     exp.left,
@@ -3704,9 +3509,8 @@ export async function coreApplyLiquifyMesh(
       /* optional history */
     }
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep(
           'liquifyCommit',
@@ -3744,9 +3548,7 @@ export async function coreSetPaintLayerStyle(
   const handle = coreHandle();
   if (!handle) return false;
   const opacity =
-    params?.opacity !== undefined
-      ? Math.max(0, Math.min(255, Math.round(params.opacity)))
-      : null;
+    params?.opacity !== undefined ? Math.max(0, Math.min(255, Math.round(params.opacity))) : null;
   const batch: CommandBatch = {
     batchId: `style-${mirrorLayerId}-${effect}`,
     documentId: docId,
@@ -3781,9 +3583,8 @@ export async function coreSetPaintLayerStyle(
   const ok = isOk(r) && r.value.ok;
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         const rec: Record<string, unknown> = {
           layerId: mirrorLayerId,
@@ -3810,9 +3611,7 @@ export async function coreSetPaintLayerStyle(
         }
         recordActionStep(
           'setLayerStyle',
-          enabled && effect !== 'none'
-            ? `Layer Style ${effect}`
-            : 'Clear Layer Style',
+          enabled && effect !== 'none' ? `Layer Style ${effect}` : 'Clear Layer Style',
           rec,
         );
       }
@@ -3863,15 +3662,14 @@ export async function coreTranslateLayer(
     coreHasPixels = true;
     if (opts?.record !== false) {
       try {
-        const { isActionsRecording, recordActionStep } = await import(
-          '../panels/actions/actionsSession.js'
-        );
+        const { isActionsRecording, recordActionStep } =
+          await import('../panels/actions/actionRecord.js');
         if (isActionsRecording()) {
-          recordActionStep(
-            'translateLayer',
-            `Move layer by ${rdx}, ${rdy}`,
-            { layerId: mirrorLayerId, dx: rdx, dy: rdy },
-          );
+          recordActionStep('translateLayer', `Move layer by ${rdx}, ${rdy}`, {
+            layerId: mirrorLayerId,
+            dx: rdx,
+            dy: rdy,
+          });
         }
       } catch {
         /* optional */
@@ -3972,9 +3770,8 @@ export async function coreRemoveLayer(
   const ok = isOk(r) && r.value.ok;
   if (ok && opts?.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('deleteLayer', 'Delete Layer', {
           layerId: mirrorLayerId,
@@ -4014,9 +3811,8 @@ export async function coreSetLayerVisible(
   const ok = isOk(r) && r.value.ok;
   if (ok) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         recordActionStep('setLayerVisible', `Visible ${visible}`, {
           layerId: mirrorLayerId,
@@ -4049,9 +3845,7 @@ export async function coreSetLayerBlend(
   const handle = coreHandle();
   if (!handle) return false;
   const blend =
-    opts.blendMode !== undefined
-      ? opts.blendMode.padEnd(4, ' ').slice(0, 4)
-      : undefined;
+    opts.blendMode !== undefined ? opts.blendMode.padEnd(4, ' ').slice(0, 4) : undefined;
   const batch: CommandBatch = {
     batchId: `blend-${mirrorLayerId}`,
     documentId: docId,
@@ -4063,8 +3857,7 @@ export async function coreSetLayerBlend(
         op: 'SetLayerBlend',
         layer: layerIdFromMirrorKey(mirrorLayerId),
         opacity: opts.opacity !== undefined ? opts.opacity : null,
-        fill_opacity:
-          opts.fillOpacity !== undefined ? opts.fillOpacity & 255 : null,
+        fill_opacity: opts.fillOpacity !== undefined ? opts.fillOpacity & 255 : null,
         blend_mode: blend ?? null,
         clipping: opts.clipping !== undefined ? opts.clipping : null,
       },
@@ -4077,9 +3870,8 @@ export async function coreSetLayerBlend(
   // Adversarial: scrubbing a range must not append N action steps (record on pointerup).
   if (ok && opts.record !== false) {
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (isActionsRecording()) {
         if (opts.opacity !== undefined) {
           recordActionStep('setLayerOpacity', `Opacity ${opts.opacity}`, {
@@ -4090,14 +3882,10 @@ export async function coreSetLayerBlend(
         // Adversarial: fill was applied to core but never recorded — Actions
         // play could not restore pixel-scale fill (05 §12.2).
         if (opts.fillOpacity !== undefined) {
-          recordActionStep(
-            'setLayerFillOpacity',
-            `Fill opacity ${opts.fillOpacity}`,
-            {
-              layerId: mirrorLayerId,
-              fillOpacity: opts.fillOpacity & 255,
-            },
-          );
+          recordActionStep('setLayerFillOpacity', `Fill opacity ${opts.fillOpacity}`, {
+            layerId: mirrorLayerId,
+            fillOpacity: opts.fillOpacity & 255,
+          });
         }
         if (opts.blendMode !== undefined) {
           recordActionStep('setBlendMode', `Blend ${opts.blendMode}`, {
@@ -4391,7 +4179,7 @@ export async function coreLoadIngestedDocument(
   }
   // Document-level alpha/spot planes (**P3-24**).
   const extras = psd.extraChannels ?? [];
-  const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const stamp = `${Date.now().toString(36)}-${idSuffix(4)}`;
   for (let i = 0; i < extras.length; i++) {
     const ch = extras[i]!;
     const id = `ch-open-${stamp}-${i}`;
@@ -4401,13 +4189,7 @@ export async function coreLoadIngestedDocument(
       : kind === 'spot'
         ? ([255, 0, 255, 255] as const)
         : ([128, 128, 128, 255] as const);
-    const up = await coreUpsertExtraChannel(
-      id,
-      ch.name,
-      kind,
-      ch.solidity ?? 100,
-      color,
-    );
+    const up = await coreUpsertExtraChannel(id, ch.name, kind, ch.solidity ?? 100, color);
     if (!up) continue;
     await submitPaint(`extra-load-${id}`, [
       {
@@ -4427,10 +4209,7 @@ export async function coreLoadIngestedDocument(
 }
 
 /** Restore layer style from `psyS` JSON (ImportLayerStyle). */
-export async function coreImportLayerStyle(
-  mirrorLayerId: string,
-  json: string,
-): Promise<boolean> {
+export async function coreImportLayerStyle(mirrorLayerId: string, json: string): Promise<boolean> {
   const handle = coreHandle();
   if (!handle || !json) return false;
   const batch: CommandBatch = {
@@ -4562,9 +4341,8 @@ export async function coreEndStroke(): Promise<boolean> {
     coreHasPixels = true;
     // Actions auto-record: stamp centres + brush (replay via play_action_with_paint).
     try {
-      const { isActionsRecording, recordActionStep } = await import(
-        '../panels/actions/actionsSession.js'
-      );
+      const { isActionsRecording, recordActionStep } =
+        await import('../panels/actions/actionRecord.js');
       if (
         isActionsRecording() &&
         strokeRecordLayer &&
@@ -4638,9 +4416,12 @@ export async function coreSamplePixel(
  * Sample flattened composite over a document ROI and return average opaque RGB
  * (eyedropper sample size 3×3…31×31). Single FlattenRgba query — Rule 3 batch.
  */
-export async function coreSampleAverage(
-  roi: { x: number; y: number; width: number; height: number },
-): Promise<[number, number, number] | null> {
+export async function coreSampleAverage(roi: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}): Promise<[number, number, number] | null> {
   const handle = coreHandle();
   if (!handle || roi.width < 1 || roi.height < 1) return null;
   const r = await handle.query({
@@ -4705,30 +4486,23 @@ export async function coreFlattenToCanvas(
   const handle = coreHandle();
   if (!handle) return false;
   const genAtStart = presentGen;
-  const {
-    hasDocCache,
-    setDocCacheFromPixels,
-    patchDocCacheRoi,
-    blitDocCacheToViewport,
-  } = await import('./viewPresent.js');
+  const { hasDocCache, setDocCacheFromPixels, patchDocCacheRoi, blitDocCacheToViewport } =
+    await import('./viewPresent.js');
 
   // ROI present: patch only last_dirty when cache is warm and dirty is small.
   if (opts?.preferDirty !== false && hasDocCache() && docW > 0 && docH > 0) {
     const info = await handle.query({ kind: 'WorkspaceInfo' });
     if (genAtStart !== presentGen) return false;
     if (isOk(info) && info.value.kind === 'WorkspaceInfo') {
-      const dirty = (info.value as { dirty?: { x: number; y: number; width: number; height: number } | null })
-        .dirty;
+      const dirty = (
+        info.value as { dirty?: { x: number; y: number; width: number; height: number } | null }
+      ).dirty;
       if (dirty && dirty.width > 0 && dirty.height > 0) {
         // Core already expands last_dirty by layer-style write radius (P3-02).
         // Pad is residual AA + style_expand_pad when dirty was set before expand.
         const stylePad =
-          typeof (info.value as { style_expand_pad?: number }).style_expand_pad ===
-          'number'
-            ? Math.max(
-                0,
-                (info.value as { style_expand_pad?: number }).style_expand_pad ?? 0,
-              )
+          typeof (info.value as { style_expand_pad?: number }).style_expand_pad === 'number'
+            ? Math.max(0, (info.value as { style_expand_pad?: number }).style_expand_pad ?? 0)
             : 0;
         // Dirty from core is style-expanded; keep a small AA fringe only.
         // When style_expand_pad is large but dirty looks unexpanded (legacy), pad more.

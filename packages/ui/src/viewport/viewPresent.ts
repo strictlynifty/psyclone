@@ -41,12 +41,7 @@ export function clearDocCache(): void {
   proxyScratch = null;
 }
 
-function fillChecker(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  dpr: number,
-): void {
+function fillChecker(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number): void {
   const cell = Math.max(8, Math.floor(12 * dpr));
   if (!checkerPattern || checkerCell !== cell) {
     const tile = document.createElement('canvas');

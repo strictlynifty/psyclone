@@ -147,7 +147,7 @@ export function compositeToCanvas(
   const cell = Math.max(8, Math.floor(12 * dpr));
   for (let y = 0; y < canvas.height; y += cell) {
     for (let x = 0; x < canvas.width; x += cell) {
-      ctx.fillStyle = ((x / cell) | 0) + ((y / cell) | 0) & 1 ? '#333' : '#2a2a2a';
+      ctx.fillStyle = (((x / cell) | 0) + ((y / cell) | 0)) & 1 ? '#333' : '#2a2a2a';
       ctx.fillRect(x, y, cell, cell);
     }
   }

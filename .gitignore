@@ -12,7 +12,9 @@ lib/
 # --- generated build artefacts ----------------------------------------------
 # The wasm bundle is BUILT, never committed. 03 §13.1: it is loaded at runtime, not
 # bundled, so a Rust rebuild never invalidates the Vite module graph.
-packages/core-bindings/wasm/
+packages/core-bindings/wasm/*
+# Typecheck (stage 0) resolves the glue's types. The .wasm/.js are build output.
+!packages/core-bindings/wasm/psyclone_wasm.d.ts
 apps/desktop/native/
 apps/desktop/release/
 

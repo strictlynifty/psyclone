@@ -88,8 +88,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
         return { dock: d, desc };
       })
       .filter(
-        (x): x is { dock: (typeof dock.panels)[number]; desc: PanelDescriptor } =>
-          x !== null,
+        (x): x is { dock: (typeof dock.panels)[number]; desc: PanelDescriptor } => x !== null,
       );
   }, [dock, byId]);
 
@@ -170,12 +169,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
   } | null>(null);
 
   const onFloatResizeDown = useCallback(
-    (
-      e: ReactPointerEvent,
-      id: string,
-      width: number,
-      height: number,
-    ) => {
+    (e: ReactPointerEvent, id: string, width: number, height: number) => {
       e.preventDefault();
       e.stopPropagation();
       resizeRef.current = {
@@ -217,23 +211,13 @@ export function PanelHost(props: PanelHostProps): ReactNode {
 
   const leftCols = showLeft ? columnsInZone(dock, 'left') : [];
   const rightCols = showRight ? columnsInZone(dock, 'right') : [];
-  const leftColW = Math.max(
-    120,
-    Math.floor(leftWidthPx / Math.max(1, leftCols.length)),
-  );
-  const rightColW = Math.max(
-    120,
-    Math.floor(widthPx / Math.max(1, rightCols.length)),
-  );
+  const leftColW = Math.max(120, Math.floor(leftWidthPx / Math.max(1, leftCols.length)));
+  const rightColW = Math.max(120, Math.floor(widthPx / Math.max(1, rightCols.length)));
   // Prefer panel-meta width when single column.
   const leftSize =
-    leftCols.length <= 1
-      ? dockColumnWidth(dock, 'left', leftWidthPx) || leftWidthPx
-      : leftColW;
+    leftCols.length <= 1 ? dockColumnWidth(dock, 'left', leftWidthPx) || leftWidthPx : leftColW;
   const rightSize =
-    rightCols.length <= 1
-      ? dockColumnWidth(dock, 'right', widthPx) || widthPx
-      : rightColW;
+    rightCols.length <= 1 ? dockColumnWidth(dock, 'right', widthPx) || widthPx : rightColW;
 
   return (
     <>
@@ -248,9 +232,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
               onDockChange={onDockChange}
               sizePx={leftSize}
               className="psy-dock-left"
-              testId={
-                i === 0 ? 'panel-host-left' : `panel-host-left-c${col}`
-              }
+              testId={i === 0 ? 'panel-host-left' : `panel-host-left-c${col}`}
             />
           ))
         : null}
@@ -356,12 +338,7 @@ export function PanelHost(props: PanelHostProps): ReactNode {
                 role="separator"
                 aria-label={`${t('dock.resize')} ${desc.title}`}
                 onPointerDown={(e) =>
-                  onFloatResizeDown(
-                    e,
-                    desc.id,
-                    st.width ?? 280,
-                    st.height ?? 360,
-                  )
+                  onFloatResizeDown(e, desc.id, st.width ?? 280, st.height ?? 360)
                 }
                 onPointerMove={onFloatResizeMove}
                 onPointerUp={onFloatResizeUp}

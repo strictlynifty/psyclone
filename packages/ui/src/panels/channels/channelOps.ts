@@ -4,6 +4,8 @@
  * Real multi-document split waits multi-channel paint-host docs.
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 import type { ChannelKind, ChannelRow } from '../../panels/channels/ChannelsPanel.js';
 
 export function defaultRgbChannels(): ChannelRow[] {
@@ -27,9 +29,7 @@ export interface ExtraChannelListItem {
  * Rebuild Channels panel rows from RGB defaults + paint-host extras (**P3-24** open).
  * Pure: does not touch pixels.
  */
-export function buildChannelRowsWithExtras(
-  extras: readonly ExtraChannelListItem[],
-): ChannelRow[] {
+export function buildChannelRowsWithExtras(extras: readonly ExtraChannelListItem[]): ChannelRow[] {
   const rows: ChannelRow[] = [...defaultRgbChannels()];
   for (const e of extras) {
     const kind = e.channelKind === 'spot' ? 'spot' : 'alpha';
@@ -39,10 +39,7 @@ export function buildChannelRowsWithExtras(
       kind,
       visible: false,
       solidity: kind === 'spot' ? (e.solidity ?? 100) : undefined,
-      colorRgb:
-        kind === 'spot'
-          ? (e.colorRgb ?? ([255, 0, 255] as const))
-          : undefined,
+      colorRgb: kind === 'spot' ? (e.colorRgb ?? ([255, 0, 255] as const)) : undefined,
     });
   }
   return rows;
@@ -64,10 +61,12 @@ export function canSplitChannels(channels: readonly ChannelRow[]): boolean {
  * Split RGB → three grayscale document descriptors (structure only).
  * Adversarial: fails if not a standard RGB set.
  */
-export function planSplitChannels(channels: readonly ChannelRow[]): {
-  ok: true;
-  documents: readonly { name: string; fromKind: ChannelKind }[];
-} | { ok: false; reason: string } {
+export function planSplitChannels(channels: readonly ChannelRow[]):
+  | {
+      ok: true;
+      documents: readonly { name: string; fromKind: ChannelKind }[];
+    }
+  | { ok: false; reason: string } {
   if (!canSplitChannels(channels)) {
     return { ok: false, reason: 'need composite + R/G/B channels' };
   }
@@ -122,13 +121,7 @@ export function mergeGrayscalePlanesRgba(
 ): Uint8Array {
   const n = width * height;
   const need = n * 4;
-  if (
-    width < 1 ||
-    height < 1 ||
-    red.length < need ||
-    green.length < need ||
-    blue.length < need
-  ) {
+  if (width < 1 || height < 1 || red.length < need || green.length < need || blue.length < need) {
     return new Uint8Array(0);
   }
   const out = new Uint8Array(need);
@@ -143,9 +136,7 @@ export function mergeGrayscalePlanesRgba(
 }
 
 /** Map layer name → merge role (Photoshop Split naming). */
-export function mergeRoleFromLayerName(
-  name: string,
-): 'red' | 'green' | 'blue' | null {
+export function mergeRoleFromLayerName(name: string): 'red' | 'green' | 'blue' | null {
   const n = name.trim().toLowerCase();
   if (n === 'red' || n === 'r' || n.startsWith('red ')) return 'red';
   if (n === 'green' || n === 'g' || n.startsWith('green ')) return 'green';
@@ -241,9 +232,7 @@ export function setSpotSolidity(
   solidity: number,
 ): ChannelRow[] {
   const sol = Math.max(0, Math.min(100, Math.round(solidity)));
-  return channels.map((c) =>
-    c.id === id && c.kind === 'spot' ? { ...c, solidity: sol } : c,
-  );
+  return channels.map((c) => (c.id === id && c.kind === 'spot' ? { ...c, solidity: sol } : c));
 }
 
 /**
@@ -260,7 +249,7 @@ export function duplicateExtraChannel(
     return { ok: false, reason: 'only alpha/spot can be duplicated' };
   }
   // Unique vs source: Date.now alone collides when add+dup in same ms.
-  const newId = `${src.kind === 'spot' ? 'ch-spot' : 'ch-a'}-dup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const newId = `${src.kind === 'spot' ? 'ch-spot' : 'ch-a'}-dup-${Date.now().toString(36)}-${idSuffix(5)}`;
   const copyName = `${src.name} copy`;
   const copy: ChannelRow = {
     id: newId,
@@ -289,10 +278,7 @@ export function deleteChannel(
 }
 
 /** Whether the active channel row may be deleted from the panel. */
-export function canDeleteChannel(
-  channels: readonly ChannelRow[],
-  id: string | null,
-): boolean {
+export function canDeleteChannel(channels: readonly ChannelRow[], id: string | null): boolean {
   if (!id) return false;
   const ch = channels.find((c) => c.id === id);
   return ch != null && (ch.kind === 'alpha' || ch.kind === 'spot');

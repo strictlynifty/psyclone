@@ -94,16 +94,8 @@ export function flattenSvgPathD(d: string): {
     for (let s = 1; s <= 8; s++) {
       const t = s / 8;
       const u = 1 - t;
-      const x =
-        u * u * u * x0 +
-        3 * u * u * t * x1 +
-        3 * u * t * t * x2 +
-        t * t * t * x3;
-      const y =
-        u * u * u * y0 +
-        3 * u * u * t * y1 +
-        3 * u * t * t * y2 +
-        t * t * t * y3;
+      const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+      const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
       push(x, y);
     }
   };
@@ -266,9 +258,10 @@ export function sniffSvg(text: string): boolean {
 }
 
 function parseViewBox(svg: string): { w: number; h: number } | null {
-  const m = /viewBox\s*=\s*["']\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*["']/i.exec(
-    svg,
-  );
+  const m =
+    /viewBox\s*=\s*["']\s*([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s*["']/i.exec(
+      svg,
+    );
   if (!m) {
     const wm = /width\s*=\s*["']?\s*(\d+)/i.exec(svg);
     const hm = /height\s*=\s*["']?\s*(\d+)/i.exec(svg);

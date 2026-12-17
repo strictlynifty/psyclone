@@ -36,10 +36,7 @@ import {
 import { sampleLine } from '../tools/strokeLine.js';
 import { pushRecentColor } from '../color/recentColors.js';
 
-function hexToRgba(
-  hex: string | undefined,
-  alpha = 255,
-): [number, number, number, number] {
+function hexToRgba(hex: string | undefined, alpha = 255): [number, number, number, number] {
   const h = (hex ?? '#000000').replace('#', '');
   if (h.length !== 6) return [0, 0, 0, alpha];
   const n = parseInt(h, 16);
@@ -147,27 +144,14 @@ function presentPreview(
   const tctx = tmp.getContext('2d', { alpha: true });
   if (!tctx) return;
   tctx.clearRect(0, 0, docW, docH);
-  tctx.putImageData(
-    new ImageData(new Uint8ClampedArray(previewSurf.data), docW, docH),
-    0,
-    0,
-  );
+  tctx.putImageData(new ImageData(new Uint8ClampedArray(previewSurf.data), docW, docH), 0, 0);
   ctx.drawImage(tmp, 0, 0, docW, docH, ox, oy, dw, dh);
 }
 
 function stampPreview(x: number, y: number, pressure: number): void {
   if (!previewSurf) return;
   const size = previewSize * Math.max(0.15, pressure);
-  stampDab(
-    previewSurf,
-    x,
-    y,
-    size,
-    previewHardness,
-    strokeColor,
-    previewFlow,
-    previewErase,
-  );
+  stampDab(previewSurf, x, y, size, previewHardness, strokeColor, previewFlow, previewErase);
 }
 
 function stampPreviewSegment(
@@ -216,9 +200,7 @@ export function usePaintTool(): void {
   const brush = useSessionStore((s) => s.brush);
 
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
@@ -292,8 +274,7 @@ export function usePaintTool(): void {
 
       const erase = tool === 'eraser';
       const opts = useSessionStore.getState().brush;
-      const liveOpts =
-        tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
+      const liveOpts = tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
       const fg = useSessionStore.getState().foregroundHex ?? '#00cae3';
       pushRecentColor(fg);
       const rgb = hexToRgba(fg);
@@ -304,34 +285,18 @@ export function usePaintTool(): void {
       previewSize = liveOpts.sizePx;
       useCore = isCorePaintAvailable();
       const target = getPaintTarget();
-      const extraChId =
-        target === 'extraChannel' ? getExtraChannelPaintId() : null;
+      const extraChId = target === 'extraChannel' ? getExtraChannelPaintId() : null;
       maskStroke = useCore && (target === 'mask' || !!extraChId);
       maskErase = erase;
 
       // Shift+click: straight line from last stroke end (same layer).
-      if (
-        e.shiftKey &&
-        lastStrokeEnd &&
-        lastStrokeEnd.layerId === activeLayerId &&
-        !maskStroke
-      ) {
+      if (e.shiftKey && lastStrokeEnd && lastStrokeEnd.layerId === activeLayerId && !maskStroke) {
         e.preventDefault();
         const spacing = Math.max(0.5, liveOpts.sizePx * 0.25);
-        const pts = sampleLine(
-          lastStrokeEnd.x,
-          lastStrokeEnd.y,
-          p.x,
-          p.y,
-          spacing,
-        );
+        const pts = sampleLine(lastStrokeEnd.x, lastStrokeEnd.y, p.x, p.y, spacing);
         void (async () => {
           if (useCore) {
-            const brushSpec = brushSpecFromOptions(
-              liveOpts,
-              [rgb[0], rgb[1], rgb[2]],
-              erase,
-            );
+            const brushSpec = brushSpecFromOptions(liveOpts, [rgb[0], rgb[1], rgb[2]], erase);
             const seed = Math.floor(performance.now() * 1000) % 1_000_000_000;
             const ok = await coreBeginStroke(activeLayerId, brushSpec, seed);
             if (ok) {
@@ -360,17 +325,13 @@ export function usePaintTool(): void {
             }
             // Local composite path (core unavailable).
             const d = useSessionStore.getState().document;
-            const visible = d.roots.filter(
-              (id) => d.layers[id]?.visible !== false,
-            );
+            const visible = d.roots.filter((id) => d.layers[id]?.visible !== false);
             compositeToCanvas(canvas, visible, width, height, zoom, panX, panY);
           }
           const from = lastStrokeEnd!;
           lastStrokeEnd = { x: p.x, y: p.y, layerId: activeLayerId };
           const len = Math.round(Math.hypot(p.x - from.x, p.y - from.y));
-          useSessionStore
-            .getState()
-            .setStatusMessage(`Line ${pts.length} dabs · ${len}px`);
+          useSessionStore.getState().setStatusMessage(`Line ${pts.length} dabs · ${len}px`);
         })();
         return;
       }
@@ -391,16 +352,14 @@ export function usePaintTool(): void {
         const value = maskErase ? 0 : 255;
         const extraId = getExtraChannelPaintId();
         if (extraId && getPaintTarget() === 'extraChannel') {
-          void corePaintExtraChannelDab(extraId, p.x, p.y, r, value).then(
-            () => {
-              if (!painting) return;
-              useSessionStore
-                .getState()
-                .setStatusMessage(
-                  `${maskErase ? 'Channel erase' : 'Channel paint'} “${extraId}” · ${liveOpts.sizePx}px`,
-                );
-            },
-          );
+          void corePaintExtraChannelDab(extraId, p.x, p.y, r, value).then(() => {
+            if (!painting) return;
+            useSessionStore
+              .getState()
+              .setStatusMessage(
+                `${maskErase ? 'Channel erase' : 'Channel paint'} “${extraId}” · ${liveOpts.sizePx}px`,
+              );
+          });
         } else {
           void corePaintLayerMaskDab(
             activeLayerId,
@@ -417,8 +376,7 @@ export function usePaintTool(): void {
             });
           });
           const layerName =
-            useSessionStore.getState().document.layers[activeLayerId]?.name ??
-            activeLayerId;
+            useSessionStore.getState().document.layers[activeLayerId]?.name ?? activeLayerId;
           useSessionStore
             .getState()
             .setStatusMessage(
@@ -438,11 +396,7 @@ export function usePaintTool(): void {
       presentPreview(canvas, width, height, zoom, panX, panY);
 
       if (useCore) {
-        const brushSpec = brushSpecFromOptions(
-          liveOpts,
-          [rgb[0], rgb[1], rgb[2]],
-          erase,
-        );
+        const brushSpec = brushSpecFromOptions(liveOpts, [rgb[0], rgb[1], rgb[2]], erase);
         const seed = Math.floor(performance.now() * 1000) % 1_000_000_000;
         void coreBeginStroke(activeLayerId, brushSpec, seed).then((ok) => {
           if (!painting) return;
@@ -511,8 +465,7 @@ export function usePaintTool(): void {
       const pressure = e.pressure || 1;
       if (maskStroke && useCore) {
         const opts = useSessionStore.getState().brush;
-        const liveOpts =
-          tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
+        const liveOpts = tool === 'pencil' ? { ...opts, hardness: 100 } : opts;
         const size = liveOpts.sizePx * Math.max(0.15, pressure);
         const step = Math.max(0.5, size * 0.25);
         const dx = p.x - last.x;
@@ -520,10 +473,7 @@ export function usePaintTool(): void {
         const dist = Math.hypot(dx, dy);
         let d = maskResidual;
         const value = maskErase ? 0 : 255;
-        const extraId =
-          getPaintTarget() === 'extraChannel'
-            ? getExtraChannelPaintId()
-            : null;
+        const extraId = getPaintTarget() === 'extraChannel' ? getExtraChannelPaintId() : null;
         while (d + step <= dist) {
           d += step;
           const t = d / dist;
@@ -636,11 +586,8 @@ export function usePaintTool(): void {
           useSessionStore.getState().setStatusMessage('Mask stroke committed');
           useSessionStore.getState().markDirty();
           try {
-            const {
-              journalCommit,
-              loadJournal,
-              maybeAutoCheckpoint,
-            } = await import('../history/crashJournal.js');
+            const { journalCommit, loadJournal, maybeAutoCheckpoint } =
+              await import('../history/crashJournal.js');
             let j = journalCommit(
               loadJournal(),
               'mask-stroke',
@@ -649,12 +596,7 @@ export function usePaintTool(): void {
             );
             const { coreExportPsy } = await import('./corePaint.js');
             const psy = await coreExportPsy();
-            j = maybeAutoCheckpoint(
-              j,
-              useSessionStore.getState().document.revision,
-              psy,
-              8,
-            );
+            j = maybeAutoCheckpoint(j, useSessionStore.getState().document.revision, psy, 8);
             void j;
           } catch {
             /* journal optional */
@@ -670,11 +612,8 @@ export function usePaintTool(): void {
           useSessionStore.getState().markDirty();
           // Exit #9: leave journal dirty after stroke if not checkpointed.
           try {
-            const {
-              journalCommit,
-              loadJournal,
-              maybeAutoCheckpoint,
-            } = await import('../history/crashJournal.js');
+            const { journalCommit, loadJournal, maybeAutoCheckpoint } =
+              await import('../history/crashJournal.js');
             let j = journalCommit(
               loadJournal(),
               'paint-stroke',
@@ -683,12 +622,7 @@ export function usePaintTool(): void {
             );
             const { coreExportPsy } = await import('./corePaint.js');
             const psy = await coreExportPsy();
-            j = maybeAutoCheckpoint(
-              j,
-              useSessionStore.getState().document.revision,
-              psy,
-              8,
-            );
+            j = maybeAutoCheckpoint(j, useSessionStore.getState().document.revision, psy, 8);
             void j;
           } catch {
             /* journal optional */
@@ -716,7 +650,6 @@ export function usePaintTool(): void {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- brush via getState
   }, [tool, activeLayerId, width, height, zoom, panX, panY, roots, layers]);
 
   void brush;

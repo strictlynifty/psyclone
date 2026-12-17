@@ -15,10 +15,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '../..');
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
-const outPath =
-  outIdx >= 0 && args[outIdx + 1]
-    ? resolve(args[outIdx + 1])
-    : null;
+const outPath = outIdx >= 0 && args[outIdx + 1] ? resolve(args[outIdx + 1]) : null;
 
 // Reuse filename heuristic suite (no browser).
 const r = spawnSync(process.execPath, [resolve(root, 'tools/font-tofu-host/run.mjs')], {
@@ -40,8 +37,7 @@ const report = {
   node: process.version,
   presence: body,
   productComplete: false,
-  note:
-    'Filename presence only. Full exit #6 needs glyph-ink canvas proof on Windows + macOS + Linux. Never self-bless goldens.',
+  note: 'Filename presence only. Full exit #6 needs glyph-ink canvas proof on Windows + macOS + Linux. Never self-bless goldens.',
   nextSteps: [
     'Run this script on macOS and Linux hosts; archive JSON under target/glyph-ink-*.json',
     'In browser/Electron: Type ▸ Glyph Ink Probe and Type ▸ Check Missing Fonts…',

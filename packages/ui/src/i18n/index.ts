@@ -92,8 +92,7 @@ const en: MessageCatalog = {
   'filterGallery.category': 'Category',
   'filterGallery.all': 'All',
   'filterGallery.parameter': 'Parameter',
-  'filterGallery.hint':
-    'Applies to active layer (destructive or smart-filter stack when SO).',
+  'filterGallery.hint': 'Applies to active layer (destructive or smart-filter stack when SO).',
   'filterGallery.apply': 'Apply “{name}”',
   'fonts.missingNote':
     'Original font names are preserved for PSD round-trip. Choose a replacement for display only.',
@@ -115,24 +114,17 @@ const en: MessageCatalog = {
   'history.noPins': 'No pinned snapshots yet.',
   'history.restoreTitle': 'Restore this snapshot',
   'preflight.title': 'Export to PSD',
-  'preflight.intro':
-    'The following will be invalidated or only preserved (not authored):',
+  'preflight.intro': 'The following will be invalidated or only preserved (not authored):',
   'preflight.clean': 'No invalidations — safe structural export.',
   'preflight.exportAnyway': 'Export anyway',
   'preflight.msg.pixelPaint':
     "Pixel edits invalidate the Photoshop composite and this layer's stored channel data.",
-  'preflight.msg.layerStructure':
-    'Structural layer changes may drop unmodelled layer metadata.',
-  'preflight.msg.blendParams':
-    'Blend/opacity changes invalidate the stored composite.',
-  'preflight.msg.typeEdit':
-    'Type edits invalidate EngineData; Photoshop will re-render text.',
-  'preflight.msg.vectorEdit':
-    'Vector path edits invalidate vector mask payloads.',
-  'preflight.msg.smartObjectReplace':
-    'Replacing smart-object content invalidates smart filters.',
-  'preflight.msg.colourProfile':
-    'Profile convert invalidates proofing setup and composite.',
+  'preflight.msg.layerStructure': 'Structural layer changes may drop unmodelled layer metadata.',
+  'preflight.msg.blendParams': 'Blend/opacity changes invalidate the stored composite.',
+  'preflight.msg.typeEdit': 'Type edits invalidate EngineData; Photoshop will re-render text.',
+  'preflight.msg.vectorEdit': 'Vector path edits invalidate vector mask payloads.',
+  'preflight.msg.smartObjectReplace': 'Replacing smart-object content invalidates smart filters.',
+  'preflight.msg.colourProfile': 'Profile convert invalidates proofing setup and composite.',
   'indexed.hint':
     'Destructive quantise of the active layer. Adaptive builds a palette from image colours; Custom edits the colour table below.',
   'indexed.colors': 'Colors',
@@ -247,8 +239,7 @@ const en: MessageCatalog = {
   'info.untitled': 'Untitled',
   'info.pointer': 'Pointer',
   'info.samplers': 'Colour Samplers',
-  'info.samplersHint':
-    'Colour Sampler tool · Eyedropper+Shift · max {max}',
+  'info.samplersHint': 'Colour Sampler tool · Eyedropper+Shift · max {max}',
   'info.addAtPointer': 'Add at pointer',
   'info.noSamplers': 'No samplers',
   'hist.hint': 'Bins only in UI · refresh on edit',
@@ -323,8 +314,7 @@ const en: MessageCatalog = {
   'char.aaCrisp': 'Crisp',
   'char.aaStrong': 'Strong',
   'char.aaSmooth': 'Smooth',
-  'char.vectorHint':
-    'Type ▸ Convert to Shape / Work Path for vector handoff (P3-18).',
+  'char.vectorHint': 'Type ▸ Convert to Shape / Work Path for vector handoff (P3-18).',
   'para.align': 'Align',
   'para.left': 'Left',
   'para.center': 'Center',
@@ -389,8 +379,7 @@ const en: MessageCatalog = {
   'channels.splitTitle': 'Split composite into Red/Green/Blue grayscale layers',
   'channels.splitDisabled': 'Need composite + R/G/B channels',
   'channels.merge': 'Merge',
-  'channels.mergeTitle':
-    'Merge layers named Red, Green, Blue into RGB (Merged)',
+  'channels.mergeTitle': 'Merge layers named Red, Green, Blue into RGB (Merged)',
   'channels.mergeDisabled': 'Need layers named Red, Green, and Blue',
   'channels.hide': 'Hide channel',
   'channels.show': 'Show channel',
@@ -463,14 +452,10 @@ const en: MessageCatalog = {
   'channels.saveSel': 'Save selection into this channel',
   'channels.solo': 'Solo',
   'info.removeSampler': 'Remove sampler',
-  'options.moveAutoHint':
-    'Click selects topmost · drag moves · arrows nudge',
-  'options.moveManualHint':
-    'Drag active layer · arrows nudge · release commits',
-  'options.marqueeRowHint':
-    'Click selects full row · Shift add · Alt sub',
-  'options.marqueeColHint':
-    'Click selects full column · Shift add · Alt sub',
+  'options.moveAutoHint': 'Click selects topmost · drag moves · arrows nudge',
+  'options.moveManualHint': 'Drag active layer · arrows nudge · release commits',
+  'options.marqueeRowHint': 'Click selects full row · Shift add · Alt sub',
+  'options.marqueeColHint': 'Click selects full column · Shift add · Alt sub',
   'options.shiftClickLine': 'Shift+click line',
   'options.aligned': 'Aligned',
   'options.style': 'Style',
@@ -949,9 +934,7 @@ export function setLocale(l: string): LocaleId {
   } catch {
     /* */
   }
-  globalThis.dispatchEvent(
-    new CustomEvent('psy:locale-changed', { detail: { locale } }),
-  );
+  globalThis.dispatchEvent(new CustomEvent('psy:locale-changed', { detail: { locale } }));
   return locale;
 }
 
@@ -959,10 +942,7 @@ export function setLocale(l: string): LocaleId {
  * Translate `key`. Falls back to English then the raw key.
  * Interpolation: `t('x', { n: 3 })` replaces `{n}` in the string.
  */
-export function t(
-  key: string,
-  vars?: Readonly<Record<string, string | number>>,
-): string {
+export function t(key: string, vars?: Readonly<Record<string, string | number>>): string {
   let s = catalogs[locale]?.[key] ?? catalogs.en[key] ?? key;
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
@@ -972,10 +952,7 @@ export function t(
   return s;
 }
 
-export function formatNumber(
-  n: number,
-  opts?: Intl.NumberFormatOptions,
-): string {
+export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(locale, opts).format(n);
 }
 

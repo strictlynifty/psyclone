@@ -74,10 +74,7 @@ export const GROUP_EDGE_FRAC = 0.28;
  * Compute insert index among tabs: insert before first tab whose midX > clientX.
  * Empty strip → 0. Used by tab-insert hit-test and unit tests.
  */
-export function tabInsertIndexFromMids(
-  clientX: number,
-  tabMidXs: readonly number[],
-): number {
+export function tabInsertIndexFromMids(clientX: number, tabMidXs: readonly number[]): number {
   for (let i = 0; i < tabMidXs.length; i++) {
     if (clientX < (tabMidXs[i] ?? 0)) return i;
   }
@@ -93,9 +90,7 @@ export function classifyStackBodyHit(
   bodyTop: number,
   bodyBottom: number,
   stackIndex: number,
-):
-  | { kind: 'stack-split'; insertBeforeStack: number }
-  | { kind: 'center' } {
+): { kind: 'stack-split'; insertBeforeStack: number } | { kind: 'center' } {
   const h = bodyBottom - bodyTop;
   if (h <= 0) return { kind: 'center' };
   const rel = (clientY - bodyTop) / h;
@@ -159,10 +154,7 @@ export function hitTestDockDrop(
 
   // 1. Tab insert within any strip (± slop).
   for (const strip of strips) {
-    if (
-      clientY >= strip.top - TAB_STRIP_SLOP_PX &&
-      clientY <= strip.bottom + TAB_STRIP_SLOP_PX
-    ) {
+    if (clientY >= strip.top - TAB_STRIP_SLOP_PX && clientY <= strip.bottom + TAB_STRIP_SLOP_PX) {
       const mids = strip.tabs.map((t) => t.midX);
       const index = tabInsertIndexFromMids(clientX, mids);
       return {
@@ -235,12 +227,7 @@ export function hitTestDockDrop(
           }
         }
       }
-      const hit = classifyStackBodyHit(
-        clientY,
-        body.top,
-        body.bottom,
-        body.stack,
-      );
+      const hit = classifyStackBodyHit(clientY, body.top, body.bottom, body.stack);
       if (hit.kind === 'stack-split') {
         return {
           kind: 'stack-split',

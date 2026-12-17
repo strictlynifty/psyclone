@@ -73,10 +73,7 @@ export function packThresholdLutRgba8(level: number): Uint8Array {
 export type DisplayLutKind = 'none' | 'invert' | 'posterize' | 'threshold';
 
 /** Pack any supported display LUT for GPU TEXTURE1. */
-export function packDisplayLutRgba8(
-  kind: DisplayLutKind,
-  param = 0,
-): Uint8Array | null {
+export function packDisplayLutRgba8(kind: DisplayLutKind, param = 0): Uint8Array | null {
   switch (kind) {
     case 'none':
       return null;

@@ -4,7 +4,7 @@
 
 import { t } from '../../i18n/index.js';
 
-export type ParagraphAlign = "left" | "center" | "right" | "justify";
+export type ParagraphAlign = 'left' | 'center' | 'right' | 'justify';
 
 export interface ParagraphStyleVM {
   align: ParagraphAlign;
@@ -17,7 +17,7 @@ export interface ParagraphStyleVM {
 }
 
 export const DEFAULT_PARAGRAPH: ParagraphStyleVM = {
-  align: "left",
+  align: 'left',
   firstLineIndent: 0,
   leftIndent: 0,
   rightIndent: 0,
@@ -36,7 +36,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
     <div
       className="psy-paragraph-panel"
       data-testid="paragraph-panel"
-      style={{ display: "flex", flexDirection: "column", gap: 8 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
     >
       <label>
         {t('para.align')}
@@ -66,9 +66,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
           type="number"
           data-testid="para-left-indent"
           value={value.leftIndent}
-          onChange={(e) =>
-            onChange({ ...value, leftIndent: Number(e.target.value) || 0 })
-          }
+          onChange={(e) => onChange({ ...value, leftIndent: Number(e.target.value) || 0 })}
         />
       </label>
       <label>
@@ -77,9 +75,7 @@ export function ParagraphPanel({ value, onChange }: ParagraphPanelProps) {
           type="number"
           data-testid="para-right-indent"
           value={value.rightIndent}
-          onChange={(e) =>
-            onChange({ ...value, rightIndent: Number(e.target.value) || 0 })
-          }
+          onChange={(e) => onChange({ ...value, rightIndent: Number(e.target.value) || 0 })}
         />
       </label>
       <label>

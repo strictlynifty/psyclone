@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { typeReeditSessionFromMeta } from '../src/viewport/useTypeTool.js';
-import { journalNeedsRecovery, emptyJournal, journalOpen, journalCommit, journalClose } from '../src/history/crashJournal.js';
+import {
+  journalNeedsRecovery,
+  emptyJournal,
+  journalOpen,
+  journalCommit,
+  journalClose,
+} from '../src/history/crashJournal.js';
 import { convertRgba8Profile } from '../src/color/profileSession.js';
 
 describe('type re-edit seed P3-17', () => {
@@ -22,9 +28,8 @@ describe('type re-edit seed P3-17', () => {
   });
 
   it('restores character/paragraph chrome into typeToolSettings', async () => {
-    const { typeToolSettings, typeReeditSessionFromMeta: seed } = await import(
-      '../src/viewport/useTypeTool.js'
-    );
+    const { typeToolSettings, typeReeditSessionFromMeta: seed } =
+      await import('../src/viewport/useTypeTool.js');
     seed('L2', {
       text: 'Ab',
       family: 'Arial',
@@ -56,9 +61,8 @@ describe('type re-edit seed P3-17', () => {
   });
 
   it('restores extended character chrome (scale, underline, indents)', async () => {
-    const { typeToolSettings, typeReeditSessionFromMeta: seed } = await import(
-      '../src/viewport/useTypeTool.js'
-    );
+    const { typeToolSettings, typeReeditSessionFromMeta: seed } =
+      await import('../src/viewport/useTypeTool.js');
     seed('L3', {
       text: 'X',
       family: 'Segoe UI',
@@ -87,9 +91,7 @@ describe('type re-edit seed P3-17', () => {
 
 describe('justify word positions P3-18', () => {
   it('distributes extra width across gaps', async () => {
-    const { justifiedWordPositions } = await import(
-      '../src/viewport/useTypeTool.js'
-    );
+    const { justifiedWordPositions } = await import('../src/viewport/useTypeTool.js');
     const xs = justifiedWordPositions(['a', 'b', 'c'], [10, 10, 10], 60, 0);
     expect(xs).toHaveLength(3);
     expect(xs[0]).toBe(0);

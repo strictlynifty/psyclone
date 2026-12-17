@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DocumentMirror } from '@psyclone/ui-state';
 
-import {
-  mirrorMatchesHost,
-  reconcileMirrorWithHost,
-} from '../src/viewport/reconcileMirrorHost.js';
+import { mirrorMatchesHost, reconcileMirrorWithHost } from '../src/viewport/reconcileMirrorHost.js';
 
 function baseMirror(roots: string[]): DocumentMirror {
   const layers: DocumentMirror['layers'] = {};
