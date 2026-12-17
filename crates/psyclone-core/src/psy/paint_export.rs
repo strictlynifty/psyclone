@@ -101,6 +101,12 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
             tiles: Some(store_id),
         });
         stores.push(store_entry);
+
+        // Layer styles ride along so Undo / Redo snapshots and .psy keep them.
+        if let Some(json) = ws.export_layer_style_json(*layer_id) {
+            arch.blobs
+                .insert(format!("styles/{}.json", layer_id.0), json.into_bytes());
+        }
     }
 
     let man_depth = match ws.working_depth() {
@@ -179,6 +185,13 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
         if !layer.name.is_empty() {
             ws.set_layer_name(lid, layer.name.clone());
         }
+        let style_path = format!("styles/{}.json", layer.id);
+        if let Some(json) = read_zip_entry(zip, &style_path)
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+        {
+            ws.import_layer_style_json(lid, &json)?;
+        }
 
         let store = ws
             .store_mut(lid)
@@ -236,6 +249,20 @@ mod tests {
         assert_eq!(restored.layer_opacity(layer), 128);
         assert_eq!(restored.layer_blend(layer), BlendMode::MULTIPLY);
         assert!(!restored.layer_visible(layer));
+    }
+
+    #[test]
+    fn paint_workspace_preserves_layer_style() {
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(77);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.set_layer_style_preset(layer, "dropShadow", true)
+            .unwrap();
+        let before = ws.export_layer_style_json(layer);
+        assert!(before.is_some());
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+        assert_eq!(restored.export_layer_style_json(layer), before);
     }
 
     #[test]
