@@ -18,7 +18,10 @@ compiled to WebAssembly and a TypeScript/React interface. It runs in the browser
 - Add, duplicate, merge and reorder layers; move, crop, fill, blur and sharpen
 - Zoom and pan
 - Save back to PSD, and export layers as PNG
-- Most commands live in the command palette: press **Ctrl+Shift+P**
+- A menu bar (File, Edit, Image, Layer, Select, Filter, View, Window, Help), plus
+  the command palette: press **Ctrl+Shift+P**
+- Keyboard shortcuts, including **Ctrl+Shift+S** for Save As (`.psy`)
+- Layer thumbnails that show the layer's pixels
 
 ## Current limitations
 
@@ -26,13 +29,9 @@ compiled to WebAssembly and a TypeScript/React interface. It runs in the browser
   adjustment layers, some layer styles and text) may look different or be flattened.
 - **Rendering:** the WebGPU path is untested. In practice the app falls back to a
   WebGL2 presenter with CPU compositing, which is slower on very large documents.
-- **Web only so far.** The Electron desktop shell and the iPad target exist in the
-  tree but haven't been tested for this release.
-- There's no visible menu bar in the web build yet; use the toolbar buttons and the
-  command palette. Some keyboard shortcuts (for example Ctrl+Shift+S) don't fire yet.
-- Layer thumbnails in the Layers panel are placeholders for now.
-- The TypeScript typecheck and the strict Clippy lint currently report errors, so the
-  full CI lint gate is red even though the unit and integration tests pass.
+- **Web is the release that has been tried.** The Electron desktop shell packages
+  unsigned from CI, and the iPad target is in the tree, but neither has been tested
+  as a release build.
 
 ## Building from source
 
@@ -68,7 +67,7 @@ it yourself, keep those headers.
 
 ```
 apps/web         the browser app (Vite) and its small Node server
-apps/desktop     Electron shell (untested for this release)
+apps/desktop     Electron shell (packages unsigned; not a tested release build)
 packages/        @psyclone/* TypeScript packages: ui, ui-state, core-bindings, gpu, ...
 crates/          psyclone-* Rust crates: core, psd, wasm, protocol, napi, uniffi, testkit, bench
 tools/           build, corpus and release helpers
@@ -86,7 +85,7 @@ Pull requests are welcome, but this is a side project, so replies may be slow.
 ## Support
 
 Psyclone is free. If it's useful or fun for you and you'd like to say thanks, you can
-leave a tip at https://strictlynifty.gumroad.com. Totally optional.
+leave a tip at https://strictlynifty.gumroad.com/l/psyclone. Totally optional.
 
 ## Licence
 

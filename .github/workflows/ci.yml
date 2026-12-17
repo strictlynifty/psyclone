@@ -475,14 +475,16 @@ jobs:
   # from Linux, NSIS needs `wine` and DMG needs macOS-only `sips`/`hdiutil`. The Linux
   # targets all build anywhere; the other two do not, so each runs on its own runner.
   #
-  # `main` only, not every PR: the job downloads an Electron distribution and emits
-  # ~100–200 MB of artifacts (R4 §8), which is not worth paying on every push. The cheap
-  # half — the config invariants — already runs in stage 0 on every PR.
+  # Runs on pull requests and on main. It downloads an Electron distribution and
+  # emits ~100–200 MB of artifacts (R4 §8). The cheap config invariants also run in
+  # stage 0. Nothing is signed and nothing is published.
   # ---------------------------------------------------------------------------
   package:
     name: 'stage 4 · package (${{ matrix.os }}, unsigned)'
     needs: [gate, test-unit]
-    if: github.ref == 'refs/heads/main'
+    # Main, and pull requests, so a desktop typecheck break is caught before merge.
+    # The job is still unsigned and does not publish.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:

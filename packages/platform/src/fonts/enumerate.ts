@@ -160,6 +160,15 @@ export function canLoadHostFontData(): boolean {
 
 const registeredFaces = new Map<string, string>();
 
+// The CSS Font Loading spec gives FontFaceSet the Set methods (`add`, `delete`,
+// `clear`, `has`). The TypeScript DOM lib currently declares the events and
+// `load`/`check` but omits `add`, so the call would not typecheck.
+declare global {
+  interface FontFaceSet {
+    add(font: FontFace): FontFaceSet;
+  }
+}
+
 /**
  * Register a Local Font Access blob with `document.fonts` so canvas
  * `measureText` / fillText use the real face (**P3-16** metrics path).
