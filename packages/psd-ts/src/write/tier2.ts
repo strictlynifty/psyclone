@@ -133,8 +133,7 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
     L.mask != null &&
     L.mask.right > L.mask.left &&
     L.mask.bottom > L.mask.top &&
-    L.mask.a8.length >=
-      (L.mask.right - L.mask.left) * (L.mask.bottom - L.mask.top);
+    L.mask.a8.length >= (L.mask.right - L.mask.left) * (L.mask.bottom - L.mask.top);
 
   const mw = hasMask ? L.mask!.right - L.mask!.left : 0;
   const mh = hasMask ? L.mask!.bottom - L.mask!.top : 0;
@@ -256,11 +255,7 @@ function layerRecord(L: WriteLayer): { rec: Uint8Array; channelBytes: Uint8Array
 }
 
 /** Prefer RLE when it shrinks; otherwise raw. Payload = u16 compression + data. */
-function encodePlanePreferRle(
-  plane: Uint8Array,
-  width: number,
-  height: number,
-): Uint8Array {
+function encodePlanePreferRle(plane: Uint8Array, width: number, height: number): Uint8Array {
   if (width < 1 || height < 1 || plane.length === 0) {
     return u16(0); // empty raw
   }
@@ -278,9 +273,7 @@ function encodePlanePreferRle(
  * Image resource 1006 — alpha channel names as Pascal strings (`07` § resource table).
  * One string per extra channel (document-level).
  */
-export function encodeAlphaChannelNames(
-  names: readonly string[],
-): Uint8Array {
+export function encodeAlphaChannelNames(names: readonly string[]): Uint8Array {
   const parts: Uint8Array[] = [];
   for (const raw of names) {
     const s = raw.slice(0, 255);
@@ -313,9 +306,7 @@ export function decodeAlphaChannelNames(data: Uint8Array): string[] {
  * Layout (version 1): colorSpace u16 + 4×u16 color + opacity u16 + kind u8 + pad1.
  * Kind: 0 selected, 1 protected, 2 spot. Colour is 16-bit RGB (0..65535).
  */
-export function encodeDisplayInfo(
-  channels: readonly WriteExtraChannel[],
-): Uint8Array {
+export function encodeDisplayInfo(channels: readonly WriteExtraChannel[]): Uint8Array {
   const n = channels.length;
   const body = new Uint8Array(4 + n * 14);
   const v = new DataView(body.buffer);
@@ -378,28 +369,16 @@ export function decodeDisplayInfo(data: Uint8Array): DecodedDisplayInfo[] {
 }
 
 /** One 8BIM image resource block (even-padded data). */
-export function encodeImageResource(
-  id: number,
-  data: Uint8Array,
-  name = '',
-): Uint8Array {
+export function encodeImageResource(id: number, data: Uint8Array, name = ''): Uint8Array {
   const nameBytes = new Uint8Array(1 + Math.min(name.length, 255));
   nameBytes[0] = Math.min(name.length, 255);
   for (let i = 0; i < nameBytes[0]!; i++) {
     nameBytes[1 + i] = name.charCodeAt(i) & 0xff;
   }
   // Pascal name incl. length byte must be even.
-  const namePad = (nameBytes.length % 2 === 1) ? new Uint8Array(1) : new Uint8Array(0);
-  const dataPad = (data.length % 2 === 1) ? new Uint8Array(1) : new Uint8Array(0);
-  return cat([
-    ascii('8BIM'),
-    u16(id),
-    nameBytes,
-    namePad,
-    u32(data.length),
-    data,
-    dataPad,
-  ]);
+  const namePad = nameBytes.length % 2 === 1 ? new Uint8Array(1) : new Uint8Array(0);
+  const dataPad = data.length % 2 === 1 ? new Uint8Array(1) : new Uint8Array(0);
+  return cat([ascii('8BIM'), u16(id), nameBytes, namePad, u32(data.length), data, dataPad]);
 }
 
 /** Write a PSD buffer (version 1, 8-bit RGB + optional document alpha/spot planes). */
@@ -424,8 +403,7 @@ export function writePsdTier2(doc: WriteDocument): Uint8Array {
   // Negative layer count signals "document has transparency" (Photoshop convention).
   // We always write negative for multi-layer / alpha-capable exports so PS does not
   // treat the canvas as fully opaque background.
-  const layerCountSigned =
-    doc.layers.length === 0 ? 0 : -Math.abs(doc.layers.length);
+  const layerCountSigned = doc.layers.length === 0 ? 0 : -Math.abs(doc.layers.length);
   const layerInfoBody = cat([i16(layerCountSigned), ...records, ...channelBlocks]);
   let liLen = layerInfoBody.length;
   if (liLen % 2 === 1) liLen += 1;

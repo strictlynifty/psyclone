@@ -36,9 +36,7 @@ export function useSpotHealTool(): void {
 
   useEffect(() => {
     if (tool !== 'spotHeal') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -75,14 +73,11 @@ export function useSpotHealTool(): void {
       const dabs = pending.current;
       pending.current = [];
       if (dabs.length === 0 || !activeLayerId || !isCorePaintAvailable()) return;
-      void coreSpotHealDabs(
-        activeLayerId,
-        dabs,
-        getSpotCreateTexture(),
-        getHealDiffusion(),
-      ).then((ok) => {
-        if (ok) present();
-      });
+      void coreSpotHealDabs(activeLayerId, dabs, getSpotCreateTexture(), getHealDiffusion()).then(
+        (ok) => {
+          if (ok) present();
+        },
+      );
     };
 
     const scheduleFlush = (): void => {
@@ -93,9 +88,9 @@ export function useSpotHealTool(): void {
     const pushAlong = (x0: number, y0: number, x1: number, y1: number): void => {
       const radius = Math.max(2, brushSize * 0.5);
       const spacing = Math.max(1, radius * 0.35);
-      let dx = x1 - x0;
-      let dy = y1 - y0;
-      let dist = Math.hypot(dx, dy);
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const dist = Math.hypot(dx, dy);
       if (dist < 1e-6) {
         pending.current.push({ x: x1, y: y1, radius });
         scheduleFlush();

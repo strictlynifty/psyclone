@@ -19,9 +19,7 @@ describe('vmsk codec P3-28', () => {
     expect(raw.byteLength).toBeGreaterThan(4 + 26);
     const n = vmskRecordCount(raw);
     expect(n).toBeGreaterThanOrEqual(5);
-    expect(vmskRoundTripOk({ top: 10, left: 10, bottom: 50, right: 50 })).toBe(
-      true,
-    );
+    expect(vmskRoundTripOk({ top: 10, left: 10, bottom: 50, right: 50 })).toBe(true);
   });
 
   it('round-trips rect corners via encode/decode', () => {

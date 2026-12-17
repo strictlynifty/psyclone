@@ -13,7 +13,8 @@ use crate::document::BlendIfRange;
 pub fn range_factor(v: f32, range: BlendIfRange) -> f32 {
     let x = (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     // Full range → 1
-    if range.black_lo == 0 && range.black_hi == 0 && range.white_lo == 255 && range.white_hi == 255 {
+    if range.black_lo == 0 && range.black_hi == 0 && range.white_lo == 255 && range.white_hi == 255
+    {
         return 1.0;
     }
     // Outside hard cut
@@ -23,12 +24,16 @@ pub fn range_factor(v: f32, range: BlendIfRange) -> f32 {
     // Soft black ramp [black_lo, black_hi]
     let mut f = 1.0f32;
     if range.black_hi > range.black_lo && x < range.black_hi {
-        f = f.min(f32::from(x.saturating_sub(range.black_lo)) / f32::from(range.black_hi - range.black_lo));
+        f = f.min(
+            f32::from(x.saturating_sub(range.black_lo))
+                / f32::from(range.black_hi - range.black_lo),
+        );
     }
     // Soft white ramp [white_lo, white_hi]
     if range.white_hi > range.white_lo && x > range.white_lo {
         f = f.min(
-            f32::from(range.white_hi.saturating_sub(x)) / f32::from(range.white_hi - range.white_lo),
+            f32::from(range.white_hi.saturating_sub(x))
+                / f32::from(range.white_hi - range.white_lo),
         );
     }
     f.clamp(0.0, 1.0)

@@ -5,6 +5,8 @@
  * openDocument-mirrors mid-session undo stacks.
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 export type JournalRecord =
   | { kind: 'open'; documentId: string; revision: number; wallMs: number }
   | {
@@ -48,8 +50,7 @@ export function loadJournal(): CrashJournalState {
     return {
       documentId: v.documentId ?? 'session',
       records: v.records,
-      lastCheckpoint:
-        typeof v.lastCheckpoint === 'number' ? v.lastCheckpoint : null,
+      lastCheckpoint: typeof v.lastCheckpoint === 'number' ? v.lastCheckpoint : null,
     };
   } catch {
     return emptyJournal();
@@ -140,10 +141,7 @@ export function journalOpen(
 ): CrashJournalState {
   const next: CrashJournalState = {
     documentId,
-    records: [
-      ...j.records,
-      { kind: 'open', documentId, revision, wallMs },
-    ],
+    records: [...j.records, { kind: 'open', documentId, revision, wallMs }],
     lastCheckpoint: j.lastCheckpoint,
   };
   saveJournal(next);
@@ -157,7 +155,7 @@ export function journalCommit(
   command: unknown = {},
   wallMs = Date.now(),
 ): CrashJournalState {
-  const entryId = `e-${wallMs.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const entryId = `e-${wallMs.toString(36)}-${idSuffix(4)}`;
   const next: CrashJournalState = {
     ...j,
     records: [
@@ -179,9 +177,7 @@ export function journalCommit(
 /** Commits since last checkpoint (or since open). Used for auto-checkpoint cadence. */
 export function commitsSinceCheckpoint(j: CrashJournalState): number {
   const start =
-    j.lastCheckpoint !== null && j.lastCheckpoint + 1 < j.records.length
-      ? j.lastCheckpoint + 1
-      : 0;
+    j.lastCheckpoint !== null && j.lastCheckpoint + 1 < j.records.length ? j.lastCheckpoint + 1 : 0;
   let n = 0;
   for (let i = start; i < j.records.length; i++) {
     if (j.records[i]?.kind === 'commit') n += 1;
@@ -276,9 +272,7 @@ export function journalCheckpoint(
       let bin = '';
       const chunk = 0x8000;
       for (let i = 0; i < psyBytes.length; i += chunk) {
-        bin += String.fromCharCode(
-          ...psyBytes.subarray(i, Math.min(i + chunk, psyBytes.length)),
-        );
+        bin += String.fromCharCode(...psyBytes.subarray(i, Math.min(i + chunk, psyBytes.length)));
       }
       const b64 = btoa(bin);
       localStorage.setItem(CHECKPOINT_KEY, b64);
@@ -289,11 +283,9 @@ export function journalCheckpoint(
     // Dual-write durable .psy.bin under Electron userData (**P3-26**).
     const bridge = electronBridge();
     if (bridge?.writeCheckpoint && psyBytes) {
-      void bridge
-        .writeCheckpoint(j.documentId || 'session', psyBytes)
-        .catch(() => {
-          /* main unavailable */
-        });
+      void bridge.writeCheckpoint(j.documentId || 'session', psyBytes).catch(() => {
+        /* main unavailable */
+      });
     }
   }
   const rec: JournalRecord = {
@@ -316,9 +308,7 @@ export function journalCheckpoint(
 /**
  * Prefer localStorage checkpoint; fall back to Electron userData .psy.bin.
  */
-export async function loadCheckpointPsyAsync(
-  documentId?: string,
-): Promise<Uint8Array | null> {
+export async function loadCheckpointPsyAsync(documentId?: string): Promise<Uint8Array | null> {
   const local = loadCheckpointPsy();
   if (local && local.byteLength > 0) return local;
   const bridge = electronBridge();
@@ -398,9 +388,7 @@ export function journalSummary(j: CrashJournalState): {
 
 export function replayLabelsFromCheckpoint(j: CrashJournalState): string[] {
   const start =
-    j.lastCheckpoint !== null && j.lastCheckpoint + 1 < j.records.length
-      ? j.lastCheckpoint + 1
-      : 0;
+    j.lastCheckpoint !== null && j.lastCheckpoint + 1 < j.records.length ? j.lastCheckpoint + 1 : 0;
   const labels: string[] = [];
   for (let i = start; i < j.records.length; i++) {
     const r = j.records[i];

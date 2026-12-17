@@ -42,9 +42,7 @@ export function nextBlendMode(current: string, reverse = false): string {
 }
 
 /** Opacity 0–100 from string/number; null if invalid. */
-export function parseOpacityPercent(
-  raw: string | number | null | undefined,
-): number | null {
+export function parseOpacityPercent(raw: string | number | null | undefined): number | null {
   if (raw == null || raw === '') return null;
   const n = typeof raw === 'number' ? raw : Number.parseFloat(String(raw).trim());
   if (!Number.isFinite(n)) return null;

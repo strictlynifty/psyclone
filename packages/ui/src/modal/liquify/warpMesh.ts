@@ -116,11 +116,7 @@ export function meshHasDisplacement(mesh: WarpMesh): boolean {
   return false;
 }
 
-function sampleMeshDisp(
-  mesh: WarpMesh,
-  u: number,
-  v: number,
-): { dx: number; dy: number } {
+function sampleMeshDisp(mesh: WarpMesh, u: number, v: number): { dx: number; dy: number } {
   const cols = mesh.cols;
   const rows = mesh.rows;
   const x = Math.min(cols - 1.001, Math.max(0, u * (cols - 1)));

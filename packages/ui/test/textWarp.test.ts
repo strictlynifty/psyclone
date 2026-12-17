@@ -133,15 +133,7 @@ describe('textWarp P3-18', () => {
 
 describe('transform selection math P3-21', () => {
   it('scales about center and clamps to doc', () => {
-    const r = transformSelectionRect(
-      { x: 10, y: 10, width: 20, height: 20 },
-      2,
-      2,
-      0,
-      0,
-      100,
-      100,
-    );
+    const r = transformSelectionRect({ x: 10, y: 10, width: 20, height: 20 }, 2, 2, 0, 0, 100, 100);
     expect(r.width).toBe(40);
     expect(r.height).toBe(40);
     expect(r.x).toBe(0); // center 20 → half 20 → x=0
@@ -172,9 +164,7 @@ describe('channel present filters P3-24', () => {
   });
 
   it('presentNeedsChannelFilter', () => {
-    expect(presentNeedsChannelFilter('composite', { r: true, g: true, b: true })).toBe(
-      false,
-    );
+    expect(presentNeedsChannelFilter('composite', { r: true, g: true, b: true })).toBe(false);
     expect(presentNeedsChannelFilter('red', { r: true, g: true, b: true })).toBe(true);
   });
 

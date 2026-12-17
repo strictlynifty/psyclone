@@ -60,10 +60,7 @@ export function encodeVmskRect(rect: VmskRect, future = 1): Uint8Array {
  * Encode a closed polyline as vmsk (**P3-28**).
  * `coords` is flat `[x0,y0,x1,y1,…]` in document space (≥3 points).
  */
-export function encodeVmskPolyline(
-  coords: readonly number[],
-  future = 1,
-): Uint8Array | null {
+export function encodeVmskPolyline(coords: readonly number[], future = 1): Uint8Array | null {
   if (coords.length < 6 || coords.length % 2 !== 0) return null;
   const n = coords.length / 2;
   if (n > 32_000) return null;
@@ -78,9 +75,7 @@ export function encodeVmskPolyline(
 }
 
 /** AABB of a flat polyline (for mask ROI / shape bounds). */
-export function polylineBounds(
-  coords: readonly number[],
-): VmskRect | null {
+export function polylineBounds(coords: readonly number[]): VmskRect | null {
   if (coords.length < 2) return null;
   let minX = Infinity;
   let minY = Infinity;
@@ -145,17 +140,9 @@ export function vmskAxisBounds(raw: Uint8Array): VmskRect | null {
     // Knot types: 1 closed linked, 2 closed unlinked, 4 open linked, 5 open unlinked (common).
     if (type !== 1 && type !== 2 && type !== 4 && type !== 5) continue;
     const y =
-      ((raw[base + 2]! << 24) |
-        (raw[base + 3]! << 16) |
-        (raw[base + 4]! << 8) |
-        raw[base + 5]!) |
-      0;
+      (raw[base + 2]! << 24) | (raw[base + 3]! << 16) | (raw[base + 4]! << 8) | raw[base + 5]! | 0;
     const x =
-      ((raw[base + 6]! << 24) |
-        (raw[base + 7]! << 16) |
-        (raw[base + 8]! << 8) |
-        raw[base + 9]!) |
-      0;
+      (raw[base + 6]! << 24) | (raw[base + 7]! << 16) | (raw[base + 8]! << 8) | raw[base + 9]! | 0;
     const yf = y / 256;
     const xf = x / 256;
     minX = Math.min(minX, xf);
@@ -181,11 +168,7 @@ export function decodeVmskRect(raw: Uint8Array): VmskRect | null {
     const base = header + recOff * 26 + 2 + field * 4;
     if (base + 4 > raw.byteLength) return 0;
     const v =
-      ((raw[base]! << 24) |
-        (raw[base + 1]! << 16) |
-        (raw[base + 2]! << 8) |
-        raw[base + 3]!) |
-      0;
+      (raw[base]! << 24) | (raw[base + 1]! << 16) | (raw[base + 2]! << 8) | raw[base + 3]! | 0;
     return v / 256;
   };
   const xs: number[] = [];

@@ -9,6 +9,7 @@
 
 import { useSessionStore } from '@psyclone/ui-state';
 
+import { bindActionRecordBridge } from './actionRecord.js';
 import type { ActionSet, ActionStep } from './ActionsPanel.js';
 
 export interface RecordedActionStep extends ActionStep {
@@ -32,7 +33,7 @@ export type ActionPlayHandler = (
 ) => Promise<void> | void;
 
 let recording = false;
-let sets: ActionSetState[] = [
+const sets: ActionSetState[] = [
   {
     name: 'Default',
     actions: [
@@ -139,6 +140,13 @@ export function recordActionStep(
   });
 }
 
+bindActionRecordBridge({
+  isRecording: () => recording,
+  record: (commandId, label, params, modal = false) => {
+    recordActionStep(commandId, label, params, modal);
+  },
+});
+
 export function toggleActionStep(stepId: string, enabled: boolean): void {
   for (const s of sets) {
     for (const a of s.actions) {
@@ -174,10 +182,7 @@ export function newBlankAction(name = 'New Action'): void {
 }
 
 /** Export current action as Automate JSON script (`{ steps: [...] }`). */
-export function exportActionJson(
-  setName: string,
-  actionName: string,
-): string | null {
+export function exportActionJson(setName: string, actionName: string): string | null {
   const set = sets.find((s) => s.name === setName);
   const action = set?.actions.find((a) => a.name === actionName);
   if (!action) return null;
@@ -217,9 +222,7 @@ export function importActionJson(
   const steps: RecordedActionStep[] = [];
   for (const raw of obj.steps) {
     if (!raw || typeof raw !== 'object') continue;
-    const commandId = String(
-      (raw as { commandId?: string }).commandId ?? '',
-    );
+    const commandId = String((raw as { commandId?: string }).commandId ?? '');
     if (!commandId) continue;
     stepSeq += 1;
     steps.push({
@@ -229,10 +232,8 @@ export function importActionJson(
       modal: false,
       commandId,
       params: {
-        ...(((raw as { params?: Record<string, unknown> }).params as Record<
-          string,
-          unknown
-        >) ?? {}),
+        ...(((raw as { params?: Record<string, unknown> }).params as Record<string, unknown>) ??
+          {}),
       },
     });
   }
@@ -255,9 +256,9 @@ export function importActionJson(
 export function deleteAction(setName: string, actionName: string): boolean {
   const set = sets.find((s) => s.name === setName);
   if (!set) return false;
-  const before = set.actions.length;
-  set.actions = set.actions.filter((a) => a.name !== actionName);
-  if (set.actions.length === before) return false;
+  const idx = set.actions.findIndex((a) => a.name === actionName);
+  if (idx < 0) return false;
+  set.actions.splice(idx, 1);
   if (currentAction === actionName) {
     currentAction = set.actions[0]?.name ?? '';
   }
@@ -268,7 +269,7 @@ export function clearActionSteps(setName: string, actionName: string): boolean {
   const set = sets.find((s) => s.name === setName);
   const action = set?.actions.find((a) => a.name === actionName);
   if (!action) return false;
-  action.steps = [];
+  action.steps.length = 0;
   return true;
 }
 
@@ -279,9 +280,7 @@ export function clearActionSteps(setName: string, actionName: string): boolean {
  * Zustand — Layers panel and status chrome stayed stale after Play. Call this
  * after a successful core play (does not re-hit core; does not re-record).
  */
-export function applyActionStepsToSessionMirror(
-  steps: readonly RecordedActionStep[],
-): number {
+export function applyActionStepsToSessionMirror(steps: readonly RecordedActionStep[]): number {
   let n = 0;
   for (const step of steps) {
     if (!step.enabled) continue;
@@ -294,15 +293,13 @@ export function applyActionStepsToSessionMirror(
       const v = Number(p[k]);
       return Number.isFinite(v) ? v : fallback;
     };
-    const layerId = (): string | null =>
-      str('layerId') || st.document.activeLayerId;
+    const layerId = (): string | null => str('layerId') || st.document.activeLayerId;
 
     switch (step.commandId) {
       case 'setLayerVisible': {
         const id = layerId();
         if (!id) break;
-        const visible =
-          p.visible === undefined ? true : Boolean(p.visible);
+        const visible = p.visible === undefined ? true : Boolean(p.visible);
         st.setLayerVisible(id, visible);
         n += 1;
         break;
@@ -310,20 +307,14 @@ export function applyActionStepsToSessionMirror(
       case 'setLayerOpacity': {
         const id = layerId();
         if (!id) break;
-        st.setLayerOpacity(
-          id,
-          Math.max(0, Math.min(255, Math.round(num('opacity', 255)))),
-        );
+        st.setLayerOpacity(id, Math.max(0, Math.min(255, Math.round(num('opacity', 255)))));
         n += 1;
         break;
       }
       case 'setLayerFillOpacity': {
         const id = layerId();
         if (!id) break;
-        st.setLayerFillOpacity(
-          id,
-          Math.max(0, Math.min(255, Math.round(num('fillOpacity', 255)))),
-        );
+        st.setLayerFillOpacity(id, Math.max(0, Math.min(255, Math.round(num('fillOpacity', 255)))));
         n += 1;
         break;
       }
@@ -338,8 +329,7 @@ export function applyActionStepsToSessionMirror(
       case 'setLayerClipping': {
         const id = layerId();
         if (!id) break;
-        const clipping =
-          p.clipping === undefined ? true : Boolean(p.clipping);
+        const clipping = p.clipping === undefined ? true : Boolean(p.clipping);
         st.setLayerClipping(id, clipping);
         n += 1;
         break;
@@ -351,8 +341,7 @@ export function applyActionStepsToSessionMirror(
           p.density === undefined
             ? undefined
             : Math.max(0, Math.min(255, Math.round(num('density', 255))));
-        const feather =
-          p.feather === undefined ? undefined : num('feather', 0);
+        const feather = p.feather === undefined ? undefined : num('feather', 0);
         if (density === undefined && feather === undefined) break;
         const L = st.document.layers[id];
         st.setLayerMaskMeta(id, {
@@ -393,8 +382,7 @@ export function applyActionStepsToSessionMirror(
       case 'reorderLayer': {
         const id = layerId();
         if (!id) break;
-        const towardTop =
-          p.towardTop === undefined ? true : Boolean(p.towardTop);
+        const towardTop = p.towardTop === undefined ? true : Boolean(p.towardTop);
         if (st.reorderLayer(id, towardTop)) n += 1;
         break;
       }
@@ -421,8 +409,7 @@ export function applyActionStepsToSessionMirror(
       case 'setLayerLocked': {
         const id = layerId();
         if (!id) break;
-        const locked =
-          p.locked === undefined ? true : Boolean(p.locked);
+        const locked = p.locked === undefined ? true : Boolean(p.locked);
         st.setLayerLocked(id, locked);
         n += 1;
         break;
@@ -430,10 +417,7 @@ export function applyActionStepsToSessionMirror(
       case 'setLayerColorLabel': {
         const id = layerId();
         if (!id) break;
-        const colorLabel = Math.max(
-          0,
-          Math.min(7, Math.round(num('colorLabel', 0))),
-        );
+        const colorLabel = Math.max(0, Math.min(7, Math.round(num('colorLabel', 0))));
         st.setLayerColorLabel(id, colorLabel);
         n += 1;
         break;
@@ -445,18 +429,9 @@ export function applyActionStepsToSessionMirror(
         if (!L) break;
         const x = Math.round(num('x', L.smartPlacement?.x ?? 0));
         const y = Math.round(num('y', L.smartPlacement?.y ?? 0));
-        const width = Math.max(
-          1,
-          Math.round(num('width', L.smartPlacement?.width ?? 1)),
-        );
-        const height = Math.max(
-          1,
-          Math.round(num('height', L.smartPlacement?.height ?? 1)),
-        );
-        const rotationDeg = num(
-          'rotationDeg',
-          L.smartPlacement?.rotationDeg ?? 0,
-        );
+        const width = Math.max(1, Math.round(num('width', L.smartPlacement?.width ?? 1)));
+        const height = Math.max(1, Math.round(num('height', L.smartPlacement?.height ?? 1)));
+        const rotationDeg = num('rotationDeg', L.smartPlacement?.rotationDeg ?? 0);
         st.setDocument({
           ...st.document,
           layers: {
@@ -555,10 +530,7 @@ export function applyActionStepsToSessionMirror(
       }
       case 'cropDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
-        const height = Math.max(
-          1,
-          Math.round(num('height', st.document.height)),
-        );
+        const height = Math.max(1, Math.round(num('height', st.document.height)));
         st.setDocument({
           ...st.document,
           width,
@@ -602,12 +574,7 @@ export function applyActionStepsToSessionMirror(
         const dh = st.document.height;
         if (!sel || sel.width < 1 || sel.height < 1) {
           st.setSelection({ x: 0, y: 0, width: dw, height: dh });
-        } else if (
-          sel.x <= 0 &&
-          sel.y <= 0 &&
-          sel.width >= dw &&
-          sel.height >= dh
-        ) {
+        } else if (sel.x <= 0 && sel.y <= 0 && sel.width >= dw && sel.height >= dh) {
           st.setSelection(null);
         } else {
           // Honest partial: keep selection AABB (paint invert is source of truth).
@@ -636,11 +603,7 @@ export function applyActionStepsToSessionMirror(
               height: Math.max(1, y1 - y),
             });
           } else {
-            const half = Math.min(
-              param,
-              Math.floor(sel.width / 2),
-              Math.floor(sel.height / 2),
-            );
+            const half = Math.min(param, Math.floor(sel.width / 2), Math.floor(sel.height / 2));
             st.setSelection({
               x: sel.x + half,
               y: sel.y + half,
@@ -767,10 +730,7 @@ export function applyActionStepsToSessionMirror(
       }
       case 'resizeDocument': {
         const width = Math.max(1, Math.round(num('width', st.document.width)));
-        const height = Math.max(
-          1,
-          Math.round(num('height', st.document.height)),
-        );
+        const height = Math.max(1, Math.round(num('height', st.document.height)));
         st.setDocument({
           ...st.document,
           width,
@@ -783,12 +743,11 @@ export function applyActionStepsToSessionMirror(
       }
       case 'convertProfile': {
         const profileId = str('profileId') || 'srgb';
-        const space =
-          /display.?p3|p3/i.test(profileId)
-            ? 'displayP3'
-            : /adobe/i.test(profileId)
-              ? 'adobeRgb'
-              : 'srgb';
+        const space = /display.?p3|p3/i.test(profileId)
+          ? 'displayP3'
+          : /adobe/i.test(profileId)
+            ? 'adobeRgb'
+            : 'srgb';
         st.setDocument({
           ...st.document,
           colorSpace: space,
@@ -808,9 +767,8 @@ export function applyActionStepsToSessionMirror(
 /** Present paint after core Action play (viewport canvas). */
 async function presentAfterCorePlay(): Promise<void> {
   try {
-    const { coreDocumentHasPixels, coreFlattenToCanvas } = await import(
-      '../../viewport/corePaint.js'
-    );
+    const { coreDocumentHasPixels, coreFlattenToCanvas } =
+      await import('../../viewport/corePaint.js');
     if (!coreDocumentHasPixels()) return;
     const d = useSessionStore.getState().document;
     const canvas = globalThis.document?.querySelector?.<HTMLCanvasElement>(
@@ -839,9 +797,7 @@ export async function playNamedAction(
   try {
     // Prefer wasm DocTree + paint play when core exposes playAction (**P6-02**).
     try {
-      const { corePlayAction, isCorePaintAvailable } = await import(
-        '../../viewport/corePaint.js'
-      );
+      const { corePlayAction, isCorePaintAvailable } = await import('../../viewport/corePaint.js');
       if (isCorePaintAvailable()) {
         const ok = await corePlayAction({
           name: action.name,

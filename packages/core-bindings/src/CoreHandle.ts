@@ -131,9 +131,7 @@ export interface CoreHandle {
   /**
    * Coarse artboard op on DocTree (**P6-15**). Payload is op-specific JSON.
    */
-  artboardOp?(
-    request: Record<string, unknown>,
-  ): Promise<Result<unknown, CoreError>>;
+  artboardOp?(request: Record<string, unknown>): Promise<Result<unknown, CoreError>>;
 
   /**
    * Append to the open batch for a document. `03` §6.3: `CoreClient` "does not forward

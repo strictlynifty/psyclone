@@ -66,7 +66,13 @@ mod tests {
     fn attaches_blocks() {
         let mut arch = PsyArchive::default();
         let mut bag = PreserveBag::new();
-        bag.push(OpaqueBlock::new("8BIM", "abcd", 0, vec![1, 2, 3], OpaqueAttachment::Document));
+        bag.push(OpaqueBlock::new(
+            "8BIM",
+            "abcd",
+            0,
+            vec![1, 2, 3],
+            OpaqueAttachment::Document,
+        ));
         attach_preserve_bag(&mut arch, &bag);
         assert_eq!(count_psd_attachments(&arch), 1);
     }

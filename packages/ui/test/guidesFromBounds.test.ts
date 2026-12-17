@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  guidesFromBounds,
-  mergeGuides,
-} from '../src/viewport/guidesFromBounds.js';
+import { guidesFromBounds, mergeGuides } from '../src/viewport/guidesFromBounds.js';
 
 describe('guidesFromBounds', () => {
   it('returns four guides for a valid rect', () => {

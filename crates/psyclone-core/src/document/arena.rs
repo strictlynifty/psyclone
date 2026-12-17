@@ -47,9 +47,7 @@ pub enum LayerBody {
         isolated: bool,
     },
     /// Embedded/linked smart object (P3-09).
-    SmartObject {
-        smart: Box<SmartObject>,
-    },
+    SmartObject { smart: Box<SmartObject> },
 }
 
 impl Layer {
@@ -111,8 +109,8 @@ impl Layer {
 #[derive(Debug, Clone, Default)]
 pub struct LayerArena {
     slots: Vec<Option<Layer>>,
-        generations: Vec<u32>,
-        free: Vec<u32>,
+    generations: Vec<u32>,
+    free: Vec<u32>,
     /// Identity â†’ handle. Never persisted.
     index: HashMap<LayerId, LayerHandle>,
 }

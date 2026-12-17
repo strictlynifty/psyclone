@@ -4,6 +4,8 @@
  * re-pick; entries still drive the menu and Clear Recent.
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 export const RECENT_STORAGE_KEY = 'psy.recent.v1';
 export const RECENT_MAX = 12;
 
@@ -17,9 +19,7 @@ export interface RecentDocumentEntry {
 }
 
 export function loadRecent(
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): RecentDocumentEntry[] {
   if (!storage) return [];
   try {
@@ -43,16 +43,11 @@ export function loadRecent(
 
 export function saveRecent(
   entries: readonly RecentDocumentEntry[],
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): void {
   if (!storage) return;
   try {
-    storage.setItem(
-      RECENT_STORAGE_KEY,
-      JSON.stringify(entries.slice(0, RECENT_MAX)),
-    );
+    storage.setItem(RECENT_STORAGE_KEY, JSON.stringify(entries.slice(0, RECENT_MAX)));
   } catch {
     /* private mode */
   }
@@ -66,16 +61,12 @@ export function pushRecent(
     id?: string;
     openedAt?: number;
   },
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): RecentDocumentEntry[] {
   const title = entry.title.trim() || 'Untitled';
   const format = entry.format || 'unknown';
   const next: RecentDocumentEntry = {
-    id:
-      entry.id ??
-      `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    id: entry.id ?? `r-${Date.now().toString(36)}-${idSuffix(4)}`,
     title,
     format,
     width: Math.max(0, Math.round(entry.width)),
@@ -83,11 +74,7 @@ export function pushRecent(
     openedAt: entry.openedAt ?? Date.now(),
   };
   const prev = loadRecent(storage).filter(
-    (e) =>
-      !(
-        e.title.toLowerCase() === title.toLowerCase() &&
-        e.format === format
-      ),
+    (e) => !(e.title.toLowerCase() === title.toLowerCase() && e.format === format),
   );
   const list = [next, ...prev].slice(0, RECENT_MAX);
   saveRecent(list, storage);
@@ -95,9 +82,7 @@ export function pushRecent(
 }
 
 export function clearRecent(
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): void {
   saveRecent([], storage);
 }

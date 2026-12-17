@@ -12,7 +12,7 @@ import {
 describe('blendModeIndex', () => {
   it('maps normative table anchors', () => {
     expect(blendModeIndex('norm')).toBe(0);
-    expect(blendModeIndex('mul')).toBe(3); // pad to mul 
+    expect(blendModeIndex('mul')).toBe(3); // pad to mul
     expect(blendModeIndex('mul ')).toBe(3);
     expect(blendModeIndex('scrn')).toBe(8);
     expect(blendModeIndex('over')).toBe(12);

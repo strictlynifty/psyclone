@@ -1,4 +1,4 @@
-﻿//! Filter Gallery host — **P6-18**.
+//! Filter Gallery host — **P6-18**.
 //! Artistic / Brush Strokes / Sketch / Texture / Stylize — lightweight CPU stubs.
 //! Real Photoshop galleries are multi-pass; these are honest preview approximations.
 

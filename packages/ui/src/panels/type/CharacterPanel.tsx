@@ -33,12 +33,12 @@ export interface CharacterStyleVM {
   scaleX: number;
   /** Vertical scale % (100 = normal). */
   scaleY: number;
-  antiAlias: "none" | "sharp" | "crisp" | "strong" | "smooth";
+  antiAlias: 'none' | 'sharp' | 'crisp' | 'strong' | 'smooth';
   fill: string;
 }
 
 export const DEFAULT_CHARACTER: CharacterStyleVM = {
-  fontFamily: "sans-serif",
+  fontFamily: 'sans-serif',
   fontSize: 12,
   leading: 0,
   tracking: 0,
@@ -51,8 +51,8 @@ export const DEFAULT_CHARACTER: CharacterStyleVM = {
   baselineShift: 0,
   scaleX: 100,
   scaleY: 100,
-  antiAlias: "smooth",
-  fill: "#000000",
+  antiAlias: 'smooth',
+  fill: '#000000',
 };
 
 export interface CharacterPanelProps {
@@ -73,7 +73,10 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
   }, []);
 
   return (
-    <div className="psy-character-panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div
+      className="psy-character-panel"
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+    >
       <label>
         {t('char.font')}
         {fonts.length > 0 ? (
@@ -172,9 +175,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           type="checkbox"
           data-testid="char-strikethrough"
           checked={value.strikethrough}
-          onChange={(e) =>
-            onChange({ ...value, strikethrough: e.target.checked })
-          }
+          onChange={(e) => onChange({ ...value, strikethrough: e.target.checked })}
         />
         {t('char.strikethrough')}
       </label>
@@ -232,7 +233,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           onChange={(e) =>
             onChange({
               ...value,
-              antiAlias: e.target.value as CharacterStyleVM["antiAlias"],
+              antiAlias: e.target.value as CharacterStyleVM['antiAlias'],
             })
           }
         >
@@ -252,9 +253,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           onChange={(e) => onChange({ ...value, fill: e.target.value })}
         />
       </label>
-      <p style={{ fontSize: 11, opacity: 0.7, margin: 0 }}>
-        {t('char.vectorHint')}
-      </p>
+      <p style={{ fontSize: 11, opacity: 0.7, margin: 0 }}>{t('char.vectorHint')}</p>
       <button
         type="button"
         data-testid="char-apply-range"
@@ -275,8 +274,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           );
           const a = g.__psyTypeSelStart ?? 0;
           const b =
-            g.__psyTypeSelEnd ??
-            Math.min(full.length, Math.max(1, Math.floor(full.length / 2)));
+            g.__psyTypeSelEnd ?? Math.min(full.length, Math.max(1, Math.floor(full.length / 2)));
           const next = applyStyleToRange(full, base, a, b, {
             family: value.fontFamily,
             sizePx: value.fontSize,
@@ -284,9 +282,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
             italic: value.fauxItalic,
           });
           typeToolSettings.styleRuns =
-            next.length > 0
-              ? next
-              : singleStyleRun(full, value.fontFamily, value.fontSize);
+            next.length > 0 ? next : singleStyleRun(full, value.fontFamily, value.fontSize);
           typeToolSettings.family = value.fontFamily;
           typeToolSettings.sizePx = value.fontSize;
           typeToolSettings.fauxBold = value.fauxBold;
@@ -303,9 +299,7 @@ export function CharacterPanel({ value, onChange }: CharacterPanelProps) {
           typeToolSettings.antiAlias = value.antiAlias;
           useSessionStore
             .getState()
-            .setStatusMessage(
-              `Character applied to range ${a}–${b} · ${next.length} style run(s)`,
-            );
+            .setStatusMessage(`Character applied to range ${a}–${b} · ${next.length} style run(s)`);
         }}
       >
         Apply to selection range

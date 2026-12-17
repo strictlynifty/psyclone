@@ -113,9 +113,7 @@ export function opaqueKeys(bag: PreserveBag): string[] {
  * Convert preserve bag into per-owner extraTagged maps for write re-emit.
  * Key collisions keep the lowest ordinal.
  */
-export function extraTaggedByOwner(
-  bag: PreserveBag,
-): Record<string, Record<string, Uint8Array>> {
+export function extraTaggedByOwner(bag: PreserveBag): Record<string, Record<string, Uint8Array>> {
   const byOwner: Record<string, Record<string, Uint8Array>> = {};
   const sorted = bag.blocks.slice().sort((a, b) => a.ordinal - b.ordinal);
   for (const b of sorted) {

@@ -3,7 +3,7 @@
  * An unknown key/OSType is a **normal outcome**, never a hard failure.
  */
 
-import type { DescValue } from './read.js';
+import type { DescValue } from './types.js';
 
 /**
  * Fixed-size OSTypes (bytes of payload after the 4-char type tag).

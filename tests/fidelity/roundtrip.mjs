@@ -28,8 +28,7 @@ function scanOpaqueBlocks(buf) {
   let off = 0;
   let ordinal = 0;
   while (off + 12 <= buf.length && ordinal < 10_000) {
-    const sig =
-      String.fromCharCode(buf[off], buf[off + 1], buf[off + 2], buf[off + 3]);
+    const sig = String.fromCharCode(buf[off], buf[off + 1], buf[off + 2], buf[off + 3]);
     if (sig !== '8BIM' && sig !== '8B64') {
       off += 1;
       continue;
@@ -70,11 +69,7 @@ function scanOpaqueBlocks(buf) {
 
 function isPsd(buf) {
   return (
-    buf.length >= 26 &&
-    buf[0] === 0x38 &&
-    buf[1] === 0x42 &&
-    buf[2] === 0x50 &&
-    buf[3] === 0x53
+    buf.length >= 26 && buf[0] === 0x38 && buf[1] === 0x42 && buf[2] === 0x50 && buf[3] === 0x53
   );
 }
 
@@ -92,7 +87,13 @@ async function main() {
   // Adversarial opaque self-check
   {
     const blocks = [
-      { signature: '8B64', key: 'big ', ordinal: 0, largeLength: true, data: new Uint8Array([9, 8, 7]) },
+      {
+        signature: '8B64',
+        key: 'big ',
+        ordinal: 0,
+        largeLength: true,
+        data: new Uint8Array([9, 8, 7]),
+      },
       { signature: '8BIM', key: 'zzz ', ordinal: 2, data: new Uint8Array([1]) },
       { signature: '8BIM', key: 'aaa ', ordinal: 1, data: new Uint8Array([1, 2, 3]) },
     ];

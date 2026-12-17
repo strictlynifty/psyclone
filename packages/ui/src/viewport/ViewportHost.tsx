@@ -26,7 +26,10 @@ export interface ViewportHostProps {
    */
   readonly transferToOffscreen?: boolean;
   /** Called once with the OffscreenCanvas (or the canvas itself if not transferring). */
-  readonly onSurfaceReady?: (surface: OffscreenCanvas | HTMLCanvasElement, geometry: ViewportGeometry) => void;
+  readonly onSurfaceReady?: (
+    surface: OffscreenCanvas | HTMLCanvasElement,
+    geometry: ViewportGeometry,
+  ) => void;
   /** Geometry change (resize / DPR). */
   readonly onGeometry?: (geometry: ViewportGeometry) => void;
   readonly className?: string;
@@ -88,10 +91,7 @@ export function ViewportHost(props: ViewportHostProps): React.ReactElement {
 
     if (!readyNotified.current) {
       readyNotified.current = true;
-      if (
-        transferToOffscreen &&
-        typeof canvas.transferControlToOffscreen === 'function'
-      ) {
+      if (transferToOffscreen && typeof canvas.transferControlToOffscreen === 'function') {
         transferred.current = true;
         const off = canvas.transferControlToOffscreen();
         off.width = geo.deviceWidth;

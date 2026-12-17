@@ -72,9 +72,13 @@ pub enum AdjustmentParams {
     },
     Invert,
     /// Levels of grey 2..=255.
-    Posterize { levels: u8 },
+    Posterize {
+        levels: u8,
+    },
     /// Threshold 0..=255.
-    Threshold { level: u8 },
+    Threshold {
+        level: u8,
+    },
     /// Map luminance through a two-stop gradient (simplified).
     GradientMap {
         black: [u8; 3],
@@ -222,7 +226,11 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
             let l2 = (l + *lightness / 100.0).clamp(0.0, 1.0);
             hsl_to_rgb(h2, s2, l2)
         }
-        AdjustmentParams::Levels { black, white, gamma } => {
+        AdjustmentParams::Levels {
+            black,
+            white,
+            gamma,
+        } => {
             let f = |x: f32| {
                 let t = ((x - black) / (white - black).max(1e-6)).clamp(0.0, 1.0);
                 t.powf(1.0 / gamma.max(0.01))
@@ -251,10 +259,9 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
                 (ch + d / 100.0).clamp(0.0, 1.0)
             };
             (f(r, 0), f(g, 1), f(b, 2))
-        },
+        }
         AdjustmentParams::BlackAndWhite { weights } => {
-            let y = (r * weights[0] + g * weights[1] + b * weights[2])
-                .clamp(0.0, 1.0);
+            let y = (r * weights[0] + g * weights[1] + b * weights[2]).clamp(0.0, 1.0);
             (y, y, y)
         }
         AdjustmentParams::Posterize { levels } => {
@@ -270,9 +277,8 @@ pub fn apply_adjustment_rgb(p: &AdjustmentParams, r: f32, g: f32, b: f32) -> (f3
         }
         AdjustmentParams::GradientMap { black, white } => {
             let y = (0.299 * r + 0.587 * g + 0.114 * b).clamp(0.0, 1.0);
-            let lerp = |c0: u8, c1: u8| {
-                (f32::from(c0) / 255.0) * (1.0 - y) + (f32::from(c1) / 255.0) * y
-            };
+            let lerp =
+                |c0: u8, c1: u8| (f32::from(c0) / 255.0) * (1.0 - y) + (f32::from(c1) / 255.0) * y;
             (
                 lerp(black[0], white[0]),
                 lerp(black[1], white[1]),

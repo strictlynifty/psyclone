@@ -44,9 +44,7 @@ export function usePatchTool(): void {
 
   useEffect(() => {
     if (tool !== 'patch') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -79,9 +77,7 @@ export function usePatchTool(): void {
     const paintOverlay = (): void => {
       const sel = useSessionStore.getState().selection;
       const end = dragEnd.current;
-      const ov = document.getElementById(
-        'psy-ants-overlay',
-      ) as HTMLCanvasElement | null;
+      const ov = document.getElementById('psy-ants-overlay') as HTMLCanvasElement | null;
       if (!ov || !sel || !end || !dragging.current) return;
       const ctx = ov.getContext('2d');
       if (!ctx) return;
@@ -130,15 +126,11 @@ export function usePatchTool(): void {
       if (e.button !== 0) return;
       const sel = useSessionStore.getState().selection;
       if (!sel || sel.width < 1 || sel.height < 1) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Patch: make a selection first');
+        useSessionStore.getState().setStatusMessage('Patch: make a selection first');
         return;
       }
       if (!isCorePaintAvailable() || !activeLayerId) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Patch: core paint not ready');
+        useSessionStore.getState().setStatusMessage('Patch: core paint not ready');
         return;
       }
       const p = map(e);
@@ -146,9 +138,7 @@ export function usePatchTool(): void {
       dragging.current = true;
       dragEnd.current = p;
       canvas.setPointerCapture(e.pointerId);
-      useSessionStore
-        .getState()
-        .setStatusMessage('Patch: drag to source, release to commit');
+      useSessionStore.getState().setStatusMessage('Patch: drag to source, release to commit');
       e.preventDefault();
     };
 
@@ -171,10 +161,7 @@ export function usePatchTool(): void {
       const end = dragEnd.current;
       dragEnd.current = null;
       if (!sel || !end || !activeLayerId) return;
-      const { offX, offY } = patchOffsetFromDrag(
-        { x: sel.x, y: sel.y },
-        end,
-      );
+      const { offX, offY } = patchOffsetFromDrag({ x: sel.x, y: sel.y }, end);
       const heal = getPatchHeal();
       const sampleAll = getPatchSampleAll();
       const feather = getPatchFeather();
@@ -185,15 +172,9 @@ export function usePatchTool(): void {
       void (async () => {
         let patternId = '';
         if (usePat) {
-          const {
-            resolveFillPatternId,
-            getPatternPixels,
-            listPatterns,
-          } = await import('../patterns/patternStore.js');
-          const {
-            coreDefinePaintPattern,
-            isCorePaintAvailable,
-          } = await import('./corePaint.js');
+          const { resolveFillPatternId, getPatternPixels, listPatterns } =
+            await import('../patterns/patternStore.js');
+          const { coreDefinePaintPattern, isCorePaintAvailable } = await import('./corePaint.js');
           const pid = resolveFillPatternId();
           if (!pid || !isCorePaintAvailable()) {
             useSessionStore
@@ -204,13 +185,7 @@ export function usePatchTool(): void {
           const px = getPatternPixels(pid);
           const meta = listPatterns().find((p) => p.id === pid);
           if (px && meta) {
-            await coreDefinePaintPattern(
-              pid,
-              meta.name,
-              meta.width,
-              meta.height,
-              px,
-            );
+            await coreDefinePaintPattern(pid, meta.name, meta.width, meta.height, px);
           }
           patternId = pid;
         }
@@ -228,11 +203,13 @@ export function usePatchTool(): void {
           patternId,
         );
         present();
-        useSessionStore.getState().setStatusMessage(
-          ok
-            ? patchStatusLabel(offX, offY, heal, sampleAll, destination)
-            : 'Patch failed — need selection in core (draw marquee first)',
-        );
+        useSessionStore
+          .getState()
+          .setStatusMessage(
+            ok
+              ? patchStatusLabel(offX, offY, heal, sampleAll, destination)
+              : 'Patch failed — need selection in core (draw marquee first)',
+          );
         if (ok) useSessionStore.getState().markDirty();
       });
     };

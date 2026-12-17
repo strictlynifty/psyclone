@@ -147,13 +147,13 @@ export function compositeToCanvas(
   const cell = Math.max(8, Math.floor(12 * dpr));
   for (let y = 0; y < canvas.height; y += cell) {
     for (let x = 0; x < canvas.width; x += cell) {
-      ctx.fillStyle = ((x / cell) | 0) + ((y / cell) | 0) & 1 ? '#333' : '#2a2a2a';
+      ctx.fillStyle = (((x / cell) | 0) + ((y / cell) | 0)) & 1 ? '#333' : '#2a2a2a';
       ctx.fillRect(x, y, cell, cell);
     }
   }
   if (docW <= 0 || docH <= 0) return;
   const pad = 24 * dpr;
-  const { scale, ox, oy, dw, dh } = fitDocumentScale(
+  const { ox, oy, dw, dh } = fitDocumentScale(
     canvas.width,
     canvas.height,
     docW,

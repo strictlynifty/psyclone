@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { shapeReeditSessionFromMeta } from '../src/viewport/useShapeTool.js';
 import { totalAdvance, resolveAdvances, stubAdvances } from '../src/tools/type/textLayout.js';
-import {
-  bagFromTier3Other,
-  countOpaque,
-  emptyPreserveBag,
-  opaqueKeys,
-} from '@psyclone/psd-ts';
+import { bagFromTier3Other, countOpaque, emptyPreserveBag, opaqueKeys } from '@psyclone/psd-ts';
 
 describe('shape re-edit seed P3-13', () => {
   it('maps meta to drag corners', () => {
@@ -45,9 +40,7 @@ describe('shape re-edit seed P3-13', () => {
 describe('resolveAdvances P3-16', () => {
   it('returns stub when no host face', async () => {
     const r = await resolveAdvances('Hi', 'NoSuchFontXYZ', 20);
-    expect(
-      r.source === 'stub' || r.source === 'host' || r.source === 'core',
-    ).toBe(true);
+    expect(r.source === 'stub' || r.source === 'host' || r.source === 'core').toBe(true);
     expect(r.advances.length).toBe(2);
     expect(totalAdvance(stubAdvances('aa', 20).advances)).toBe(20);
   });

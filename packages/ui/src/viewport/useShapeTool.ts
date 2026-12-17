@@ -7,14 +7,8 @@ import { useEffect, useRef } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  rasterizeShape,
-  type ShapeKind,
-} from '../tools/shape/shapeRaster.js';
-import {
-  isShapeToolId,
-  shapeKindFromToolId,
-} from '../tools/shapeToolIds.js';
+import { rasterizeShape, type ShapeKind } from '../tools/shape/shapeRaster.js';
+import { isShapeToolId, shapeKindFromToolId } from '../tools/shapeToolIds.js';
 import {
   coreClearLayerRect,
   coreEnsureLayer,
@@ -74,9 +68,7 @@ export function shapeReeditSessionFromMeta(
   dash?: boolean;
 } {
   const kind = (
-    ['rect', 'ellipse', 'polygon', 'line'].includes(meta.shapeKind)
-      ? meta.shapeKind
-      : 'rect'
+    ['rect', 'ellipse', 'polygon', 'line'].includes(meta.shapeKind) ? meta.shapeKind : 'rect'
   ) as ShapeKind;
   return {
     layerId,
@@ -138,9 +130,7 @@ export async function beginShapeReedit(layerId: string): Promise<boolean> {
   pendingShapeReeditId = layerId;
   useSessionStore.getState().setActiveLayer(layerId);
   useSessionStore.getState().setActiveTool('shape');
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (canvas) {
     const v = useSessionStore.getState().view;
     await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
@@ -191,9 +181,7 @@ export function useShapeTool(): void {
     }
     // Toolbar flyout member sets kind (`02` Shape slot).
     shapeToolSettings.kind = shapeKindFromToolId(tool);
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const reedit = takePendingShapeReedit();
@@ -294,8 +282,7 @@ export function useShapeTool(): void {
       } else if (shapeToolSettings.kind === 'polygon') {
         const cx = (lx0 + lx1) / 2;
         const cy = (ly0 + ly1) / 2;
-        const radius =
-          Math.max(0.5, Math.min(Math.abs(lx1 - lx0), Math.abs(ly1 - ly0)) / 2);
+        const radius = Math.max(0.5, Math.min(Math.abs(lx1 - lx0), Math.abs(ly1 - ly0)) / 2);
         const sides = 6;
         ctx.beginPath();
         for (let i = 0; i < sides; i++) {
@@ -488,9 +475,7 @@ export function useShapeTool(): void {
             useSessionStore.getState().markDirty();
           }
           const mode = reeditId ? 're-edit' : 'live shape layer';
-          useSessionStore
-            .getState()
-            .setStatusMessage(`Shape: ${label} committed (${mode})`);
+          useSessionStore.getState().setStatusMessage(`Shape: ${label} committed (${mode})`);
           try {
             const { journalCommit, loadJournal } = await import('../history/crashJournal.js');
             journalCommit(

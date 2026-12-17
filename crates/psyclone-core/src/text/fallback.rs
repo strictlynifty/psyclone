@@ -38,7 +38,7 @@ pub fn script_of(cp: u32) -> Script {
         0x0300..=0x036F | 0x200B..=0x200D => Script::Common,
         0x0000..=0x024F | 0x1E00..=0x1EFF => Script::Latin,
         0x0370..=0x03FF => Script::Greek,
-        0x0400..=0x04FF | 0x0500..=0x052F => Script::Cyrillic,
+        0x0400..=0x052F => Script::Cyrillic,
         0x0590..=0x05FF => Script::Hebrew,
         0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF => Script::Arabic,
         0x0E00..=0x0E7F => Script::Thai,
@@ -133,7 +133,8 @@ impl FallbackChain {
     pub fn metrics(&self, text: &str) -> FallbackMetrics {
         let mut total = 0u32;
         let mut tofu = 0u32;
-        let mut by_face: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
+        let mut by_face: std::collections::BTreeMap<String, u32> =
+            std::collections::BTreeMap::new();
         for c in text.chars() {
             total += 1;
             match self.resolve(c as u32) {
@@ -305,7 +306,11 @@ pub fn itemize_with_chain(
 
 /// Full resolve: itemize + tofu/substitution counts. Original family never mutated.
 #[must_use]
-pub fn resolve_fallback(text: &str, requested_family: &str, chain: &FallbackChain) -> FallbackResolve {
+pub fn resolve_fallback(
+    text: &str,
+    requested_family: &str,
+    chain: &FallbackChain,
+) -> FallbackResolve {
     let runs = itemize_with_chain(text, requested_family, chain);
     let tofu_clusters = runs.iter().filter(|r| r.face_id.is_none()).count() as u32;
     let substitution_count = runs.iter().filter(|r| r.substituted).count() as u32;
@@ -344,7 +349,7 @@ pub fn is_all_notdef(glyph_ids: &[u16]) -> bool {
 /// True when any glyph is `.notdef`.
 #[must_use]
 pub fn has_notdef(glyph_ids: &[u16]) -> bool {
-    glyph_ids.iter().any(|&g| g == 0)
+    glyph_ids.contains(&0)
 }
 
 /// Font-fallback metrics for a string (**P3-16 / exit #6**).
@@ -441,8 +446,14 @@ mod tests {
     #[test]
     fn latin_and_cjk_resolve() {
         let chain = FallbackChain::new(default_policy_faces());
-        assert_eq!(chain.resolve('A' as u32).map(|f| f.id.as_str()), Some("latin"));
-        assert_eq!(chain.resolve('中' as u32).map(|f| f.id.as_str()), Some("cjk"));
+        assert_eq!(
+            chain.resolve('A' as u32).map(|f| f.id.as_str()),
+            Some("latin")
+        );
+        assert_eq!(
+            chain.resolve('中' as u32).map(|f| f.id.as_str()),
+            Some("cjk")
+        );
         assert!(chain.covers_text("Hi中"));
     }
 
@@ -521,7 +532,10 @@ mod tests {
         // Original family preserved at resolve level even when substituted.
         let res = resolve_fallback("A中", "MyFont", &chain);
         assert_eq!(res.original_family, "MyFont");
-        assert!(res.substitution_count >= 1, "MyFont not in chain → substituted");
+        assert!(
+            res.substitution_count >= 1,
+            "MyFont not in chain → substituted"
+        );
     }
 
     #[test]

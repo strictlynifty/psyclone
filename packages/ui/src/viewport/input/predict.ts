@@ -27,8 +27,7 @@ export function collectPrediction(ev: PointerEvent): PredictionFrame {
   const committed: PredictedPoint[] = [];
   const predicted: PredictedPoint[] = [];
 
-  const coalesced =
-    typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : [ev];
+  const coalesced = typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : [ev];
   for (const e of coalesced) {
     committed.push({
       x: e.clientX,
@@ -69,6 +68,8 @@ export function retractPredictions(prev: PredictionFrame | null): readonly numbe
 
 /** Whether the environment claims prediction support. */
 export function predictionSupported(): boolean {
-  return typeof PointerEvent !== 'undefined' &&
-    typeof PointerEvent.prototype.getPredictedEvents === 'function';
+  return (
+    typeof PointerEvent !== 'undefined' &&
+    typeof PointerEvent.prototype.getPredictedEvents === 'function'
+  );
 }

@@ -20,10 +20,7 @@ import {
   isCorePaintAvailable,
 } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
-import {
-  clampMarqueeToDoc,
-  marqueeRectFromDrag,
-} from '../layers/marqueeRect.js';
+import { clampMarqueeToDoc, marqueeRectFromDrag } from '../layers/marqueeRect.js';
 import {
   combineModeFromModifiers,
   combineModeLabel,
@@ -43,9 +40,7 @@ export function useMarqueeTool(): void {
   // Draw selection overlay after present (repaint path also redraws — soft).
   useEffect(() => {
     if (!selection || selection.width < 1 || selection.height < 1) return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -76,9 +71,7 @@ export function useMarqueeTool(): void {
 
   useEffect(() => {
     if (tool !== 'marquee' && tool !== 'ellipse') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
     const isEllipse = tool === 'ellipse';
 
@@ -115,13 +108,7 @@ export function useMarqueeTool(): void {
     ): void => {
       if (isCorePaintAvailable()) {
         if (isEllipse) {
-          void coreSetSelectionEllipse(
-            sel.x,
-            sel.y,
-            sel.width,
-            sel.height,
-            mode,
-          );
+          void coreSetSelectionEllipse(sel.x, sel.y, sel.width, sel.height, mode);
         } else {
           void coreSetSelectionRect(sel.x, sel.y, sel.width, sel.height, mode);
         }
@@ -183,9 +170,7 @@ export function useMarqueeTool(): void {
         constrain: e.shiftKey,
         fromCenter: e.altKey,
       });
-      useSessionStore
-        .getState()
-        .setSelection(clampMarqueeToDoc(raw, width, height));
+      useSessionStore.getState().setSelection(clampMarqueeToDoc(raw, width, height));
     };
 
     const onUp = (e: PointerEvent): void => {
@@ -198,11 +183,7 @@ export function useMarqueeTool(): void {
       }
       const sel = useSessionStore.getState().selection;
       if (sel) {
-        commitSel(
-          sel,
-          combineMode,
-          isEllipse ? 'Ellipse' : 'Marquee',
-        );
+        commitSel(sel, combineMode, isEllipse ? 'Ellipse' : 'Marquee');
       }
     };
 
@@ -231,14 +212,7 @@ export function useMarqueeTool(): void {
           );
           const v = useSessionStore.getState().view;
           if (canvas) {
-            void coreFlattenToCanvas(
-              canvas,
-              doc.width,
-              doc.height,
-              v.zoom,
-              v.panX,
-              v.panY,
-            );
+            void coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
           }
           useSessionStore.getState().setStatusMessage('Cleared selection on active layer');
         }

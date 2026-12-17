@@ -222,7 +222,8 @@ fn rounded_rect_path(x: f32, y: f32, w: f32, h: f32, mut r: f32) -> PathData {
         closed: true,
     };
     // Top edge left → right
-    sp.anchors.push(Anchor::smooth(x + r, y, [x + r, y], [x + r + k, y]));
+    sp.anchors
+        .push(Anchor::smooth(x + r, y, [x + r, y], [x + r + k, y]));
     sp.anchors.push(Anchor::smooth(
         x + w - r,
         y,
@@ -262,12 +263,8 @@ fn rounded_rect_path(x: f32, y: f32, w: f32, h: f32, mut r: f32) -> PathData {
         [x, y + h - r + k],
         [x, y + h - r - k],
     ));
-    sp.anchors.push(Anchor::smooth(
-        x,
-        y + r,
-        [x, y + r + k],
-        [x, y + r],
-    ));
+    sp.anchors
+        .push(Anchor::smooth(x, y + r, [x, y + r + k], [x, y + r]));
     PathData::from_subpath(sp)
 }
 
@@ -327,7 +324,13 @@ mod tests {
 
     #[test]
     fn line_and_ellipse_constructors() {
-        let e = ShapeLayer::ellipse(5.0, 5.0, 3.0, 2.0, FillContent::Solid(SolidColor::default()));
+        let e = ShapeLayer::ellipse(
+            5.0,
+            5.0,
+            3.0,
+            2.0,
+            FillContent::Solid(SolidColor::default()),
+        );
         assert!(e.path.subpaths[0].closed);
         assert!(e.stroke.is_some());
         let ln = ShapeLayer::line(0.0, 0.0, 10.0, 0.0, ShapeStroke::default());

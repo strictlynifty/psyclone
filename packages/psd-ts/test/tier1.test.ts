@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  PsdReadError,
-  readPsdHeader,
-  readPsdTier1,
-  sniffPsdSignature,
-} from '../src/index.js';
+import { PsdReadError, readPsdHeader, readPsdTier1, sniffPsdSignature } from '../src/index.js';
 
 /** Build a minimal 2×2 RGB 8-bit raw composite PSD (no layers, no resources). */
 function buildTinyRgbPsd(): Uint8Array {
@@ -21,7 +16,10 @@ function buildTinyRgbPsd(): Uint8Array {
   const buf = new Uint8Array(total);
   const v = new DataView(buf.buffer);
   // signature
-  buf[0] = 0x38; buf[1] = 0x42; buf[2] = 0x50; buf[3] = 0x53;
+  buf[0] = 0x38;
+  buf[1] = 0x42;
+  buf[2] = 0x50;
+  buf[3] = 0x53;
   v.setUint16(4, 1); // version
   // 6 reserved zeros
   v.setUint16(12, channels);
@@ -30,10 +28,14 @@ function buildTinyRgbPsd(): Uint8Array {
   v.setUint16(22, 8);
   v.setUint16(24, 3); // RGB
   let o = 26;
-  v.setUint32(o, 0); o += 4; // color mode data
-  v.setUint32(o, resLen); o += 4; // resources
-  v.setUint32(o, layerLen); o += 4; // layers
-  v.setUint16(o, 0); o += 2; // raw
+  v.setUint32(o, 0);
+  o += 4; // color mode data
+  v.setUint32(o, resLen);
+  o += 4; // resources
+  v.setUint32(o, layerLen);
+  o += 4; // layers
+  v.setUint16(o, 0);
+  o += 2; // raw
   // R plane red, G green, B blue
   for (let i = 0; i < plane; i++) buf[o++] = 255;
   for (let i = 0; i < plane; i++) buf[o++] = 0;

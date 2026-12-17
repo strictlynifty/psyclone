@@ -57,12 +57,7 @@ export function codeToBackground(code: number): ArtboardBgExport {
   }
 }
 
-function rectItems(
-  top: number,
-  left: number,
-  bottom: number,
-  right: number,
-): DescItem[] {
+function rectItems(top: number, left: number, bottom: number, right: number): DescItem[] {
   // Prefer long for self-round-trip stability (R2 notes artd uses long in places).
   return [
     { key: 'Top ', value: { t: 'long', v: top | 0 } },
@@ -131,10 +126,7 @@ export function encodeArtb(board: ArtboardExport): Uint8Array {
   return withVersion(1, body);
 }
 
-function readLongField(
-  items: readonly DescItem[],
-  key: string,
-): number | undefined {
+function readLongField(items: readonly DescItem[], key: string): number | undefined {
   const it = items.find((i) => i.key === key || i.key.trim() === key.trim());
   if (!it) return undefined;
   if (it.value.t === 'long') return it.value.v;
@@ -143,10 +135,7 @@ function readLongField(
   return undefined;
 }
 
-function readStrField(
-  items: readonly DescItem[],
-  key: string,
-): string | undefined {
+function readStrField(items: readonly DescItem[], key: string): string | undefined {
   const it = items.find((i) => i.key === key || i.key.trim() === key.trim());
   if (it?.value.t === 'str') return it.value.v;
   return undefined;
@@ -155,10 +144,7 @@ function readStrField(
 /**
  * Decode `artb` payload → ArtboardExport (id synthetic if missing).
  */
-export function decodeArtb(
-  data: Uint8Array,
-  fallbackId = 'ab',
-): ArtboardExport | null {
+export function decodeArtb(data: Uint8Array, fallbackId = 'ab'): ArtboardExport | null {
   if (data.length < 8) return null;
   try {
     const { value } = readDescriptor(data, 4);
@@ -356,9 +342,7 @@ export function buildArtboardGroupMarkers(
  * Adversarial: empty membership → markers only (open/close back-to-back).
  * Unknown board ids in membership are ignored (layers stay unassigned).
  */
-export function nestLayersIntoArtboardGroups<
-  T extends { kind?: string; name: string },
->(
+export function nestLayersIntoArtboardGroups<T extends { kind?: string; name: string }>(
   boards: readonly ArtboardExport[],
   layers: readonly T[],
   layerIds: readonly (string | undefined)[],
@@ -487,7 +471,7 @@ export function collectMembershipFromLayerOrder(
   const byName = new Map<string, string>();
   for (const b of boards) byName.set(b.name, b.id);
 
-  let stack: string[] = [];
+  const stack: string[] = [];
   let boardOrdinal = 0;
   for (const L of layers) {
     const artb = L.taggedBlocks['artb'];
@@ -495,9 +479,7 @@ export function collectMembershipFromLayerOrder(
       const decoded = decodeArtb(artb, boards[boardOrdinal]?.id ?? `ab-${boardOrdinal + 1}`);
       boardOrdinal += 1;
       const bid =
-        (decoded && byName.get(decoded.name)) ||
-        decoded?.id ||
-        boards[boardOrdinal - 1]?.id;
+        (decoded && byName.get(decoded.name)) || decoded?.id || boards[boardOrdinal - 1]?.id;
       if (bid) stack.push(bid);
       continue;
     }

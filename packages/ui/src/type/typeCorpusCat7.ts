@@ -19,8 +19,15 @@ export interface TypeCorpusCase {
   readonly kind: TypeCorpusKind;
   readonly text: string;
   readonly point: boolean;
-  readonly styleRuns: readonly { readonly len: number; readonly font: string; readonly size: number }[];
-  readonly paragraphRuns: readonly { readonly len: number; readonly align: 'left' | 'center' | 'right' | 'justify' }[];
+  readonly styleRuns: readonly {
+    readonly len: number;
+    readonly font: string;
+    readonly size: number;
+  }[];
+  readonly paragraphRuns: readonly {
+    readonly len: number;
+    readonly align: 'left' | 'center' | 'right' | 'justify';
+  }[];
   readonly warp?: { readonly style: string; readonly bend: number };
   readonly onPath?: boolean;
   readonly notes: string;
@@ -49,10 +56,7 @@ export interface TypeEngineDataComposite {
   readonly Rendered?: { readonly Shapes?: unknown };
 }
 
-export function runsCoverText(
-  text: string,
-  runs: readonly { readonly len: number }[],
-): boolean {
+export function runsCoverText(text: string, runs: readonly { readonly len: number }[]): boolean {
   const sum = runs.reduce((a, r) => a + r.len, 0);
   return sum === text.length;
 }

@@ -5,11 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import {
-  allCommands,
-  runCommand,
-  type CommandDescriptor,
-} from '@psyclone/ui-state';
+import { allCommands, runCommand, type CommandDescriptor } from '@psyclone/ui-state';
 
 import { t } from '../i18n/index.js';
 
@@ -163,9 +159,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps): ReactNod
           }}
         >
           {rows.length === 0 ? (
-            <li style={{ padding: 12, opacity: 0.7, fontSize: 13 }}>
-              {t('cmd.palette.empty')}
-            </li>
+            <li style={{ padding: 12, opacity: 0.7, fontSize: 13 }}>{t('cmd.palette.empty')}</li>
           ) : (
             rows.map((row, i) => (
               <li key={row.c.id} role="option" aria-selected={i === active}>

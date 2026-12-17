@@ -30,7 +30,11 @@ if (!existsSync(wgslPath)) {
 }
 
 const wgsl = readFileSync(wgslPath, 'utf8');
-if (!wgsl.includes('fn blend(') || !wgsl.includes('fn composite_px(') || !wgsl.includes('fs_composite')) {
+if (
+  !wgsl.includes('fn blend(') ||
+  !wgsl.includes('fn composite_px(') ||
+  !wgsl.includes('fs_composite')
+) {
   fail('composite.wgsl is missing required entry points (blend / composite_px / fs_composite)');
 }
 // All 27 modes: cases 2..26 + default (0/1 Normal/Dissolve).
@@ -50,7 +54,9 @@ const naga = spawnSync('naga', [wgslPath], { encoding: 'utf8' });
 if (naga.status === 0) {
   console.log('codegen:shaders: naga validated composite.wgsl');
 } else if (naga.error && naga.error.code === 'ENOENT') {
-  console.log('codegen:shaders: naga CLI not on PATH — skipping validate (committed GLSL still required)');
+  console.log(
+    'codegen:shaders: naga CLI not on PATH — skipping validate (committed GLSL still required)',
+  );
 } else {
   console.log('codegen:shaders: naga reported issues (non-fatal in Phase 1 if GLSL is committed):');
   if (naga.stderr) console.log(naga.stderr.slice(0, 500));

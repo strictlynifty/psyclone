@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  clampMarqueeToDoc,
-  marqueeRectFromDrag,
-} from '../src/layers/marqueeRect.js';
+import { clampMarqueeToDoc, marqueeRectFromDrag } from '../src/layers/marqueeRect.js';
 
 describe('marqueeRectFromDrag', () => {
   it('normal free drag', () => {

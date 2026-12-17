@@ -4,14 +4,7 @@
  * Does not eval scripts (sandbox); records a run plan + optional stub export.
  * Exit criterion: REQUIRE_CLI_500 processes 500 PSDs with zero crashes.
  */
-import {
-  mkdirSync,
-  writeFileSync,
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve, basename, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -55,11 +48,7 @@ function listPsdFiles(input) {
 
 function isPsd(buf) {
   return (
-    buf.length >= 4 &&
-    buf[0] === 0x38 &&
-    buf[1] === 0x42 &&
-    buf[2] === 0x50 &&
-    buf[3] === 0x53
+    buf.length >= 4 && buf[0] === 0x38 && buf[1] === 0x42 && buf[2] === 0x50 && buf[3] === 0x53
   );
 }
 
@@ -106,7 +95,7 @@ async function main() {
       'psyclone --script <file.ts> --input <dir|file> [--out dir] [--max-files N] [--mem-ceiling-mb N]',
     );
     console.log(
-      'Headless: no GPU (ADR-033). Scripts are not eval\'d; sandbox denies fs/net without grant.',
+      "Headless: no GPU (ADR-033). Scripts are not eval'd; sandbox denies fs/net without grant.",
     );
     console.log('Env: REQUIRE_CLI_200 | REQUIRE_CLI_500 (exit if under-count).');
     process.exit(0);
@@ -120,9 +109,7 @@ async function main() {
   mkdirSync(exportDir, { recursive: true });
 
   // Sandbox hostile check
-  const sandboxUrl = pathToFileURL(
-    join(root, 'packages/scripting/sandbox/index.ts'),
-  ).href;
+  const sandboxUrl = pathToFileURL(join(root, 'packages/scripting/sandbox/index.ts')).href;
   let sandbox = { fetchDenied: false, fsDenied: false };
   try {
     const mod = await import(sandboxUrl);
@@ -178,9 +165,7 @@ async function main() {
         bytes: buf.length,
         ops: [
           'open',
-          textLayer
-            ? `replace-text-layer:${textLayer}`
-            : 'note:no-text-layer-tag',
+          textLayer ? `replace-text-layer:${textLayer}` : 'note:no-text-layer-tag',
           `export-png:${outName}`,
         ],
       });

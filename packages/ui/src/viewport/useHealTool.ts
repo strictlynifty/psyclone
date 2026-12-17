@@ -54,9 +54,7 @@ export function useHealTool(): void {
 
   useEffect(() => {
     if (tool !== 'heal') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     // Source crosshair on ants overlay (doc space → view).
@@ -177,9 +175,7 @@ export function useHealTool(): void {
         setHealSource({ x: p.x, y: p.y });
         useSessionStore
           .getState()
-          .setStatusMessage(
-            `Heal source @ (${Math.floor(p.x)},${Math.floor(p.y)})`,
-          );
+          .setStatusMessage(`Heal source @ (${Math.floor(p.x)},${Math.floor(p.y)})`);
         return;
       }
       const src = getHealSource();

@@ -4,12 +4,12 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::bevel::BevelEmbossParams;
 use super::glow::{InnerGlowParams, OuterGlowParams};
 use super::overlay::{
     ColorOverlayParams, GradientOverlayParams, PatternOverlayParams, SatinParams,
 };
 use super::shadow::{DropShadowParams, InnerShadowParams};
-use super::bevel::BevelEmbossParams;
 use super::stroke::StrokeParams;
 use crate::document::BlendMode;
 
@@ -130,7 +130,10 @@ impl LayerStyle {
                             | super::stroke::StrokePosition::Center
                     )
             })
-            || self.bevel_emboss.as_ref().is_some_and(|b| b.common.enabled && b.size > 0.0)
+            || self
+                .bevel_emboss
+                .as_ref()
+                .is_some_and(|b| b.common.enabled && b.size > 0.0)
     }
 
     /// Scale factor as a multiplier (1.0 = 100%).

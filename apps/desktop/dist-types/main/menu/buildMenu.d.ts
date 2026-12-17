@@ -14,17 +14,18 @@
  * instance. Rebuilding on focus change is the naive approach and it produces a menu
  * that flickers, loses its open state, and behaves differently on macOS than Windows.
  *
- * `09` §5 day 6 wires three real commands and leaves the rest disabled: "most items
- * disabled because there is no document" is literally what the demo script points at.
+ * Command ids match `@psyclone/ui-state` `CommandRegistry` (verb-noun / dotted form).
+ * Renderer `onMenuCommand` → `runCommand(asCommandId(id))`.
  */
 import { Menu, type BrowserWindow, type WebContents } from 'electron';
-/** Commands the menu can dispatch. Ids are Spine §6 verb-noun and match
- * `@psyclone/ui-state`'s `CommandRegistry`. */
+/** Shell-owned ids (not all are dotted). */
 export declare const MENU_COMMANDS: {
-  readonly quitApp: 'QuitApp';
-  readonly showAbout: 'ShowAbout';
-  readonly togglePerfHud: 'TogglePerformanceHud';
+    readonly quitApp: "QuitApp";
+    readonly showAbout: "ShowAbout";
+    readonly togglePerfHud: "TogglePerformanceHud";
 };
+/** Document / edit commands wired into the native menu (registry ids). */
+export declare const MENU_DOC_COMMANDS: readonly ["file.new", "file.open", "file.openRecent", "file.clearRecent", "file.save", "file.saveAs", "file.exportAs", "file.exportPng", "file.exportJpeg", "file.exportWebp", "file.exportTiff", "file.exportBmp", "file.exportTga", "file.exportIco", "file.exportHdr", "file.exportSvg", "file.exportLayers", "file.exportPsd", "file.batch", "file.imageProcessor", "file.variables", "file.runScript", "file.playCurrentAction", "edit.undo", "edit.redo", "edit.commandPalette", "edit.cut", "edit.copy", "edit.copyMerged", "edit.paste", "edit.freeTransform", "edit.flipLayerH", "edit.flipLayerV", "edit.rotateLayer90CW", "edit.rotateLayer90CCW", "image.imageSize", "image.canvasSize", "image.trim", "image.flipHorizontal", "image.flipVertical", "image.modeRgb", "image.modeGrayscale", "image.mode8Bits", "image.mode16Bits", "image.mode32Bits", "image.modeIndexed", "image.modeBitmap", "layer.new", "layer.newGroup", "layer.newSolidFill", "layer.newGradientFill", "layer.newPatternFill", "layer.groupLayers", "layer.ungroup", "layer.duplicate", "layer.delete", "layer.viaCopy", "layer.viaCut", "layer.mergeDown", "layer.mergeVisible", "layer.stampVisible", "layer.flatten", "layer.opacity", "layer.fillOpacity", "layer.newArtboard", "layer.addLayerMask", "layer.rename", "select.all", "select.deselect", "select.reselect", "select.inverse", "select.expand", "select.contract", "select.feather", "select.border", "select.smooth", "select.grow", "select.similar", "select.colourRange", "select.transformSelection", "select.quickMask", "select.saveSelection", "select.loadSelection", "select.allLayers", "select.deselectLayers", "image.assignProfileSrgb", "image.assignProfileAdobe", "image.assignProfileP3", "image.convertToSrgb", "image.convertToAdobe", "image.convertToP3", "filter.gaussianBlur", "filter.unsharpMask", "filter.liquify", "filter.blurGallery", "filter.gallery", "view.zoomIn", "view.zoomOut", "view.fit", "view.actualPixels", "view.rulers", "view.extras", "view.guides", "view.grid", "view.snap", "view.newGuide", "view.newGuideLayout", "view.lockGuides", "view.clearGuides", "view.proofColors", "view.gamutWarning", "view.simulatePaperWhite", "view.displayProfileStatus", "window.info", "window.layers", "window.navigator", "window.history", "window.actions", "window.comps", "window.artboards", "window.properties", "window.color", "window.channels", "window.preferences", "help.humanRequired"];
 /**
  * Build the one template.
  *
@@ -32,17 +33,16 @@ export declare const MENU_COMMANDS: {
  * demo script names: File / Edit / Image / Layer / Select / Filter / View / Window /
  * Help.
  */
-export declare function buildApplicationMenu(
-  send: (target: WebContents, commandId: string) => void,
-  getTarget: () => WebContents | null,
-): Menu;
+export declare function buildApplicationMenu(send: (target: WebContents, commandId: string) => void, getTarget: () => WebContents | null): Menu;
 /**
  * Apply enablement by **mutating the live menu**, never rebuilding (`03` §4 C03).
  *
- * Called on focus change and on every core state transition that changes what is
- * possible. In Phase 0 that is only "is there a document", and the answer is always no.
+ * Shell-owned items always on; document-scoped items follow `hasDocument`.
+ * Phase 3: enable doc items when a document is open (main may still pass false at boot).
  */
-export declare function applyMenuState(state: { readonly hasDocument: boolean }): void;
+export declare function applyMenuState(state: {
+    readonly hasDocument: boolean;
+}): void;
 /** Install the menu. On Windows/Linux this also sets the per-window menu bar. */
 export declare function installApplicationMenu(menu: Menu, window: BrowserWindow | null): void;
 //# sourceMappingURL=buildMenu.d.ts.map

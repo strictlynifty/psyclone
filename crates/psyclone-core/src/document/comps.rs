@@ -165,7 +165,7 @@ pub fn resize_document_canvas(doc: &mut Document, width: i32, height: i32) -> Re
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::document::{first_frac, Document, Layer};
+    use crate::document::{Document, Layer, first_frac};
     use crate::tiles::TileStoreId;
     use psyclone_protocol::{LayerId, LayerPosition, Ulid};
 

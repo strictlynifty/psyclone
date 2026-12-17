@@ -1,6 +1,6 @@
 # 12 — Design System
 
-> **Status:** Draft 1. Conforms to [`_SPINE.md`](_SPINE.md) (NORMATIVE) — Spine §0 fixes the product name as **Psyclone**.
+> **Status:** Draft 1. Conforms to `_SPINE.md` (NORMATIVE) — Spine §0 fixes the product name as **Psyclone**.
 > **Owns:** color, typography, spacing/sizing/radius/elevation, iconography, component states, motion, brand-mark usage, and the token pipeline. **Must not duplicate:** layout, panel/dock structure, shortcuts, or interaction state machines (`02-UI-UX-Specification.md`).
 > **Primary sources:** three mockup images supplied at upload time (`color-palette.jpg`, `ui-mockup.jpg`, `icons.jpg`; provenance in §11) and `02-UI-UX-Specification.md` §1, §2, §12.
 > **Marking convention:** `[INFERRED]` = a value engineered from the mockups but not literally stated by them (ramps, semantic roles, status colors, motion timings). Everything else is transcribed exactly from a source image or from `02`.

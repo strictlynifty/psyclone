@@ -29,9 +29,7 @@ export function useMagicEraserTool(): void {
 
   useEffect(() => {
     if (tool !== 'magicEraser') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -56,9 +54,7 @@ export function useMagicEraserTool(): void {
     const onDown = (e: PointerEvent): void => {
       if (e.button !== 0) return;
       if (!activeLayerId || !isCorePaintAvailable()) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Magic Eraser needs core + active layer');
+        useSessionStore.getState().setStatusMessage('Magic Eraser needs core + active layer');
         return;
       }
       const p = map(e);
@@ -85,14 +81,7 @@ export function useMagicEraserTool(): void {
         if (ok && coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;
           const v = useSessionStore.getState().view;
-          void coreFlattenToCanvas(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
           useSessionStore.getState().markDirty();
           useSessionStore
             .getState()

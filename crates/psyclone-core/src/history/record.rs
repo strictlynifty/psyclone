@@ -1,4 +1,4 @@
-﻿//! Command recordability — **P6-01**, ADR-007, `01` §10.
+//! Command recordability — **P6-01**, ADR-007, `01` §10.
 //!
 //! Every recordable command serialises parameters losslessly and replays on a
 //! different target document. Non-recordable commands are explicit + reasoned.
@@ -85,7 +85,11 @@ fn non_rec(id: &str, verb: &str, reason: &str) -> CommandDescriptor {
 #[must_use]
 pub fn seed_command_registry() -> Vec<CommandDescriptor> {
     vec![
-        rec("setLayerOpacity", "SetLayerOpacity", &["layerId", "opacity"]),
+        rec(
+            "setLayerOpacity",
+            "SetLayerOpacity",
+            &["layerId", "opacity"],
+        ),
         rec(
             "setLayerFillOpacity",
             "SetLayerFillOpacity",
@@ -96,26 +100,18 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetLayerClipping",
             &["layerId", "clipping"],
         ),
-        rec("setLayerVisible", "SetLayerVisible", &["layerId", "visible"]),
+        rec(
+            "setLayerVisible",
+            "SetLayerVisible",
+            &["layerId", "visible"],
+        ),
         rec("setLayerName", "SetLayerName", &["layerId", "name"]),
         rec("deleteLayer", "DeleteLayer", &["layerId"]),
         rec("mergeDown", "MergeDown", &["layerId"]),
-        rec(
-            "reorderLayer",
-            "ReorderLayer",
-            &["layerId", "towardTop"],
-        ),
+        rec("reorderLayer", "ReorderLayer", &["layerId", "towardTop"]),
         rec("flattenVisible", "FlattenVisible", &[]),
-        rec(
-            "setLayerLocked",
-            "SetLayerLocked",
-            &["layerId", "locked"],
-        ),
-        rec(
-            "translateLayer",
-            "TranslateLayer",
-            &["layerId", "dx", "dy"],
-        ),
+        rec("setLayerLocked", "SetLayerLocked", &["layerId", "locked"]),
+        rec("translateLayer", "TranslateLayer", &["layerId", "dx", "dy"]),
         rec(
             "setLayerColorLabel",
             "SetLayerColorLabel",
@@ -128,11 +124,7 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
         ),
         rec("newLayer", "NewLayer", &["layerId", "name"]),
         rec("newGroup", "NewGroup", &["groupId", "name"]),
-        rec(
-            "fillLayer",
-            "FillLayer",
-            &["layerId", "r", "g", "b", "a"],
-        ),
+        rec("fillLayer", "FillLayer", &["layerId", "r", "g", "b", "a"]),
         rec(
             "floodFill",
             "FloodFill",
@@ -143,11 +135,7 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "CropDocument",
             &["x", "y", "width", "height"],
         ),
-        rec(
-            "flipDocument",
-            "FlipDocument",
-            &["horizontal", "vertical"],
-        ),
+        rec("flipDocument", "FlipDocument", &["horizontal", "vertical"]),
         rec("rotateDocument", "RotateDocument", &["quarters"]),
         rec(
             "flipLayer",
@@ -161,37 +149,21 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
         ),
         rec("selectAll", "SelectAll", &[]),
         rec("deselect", "Deselect", &[]),
-        rec(
-            "selectRect",
-            "SelectRect",
-            &["x", "y", "width", "height"],
-        ),
+        rec("selectRect", "SelectRect", &["x", "y", "width", "height"]),
         rec("selectInverse", "SelectInverse", &[]),
-        rec(
-            "selectModify",
-            "SelectModify",
-            &["op", "param"],
-        ),
+        rec("selectModify", "SelectModify", &["op", "param"]),
         rec(
             "selectMagicWand",
             "SelectMagicWand",
             &["layerId", "x", "y", "tolerance"],
         ),
-        rec(
-            "selectTransparency",
-            "SelectTransparency",
-            &["layerId"],
-        ),
+        rec("selectTransparency", "SelectTransparency", &["layerId"]),
         rec(
             "selectEllipse",
             "SelectEllipse",
             &["x", "y", "width", "height"],
         ),
-        rec(
-            "selectPolygon",
-            "SelectPolygon",
-            &["coords"],
-        ),
+        rec("selectPolygon", "SelectPolygon", &["coords"]),
         rec("addLayerMask", "AddLayerMask", &["layerId"]),
         rec("revealAllLayerMask", "RevealAllLayerMask", &["layerId"]),
         rec("hideAllLayerMask", "HideAllLayerMask", &["layerId"]),
@@ -205,7 +177,17 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
         rec(
             "strokeSelection",
             "StrokeSelection",
-            &["layerId", "x", "y", "width", "height", "strokeWidth", "r", "g", "b"],
+            &[
+                "layerId",
+                "x",
+                "y",
+                "width",
+                "height",
+                "strokeWidth",
+                "r",
+                "g",
+                "b",
+            ],
         ),
         rec(
             "transformLayer",
@@ -213,21 +195,13 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             &["layerId", "x", "y", "width", "height"],
         ),
         rec("selectionToWorkPath", "SelectionToWorkPath", &[]),
-        rec(
-            "workPathToSelection",
-            "WorkPathToSelection",
-            &["soft"],
-        ),
+        rec("workPathToSelection", "WorkPathToSelection", &["soft"]),
         rec(
             "setWorkPathRect",
             "SetWorkPathRect",
             &["x", "y", "width", "height"],
         ),
-        rec(
-            "setWorkPathPolyline",
-            "SetWorkPathPolyline",
-            &["coords"],
-        ),
+        rec("setWorkPathPolyline", "SetWorkPathPolyline", &["coords"]),
         rec("fadeLastOp", "FadeLastOp", &["amount"]),
         rec(
             "selectQuick",
@@ -269,11 +243,7 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetLayerStyle",
             &["layerId", "effect", "enabled"],
         ),
-        rec(
-            "rasterizeLayerStyle",
-            "RasterizeLayerStyle",
-            &["layerId"],
-        ),
+        rec("rasterizeLayerStyle", "RasterizeLayerStyle", &["layerId"]),
         rec(
             "selectionToExtraChannel",
             "SelectionToExtraChannel",
@@ -284,85 +254,53 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "ExtraChannelToSelection",
             &["channelId"],
         ),
-        rec(
-            "cloneStamp",
-            "CloneStamp",
-            &["layerId", "dabs"],
-        ),
-        rec(
-            "healBrush",
-            "HealBrush",
-            &["layerId", "dabs"],
-        ),
-        rec(
-            "spotHeal",
-            "SpotHeal",
-            &["layerId", "dabs"],
-        ),
+        rec("cloneStamp", "CloneStamp", &["layerId", "dabs"]),
+        rec("healBrush", "HealBrush", &["layerId", "dabs"]),
+        rec("spotHeal", "SpotHeal", &["layerId", "dabs"]),
         rec(
             "smudge",
             "Smudge",
             &["layerId", "x0", "y0", "x1", "y1", "radius", "strength"],
         ),
-        rec(
-            "redEye",
-            "RedEye",
-            &["layerId", "dabs"],
-        ),
-        rec(
-            "backgroundEraser",
-            "BackgroundEraser",
-            &["layerId", "dabs"],
-        ),
-        rec(
-            "dodgeBurn",
-            "DodgeBurn",
-            &["layerId", "burn", "amount"],
-        ),
+        rec("redEye", "RedEye", &["layerId", "dabs"]),
+        rec("backgroundEraser", "BackgroundEraser", &["layerId", "dabs"]),
+        rec("dodgeBurn", "DodgeBurn", &["layerId", "burn", "amount"]),
         rec(
             "definePaintPattern",
             "DefinePaintPattern",
             &["patternId", "name", "tileWidth", "tileHeight", "rgbaB64"],
         ),
-        rec(
-            "snapshotSmartSource",
-            "SnapshotSmartSource",
-            &["layerId"],
-        ),
-        rec(
-            "clearSmartSource",
-            "ClearSmartSource",
-            &["layerId"],
-        ),
-        rec(
-            "restoreSmartSource",
-            "RestoreSmartSource",
-            &["layerId"],
-        ),
+        rec("snapshotSmartSource", "SnapshotSmartSource", &["layerId"]),
+        rec("clearSmartSource", "ClearSmartSource", &["layerId"]),
+        rec("restoreSmartSource", "RestoreSmartSource", &["layerId"]),
         rec(
             "reevalSmartFilters",
             "ReevalSmartFilters",
             &["layerId", "filters"],
         ),
-        rec(
-            "setSmartFilterMask",
-            "SetSmartFilterMask",
-            &["layerId"],
-        ),
-        rec(
-            "clearSmartFilterMask",
-            "ClearSmartFilterMask",
-            &["layerId"],
-        ),
+        rec("setSmartFilterMask", "SetSmartFilterMask", &["layerId"]),
+        rec("clearSmartFilterMask", "ClearSmartFilterMask", &["layerId"]),
         rec("paintStroke", "PaintStroke", &["layerId", "dabs"]),
         rec("setBlendMode", "SetBlendMode", &["layerId", "blendMode"]),
-        rec("applyFilter", "ApplyFilter", &["layerId", "filterId", "params"]),
-        rec("resizeDocument", "ResizeDocument", &["width", "height", "mode"]),
+        rec(
+            "applyFilter",
+            "ApplyFilter",
+            &["layerId", "filterId", "params"],
+        ),
+        rec(
+            "resizeDocument",
+            "ResizeDocument",
+            &["width", "height", "mode"],
+        ),
         rec("convertProfile", "ConvertProfile", &["profileId", "intent"]),
         rec("applyLayerComp", "ApplyLayerComp", &["compId"]),
         rec("newLayerComp", "NewLayerComp", &["name", "flags"]),
         rec("liquifyCommit", "LiquifyCommit", &["layerId", "mesh"]),
-        rec("galleryFilter", "GalleryFilter", &["layerId", "filter", "amount"]),
+        rec(
+            "galleryFilter",
+            "GalleryFilter",
+            &["layerId", "filter", "amount"],
+        ),
         rec("exportPng", "ExportPng", &["path"]),
         rec("exportJpeg", "ExportJpeg", &["path", "quality"]),
         rec("exportTiff", "ExportTiff", &["path"]),
@@ -375,11 +313,7 @@ pub fn seed_command_registry() -> Vec<CommandDescriptor> {
             "SetArtboardMembership",
             &["layerId", "artboardId"],
         ),
-        rec(
-            "setLayerMaskParams",
-            "SetLayerMaskParams",
-            &["layerId"],
-        ),
+        rec("setLayerMaskParams", "SetLayerMaskParams", &["layerId"]),
         non_rec(
             "viewPan",
             "ViewPan",
@@ -485,7 +419,11 @@ pub fn audit_registry(regs: &[CommandDescriptor]) -> Vec<String> {
         }
         match d.recordability {
             Recordability::NonRecordable => {
-                if d.non_recordable_reason.as_ref().map(|s| s.is_empty()).unwrap_or(true) {
+                if d.non_recordable_reason
+                    .as_ref()
+                    .map(|s| s.is_empty())
+                    .unwrap_or(true)
+                {
                     errs.push(format!("{} non-recordable without reason", d.id));
                 }
             }

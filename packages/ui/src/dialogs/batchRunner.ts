@@ -30,9 +30,13 @@ export function destPath(
 ): string {
   const base = srcFile.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
   // Sanitize action token for filesystem-ish names (web plan + CLI dest).
-  const actionSafe = (actionName || 'action')
-    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, '_')
-    .trim() || 'action';
+  const actionSafe =
+    (actionName || 'action')
+      .replace(
+        new RegExp(`[<>:"/\\\\|?*${String.fromCharCode(0)}-${String.fromCharCode(31)}]+`, 'g'),
+        '_',
+      )
+      .trim() || 'action';
   const name = template
     .replace(/\{index\}/gi, String(index + 1).padStart(3, '0'))
     .replace(/\{base\}/gi, base)
@@ -53,13 +57,7 @@ export async function runBatch(
   const total = job.sourceFiles.length;
   for (let i = 0; i < total; i++) {
     const src = job.sourceFiles[i]!;
-    const dest = destPath(
-      job.fileNameTemplate,
-      job.destDir,
-      src,
-      i,
-      job.actionName,
-    );
+    const dest = destPath(job.fileNameTemplate, job.destDir, src, i, job.actionName);
     try {
       await handler(src, dest);
     } catch (e) {
@@ -71,9 +69,6 @@ export async function runBatch(
 }
 
 /** Assert no unbounded growth: lengths of retained buffers must stay O(1). */
-export function assertBoundedRetain(
-  retainedLengths: readonly number[],
-  max: number,
-): boolean {
+export function assertBoundedRetain(retainedLengths: readonly number[], max: number): boolean {
   return retainedLengths.every((n) => n <= max);
 }

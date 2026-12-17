@@ -100,9 +100,7 @@ impl PathData {
 
     #[must_use]
     pub fn from_subpath(sp: Subpath) -> Self {
-        Self {
-            subpaths: vec![sp],
-        }
+        Self { subpaths: vec![sp] }
     }
 
     /// Axis-aligned bounds of all anchors (handles ignored for speed).
@@ -349,9 +347,11 @@ pub fn path_boolean(a: &PathData, b: &PathData, op: PathBooleanOp) -> PathData {
 
 fn sanitize_path(mut p: PathData) -> PathData {
     for sp in &mut p.subpaths {
-        sp.anchors.retain(|a| a.point[0].is_finite() && a.point[1].is_finite());
+        sp.anchors
+            .retain(|a| a.point[0].is_finite() && a.point[1].is_finite());
     }
-    p.subpaths.retain(|sp| sp.anchors.len() >= 2 || (sp.closed && sp.anchors.len() >= 3));
+    p.subpaths
+        .retain(|sp| sp.anchors.len() >= 2 || (sp.closed && sp.anchors.len() >= 3));
     p
 }
 
@@ -659,10 +659,7 @@ fn insert_intersections(s: &mut Vec<GhVertex>, c: &mut Vec<GhVertex>) {
     // Sort hits so we insert from high alpha to low on each edge (stable order).
     hits.sort_by(|a, b| {
         a.0.cmp(&b.0)
-            .then(
-                b.1.partial_cmp(&a.1)
-                    .unwrap_or(std::cmp::Ordering::Equal),
-            )
+            .then(b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal))
     });
     for (si, alpha_s, ci, alpha_c, p) in hits {
         let s_idx = insert_on_edge(s, si, alpha_s, p);
@@ -772,11 +769,7 @@ fn mark_entries(s: &mut [GhVertex], c: &[GhVertex], for_difference: bool) {
 
 fn point_in_poly_ring(p: [f32; 2], ring: &[GhVertex]) -> bool {
     // Collect non-intersection verts for a clean ring sample; if empty use all.
-    let mut poly: Vec<[f32; 2]> = ring
-        .iter()
-        .filter(|v| !v.intersect)
-        .map(|v| v.p)
-        .collect();
+    let mut poly: Vec<[f32; 2]> = ring.iter().filter(|v| !v.intersect).map(|v| v.p).collect();
     if poly.len() < 3 {
         poly = ring.iter().map(|v| v.p).collect();
     }
@@ -891,7 +884,12 @@ fn poly_bounds(poly: &[[f32; 2]]) -> Option<[f32; 4]> {
 
 fn union_box(a: Option<[f32; 4]>, b: Option<[f32; 4]>) -> Option<[f32; 4]> {
     match (a, b) {
-        (Some(a), Some(b)) => Some([a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]),
+        (Some(a), Some(b)) => Some([
+            a[0].min(b[0]),
+            a[1].min(b[1]),
+            a[2].max(b[2]),
+            a[3].max(b[3]),
+        ]),
         (a, None) => a,
         (None, b) => b,
     }
@@ -915,7 +913,12 @@ fn intersect_box(a: Option<[f32; 4]>, b: Option<[f32; 4]>) -> Option<[f32; 4]> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic
+)]
 mod tests {
     use super::*;
 

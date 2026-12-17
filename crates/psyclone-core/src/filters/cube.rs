@@ -41,7 +41,11 @@ pub fn parse_cube(text: &str) -> Result<CubeLut, String> {
                     }
                 }
             }
-            title = line.split_whitespace().skip(1).collect::<Vec<_>>().join(" ");
+            title = line
+                .split_whitespace()
+                .skip(1)
+                .collect::<Vec<_>>()
+                .join(" ");
             continue;
         }
         if upper.starts_with("LUT_3D_SIZE") {
@@ -141,8 +145,8 @@ fn sample_lattice(lut: &CubeLut, r: f32, g: f32, b: f32) -> [f32; 3] {
     let g1 = (g0 + 1).min(n - 1);
     let b1 = (b0 + 1).min(n - 1);
     let tr = rf - r0 as f32;
-    let tg = gf - g0 as i32 as f32;
-    let tb = bf - b0 as i32 as f32;
+    let tg = gf - g0 as f32;
+    let tb = bf - b0 as f32;
 
     let fetch = |ri: i32, gi: i32, bi: i32| -> [f32; 3] {
         // Adobe: index = ((b * size + g) * size + r) * 3

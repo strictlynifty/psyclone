@@ -61,19 +61,17 @@ export function TouchShell({
       </header>
       <div style={{ display: 'flex', flex: 1 }}>
         <main style={{ flex: 1 }}>{canvas}</main>
-        {(dockPinned || true) && (
-          <aside
-            data-testid="touch-dock"
-            style={{
-              width: 320,
-              maxWidth: '100%',
-              minHeight: HIT,
-              borderLeft: '1px solid var(--psy-border, #333)',
-            }}
-          >
-            {dock}
-          </aside>
-        )}
+        <aside
+          data-testid="touch-dock"
+          style={{
+            width: 320,
+            maxWidth: '100%',
+            minHeight: HIT,
+            borderLeft: '1px solid var(--psy-border, #333)',
+          }}
+        >
+          {dock}
+        </aside>
       </div>
       {menuOpen && (
         <div role="dialog" data-testid="touch-menu-sheet" aria-label={t('a11y.appMenu')}>

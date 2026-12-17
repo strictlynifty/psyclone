@@ -9,6 +9,11 @@
 //! - stroke seed is an argument, never wall-clock (ADR-032)
 
 #![allow(missing_docs)]
+// Paint command handlers in this module are entry points from the JSON protocol;
+// their parameter lists mirror the schema (brush params, dynamics, dab position,
+// colour, blend) and splitting them into structs just moves the parameter list
+// from the function signature to the call site.
+#![allow(clippy::too_many_arguments)]
 
 use hashbrown::HashMap;
 use psyclone_protocol::{
@@ -16,26 +21,23 @@ use psyclone_protocol::{
 };
 
 use super::engine::{PaintAt, StrokeEngine};
-use super::stamp::{read_rgba_u8, stamp_dabs, write_rgba_u8, PaintColor};
+use super::stamp::{PaintColor, read_rgba_u8, stamp_dabs, write_rgba_u8};
 use super::tip::BrushTip;
 use crate::composite::flatten::composite_layer_over_rgba8;
-use crate::document::{AdjustmentParams, BlendMode};
 use crate::document::resample::{self, ResampleMode};
-use crate::filters::adjust::{build_lut, RgbLut};
-use crate::filters::{apply_filter_rgba8, KernelId};
+use crate::document::{AdjustmentParams, BlendMode};
+use crate::filters::adjust::{RgbLut, build_lut};
+use crate::filters::{KernelId, apply_filter_rgba8};
 use crate::paint::flatten_store_roi;
 use crate::select::advanced::{
-    border_selection, colour_range_mask_samples_localized, colour_range_preset_mask,
-    contract_selection_ex, expand_selection_ex, feather_selection, grow_colour_contiguous,
-    quick_select_expand, similar_selection, soft_selection_edge, smooth_selection,
-    ColourRangePreset,
+    ColourRangePreset, border_selection, colour_range_mask_samples_localized,
+    colour_range_preset_mask, contract_selection_ex, expand_selection_ex, feather_selection,
+    grow_colour_contiguous, quick_select_expand, similar_selection, smooth_selection,
+    soft_selection_edge,
 };
 use crate::select::contour::{contour_segments_u8, no_pixels_above_half};
 use crate::select::mask::inverse_coverage;
-use crate::style::apply::{apply_layer_style_rgba8_with_pattern, StylePatternBind};
-use crate::vector::{
-    path_to_selection, polyline_to_path, selection_to_path, CoverageBuffer, PathData, Subpath,
-};
+use crate::style::apply::{StylePatternBind, apply_layer_style_rgba8_with_pattern};
 use crate::style::engine::LayerStyle;
 use crate::style::glow::OuterGlowParams;
 use crate::style::ops::GlobalLight;
@@ -43,6 +45,9 @@ use crate::style::overlay::ColorOverlayParams;
 use crate::style::shadow::DropShadowParams;
 use crate::style::stroke::StrokeParams;
 use crate::tiles::{BitDepth, TileStore, TileStoreId, TileStoreSpec};
+use crate::vector::{
+    CoverageBuffer, PathData, Subpath, path_to_selection, polyline_to_path, selection_to_path,
+};
 
 /// One open stroke.
 #[derive(Debug)]
@@ -90,6 +95,9 @@ pub struct PaintWorkspace {
     clipping: HashMap<LayerId, bool>,
     /// Per-layer style stack applied on flatten (**P3-01…P3-07** CPU path).
     styles: HashMap<LayerId, LayerStyle>,
+    /// Per-layer display name. Round-trips through `.psy`; UI-visible string.
+    /// Absent entry means "no name assigned" — export uses `Layer{index}`.
+    names: HashMap<LayerId, String>,
     open: Option<OpenStroke>,
     revision: u64,
     last_dirty: Option<DocRect>,
@@ -240,12 +248,7 @@ fn convert_tile_bytes(src: &[u8], dst: &mut [u8], from: BitDepth, to: BitDepth) 
                 for c in 0..4 {
                     let o = i * 16 + c * 4;
                     if o + 3 < src.len() {
-                        let f = f32::from_le_bytes([
-                            src[o],
-                            src[o + 1],
-                            src[o + 2],
-                            src[o + 3],
-                        ]);
+                        let f = f32::from_le_bytes([src[o], src[o + 1], src[o + 2], src[o + 3]]);
                         rgba[c] = (f.clamp(0.0, 1.0) * 255.0).round() as u8;
                     }
                 }
@@ -316,6 +319,7 @@ impl PaintWorkspace {
             blend: HashMap::new(),
             clipping: HashMap::new(),
             styles: HashMap::new(),
+            names: HashMap::new(),
             open: None,
             revision: 0,
             last_dirty: None,
@@ -494,8 +498,8 @@ impl PaintWorkspace {
         }
         let r = radius.max(0.5);
         let r2 = r * r;
-        let w = self.width as i32;
-        let h = self.height as i32;
+        let w = self.width;
+        let h = self.height;
         let x0 = ((x - r).floor() as i32).max(0);
         let y0 = ((y - r).floor() as i32).max(0);
         let x1 = ((x + r).ceil() as i32).min(w - 1);
@@ -534,10 +538,7 @@ impl PaintWorkspace {
     /// Export full-canvas A8 for an extra channel (**P3-24** overlay / PSD).
     ///
     /// Returns `(name, kind, solidity, color_rgba, a8)` or `None` if missing.
-    pub fn export_extra_channel(
-        &self,
-        id: &str,
-    ) -> Option<(String, String, u8, [u8; 4], Vec<u8>)> {
+    pub fn export_extra_channel(&self, id: &str) -> Option<(String, String, u8, [u8; 4], Vec<u8>)> {
         let ch = self.extra_channels.get(id)?;
         Some((
             ch.name.clone(),
@@ -624,7 +625,10 @@ impl PaintWorkspace {
             ));
         }
         let (_l, _t, w, h, rgba) = self.export_layer_rgba(id, false)?;
-        if w != self.width || h != self.height || rgba.len() < (self.width as usize) * (self.height as usize) * 4 {
+        if w != self.width
+            || h != self.height
+            || rgba.len() < (self.width as usize) * (self.height as usize) * 4
+        {
             return Err(PsyError::new(
                 PsyErrorCode::Internal,
                 "RasterizeLayerStyle: unexpected export size",
@@ -688,10 +692,7 @@ impl PaintWorkspace {
     /// Mask density/feather (defaults if mask exists without explicit meta).
     #[must_use]
     pub fn layer_mask_meta(&self, id: LayerId) -> LayerMaskMeta {
-        self.layer_mask_meta
-            .get(&id)
-            .copied()
-            .unwrap_or_default()
+        self.layer_mask_meta.get(&id).copied().unwrap_or_default()
     }
 
     fn ensure_mask_meta(&mut self, id: LayerId) {
@@ -716,7 +717,7 @@ impl PaintWorkspace {
             m.density = d;
         }
         if let Some(f) = feather {
-            m.feather = f.max(0.0).min(64.0);
+            m.feather = f.clamp(0.0, 64.0);
         }
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -1007,7 +1008,7 @@ impl PaintWorkspace {
 
     /// Replace work path with a polyline (pen tool close) (**P3-12**).
     pub fn set_work_path_polyline(&mut self, coords: &[f32], closed: bool) -> PsyResult<()> {
-        if coords.len() < 6 || coords.len() % 2 != 0 {
+        if coords.len() < 6 || !coords.len().is_multiple_of(2) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "SetWorkPathPolyline: need ≥3 points (flat x,y pairs)",
@@ -1035,7 +1036,7 @@ impl PaintWorkspace {
                 "WorkPathBoolean: no work path",
             ));
         };
-        if other_coords.len() < 6 || other_coords.len() % 2 != 0 {
+        if other_coords.len() < 6 || !other_coords.len().is_multiple_of(2) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "WorkPathBoolean: other path needs ≥3 points",
@@ -1080,9 +1081,10 @@ impl PaintWorkspace {
             height: h,
         };
         let src = {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "layer store missing")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "layer store missing"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "bounds flatten failed")
                     .with_context("detail", e.to_string())
@@ -1174,9 +1176,10 @@ impl PaintWorkspace {
                 )
             })?;
         let src = {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "layer store missing")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "layer store missing"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "transform flatten failed")
                     .with_context("detail", e.to_string())
@@ -1264,12 +1267,7 @@ impl PaintWorkspace {
                 "WorkPathToSelection: no work path",
             ));
         };
-        let mask = path_to_selection(
-            path,
-            self.width as u32,
-            self.height as u32,
-            soft.max(0.0),
-        );
+        let mask = path_to_selection(path, self.width as u32, self.height as u32, soft.max(0.0));
         self.selection = Some(mask.data);
         self.revision = self.revision.saturating_add(1);
         Ok(())
@@ -1290,12 +1288,7 @@ impl PaintWorkspace {
                 "WorkPathToLayerMask: no work path",
             ));
         };
-        let mask = path_to_selection(
-            &path,
-            self.width as u32,
-            self.height as u32,
-            soft.max(0.0),
-        );
+        let mask = path_to_selection(&path, self.width as u32, self.height as u32, soft.max(0.0));
         self.layer_masks.insert(id, mask.data);
         self.layer_mask_meta.entry(id).or_default();
         self.layer_vector_paths.insert(id, path);
@@ -1334,12 +1327,7 @@ impl PaintWorkspace {
                 "RerasterizeVectorMask: no vector path",
             ));
         };
-        let mask = path_to_selection(
-            &path,
-            self.width as u32,
-            self.height as u32,
-            soft.max(0.0),
-        );
+        let mask = path_to_selection(&path, self.width as u32, self.height as u32, soft.max(0.0));
         self.layer_masks.insert(id, mask.data);
         self.layer_mask_meta.entry(id).or_default();
         self.revision = self.revision.saturating_add(1);
@@ -1422,6 +1410,13 @@ impl PaintWorkspace {
         &self.order
     }
 
+    /// True when the layer has a tile store in this workspace (cheap existence probe
+    /// used by the wasm shell to skip no-op undo snapshots on idempotent ensures).
+    #[must_use]
+    pub fn has_layer(&self, id: LayerId) -> bool {
+        self.stores.contains_key(&id)
+    }
+
     /// Reorder one layer within the paint stack (`toward_top` = higher z).
     pub fn reorder_layer(&mut self, id: LayerId, toward_top: bool) -> PsyResult<()> {
         let i = self.order.iter().position(|x| *x == id).ok_or_else(|| {
@@ -1498,20 +1493,7 @@ impl PaintWorkspace {
         enabled: bool,
     ) -> PsyResult<()> {
         self.set_layer_style_preset_params(
-            id,
-            effect,
-            enabled,
-            None,
-            None,
-            None,
-            None,
-            false,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
+            id, effect, enabled, None, None, None, None, false, None, None, None, None, None, None,
         )
     }
 
@@ -1671,9 +1653,13 @@ impl PaintWorkspace {
                 }
             }
             "coloroverlay" | "color_overlay" | "color-overlay" => {
-                let mut co = ColorOverlayParams::default();
-                co.color = color.unwrap_or([80, 140, 255]);
-                co.common.opacity = opacity.unwrap_or(128);
+                let co = ColorOverlayParams {
+                    color: color.unwrap_or([80, 140, 255]),
+                    common: crate::style::engine::EffectCommon {
+                        opacity: opacity.unwrap_or(128),
+                        ..Default::default()
+                    },
+                };
                 if merge {
                     style.color_overlay.push(co);
                 } else {
@@ -1717,10 +1703,12 @@ impl PaintWorkspace {
             }
             // P3-08 approximate: Smooth technique only; params preserved for round-trip.
             "bevel" | "bevelemboss" | "bevel_emboss" | "bevel-emboss" | "emboss" => {
-                let mut b = crate::style::bevel::BevelEmbossParams::default();
-                // Always Smooth (MVP-0); Chisel not implemented.
-                b.technique = crate::style::bevel::BevelTechnique::Smooth;
-                b.style = crate::style::bevel::BevelStyle::InnerBevel;
+                let mut b = crate::style::bevel::BevelEmbossParams {
+                    // Always Smooth (MVP-0); Chisel not implemented.
+                    technique: crate::style::bevel::BevelTechnique::Smooth,
+                    style: crate::style::bevel::BevelStyle::InnerBevel,
+                    ..Default::default()
+                };
                 if let Some(s) = size {
                     b.size = s.max(0.0);
                 }
@@ -1906,11 +1894,7 @@ impl PaintWorkspace {
 
         for row in row0..=row1 {
             for col in col0..=col1 {
-                let coord = TileCoord {
-                    col,
-                    row,
-                    level: 0,
-                };
+                let coord = TileCoord { col, row, level: 0 };
                 let buf = store.write(coord)?;
                 let origin_x = col * ts;
                 let origin_y = row * ts;
@@ -1953,8 +1937,7 @@ impl PaintWorkspace {
                             for c in 0..3 {
                                 let sc = f32::from(src_px[c]);
                                 let dc = f32::from(dst_px[c]);
-                                let out_c =
-                                    (sc * sa_f + dc * da_f * (1.0 - sa_f)) / out_a;
+                                let out_c = (sc * sa_f + dc * da_f * (1.0 - sa_f)) / out_a;
                                 out[c] = out_c.round().clamp(0.0, 255.0) as u8;
                             }
                             out[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
@@ -1989,6 +1972,7 @@ impl PaintWorkspace {
         self.blend.remove(&id);
         self.clipping.remove(&id);
         self.styles.remove(&id);
+        self.names.remove(&id);
         self.so_sources.remove(&id);
         self.so_filter_masks.remove(&id);
         self.so_placements.remove(&id);
@@ -2011,9 +1995,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "snapshot store missing")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "snapshot store missing"))?;
         let buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "snapshot flatten failed")
                 .with_context("detail", e.to_string())
@@ -2153,8 +2138,7 @@ impl PaintWorkspace {
                 "SetSmartFilterMask: selection size mismatch",
             ));
         }
-        self.so_filter_masks
-            .insert(id, sel[..expected].to_vec());
+        self.so_filter_masks.insert(id, sel[..expected].to_vec());
         self.revision = self.revision.saturating_add(1);
         Ok(())
     }
@@ -2172,16 +2156,12 @@ impl PaintWorkspace {
 
     /// Reload live tiles from the retained smart-object source.
     pub fn restore_smart_source(&mut self, id: LayerId) -> PsyResult<()> {
-        let buf = self
-            .so_sources
-            .get(&id)
-            .cloned()
-            .ok_or_else(|| {
-                PsyError::new(
-                    PsyErrorCode::InvalidDocument,
-                    "RestoreSmartSource: no source body",
-                )
-            })?;
+        let buf = self.so_sources.get(&id).cloned().ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "RestoreSmartSource: no source body",
+            )
+        })?;
         let expected = (self.width as usize)
             .saturating_mul(self.height as usize)
             .saturating_mul(4);
@@ -2217,16 +2197,12 @@ impl PaintWorkspace {
         id: LayerId,
         filters: &[(String, f32)],
     ) -> PsyResult<()> {
-        let source = self
-            .so_sources
-            .get(&id)
-            .cloned()
-            .ok_or_else(|| {
-                PsyError::new(
-                    PsyErrorCode::InvalidDocument,
-                    "ReevalSmartFilters: no source body",
-                )
-            })?;
+        let source = self.so_sources.get(&id).cloned().ok_or_else(|| {
+            PsyError::new(
+                PsyErrorCode::InvalidDocument,
+                "ReevalSmartFilters: no source body",
+            )
+        })?;
         self.restore_smart_source(id)?;
         for (name, param) in filters {
             if name.is_empty() {
@@ -2243,9 +2219,10 @@ impl PaintWorkspace {
                 height: self.height,
             };
             let filtered = {
-                let store = self.stores.get_mut(&id).ok_or_else(|| {
-                    PsyError::new(PsyErrorCode::Internal, "reeval mask: store")
-                })?;
+                let store = self
+                    .stores
+                    .get_mut(&id)
+                    .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "reeval mask: store"))?;
                 flatten_store_roi(store, roi).map_err(|e| {
                     PsyError::new(PsyErrorCode::Internal, "reeval mask flatten")
                         .with_context("detail", e.to_string())
@@ -2320,9 +2297,10 @@ impl PaintWorkspace {
                 )
             })?;
         let src = {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "layer store missing")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "layer store missing"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "translate flatten failed")
                     .with_context("detail", e.to_string())
@@ -2426,6 +2404,23 @@ impl PaintWorkspace {
         self.blend.get(&id).copied().unwrap_or(BlendMode::NORMAL)
     }
 
+    /// Display name for `id`, or `None` if never set. Round-trips through `.psy`.
+    #[must_use]
+    pub fn layer_name(&self, id: LayerId) -> Option<&str> {
+        self.names.get(&id).map(String::as_str)
+    }
+
+    /// Set the display name for `id`. Empty strings clear the name.
+    pub fn set_layer_name(&mut self, id: LayerId, name: impl Into<String>) {
+        let s: String = name.into();
+        if s.is_empty() {
+            self.names.remove(&id);
+        } else {
+            self.names.insert(id, s);
+        }
+        self.revision = self.revision.saturating_add(1);
+    }
+
     #[must_use]
     pub fn layer_clipping(&self, id: LayerId) -> bool {
         self.clipping.get(&id).copied().unwrap_or(false)
@@ -2516,11 +2511,7 @@ impl PaintWorkspace {
             let rows = (self.height + ts - 1) / ts;
             for row in 0..rows {
                 for col in 0..cols {
-                    let c = TileCoord {
-                        col,
-                        row,
-                        level: 0,
-                    };
+                    let c = TileCoord { col, row, level: 0 };
                     let b = store.write(c)?;
                     fill_white_rgba(b, self.working_depth);
                 }
@@ -2563,7 +2554,7 @@ impl PaintWorkspace {
 
     /// Apply samples: interleaved x,y,pressure,tiltX,tiltY,t (6 floats each).
     pub fn stroke_samples(&mut self, samples: &[f32]) -> PsyResult<Option<DocRect>> {
-        if samples.len() % 6 != 0 {
+        if !samples.len().is_multiple_of(6) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "StrokeSamples length must be a multiple of 6",
@@ -2652,14 +2643,7 @@ impl PaintWorkspace {
     }
 
     /// Fill entire layer with solid straight RGBA.
-    pub fn fill_layer_solid(
-        &mut self,
-        id: LayerId,
-        r: u8,
-        g: u8,
-        b: u8,
-        a: u8,
-    ) -> PsyResult<()> {
+    pub fn fill_layer_solid(&mut self, id: LayerId, r: u8, g: u8, b: u8, a: u8) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let w = self.width;
         let h = self.height;
@@ -2725,9 +2709,10 @@ impl PaintWorkspace {
         let match_buf = if sample_all_layers {
             self.flatten_rgba(roi)?
         } else {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "flood: store missing")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "flood: store missing"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "flood flatten failed")
                     .with_context("detail", e.to_string())
@@ -2735,9 +2720,10 @@ impl PaintWorkspace {
         };
         // Write buffer is always the target layer.
         let mut buf = if sample_all_layers {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "flood: store missing")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "flood: store missing"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "flood layer flatten failed")
                     .with_context("detail", e.to_string())
@@ -2846,9 +2832,10 @@ impl PaintWorkspace {
             height: self.height,
         };
         let rgba = {
-            let store = self.stores.get_mut(&source).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "dup: source store")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&source)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "dup: source store"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "dup flatten failed")
                     .with_context("detail", e.to_string())
@@ -2860,7 +2847,11 @@ impl PaintWorkspace {
         let clip = self.layer_clipping(source);
         let style = self.styles.get(&source).cloned();
         let so_src = self.so_sources.get(&source).cloned();
+        let src_name = self.names.get(&source).cloned();
         self.ensure_layer(dest, false)?;
+        if let Some(n) = src_name {
+            self.names.insert(dest, n);
+        }
         self.load_layer_rgba(dest, 0, 0, self.width, self.height, &rgba)?;
         self.set_layer_blend_params(dest, Some(op), Some(bl));
         self.set_layer_visible(dest, vis);
@@ -2978,9 +2969,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "thumb store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "thumb store"))?;
         let full = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "thumb flatten")
                 .with_context("detail", e.to_string())
@@ -3055,7 +3047,7 @@ impl PaintWorkspace {
             }
             return;
         }
-        let existing = self.selection.as_ref().map(|m| m.as_slice()).unwrap_or(&[]);
+        let existing = self.selection.as_deref().unwrap_or(&[]);
         let mut out = vec![0u8; n];
         for i in 0..n {
             let a = f32::from(existing.get(i).copied().unwrap_or(0)) / 255.0;
@@ -3091,13 +3083,7 @@ impl PaintWorkspace {
         if warn {
             return (Vec::new(), true);
         }
-        let segs = contour_segments_u8(
-            self.width as u32,
-            self.height as u32,
-            mask,
-            0,
-            0,
-        );
+        let segs = contour_segments_u8(self.width as u32, self.height as u32, mask, 0, 0);
         // Cap segments to keep wire/UI budgets honest (02 §7 degradation).
         const MAX_SEGS: usize = 50_000;
         let n = segs.len().min(MAX_SEGS);
@@ -3183,9 +3169,10 @@ impl PaintWorkspace {
         let buf = if sample_all_layers {
             self.flatten_rgba(roi)?
         } else {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "wand: store missing")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "wand: store missing"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "wand flatten failed")
                     .with_context("detail", e.to_string())
@@ -3250,14 +3237,7 @@ impl PaintWorkspace {
     }
 
     /// Fill selected pixels on a layer (or entire layer if no selection).
-    pub fn fill_layer_masked(
-        &mut self,
-        id: LayerId,
-        r: u8,
-        g: u8,
-        b: u8,
-        a: u8,
-    ) -> PsyResult<()> {
+    pub fn fill_layer_masked(&mut self, id: LayerId, r: u8, g: u8, b: u8, a: u8) -> PsyResult<()> {
         if self.selection.is_none() {
             return self.fill_layer_solid(id, r, g, b, a);
         }
@@ -3270,16 +3250,18 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "fill mask: store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "fill mask: store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "fill mask flatten")
                 .with_context("detail", e.to_string())
         })?;
-        let mask = self.selection.as_ref().ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "selection vanished")
-        })?;
+        let mask = self
+            .selection
+            .as_ref()
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "selection vanished"))?;
         for idx in 0..(w * h) {
             let m = mask.get(idx).copied().unwrap_or(0);
             if m == 0 {
@@ -3287,7 +3269,7 @@ impl PaintWorkspace {
             }
             let i = idx * 4;
             // Soft mask: lerp toward fill by coverage.
-            if m >= 255 {
+            if m == 255 {
                 buf[i] = r;
                 buf[i + 1] = g;
                 buf[i + 2] = b;
@@ -3342,7 +3324,7 @@ impl PaintWorkspace {
     /// Polygonal selection from flat `[x0,y0,x1,y1,…]` (**P2-14** lasso).
     /// `mode`: new|add|subtract|intersect|exclude (`06` §3.3).
     pub fn set_selection_polygon(&mut self, coords: &[i32], mode: &str) -> PsyResult<()> {
-        if coords.len() < 6 || coords.len() % 2 != 0 {
+        if coords.len() < 6 || !coords.len().is_multiple_of(2) {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
                 "SetSelectionPolygon: need ≥3 points",
@@ -3394,10 +3376,7 @@ impl PaintWorkspace {
         if op == "invert" {
             let w = self.width as usize;
             let h = self.height as usize;
-            let mut mask = self
-                .selection
-                .clone()
-                .unwrap_or_else(|| vec![0u8; w * h]);
+            let mut mask = self.selection.clone().unwrap_or_else(|| vec![0u8; w * h]);
             if mask.len() < w * h {
                 mask.resize(w * h, 0);
             }
@@ -3478,9 +3457,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "select alpha: store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "select alpha: store"))?;
         let buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "select alpha flatten")
                 .with_context("detail", e.to_string())
@@ -3618,9 +3598,10 @@ impl PaintWorkspace {
         let rgba = if sample_all_layers {
             self.flatten_rgba(roi)?
         } else {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "quick select store")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "quick select store"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "quick select flatten")
                     .with_context("detail", e.to_string())
@@ -3634,9 +3615,7 @@ impl PaintWorkspace {
             width: w,
             height: h,
             data: if grow {
-                self.selection
-                    .clone()
-                    .unwrap_or_else(|| vec![0u8; wu * hu])
+                self.selection.clone().unwrap_or_else(|| vec![0u8; wu * hu])
             } else {
                 vec![0u8; wu * hu]
             },
@@ -3701,9 +3680,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "colour range store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "colour range store"))?;
         let buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "colour range flatten")
                 .with_context("detail", e.to_string())
@@ -3805,9 +3785,10 @@ impl PaintWorkspace {
                 width: self.width,
                 height: self.height,
             };
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "grad store")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "grad store"))?;
             let mut base = flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "grad flatten")
                     .with_context("detail", e.to_string())
@@ -3842,12 +3823,7 @@ impl PaintWorkspace {
 
     /// Flip a single layer's pixels (full canvas AABB) H and/or V.
     /// Used by Actions `flipLayer` play; UI Transform flip records the same.
-    pub fn flip_layer(
-        &mut self,
-        id: LayerId,
-        horizontal: bool,
-        vertical: bool,
-    ) -> PsyResult<()> {
+    pub fn flip_layer(&mut self, id: LayerId, horizontal: bool, vertical: bool) -> PsyResult<()> {
         if !horizontal && !vertical {
             return Ok(());
         }
@@ -3863,7 +3839,7 @@ impl PaintWorkspace {
 
     /// Rotate canvas 90° clockwise `quarters` times (1..=3) (**P2-28**).
     pub fn rotate_90(&mut self, quarters: i32) -> PsyResult<()> {
-        let q = ((quarters % 4) + 4) % 4;
+        let q = quarters.rem_euclid(4);
         if q == 0 {
             return Ok(());
         }
@@ -3871,8 +3847,15 @@ impl PaintWorkspace {
             let old_w = self.width;
             let old_h = self.height;
             let order = self.order.clone();
-            let mut payloads: Vec<(LayerId, Vec<u8>, u8, BlendMode, bool, bool, Option<LayerStyle>)> =
-                Vec::new();
+            let mut payloads: Vec<(
+                LayerId,
+                Vec<u8>,
+                u8,
+                BlendMode,
+                bool,
+                bool,
+                Option<LayerStyle>,
+            )> = Vec::new();
             for id in &order {
                 let rgba = self.flatten_one(*id)?;
                 let rot = rotate90_cw_rgba8(old_w, old_h, &rgba);
@@ -3883,7 +3866,10 @@ impl PaintWorkspace {
                 let style = self.styles.get(id).cloned();
                 payloads.push((*id, rot, op, bl, vis, clip, style));
             }
-            let sel = self.selection.take().map(|s| rotate90_cw_a8(old_w, old_h, &s));
+            let sel = self
+                .selection
+                .take()
+                .map(|s| rotate90_cw_a8(old_w, old_h, &s));
             let tile = self.tile_size;
             *self = Self::new(old_h, old_w, tile)?;
             for (id, rgba, op, bl, vis, clip, style) in payloads {
@@ -3903,12 +3889,7 @@ impl PaintWorkspace {
     }
 
     /// Resize canvas with resampling (**P2-28**).
-    pub fn resize(
-        &mut self,
-        new_w: i32,
-        new_h: i32,
-        mode: &str,
-    ) -> PsyResult<()> {
+    pub fn resize(&mut self, new_w: i32, new_h: i32, mode: &str) -> PsyResult<()> {
         if new_w < 1 || new_h < 1 {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
@@ -3923,8 +3904,15 @@ impl PaintWorkspace {
         let old_w = self.width;
         let old_h = self.height;
         let order = self.order.clone();
-        let mut payloads: Vec<(LayerId, Vec<u8>, u8, BlendMode, bool, bool, Option<LayerStyle>)> =
-            Vec::new();
+        let mut payloads: Vec<(
+            LayerId,
+            Vec<u8>,
+            u8,
+            BlendMode,
+            bool,
+            bool,
+            Option<LayerStyle>,
+        )> = Vec::new();
         for id in &order {
             let rgba = self.flatten_one(*id)?;
             let out = resample::resize_rgba8(
@@ -3996,9 +3984,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "bg-eraser store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "bg-eraser store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "bg-eraser flatten")
                 .with_context("detail", e.to_string())
@@ -4151,16 +4140,7 @@ impl PaintWorkspace {
         if !sample_all_layers {
             return self.heal_family_dab(id, |buf, w, h| {
                 crate::paint::heal::heal_dab_rgba8_ex(
-                    buf,
-                    None,
-                    w,
-                    h,
-                    dxi,
-                    dyi,
-                    sxi,
-                    syi,
-                    r,
-                    diffusion,
+                    buf, None, w, h, dxi, dyi, sxi, syi, r, diffusion,
                 );
                 (dx, dy, r)
             });
@@ -4203,12 +4183,7 @@ impl PaintWorkspace {
         let mut plane = vec![0u8; w * h * 4];
         for y in 0..h {
             for x in 0..w {
-                let c = crate::document::sample_pattern_rgba(
-                    &def,
-                    x as f32,
-                    y as f32,
-                    1.0,
-                );
+                let c = crate::document::sample_pattern_rgba(&def, x as f32, y as f32, 1.0);
                 let o = (y * w + x) * 4;
                 plane[o] = c[0];
                 plane[o + 1] = c[1];
@@ -4291,9 +4266,10 @@ impl PaintWorkspace {
         } else {
             None
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "patch store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "patch store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "patch flatten")
                 .with_context("detail", e.to_string())
@@ -4313,9 +4289,7 @@ impl PaintWorkspace {
         } else {
             (b.x + off_x, b.y + off_y, b.x, b.y)
         };
-        let external = pattern_plane
-            .as_deref()
-            .or(composite.as_deref());
+        let external = pattern_plane.as_deref().or(composite.as_deref());
         crate::paint::heal::patch_ex_rgba8_full(
             &mut buf,
             external,
@@ -4368,9 +4342,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "heal store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "heal store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "heal flatten")
                 .with_context("detail", e.to_string())
@@ -4435,9 +4410,10 @@ impl PaintWorkspace {
         } else {
             None
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "clone store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "clone store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "clone flatten")
                 .with_context("detail", e.to_string())
@@ -4515,9 +4491,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "smudge store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "smudge store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "smudge flatten")
                 .with_context("detail", e.to_string())
@@ -4569,12 +4546,7 @@ impl PaintWorkspace {
     }
 
     /// Dodge (lighten) or burn (darken) under selection / full layer.
-    pub fn dodge_burn(
-        &mut self,
-        id: LayerId,
-        burn: bool,
-        amount: f32,
-    ) -> PsyResult<()> {
+    pub fn dodge_burn(&mut self, id: LayerId, burn: bool, amount: f32) -> PsyResult<()> {
         self.ensure_layer(id, false)?;
         let roi = DocRect {
             x: 0,
@@ -4582,9 +4554,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::Internal, "dodge store")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "dodge store"))?;
         let mut buf = flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "dodge flatten")
                 .with_context("detail", e.to_string())
@@ -4620,9 +4593,10 @@ impl PaintWorkspace {
             width: self.width,
             height: self.height,
         };
-        let store = self.stores.get_mut(&id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::InvalidDocument, "layer store missing")
-        })?;
+        let store = self
+            .stores
+            .get_mut(&id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "layer store missing"))?;
         flatten_store_roi(store, roi).map_err(|e| {
             PsyError::new(PsyErrorCode::Internal, "flatten_one failed")
                 .with_context("detail", e.to_string())
@@ -4652,9 +4626,10 @@ impl PaintWorkspace {
             match self.layer_content_bounds(id)? {
                 None => (0, 0, 0, 0, Vec::new()),
                 Some(bounds) => {
-                    let store = self.stores.get_mut(&id).ok_or_else(|| {
-                        PsyError::new(PsyErrorCode::Internal, "LayerRgba store")
-                    })?;
+                    let store = self
+                        .stores
+                        .get_mut(&id)
+                        .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "LayerRgba store"))?;
                     let bytes = flatten_store_roi(store, bounds).map_err(|e| {
                         PsyError::new(PsyErrorCode::Internal, "LayerRgba tight flatten")
                             .with_context("detail", e.to_string())
@@ -4739,18 +4714,20 @@ impl PaintWorkspace {
         };
         // Flatten only lower then composite upper over it with upper's blend/opacity.
         let mut base = {
-            let store = self.stores.get_mut(&lower).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "merge lower store")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&lower)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "merge lower store"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "merge lower flatten")
                     .with_context("detail", e.to_string())
             })?
         };
         let upper_rgba = {
-            let store = self.stores.get_mut(&upper).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "merge upper store")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&upper)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "merge upper store"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "merge upper flatten")
                     .with_context("detail", e.to_string())
@@ -4860,12 +4837,7 @@ impl PaintWorkspace {
     }
 
     /// Destructive filter on one layer's full canvas bounds (**P2-13 / P3-20**).
-    pub fn apply_filter(
-        &mut self,
-        id: LayerId,
-        filter: &str,
-        param: f32,
-    ) -> PsyResult<()> {
+    pub fn apply_filter(&mut self, id: LayerId, filter: &str, param: f32) -> PsyResult<()> {
         self.apply_filter_ex(id, filter, param, None)
     }
 
@@ -4918,9 +4890,7 @@ impl PaintWorkspace {
             "autocontrast" | "auto_contrast" | "contrast" => KernelId::AutoContrast,
             "autocolor" | "auto_color" | "color" => KernelId::AutoColor,
             "smartsharpen" | "smart_sharpen" | "smart" => KernelId::SmartSharpen,
-            "shadowshighlights" | "shadows_highlights" | "shadows" => {
-                KernelId::ShadowsHighlights
-            }
+            "shadowshighlights" | "shadows_highlights" | "shadows" => KernelId::ShadowsHighlights,
             "replacecolor" | "replace_color" | "replace" => KernelId::ReplaceColor,
             "colorlookup" | "color_lookup" | "lookup" | "lut" => KernelId::ColorLookup,
             "selectivecolor" | "selective_color" | "selective" => KernelId::SelectiveColor,
@@ -5362,7 +5332,9 @@ impl PaintWorkspace {
                 "DefinePattern: size must be 1..=512",
             ));
         }
-        let need = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+        let need = (width as usize)
+            .saturating_mul(height as usize)
+            .saturating_mul(4);
         if rgba.len() < need {
             return Err(PsyError::new(
                 PsyErrorCode::InvalidDocument,
@@ -5433,12 +5405,7 @@ impl PaintWorkspace {
         let mut buf = vec![0u8; (width as usize) * (height as usize) * 4];
         for py in 0..height {
             for px in 0..width {
-                let c = crate::document::sample_pattern_rgba(
-                    &def,
-                    px as f32,
-                    py as f32,
-                    1.0,
-                );
+                let c = crate::document::sample_pattern_rgba(&def, px as f32, py as f32, 1.0);
                 let o = ((py * width + px) * 4) as usize;
                 buf[o] = c[0];
                 buf[o + 1] = c[1];
@@ -5475,9 +5442,10 @@ impl PaintWorkspace {
             height: self.height,
         };
         let cur = {
-            let store = self.stores.get_mut(&id).ok_or_else(|| {
-                PsyError::new(PsyErrorCode::Internal, "fade store")
-            })?;
+            let store = self
+                .stores
+                .get_mut(&id)
+                .ok_or_else(|| PsyError::new(PsyErrorCode::Internal, "fade store"))?;
             flatten_store_roi(store, roi).map_err(|e| {
                 PsyError::new(PsyErrorCode::Internal, "fade flatten")
                     .with_context("detail", e.to_string())
@@ -5621,11 +5589,7 @@ impl PaintWorkspace {
                                     cnt += 1;
                                 }
                             }
-                            if cnt == 0 {
-                                255
-                            } else {
-                                (sum / cnt) as u8
-                            }
+                            sum.checked_div(cnt).map_or(255u8, |v| v as u8)
                         };
                         let m = ((u16::from(m) * dens) / 255) as u8;
                         let o = i * 4 + 3;
@@ -5731,12 +5695,7 @@ fn average_seed_rgba(
         }
         return (0, 0, 0, 0);
     }
-    (
-        (r / n) as u8,
-        (g / n) as u8,
-        (b / n) as u8,
-        (a / n) as u8,
-    )
+    ((r / n) as u8, (g / n) as u8, (b / n) as u8, (a / n) as u8)
 }
 
 fn mode_is_new(mode: &str) -> bool {
@@ -5903,8 +5862,7 @@ mod tests {
             erase: false,
         };
         w.begin_stroke(layer, brush, 3).unwrap();
-        w.stroke_samples(&[16.0, 16.0, 1.0, 0.0, 0.0, 0.0])
-            .unwrap();
+        w.stroke_samples(&[16.0, 16.0, 1.0, 0.0, 0.0, 0.0]).unwrap();
         w.end_stroke().unwrap();
         let before = w
             .flatten_rgba(DocRect {
@@ -5931,8 +5889,7 @@ mod tests {
             4,
         )
         .unwrap();
-        w.stroke_samples(&[20.0, 20.0, 1.0, 0.0, 0.0, 0.0])
-            .unwrap();
+        w.stroke_samples(&[20.0, 20.0, 1.0, 0.0, 0.0, 0.0]).unwrap();
         w.end_stroke().unwrap();
         let mid = w
             .flatten_rgba(DocRect {
@@ -5956,10 +5913,7 @@ mod tests {
             .unwrap();
         // Green dab from U8 epoch should still be present after round-trip.
         let i = ((16 * 32 + 16) * 4) as usize;
-        assert!(
-            after[i + 1] > 100,
-            "green channel after U8 round-trip",
-        );
+        assert!(after[i + 1] > 100, "green channel after U8 round-trip",);
         // F32 interactive paint host round-trip.
         w.convert_working_depth(BitDepth::F32).unwrap();
         assert_eq!(w.working_depth(), BitDepth::F32);
@@ -5976,8 +5930,7 @@ mod tests {
             5,
         )
         .unwrap();
-        w.stroke_samples(&[8.0, 8.0, 1.0, 0.0, 0.0, 0.0])
-            .unwrap();
+        w.stroke_samples(&[8.0, 8.0, 1.0, 0.0, 0.0, 0.0]).unwrap();
         w.end_stroke().unwrap();
         let f32_flat = w
             .flatten_rgba(DocRect {
@@ -6034,7 +5987,8 @@ mod tests {
         w.set_selection_rect(0, 0, 16, 16, "new").unwrap();
         assert!(w.has_selection());
         // Subtract with high fuzz expands to full black → carves entire selection.
-        w.quick_select(layer, 8, 8, 50.0, 4, "subtract", false).unwrap();
+        w.quick_select(layer, 8, 8, 50.0, 4, "subtract", false)
+            .unwrap();
         assert!(
             !w.has_selection(),
             "subtract of full similar region should empty selection"
@@ -6074,7 +6028,8 @@ mod tests {
         // Transparent top (active) — single-layer wand would miss red.
         w.ensure_layer(top, false).unwrap();
         // Sample all: match red from composite while selection is document-level.
-        w.magic_wand(top, 2, 2, 30, true, "new", true, false, 1).unwrap();
+        w.magic_wand(top, 2, 2, 30, true, "new", true, false, 1)
+            .unwrap();
         assert!(
             w.has_selection(),
             "sample-all wand should select composite red"
@@ -6136,7 +6091,8 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true, false, 1).unwrap();
+        w.flood_fill(layer, 2, 2, 255, 0, 0, 255, 0, true, false, 1)
+            .unwrap();
         let rgba = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -6219,7 +6175,8 @@ mod tests {
             px[3] = 255;
         }
         w.load_layer_rgba(layer, 2, 2, 2, 2, &patch).unwrap();
-        w.magic_wand(layer, 2, 2, 0, true, "new", false, false, 1).unwrap();
+        w.magic_wand(layer, 2, 2, 0, true, "new", false, false, 1)
+            .unwrap();
         assert!(w.has_selection());
         w.fill_layer_masked(layer, 255, 0, 0, 255).unwrap();
         let rgba = w
@@ -6497,7 +6454,11 @@ mod tests {
                 height: 16,
             })
             .unwrap();
-        assert!((flat[3] as i32 - 128).abs() <= 1, "fill alone a={}", flat[3]);
+        assert!(
+            (flat[3] as i32 - 128).abs() <= 1,
+            "fill alone a={}",
+            flat[3]
+        );
         // Fill 50% × opacity 50% → ~64
         w.set_layer_blend_params_full(layer, Some(128), Some(128), None);
         let flat2 = w
@@ -6508,11 +6469,7 @@ mod tests {
                 height: 16,
             })
             .unwrap();
-        assert!(
-            (flat2[3] as i32 - 64).abs() <= 2,
-            "fill×op a={}",
-            flat2[3]
-        );
+        assert!((flat2[3] as i32 - 64).abs() <= 2, "fill×op a={}", flat2[3]);
         assert_eq!(w.layer_fill_opacity(layer), 128);
     }
 
@@ -6582,8 +6539,8 @@ mod tests {
 
     #[test]
     fn display_invert_lut_flips_white() {
-        use crate::filters::build_lut;
         use crate::document::AdjustmentParams;
+        use crate::filters::build_lut;
         let mut w = PaintWorkspace::new(32, 32, 64).unwrap();
         let layer = lid(11);
         w.ensure_layer(layer, true).unwrap();
@@ -6697,6 +6654,72 @@ mod tests {
     }
 
     #[test]
+    fn drop_shadow_is_visible_in_flatten_rgba() {
+        // Reproducer for the "Layer Style applies but nothing visible changes" bug.
+        // A drop shadow set on a layer with a small opaque square must produce
+        // non-zero alpha pixels in the flattened composite outside the square.
+        let w = 32i32;
+        let h = 32i32;
+        let mut ws = PaintWorkspace::new(w, h, 32).unwrap();
+        let id = lid(777);
+        ws.ensure_layer(id, false).unwrap();
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        for y in 10..18 {
+            for x in 10..18 {
+                let o = ((y * w + x) * 4) as usize;
+                rgba[o] = 255;
+                rgba[o + 1] = 255;
+                rgba[o + 2] = 255;
+                rgba[o + 3] = 255;
+            }
+        }
+        ws.load_layer_rgba(id, 0, 0, w, h, &rgba).unwrap();
+        ws.set_layer_style_preset_params(
+            id,
+            "dropShadow",
+            true,
+            Some(5.0),
+            Some(5.0),
+            Some(255),
+            Some([0, 0, 0]),
+            false,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        let flat = ws
+            .flatten_rgba(DocRect {
+                x: 0,
+                y: 0,
+                width: w,
+                height: h,
+            })
+            .unwrap();
+        // Outside the square (down-right of it) should have shadow alpha now.
+        let mut any_outside_shadow = false;
+        for y in 18..30i32 {
+            for x in 18..30i32 {
+                let o = ((y * w + x) * 4) as usize;
+                if flat[o + 3] > 0 {
+                    any_outside_shadow = true;
+                    break;
+                }
+            }
+            if any_outside_shadow {
+                break;
+            }
+        }
+        assert!(
+            any_outside_shadow,
+            "drop shadow should produce non-zero alpha outside the opaque square",
+        );
+    }
+
+    #[test]
     fn style_preset_params_override_distance_size_opacity() {
         let mut w = PaintWorkspace::new(32, 32, 32).unwrap();
         let id = lid(31);
@@ -6743,8 +6766,8 @@ mod tests {
             None,
             Some(40.0), // spread
             None,
-            Some(15.0), // noise
-            Some(90.0), // angle
+            Some(15.0),  // noise
+            Some(90.0),  // angle
             Some(false), // local light
         )
         .unwrap();
@@ -6787,10 +6810,40 @@ mod tests {
         let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
         let id = lid(33);
         w.ensure_layer(id, false).unwrap();
-        w.set_layer_style_preset_params(id, "dropShadow", true, None, None, None, None, false, None, None, None, None, None, None)
-            .unwrap();
-        w.set_layer_style_preset_params(id, "stroke", true, None, Some(2.0), None, None, true, None, None, None, None, None, None)
-            .unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "dropShadow",
+            true,
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        w.set_layer_style_preset_params(
+            id,
+            "stroke",
+            true,
+            None,
+            Some(2.0),
+            None,
+            None,
+            true,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
         let st = w.styles.get(&id).expect("style");
         assert!(!st.drop_shadow.is_empty());
         assert!(!st.stroke.is_empty());
@@ -6924,7 +6977,7 @@ mod tests {
             "bounds after place {:?}",
             b
         );
-        // Source still has original at 4,4 when restored without place... 
+        // Source still has original at 4,4 when restored without place...
         // has_smart_source remains
         assert!(w.has_smart_source(id));
     }
@@ -7055,7 +7108,11 @@ mod tests {
             })
             .unwrap();
         let o = (12 * 32 + 12) * 4;
-        assert!(flat[o + 1] > 150, "patched green into dest {:?}", &flat[o..o + 4]);
+        assert!(
+            flat[o + 1] > 150,
+            "patched green into dest {:?}",
+            &flat[o..o + 4]
+        );
     }
 
     #[test]
@@ -7334,7 +7391,9 @@ mod tests {
         let mut w = PaintWorkspace::new(16, 16, 16).unwrap();
         let id = lid(38);
         w.ensure_layer(id, false).unwrap();
-        let rgba = vec![0u8, 0, 180, 255, 0, 0, 180, 255, 0, 0, 180, 255, 0, 0, 180, 255];
+        let rgba = vec![
+            0u8, 0, 180, 255, 0, 0, 180, 255, 0, 0, 180, 255, 0, 0, 180, 255,
+        ];
         w.load_layer_rgba(id, 2, 2, 2, 2, &rgba).unwrap();
         w.transform_layer_to_rect(id, 0, 0, 8, 8).unwrap();
         let flat = w
@@ -7419,7 +7478,11 @@ mod tests {
             })
             .unwrap();
         // Blue overlay baked into pixels.
-        assert!(flat[2] > 200 && flat[0] < 50, "baked blue {:?}", &flat[0..4]);
+        assert!(
+            flat[2] > 200 && flat[0] < 50,
+            "baked blue {:?}",
+            &flat[0..4]
+        );
     }
 
     #[test]
@@ -7462,11 +7525,7 @@ mod tests {
             "dirty {:?} must grow for style expand {exp}",
             d
         );
-        assert!(
-            d.x <= 40 - 1,
-            "dirty x should pad left of ink: {:?}",
-            d
-        );
+        assert!(d.x < 40, "dirty x should pad left of ink: {:?}", d);
     }
 
     #[test]
@@ -7586,7 +7645,8 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 4, 2, &white).unwrap();
         let tile = vec![255u8, 0, 0, 255, 0, 255, 0, 255]; // R, G
-        w.define_pattern_rgba("p-ov", "stripe", 2, 1, &tile).unwrap();
+        w.define_pattern_rgba("p-ov", "stripe", 2, 1, &tile)
+            .unwrap();
         w.set_layer_style_preset_params(
             id,
             "patternOverlay",
@@ -7617,7 +7677,11 @@ mod tests {
             .unwrap();
         // x=0 samples red tile; x=1 samples green
         assert!(flat[0] > 200 && flat[1] < 50, "x0 red: {:?}", &flat[0..4]);
-        assert!(flat[4 + 1] > 200 && flat[4] < 50, "x1 green: {:?}", &flat[4..8]);
+        assert!(
+            flat[4 + 1] > 200 && flat[4] < 50,
+            "x1 green: {:?}",
+            &flat[4..8]
+        );
     }
 
     #[test]
@@ -7715,7 +7779,8 @@ mod tests {
         }
         w.load_layer_rgba(id, 0, 0, 4, 1, &white).unwrap();
         let tile = vec![255u8, 0, 0, 255, 0, 255, 0, 255];
-        w.define_pattern_rgba("p-sc", "stripe", 2, 1, &tile).unwrap();
+        w.define_pattern_rgba("p-sc", "stripe", 2, 1, &tile)
+            .unwrap();
         // size=200 → scale 200%; distance=0 → angle 0
         w.set_layer_style_preset_params(
             id,
@@ -7980,7 +8045,8 @@ mod tests {
             mask[i] = 255;
         }
         w.set_layer_mask_a8(layer, &mask).unwrap();
-        w.set_layer_mask_params(layer, Some(128), Some(0.0)).unwrap();
+        w.set_layer_mask_params(layer, Some(128), Some(0.0))
+            .unwrap();
         let flat = w
             .flatten_rgba(DocRect {
                 x: 0,
@@ -7991,7 +8057,8 @@ mod tests {
             .unwrap();
         // Left half density 50% → alpha ~128
         assert!((flat[3] as i32 - 128).abs() < 4);
-        w.set_layer_mask_params(layer, Some(255), Some(2.0)).unwrap();
+        w.set_layer_mask_params(layer, Some(255), Some(2.0))
+            .unwrap();
         assert_eq!(w.layer_mask_meta(layer).feather, 2.0);
         let json = w.export_layer_style_json(layer);
         assert!(json.is_none()); // no style

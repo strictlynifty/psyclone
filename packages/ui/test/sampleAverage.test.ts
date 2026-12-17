@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  averageOpaqueRgb,
-  sampleRoi,
-} from '../src/color/sampleAverage.js';
+import { averageOpaqueRgb, sampleRoi } from '../src/color/sampleAverage.js';
 
 describe('averageOpaqueRgb', () => {
   it('averages opaque pixels', () => {

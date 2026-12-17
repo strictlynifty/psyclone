@@ -33,11 +33,7 @@ export function averageOpaqueRgb(
     c += 1;
   }
   if (c === 0) return null;
-  return [
-    Math.round(r / c),
-    Math.round(g / c),
-    Math.round(b / c),
-  ];
+  return [Math.round(r / c), Math.round(g / c), Math.round(b / c)];
 }
 
 /** Document ROI centred on (cx, cy) for a given odd sample size, clamped to doc. */
@@ -51,8 +47,8 @@ export function sampleRoi(
   const half = Math.floor(size / 2);
   let x = Math.floor(cx) - half;
   let y = Math.floor(cy) - half;
-  let w = size;
-  let h = size;
+  let w: number = size;
+  let h: number = size;
   if (x < 0) {
     w += x;
     x = 0;

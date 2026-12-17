@@ -70,10 +70,7 @@ export function evaluateProxyView(
  * Suggest Proxy Mode when opening a document that would exceed budget.
  * Matches Rust `suggest_proxy_mode`.
  */
-export function suggestProxyMode(
-  estimatedWorkingSet: number,
-  budget: number,
-): ProxyMode {
+export function suggestProxyMode(estimatedWorkingSet: number, budget: number): ProxyMode {
   if (budget <= 0) return 'quarter';
   if (estimatedWorkingSet <= budget) return 'full';
   if (estimatedWorkingSet / 4 <= budget) return 'half';

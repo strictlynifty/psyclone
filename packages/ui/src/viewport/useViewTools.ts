@@ -15,11 +15,7 @@ import { useSessionStore, zoomAt, panBy } from '@psyclone/ui-state';
 
 import { blitDocCacheToViewport, hasDocCache } from './viewPresent.js';
 import { coreFlattenToCanvas, isCorePaintAvailable } from './corePaint.js';
-import {
-  fitDocumentView,
-  zoomMarqueeDocRect,
-  zoomToSelectionView,
-} from '../view/viewCommands.js';
+import { fitDocumentView, zoomMarqueeDocRect, zoomToSelectionView } from '../view/viewCommands.js';
 
 function presentView(
   canvas: HTMLCanvasElement,
@@ -29,10 +25,7 @@ function presentView(
   panX: number,
   panY: number,
 ): void {
-  if (
-    !blitDocCacheToViewport(canvas, docW, docH, zoom, panX, panY) &&
-    isCorePaintAvailable()
-  ) {
+  if (!blitDocCacheToViewport(canvas, docW, docH, zoom, panX, panY) && isCorePaintAvailable()) {
     void coreFlattenToCanvas(canvas, docW, docH, zoom, panX, panY);
   }
 }
@@ -41,9 +34,7 @@ export function useViewTools(): void {
   const tool = useSessionStore((s) => s.activeToolId);
 
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
     if (tool !== 'hand' && tool !== 'zoom') return;
 
@@ -82,10 +73,7 @@ export function useViewTools(): void {
       return Math.max(1e-6, fit * Math.max(0.05, Math.min(32, view.zoom)));
     };
 
-    const cssToDoc = (
-      cssX: number,
-      cssY: number,
-    ): { x: number; y: number } => {
+    const cssToDoc = (cssX: number, cssY: number): { x: number; y: number } => {
       const view = useSessionStore.getState().view;
       const doc = useSessionStore.getState().document;
       const rect = canvas.getBoundingClientRect();
@@ -94,10 +82,7 @@ export function useViewTools(): void {
         (rect.height - 48) / Math.max(1, doc.height),
         1,
       );
-      const scale = Math.max(
-        1e-6,
-        fit * Math.max(0.05, Math.min(32, view.zoom)),
-      );
+      const scale = Math.max(1e-6, fit * Math.max(0.05, Math.min(32, view.zoom)));
       const dw = doc.width * scale;
       const dh = doc.height * scale;
       const ox = (rect.width - dw) / 2 - view.panX * scale;
@@ -156,26 +141,12 @@ export function useViewTools(): void {
     const applyFit = (): void => {
       const doc = useSessionStore.getState().document;
       const rect = canvas.getBoundingClientRect();
-      const next = fitDocumentView(
-        doc.width,
-        doc.height,
-        rect.width,
-        rect.height,
-      );
+      const next = fitDocumentView(doc.width, doc.height, rect.width, rect.height);
       useSessionStore.getState().setView(next);
-      presentView(
-        canvas,
-        doc.width,
-        doc.height,
-        next.zoom,
-        next.panX,
-        next.panY,
-      );
+      presentView(canvas, doc.width, doc.height, next.zoom, next.panX, next.panY);
       useSessionStore
         .getState()
-        .setStatusMessage(
-          `Fit on Screen · ${Math.round(next.zoom * 100)}% · ${doc.title}`,
-        );
+        .setStatusMessage(`Fit on Screen · ${Math.round(next.zoom * 100)}% · ${doc.title}`);
     };
 
     const isDoubleClick = (e: PointerEvent): boolean => {
@@ -195,8 +166,7 @@ export function useViewTools(): void {
       if (pendingDx === 0 && pendingDy === 0) return;
       const scale = letterboxScale();
       // CSS delta → device-ish: clientX is CSS; canvas scale may differ.
-      const cssToDevice =
-        canvas.width / Math.max(1, canvas.getBoundingClientRect().width);
+      const cssToDevice = canvas.width / Math.max(1, canvas.getBoundingClientRect().width);
       const dxDoc = -(pendingDx * cssToDevice) / scale;
       const dyDoc = -(pendingDy * cssToDevice) / scale;
       pendingDx = 0;
@@ -207,14 +177,7 @@ export function useViewTools(): void {
       const doc = useSessionStore.getState().document;
       const v = useSessionStore.getState().view;
       if (hasDocCache()) {
-        blitDocCacheToViewport(
-          canvas,
-          doc.width,
-          doc.height,
-          v.zoom,
-          v.panX,
-          v.panY,
-        );
+        blitDocCacheToViewport(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY);
       }
       // If cache is still cold, AppShell's view effect may schedule one warm-up flatten;
       // we deliberately do not queue FlattenRgba per rAF.
@@ -240,14 +203,7 @@ export function useViewTools(): void {
         if (!hasDocCache() && isCorePaintAvailable()) {
           const doc = useSessionStore.getState().document;
           const view = useSessionStore.getState().view;
-          void coreFlattenToCanvas(
-            canvas,
-            doc.width,
-            doc.height,
-            view.zoom,
-            view.panX,
-            view.panY,
-          );
+          void coreFlattenToCanvas(canvas, doc.width, doc.height, view.zoom, view.panX, view.panY);
         }
         return;
       }
@@ -318,38 +274,18 @@ export function useViewTools(): void {
 
       const doc = useSessionStore.getState().document;
       const view = useSessionStore.getState().view;
-      const marquee = zoomMarqueeDocRect(
-        zoomStartX,
-        zoomStartY,
-        zoomEndX,
-        zoomEndY,
-        cssToDoc,
-      );
+      const marquee = zoomMarqueeDocRect(zoomStartX, zoomStartY, zoomEndX, zoomEndY, cssToDoc);
 
       if (marquee) {
         // Drag marquee: zoom so the rect fills the viewport.
         // Alt/right-button still means zoom *out* via click path only;
         // marquee always zooms *to* the rect (PS behaviour).
-        const next = zoomToSelectionView(
-          view,
-          marquee,
-          rect.width,
-          rect.height,
-        );
+        const next = zoomToSelectionView(view, marquee, rect.width, rect.height);
         useSessionStore.getState().setView(next);
-        presentView(
-          canvas,
-          doc.width,
-          doc.height,
-          next.zoom,
-          next.panX,
-          next.panY,
-        );
+        presentView(canvas, doc.width, doc.height, next.zoom, next.panX, next.panY);
         useSessionStore
           .getState()
-          .setStatusMessage(
-            `Zoom marquee · ${Math.round(next.zoom * 100)}% · ${doc.title}`,
-          );
+          .setStatusMessage(`Zoom marquee · ${Math.round(next.zoom * 100)}% · ${doc.title}`);
         return;
       }
 
@@ -360,19 +296,10 @@ export function useViewTools(): void {
       const p = cssToDoc(ax, ay);
       const next = zoomAt(view, factor, p.x, p.y);
       useSessionStore.getState().setView(next);
-      presentView(
-        canvas,
-        doc.width,
-        doc.height,
-        next.zoom,
-        next.panX,
-        next.panY,
-      );
+      presentView(canvas, doc.width, doc.height, next.zoom, next.panX, next.panY);
       useSessionStore
         .getState()
-        .setStatusMessage(
-          `Zoom ${Math.round(next.zoom * 100)}% · ${doc.title}`,
-        );
+        .setStatusMessage(`Zoom ${Math.round(next.zoom * 100)}% · ${doc.title}`);
     };
 
     canvas.style.cursor = tool === 'hand' ? 'grab' : 'zoom-in';

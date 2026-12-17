@@ -9,7 +9,7 @@
 
 use psyclone_protocol::{DocRect, PsyResult, TileCoord};
 
-use super::tip::{falloff, BrushTip};
+use super::tip::{BrushTip, falloff};
 use crate::tiles::{BitDepth, TileStore};
 
 /// Bytes per RGBA pixel for a store depth (U8=4, U16=8).

@@ -11,10 +11,7 @@ import { useEffect, useRef } from 'react';
 import { useSessionStore } from '@psyclone/ui-state';
 
 import { listColorSamplers } from '../color/colorSamplers.js';
-import {
-  getCloneSamplePoint,
-  getCloneShowOverlay,
-} from './cloneSource.js';
+import { getCloneSamplePoint, getCloneShowOverlay } from './cloneSource.js';
 import {
   coreExtraChannel,
   coreSelectionContour,
@@ -74,8 +71,7 @@ function bakeExtraChannelPlane(ex: {
 }
 
 function scheduleExtraChannelFetch(): void {
-  const id =
-    getPaintTarget() === 'extraChannel' ? getExtraChannelPaintId() : null;
+  const id = getPaintTarget() === 'extraChannel' ? getExtraChannelPaintId() : null;
   if (!id || !isCorePaintAvailable()) {
     extraChCache = null;
     return;
@@ -102,11 +98,7 @@ function scheduleExtraChannelFetch(): void {
         width: ex.width,
         height: ex.height,
         a8: ex.a8,
-        color: [ex.colorRgb[0], ex.colorRgb[1], ex.colorRgb[2]] as [
-          number,
-          number,
-          number,
-        ],
+        color: [ex.colorRgb[0], ex.colorRgb[1], ex.colorRgb[2]] as [number, number, number],
         baked: null as HTMLCanvasElement | null,
       };
       entry.baked = bakeExtraChannelPlane(entry);
@@ -262,17 +254,7 @@ export function useMarchingAnts(): void {
       ) {
         try {
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(
-            ex.baked,
-            0,
-            0,
-            ex.width,
-            ex.height,
-            ox,
-            oy,
-            width * scale,
-            height * scale,
-          );
+          ctx.drawImage(ex.baked, 0, 0, ex.width, ex.height, ox, oy, width * scale, height * scale);
         } catch {
           /* overlay optional */
         }

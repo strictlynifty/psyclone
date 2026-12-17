@@ -14,8 +14,8 @@ pub mod zip;
 pub use attach::{PSD_ATTACH_PREFIX, attach_preserve_bag, count_psd_attachments};
 pub use codec::{CodecFormat, CodecHub, DecodedImage, decode_auto, sniff};
 pub use format::{
-    PsyArchive, PsyManifest, content_hash, manifest_from_document, manifest_json, parse_manifest,
-    PSY_MANIFEST_VERSION,
+    PSY_MANIFEST_VERSION, PsyArchive, PsyManifest, content_hash, manifest_from_document,
+    manifest_json, parse_manifest,
 };
 pub use migrate::{migrate_manifest, preserve_unknown};
 pub use paint_export::{import_paint_workspace, package_paint_workspace};

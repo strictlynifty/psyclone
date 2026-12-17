@@ -36,9 +36,7 @@ describe('gifEncode P3-30', () => {
 
   it('encodeGifRgba8 writes GIF89a header and trailer', () => {
     // 2×2 checker: red + transparent
-    const rgba = new Uint8Array([
-      255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 255,
-    ]);
+    const rgba = new Uint8Array([255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 255]);
     const gif = encodeGifRgba8(2, 2, rgba);
     expect(gif.length).toBeGreaterThan(20);
     expect(String.fromCharCode(gif[0]!, gif[1]!, gif[2]!, gif[3]!, gif[4]!, gif[5]!)).toBe(

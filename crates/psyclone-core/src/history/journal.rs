@@ -35,10 +35,7 @@ pub enum JournalRecord {
         wall_ms: u64,
     },
     /// Explicit close / clean shutdown.
-    Close {
-        revision: u64,
-        wall_ms: u64,
-    },
+    Close { revision: u64, wall_ms: u64 },
 }
 
 /// In-memory journal (host flushes `records` / `bytes()` to disk).
@@ -96,7 +93,8 @@ impl CrashJournal {
     }
 
     pub fn close(&mut self, revision: u64, wall_ms: u64) {
-        self.records.push(JournalRecord::Close { revision, wall_ms });
+        self.records
+            .push(JournalRecord::Close { revision, wall_ms });
     }
 
     /// Records to replay after the last checkpoint (or all commits after Open).

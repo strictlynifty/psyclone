@@ -3,16 +3,7 @@
  */
 
 export type TransformHandle =
-  | 'nw'
-  | 'n'
-  | 'ne'
-  | 'e'
-  | 'se'
-  | 's'
-  | 'sw'
-  | 'w'
-  | 'rotate'
-  | 'center';
+  'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate' | 'center';
 
 export interface TransformState {
   readonly x: number;
@@ -38,7 +29,9 @@ export function defaultTransform(bounds: {
 }
 
 /** Affine matrix [a,b,c,d,e,f] for CSS/canvas (column-major-ish 2d). */
-export function transformMatrix(t: TransformState): readonly [number, number, number, number, number, number] {
+export function transformMatrix(
+  t: TransformState,
+): readonly [number, number, number, number, number, number] {
   const rad = (t.rotationDeg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -48,7 +41,9 @@ export function transformMatrix(t: TransformState): readonly [number, number, nu
   return [cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy];
 }
 
-export function handlePositions(t: TransformState): Record<TransformHandle, { x: number; y: number }> {
+export function handlePositions(
+  t: TransformState,
+): Record<TransformHandle, { x: number; y: number }> {
   const { x, y, width: w, height: h } = t;
   return {
     nw: { x, y },

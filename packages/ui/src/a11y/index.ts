@@ -32,9 +32,7 @@ export const DEFAULT_A11Y_LABELS: A11yChromeLabels = {
 };
 
 /** Resolve labels through i18n when available (**P6-20** / **P6-22**). */
-export function a11yLabelsFromI18n(
-  t: (key: string) => string,
-): A11yChromeLabels {
+export function a11yLabelsFromI18n(t: (key: string) => string): A11yChromeLabels {
   return {
     mainNav: t('a11y.mainNav'),
     layersPanel: t('a11y.layersPanel'),

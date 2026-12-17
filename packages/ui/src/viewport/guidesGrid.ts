@@ -3,6 +3,8 @@
  * No DOM; no pixels in React state.
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 export type GuideOrientation = 'h' | 'v';
 
 export interface Guide {
@@ -21,7 +23,7 @@ export const SNAP_TOLERANCE_GUIDE_DEVICE = 8;
 export const SNAP_TOLERANCE_GRID_DEVICE = 4;
 
 export function makeGuideId(): string {
-  return `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return `g-${Date.now().toString(36)}-${idSuffix(5)}`;
 }
 
 export function parseGuidePrompt(
@@ -34,8 +36,7 @@ export function parseGuidePrompt(
   const pos = Number(m[2]);
   if (!Number.isFinite(pos)) return null;
   const o = (m[1] ?? 'v').toLowerCase();
-  const orientation: GuideOrientation =
-    o.startsWith('h') ? 'h' : 'v';
+  const orientation: GuideOrientation = o.startsWith('h') ? 'h' : 'v';
   return { orientation, position: Math.round(pos) };
 }
 
@@ -127,10 +128,7 @@ export function hitTestGuide(
   let best: Guide | null = null;
   let bestD = Infinity;
   for (const g of guides) {
-    const d =
-      g.orientation === 'v'
-        ? Math.abs(docX - g.position)
-        : Math.abs(docY - g.position);
+    const d = g.orientation === 'v' ? Math.abs(docX - g.position) : Math.abs(docY - g.position);
     if (d <= tolDoc && d < bestD) {
       bestD = d;
       best = g;
@@ -170,29 +168,18 @@ export function snapScalar(
 }
 
 /** Device-px tolerance → document-space tolerance at current css-per-doc scale. */
-export function toleranceDocFromDevice(
-  devicePx: number,
-  cssPerDoc: number,
-  dpr = 1,
-): number {
+export function toleranceDocFromDevice(devicePx: number, cssPerDoc: number, dpr = 1): number {
   if (cssPerDoc <= 0) return 0;
   // device px / (css-per-doc * dpr) ≈ doc px
   return devicePx / (cssPerDoc * Math.max(dpr, 1e-6));
 }
 
-export function documentBoundTargets(
-  size: number,
-): readonly number[] {
+export function documentBoundTargets(size: number): readonly number[] {
   return [0, size / 2, size];
 }
 
-export function guideTargets(
-  guides: readonly Guide[],
-  orientation: GuideOrientation,
-): number[] {
-  return guides
-    .filter((g) => g.orientation === orientation)
-    .map((g) => g.position);
+export function guideTargets(guides: readonly Guide[], orientation: GuideOrientation): number[] {
+  return guides.filter((g) => g.orientation === orientation).map((g) => g.position);
 }
 
 /** Grid line positions in document space within [0, size]. */
@@ -209,7 +196,7 @@ export function gridLinePositions(
   for (let p = 0; p <= size + 1e-6; p += minorStep) {
     const r = Math.round(p * 1000) / 1000;
     if (r > size + 1e-6) break;
-    const isMajor = Math.abs((r / gridSize) - Math.round(r / gridSize)) < 1e-6;
+    const isMajor = Math.abs(r / gridSize - Math.round(r / gridSize)) < 1e-6;
     if (isMajor) major.push(Math.round(r));
     else minor.push(Math.round(r));
   }
@@ -329,11 +316,7 @@ export function snapTranslateDelta(
       }
     } else if (opts.snapGrid) {
       const grid = gridLinePositions(opts.docW, opts.gridSize);
-      const s = snapScalar(
-        p,
-        [...grid.major, ...grid.minor],
-        opts.toleranceGridDoc,
-      );
+      const s = snapScalar(p, [...grid.major, ...grid.minor], opts.toleranceGridDoc);
       if (s.snapped && s.target !== null) {
         const dist = Math.abs(p - s.target);
         if (dist < bestDistX) {
@@ -358,11 +341,7 @@ export function snapTranslateDelta(
       }
     } else if (opts.snapGrid) {
       const grid = gridLinePositions(opts.docH, opts.gridSize);
-      const s = snapScalar(
-        p,
-        [...grid.major, ...grid.minor],
-        opts.toleranceGridDoc,
-      );
+      const s = snapScalar(p, [...grid.major, ...grid.minor], opts.toleranceGridDoc);
       if (s.snapped && s.target !== null) {
         const dist = Math.abs(p - s.target);
         if (dist < bestDistY) {

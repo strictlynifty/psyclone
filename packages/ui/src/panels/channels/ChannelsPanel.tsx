@@ -83,13 +83,28 @@ export function ChannelsPanel({
     <div className="psy-channels-panel" data-testid="channels-panel">
       <p className="psy-panel-hint">{t('channels.hint')}</p>
       <div className="psy-channels-toolbar">
-        <button type="button" className="psy-layer-blend" onClick={onShowAll} data-testid="channel-show-all">
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onShowAll}
+          data-testid="channel-show-all"
+        >
           {t('channels.showRgb')}
         </button>
-        <button type="button" className="psy-layer-blend" onClick={onNewAlpha} data-testid="channel-new-alpha">
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onNewAlpha}
+          data-testid="channel-new-alpha"
+        >
           {t('channels.newAlpha')}
         </button>
-        <button type="button" className="psy-layer-blend" onClick={onNewSpot} data-testid="channel-new-spot">
+        <button
+          type="button"
+          className="psy-layer-blend"
+          onClick={onNewSpot}
+          data-testid="channel-new-spot"
+        >
           {t('channels.newSpot')}
         </button>
         <button
@@ -98,11 +113,7 @@ export function ChannelsPanel({
           onClick={onDuplicate}
           disabled={!deleteEnabled}
           data-testid="channel-duplicate"
-          title={
-            deleteEnabled
-              ? t('channels.dupTitle')
-              : t('channels.dupDisabled')
-          }
+          title={deleteEnabled ? t('channels.dupTitle') : t('channels.dupDisabled')}
         >
           {t('channels.dup')}
         </button>
@@ -112,11 +123,7 @@ export function ChannelsPanel({
           onClick={onDelete}
           disabled={!deleteEnabled}
           data-testid="channel-delete"
-          title={
-            deleteEnabled
-              ? t('channels.deleteTitle')
-              : t('channels.deleteDisabled')
-          }
+          title={deleteEnabled ? t('channels.deleteTitle') : t('channels.deleteDisabled')}
         >
           {t('common.delete')}
         </button>
@@ -126,11 +133,7 @@ export function ChannelsPanel({
           onClick={onSplit}
           disabled={!splitEnabled}
           data-testid="channel-split"
-          title={
-            splitEnabled
-              ? t('channels.splitTitle')
-              : t('channels.splitDisabled')
-          }
+          title={splitEnabled ? t('channels.splitTitle') : t('channels.splitDisabled')}
         >
           {t('channels.split')}
         </button>
@@ -140,11 +143,7 @@ export function ChannelsPanel({
           onClick={onMerge}
           disabled={!mergeEnabled}
           data-testid="channel-merge"
-          title={
-            mergeEnabled
-              ? t('channels.mergeTitle')
-              : t('channels.mergeDisabled')
-          }
+          title={mergeEnabled ? t('channels.mergeTitle') : t('channels.mergeDisabled')}
         >
           {t('channels.merge')}
         </button>
@@ -154,9 +153,7 @@ export function ChannelsPanel({
           <li
             key={ch.id}
             className={
-              ch.id === activeId
-                ? 'psy-channel-row psy-channel-row-active'
-                : 'psy-channel-row'
+              ch.id === activeId ? 'psy-channel-row psy-channel-row-active' : 'psy-channel-row'
             }
           >
             <button
@@ -183,9 +180,7 @@ export function ChannelsPanel({
               <span className="psy-channel-name">{ch.name}</span>
               <span className="psy-layer-meta">
                 {ch.kind}
-                {ch.kind === 'spot'
-                  ? ` · ${ch.solidity ?? 100}%`
-                  : ''}
+                {ch.kind === 'spot' ? ` · ${ch.solidity ?? 100}%` : ''}
               </span>
             </button>
             {ch.kind === 'spot' && onSetSolidity ? (

@@ -29,17 +29,14 @@ pub struct XmpPacket {
 pub fn extract_simple_tag(xml: &str, local_name: &str) -> Option<String> {
     let open = format!("<{local_name}>");
     let open_ns = format!(":{local_name}>");
-    
+
     // find either bare or namespaced
-    let start = xml
-        .find(&open)
-        .map(|i| i + open.len())
-        .or_else(|| {
-            xml.find(&open_ns).map(|i| {
-                // back up to '<'
-                i + open_ns.len()
-            })
-        })?;
+    let start = xml.find(&open).map(|i| i + open.len()).or_else(|| {
+        xml.find(&open_ns).map(|i| {
+            // back up to '<'
+            i + open_ns.len()
+        })
+    })?;
     let rest = &xml[start..];
     let end = rest.find('<')?;
     let val = rest[..end].trim();
@@ -88,7 +85,10 @@ mod tests {
     #[test]
     fn extract_title() {
         let xml = r#"<dc:title>Hello</dc:title>"#;
-        assert_eq!(extract_simple_tag(xml, "dc:title").as_deref(), Some("Hello"));
+        assert_eq!(
+            extract_simple_tag(xml, "dc:title").as_deref(),
+            Some("Hello")
+        );
     }
 
     #[test]

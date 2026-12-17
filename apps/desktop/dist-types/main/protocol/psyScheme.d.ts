@@ -20,7 +20,7 @@
  * under `psy://`, with the selected threading mode logged.
  */
 /** The scheme the renderer is served from. */
-export declare const PSY_SCHEME = 'psy';
+export declare const PSY_SCHEME = "psy";
 /**
  * Register the scheme as privileged. **Must be called before `app.whenReady()`** —
  * Electron reads this table during protocol setup and a later call is ignored silently.

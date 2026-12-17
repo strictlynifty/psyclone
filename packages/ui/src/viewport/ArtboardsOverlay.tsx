@@ -5,16 +5,9 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import {
-  selectDocument,
-  selectView,
-  useSessionStore,
-} from '@psyclone/ui-state';
+import { selectDocument, selectView, useSessionStore } from '@psyclone/ui-state';
 
-import {
-  activeArtboardId,
-  getArtboards,
-} from '../panels/artboards/artboardsSession.js';
+import { activeArtboardId, getArtboards } from '../panels/artboards/artboardsSession.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 /** Subscribe tick when host mutates artboards (module event). */
@@ -41,7 +34,6 @@ export function ArtboardsOverlay(): ReactNode {
     return () => {
       listeners.delete(bump);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- paint closes over latest doc/view
   }, [doc.width, doc.height, view.zoom, view.panX, view.panY]);
 
   const paint = (): void => {
@@ -53,9 +45,7 @@ export function ArtboardsOverlay(): ReactNode {
       canvas.height = 0;
       return;
     }
-    const host = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const host = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!host) return;
     const rect = host.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -93,16 +83,14 @@ export function ArtboardsOverlay(): ReactNode {
           ctx.fillStyle = `rgba(${b.backgroundRgba[0]},${b.backgroundRgba[1]},${b.backgroundRgba[2]},0.06)`;
         ctx.fillRect(x, y, w, h);
       }
-      ctx.strokeStyle =
-        b.id === active ? 'rgba(100,180,255,0.95)' : 'rgba(180,180,180,0.65)';
+      ctx.strokeStyle = b.id === active ? 'rgba(100,180,255,0.95)' : 'rgba(180,180,180,0.65)';
       ctx.lineWidth = b.id === active ? 2 : 1;
       ctx.setLineDash(b.id === active ? [] : [4, 3]);
       ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
       ctx.setLineDash([]);
       // Label above frame
       ctx.font = '11px system-ui, sans-serif';
-      ctx.fillStyle =
-        b.id === active ? 'rgba(140,200,255,0.95)' : 'rgba(200,200,200,0.85)';
+      ctx.fillStyle = b.id === active ? 'rgba(140,200,255,0.95)' : 'rgba(200,200,200,0.85)';
       const label = `${b.name}  ${b.width}×${b.height}`;
       ctx.fillText(label, x, Math.max(12, y - 4));
     }

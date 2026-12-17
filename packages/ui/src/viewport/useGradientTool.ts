@@ -32,9 +32,7 @@ export function useGradientTool(): void {
 
   useEffect(() => {
     if (tool !== 'gradient') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     let dragging = false;
@@ -80,25 +78,14 @@ export function useGradientTool(): void {
       if (!p || !isCorePaintAvailable()) return;
       const fg = hexToRgba(useSessionStore.getState().foregroundHex, 255);
       const bg: [number, number, number, number] = [255, 255, 255, 0];
-      void coreApplyGradient(
-        activeLayerId,
-        x0,
-        y0,
-        p.x,
-        p.y,
-        fg,
-        bg,
-        e.shiftKey,
-      ).then((ok) => {
+      void coreApplyGradient(activeLayerId, x0, y0, p.x, p.y, fg, bg, e.shiftKey).then((ok) => {
         if (ok && coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;
           const v = useSessionStore.getState().view;
           void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
           useSessionStore
             .getState()
-            .setStatusMessage(
-              e.shiftKey ? 'Radial gradient applied' : 'Linear gradient applied',
-            );
+            .setStatusMessage(e.shiftKey ? 'Radial gradient applied' : 'Linear gradient applied');
         }
       });
     };

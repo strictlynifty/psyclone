@@ -1,4 +1,4 @@
-﻿//! Indexed + 1-bit Bitmap mode helpers — **P6-13**.
+//! Indexed + 1-bit Bitmap mode helpers — **P6-13**.
 
 #![allow(missing_docs)]
 #![allow(clippy::indexing_slicing)]
@@ -164,12 +164,7 @@ pub fn bitmap_to_rgba8(bits: &[u8], rgba: &mut [u8]) {
 /// Bayer 4×4 ordered dither threshold map (0..15) scaled *16.
 #[must_use]
 pub fn bayer4_threshold(x: u32, y: u32) -> u8 {
-    const M: [[u8; 4]; 4] = [
-        [0, 8, 2, 10],
-        [12, 4, 14, 6],
-        [3, 11, 1, 9],
-        [15, 7, 13, 5],
-    ];
+    const M: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     M[(y as usize) & 3][(x as usize) & 3].saturating_mul(16)
 }
 
@@ -208,7 +203,9 @@ mod tests {
         pal.colors[0] = [0, 0, 0];
         pal.colors[1] = [255, 255, 255];
         // 2×2 mid gray → dither should hit both ends.
-        let rgba = [128u8, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255];
+        let rgba = [
+            128u8, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255,
+        ];
         let mut idx = [0u8; 4];
         quantize_floyd_steinberg(&rgba, 2, 2, &pal, &mut idx);
         assert!(idx.iter().all(|&v| v == 0 || v == 1));

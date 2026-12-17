@@ -311,12 +311,7 @@ function ensureDisplayLut(): TextureHandle | null {
       usage: TextureUsage.CopyDst | TextureUsage.TextureBinding,
       label: `display-lut-${lutKind}`,
     });
-    pipeline.backend.writeTexture(
-      tex,
-      { x: 0, y: 0, width: 256, height: 1 },
-      packed,
-      256 * 4,
-    );
+    pipeline.backend.writeTexture(tex, { x: 0, y: 0, width: 256, height: 1 }, packed, 256 * 4);
     displayLut = tex;
     lutKey = key;
     return tex;
@@ -465,11 +460,7 @@ function tick(nowMs: number): void {
   if (pipeline && !pipeline.isLost) {
     try {
       const lut = ensureDisplayLut();
-      lastStats = pipeline.frame(
-        clearGraph(),
-        { x: 0, y: 0, width: 256, height: 256 },
-        lut,
-      );
+      lastStats = pipeline.frame(clearGraph(), { x: 0, y: 0, width: 256, height: 256 }, lut);
     } catch {
       // Backend lost mid-frame — degrade silently; CPU canvas still works.
       lastStats = {
@@ -546,7 +537,11 @@ export function stopPresentSession(): void {
   lutParam = 0;
   pipeline?.dispose();
   pipeline = null;
-  if (surface && 'remove' in surface && typeof (surface as HTMLCanvasElement).remove === 'function') {
+  if (
+    surface &&
+    'remove' in surface &&
+    typeof (surface as HTMLCanvasElement).remove === 'function'
+  ) {
     (surface as HTMLCanvasElement).remove();
   }
   surface = null;
@@ -594,11 +589,7 @@ export function uploadPresentDocumentSource(
   try {
     const w = Math.min(width, COMPOSITE_RT_SIZE);
     const h = Math.min(height, COMPOSITE_RT_SIZE);
-    if (
-      !documentSrc ||
-      documentSrc.width < w ||
-      documentSrc.height < h
-    ) {
+    if (!documentSrc || documentSrc.width < w || documentSrc.height < h) {
       destroyDocumentSrc();
       documentSrc = pipeline.backend.createTexture({
         width: w,

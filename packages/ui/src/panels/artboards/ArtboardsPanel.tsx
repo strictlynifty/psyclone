@@ -77,9 +77,7 @@ export function ArtboardsPanel({
                 padding: '6px 0',
                 borderBottom: '1px solid var(--psy-border, #333)',
                 background:
-                  activeId === b.id
-                    ? 'var(--psy-bg-selected, rgba(80,120,200,0.15))'
-                    : undefined,
+                  activeId === b.id ? 'var(--psy-bg-selected, rgba(80,120,200,0.15))' : undefined,
               }}
             >
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -121,9 +119,7 @@ export function ArtboardsPanel({
                 <select
                   value={b.background}
                   data-testid={`artboard-bg-${b.id}`}
-                  onChange={(e) =>
-                    onBackground(b.id, e.target.value as ArtboardBackground)
-                  }
+                  onChange={(e) => onBackground(b.id, e.target.value as ArtboardBackground)}
                 >
                   <option value="white">{t('artboard.bg.white')}</option>
                   <option value="black">{t('artboard.bg.black')}</option>

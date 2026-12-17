@@ -1,6 +1,6 @@
 # 06 — Tools Specification
 
-> **Status:** Normative for tool behaviour. Subordinate to [`_SPINE.md`](_SPINE.md).
+> **Status:** Normative for tool behaviour. Subordinate to `_SPINE.md`.
 > **Owns:** the `Tool` abstraction, the input pipeline, the brush engine, the selection system, and per-tool behaviour and state machines.
 > **Does not own:** blend math ([`05-Compositing-and-Rendering.md`](05-Compositing-and-Rendering.md)), data structures ([`04-Document-Model.md`](04-Document-Model.md)), layout and widgets ([`02-UI-UX-Specification.md`](02-UI-UX-Specification.md)), priorities ([`01-Feature-Inventory-and-Prioritization.md`](01-Feature-Inventory-and-Prioritization.md)).
 > **Last updated:** 2026-08-06
@@ -101,7 +101,7 @@ push(tempTool)  → underlying tool receives onPointerCancel if a drag is in fli
 pop()           → underlying tool receives onModifierChange, resumes idle
 ```
 
-A temporary tool may not be pushed while the underlying tool holds pointer capture, with one deliberate exception: **spacebar during a marquee drag repositions the marquee** rather than pushing the Hand tool ([02 §6.2](02-UI-UX-Specification.md), [R5 §8](../research/R5-photoshop-features-ui.md)). That exception is implemented by the marquee tool consuming the space keydown in `onKeyDown`, returning `true`, which suppresses the push. Any tool may claim a temporary-tool key this way; the framework provides the hook so the special case is not a special case in the dispatcher.
+A temporary tool may not be pushed while the underlying tool holds pointer capture, with one deliberate exception: **spacebar during a marquee drag repositions the marquee** rather than pushing the Hand tool ([02 §6.2](02-UI-UX-Specification.md), R5 §8). That exception is implemented by the marquee tool consuming the space keydown in `onKeyDown`, returning `true`, which suppresses the push. Any tool may claim a temporary-tool key this way; the framework provides the hook so the special case is not a special case in the dispatcher.
 
 ### 1.4 The input pipeline
 
@@ -126,7 +126,7 @@ graph TB
 
 #### S0 — Capture
 
-The viewport sets `touch-action: none` / `user-select: none` and calls `setPointerCapture` on `pointerdown`. Only `isPrimary` pointers start an interaction; a second concurrent pointer goes to the gesture recognizer (pinch/rotate, [02 §13.2](02-UI-UX-Specification.md)), never to the tool. The 2D overlay context uses `desynchronized: true` for the low-latency present path ([R4 §8](../research/R4-electron-gpu-constraints.md)) — accepting tearing on an overlay that carries no document pixels. `pointerrawupdate` is **not** used: Chromium delivers the same samples via `getCoalescedEvents()` on the throttled `pointermove`, and it does not exist in WKWebView. One code path.
+The viewport sets `touch-action: none` / `user-select: none` and calls `setPointerCapture` on `pointerdown`. Only `isPrimary` pointers start an interaction; a second concurrent pointer goes to the gesture recognizer (pinch/rotate, [02 §13.2](02-UI-UX-Specification.md)), never to the tool. The 2D overlay context uses `desynchronized: true` for the low-latency present path (R4 §8) — accepting tearing on an overlay that carries no document pixels. `pointerrawupdate` is **not** used: Chromium delivers the same samples via `getCoalescedEvents()` on the throttled `pointermove`, and it does not exist in WKWebView. One code path.
 
 #### S1 — Coalesced expansion
 
@@ -137,7 +137,7 @@ const expand = (e: PointerEvent): RawSample[] => {
 };                                                    // tangentialPressure, altitude/azimuth, t
 ```
 
-`getCoalescedEvents()` is **non-negotiable for the brush engine** ([R4 §8](../research/R4-electron-gpu-constraints.md), [doc 01 §4.1](01-Feature-Inventory-and-Prioritization.md)): without it you get one sample per animation frame, which at 120 Hz rAF and 240 Hz tablet input discards half the stroke and produces visible polygonal corners on fast curves. It is available in Chromium and in Safari 18.2+ / WKWebView ([R6 §3.5](../research/R6-cross-platform-strategy.md)).
+`getCoalescedEvents()` is **non-negotiable for the brush engine** (R4 §8, [doc 01 §4.1](01-Feature-Inventory-and-Prioritization.md)): without it you get one sample per animation frame, which at 120 Hz rAF and 240 Hz tablet input discards half the stroke and produces visible polygonal corners on fast curves. It is available in Chromium and in Safari 18.2+ / WKWebView (R6 §3.5).
 
 **Predicted events** (`getPredictedEvents()`) are used only by the brush and only for the *overlay* preview of the stroke tip, never for dab emission. The count is UA-defined. Predicted samples are drawn to the overlay with the real brush appearance and then discarded and replaced by the real samples on the next frame; because they never enter the accumulation buffer (§2.7), a mispredicted flick cannot corrupt the stroke. Phase 5, matching doc 01's rating.
 
@@ -157,7 +157,7 @@ The forward matrix is `M = T(pan) · R(θ) · S(zoom)`; the tool receives `DocPo
 
 1. **Transform per sample, not per event.** A coalesced batch spans up to ~8 ms; if the view is being animated (inertial pan, smooth zoom) the matrix differs across the batch. Snapshot the matrix once at the start of the batch and use it for all samples in that batch — do *not* re-read it per sample, or a pan during a stroke shears the stroke.
 2. **Never quantize to integers here.** Sub-pixel positions are load-bearing for the brush (§2.5) and for path anchors. Rounding happens at rasterization, never at input.
-3. **`devicePixelRatio` may change mid-stroke** when a window is dragged between displays ([R4 §9](../research/R4-electron-gpu-constraints.md)). The matrix snapshot rule already handles this; the backing store resize is the viewport host's job.
+3. **`devicePixelRatio` may change mid-stroke** when a window is dragged between displays (R4 §9). The matrix snapshot rule already handles this; the backing store resize is the viewport host's job.
 
 #### S3 — Dynamics extraction
 
@@ -179,7 +179,7 @@ interface Dynamics {
 }
 ```
 
-`pressure` is `NaN` rather than `0.5` when the device does not report pressure. This is the single most important decision in this stage: Chromium reports `pressure === 0.5` both for "mouse button down" and for "pen at exactly half pressure" ([R4 §8](../research/R4-electron-gpu-constraints.md)), and a brush engine that cannot distinguish them either ignores real half-pressure or applies pressure dynamics to a mouse. Capability is detected from `pointerType === 'pen'` plus the Windows Ink probe (§6.3), and `NaN` propagates to sensors which then fall back to their `off` value.
+`pressure` is `NaN` rather than `0.5` when the device does not report pressure. This is the single most important decision in this stage: Chromium reports `pressure === 0.5` both for "mouse button down" and for "pen at exactly half pressure" (R4 §8), and a brush engine that cannot distinguish them either ignores real half-pressure or applies pressure dynamics to a mouse. Capability is detected from `pointerType === 'pen'` plus the Windows Ink probe (§6.3), and `NaN` propagates to sensors which then fall back to their `off` value.
 
 #### S4 — Stabilization
 
@@ -208,15 +208,15 @@ One `ToolPointerEvent` is dispatched per DOM `pointermove` (which Chromium alrea
 
 #### The iPad path
 
-Per [02 §13.4](02-UI-UX-Specification.md) and [R6 §3.8](../research/R6-cross-platform-strategy.md), a WKWebView shell exposes the same `PointerEvent` surface as Safari 18.2+, with these differences that S1 and S3 must handle:
+Per [02 §13.4](02-UI-UX-Specification.md) and R6 §3.8, a WKWebView shell exposes the same `PointerEvent` surface as Safari 18.2+, with these differences that S1 and S3 must handle:
 
 | Concern | Handling |
 |---|---|
 | Pressure | `PointerEvent.pressure` is populated from `Touch.force` for Apple Pencil. Finger touches report 0 force; treat `pointerType === 'touch'` with `pressure === 0` as "no pressure", i.e. `NaN`. |
 | Pen vs finger | `pointerType === 'pen'` maps from `touchType === 'stylus'`. A pen event is **always** the tool and never pans ([02 §13.2](02-UI-UX-Specification.md)); finger drags go to the gesture recognizer. |
 | Tilt | `altitudeAngle` / `azimuthAngle` arrive directly, Safari 18.2+. Where only `tiltX`/`tiltY` exist (desktop), S3 converts (§6.2). Prefer the direct fields when present — the conversion is lossy near vertical. |
-| Sample rate | 240 Hz on Pro hardware, dropping to 120 Hz in Low Power Mode ([R6 §3.5](../research/R6-cross-platform-strategy.md)). Never assume a fixed Δt. |
-| Latency floor | The PencilKit-class ~9 ms path is not available to web content ([R6 §3.8](../research/R6-cross-platform-strategy.md)). §2.12's budget states the honest target. |
+| Sample rate | 240 Hz on Pro hardware, dropping to 120 Hz in Low Power Mode (R6 §3.5). Never assume a fixed Δt. |
+| Latency floor | The PencilKit-class ~9 ms path is not available to web content (R6 §3.8). §2.12's budget states the honest target. |
 | Barrel roll / squeeze | **[UNVERIFIED]** — no confirmed web API. No sensor may depend on it. |
 
 ### 1.5 Tool state machines as a pattern
@@ -261,7 +261,7 @@ Because these are shared, they are specified once here and referenced, not repea
 | `Alt` (before pointerdown) | **Subtract from selection**; or **set source** (Clone, Heal); or **sample colour** (any painting tool → temporary Eyedropper) | Selection tools, Clone, Heal, painting tools |
 | `Alt` (during drag) | **From centre** (marquee, shapes, transform scale); or **duplicate** (Move, path, guide flip) | Marquee, shapes, transform, Move, Pen |
 | `Shift+Alt` (before pointerdown) | **Intersect with selection** | All selection tools |
-| `Ctrl/⌘` (before pointerdown) | **Exclude / XOR** with selection — a Photopea feature Photoshop lacks ([R5 §6.1](../research/R5-photoshop-features-ui.md)), adopted as a deliberate improvement | All selection tools |
+| `Ctrl/⌘` (before pointerdown) | **Exclude / XOR** with selection — a Photopea feature Photoshop lacks (R5 §6.1), adopted as a deliberate improvement | All selection tools |
 | `Ctrl/⌘` (held) | **Temporary Move tool** from any painting/shape tool; **suspend snapping** during a Move drag; **skew** during transform | Painting tools, Move, transform |
 | `Space` (held) | **Temporary Hand**. Exception: during a marquee drag it repositions the marquee (§1.3). | Global |
 | `Ctrl/⌘+Space` · `Alt+Space` | Temporary Zoom In · Zoom Out. `Ctrl+Space` collides with Spotlight on macOS — detected and hinted once ([02 §6.2](02-UI-UX-Specification.md)). | Global |
@@ -277,7 +277,7 @@ Because these are shared, they are specified once here and referenced, not repea
 
 ### 1.7 Committing to history
 
-Per [`03-Architecture-Overview.md`](03-Architecture-Overview.md) §9, history is a command log with copy-on-write tile snapshots (ADR-007), so an undo step costs only the tiles actually touched ([R1 §3.3](../research/R1-photopea-gimp-krita.md)).
+Per [`03-Architecture-Overview.md`](03-Architecture-Overview.md) §9, history is a command log with copy-on-write tile snapshots (ADR-007), so an undo step costs only the tiles actually touched (R1 §3.3).
 
 **One continuous interaction = one `Command`.** A stroke of 4 000 dabs across 180 tiles is one entry, not 4 000 and not 180. The mechanism is a `HistorySession`:
 
@@ -293,7 +293,7 @@ interface HistorySession {
 Rules:
 
 1. **Open late, commit early.** The session opens at the first *mutation*, not at `pointerdown`, so a click that turns out to be a no-op (a brush stroke on a fully-masked-out region) produces no history entry.
-2. **Tile originals are registered once.** The second write to a tile within one session does not snapshot again — this is Krita's `KisMementoManager` contract ([R1 §3.3](../research/R1-photopea-gimp-krita.md)) and it is what makes a 10 000-dab stroke cost the same as a 100-dab stroke over the same area.
+2. **Tile originals are registered once.** The second write to a tile within one session does not snapshot again — this is Krita's `KisMementoManager` contract (R1 §3.3) and it is what makes a 10 000-dab stroke cost the same as a 100-dab stroke over the same area.
 3. **The command must be replayable from its payload**, because Actions recording is a design constraint on every command, not a later feature ([doc 01 §10](01-Feature-Inventory-and-Prioritization.md)). For a brush stroke the payload is the *input path plus the brush parameters*, not the pixel diff — which also makes a stroke ~10 KB instead of ~10 MB, and makes "change the brush colour of the last stroke" expressible (the `Edit > Fade` question, [OQ-01-03](01-Feature-Inventory-and-Prioritization.md)).
 4. **Undo coalescing beyond one interaction** is per [02 §11.10](02-UI-UX-Specification.md): keyboard-driven repeats (arrow-key nudges, `[`/`]` size changes applied to a live stroke) coalesce after 800 ms of inactivity.
 5. **Cancelled interactions push nothing.** Not an empty entry, not a no-op entry.
@@ -317,7 +317,7 @@ if (layer has an active preview buffer)
 … then mask, fillOpacity, blendIf, effects, opacity, blend into the group  (04 §7.3)
 ```
 
-Because `applyPreview` is *the same function* that the commit runs, and because it runs at the same point in the pipeline, preview and committed result are identical — no popping at `pointerup`, no "the mask made my stroke look different once I let go". Krita's Instant Preview has a documented popping artifact precisely because it renders the stroke at a different level of detail ([R1 §3.5](../research/R1-photopea-gimp-krita.md)); we avoid it by never previewing at a different fidelity, and instead by bounding the dirty region (§2.12).
+Because `applyPreview` is *the same function* that the commit runs, and because it runs at the same point in the pipeline, preview and committed result are identical — no popping at `pointerup`, no "the mask made my stroke look different once I let go". Krita's Instant Preview has a documented popping artifact precisely because it renders the stroke at a different level of detail (R1 §3.5); we avoid it by never previewing at a different fidelity, and instead by bounding the dirty region (§2.12).
 
 On commit, the preview buffer is flattened into the layer's tiles through the same call and detached. On abort, it is dropped.
 
@@ -346,7 +346,7 @@ Constraints, enforced by construction:
 | # | Constraint | Rationale |
 |---|---|---|
 | FB1 | `width * height * size_of::<T>() ≤ 16 MiB` desktop, `≤ 4 MiB` iPad | Bounded, per Spine A3. A 2048×2048 RGBA8 dab is 16 MiB; brushes larger than that fall back to tiled accumulation (§2.12). |
-| FB2 | Allocated from a **per-worker pool** with size-class recycling | Krita's `KisTileDataPooler` argument ([R1 §3.1](../research/R1-photopea-gimp-krita.md)) applies identically. Allocating a 4 MiB buffer per dab is the naive killer. |
+| FB2 | Allocated from a **per-worker pool** with size-class recycling | Krita's `KisTileDataPooler` argument (R1 §3.1) applies identically. Allocating a 4 MiB buffer per dab is the naive killer. |
 | FB3 | Never referenced by a `TileStore`, never refcounted, never COW | It is scratch. If it needs to survive, it is blitted into tiles. |
 | FB4 | Never crosses the wasm/JS boundary | Spine Rule 3. It exists inside one core call. |
 | FB5 | `stride` padded to 8 texels | Lets SIMD loops run without a scalar tail, which is worth ~15% on dab compositing **[INFERRED]**. |
@@ -355,7 +355,7 @@ Uses: brush dab masks (§2.5), the stroke accumulation buffer when the stroke is
 
 ### 1.10 What a tool may mutate, and cursor policy
 
-`ToolCapabilities` (§1.2) is checked by the host before every `Command` is accepted; a Zoom tool that emits a pixel mutation is rejected at the boundary, not caught in review. The capability set also drives UI: a tool with `requiresRasterTarget` shows the "this layer is not editable" cursor and a status hint when the active layer is a Smart Object, type layer, or locked layer, rather than silently doing nothing (Photopea's failure mode, [R5 §6.4](../research/R5-photoshop-features-ui.md)).
+`ToolCapabilities` (§1.2) is checked by the host before every `Command` is accepted; a Zoom tool that emits a pixel mutation is rejected at the boundary, not caught in review. The capability set also drives UI: a tool with `requiresRasterTarget` shows the "this layer is not editable" cursor and a status hint when the active layer is a Smart Object, type layer, or locked layer, rather than silently doing nothing (Photopea's failure mode, R5 §6.4).
 
 ```ts
 type CursorPolicy =
@@ -372,7 +372,7 @@ Sizes above 32×32 logical px must be overlay-drawn, not CSS ([02 §8.1](02-UI-U
 
 This is the second-hardest subsystem in the product after the compositor. It is a subsystem, not a tool: Brush, Pencil, Colour Replacement, Mixer, Eraser, Background Eraser, Clone Stamp, Pattern Stamp, History Brush, Art History Brush, Spot Healing, Healing, Blur, Sharpen, Smudge, Dodge, Burn, Sponge, Quick Selection and the Refine Edge Brush are all clients of it. Twenty tools; one engine.
 
-The architectural model is Krita's, per [R1 §5](../research/R1-photopea-gimp-krita.md) verdict 4: `paintAt(info) → SpacingInformation`, a persistent distance state carried across input events, a dab cache with a user-facing precision dial, and flat `FixedBuffer` dabs.
+The architectural model is Krita's, per R1 §5 verdict 4: `paintAt(info) → SpacingInformation`, a persistent distance state carried across input events, a dab cache with a user-facing precision dial, and flat `FixedBuffer` dabs.
 
 ```mermaid
 graph TB
@@ -421,7 +421,7 @@ pub trait PaintOp {
 }
 ```
 
-`residual` carried across events is the single most important field: without it, spacing restarts at every `pointermove`, which clumps dabs at event boundaries and produces a stroke that is visibly darker at 120 Hz intervals. This is Krita's `KisDistanceInformation` ([R1 §3.6](../research/R1-photopea-gimp-krita.md)) and it is the first thing to test.
+`residual` carried across events is the single most important field: without it, spacing restarts at every `pointermove`, which clumps dabs at event boundaries and produces a stroke that is visibly darker at 120 Hz intervals. This is Krita's `KisDistanceInformation` (R1 §3.6) and it is the first thing to test.
 
 ### 2.2 Stroke → dab decomposition
 
@@ -558,7 +558,7 @@ dyn.pressure += a * (p.pressure − dyn.pressure)     // etc. for tilt; NOT for 
 | Smoothing 50 | τ = 10 ms → ~10 ms to 63 % | ≤ 35 ms / ≤ 50 ms |
 | Smoothing 100 | τ = 40 ms → ~40 ms to 63 %, 120 ms to 95 % | ≤ 65 ms / ≤ 80 ms |
 
-The iPad numbers are worse and cannot be fixed in web content: the PencilKit-class ~9 ms path is unavailable ([R6 §3.8](../research/R6-cross-platform-strategy.md)), so a WKWebView shell will feel measurably laggier than Procreate. Product positioning must not promise otherwise ([02 §13.4](02-UI-UX-Specification.md), P7).
+The iPad numbers are worse and cannot be fixed in web content: the PencilKit-class ~9 ms path is unavailable (R6 §3.8), so a WKWebView shell will feel measurably laggier than Procreate. Product positioning must not promise otherwise ([02 §13.4](02-UI-UX-Specification.md), P7).
 
 **The leash UI.** When `|p − b| > 6` device px, the overlay draws a thin line from the brush ring to the cursor. This is not decoration: it is the affordance that converts "the brush is broken" into "the brush is being smoothed", and doc 01 flags its absence as the failure mode. Off at Smoothing 0 (the leash is always sub-threshold there anyway).
 
@@ -614,7 +614,7 @@ Two mechanisms, chosen by size:
 
 ### 2.6 Dab caching
 
-Krita reports **"up to 2 times faster"** benchmarks and **"artists report up to 20 % speed gain while painting"**, at the cost of tolerating sub-pixel differences, and exposes the tradeoff as **levels of precision graded 1 to 5** ([R1 §3.6](../research/R1-photopea-gimp-krita.md), [`kis_dab_cache.h`](https://invent.kde.org/graphics/krita/-/blob/master/plugins/paintops/libpaintop/kis_dab_cache.h)). We copy the mechanism *and* the dial ([doc 01 §4.1](01-Feature-Inventory-and-Prioritization.md); whether the dial is user-facing is [OQ-01-12](01-Feature-Inventory-and-Prioritization.md), answered in §8 below).
+Krita reports **"up to 2 times faster"** benchmarks and **"artists report up to 20 % speed gain while painting"**, at the cost of tolerating sub-pixel differences, and exposes the tradeoff as **levels of precision graded 1 to 5** (R1 §3.6, [`kis_dab_cache.h`](https://invent.kde.org/graphics/krita/-/blob/master/plugins/paintops/libpaintop/kis_dab_cache.h)). We copy the mechanism *and* the dial ([doc 01 §4.1](01-Feature-Inventory-and-Prioritization.md); whether the dial is user-facing is [OQ-01-12](01-Feature-Inventory-and-Prioritization.md), answered in §8 below).
 
 **Key.** A packed 128-bit struct, hashed with FNV-1a:
 
@@ -652,7 +652,7 @@ At level 5 procedural tips are generated per dab (they are cheap at `D ≤ 64` a
 - A dab larger than **1/8 of the budget** is never cached — it would evict everything else for one entry. Large brushes take the generate-every-time path, which §2.12 shows is affordable because large brushes emit few dabs per second.
 - On stroke end, entries not touched during the last two strokes are dropped. This bounds the cache under brush-cycling workflows without a background sweeper.
 - On document close, the whole cache for that document's worker is dropped.
-- The cache is **per worker**, not shared, so there is no lock. Krita solves the same problem with `syncResourcesToSeqNo` and per-thread `DabRenderingResources` ([R1 §3.6](../research/R1-photopea-gimp-krita.md)); a per-worker cache is the same idea with less machinery, at the cost of duplicate entries across workers. Since a single stroke runs on one worker, duplication is bounded by the worker count.
+- The cache is **per worker**, not shared, so there is no lock. Krita solves the same problem with `syncResourcesToSeqNo` and per-thread `DabRenderingResources` (R1 §3.6); a per-worker cache is the same idea with less machinery, at the cost of duplicate entries across workers. Since a single stroke runs on one worker, duplication is bounded by the worker count.
 
 ### 2.7 Compositing dabs into the layer — the accumulation buffer
 
@@ -788,7 +788,7 @@ Consequences worth spelling out because they are the observable behaviours users
 
 Airbrush emission rate: **60 dabs/s while stationary**, fixed, with Flow controlling per-dab alpha as always. Photoshop's actual rate is not published; a fixed rate with flow-controlled alpha reproduces the observable behaviour and has one fewer magic number. **[INFERRED]**
 
-The **Pencil** has no Flow and no Airbrush ([R5 §1](../research/R5-photoshop-features-ui.md)): it is `f = 1`, `h_eff` aliased, and Opacity still applies through the accumulator.
+The **Pencil** has no Flow and no Airbrush (R5 §1): it is `f = 1`, `h_eff` aliased, and Opacity still applies through the accumulator.
 
 ### 2.9 Dynamics
 
@@ -846,7 +846,7 @@ Two cross-cutting rules: **(a)** all `count` dabs from Scattering, all symmetry 
 
 ### 2.10 Wet and mixing brushes
 
-The Mixer Brush is a second, stateful paint model on top of the dab engine ([doc 01 §4.2](01-Feature-Inventory-and-Prioritization.md): Diff 4, MoSCoW C, Phase 6). Photopea has nothing equivalent ([R5 §6.2](../research/R5-photoshop-features-ui.md)).
+The Mixer Brush is a second, stateful paint model on top of the dab engine ([doc 01 §4.2](01-Feature-Inventory-and-Prioritization.md): Diff 4, MoSCoW C, Phase 6). Photopea has nothing equivalent (R5 §6.2).
 
 **State.** A **reservoir** `R` — a `FixedBuffer<Rgba16>` the size of the largest dab, not a single colour. A single-colour reservoir cannot smear a gradient, which is the thing the tool is for.
 
@@ -874,7 +874,7 @@ Verdict: Diff 4 is right, Phase 6 is right, and it should be built *after* Smudg
 
 ### 2.11 Symmetry / mirror painting
 
-Photoshop offers Vertical, Horizontal, Dual Axis, Diagonal, Wavy, Circle, Spiral, Parallel Lines, Radial and Mandala ([R5 §1](../research/R5-photoshop-features-ui.md)). Implementation rule, from [doc 01 §4.1](01-Feature-Inventory-and-Prioritization.md): **transform the dab positions, not the canvas.**
+Photoshop offers Vertical, Horizontal, Dual Axis, Diagonal, Wavy, Circle, Spiral, Parallel Lines, Radial and Mandala (R5 §1). Implementation rule, from [doc 01 §4.1](01-Feature-Inventory-and-Prioritization.md): **transform the dab positions, not the canvas.**
 
 For a symmetry with `k` images defined by affine matrices `M₁ … M_k` (with `M₁ = I`), each emitted dab at `p` with angle `θ` produces `k` dabs:
 
@@ -936,7 +936,7 @@ So the pathological stroke needs 200 M/1.0 G = **20 % of a core** for mask gener
 | Overlay draw (brush ring, leash) | 0.5 ms |
 | Slack | 1.0 ms |
 
-Enforcement: the dab walk is chunked. If a frame's dab batch exceeds the 4 ms budget, the remainder is deferred to the next frame with `residual` preserved — the stroke lags but never drops dabs and never changes shape. This is GIMP's `GimpChunkIterator` idea applied to the brush ([R1 §5](../research/R1-photopea-gimp-krita.md) cross-cutting recommendation 3).
+Enforcement: the dab walk is chunked. If a frame's dab batch exceeds the 4 ms budget, the remainder is deferred to the next frame with `residual` preserved — the stroke lags but never drops dabs and never changes shape. This is GIMP's `GimpChunkIterator` idea applied to the brush (R1 §5 cross-cutting recommendation 3).
 
 #### GPU vs CPU dab compositing — the recommendation
 
@@ -944,10 +944,10 @@ Enforcement: the dab walk is chunked. If a frame's dab batch exceeds the 4 ms bu
 
 Reasoning, in order of weight:
 
-1. **The authoritative pixels are CPU-side.** The tile store is the document ([04 §5](04-Document-Model.md)); the GPU holds a derived, evictable copy. A GPU-resident stroke buffer must be read back to become authoritative, and **WebGPU readback is asynchronous only** — Figma hit exactly this and built "a dynamic fallback system" ([R1 §4](../research/R1-photopea-gimp-krita.md)). An async readback per stroke commit is survivable; one in the undo path is not.
+1. **The authoritative pixels are CPU-side.** The tile store is the document ([04 §5](04-Document-Model.md)); the GPU holds a derived, evictable copy. A GPU-resident stroke buffer must be read back to become authoritative, and **WebGPU readback is asynchronous only** — Figma hit exactly this and built "a dynamic fallback system" (R1 §4). An async readback per stroke commit is survivable; one in the undo path is not.
 2. **Spine C7 requires a WebGL2 fallback for every compute path.** No compute shaders in WebGL2, so a GPU dab path needs a fragment-shader implementation *plus* the CPU path anyway for blocklisted drivers and Linux — two implementations of the hardest inner loop in the product, for a workload that is 30 % of a core.
 3. **The work is small and the round-trip is not.** 4 ms of CPU per frame against per-dispatch overhead in tens of microseconds plus a mask upload; at 1 000 dabs/s the dispatch overhead alone rivals the work.
-4. **Krita, the fastest brush engine in the survey, is CPU-only for dabs**, using the GPU for canvas display and Instant Preview only ([R1 §3.8](../research/R1-photopea-gimp-krita.md)). A strong prior.
+4. **Krita, the fastest brush engine in the survey, is CPU-only for dabs**, using the GPU for canvas display and Instant Preview only (R1 §3.8). A strong prior.
 
 **What does go to the GPU:** the preview composite and the final stroke composite are plain per-tile blend passes over `S` — exactly what the compositor already does for every layer, with no new shader and no readback (the result is re-uploaded from the CPU tiles on commit anyway).
 
@@ -964,7 +964,7 @@ on frame (rAF), while the pointer is down and airbrush is on:
         emit n dabs at the current position, each advancing dab_index
 ```
 
-Rules: the timer is driven by `onFrame`, not by `setInterval`, so it is throttled with the rest of the app and cannot run away in a background window ([R4 §8](../research/R4-electron-gpu-constraints.md) on `backgroundThrottling`). Timer dabs advance `dabIndex` so the per-dab PRNG and the `fade` sensor keep progressing — an airbrush held still with Fade bound to size will taper, which is correct. The timer stops at `pointerup` and does not run during `Cancelled`.
+Rules: the timer is driven by `onFrame`, not by `setInterval`, so it is throttled with the rest of the app and cannot run away in a background window (R4 §8 on `backgroundThrottling`). Timer dabs advance `dabIndex` so the per-dab PRNG and the `fade` sensor keep progressing — an airbrush held still with Fade bound to size will taper, which is correct. The timer stops at `pointerup` and does not run during `Cancelled`.
 
 ---
 
@@ -987,10 +987,10 @@ interface Selection {
 
 **Justification.**
 
-- **Not a 1-bit bitmask.** Photoshop's selections are genuinely fractional: feather, Colour Range and anti-aliasing all produce partial coverage, and the marching ants at the 50 % contour are a *lie about a fractional mask* ([R5 §8](../research/R5-photoshop-features-ui.md), [doc 01 §3](01-Feature-Inventory-and-Prioritization.md)). A bitmask cannot express any of it.
-- **Not a path.** A path cannot express a magic wand, Colour Range, a painted Quick Mask, or a matted hair edge. Path-only selection is the Excalidraw/tldraw model and it does not survive contact with photography ([R1 §5](../research/R1-photopea-gimp-krita.md) verdict 5).
+- **Not a 1-bit bitmask.** Photoshop's selections are genuinely fractional: feather, Colour Range and anti-aliasing all produce partial coverage, and the marching ants at the 50 % contour are a *lie about a fractional mask* (R5 §8, [doc 01 §3](01-Feature-Inventory-and-Prioritization.md)). A bitmask cannot express any of it.
+- **Not a path.** A path cannot express a magic wand, Colour Range, a painted Quick Mask, or a matted hair edge. Path-only selection is the Excalidraw/tldraw model and it does not survive contact with photography (R1 §5 verdict 5).
 - **8-bit, not 16.** PSD stores selections as 8-bit alpha channels, so 8-bit round-trips losslessly and 16-bit would be a superset PSD cannot carry. The cost is quantization in very large feathers (a 250 px feather has ~1 level per pixel); mitigated by doing Modify ops' *internal* arithmetic at u16 and rounding once (§3.10), exactly as §2.7 does.
-- **Tiled, in the same store as everything else.** Reusing the tile engine means COW, tile-granular undo, mipmaps, LRU eviction and scratch paging come for free, and feather/grow/contract become ordinary filters rather than a parallel code path ([R1 §5](../research/R1-photopea-gimp-krita.md)).
+- **Tiled, in the same store as everything else.** Reusing the tile engine means COW, tile-granular undo, mipmaps, LRU eviction and scratch paging come for free, and feather/grow/contract become ordinary filters rather than a parallel code path (R1 §5).
 - **The optional path is not redundant.** It buys three things a mask cannot: (i) lossless `Transform Selection` (§3.13) — re-rasterize instead of resampling; (ii) exact `Make Work Path` instead of contour-tracing an approximation; (iii) seam-free boolean combination of two geometric selections (§3.3). It is invalidated by any raster write and never resurrected.
 
 **In-progress vs committed — where the boundary is.** Settled 2026-08-06 by **ADR-034**, which resolved [OQ-04-09](04-Document-Model.md) and [OQ-03-15](03-Architecture-Overview.md): the concept splits, and this section owns the seam.
@@ -1043,7 +1043,7 @@ Arrow keys with a selection tool active move the **marquee**, not the pixels: 1 
 
 ### 3.3 Boolean operations with anti-aliased coverage
 
-Five modes: **New, Add, Subtract, Intersect, Exclude**. Exclude is Photopea's addition, which Photoshop lacks, and is adopted as a cheap genuine improvement ([R5 §6.1](../research/R5-photoshop-features-ui.md)).
+Five modes: **New, Add, Subtract, Intersect, Exclude**. Exclude is Photopea's addition, which Photoshop lacks, and is adopted as a cheap genuine improvement (R5 §6.1).
 
 The operands are fractional, so "min/max" is a choice that needs defending, not a default. We use the **Zadeh fuzzy operators**:
 
@@ -1069,7 +1069,7 @@ Bounds after a boolean: `Add` unions, `Intersect` intersects, `Subtract` keeps `
 
 | Tool | Shortcut | Coverage rule |
 |---|---|---|
-| Rectangular | `M` | Binary. **Anti-alias is disabled** (matching Photoshop, [R5 §1](../research/R5-photoshop-features-ui.md)): each edge is rounded to the nearest integer document coordinate and coverage is 0 or 255. |
+| Rectangular | `M` | Binary. **Anti-alias is disabled** (matching Photoshop, R5 §1): each edge is rounded to the nearest integer document coordinate and coverage is 0 or 255. |
 | Elliptical | `Shift+M` | Analytic area coverage, anti-alias enabled by default. |
 | Single Row / Column | — | Exactly 1 px, no AA, no modifiers, click-only (no drag). |
 
@@ -1210,7 +1210,7 @@ These need models. Being precise about what, how big, and under what licence —
 | **Select Subject** | Salient-object detection (U²-Net class) or SAM with an automatic prompt | U²-Net ≈ 176 MB; U²-Netp ≈ 4.7 MB | Apache-2.0 **[INFERRED]** | Technically feasible with a permissively licensed off-the-shelf model. The blockers are weight licensing, installer size and the iPad memory budget — not the maths. |
 | **Select Sky** | Small semantic segmentation — **or a classical heuristic** | 0 MB for the classical version | n/a | **The classical version is a week and worth doing; the model version is not worth the distribution cost.** |
 
-**Runtime.** The plausible path is ONNX Runtime Web with a WebGPU execution provider, which would run in Electron and in a WKWebView shell for the same reason our compositor does; WebNN has narrower availability. Neither is verified for this project. What *is* verified: WebGPU compute is available on Chromium desktop and Safari 26+/WKWebView ([R6 §3.5](../research/R6-cross-platform-strategy.md)), so the substrate exists.
+**Runtime.** The plausible path is ONNX Runtime Web with a WebGPU execution provider, which would run in Electron and in a WKWebView shell for the same reason our compositor does; WebNN has narrower availability. Neither is verified for this project. What *is* verified: WebGPU compute is available on Chromium desktop and Safari 26+/WKWebView (R6 §3.5), so the substrate exists.
 
 **The iPad problem is arithmetic, not opinion.** Spine C3 caps the iPad working set at ~400 MB. A 100 MB model is a quarter of that budget and it competes *directly* with the tile cache, so on iPad a model-backed selection would evict the document being edited.
 
@@ -1324,7 +1324,7 @@ Contrast c    : α ← clamp( (α − 0.5)·(1 + c/100·4) + 0.5 , 0, 1 )
 Shift Edge e  : α ← re-rasterize from φ(α) offset by  e/100 · R                       (§3.10)
 ```
 
-**Decontaminate Colours.** With `α` known, solve for the true foreground colour: sample `k` nearby known-FG and known-BG pixels, and choose the `(F, B)` pair minimizing `‖I − (αF + (1−α)B)‖² + w·(‖F − F̄_near‖² + ‖B − B̄_near‖²)`; output `F` with alpha `α`. This is Robust/Bayesian matting's sampling step. **It forces the output mode**: as Photopea documents, saving to a mask or selection keeps only transparency and discards the recovered colour ([R5 §6.4](../research/R5-photoshop-features-ui.md)) — so when Decontaminate is on, the Output To menu offers only the four layer/document outputs.
+**Decontaminate Colours.** With `α` known, solve for the true foreground colour: sample `k` nearby known-FG and known-BG pixels, and choose the `(F, B)` pair minimizing `‖I − (αF + (1−α)B)‖² + w·(‖F − F̄_near‖² + ‖B − B̄_near‖²)`; output `F` with alpha `α`. This is Robust/Bayesian matting's sampling step. **It forces the output mode**: as Photopea documents, saving to a mask or selection keeps only transparency and discards the recovered colour (R5 §6.4) — so when Decontaminate is on, the Output To menu offers only the four layer/document outputs.
 
 **Output To:** Selection · Layer Mask · New Layer · New Layer with Layer Mask · New Document · New Document with Layer Mask.
 
@@ -1494,7 +1494,7 @@ That is ~1 ms for a 200 px dab on one core **[INFERRED]**, which is what makes c
 | **Pencil** | `f = 1`, aliased mask (§2.5), no Flow, no Airbrush. **Auto Erase**: if the stroke's *first* dab lands on a pixel within 1/255 of the foreground colour, the entire stroke paints the **background** colour. Latched at stroke start, never mid-stroke. |
 | **Colour Replacement** | Mode (Hue/Saturation/Colour/Luminosity) · Sampling (Continuous/Once/Background Swatch) · Limits (Discontiguous/Contiguous/Find Edges) · Tolerance · Anti-alias. Per pixel: compute the match weight `w = clamp(1 − d(I, S)/T, 0, 1)` (§3.6's metric), then `I ← blend_mode(I, foreground)` lerped by `w · m · flow`. **Sequential** (§2.7). |
 | **Mixer Brush** | §2.10. Diff 4 / C / Phase 6. |
-| **History Brush** `Y` | Paints from a chosen history state or snapshot: the colour source is that state's tiles, read directly. **This is nearly free under COW** — a history state is already a set of immutable tiles ([R1 §3.3](../research/R1-photopea-gimp-krita.md)) — and it is a place where our architecture beats Photopea's, which has no History Brush at all. Invalidated when the chosen state's canvas size differs from the current one. Diff 3 / C / Phase 3. |
+| **History Brush** `Y` | Paints from a chosen history state or snapshot: the colour source is that state's tiles, read directly. **This is nearly free under COW** — a history state is already a set of immutable tiles (R1 §3.3) — and it is a place where our architecture beats Photopea's, which has no History Brush at all. Invalidated when the chosen state's canvas size differs from the current one. Diff 3 / C / Phase 3. |
 | **Art History Brush** | Style / Area / Tolerance, stylized strokes derived from a history state. *A 1999 aesthetic.* Diff 2 / W / Phase 6. |
 
 ### 4.7 The eraser family
@@ -1654,7 +1654,7 @@ Cursor states are enumerated in [02 §8.4](02-UI-UX-Specification.md). **Auto Ad
 
 ### 4.12 The type family — an honest scope statement
 
-**Type is the single deepest feature in the product** ([doc 01 §7](01-Feature-Inventory-and-Prioritization.md)), and the PSD side makes it worse: text is stored as `EngineData`, an undocumented Adobe-internal serialization, plus a `Rendered` sub-tree that **no open-source tool can regenerate** ([R2 §4, §6.1](../research/R2-psd-format-agpsd.md)).
+**Type is the single deepest feature in the product** ([doc 01 §7](01-Feature-Inventory-and-Prioritization.md)), and the PSD side makes it worse: text is stored as `EngineData`, an undocumented Adobe-internal serialization, plus a `Rendered` sub-tree that **no open-source tool can regenerate** (R2 §4, §6.1).
 
 **The pipeline that ships (Phase 3):**
 
@@ -1666,8 +1666,8 @@ runs → BiDi resolution (UAX #9) → itemize by script + font
      → position glyphs → rasterize outlines → layer
 ```
 
-- **Shaping.** `rustybuzz` passes 2 221 / 2 252 HarfBuzz tests at 1.5–2× slower; `harfrust` is within 25 % of HarfBuzz ([R6 §4.3](../research/R6-cross-platform-strategy.md)). Known gaps: rare Arabic ligature constructions, variable-font axis interpolation, Indic coverage. Photopea wrote its own (`Typr.js`) *and* also ships HarfBuzz WASM, which is the honest signal about how hard this is.
-- **Font fallback — nobody gives you this.** *"Neither `fontdb` nor `cosmic-text` handles fallbacks automatically when a specific character is missing"* ([R6 §4.3](../research/R6-cross-platform-strategy.md)). Algorithm: for each cluster that shapes to `.notdef`, walk a per-script fallback chain (user chain → OS chain via DirectWrite/CoreText/fontconfig → a bundled last-resort font), re-shape that cluster in the fallback, and record the substitution on the run so the UI can show it. **The originally requested family name is preserved verbatim** for PSD export — substituting silently is the wrong answer and the round-trip contract forbids it.
+- **Shaping.** `rustybuzz` passes 2 221 / 2 252 HarfBuzz tests at 1.5–2× slower; `harfrust` is within 25 % of HarfBuzz (R6 §4.3). Known gaps: rare Arabic ligature constructions, variable-font axis interpolation, Indic coverage. Photopea wrote its own (`Typr.js`) *and* also ships HarfBuzz WASM, which is the honest signal about how hard this is.
+- **Font fallback — nobody gives you this.** *"Neither `fontdb` nor `cosmic-text` handles fallbacks automatically when a specific character is missing"* (R6 §4.3). Algorithm: for each cluster that shapes to `.notdef`, walk a per-script fallback chain (user chain → OS chain via DirectWrite/CoreText/fontconfig → a bundled last-resort font), re-shape that cluster in the fallback, and record the substitution on the run so the UI can show it. **The originally requested family name is preserved verbatim** for PSD export — substituting silently is the wrong answer and the round-trip contract forbids it.
 - **Kerning.** *Metrics* = the font's GPOS `kern`, free from the shaper. *Optical* is a genuinely separate algorithm — estimate per-glyph side-bearing area profiles from the rasterized outline and equalize perceived inter-glyph area — and is ~2–4 weeks of its own.
 - **Tracking** adds `track/1000` em to each advance. **Leading** is baseline-to-baseline; *Auto* = 120 % of the largest size on the line.
 - **Composers.** Single-line (greedy) ships in Phase 3. The every-line composer is Knuth–Plass with badness/penalty minimization over the whole paragraph and is Phase 4+.
@@ -1762,7 +1762,7 @@ interface ToolPreset {
 
 ### 5.2 Per-tool defaults persistence
 
-`toolState[toolId] → Record<OptionId, unknown>`, written debounced at 500 ms on any option change, restored on `activate`. This is what makes the options bar "retain per-tool state across sessions" ([R5 §8](../research/R5-photoshop-features-ui.md)). **Reset Tool** clears one entry; **Reset All Tools** clears all; both are on the options-bar tool icon's context menu. Values are validated against the schema's ranges on load, and an out-of-range or unknown key is dropped with a log line rather than failing the load — preferences must never be able to brick a tool.
+`toolState[toolId] → Record<OptionId, unknown>`, written debounced at 500 ms on any option change, restored on `activate`. This is what makes the options bar "retain per-tool state across sessions" (R5 §8). **Reset Tool** clears one entry; **Reset All Tools** clears all; both are on the options-bar tool icon's context menu. Values are validated against the schema's ranges on load, and an out-of-range or unknown key is dropped with a log line rather than failing the load — preferences must never be able to brick a tool.
 
 ### 5.3 The Edit Toolbar dialog
 
@@ -1776,7 +1776,7 @@ interface ToolbarLayout {
 }
 ```
 
-**The merge rule on upgrade is the whole point.** Photoshop stores toolbar customization in preferences, which is why tools *"disappear" after updates* ([R5 §8](../research/R5-photoshop-features-ui.md)). Ours: when `layoutVersion` is behind, every tool introduced since the user's version is inserted at its **canonical slot** and flagged "new" for one session; nothing is ever silently hidden. Tools moved to Extras remain reachable via their group shortcut and the command palette, so "hidden" never means "unreachable" (P3). Diff 2 / C / Phase 3.
+**The merge rule on upgrade is the whole point.** Photoshop stores toolbar customization in preferences, which is why tools *"disappear" after updates* (R5 §8). Ours: when `layoutVersion` is behind, every tool introduced since the user's version is inserted at its **canonical slot** and flagged "new" for one session; nothing is ever silently hidden. Tools moved to Extras remain reachable via their group shortcut and the command palette, so "hidden" never means "unreachable" (P3). Diff 2 / C / Phase 3.
 
 ---
 
@@ -1792,7 +1792,7 @@ One consolidated section, because eight tools and thirteen dynamics sections con
 | `tiltX` / `tiltY` | ±90°, both platforms via the pointer stack | Present | Good |
 | `altitudeAngle` / `azimuthAngle` | Present | **Safari 18.2+**, baseline Dec 2024 | Prefer these when present; the tilt→altitude conversion is lossy near vertical |
 | `twist` | Present (Windows Ink supports rotation) | **[UNVERIFIED]** | Rarely populated by hardware |
-| `tangentialPressure` (pen wheel) | **Not available on Windows** — Ink does not carry it ([R4 §9](../research/R4-electron-gpu-constraints.md)) | Not available | Must be surfaced as unavailable, never as 0.5 |
+| `tangentialPressure` (pen wheel) | **Not available on Windows** — Ink does not carry it (R4 §9) | Not available | Must be surfaced as unavailable, never as 0.5 |
 | Coalesced samples | `getCoalescedEvents()` | Safari 18.2+ | **Mandatory** for the brush engine |
 | Predicted samples | `getPredictedEvents()`, Baseline Dec 2024; count is UA-defined | Safari 18.2+ | Latency hiding only; always reconciled |
 | Hardware timestamps | **Not available on Windows Ink** — `event.timeStamp` is packet *reception* time and jitters | Reasonable | Velocity is the casualty; see §6.4 |
@@ -1823,7 +1823,7 @@ Two traps worth naming. **Fade is counted in dabs, not pixels** — so the same 
 
 ### 6.3 Per-platform reality, stated plainly
 
-**Windows: Chromium consumes Windows Ink and does not implement WinTab.** There is no browser-level workaround ([R4 §9](../research/R4-electron-gpu-constraints.md)). What that costs, per Wacom's own documentation: no tangential pressure, no upper barrel button, no pen serial numbers, no cursor-type detection, and **no hardware-synced timestamps**.
+**Windows: Chromium consumes Windows Ink and does not implement WinTab.** There is no browser-level workaround (R4 §9). What that costs, per Wacom's own documentation: no tangential pressure, no upper barrel button, no pen serial numbers, no cursor-type detection, and **no hardware-synced timestamps**.
 
 Consequence one, and it is the **#1 support ticket for every web-based drawing tool**: users must tick the *Windows Ink* checkbox on the Mapping tab of the Wacom driver, and if it is off the app gets **no pressure at all**. Photopea has a long tail of issues about exactly this. The mitigation is a *detector*, not a FAQ entry:
 
@@ -1843,7 +1843,7 @@ Consequence three: if tangential pressure, the upper barrel button, or true hard
 
 **macOS and Linux** do not have the Ink/WinTab problem; pressure and tilt flow through the standard pointer stack. **[UNVERIFIED]** how reliably pressure works under Wayland with `libinput`/`tablet-v2` for all vendors — test GNOME and KDE separately.
 
-**iPad**: §1.4's table. The one thing that cannot be fixed is the latency floor: the PencilKit-class ~9 ms path is not available to web content, so a WKWebView shell will feel measurably laggier than Procreate ([R6 §3.8](../research/R6-cross-platform-strategy.md)).
+**iPad**: §1.4's table. The one thing that cannot be fixed is the latency floor: the PencilKit-class ~9 ms path is not available to web content, so a WKWebView shell will feel measurably laggier than Procreate (R6 §3.8).
 
 **Mouse and trackpad** report `pressure === 0.5` while a button is down. `pointerType === 'mouse'` therefore forces `pressure = NaN`, and every pressure sensor falls back to its `off` value — which is why **Brush Pose** (§2.9) matters: it is how a mouse user gets tapered strokes at all.
 
@@ -1997,6 +1997,6 @@ No difficulty score in this table differs from doc 01's. Where doc 01 gives a ra
 
 ## 9. Conformance note
 
-Every algorithm, difficulty and phase in this document is subordinate to [`_SPINE.md`](_SPINE.md). Two Spine amendments are load-bearing here and are implemented rather than merely cited: **A3/ADR-015** (`FixedBuffer` — §1.9 owns its behavioural invariants FB1–FB5, [`04` §5.9](04-Document-Model.md) owns the type definition; together they answered [OQ-01-01](01-Feature-Inventory-and-Prioritization.md) in the affirmative, and doc 01 has closed it), and **C7** (§2.12's CPU conclusion, which removes the need for a separate WebGL2 painting path entirely).
+Every algorithm, difficulty and phase in this document is subordinate to `_SPINE.md`. Two Spine amendments are load-bearing here and are implemented rather than merely cited: **A3/ADR-015** (`FixedBuffer` — §1.9 owns its behavioural invariants FB1–FB5, [`04` §5.9](04-Document-Model.md) owns the type definition; together they answered [OQ-01-01](01-Feature-Inventory-and-Prioritization.md) in the affirmative, and doc 01 has closed it), and **C7** (§2.12's CPU conclusion, which removes the need for a separate WebGL2 painting path entirely).
 
 Where this document diverges from a research source it says so inline. Where an algorithm is a genuine research problem — Select Subject (§3.9), Content-Aware Fill (§4.4), Refine Edge matting (§3.12), Quick Selection (§3.7) — it says so plainly and gives a phased degradation path with a working classical fallback, rather than a plan that assumes the hard part will work out.

@@ -1,12 +1,12 @@
 # 05 — Compositing & Rendering
 
 > **Status:** Normative for blend math, the render graph, and the GPU pipeline.
-> **Conforms to:** [`_SPINE.md`](./_SPINE.md) — constraints **C1–C8**, amendments **A1–A7** (**A6 / ADR-026** originated in §13.3 of this document), §3 (rendering stack), §6 (naming). Where this document and the Spine disagree, the Spine wins and this document is a bug.
+> **Conforms to:** `_SPINE.md` — constraints **C1–C8**, amendments **A1–A7** (**A6 / ADR-026** originated in §13.3 of this document), §3 (rendering stack), §6 (naming). Where this document and the Spine disagree, the Spine wins and this document is a bug.
 > **Owns:** blend formulas, the compositing equation, group/clip/mask semantics, the render IR shape, shader strategy, precision policy, test vectors.
 > **Does not own:** data structures ([`04-Document-Model.md`](./04-Document-Model.md)), component boundaries ([`03-Architecture-Overview.md`](./03-Architecture-Overview.md)), ADR reasoning or budget derivation ([`08-Performance-and-Tech-Decisions.md`](./08-Performance-and-Tech-Decisions.md)), tool behaviour ([`06-Tools-Specification.md`](./06-Tools-Specification.md)).
 > **Last updated:** 2026-08-06
 
-**Primary source.** Nearly every formula here is reproduced verbatim from [`research/R3-blend-modes-compositing.md`](../research/R3-blend-modes-compositing.md), which recomputed and cross-checked all of it against [ISO 32000-1:2008](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf) §11.3–11.4, [Adobe's *PDF Blend Modes: Addendum*](https://printtechnologies.org/standards/files/pdf-reference-1.6-addendum-blend-modes.pdf), and [W3C *Compositing and Blending Level 1*](https://www.w3.org/TR/compositing-1/). **Do not paraphrase the math when implementing.** Where R3 marks a claim `[UNVERIFIED]`, this document carries the mark forward unchanged; those are places where Adobe publishes nothing and a confident-sounding implementation would be a lie.
+**Primary source.** Nearly every formula here is reproduced verbatim from `research/R3-blend-modes-compositing.md`, which recomputed and cross-checked all of it against [ISO 32000-1:2008](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf) §11.3–11.4, [Adobe's *PDF Blend Modes: Addendum*](https://printtechnologies.org/standards/files/pdf-reference-1.6-addendum-blend-modes.pdf), and [W3C *Compositing and Blending Level 1*](https://www.w3.org/TR/compositing-1/). **Do not paraphrase the math when implementing.** Where R3 marks a claim `[UNVERIFIED]`, this document carries the mark forward unchanged; those are places where Adobe publishes nothing and a confident-sounding implementation would be a lie.
 
 **Verification status of this document.** Every numeric table in §14 was regenerated from an independent reference implementation of the formulas below and matches R3's published tables to all six printed digits. The WGSL in §10 validates clean through `naga`; all 27 blend-mode permutations of the GLSL in §10 parse and validate through `naga`'s GLSL front end. The branch-free `SetSat` in §2.8 was checked against the ISO pseudocode over 200 000 random inputs plus tie cases (max deviation 2.2 × 10⁻¹⁶).
 
@@ -41,7 +41,7 @@ Notation follows R3 exactly: uppercase `C` is **straight** (non-premultiplied) c
 
 ### 1.3 The general compositing equation
 
-This is [R3 §3.1](../research/R3-blend-modes-compositing.md), reproduced exactly. It is the single most important block of math in the project.
+This is R3 §3.1, reproduced exactly. It is the single most important block of math in the project.
 
 **W3C two-step form** ([W3C Compositing L1](https://www.w3.org/TR/compositing-1/) §10, §5.1):
 
@@ -80,13 +80,13 @@ All three are algebraically identical. The three terms of the expanded form read
 
 | Stage | Alpha form | Why |
 |---|---|---|
-| `TileStore` (RGBA8 / RGBA16 / RGBA32F), PSD I/O, `.psy` | **Straight** | 8-bit premultiplied storage destroys colour at low alpha — up to **127 of 255 levels** lost at `α = 1/255` ([R3 §3.3](../research/R3-blend-modes-compositing.md), reproduced in §13.2). PSD is straight. |
+| `TileStore` (RGBA8 / RGBA16 / RGBA32F), PSD I/O, `.psy` | **Straight** | 8-bit premultiplied storage destroys colour at low alpha — up to **127 of 255 levels** lost at `α = 1/255` (R3 §3.3, reproduced in §13.2). PSD is straight. |
 | GPU textures, atlas pages, composite render targets (RGBA16F) | **Premultiplied** | Source-over becomes the branch-free `co = cs + cb·(1−αs)`; correct under bilinear filtering, mipmap generation, and interpolation, where straight-alpha RGB produces halos across transparent-to-opaque edges. |
 | Inside the blend kernel, for `B()` only | **Straight** | W3C §10 is explicit: *"The blending calculations must not use pre-multiplied color values."* `B` is nonlinear in every mode except Normal. |
 
 The conversion is explicit and happens in exactly two places: at texture upload (`straight → premultiplied`) and inside the fragment kernel (`premultiplied → straight → B() → premultiplied`). The kernel skips the un-premultiply when `αb ≤ 0`, because the `αs·αb·B` term is annihilated there anyway and the answer is `Cs` (INV-C1). This is the "practical architecture" of R3 §3.2.
 
-**Do not use GPU fixed-function blending for anything but Normal.** `glBlendFunc` / `GPUBlendState` cannot express `B()`. Psyclone disables hardware blending entirely and blends in the fragment shader, exactly as Photopea does (`M.disable(M.BLEND)`, [R1 §1.3](../research/R1-photopea-gimp-krita.md)) — this is the only way to match PSD semantics. `KHR_blend_equation_advanced` is rejected as a fast path because it covers only the PDF mode set and not Vivid/Linear/Pin Light, Hard Mix, Divide, Subtract, Darker/Lighter Color.
+**Do not use GPU fixed-function blending for anything but Normal.** `glBlendFunc` / `GPUBlendState` cannot express `B()`. Psyclone disables hardware blending entirely and blends in the fragment shader, exactly as Photopea does (`M.disable(M.BLEND)`, R1 §1.3) — this is the only way to match PSD semantics. `KHR_blend_equation_advanced` is rejected as a fast path because it covers only the PDF mode set and not Vivid/Linear/Pin Light, Hard Mix, Divide, Subtract, Darker/Lighter Color.
 
 ### 1.5 Invariants the compositor must uphold
 
@@ -202,7 +202,7 @@ Because `min(1, …)` clamps the quotient anyway, the epsilon changes no result 
 
 ### 2.4 Vivid Light / Linear Light / Pin Light / Hard Mix
 
-**Vivid Light**, written out with the W3C dodge/burn edge semantics ([R3 §1.4](../research/R3-blend-modes-compositing.md)):
+**Vivid Light**, written out with the W3C dodge/burn edge semantics (R3 §1.4):
 
 ```
 VividLight(Cb, Cs):
@@ -399,7 +399,7 @@ Fill, for these 8 modes, instead **modulates the blend function's input**, so th
 | Fill, the Special 8 | Pass `fill` **into the blend kernel as a third argument** and mark the result a known-divergent area. Ship a per-mode calibration LUT derived from measurement against Photoshop, not an invented formula. Until such a LUT exists, `B_fill(Cb, Cs, f) = B(Cb, Cs)` with `αs ← αs × f`, and the divergence is documented in release notes rather than hidden. |
 | Fill and layer effects | Fill scales the layer's own pixels only; effects are scaled by Opacity alone. See §12.2 for where in the order this happens. |
 
-**Corroborating implementation evidence.** Photopea's composite shader ([R1 §1.4](../research/R1-photopea-gimp-krita.md)) carries separate `alpha` and `fill` uniforms and passes `fill` **into** the blend function — `BB(src.xyz, tgt.xyz, (1.0+as-ccf)*fill)` — rather than applying it to the output, while the output-alpha term uses `as*fill`. That is an independent implementation reaching the same structural conclusion R3 does, and it is why the kernel signature in §10 takes `f` even though the default body ignores it. It is not evidence about the *formula*. Registered as **OQ-05-08**.
+**Corroborating implementation evidence.** Photopea's composite shader (R1 §1.4) carries separate `alpha` and `fill` uniforms and passes `fill` **into** the blend function — `BB(src.xyz, tgt.xyz, (1.0+as-ccf)*fill)` — rather than applying it to the output, while the output-alpha term uses `as*fill`. That is an independent implementation reaching the same structural conclusion R3 does, and it is why the kernel signature in §10 takes `f` even though the default body ignores it. It is not evidence about the *formula*. Registered as **OQ-05-08**.
 
 **Interaction with Knockout.** Setting base Fill = 0 with Knockout is the standard "cut a hole and show only the clipped content" idiom (§4.4, §5).
 
@@ -447,7 +447,7 @@ C   = (C_n − φ_b × C₀) / (1 − φ_b)
 
 ISO 32000-1 §11.4.5 — exactly one line changes: `α₀ = 0.0` if the group is isolated. With `α₀ = 0` the backdrop-removal term vanishes and `C = C_n`. Practically: **a Multiply layer inside an isolated group darkens only its siblings, not the page behind the group.**
 
-Isolation is **not a stored PSD flag**. Per [04 §4.3](./04-Document-Model.md), `GroupLayer.isolated` is derived: a group is isolated iff its blend mode is not `pass`, because Photoshop forces isolation on any non-pass-through group ([R3 §4.5](../research/R3-blend-modes-compositing.md)). This is why switching a group from Pass Through to *Normal* visibly changes the render even though "Normal" sounds like a no-op.
+Isolation is **not a stored PSD flag**. Per [04 §4.3](./04-Document-Model.md), `GroupLayer.isolated` is derived: a group is isolated iff its blend mode is not `pass`, because Photoshop forces isolation on any non-pass-through group (R3 §4.5). This is why switching a group from Pass Through to *Normal* visibly changes the render even though "Normal" sounds like a no-op.
 
 ### 4.3 Group invariance — the theorem the caches depend on
 
@@ -786,7 +786,7 @@ Feather is a dirty-region *expander* on the mask channel — see §8.4.
 
 **Storage.** Layer blending ranges: a composite-gray source range ("This Layer"), a composite-gray destination range ("Underlying Layer"), then per-channel source and destination ranges. Each range is **four `uint8`**: `blackLo, blackHi, whiteLo, whiteHi`. That is exactly the split-slider UI — Alt/Option-dragging a triangle splits it, and the two halves are the two bytes. Unsplit sliders have `blackLo == blackHi` and `whiteLo == whiteHi`, giving a hard, aliased cutoff; split sliders give a linear ramp, which is why everyone splits them.
 
-**Math** ([R3 §6.4](../research/R3-blend-modes-compositing.md)):
+**Math** (R3 §6.4):
 
 ```
 v = gray(pixel) ∈ [0,255]        // "gray" = the composite gray; per-channel ranges use that channel
@@ -806,7 +806,7 @@ k = k_lo × k_hi
 
 Defaults `blackLo = blackHi = 0`, `whiteLo = whiteHi = 255` give `k ≡ 1`. **Guard the division** when `blackHi == blackLo` (unsplit) — the branch above already does, but a vectorized shader must floor the denominator (§10).
 
-> **[UNVERIFIED], four separate points.** R3 lists them and none is settled by Adobe: (a) whether the ramp is exactly linear in the 0–255 encoded value or has a gamma applied; (b) the exact definition of "composite gray" — most likely the same `Lum()` used elsewhere, but plausibly a simple average or the max channel; (c) whether Blend If multiplies **shape** (and therefore affects effects) or is a final crossfade; (d) whether the per-channel ranges multiply with the composite-gray range or override it. **Psyclone implements the standard reconstruction**: linear in the encoded value, `Lum()` gray, multiplied into **shape**, per-channel ranges multiplying with the composite-gray range. This matches observed behaviour, and Photopea implements Blend If entirely in-shader as `uniform vec4 blIf[10]` ([R1 §1.4](../research/R1-photopea-gimp-krita.md)), which is consistent with a shape multiplier. Registered as **OQ-05-11**.
+> **[UNVERIFIED], four separate points.** R3 lists them and none is settled by Adobe: (a) whether the ramp is exactly linear in the 0–255 encoded value or has a gamma applied; (b) the exact definition of "composite gray" — most likely the same `Lum()` used elsewhere, but plausibly a simple average or the max channel; (c) whether Blend If multiplies **shape** (and therefore affects effects) or is a final crossfade; (d) whether the per-channel ranges multiply with the composite-gray range or override it. **Psyclone implements the standard reconstruction**: linear in the encoded value, `Lum()` gray, multiplied into **shape**, per-channel ranges multiplying with the composite-gray range. This matches observed behaviour, and Photopea implements Blend If entirely in-shader as `uniform vec4 blIf[10]` (R1 §1.4), which is consistent with a shape multiplier. Registered as **OQ-05-11**.
 
 **Blend If reads the backdrop**, which makes any layer with a non-default "Underlying Layer" range **backdrop-dependent** and therefore uncacheable in the above-cache (§8.6). That is the single most important consequence of this feature for performance.
 
@@ -862,7 +862,7 @@ The entire game is **avoiding accidental linearization**. Photoshop blends encod
 | Implement gamma-1.00 blending **explicitly in the shader** (exact sRGB piecewise EOTF, not `pow(c, 2.2)`), as a separate permutation. | Get "linear blending" via texture formats. You need per-layer control, and alpha must stay linear. |
 | Blend manually in the fragment shader with hardware blending disabled. | Use `glBlendFunc` for anything but Normal, or `KHR_blend_equation_advanced` — it covers only the PDF mode set (§1.4). |
 
-**Where R4 and the Spine disagree, and how it resolves.** [R4 §4](../research/R4-electron-gpu-constraints.md) says of WebGL2's sRGB textures: *"Use them… Sample sRGB textures → get linear floats → composite in linear 16F → encode once on final output."* That is correct advice for a renderer that wants physically-correct compositing, and it directly contradicts **Spine C8** and [R3 §7.4](../research/R3-blend-modes-compositing.md) rule 1, which say the opposite for exactly the reason A2 gives. **The Spine wins.** We use `RGBA8` / `rgba8unorm` and blend encoded values for 8- and 16-bit documents. R4's guidance applies only inside the 32-bit-float path and inside the explicit gamma-1.00 permutation, where linearization is done in the shader, not by the sampler.
+**Where R4 and the Spine disagree, and how it resolves.** R4 §4 says of WebGL2's sRGB textures: *"Use them… Sample sRGB textures → get linear floats → composite in linear 16F → encode once on final output."* That is correct advice for a renderer that wants physically-correct compositing, and it directly contradicts **Spine C8** and R3 §7.4 rule 1, which say the opposite for exactly the reason A2 gives. **The Spine wins.** We use `RGBA8` / `rgba8unorm` and blend encoded values for 8- and 16-bit documents. R4's guidance applies only inside the 32-bit-float path and inside the explicit gamma-1.00 permutation, where linearization is done in the shader, not by the sampler.
 
 **Display transform.** Compositing output is in the document working space. The display transform (working → display profile, with intent and black-point compensation) is applied **once, in the final present pass**, as a 3D LUT texture baked by the colour engine ([ADR-020](./08-Performance-and-Tech-Decisions.md)). It is never applied to intermediate targets, and it is bypassed entirely on the export path.
 
@@ -1052,7 +1052,7 @@ Cache memory is charged against the GPU texture budget in [08 §B.2.1](./08-Perf
 
 ### 9.1 The interface
 
-Per Spine §3 and [ADR-004](./08-Performance-and-Tech-Decisions.md): a thin in-house abstraction, **designed around WebGPU's model and back-implemented on WebGL2** — WebGPU's concepts (bind groups, immutable pipelines, command encoders) map down to WebGL2 straightforwardly, whereas WebGL2's mutable global state machine maps up badly ([R4 §4](../research/R4-electron-gpu-constraints.md)).
+Per Spine §3 and [ADR-004](./08-Performance-and-Tech-Decisions.md): a thin in-house abstraction, **designed around WebGPU's model and back-implemented on WebGL2** — WebGPU's concepts (bind groups, immutable pipelines, command encoders) map down to WebGL2 straightforwardly, whereas WebGL2's mutable global state machine maps up badly (R4 §4).
 
 ```ts
 export interface GpuBackend {
@@ -1101,7 +1101,7 @@ Twenty-two methods. `submit()` is deliberately the only execution entry point: t
 
 **Never** an `*-srgb` format for document pixels (§7.2).
 
-**Ping-pong.** Hardware blending is disabled, so a pass cannot read its own render target. The backend keeps a **pool of 512×512 pages in the document's render-target format** (§13.3 — RGBA16F at 8-bit, RGBA32F at 16- and 32-bit, so the pool's byte footprint doubles on a high-bit-depth document) and alternates: pass `i` reads page `A` as backdrop and writes page `B`; pass `i+1` swaps. The pool must hold `2 + maxGroupNestingDepth` pages per in-flight atlas page, because each open isolated group needs its own accumulator. Multi-pass effects (separable blur H then V, §12.4) ping-pong within the same pool. Photopea's single-FBO + `framebufferTexture2D` retarget pattern ([R1 §1.3](../research/R1-photopea-gimp-krita.md)) is the WebGL2 implementation; WebGPU uses one render pass per target with `TRANSIENT_ATTACHMENT` where available.
+**Ping-pong.** Hardware blending is disabled, so a pass cannot read its own render target. The backend keeps a **pool of 512×512 pages in the document's render-target format** (§13.3 — RGBA16F at 8-bit, RGBA32F at 16- and 32-bit, so the pool's byte footprint doubles on a high-bit-depth document) and alternates: pass `i` reads page `A` as backdrop and writes page `B`; pass `i+1` swaps. The pool must hold `2 + maxGroupNestingDepth` pages per in-flight atlas page, because each open isolated group needs its own accumulator. Multi-pass effects (separable blur H then V, §12.4) ping-pong within the same pool. Photopea's single-FBO + `framebufferTexture2D` retarget pattern (R1 §1.3) is the WebGL2 implementation; WebGPU uses one render pass per target with `TRANSIENT_ATTACHMENT` where available.
 
 ### 9.3 What degrades on the WebGL2 fallback
 
@@ -1116,8 +1116,8 @@ Spine **C7** requires every compute path to have a WebGL2 fragment-shader fallba
 | Push constants for per-draw params | `<immediate>` + `setImmediates()` (Chrome 149+) | UBO rebinding per draw |
 | Storage textures | yes | none |
 | Timestamp queries | optional feature | `EXT_disjoint_timer_query_webgl2`, unreliable |
-| **Synchronous readback** | **no** — async only; Figma needed a dynamic fallback for exactly this ([R1 §4](../research/R1-photopea-gimp-krita.md)) | `readPixels` is synchronous (but stalls) |
-| Context budget | n/a | **16 contexts per renderer, 4 in workers** ([R4 §3](../research/R4-electron-gpu-constraints.md)) |
+| **Synchronous readback** | **no** — async only; Figma needed a dynamic fallback for exactly this (R1 §4) | `readPixels` is synchronous (but stalls) |
+| Context budget | n/a | **16 contexts per renderer, 4 in workers** (R4 §3) |
 
 The `readTexture` signature is `Promise`-returning on **both** backends so the calling code never branches on this. That is the one place we deliberately make WebGL2 worse than it needs to be, in exchange for one code path.
 
@@ -1146,7 +1146,7 @@ Spine §3 says **not `wgpu` initially**. The reasoning, so it is not relitigated
 | Option | For | Against |
 |---|---|---|
 | **(a) One uber-shader**, `switch` on a uniform | one pipeline; zero compile stalls; trivial cache | the mode is *uniform across a draw*, so branch **divergence is not the problem** — the real cost is **register pressure**: the compiler allocates for the union of all branches, and the non-separable path (`ClipColor` + `SetSat` + three temporaries) dominates, cutting occupancy for every Multiply draw too. Also a large instruction footprint. |
-| **(b) N specialized shaders**, compiled on demand | minimal register pressure per variant; smallest kernels | combinatorial: 27 modes × blend space × Blend If × clipped × knockout × fill. Photopea's runtime string concatenation is this ([R1 §1.4](../research/R1-photopea-gimp-krita.md)) and pays a **first-use compile stall on the frame the user first applies a mode** — the exact jank class Impeller was built to avoid. |
+| **(b) N specialized shaders**, compiled on demand | minimal register pressure per variant; smallest kernels | combinatorial: 27 modes × blend space × Blend If × clipped × knockout × fill. Photopea's runtime string concatenation is this (R1 §1.4) and pays a **first-use compile stall on the frame the user first applies a mode** — the exact jank class Impeller was built to avoid. |
 | **(c) Hybrid** — one WGSL source, specialized at pipeline creation by compile-time constants, with a **bounded, enumerated** permutation key and a precompiled common set | one source of truth; each pipeline carries only its own registers; no stall for modes users actually use; the permutation count is a reviewable number | a build step; the key must genuinely be bounded |
 
 **Decision: (c).** This is the same answer as [**ADR-019**](./08-Performance-and-Tech-Decisions.md), which this section conforms to and does not re-decide. The mechanism:
@@ -1435,9 +1435,9 @@ Three cases, all mandatory: (a) no GPU — driver blocklist, `app.getGPUFeatureS
 Rust, in `psyclone-core::compositor::cpu`, operating on `TILE_SIZE`-aligned spans.
 
 - **SIMD.** `std::simd` (`portable_simd`) is still unstable, so the stable path is the [`wide`](https://crates.io/crates/wide) crate — `f32x8` on x86-64 AVX2, `f32x4` on aarch64 NEON, and `f32x4` mapped to WASM `simd128` under `-C target-feature=+simd128`. A `cfg(feature = "nightly_simd")` alternative selects `std::simd` where available so the migration is a feature flag, not a rewrite. Kernels are written once against a narrow `SimdF32` trait; the non-separable modes get a scalar fallback because `SetSat`/`ClipColor` branch per-lane and are not worth vectorizing until measured.
-- **Layout.** Composite in **planar SoA within a tile** (R,G,B,A as four contiguous `f32` runs of `TILE_SIZE²`), not interleaved AoS. Conversion happens once on tile load. This is what makes `min`/`max`/`select` lanes free and mirrors Krita's contiguous-run iterator design ([R1 §3.7](../research/R1-photopea-gimp-krita.md)).
+- **Layout.** Composite in **planar SoA within a tile** (R,G,B,A as four contiguous `f32` runs of `TILE_SIZE²`), not interleaved AoS. Conversion happens once on tile load. This is what makes `min`/`max`/`select` lanes free and mirrors Krita's contiguous-run iterator design (R1 §3.7).
 - **Parallelism.** `rayon` over tiles, with `par_chunks` on the tile list — the work is embarrassingly parallel because tiles do not share output. **In WASM, `rayon` needs threads, which need `SharedArrayBuffer`, which needs COOP/COEP (Spine C6).** Feature-detect `crossOriginIsolated` at startup: if true, use `wasm-bindgen-rayon`; if false, degrade to a **manual worker pool** where the compositor emits an explicit tile-range work list and each worker receives its ranges by `postMessage` with `ArrayBuffer` transfer (never structured clone), returning results the same way. Both paths sit behind one `TileExecutor` trait, and the single-threaded path is the third implementation.
-- **Pacing.** Long CPU composites use GIMP's chunk-iterator idea ([R1 §2.3](../research/R1-photopea-gimp-krita.md)): a 3-sample sliding window of achieved throughput, adaptive chunk area targeting a fixed slice, and a priority region (the viewport) drained first with the remainder unioned back afterwards.
+- **Pacing.** Long CPU composites use GIMP's chunk-iterator idea (R1 §2.3): a 3-sample sliding window of achieved throughput, adaptive chunk area targeting a fixed slice, and a priority region (the viewport) drained first with the remainder unioned back afterwards.
 
 ### 11.3 The parity requirement
 
@@ -1486,7 +1486,7 @@ Steps 3 and 4 swap when `lmgm`/`vmgm` = 1 (mask hides effects): the mask then be
 
 The ten effects render in a fixed z-order, topmost first: **Bevel & Emboss · Stroke · Inner Shadow · Inner Glow · Satin · Color Overlay · Gradient Overlay · Pattern Overlay · Outer Glow · Drop Shadow**. Each carries its own blend mode and opacity ([04 §8](./04-Document-Model.md)), and each blends against what is beneath it *within the layer's own effect stack*, not against the page — except that "beneath it" means the page backdrop for the **exterior** effects (Outer Glow, Drop Shadow), which draw outside the layer's alpha.
 
-> **[UNVERIFIED] — this z-order is derived from the Layer Style dialog / Layers-panel ordering confirmed against Photopea's string table ([R5 §7.4](../research/R5-photoshop-features-ui.md)), not from an Adobe rendering specification.** It is corroborated by what `Layer > Layer Style > Create Layer` produces, but Adobe publishes no normative statement. Registered as **OQ-05-13**; the PSD corpus test must pin it.
+> **[UNVERIFIED] — this z-order is derived from the Layer Style dialog / Layers-panel ordering confirmed against Photopea's string table (R5 §7.4), not from an Adobe rendering specification.** It is corroborated by what `Layer > Layer Style > Create Layer` produces, but Adobe publishes no normative statement. Registered as **OQ-05-13**; the PSD corpus test must pin it.
 
 **`Blend Interior Effects as Group` (`infx`, default off)** decides how steps 3 and 8 interact:
 
@@ -1499,7 +1499,7 @@ Exterior effects (Drop Shadow, Outer Glow) are always outside the layer's alpha,
 
 ### 12.3 Smart filters
 
-A smart filter stack lives **on the layer, above its content and below its effects** (step 2). Filters are individually toggleable and re-parameterizable, each has its own blend mode and opacity, and the whole stack shares **one** grayscale filter mask — not one mask per filter. Evaluation is a linear chain, not a graph: this is GIMP 3.x's per-drawable `filter_stack` model ([R1 §2.4](../research/R1-photopea-gimp-krita.md)), which gives ~95% of the power of a free-form DAG at a fraction of the evaluation complexity. Each filter contributes its `readExpand` to §8.4's chain, and the chain is evaluated **ROI-limited** — only over the visible region at the viewport's mip level during interaction, full-resolution on commit — which is darktable's darkroom-vs-export pipe distinction and is what keeps a 12-filter stack interactive (budgets **P6**/**P7**).
+A smart filter stack lives **on the layer, above its content and below its effects** (step 2). Filters are individually toggleable and re-parameterizable, each has its own blend mode and opacity, and the whole stack shares **one** grayscale filter mask — not one mask per filter. Evaluation is a linear chain, not a graph: this is GIMP 3.x's per-drawable `filter_stack` model (R1 §2.4), which gives ~95% of the power of a free-form DAG at a fraction of the evaluation complexity. Each filter contributes its `readExpand` to §8.4's chain, and the chain is evaluated **ROI-limited** — only over the visible region at the viewport's mip level during interaction, full-resolution on commit — which is darktable's darkroom-vs-export pipe distinction and is what keeps a 12-filter stack interactive (budgets **P6**/**P7**).
 
 ### 12.4 Gaussian blur — the three-tier strategy
 
@@ -1534,7 +1534,7 @@ Measured by simulating a 40-layer stack against an exact-arithmetic reference, 3
 
 ### 13.2 Premultiplied 8-bit storage is separately fatal
 
-Round-trip error of `C → round(C·α·255)/255 → ÷α`, worst case over all `C` ([R3 §3.3](../research/R3-blend-modes-compositing.md), reproduced):
+Round-trip error of `C → round(C·α·255)/255 → ÷α`, worst case over all `C` (R3 §3.3, reproduced):
 
 | `α` (8-bit) | 1 | 2 | 4 | 8 | 16 | 64 | 128 | 255 |
 |---|---|---|---|---|---|---|---|---|
@@ -1567,7 +1567,7 @@ The one case where f16 is visibly marginal even at 8-bit output is the Soft Ligh
 
 ## 14. Test vectors
 
-Every value below was regenerated from an independent reference implementation of §2 and matches [R3 §8](../research/R3-blend-modes-compositing.md)'s published tables to all six printed digits. Conventions in force: **Color Dodge/Burn — W3C ordering**; **Soft Light — W3C/PDF cubic**; **Hard Mix — direct additive threshold**; **Divide — backdrop guard first**; **Darker/Lighter Color — `Lum() = 0.3R + 0.59G + 0.11B`, `<=` / `>`**.
+Every value below was regenerated from an independent reference implementation of §2 and matches R3 §8's published tables to all six printed digits. Conventions in force: **Color Dodge/Burn — W3C ordering**; **Soft Light — W3C/PDF cubic**; **Hard Mix — direct additive threshold**; **Divide — backdrop guard first**; **Darker/Lighter Color — `Lum() = 0.3R + 0.59G + 0.11B`, `<=` / `>`**.
 
 ### 14.1 Separable modes, part 1 — corners and quarters
 
@@ -1889,11 +1889,11 @@ Registered per this document's `OQ-05-nn` namespace. Each names what would settl
 
 | Topic | Where |
 |---|---|
-| All blend formulas, group/clip/mask semantics, gamma, test vectors | [`research/R3-blend-modes-compositing.md`](../research/R3-blend-modes-compositing.md) |
-| WebGPU/WebGL2 capabilities, float textures, sRGB, context limits, colour management | [`research/R4-electron-gpu-constraints.md`](../research/R4-electron-gpu-constraints.md) |
-| Photopea's shader compositor, GIMP's projection, Krita's tile engine and scheduler, Figma's WebGPU migration | [`research/R1-photopea-gimp-krita.md`](../research/R1-photopea-gimp-krita.md) |
-| PSD blend keys, `iOpa`, tagged blocks | [`research/R2-psd-format-agpsd.md`](../research/R2-psd-format-agpsd.md) |
-| Layer styles, smart filters, Blending Options UI | [`research/R5-photoshop-features-ui.md`](../research/R5-photoshop-features-ui.md) |
+| All blend formulas, group/clip/mask semantics, gamma, test vectors | `research/R3-blend-modes-compositing.md` |
+| WebGPU/WebGL2 capabilities, float textures, sRGB, context limits, colour management | `research/R4-electron-gpu-constraints.md` |
+| Photopea's shader compositor, GIMP's projection, Krita's tile engine and scheduler, Figma's WebGPU migration | `research/R1-photopea-gimp-krita.md` |
+| PSD blend keys, `iOpa`, tagged blocks | `research/R2-psd-format-agpsd.md` |
+| Layer styles, smart filters, Blending Options UI | `research/R5-photoshop-features-ui.md` |
 | Data types (`BlendParams`, `BlendMode`, `LayerMask`, `BlendIf`, `Knockout`) | [`04-Document-Model.md`](./04-Document-Model.md) |
 | Render IR rationale, component boundaries, job scheduler | [`03-Architecture-Overview.md`](./03-Architecture-Overview.md) |
 | ADR-004, ADR-009, ADR-010, ADR-013, ADR-019, ADR-020, ADR-026; budgets P1–P18 | [`08-Performance-and-Tech-Decisions.md`](./08-Performance-and-Tech-Decisions.md) |

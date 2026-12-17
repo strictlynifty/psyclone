@@ -13,10 +13,7 @@ import {
   MAX_COLOR_SAMPLERS,
   removeColorSampler,
 } from '../color/colorSamplers.js';
-import {
-  coreSamplePixel,
-  isCorePaintAvailable,
-} from './corePaint.js';
+import { coreSamplePixel, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 
 const HIT_PX = 12;
@@ -31,9 +28,7 @@ export function useColorSamplerTool(): void {
 
   useEffect(() => {
     if (tool !== 'colorSampler') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number; scale: number } | null => {
@@ -81,9 +76,7 @@ export function useColorSamplerTool(): void {
               `Removed Colour Sampler · ${listColorSamplers().length}/${MAX_COLOR_SAMPLERS}`,
             );
         } else {
-          useSessionStore
-            .getState()
-            .setStatusMessage('No sampler near click (Alt removes)');
+          useSessionStore.getState().setStatusMessage('No sampler near click (Alt removes)');
         }
         return;
       }
@@ -107,9 +100,7 @@ export function useColorSamplerTool(): void {
     canvas.addEventListener('pointerdown', onDown);
     useSessionStore
       .getState()
-      .setStatusMessage(
-        `Colour Sampler: click place · Alt remove · max ${MAX_COLOR_SAMPLERS}`,
-      );
+      .setStatusMessage(`Colour Sampler: click place · Alt remove · max ${MAX_COLOR_SAMPLERS}`);
     return () => {
       canvas.style.cursor = '';
       canvas.removeEventListener('pointerdown', onDown);

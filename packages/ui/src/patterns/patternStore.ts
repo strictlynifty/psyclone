@@ -4,6 +4,8 @@
  * React/Zustand (Spine Rule 2: no pixels in React state).
  */
 
+import { idSuffix } from '@psyclone/ui-state';
+
 export interface PatternEntry {
   readonly id: string;
   readonly name: string;
@@ -33,7 +35,7 @@ export function definePattern(
 ): PatternEntry {
   const p: PatternEntry = {
     ...entry,
-    id: `pat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    id: `pat-${Date.now().toString(36)}-${idSuffix(4)}`,
     createdAtMs: Date.now(),
   };
   patterns.push(p);

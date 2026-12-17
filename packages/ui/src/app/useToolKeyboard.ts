@@ -126,11 +126,7 @@ export function useToolKeyboard(): void {
 
       // Tool letters — plain = last-used / primary; Shift+letter cycles flyout (`02`).
       if (key.length === 1 && /^[a-zA-Z]$/.test(key)) {
-        const toolId = resolveToolLetter(
-          key,
-          st.activeToolId,
-          e.shiftKey,
-        );
+        const toolId = resolveToolLetter(key, st.activeToolId, e.shiftKey);
         if (toolId && LIVE_TOOL_IDS.has(toolId)) {
           e.preventDefault();
           rememberToolSelection(toolId);

@@ -29,9 +29,7 @@ export function useGuideInteraction(): void {
 
   useEffect(() => {
     if (!guidesOn || locked || guides.length === 0) return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     let dragId: string | null = null;
@@ -79,29 +77,15 @@ export function useGuideInteraction(): void {
         canvas.style.cursor = '';
         return;
       }
-      const hit = hitTestGuide(
-        useSessionStore.getState().guides,
-        p.x,
-        p.y,
-        tolDoc(),
-      );
-      canvas.style.cursor = hit
-        ? hit.orientation === 'v'
-          ? 'ew-resize'
-          : 'ns-resize'
-        : '';
+      const hit = hitTestGuide(useSessionStore.getState().guides, p.x, p.y, tolDoc());
+      canvas.style.cursor = hit ? (hit.orientation === 'v' ? 'ew-resize' : 'ns-resize') : '';
     };
 
     const onDown = (e: PointerEvent): void => {
       if (e.button !== 0) return;
       const p = map(e);
       if (!p) return;
-      const hit = hitTestGuide(
-        useSessionStore.getState().guides,
-        p.x,
-        p.y,
-        tolDoc(),
-      );
+      const hit = hitTestGuide(useSessionStore.getState().guides, p.x, p.y, tolDoc());
       if (!hit) return;
       e.preventDefault();
       e.stopPropagation();
@@ -142,9 +126,7 @@ export function useGuideInteraction(): void {
         return;
       }
       const off =
-        orient === 'v'
-          ? p.x < -8 || p.x > doc.width + 8
-          : p.y < -8 || p.y > doc.height + 8;
+        orient === 'v' ? p.x < -8 || p.x > doc.width + 8 : p.y < -8 || p.y > doc.height + 8;
       if (off) {
         removeGuide(id);
         useSessionStore.getState().setStatusMessage('Guide deleted');

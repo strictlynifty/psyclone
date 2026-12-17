@@ -9,7 +9,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::engine::EffectCommon;
-use super::shadow::{apply_drop_shadow_alpha, apply_inner_shadow_alpha, DropShadowParams, InnerShadowParams};
+use super::shadow::{
+    DropShadowParams, InnerShadowParams, apply_drop_shadow_alpha, apply_inner_shadow_alpha,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,7 +99,12 @@ impl Default for InnerGlowParams {
 
 /// Outer glow alpha via drop-shadow machinery at distance 0.
 #[must_use]
-pub fn apply_outer_glow_alpha(w: u32, h: u32, layer_alpha: &[u8], params: &OuterGlowParams) -> Vec<u8> {
+pub fn apply_outer_glow_alpha(
+    w: u32,
+    h: u32,
+    layer_alpha: &[u8],
+    params: &OuterGlowParams,
+) -> Vec<u8> {
     let size = match params.base.technique {
         GlowTechnique::Softer => params.base.size,
         // Precise: smaller effective blur after harder edge.
@@ -127,7 +134,12 @@ pub fn apply_outer_glow_alpha(w: u32, h: u32, layer_alpha: &[u8], params: &Outer
 
 /// Inner glow alpha via inner-shadow machinery at distance 0.
 #[must_use]
-pub fn apply_inner_glow_alpha(w: u32, h: u32, layer_alpha: &[u8], params: &InnerGlowParams) -> Vec<u8> {
+pub fn apply_inner_glow_alpha(
+    w: u32,
+    h: u32,
+    layer_alpha: &[u8],
+    params: &InnerGlowParams,
+) -> Vec<u8> {
     let size = match params.base.technique {
         GlowTechnique::Softer => params.base.size,
         GlowTechnique::Precise => (params.base.size * 0.5).max(0.0),

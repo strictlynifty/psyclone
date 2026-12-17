@@ -50,7 +50,12 @@ export function ActionsPanel({
   onDeleteAction,
 }: ActionsPanelProps): ReactNode {
   return (
-    <div data-testid="actions-panel" className="psy-actions" role="region" aria-label={t('panel.actions')}>
+    <div
+      data-testid="actions-panel"
+      className="psy-actions"
+      role="region"
+      aria-label={t('panel.actions')}
+    >
       <header style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
         <button
           type="button"
@@ -71,8 +76,7 @@ export function ActionsPanel({
         <section key={s.name}>
           <h3>{s.name}</h3>
           {s.actions.map((a) => {
-            const selected =
-              s.name === currentSetName && a.name === currentActionName;
+            const selected = s.name === currentSetName && a.name === currentActionName;
             return (
               <div
                 key={a.name}
@@ -84,9 +88,7 @@ export function ActionsPanel({
                   background: selected
                     ? 'var(--psy-bg-selected, rgba(80,120,200,0.15))'
                     : undefined,
-                  border: selected
-                    ? '1px solid var(--psy-border, #456)'
-                    : '1px solid transparent',
+                  border: selected ? '1px solid var(--psy-border, #456)' : '1px solid transparent',
                 }}
               >
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>

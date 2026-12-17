@@ -52,13 +52,7 @@ export function scriptOfCodepoint(cp: number): ScriptRole {
   ) {
     return 'emoji';
   }
-  if (
-    (cp >= 0x0300 && cp <= 0x036f) ||
-    cp === 0x20 ||
-    cp === 0x09 ||
-    cp === 0x0a ||
-    cp === 0x0d
-  ) {
+  if ((cp >= 0x0300 && cp <= 0x036f) || cp === 0x20 || cp === 0x09 || cp === 0x0a || cp === 0x0d) {
     return 'common';
   }
   if (cp < 0x80) return 'latin';

@@ -50,7 +50,7 @@ export function writeOpaqueBlocks(blocks: readonly WriteOpaqueBlock[]): Uint8Arr
   const sorted = blocks.slice().sort((a, b) => a.ordinal - b.ordinal || a.key.localeCompare(b.key));
   const parts: Uint8Array[] = [];
   for (const b of sorted) {
-    const sig = (b.signature === '8B64' ? '8B64' : '8BIM');
+    const sig = b.signature === '8B64' ? '8B64' : '8BIM';
     const key = (b.key + '    ').slice(0, 4);
     const large = b.largeLength === true || b.data.byteLength > 0xffff_ffff || sig === '8B64';
     const lenBytes = large ? u64(b.data.byteLength) : u32(b.data.byteLength);

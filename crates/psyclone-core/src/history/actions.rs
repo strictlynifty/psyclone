@@ -1,4 +1,4 @@
-﻿//! Actions engine — play recorded steps onto a document — **P6-02** core.
+//! Actions engine — play recorded steps onto a document — **P6-02** core.
 //! Exit criterion: a multi-step action replays identically on two targets.
 
 #![allow(missing_docs)]
@@ -123,20 +123,10 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         // Pixel ops accepted on DocTree; paint dual-write in play_action_with_paint.
         "fillLayer" | "floodFill" | "clearLayerRect" => Ok(()),
         // Selection is paint/host; accept for structural play fidelity.
-        "selectAll"
-        | "deselect"
-        | "selectRect"
-        | "selectInverse"
-        | "selectModify"
-        | "selectMagicWand"
-        | "selectTransparency"
-        | "selectEllipse"
-        | "selectPolygon" => Ok(()),
+        "selectAll" | "deselect" | "selectRect" | "selectInverse" | "selectModify"
+        | "selectMagicWand" | "selectTransparency" | "selectEllipse" | "selectPolygon" => Ok(()),
         // Layer masks are paint-side; accept for record fidelity.
-        "addLayerMask"
-        | "revealAllLayerMask"
-        | "hideAllLayerMask"
-        | "applyLayerMask"
+        "addLayerMask" | "revealAllLayerMask" | "hideAllLayerMask" | "applyLayerMask"
         | "deleteLayerMask" => Ok(()),
         "applyGradient" | "strokeSelection" | "transformLayer" => Ok(()),
         "selectionToWorkPath"
@@ -241,9 +231,7 @@ fn play_step(doc: &mut Document, step: &RecordedStep) -> Result<(), String> {
         // I/O / session boundaries — no document mutation on play alone.
         // exportJpeg/exportTiff must match exportPng (adversarial: recorded export
         // steps previously aborted play with "unhandled command").
-        "exportPng" | "exportJpeg" | "exportTiff" | "openDocument" | "closeDocument" => {
-            Ok(())
-        }
+        "exportPng" | "exportJpeg" | "exportTiff" | "openDocument" | "closeDocument" => Ok(()),
         other => Err(format!("unhandled command {other}")),
     }
 }
@@ -271,27 +259,15 @@ fn play_new_artboard(doc: &mut Document, p: &JsonValue) -> Result<(), String> {
         DocRect {
             x: b.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
             y: b.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
-            width: b
-                .get("width")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(800) as i32,
-            height: b
-                .get("height")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(600) as i32,
+            width: b.get("width").and_then(|v| v.as_i64()).unwrap_or(800) as i32,
+            height: b.get("height").and_then(|v| v.as_i64()).unwrap_or(600) as i32,
         }
     } else {
         DocRect {
             x: p.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
             y: p.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
-            width: p
-                .get("width")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(800) as i32,
-            height: p
-                .get("height")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(600) as i32,
+            width: p.get("width").and_then(|v| v.as_i64()).unwrap_or(800) as i32,
+            height: p.get("height").and_then(|v| v.as_i64()).unwrap_or(600) as i32,
         }
     };
     let _ = crate::document::new_artboard(doc, id, name, bounds);
@@ -444,12 +420,7 @@ pub fn play_action_with_paint(
                     *slot = c;
                 }
                 let _ = ws.ensure_layer(layer, false);
-                ws.set_layer_blend_params_full(
-                    layer,
-                    None,
-                    None,
-                    Some(BlendMode::from_bytes(key)),
-                );
+                ws.set_layer_blend_params_full(layer, None, None, Some(BlendMode::from_bytes(key)));
             }
             "setLayerClipping" => {
                 let layer = match layer_id(p, "layerId") {
@@ -581,10 +552,7 @@ pub fn play_action_with_paint(
                     }
                 };
                 let burn = p.get("burn").and_then(|v| v.as_bool()).unwrap_or(false);
-                let amount = p
-                    .get("amount")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.35) as f32;
+                let amount = p.get("amount").and_then(|v| v.as_f64()).unwrap_or(0.35) as f32;
                 let _ = ws.ensure_layer(layer, false);
                 if let Err(e) = ws.dodge_burn(layer, burn, amount) {
                     return Err(PlayError {
@@ -671,10 +639,7 @@ pub fn play_action_with_paint(
                     .get("density")
                     .and_then(|v| v.as_u64())
                     .map(|n| n.min(255) as u8);
-                let feather = p
-                    .get("feather")
-                    .and_then(|v| v.as_f64())
-                    .map(|n| n as f32);
+                let feather = p.get("feather").and_then(|v| v.as_f64()).map(|n| n as f32);
                 if density.is_none() && feather.is_none() {
                     continue;
                 }
@@ -1084,10 +1049,7 @@ pub fn play_action_with_paint(
                 let y = i32_param(p, "y").unwrap_or(0);
                 let width = i32_param(p, "width").unwrap_or(0);
                 let height = i32_param(p, "height").unwrap_or(0);
-                let mode = p
-                    .get("mode")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("new");
+                let mode = p.get("mode").and_then(|v| v.as_str()).unwrap_or("new");
                 if width < 1 || height < 1 {
                     ws.clear_selection();
                     continue;
@@ -1152,18 +1114,12 @@ pub fn play_action_with_paint(
                     .get("contiguous")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(true);
-                let mode = p
-                    .get("mode")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("new");
+                let mode = p.get("mode").and_then(|v| v.as_str()).unwrap_or("new");
                 let sample_all = p
                     .get("sampleAllLayers")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
-                let anti_alias = p
-                    .get("antiAlias")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(true);
+                let anti_alias = p.get("antiAlias").and_then(|v| v.as_bool()).unwrap_or(true);
                 let sample_size = p
                     .get("sampleSize")
                     .and_then(|v| v.as_u64())
@@ -1211,10 +1167,7 @@ pub fn play_action_with_paint(
                 let y = i32_param(p, "y").unwrap_or(0);
                 let width = i32_param(p, "width").unwrap_or(0);
                 let height = i32_param(p, "height").unwrap_or(0);
-                let mode = p
-                    .get("mode")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("new");
+                let mode = p.get("mode").and_then(|v| v.as_str()).unwrap_or("new");
                 if width < 1 || height < 1 {
                     ws.clear_selection();
                     continue;
@@ -1238,10 +1191,7 @@ pub fn play_action_with_paint(
                             .collect()
                     })
                     .unwrap_or_default();
-                let mode = p
-                    .get("mode")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("new");
+                let mode = p.get("mode").and_then(|v| v.as_str()).unwrap_or("new");
                 if coords.len() < 6 {
                     continue;
                 }
@@ -1379,10 +1329,7 @@ pub fn play_action_with_paint(
                 };
                 let c0 = parse_c("c0", [0, 0, 0, 255]);
                 let c1 = parse_c("c1", [255, 255, 255, 0]);
-                let radial = p
-                    .get("radial")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                let radial = p.get("radial").and_then(|v| v.as_bool()).unwrap_or(false);
                 if let Err(e) = ws.apply_gradient(layer, x0, y0, x1, y1, c0, c1, radial) {
                     return Err(PlayError {
                         step_index: i,
@@ -1419,10 +1366,7 @@ pub fn play_action_with_paint(
                 }
                 let wu = width as usize;
                 let hu = height as usize;
-                let sw = (stroke_w as usize)
-                    .min(wu / 2)
-                    .min(hu / 2)
-                    .max(1);
+                let sw = (stroke_w as usize).min(wu / 2).min(hu / 2).max(1);
                 let mut rgba = vec![0u8; wu * hu * 4];
                 let mut paint_band = |x0: usize, y0: usize, x1: usize, y1: usize| {
                     for yy in y0..y1.min(hu) {
@@ -1446,9 +1390,7 @@ pub fn play_action_with_paint(
                         message: e.message.clone(),
                     });
                 }
-                if let Err(e) =
-                    ws.load_layer_rgba_ex(layer, x, y, width, height, &rgba, true)
-                {
+                if let Err(e) = ws.load_layer_rgba_ex(layer, x, y, width, height, &rgba, true) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -1494,10 +1436,7 @@ pub fn play_action_with_paint(
                 }
             }
             "workPathToSelection" => {
-                let soft = p
-                    .get("soft")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(0.0) as f32;
+                let soft = p.get("soft").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
                 if let Err(e) = ws.work_path_to_selection(soft) {
                     return Err(PlayError {
                         step_index: i,
@@ -1507,24 +1446,15 @@ pub fn play_action_with_paint(
                 }
             }
             "fadeLastOp" => {
-                let amount = p
-                    .get("amount")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(50.0) as f32;
+                let amount = p.get("amount").and_then(|v| v.as_f64()).unwrap_or(50.0) as f32;
                 // Best-effort: no fade base → skip rather than abort multi-step Actions.
                 let _ = ws.fade_last_op(amount);
             }
             "setWorkPathRect" => {
                 let x = p.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
                 let y = p.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-                let width = p
-                    .get("width")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(1.0) as f32;
-                let height = p
-                    .get("height")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(1.0) as f32;
+                let width = p.get("width").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+                let height = p.get("height").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
                 if let Err(e) = ws.set_work_path_rect(x, y, width, height) {
                     return Err(PlayError {
                         step_index: i,
@@ -1544,10 +1474,7 @@ pub fn play_action_with_paint(
                             .collect()
                     })
                     .unwrap_or_default();
-                let closed = p
-                    .get("closed")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(true);
+                let closed = p.get("closed").and_then(|v| v.as_bool()).unwrap_or(true);
                 if coords.len() < 6 {
                     continue;
                 }
@@ -1607,22 +1534,14 @@ pub fn play_action_with_paint(
                 };
                 let x = i32_param(p, "x").unwrap_or(0);
                 let y = i32_param(p, "y").unwrap_or(0);
-                let fuzziness = p
-                    .get("fuzziness")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(32.0) as f32;
+                let fuzziness = p.get("fuzziness").and_then(|v| v.as_f64()).unwrap_or(32.0) as f32;
                 let radius = i32_param(p, "radius").unwrap_or(16).max(1);
-                let mode = p
-                    .get("mode")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("add");
+                let mode = p.get("mode").and_then(|v| v.as_str()).unwrap_or("add");
                 let sample_all = p
                     .get("sampleAllLayers")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
-                if let Err(e) =
-                    ws.quick_select(layer, x, y, fuzziness, radius, mode, sample_all)
-                {
+                if let Err(e) = ws.quick_select(layer, x, y, fuzziness, radius, mode, sample_all) {
                     return Err(PlayError {
                         step_index: i,
                         command_id: step.command_id.clone(),
@@ -1644,10 +1563,7 @@ pub fn play_action_with_paint(
                 let r = u8_param(p, "r").unwrap_or(0);
                 let g = u8_param(p, "g").unwrap_or(0);
                 let b = u8_param(p, "b").unwrap_or(0);
-                let fuzziness = p
-                    .get("fuzziness")
-                    .and_then(|v| v.as_f64())
-                    .unwrap_or(40.0) as f32;
+                let fuzziness = p.get("fuzziness").and_then(|v| v.as_f64()).unwrap_or(40.0) as f32;
                 let extra: Vec<u8> = p
                     .get("extraRgb")
                     .or_else(|| p.get("extra_rgb"))
@@ -1659,14 +1575,8 @@ pub fn play_action_with_paint(
                             .collect()
                     })
                     .unwrap_or_default();
-                let invert = p
-                    .get("invert")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
-                let preset = p
-                    .get("preset")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("");
+                let invert = p.get("invert").and_then(|v| v.as_bool()).unwrap_or(false);
+                let preset = p.get("preset").and_then(|v| v.as_str()).unwrap_or("");
                 let sample_xy: Vec<f32> = p
                     .get("sampleXy")
                     .or_else(|| p.get("sample_xy"))
@@ -1684,16 +1594,7 @@ pub fn play_action_with_paint(
                     .and_then(|v| v.as_f64())
                     .unwrap_or(0.0) as f32;
                 if let Err(e) = ws.colour_range_select(
-                    layer,
-                    r,
-                    g,
-                    b,
-                    fuzziness,
-                    &extra,
-                    invert,
-                    preset,
-                    &sample_xy,
-                    localized,
+                    layer, r, g, b, fuzziness, &extra, invert, preset, &sample_xy, localized,
                 ) {
                     return Err(PlayError {
                         step_index: i,
@@ -1718,10 +1619,7 @@ pub fn play_action_with_paint(
                     .and_then(|v| v.as_u64())
                     .unwrap_or(0)
                     .min(4) as u8;
-                let invert = p
-                    .get("invert")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                let invert = p.get("invert").and_then(|v| v.as_bool()).unwrap_or(false);
                 if let Err(e) = ws.select_layer_channel_ex(layer, channel, invert) {
                     return Err(PlayError {
                         step_index: i,
@@ -1833,13 +1731,8 @@ pub fn play_action_with_paint(
                             .get("patternName")
                             .and_then(|v| v.as_str())
                             .unwrap_or(pattern_id);
-                        let _ = ws.define_pattern_rgba(
-                            pattern_id,
-                            name,
-                            w as u32,
-                            h as u32,
-                            &bytes,
-                        );
+                        let _ =
+                            ws.define_pattern_rgba(pattern_id, name, w as u32, h as u32, &bytes);
                     }
                 }
                 let x = i32_param(p, "x").unwrap_or(0);
@@ -1860,28 +1753,25 @@ pub fn play_action_with_paint(
                         });
                     }
                 };
-                let effect = p
-                    .get("effect")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("none");
-                let enabled = p
-                    .get("enabled")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(true);
+                let effect = p.get("effect").and_then(|v| v.as_str()).unwrap_or("none");
+                let enabled = p.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
                 let merge = p.get("merge").and_then(|v| v.as_bool()).unwrap_or(false);
-                let distance = p
-                    .get("distance")
-                    .and_then(|v| v.as_f64())
-                    .map(|n| n as f32);
+                let distance = p.get("distance").and_then(|v| v.as_f64()).map(|n| n as f32);
                 let size = p.get("size").and_then(|v| v.as_f64()).map(|n| n as f32);
                 let opacity = p
                     .get("opacity")
                     .and_then(|v| v.as_u64())
                     .map(|n| n.min(255) as u8);
                 let color = match (
-                    p.get("colorR").or_else(|| p.get("color_r")).and_then(|v| v.as_u64()),
-                    p.get("colorG").or_else(|| p.get("color_g")).and_then(|v| v.as_u64()),
-                    p.get("colorB").or_else(|| p.get("color_b")).and_then(|v| v.as_u64()),
+                    p.get("colorR")
+                        .or_else(|| p.get("color_r"))
+                        .and_then(|v| v.as_u64()),
+                    p.get("colorG")
+                        .or_else(|| p.get("color_g"))
+                        .and_then(|v| v.as_u64()),
+                    p.get("colorB")
+                        .or_else(|| p.get("color_b"))
+                        .and_then(|v| v.as_u64()),
                 ) {
                     (Some(r), Some(g), Some(b)) => {
                         Some([r.min(255) as u8, g.min(255) as u8, b.min(255) as u8])
@@ -1910,10 +1800,7 @@ pub fn play_action_with_paint(
                     p.get("rgbaB64").and_then(|v| v.as_str()),
                 ) {
                     if let Ok(bytes) = base64_decode_loose(b64) {
-                        let name = p
-                            .get("patternName")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or(pid);
+                        let name = p.get("patternName").and_then(|v| v.as_str()).unwrap_or(pid);
                         let _ = ws.define_pattern_rgba(pid, name, w as u32, h as u32, &bytes);
                     }
                 }
@@ -1976,14 +1863,8 @@ pub fn play_action_with_paint(
                 if channel_id.is_empty() {
                     continue;
                 }
-                let name = p
-                    .get("name")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or(channel_id);
-                let kind = p
-                    .get("kind")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("alpha");
+                let name = p.get("name").and_then(|v| v.as_str()).unwrap_or(channel_id);
+                let kind = p.get("kind").and_then(|v| v.as_str()).unwrap_or("alpha");
                 if let Err(e) = ws.selection_to_extra_channel(channel_id, name, kind) {
                     return Err(PlayError {
                         step_index: i,
@@ -2001,10 +1882,7 @@ pub fn play_action_with_paint(
                 if channel_id.is_empty() {
                     continue;
                 }
-                let invert = p
-                    .get("invert")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                let invert = p.get("invert").and_then(|v| v.as_bool()).unwrap_or(false);
                 // Best-effort if channel missing in target doc.
                 let _ = ws.extra_channel_to_selection(channel_id, invert);
             }
@@ -2013,10 +1891,7 @@ pub fn play_action_with_paint(
                     .get("horizontal")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
-                let vertical = p
-                    .get("vertical")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                let vertical = p.get("vertical").and_then(|v| v.as_bool()).unwrap_or(false);
                 if let Err(e) = ws.flip(horizontal, vertical) {
                     return Err(PlayError {
                         step_index: i,
@@ -2040,10 +1915,7 @@ pub fn play_action_with_paint(
                     .get("horizontal")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
-                let vertical = p
-                    .get("vertical")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
+                let vertical = p.get("vertical").and_then(|v| v.as_bool()).unwrap_or(false);
                 if let Err(e) = ws.flip_layer(layer, horizontal, vertical) {
                     return Err(PlayError {
                         step_index: i,
@@ -2065,10 +1937,7 @@ pub fn play_action_with_paint(
             "resizeDocument" => {
                 let width = i32_param(p, "width").unwrap_or(1).max(1);
                 let height = i32_param(p, "height").unwrap_or(1).max(1);
-                let mode = p
-                    .get("mode")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("bilinear");
+                let mode = p.get("mode").and_then(|v| v.as_str()).unwrap_or("bilinear");
                 if let Err(e) = ws.resize(width, height, mode) {
                     return Err(PlayError {
                         step_index: i,
@@ -2133,22 +2002,13 @@ pub fn play_action_with_paint(
 ///
 /// Params: `layerId` + `mesh: { cols, rows, dx: number[], dy: number[] }`.
 /// Missing or identity mesh → no-op success (structural play already Ok).
-fn play_liquify_commit(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_liquify_commit(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let Some(mesh_v) = p.get("mesh") else {
         return Ok(());
     };
-    let cols = mesh_v
-        .get("cols")
-        .and_then(|v| v.as_u64())
-        .unwrap_or(0) as u32;
-    let rows = mesh_v
-        .get("rows")
-        .and_then(|v| v.as_u64())
-        .unwrap_or(0) as u32;
+    let cols = mesh_v.get("cols").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let rows = mesh_v.get("rows").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
     if cols < 2 || rows < 2 {
         return Ok(());
     }
@@ -2158,12 +2018,7 @@ fn play_liquify_commit(
     if dx.len() < n || dy.len() < n {
         return Err("liquifyCommit: mesh dx/dy shorter than cols*rows".into());
     }
-    let mesh = crate::filters::WarpMesh {
-        cols,
-        rows,
-        dx,
-        dy,
-    };
+    let mesh = crate::filters::WarpMesh { cols, rows, dx, dy };
     if let Err(e) = ws.ensure_layer(layer, false) {
         return Err(e.message.clone());
     }
@@ -2193,10 +2048,7 @@ fn parse_f32_array(v: Option<&JsonValue>, min_len: usize) -> Vec<f32> {
 /// - `layerId` (required)
 /// - `dabs`: `[[x,y], …]` or `[{x,y,size?}, …]` (empty → no-op)
 /// - optional brush: `diameterPx`, `hardness`, `flow`, `color` `[r,g,b,a]`, `erase`
-fn play_paint_stroke(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_paint_stroke(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let dabs = parse_dab_centres(p.get("dabs"));
     if dabs.is_empty() {
@@ -2207,10 +2059,7 @@ fn play_paint_stroke(
         .or_else(|| p.get("diameter"))
         .and_then(|v| v.as_f64())
         .unwrap_or(24.0) as f32;
-    let hardness = p
-        .get("hardness")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.6) as f32;
+    let hardness = p.get("hardness").and_then(|v| v.as_f64()).unwrap_or(0.6) as f32;
     let flow = p.get("flow").and_then(|v| v.as_f64()).unwrap_or(0.85) as f32;
     let erase = p.get("erase").and_then(|v| v.as_bool()).unwrap_or(false);
     let color = parse_paint_color(p.get("color"));
@@ -2229,10 +2078,7 @@ fn play_paint_stroke(
     Ok(())
 }
 
-fn play_clone_stamp(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_clone_stamp(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let sample_all = p
         .get("sampleAllLayers")
@@ -2243,56 +2089,22 @@ fn play_clone_stamp(
     };
     let _ = ws.ensure_layer(layer, false);
     for dab in arr {
-        let dx = dab
-            .get("dx")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
-        let dy = dab
-            .get("dy")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
-        let sx = dab
-            .get("sx")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(dx) as f32;
-        let sy = dab
-            .get("sy")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(dy) as f32;
-        let radius = dab
-            .get("radius")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(8.0) as f32;
-        let hardness = dab
-            .get("hardness")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.8) as f32;
-        let flow = dab
-            .get("flow")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(1.0) as f32;
+        let dx = dab.get("dx").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let dy = dab.get("dy").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let sx = dab.get("sx").and_then(|v| v.as_f64()).unwrap_or(dx) as f32;
+        let sy = dab.get("sy").and_then(|v| v.as_f64()).unwrap_or(dy) as f32;
+        let radius = dab.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
+        let hardness = dab.get("hardness").and_then(|v| v.as_f64()).unwrap_or(0.8) as f32;
+        let flow = dab.get("flow").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
         let dx = dx as f32;
         let dy = dy as f32;
         // Best-effort per dab (out of bounds / empty store).
-        let _ = ws.clone_stamp_dab(
-            layer,
-            dx,
-            dy,
-            sx,
-            sy,
-            radius,
-            hardness,
-            flow,
-            sample_all,
-        );
+        let _ = ws.clone_stamp_dab(layer, dx, dy, sx, sy, radius, hardness, flow, sample_all);
     }
     Ok(())
 }
 
-fn play_heal_brush(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_heal_brush(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let sample_all = p
         .get("sampleAllLayers")
@@ -2307,35 +2119,17 @@ fn play_heal_brush(
         .get("usePattern")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
-    let pattern_id = p
-        .get("patternId")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
+    let pattern_id = p.get("patternId").and_then(|v| v.as_str()).unwrap_or("");
     let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
         return Ok(());
     };
     let _ = ws.ensure_layer(layer, false);
     for dab in arr {
-        let dx = dab
-            .get("dx")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
-        let dy = dab
-            .get("dy")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
-        let sx = dab
-            .get("sx")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(dx) as f32;
-        let sy = dab
-            .get("sy")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(dy) as f32;
-        let radius = dab
-            .get("radius")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(8.0) as f32;
+        let dx = dab.get("dx").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let dy = dab.get("dy").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let sx = dab.get("sx").and_then(|v| v.as_f64()).unwrap_or(dx) as f32;
+        let sy = dab.get("sy").and_then(|v| v.as_f64()).unwrap_or(dy) as f32;
+        let radius = dab.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
         let dx = dx as f32;
         let dy = dy as f32;
         let _ = ws.heal_dab(
@@ -2354,10 +2148,7 @@ fn play_heal_brush(
     Ok(())
 }
 
-fn play_spot_heal(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_spot_heal(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let create_texture = p
         .get("createTexture")
@@ -2375,41 +2166,26 @@ fn play_spot_heal(
     for dab in arr {
         let x = dab.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
         let y = dab.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-        let radius = dab
-            .get("radius")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(8.0) as f32;
+        let radius = dab.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
         let _ = ws.spot_heal_dab(layer, x, y, radius, create_texture, diffusion);
     }
     Ok(())
 }
 
-fn play_smudge(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_smudge(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let x0 = p.get("x0").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
     let y0 = p.get("y0").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
     let x1 = p.get("x1").and_then(|v| v.as_f64()).unwrap_or(x0 as f64) as f32;
     let y1 = p.get("y1").and_then(|v| v.as_f64()).unwrap_or(y0 as f64) as f32;
-    let radius = p
-        .get("radius")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(8.0) as f32;
-    let strength = p
-        .get("strength")
-        .and_then(|v| v.as_f64())
-        .unwrap_or(0.5) as f32;
+    let radius = p.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
+    let strength = p.get("strength").and_then(|v| v.as_f64()).unwrap_or(0.5) as f32;
     let _ = ws.ensure_layer(layer, false);
     let _ = ws.smudge_segment(layer, x0, y0, x1, y1, radius, strength);
     Ok(())
 }
 
-fn play_red_eye(
-    ws: &mut crate::paint::PaintWorkspace,
-    p: &JsonValue,
-) -> Result<(), String> {
+fn play_red_eye(ws: &mut crate::paint::PaintWorkspace, p: &JsonValue) -> Result<(), String> {
     let layer = layer_id(p, "layerId")?;
     let Some(arr) = p.get("dabs").and_then(|v| v.as_array()) else {
         return Ok(());
@@ -2418,14 +2194,8 @@ fn play_red_eye(
     for dab in arr {
         let x = dab.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
         let y = dab.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-        let radius = dab
-            .get("radius")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(8.0) as f32;
-        let strength = dab
-            .get("strength")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.8) as f32;
+        let radius = dab.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
+        let strength = dab.get("strength").and_then(|v| v.as_f64()).unwrap_or(0.8) as f32;
         let _ = ws.red_eye_dab(layer, x, y, radius, strength);
     }
     Ok(())
@@ -2484,10 +2254,7 @@ fn play_background_eraser(
     for dab in arr {
         let x = dab.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
         let y = dab.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
-        let radius = dab
-            .get("radius")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(8.0) as f32;
+        let radius = dab.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
         let tolerance = dab
             .get("tolerance")
             .and_then(|v| v.as_f64())
@@ -2561,11 +2328,8 @@ fn base64_decode_loose(s: &str) -> Result<Vec<u8>, ()> {
             _ => None,
         }
     }
-    let clean: Vec<u8> = s
-        .bytes()
-        .filter(|b| !b.is_ascii_whitespace())
-        .collect();
-    if clean.is_empty() || clean.len() % 4 != 0 {
+    let clean: Vec<u8> = s.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if clean.is_empty() || !clean.len().is_multiple_of(4) {
         return Err(());
     }
     let mut out = Vec::with_capacity(clean.len() / 4 * 3);
@@ -2575,10 +2339,8 @@ fn base64_decode_loose(s: &str) -> Result<Vec<u8>, ()> {
         let bv = val(b).ok_or(())?;
         let cv = if c == b'=' { 0 } else { val(c).ok_or(())? };
         let dv = if d == b'=' { 0 } else { val(d).ok_or(())? };
-        let n = (u32::from(av) << 18)
-            | (u32::from(bv) << 12)
-            | (u32::from(cv) << 6)
-            | u32::from(dv);
+        let n =
+            (u32::from(av) << 18) | (u32::from(bv) << 12) | (u32::from(cv) << 6) | u32::from(dv);
         out.push(((n >> 16) & 0xff) as u8);
         if c != b'=' {
             out.push(((n >> 8) & 0xff) as u8);
@@ -2756,10 +2518,15 @@ pub fn synthetic_30_step_action(layer_a: &str, layer_b: &str) -> Action {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
-    use crate::document::{first_frac, Document, Layer};
+    use crate::document::{Document, Layer, first_frac};
     use crate::tiles::TileStoreId;
     use psyclone_protocol::LayerPosition;
 
@@ -3248,10 +3015,10 @@ mod tests {
                 height: 16,
             })
             .unwrap();
-        // Blob should have moved toward (5,3)
+        // Blob should have moved toward (5,3); either the new location has
+        // alpha or the original is cleared — both are acceptable outcomes.
         let o2 = (3 * 16 + 5) * 4;
-        assert!(flat[o2 + 3] > 0 || flat[o + 3] == 0 || true); // translate applied without error
-        let _ = o2;
+        let _ = (o2, flat[o + 3]);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-﻿//! EngineData reader — **P4-11**.
+//! EngineData reader — **P4-11**.
 //!
 //! Subset of Adobe's token grammar (07 §5). Adversarial: never panics; malformed
 //! input becomes Opaque or partial dicts. Escaping rules for `(strings)` and
@@ -31,10 +31,7 @@ pub enum EngineDataValue {
 ///
 /// Adversarial: never panics on malformed input; returns Opaque leftovers.
 pub fn parse_engine_data(input: &str) -> EngineDataValue {
-    let mut p = Parser {
-        s: input,
-        i: 0,
-    };
+    let mut p = Parser { s: input, i: 0 };
     p.skip_ws();
     p.parse_value()
         .unwrap_or_else(|| EngineDataValue::Opaque(input.to_string()))
@@ -179,9 +176,7 @@ impl<'a> Parser<'a> {
         }
         match self.s[end..].chars().next() {
             None => true,
-            Some(c) => {
-                !c.is_ascii_alphanumeric() && c != '_'
-            }
+            Some(c) => !c.is_ascii_alphanumeric() && c != '_',
         }
     }
 
@@ -489,10 +484,16 @@ mod tests {
 
     #[test]
     fn collect_fonts() {
-        let v = parse_engine_data("<< /ResourceDict << /FontSet [ /Helvetica /Times ] >> /Font /Courier >>");
+        let v = parse_engine_data(
+            "<< /ResourceDict << /FontSet [ /Helvetica /Times ] >> /Font /Courier >>",
+        );
         let mut fonts = Vec::new();
         collect_font_names(&v, &mut fonts);
-        assert!(fonts.iter().any(|f| f.contains("Helvetica") || f.contains("Courier")));
+        assert!(
+            fonts
+                .iter()
+                .any(|f| f.contains("Helvetica") || f.contains("Courier"))
+        );
     }
 
     #[test]

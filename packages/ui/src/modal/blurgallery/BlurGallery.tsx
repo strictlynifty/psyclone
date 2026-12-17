@@ -11,11 +11,7 @@ import { t } from '../../i18n/index.js';
 export type BlurGalleryKind = 'field' | 'iris' | 'tiltShift' | 'path' | 'spin';
 
 export type BlurGalleryPaintFilter =
-  | 'fieldBlur'
-  | 'irisBlur'
-  | 'tiltShift'
-  | 'pathBlur'
-  | 'spinBlur';
+  'fieldBlur' | 'irisBlur' | 'tiltShift' | 'pathBlur' | 'spinBlur';
 
 export interface BlurGalleryProps {
   open: boolean;

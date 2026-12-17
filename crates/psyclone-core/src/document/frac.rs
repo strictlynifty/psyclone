@@ -84,11 +84,16 @@ pub fn check_unique_fracs(doc: &Document) -> PsyResult<()> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 mod tests {
     use super::*;
-    use crate::document::arena::{Layer, first_frac};
     use crate::document::Document;
+    use crate::document::arena::{Layer, first_frac};
     use crate::tiles::TileStoreId;
     use psyclone_protocol::{LayerId, LayerPosition, Ulid};
 

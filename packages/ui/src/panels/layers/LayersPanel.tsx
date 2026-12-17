@@ -10,6 +10,7 @@ import {
   asCommandId,
   runCommand,
   selectDocument,
+  selectPaintTick,
   useSessionStore,
   type DocumentMirror,
   type MirrorLayer,
@@ -48,10 +49,7 @@ import {
   coreSetLayerVisible,
   isCorePaintAvailable,
 } from '../../viewport/corePaint.js';
-import {
-  collectSelectableLayerIds,
-  rangeSelectLayerIds,
-} from '../../layers/selectLayers.js';
+import { collectSelectableLayerIds, rangeSelectLayerIds } from '../../layers/selectLayers.js';
 import { MockupIcon } from '../../icons/toolIcons.js';
 import { paintLayerThumbnail } from '../../services/thumbnail.js';
 
@@ -76,9 +74,7 @@ const BLEND_OPTIONS: readonly { key: string; label: string }[] = [
 function presentActive(): void {
   if (!coreDocumentHasPixels()) return;
   const d = useSessionStore.getState().document;
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas) return;
   const v = useSessionStore.getState().view;
   void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
@@ -87,16 +83,27 @@ function presentActive(): void {
 function LayerThumb({
   layerId,
   revision,
+  paintTick,
 }: {
   readonly layerId: string;
   readonly revision: number;
+  readonly paintTick: number;
 }): ReactNode {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current;
     if (c) paintLayerThumbnail(c, layerId, 28);
-  }, [layerId, revision]);
-  return <canvas ref={ref} className="psy-layer-thumb" width={28} height={28} aria-hidden />;
+  }, [layerId, revision, paintTick]);
+  return (
+    <canvas
+      ref={ref}
+      className="psy-layer-thumb"
+      width={28}
+      height={28}
+      aria-hidden
+      data-testid={`layer-thumb-${layerId}`}
+    />
+  );
 }
 
 /** Last Actions-committed opacity/fill per layer — avoid pointerup+blur double steps. */
@@ -123,9 +130,7 @@ async function commitLayerMaskParams(
     return;
   }
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } = await import('../actions/actionsSession.js');
     if (isActionsRecording()) {
       recordActionStep('setLayerMaskParams', `Mask density/feather ${density} / ${feather}`, {
         layerId,
@@ -151,9 +156,7 @@ async function commitLayerOpacity(
     return;
   }
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } = await import('../actions/actionsSession.js');
     if (isActionsRecording()) {
       recordActionStep('setLayerOpacity', `Opacity ${op}`, {
         layerId,
@@ -179,9 +182,7 @@ async function commitLayerFill(
     return;
   }
   try {
-    const { isActionsRecording, recordActionStep } = await import(
-      '../actions/actionsSession.js'
-    );
+    const { isActionsRecording, recordActionStep } = await import('../actions/actionsSession.js');
     if (isActionsRecording()) {
       recordActionStep('setLayerFillOpacity', `Fill opacity ${fo}`, {
         layerId,
@@ -201,6 +202,7 @@ function LayerRow({
   readonly depth: number;
 }): ReactNode {
   const doc = useSessionStore(selectDocument);
+  const paintTick = useSessionStore(selectPaintTick);
   const activeId = useSessionStore((s) => s.document.activeLayerId);
   const selectedIds = useSessionStore((s) => s.selectedLayerIds);
   const setActiveLayer = useSessionStore((s) => s.setActiveLayer);
@@ -284,9 +286,7 @@ function LayerRow({
           } else {
             // Pixel / fill / SO: rename (PS double-click name region).
             const raw =
-              typeof window !== 'undefined'
-                ? window.prompt('Layer name', layer.name)
-                : null;
+              typeof window !== 'undefined' ? window.prompt('Layer name', layer.name) : null;
             if (raw == null) return;
             const name = raw.trim();
             if (!name) {
@@ -318,17 +318,13 @@ function LayerRow({
         <button
           type="button"
           className="psy-layer-vis"
-          aria-label={
-            layer.visible ? t('layers.hide') : t('layers.show')
-          }
+          aria-label={layer.visible ? t('layers.hide') : t('layers.show')}
           title={layer.visible ? t('layers.hide') : t('layers.show')}
           onClick={(e) => {
             e.stopPropagation();
             const next = !layer.visible;
             // Group eye: cascade to pixel descendants so paint flatten matches panel.
-            const ids = isGroup
-              ? collectPixelDescendants(doc, layer.id)
-              : [layer.id];
+            const ids = isGroup ? collectPixelDescendants(doc, layer.id) : [layer.id];
             for (const id of ids) {
               setLayerVisible(id, next);
             }
@@ -345,14 +341,7 @@ function LayerRow({
                 );
                 if (canvas) {
                   const v = useSessionStore.getState().view;
-                  void coreFlattenToCanvas(
-                    canvas,
-                    d.width,
-                    d.height,
-                    v.zoom,
-                    v.panX,
-                    v.panY,
-                  );
+                  void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
                 }
               })();
             }
@@ -369,7 +358,7 @@ function LayerRow({
             ▾
           </span>
         ) : (
-          <LayerThumb layerId={layer.id} revision={doc.revision} />
+          <LayerThumb layerId={layer.id} revision={doc.revision} paintTick={paintTick} />
         )}
         <span className="psy-layer-name">
           {isGroup
@@ -394,16 +383,17 @@ function LayerRow({
                 borderRadius: 2,
                 marginLeft: 4,
                 verticalAlign: 'middle',
-                background: [
-                  'transparent',
-                  '#e74c3c',
-                  '#e67e22',
-                  '#f1c40f',
-                  '#2ecc71',
-                  '#3498db',
-                  '#9b59b6',
-                  '#95a5a6',
-                ][layer.colorLabel] ?? '#95a5a6',
+                background:
+                  [
+                    'transparent',
+                    '#e74c3c',
+                    '#e67e22',
+                    '#f1c40f',
+                    '#2ecc71',
+                    '#3498db',
+                    '#9b59b6',
+                    '#95a5a6',
+                  ][layer.colorLabel] ?? '#95a5a6',
               }}
             />
           ) : null}
@@ -739,9 +729,7 @@ function LayerRow({
       {isGroup && layer.children
         ? [...layer.children].reverse().map((cid) => {
             const child = doc.layers[cid];
-            return child ? (
-              <LayerRow key={cid} layer={child} depth={depth + 1} />
-            ) : null;
+            return child ? <LayerRow key={cid} layer={child} depth={depth + 1} /> : null;
           })
         : null}
     </>
@@ -773,9 +761,7 @@ export function LayersPanel(): ReactNode {
           title={t('layers.addMask')}
           data-testid="layer-add-mask"
           onClick={(e) => {
-            void runCommand(
-              asCommandId(e.altKey ? 'layer.hideAllMask' : 'layer.revealAllMask'),
-            );
+            void runCommand(asCommandId(e.altKey ? 'layer.hideAllMask' : 'layer.revealAllMask'));
           }}
         >
           <MockupIcon id="layers" size={14} label={t('layers.addMask')} />
@@ -795,22 +781,26 @@ export function LayersPanel(): ReactNode {
           title={t('layers.bringForward')}
           data-testid="layer-move-up"
           onClick={() => {
-            const id = useSessionStore.getState().document.activeLayerId;
-            const name =
-              id ? useSessionStore.getState().document.layers[id]?.name : null;
+            const before = useSessionStore.getState().document;
+            const id = before.activeLayerId;
+            const name = id ? before.layers[id]?.name : null;
             moveActiveLayer('up');
             if (id && isCorePaintAvailable()) {
               // coreReorderLayer records reorderLayer when Record is on.
-              void coreReorderLayer(id, true).then((ok) => {
-                presentActive();
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok
-                      ? `Brought “${name ?? id}” forward`
-                      : `Mirror moved “${name}”; core reorder failed`,
-                  );
-              });
+              void import('../../history/structuralHistory.js')
+                .then(({ withStructuralSnapshot }) =>
+                  withStructuralSnapshot('Bring Forward', before, () => coreReorderLayer(id, true)),
+                )
+                .then((ok) => {
+                  presentActive();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      ok
+                        ? `Brought “${name ?? id}” forward`
+                        : `Mirror moved “${name}”; core reorder failed`,
+                    );
+                });
             } else {
               if (id) {
                 void import('../actions/actionsSession.js').then(
@@ -835,21 +825,27 @@ export function LayersPanel(): ReactNode {
           title={t('layers.sendBackward')}
           data-testid="layer-move-down"
           onClick={() => {
-            const id = useSessionStore.getState().document.activeLayerId;
-            const name =
-              id ? useSessionStore.getState().document.layers[id]?.name : null;
+            const before = useSessionStore.getState().document;
+            const id = before.activeLayerId;
+            const name = id ? before.layers[id]?.name : null;
             moveActiveLayer('down');
             if (id && isCorePaintAvailable()) {
-              void coreReorderLayer(id, false).then((ok) => {
-                presentActive();
-                useSessionStore
-                  .getState()
-                  .setStatusMessage(
-                    ok
-                      ? `Sent “${name ?? id}” backward`
-                      : `Mirror moved “${name}”; core reorder failed`,
-                  );
-              });
+              void import('../../history/structuralHistory.js')
+                .then(({ withStructuralSnapshot }) =>
+                  withStructuralSnapshot('Send Backward', before, () =>
+                    coreReorderLayer(id, false),
+                  ),
+                )
+                .then((ok) => {
+                  presentActive();
+                  useSessionStore
+                    .getState()
+                    .setStatusMessage(
+                      ok
+                        ? `Sent “${name ?? id}” backward`
+                        : `Mirror moved “${name}”; core reorder failed`,
+                    );
+                });
             } else {
               if (id) {
                 void import('../actions/actionsSession.js').then(
@@ -874,11 +870,16 @@ export function LayersPanel(): ReactNode {
           title={t('layers.delete')}
           data-testid="layer-delete"
           onClick={() => {
+            const before = useSessionStore.getState().document;
             const id = removeActiveLayer();
             if (id && isCorePaintAvailable()) {
-              void coreRemoveLayer(id).then(() => {
-                presentActive();
-              });
+              void import('../../history/structuralHistory.js')
+                .then(({ withStructuralSnapshot }) =>
+                  withStructuralSnapshot('Delete Layer', before, () => coreRemoveLayer(id)),
+                )
+                .then(() => {
+                  presentActive();
+                });
             }
           }}
         >

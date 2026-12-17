@@ -93,7 +93,6 @@ pub fn pack_lut_texture(lut: &RgbLut) -> Vec<u8> {
     out
 }
 
-
 /// Histogram equalize on straight RGBA8 (luminance mapping).
 pub fn equalize_rgba8(width: u32, height: u32, src: &[u8], dst: &mut [u8]) {
     let n = (width as usize) * (height as usize);

@@ -114,7 +114,7 @@ jobs:
         # ABI rather than taking the `uniffi` dependency (see the crate's lib.rs), so
         # this check is what replaces the generator that decision declines. It runs in
         # stage 0 so a header/ABI mismatch is caught in two minutes on ubuntu instead of
-        # eight on the macos-14 runner.
+        # eight on the macos-15 runner.
         run: bash tools/release/build-xcframework.sh --check
 
       - name: packaging config (P0-27)
@@ -191,14 +191,20 @@ jobs:
           - { os: ubuntu-latest, target: aarch64-unknown-linux-gnu, host: false }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, host: true }
           - { os: windows-latest, target: aarch64-pc-windows-msvc, host: false }
-          - { os: macos-14, target: x86_64-apple-darwin, host: false }
-          - { os: macos-14, target: aarch64-apple-darwin, host: true }
+          - { os: macos-15, target: x86_64-apple-darwin, host: false }
+          - { os: macos-15, target: aarch64-apple-darwin, host: true }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+
+      - name: install the target on the pinned toolchain
+        # dtolnay/rust-toolchain puts `targets` on the stable channel. cargo then
+        # follows rust-toolchain.toml (1.95.0), which does not have that std, so a
+        # cross build dies with E0463 "can't find crate for core".
+        run: rustup target add ${{ matrix.target }}
 
       - name: aarch64 cross linker
         # `cargo build --target aarch64-unknown-linux-gnu` on an x64 ubuntu runner fails
@@ -249,7 +255,7 @@ jobs:
   build-xcframework:
     name: 'stage 1 · build:xcframework'
     needs: gate
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 20
     # 10 §13.3: "`build:xcframework` is required although nothing consumes it — 03 §12.3
     # is right that the escape hatch is insurance only while it compiles, and finding
@@ -260,6 +266,10 @@ jobs:
         with:
           targets: aarch64-apple-ios, aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
+      - name: install iOS targets on the pinned toolchain
+        # Same split as the napi job: the action installs targets for stable, and
+        # rust-toolchain.toml selects 1.95.0.
+        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
       - run: bash tools/release/build-xcframework.sh
 
   # ---------------------------------------------------------------------------
@@ -275,7 +285,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -351,11 +361,38 @@ jobs:
             echo "::error::DISPLAY is set ($DISPLAY) — this job must have no windowing system"
             exit 1
           fi
-          if [ -e /dev/dri ]; then
-            echo "::error::/dev/dri exists — this job must have no GPU"
+          # ubuntu-latest (26.04) creates /dev/dri for a simpledrm or virtio
+          # framebuffer. That node is not a GPU. A hardware DRM driver still fails
+          # the job: a runner that grew one would make this check green for the
+          # wrong reason.
+          hw=0
+          if [ -d /dev/dri ]; then
+            echo "/dev/dri exists; inspecting DRM drivers"
+            ls -l /dev/dri || true
+            found=0
+            for link in /sys/class/drm/card*/device/driver; do
+              [ -e "$link" ] || continue
+              found=1
+              name=$(basename "$(readlink -f "$link")")
+              echo "DRM driver: $name"
+              case "$name" in
+                # Framebuffers every GitHub-hosted VM has. hyperv_drm is the
+                # Azure display; the others are software or paravirtual nodes.
+                simpledrm|virtio_gpu|virtio-pci|vgem|vkms|hyperv_drm) ;;
+                *)
+                  echo "::error::hardware GPU driver '$name' is present — this job must have no GPU"
+                  hw=1
+                  ;;
+              esac
+            done
+            if [ "$found" -eq 0 ]; then
+              echo "no DRM card drivers under /sys/class/drm"
+            fi
+          fi
+          if [ "$hw" -ne 0 ]; then
             exit 1
           fi
-          echo "no DISPLAY, no /dev/dri — headless confirmed"
+          echo "no DISPLAY, no hardware GPU — headless confirmed"
 
       - name: pnpm build:headless
         run: pnpm build:headless
@@ -451,7 +488,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

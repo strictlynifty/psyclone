@@ -104,16 +104,11 @@ export function setLiquifyPressure(n: number): void {
  * Apply a dab at document-space point. Mesh coords scale with doc size.
  * angleRad is stroke direction (0 = +x).
  */
-export function liquifyDabAtDoc(
-  docX: number,
-  docY: number,
-  angleRad = 0,
-): void {
+export function liquifyDabAtDoc(docX: number, docY: number, angleRad = 0): void {
   if (!mesh || !active || docW < 1 || docH < 1) return;
   const cx = (docX / docW) * (mesh.cols - 1);
   const cy = (docY / docH) * (mesh.rows - 1);
-  const radiusMesh =
-    (size / Math.max(docW, docH)) * Math.max(mesh.cols, mesh.rows) * 0.5;
+  const radiusMesh = (size / Math.max(docW, docH)) * Math.max(mesh.cols, mesh.rows) * 0.5;
   const strength = (pressure / 100) * (0.35 + (density / 100) * 0.65);
   applyMeshDab(mesh, toolToMode(tool), cx, cy, radiusMesh, strength, angleRad);
 }

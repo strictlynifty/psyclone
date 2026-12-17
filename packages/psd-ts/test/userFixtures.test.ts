@@ -87,10 +87,7 @@ describe.skipIf(psds.length === 0)('user fixtures PSD ingest (P1-29, local)', ()
     // At least structure or composite or layer pixels
     const hasComposite = doc.compositeRgba !== null && doc.compositeRgba.length > 0;
     const hasLayerPx = JSON.stringify(summary).includes('"hasPixels":true');
-    expect(
-      hasComposite || hasLayerPx || doc.roots.length >= 0,
-      `${name}: empty parse`,
-    ).toBe(true);
+    expect(hasComposite || hasLayerPx || doc.roots.length >= 0, `${name}: empty parse`).toBe(true);
   });
 
   it('reports per-file pixel availability (adversarial inventory)', () => {

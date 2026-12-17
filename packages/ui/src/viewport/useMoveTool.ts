@@ -32,7 +32,6 @@ import {
 let basemap: HTMLCanvasElement | null = null;
 let thumb: HTMLCanvasElement | null = null;
 let thumbDocW = 0;
-let thumbDocH = 0;
 
 function captureBasemap(canvas: HTMLCanvasElement): void {
   const snap = document.createElement('canvas');
@@ -85,27 +84,12 @@ function paintPreview(
   ctx.save();
   ctx.globalAlpha = 0.92;
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(
-    thumb,
-    0,
-    0,
-    thumb.width,
-    thumb.height,
-    ox + dx * scale,
-    oy + dy * scale,
-    dw,
-    dh,
-  );
+  ctx.drawImage(thumb, 0, 0, thumb.width, thumb.height, ox + dx * scale, oy + dy * scale, dw, dh);
   ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(0,230,255,0.8)';
   ctx.lineWidth = Math.max(1, dpr);
   ctx.setLineDash([4 * dpr, 3 * dpr]);
-  ctx.strokeRect(
-    ox + dx * scale + 0.5,
-    oy + dy * scale + 0.5,
-    dw - 1,
-    dh - 1,
-  );
+  ctx.strokeRect(ox + dx * scale + 0.5, oy + dy * scale + 0.5, dw - 1, dh - 1);
   ctx.restore();
 }
 
@@ -120,15 +104,10 @@ async function loadLayerThumb(mirrorId: string, docW: number, docH: number): Pro
   const ctx = c.getContext('2d');
   if (!ctx) return false;
   // t.pixels is RGBA
-  const img = new ImageData(
-    new Uint8ClampedArray(t.pixels),
-    t.width,
-    t.height,
-  );
+  const img = new ImageData(new Uint8ClampedArray(t.pixels), t.width, t.height);
   ctx.putImageData(img, 0, 0);
   thumb = c;
   thumbDocW = docW;
-  thumbDocH = docH;
   return true;
 }
 
@@ -155,14 +134,10 @@ export function useMoveTool(): void {
       thumb = null;
       return;
     }
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
-    useSessionStore
-      .getState()
-      .setStatusMessage('Move: drag active layer · release to commit');
+    useSessionStore.getState().setStatusMessage('Move: drag active layer · release to commit');
 
     const mapEvent = (e: PointerEvent): { x: number; y: number } | null => {
       if (width <= 0 || height <= 0) return null;
@@ -184,9 +159,7 @@ export function useMoveTool(): void {
 
     const onDown = (e: PointerEvent): void => {
       if (!isCorePaintAvailable() || !coreDocumentHasPixels()) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Move: need core ready');
+        useSessionStore.getState().setStatusMessage('Move: need core ready');
         return;
       }
       const p = mapEvent(e);
@@ -224,9 +197,7 @@ export function useMoveTool(): void {
           useSessionStore
             .getState()
             .setStatusMessage(
-              moveToolSettings.autoSelect
-                ? 'Move: no layer under cursor'
-                : 'Move: no active layer',
+              moveToolSettings.autoSelect ? 'Move: no layer under cursor' : 'Move: no active layer',
             );
           return;
         }
@@ -263,16 +234,7 @@ export function useMoveTool(): void {
     const flushPreview = (): void => {
       raf.current = 0;
       if (!dragging.current) return;
-      paintPreview(
-        canvas,
-        width,
-        height,
-        zoom,
-        panX,
-        panY,
-        lastDx.current,
-        lastDy.current,
-      );
+      paintPreview(canvas, width, height, zoom, panX, panY, lastDx.current, lastDy.current);
     };
 
     const onMove = (e: PointerEvent): void => {
@@ -303,9 +265,7 @@ export function useMoveTool(): void {
       thumb = null;
       // Prefer the layer this gesture started on (auto-select may have
       // changed store.activeLayerId mid-async-down without tearing us down).
-      const moveId =
-        dragLayerId.current ??
-        useSessionStore.getState().document.activeLayerId;
+      const moveId = dragLayerId.current ?? useSessionStore.getState().document.activeLayerId;
       if (!moveId || (dx === 0 && dy === 0)) {
         dragLayerId.current = null;
         void coreFlattenToCanvas(canvas, width, height, zoom, panX, panY, {
@@ -372,16 +332,8 @@ export function useMoveTool(): void {
               snapLayers: true,
               layerTargetsX: layerT.x,
               layerTargetsY: layerT.y,
-              toleranceGuideDoc: toleranceDocFromDevice(
-                SNAP_TOLERANCE_GUIDE_DEVICE,
-                scale,
-                dpr,
-              ),
-              toleranceGridDoc: toleranceDocFromDevice(
-                SNAP_TOLERANCE_GRID_DEVICE,
-                scale,
-                dpr,
-              ),
+              toleranceGuideDoc: toleranceDocFromDevice(SNAP_TOLERANCE_GUIDE_DEVICE, scale, dpr),
+              toleranceGridDoc: toleranceDocFromDevice(SNAP_TOLERANCE_GRID_DEVICE, scale, dpr),
             });
             fdx = sn.dx;
             fdy = sn.dy;
@@ -428,15 +380,7 @@ export function useMoveTool(): void {
             ph = b?.height ?? Math.max(1, height);
             prot = 0;
           }
-          ok = await coreSetSmartPlacementAndReeval(
-            moveId,
-            px,
-            py,
-            pw,
-            ph,
-            prot,
-            filters,
-          );
+          ok = await coreSetSmartPlacementAndReeval(moveId, px, py, pw, ph, prot, filters);
           if (ok) {
             const cur = useSessionStore.getState().document;
             const L = cur.layers[moveId];
@@ -498,17 +442,7 @@ export function useMoveTool(): void {
               ph = b?.height ?? Math.max(1, height);
               prot = 0;
             }
-            if (
-              await coreSetSmartPlacementAndReeval(
-                pid,
-                px,
-                py,
-                pw,
-                ph,
-                prot,
-                filters,
-              )
-            ) {
+            if (await coreSetSmartPlacementAndReeval(pid, px, py, pw, ph, prot, filters)) {
               peerOk += 1;
               const cur = useSessionStore.getState().document;
               const L = cur.layers[pid];
@@ -549,32 +483,29 @@ export function useMoveTool(): void {
           try {
             const { autoNestLayer, getArtboards, getLayerArtboard } =
               await import('../panels/artboards/artboardsSession.js');
-            const b = await coreLayerContentBounds(id);
+            const b = await coreLayerContentBounds(moveId);
             if (b && b.width > 0) {
               const cx = Math.round(b.x + b.width / 2);
               const cy = Math.round(b.y + b.height / 2);
-              const prevBoard = getLayerArtboard(id);
-              const boardId = autoNestLayer(id, cx, cy);
+              const prevBoard = getLayerArtboard(moveId);
+              const boardId = autoNestLayer(moveId, cx, cy);
               // Best-effort core sync (no-op when wasm lacks psy_artboard_op).
               try {
                 const { coreArtboardAutoNest } = await import('./corePaint.js');
-                await coreArtboardAutoNest(id, cx, cy);
+                await coreArtboardAutoNest(moveId, cx, cy);
               } catch {
                 /* optional */
               }
               // P6-01: record membership change only (not every move).
               if ((prevBoard ?? null) !== (boardId ?? null)) {
                 try {
-                  const { isActionsRecording, recordActionStep } = await import(
-                    '../panels/actions/actionsSession.js'
-                  );
+                  const { isActionsRecording, recordActionStep } =
+                    await import('../panels/actions/actionsSession.js');
                   if (isActionsRecording()) {
                     recordActionStep(
                       'setArtboardMembership',
-                      boardId
-                        ? `Artboard membership → ${boardId}`
-                        : 'Artboard membership clear',
-                      { layerId: id, artboardId: boardId },
+                      boardId ? `Artboard membership → ${boardId}` : 'Artboard membership clear',
+                      { layerId: moveId, artboardId: boardId },
                     );
                   }
                 } catch {
@@ -582,8 +513,7 @@ export function useMoveTool(): void {
                 }
               }
               if (boardId) {
-                const name =
-                  getArtboards().find((x) => x.id === boardId)?.name ?? boardId;
+                const name = getArtboards().find((x) => x.id === boardId)?.name ?? boardId;
                 nestNote = ` · nest→ ${name}`;
               }
             }
@@ -611,12 +541,7 @@ export function useMoveTool(): void {
     const onKey = (e: KeyboardEvent): void => {
       if (dragging.current) return;
       const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA' ||
-          t.isContentEditable)
-      ) {
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
         return;
       }
       const st = useSessionStore.getState();

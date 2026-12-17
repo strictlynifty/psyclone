@@ -1,15 +1,5 @@
-export {
-  DEFAULT_PREFS,
-  PrefsStore,
-  migratePrefs,
-  validatePrefs,
-} from './prefs/schema.js';
-export type {
-  PrefScope,
-  PrefsV1,
-  InterfaceBrightness,
-  UiDensity,
-} from './prefs/schema.js';
+export { DEFAULT_PREFS, PrefsStore, migratePrefs, validatePrefs } from './prefs/schema.js';
+export type { PrefScope, PrefsV1, InterfaceBrightness, UiDensity } from './prefs/schema.js';
 
 export {
   STANDARD_FONT_FAMILIES,

@@ -19,34 +19,18 @@ import {
 import { typeToolSettings } from '../viewport/useTypeTool.js';
 import { shapeToolSettings } from '../viewport/useShapeTool.js';
 import type { ShapeKind } from '../tools/shape/shapeRaster.js';
-import {
-  shapeKindFromToolId,
-  toolIdFromShapeKind,
-} from '../tools/shapeToolIds.js';
+import { shapeKindFromToolId, toolIdFromShapeKind } from '../tools/shapeToolIds.js';
 import { toolIdFromTypeSettings } from '../tools/typeToolIds.js';
 import { rememberToolSelection } from '../tools/toolKeyboard.js';
-import {
-  listRecentColors,
-  pushRecentColor,
-} from '../color/recentColors.js';
+import { listRecentColors, pushRecentColor } from '../color/recentColors.js';
 import { moveToolSettings } from '../viewport/moveToolSettings.js';
 import { ARTBOARD_PRESETS } from '../panels/artboards/artboardsSession.js';
 import { eyedropperSettings } from '../viewport/eyedropperSettings.js';
-import {
-  setWandSampleSize,
-  wandSampleSize,
-  wandSettings,
-} from '../viewport/wandSettings.js';
+import { setWandSampleSize, wandSampleSize, wandSettings } from '../viewport/wandSettings.js';
 import { bucketSettings } from '../viewport/bucketSettings.js';
-import {
-  marqueeSettings,
-  type MarqueeStyle,
-} from '../viewport/marqueeSettings.js';
+import { marqueeSettings, type MarqueeStyle } from '../viewport/marqueeSettings.js';
 import { sampleScopeSettings } from '../viewport/sampleScope.js';
-import {
-  SAMPLE_SIZES,
-  type SampleSize,
-} from '../color/sampleAverage.js';
+import { SAMPLE_SIZES, type SampleSize } from '../color/sampleAverage.js';
 import { t } from '../i18n/index.js';
 
 export function OptionsBar(): ReactNode {
@@ -65,20 +49,14 @@ export function OptionsBar(): ReactNode {
   const [recentTick, setRecentTick] = useState(0);
   const recent = listRecentColors();
   void recentTick;
-  const [moveAutoSelect, setMoveAutoSelect] = useState(
-    moveToolSettings.autoSelect,
-  );
+  const [moveAutoSelect, setMoveAutoSelect] = useState(moveToolSettings.autoSelect);
   const [eyeSample, setEyeSample] = useState(eyedropperSettings.sampleSize);
   const [wandContiguous, setWandContiguous] = useState(wandSettings.contiguous);
   const [wandAntiAlias, setWandAntiAlias] = useState(wandSettings.antiAlias);
   const [wandSample, setWandSample] = useState(wandSampleSize());
-  const [bucketContiguous, setBucketContiguous] = useState(
-    bucketSettings.contiguous,
-  );
+  const [bucketContiguous, setBucketContiguous] = useState(bucketSettings.contiguous);
   const [marqueeStyle, setMarqueeStyle] = useState(marqueeSettings.style);
-  const [sampleAllLayers, setSampleAllLayers] = useState(
-    sampleScopeSettings.sampleAllLayers,
-  );
+  const [sampleAllLayers, setSampleAllLayers] = useState(sampleScopeSettings.sampleAllLayers);
 
   const sampleAllCheckbox = (
     <label
@@ -112,12 +90,7 @@ export function OptionsBar(): ReactNode {
   const [typeWarpV, setTypeWarpV] = useState(typeToolSettings.warpDistortV);
   const [shapeKind, setShapeKind] = useState<ShapeKind>(() => {
     const t = useSessionStore.getState().activeToolId;
-    if (
-      t === 'shape' ||
-      t === 'shapeEllipse' ||
-      t === 'shapePolygon' ||
-      t === 'shapeLine'
-    ) {
+    if (t === 'shape' || t === 'shapeEllipse' || t === 'shapePolygon' || t === 'shapeLine') {
       return shapeKindFromToolId(t);
     }
     return shapeToolSettings.kind;
@@ -226,7 +199,11 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : null}
       {(toolId === 'brush' || toolId === 'pencil' || toolId === 'eraser') && (
-        <span className="psy-options-hint" data-testid="brush-line-hint" style={{ fontSize: 10, opacity: 0.75 }}>
+        <span
+          className="psy-options-hint"
+          data-testid="brush-line-hint"
+          style={{ fontSize: 10, opacity: 0.75 }}
+        >
           {t('options.shiftClickLine')}
         </span>
       )}
@@ -448,10 +425,7 @@ export function OptionsBar(): ReactNode {
               value={typeWarpBend}
               disabled={typeWarp === 'none'}
               onChange={(e) => {
-                const n = Math.max(
-                  -100,
-                  Math.min(100, Number(e.target.value) || 0),
-                );
+                const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
                 setTypeWarpBend(n);
                 typeToolSettings.warpBend = n;
               }}
@@ -467,10 +441,7 @@ export function OptionsBar(): ReactNode {
               data-testid="options-type-warp-h"
               value={typeWarpH}
               onChange={(e) => {
-                const n = Math.max(
-                  -100,
-                  Math.min(100, Number(e.target.value) || 0),
-                );
+                const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
                 setTypeWarpH(n);
                 typeToolSettings.warpDistortH = n;
               }}
@@ -486,10 +457,7 @@ export function OptionsBar(): ReactNode {
               data-testid="options-type-warp-v"
               value={typeWarpV}
               onChange={(e) => {
-                const n = Math.max(
-                  -100,
-                  Math.min(100, Number(e.target.value) || 0),
-                );
+                const n = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
                 setTypeWarpV(n);
                 typeToolSettings.warpDistortV = n;
               }}
@@ -528,9 +496,7 @@ export function OptionsBar(): ReactNode {
             <span className="psy-options-label">{t('a11y.autoSelect')}</span>
           </label>
           <span className="psy-options-label" style={{ opacity: 0.7 }}>
-            {moveAutoSelect
-              ? t('options.moveAutoHint')
-              : t('options.moveManualHint')}
+            {moveAutoSelect ? t('options.moveAutoHint') : t('options.moveManualHint')}
           </span>
           {/* P6-15 Artboard sub-tool residual (mockup): presets on Move options */}
           <label className="psy-options-control" data-control="artboard-preset">
@@ -550,45 +516,35 @@ export function OptionsBar(): ReactNode {
                     });
                     const full = getArtboards().find((b) => b.id === id);
                     if (full) {
-                      void import('../viewport/corePaint.js').then(
-                        ({ coreArtboardOp }) => {
-                          void coreArtboardOp({
-                            op: 'new',
-                            artboardId: id,
-                            name: full.name,
-                            x: full.x,
-                            y: full.y,
-                            width: full.width,
-                            height: full.height,
-                          });
-                        },
-                      );
+                      void import('../viewport/corePaint.js').then(({ coreArtboardOp }) => {
+                        void coreArtboardOp({
+                          op: 'new',
+                          artboardId: id,
+                          name: full.name,
+                          x: full.x,
+                          y: full.y,
+                          width: full.width,
+                          height: full.height,
+                        });
+                      });
                     }
                     try {
                       void import('../panels/actions/actionsSession.js').then(
                         ({ isActionsRecording, recordActionStep }) => {
                           if (isActionsRecording()) {
-                            recordActionStep(
-                              'newArtboard',
-                              `Artboard preset “${v}”`,
-                              {
-                                artboardId: id,
-                                name: v,
-                                presetName: v,
-                              },
-                            );
+                            recordActionStep('newArtboard', `Artboard preset “${v}”`, {
+                              artboardId: id,
+                              name: v,
+                              presetName: v,
+                            });
                           }
                         },
                       );
                     } catch {
                       /* optional */
                     }
-                    useSessionStore
-                      .getState()
-                      .setStatusMessage(`Artboard “${v}” (${id})`);
-                    globalThis.dispatchEvent(
-                      new CustomEvent('psy:artboards-changed'),
-                    );
+                    useSessionStore.getState().setStatusMessage(`Artboard “${v}” (${id})`);
+                    globalThis.dispatchEvent(new CustomEvent('psy:artboards-changed'));
                   },
                 );
                 e.target.value = '';
@@ -687,11 +643,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={true}
               onChange={(e) => {
-                void import('../viewport/cloneSource.js').then(
-                  ({ setCloneAligned }) => {
-                    setCloneAligned(e.target.checked);
-                  },
-                );
+                void import('../viewport/cloneSource.js').then(({ setCloneAligned }) => {
+                  setCloneAligned(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('options.aligned')}</span>
@@ -701,11 +655,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={false}
               onChange={(e) => {
-                void import('../viewport/cloneSource.js').then(
-                  ({ setCloneSampleAll }) => {
-                    setCloneSampleAll(e.target.checked);
-                  },
-                );
+                void import('../viewport/cloneSource.js').then(({ setCloneSampleAll }) => {
+                  setCloneSampleAll(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
@@ -722,11 +674,9 @@ export function OptionsBar(): ReactNode {
               className="psy-options-select"
               defaultValue="proximity"
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setSpotCreateTexture }) => {
-                    setSpotCreateTexture(e.target.value === 'texture');
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setSpotCreateTexture }) => {
+                  setSpotCreateTexture(e.target.value === 'texture');
+                });
               }}
             >
               <option value="proximity">{t('options.proximityMatch')}</option>
@@ -741,11 +691,9 @@ export function OptionsBar(): ReactNode {
               max={7}
               defaultValue={5}
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setHealDiffusion }) => {
-                    setHealDiffusion(Number(e.target.value));
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setHealDiffusion }) => {
+                  setHealDiffusion(Number(e.target.value));
+                });
               }}
             />
           </label>
@@ -763,15 +711,11 @@ export function OptionsBar(): ReactNode {
               onChange={(e) => {
                 void import('../viewport/healSource.js').then(
                   async ({ setHealSourceMode, setHealPatternId }) => {
-                    const mode =
-                      e.target.value === 'pattern' ? 'pattern' : 'sampled';
+                    const mode = e.target.value === 'pattern' ? 'pattern' : 'sampled';
                     setHealSourceMode(mode);
                     if (mode === 'pattern') {
-                      const {
-                        resolveFillPatternId,
-                        getPatternPixels,
-                        listPatterns,
-                      } = await import('../patterns/patternStore.js');
+                      const { resolveFillPatternId, getPatternPixels, listPatterns } =
+                        await import('../patterns/patternStore.js');
                       const { coreDefinePaintPattern, isCorePaintAvailable } =
                         await import('../viewport/corePaint.js');
                       const pid = resolveFillPatternId();
@@ -795,13 +739,7 @@ export function OptionsBar(): ReactNode {
                         meta.width > 0 &&
                         meta.height > 0
                       ) {
-                        await coreDefinePaintPattern(
-                          pid,
-                          meta.name,
-                          meta.width,
-                          meta.height,
-                          px,
-                        );
+                        await coreDefinePaintPattern(pid, meta.name, meta.width, meta.height, px);
                       }
                       useSessionStore
                         .getState()
@@ -820,11 +758,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={true}
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setHealAligned }) => {
-                    setHealAligned(e.target.checked);
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setHealAligned }) => {
+                  setHealAligned(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('options.aligned')}</span>
@@ -834,11 +770,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={false}
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setHealSampleAll }) => {
-                    setHealSampleAll(e.target.checked);
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setHealSampleAll }) => {
+                  setHealSampleAll(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
@@ -851,11 +785,9 @@ export function OptionsBar(): ReactNode {
               max={7}
               defaultValue={5}
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setHealDiffusion }) => {
-                    setHealDiffusion(Number(e.target.value));
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setHealDiffusion }) => {
+                  setHealDiffusion(Number(e.target.value));
+                });
               }}
             />
           </label>
@@ -871,15 +803,9 @@ export function OptionsBar(): ReactNode {
               className="psy-options-select"
               defaultValue="source"
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchMode }) => {
-                    setPatchMode(
-                      e.target.value === 'destination'
-                        ? 'destination'
-                        : 'source',
-                    );
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchMode }) => {
+                  setPatchMode(e.target.value === 'destination' ? 'destination' : 'source');
+                });
               }}
             >
               <option value="source">{t('options.source')}</option>
@@ -891,11 +817,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={true}
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchHeal }) => {
-                    setPatchHeal(e.target.checked);
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchHeal }) => {
+                  setPatchHeal(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('options.heal')}</span>
@@ -905,11 +829,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={false}
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchSampleAll }) => {
-                    setPatchSampleAll(e.target.checked);
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchSampleAll }) => {
+                  setPatchSampleAll(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('a11y.sampleAllLayers')}</span>
@@ -922,11 +844,9 @@ export function OptionsBar(): ReactNode {
               max={32}
               defaultValue={4}
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchFeather }) => {
-                    setPatchFeather(Number(e.target.value));
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchFeather }) => {
+                  setPatchFeather(Number(e.target.value));
+                });
               }}
             />
           </label>
@@ -938,11 +858,9 @@ export function OptionsBar(): ReactNode {
               max={7}
               defaultValue={5}
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchDiffusion }) => {
-                    setPatchDiffusion(Number(e.target.value));
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchDiffusion }) => {
+                  setPatchDiffusion(Number(e.target.value));
+                });
               }}
             />
           </label>
@@ -951,11 +869,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={false}
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchTransparent }) => {
-                    setPatchTransparent(e.target.checked);
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchTransparent }) => {
+                  setPatchTransparent(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('options.transparent')}</span>
@@ -965,11 +881,9 @@ export function OptionsBar(): ReactNode {
               type="checkbox"
               defaultChecked={false}
               onChange={(e) => {
-                void import('../viewport/patchTool.js').then(
-                  ({ setPatchUsePattern }) => {
-                    setPatchUsePattern(e.target.checked);
-                  },
-                );
+                void import('../viewport/patchTool.js').then(({ setPatchUsePattern }) => {
+                  setPatchUsePattern(e.target.checked);
+                });
               }}
             />
             <span className="psy-options-label">{t('options.usePattern')}</span>
@@ -988,11 +902,9 @@ export function OptionsBar(): ReactNode {
               max={200}
               defaultValue={100}
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setRedEyePupilScale }) => {
-                    setRedEyePupilScale(Number(e.target.value) / 100);
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setRedEyePupilScale }) => {
+                  setRedEyePupilScale(Number(e.target.value) / 100);
+                });
               }}
             />
           </label>
@@ -1004,11 +916,9 @@ export function OptionsBar(): ReactNode {
               max={100}
               defaultValue={85}
               onChange={(e) => {
-                void import('../viewport/healSource.js').then(
-                  ({ setRedEyeStrength }) => {
-                    setRedEyeStrength(Number(e.target.value) / 100);
-                  },
-                );
+                void import('../viewport/healSource.js').then(({ setRedEyeStrength }) => {
+                  setRedEyeStrength(Number(e.target.value) / 100);
+                });
               }}
             />
           </label>
@@ -1026,8 +936,7 @@ export function OptionsBar(): ReactNode {
         </span>
       ) : toolId === 'lasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>
-          Drag freehand · click polygonal · start+Shift add · Alt sub · Enter
-          close
+          Drag freehand · click polygonal · start+Shift add · Alt sub · Enter close
         </span>
       ) : toolId === 'magneticLasso' ? (
         <span className="psy-options-label" style={{ opacity: 0.7 }}>

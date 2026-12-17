@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use psyclone_protocol::{DocRect, LayerId, PsyError, PsyErrorCode, PsyResult, TileCoord};
 
 use super::format::{
-    parse_manifest, PsyArchive, PsyLayerEntry, PsyManifest, PsyStoreEntry, PSY_MANIFEST_VERSION,
+    PSY_MANIFEST_VERSION, PsyArchive, PsyLayerEntry, PsyManifest, PsyStoreEntry, parse_manifest,
 };
 use super::zip::{package_psy, put_tile_blob, read_zip_entry};
 use crate::document::BlendMode;
@@ -85,9 +85,13 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
         // Preserve flatten params so undo/redo does not reset blend/opacity/vis.
         let blend = ws.layer_blend(*layer_id);
         let blend_s = String::from_utf8_lossy(&blend.0).into_owned();
+        let name = ws
+            .layer_name(*layer_id)
+            .map(String::from)
+            .unwrap_or_else(|| format!("Layer{i}"));
         layers.push(PsyLayerEntry {
             id: layer_id.0.to_string(),
-            name: format!("Layer{i}"),
+            name,
             parent: None,
             frac: format!("{i:04}"),
             visible: ws.layer_visible(*layer_id),
@@ -97,6 +101,12 @@ pub fn package_paint_workspace(ws: &mut PaintWorkspace) -> PsyResult<Vec<u8>> {
             tiles: Some(store_id),
         });
         stores.push(store_entry);
+
+        // Layer styles ride along so Undo / Redo snapshots and .psy keep them.
+        if let Some(json) = ws.export_layer_style_json(*layer_id) {
+            arch.blobs
+                .insert(format!("styles/{}.json", layer_id.0), json.into_bytes());
+        }
     }
 
     let man_depth = match ws.working_depth() {
@@ -134,19 +144,11 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
     let man = parse_manifest(man_str)
         .map_err(|e| PsyError::new(PsyErrorCode::CodecError, e.to_string()))?;
 
-    let tile_size = man
-        .stores
-        .first()
-        .map(|s| s.tile_size)
-        .unwrap_or(128);
+    let tile_size = man.stores.first().map(|s| s.tile_size).unwrap_or(128);
     let mut ws = PaintWorkspace::new(man.canvas.width, man.canvas.height, tile_size)?;
     // Restore working depth from manifest (prefer store entry depth when present).
     // F32 interactive paint is still refused — fall back to U16 when depth is 32.
-    let depth_u8 = man
-        .stores
-        .first()
-        .map(|s| s.depth)
-        .unwrap_or(man.bit_depth);
+    let depth_u8 = man.stores.first().map(|s| s.depth).unwrap_or(man.bit_depth);
     let want = match depth_u8 {
         16 => crate::tiles::BitDepth::U16,
         32 => crate::tiles::BitDepth::F32,
@@ -180,6 +182,16 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
         }
         ws.set_layer_blend_params(lid, Some(layer.opacity), Some(BlendMode::from_bytes(bkey)));
         ws.set_layer_visible(lid, layer.visible);
+        if !layer.name.is_empty() {
+            ws.set_layer_name(lid, layer.name.clone());
+        }
+        let style_path = format!("styles/{}.json", layer.id);
+        if let Some(json) = read_zip_entry(zip, &style_path)
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+        {
+            ws.import_layer_style_json(lid, &json)?;
+        }
 
         let store = ws
             .store_mut(lid)
@@ -197,19 +209,14 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
                 .ok_or_else(|| PsyError::new(PsyErrorCode::CodecError, "bad tile key"))?;
             let path = format!("tiles/{hash}.bin");
             let blob = read_zip_entry(zip, &path)?;
-            let coord = TileCoord {
-                col,
-                row,
-                level: 0,
-            };
+            let coord = TileCoord { col, row, level: 0 };
             let dest = store.write(coord)?;
             if dest.len() != blob.len() {
-                return Err(PsyError::new(
-                    PsyErrorCode::CodecError,
-                    "tile blob size mismatch",
-                )
-                .with_context("expected", dest.len().to_string())
-                .with_context("got", blob.len().to_string()));
+                return Err(
+                    PsyError::new(PsyErrorCode::CodecError, "tile blob size mismatch")
+                        .with_context("expected", dest.len().to_string())
+                        .with_context("got", blob.len().to_string()),
+                );
             }
             dest.copy_from_slice(&blob);
         }
@@ -222,8 +229,8 @@ pub fn import_paint_workspace(zip: &[u8]) -> PsyResult<PaintWorkspace> {
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
-    use crate::paint::{PaintColor, stamp_dab};
     use crate::paint::tip::BrushTip;
+    use crate::paint::{PaintColor, stamp_dab};
     use psyclone_protocol::Ulid;
 
     fn lid(n: u128) -> LayerId {
@@ -242,6 +249,20 @@ mod tests {
         assert_eq!(restored.layer_opacity(layer), 128);
         assert_eq!(restored.layer_blend(layer), BlendMode::MULTIPLY);
         assert!(!restored.layer_visible(layer));
+    }
+
+    #[test]
+    fn paint_workspace_preserves_layer_style() {
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let layer = lid(77);
+        ws.ensure_layer(layer, false).unwrap();
+        ws.set_layer_style_preset(layer, "dropShadow", true)
+            .unwrap();
+        let before = ws.export_layer_style_json(layer);
+        assert!(before.is_some());
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+        assert_eq!(restored.export_layer_style_json(layer), before);
     }
 
     #[test]
@@ -290,6 +311,39 @@ mod tests {
         let i = ((20 * 64 + 20) * 4) as usize;
         assert_eq!(flat[i], 200);
         assert_eq!(flat[i + 3], 255);
+    }
+
+    #[test]
+    fn paint_workspace_psy_roundtrips_layer_names() {
+        let mut ws = PaintWorkspace::new(32, 32, 16).unwrap();
+        let bg = lid(1);
+        let mid = lid(2);
+        let top = lid(3);
+        ws.ensure_layer(bg, false).unwrap();
+        ws.ensure_layer(mid, false).unwrap();
+        ws.ensure_layer(top, false).unwrap();
+        ws.set_layer_name(bg, "Background");
+        ws.set_layer_name(mid, "Sketch");
+        ws.set_layer_name(top, "Highlights");
+
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+
+        assert_eq!(restored.layer_name(bg), Some("Background"));
+        assert_eq!(restored.layer_name(mid), Some("Sketch"));
+        assert_eq!(restored.layer_name(top), Some("Highlights"));
+    }
+
+    #[test]
+    fn paint_workspace_psy_unnamed_layers_stay_unnamed() {
+        // When the caller never set a name, export falls back to "Layer{i}"
+        // and import restores that generic name — still a round-trip.
+        let mut ws = PaintWorkspace::new(16, 16, 16).unwrap();
+        let only = lid(5);
+        ws.ensure_layer(only, false).unwrap();
+        let zip = package_paint_workspace(&mut ws).unwrap();
+        let restored = import_paint_workspace(&zip).unwrap();
+        assert_eq!(restored.layer_name(only), Some("Layer0"));
     }
 
     #[test]

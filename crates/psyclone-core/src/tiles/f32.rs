@@ -1,4 +1,4 @@
-﻿//! F32 tile helpers — **P6-10**, Spine A2 (linear blend at 32-bit).
+//! F32 tile helpers — **P6-10**, Spine A2 (linear blend at 32-bit).
 
 #![allow(missing_docs)]
 #![allow(clippy::indexing_slicing)]

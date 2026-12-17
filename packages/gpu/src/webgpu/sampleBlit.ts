@@ -79,9 +79,7 @@ export interface SampleBlitResources {
 const GPU_SHADER_STAGE_FRAGMENT = 0x2;
 const GPU_SHADER_STAGE_VERTEX = 0x1;
 
-export function createSampleBlitResources(
-  device: SampleBlitDevice,
-): SampleBlitResources | null {
+export function createSampleBlitResources(device: SampleBlitDevice): SampleBlitResources | null {
   try {
     const shader = device.createShaderModule({
       code: BLIT_WGSL,

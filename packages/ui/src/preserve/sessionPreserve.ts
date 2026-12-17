@@ -5,11 +5,7 @@
  */
 
 import type { PreserveBag } from '@psyclone/psd-ts';
-import {
-  countOpaque,
-  emptyPreserveBag,
-  pushBlock,
-} from '@psyclone/psd-ts';
+import { countOpaque, emptyPreserveBag, pushBlock } from '@psyclone/psd-ts';
 
 let bag: PreserveBag = emptyPreserveBag();
 let sourceTitle: string | null = null;
@@ -40,10 +36,7 @@ export function clearSessionPreserve(): void {
  * Remap every layer-attached opaque block onto `layer:0:…` so a single-layer
  * composite export can still re-emit unknown tags (lossy owner mapping).
  */
-export function remapPreserveToLayer0(
-  source: PreserveBag,
-  layer0Name = 'Background',
-): PreserveBag {
+export function remapPreserveToLayer0(source: PreserveBag, layer0Name = 'Background'): PreserveBag {
   let out = emptyPreserveBag();
   const owner = `layer:0:${layer0Name}`;
   const sorted = source.blocks.slice().sort((a, b) => a.ordinal - b.ordinal);

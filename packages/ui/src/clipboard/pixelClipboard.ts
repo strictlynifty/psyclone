@@ -85,12 +85,8 @@ export function cropRgbaFromExport(
 } | null {
   const sx0 = sel ? Math.max(0, Math.floor(sel.x)) : 0;
   const sy0 = sel ? Math.max(0, Math.floor(sel.y)) : 0;
-  const sx1 = sel
-    ? Math.min(docW, sx0 + Math.floor(sel.width))
-    : docW;
-  const sy1 = sel
-    ? Math.min(docH, sy0 + Math.floor(sel.height))
-    : docH;
+  const sx1 = sel ? Math.min(docW, sx0 + Math.floor(sel.width)) : docW;
+  const sy1 = sel ? Math.min(docH, sy0 + Math.floor(sel.height)) : docH;
   const lx0 = exp.left;
   const ly0 = exp.top;
   const lx1 = exp.left + exp.width;

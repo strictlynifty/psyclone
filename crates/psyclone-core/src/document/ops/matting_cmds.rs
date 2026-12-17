@@ -1,4 +1,4 @@
-﻿//! Matting commands + Apply Image + Scale Effects — **P4-23**.
+//! Matting commands + Apply Image + Scale Effects — **P4-23**.
 
 #![allow(missing_docs)]
 #![allow(clippy::indexing_slicing)]
@@ -23,7 +23,16 @@ pub fn defringe_rgba(rgba: &mut [u8], width: u32, height: u32, threshold: u8) {
             }
             let mut acc = [0u32; 3];
             let mut c = 0u32;
-            for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)] {
+            for (dx, dy) in [
+                (-1, 0),
+                (1, 0),
+                (0, -1),
+                (0, 1),
+                (-1, -1),
+                (1, -1),
+                (-1, 1),
+                (1, 1),
+            ] {
                 let nx = x as i32 + dx;
                 let ny = y as i32 + dy;
                 if nx < 0 || ny < 0 || nx >= w as i32 || ny >= h as i32 {
@@ -129,7 +138,12 @@ pub fn scale_effect_distance(distance: f32, scale_percent: f32) -> f32 {
 
 /// Scale a set of effect scalar params (distance, size, choke-like).
 #[must_use]
-pub fn scale_effect_params(distance: f32, size: f32, spread: f32, scale_percent: f32) -> (f32, f32, f32) {
+pub fn scale_effect_params(
+    distance: f32,
+    size: f32,
+    spread: f32,
+    scale_percent: f32,
+) -> (f32, f32, f32) {
     let s = (scale_percent / 100.0).clamp(0.0, 10.0);
     (distance * s, size * s, spread * s)
 }

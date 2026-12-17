@@ -17,12 +17,7 @@ export interface ModalSession {
   readonly blockedCommands: readonly string[];
 }
 
-const TRANSFORM_BLOCKS = [
-  'file.close',
-  'image.mode',
-  'layer.mergeDown',
-  'layer.flatten',
-] as const;
+const TRANSFORM_BLOCKS = ['file.close', 'image.mode', 'layer.mergeDown', 'layer.flatten'] as const;
 
 export function idleModal(): ModalSession {
   return { kind: 'none', phase: 'idle', blockedCommands: [] };

@@ -42,16 +42,7 @@ pub fn colour_range_mask_samples(
     fuzziness: f32,
     invert: bool,
 ) -> CoverageBuffer {
-    colour_range_mask_samples_localized(
-        width,
-        height,
-        rgba,
-        samples,
-        fuzziness,
-        invert,
-        &[],
-        0.0,
-    )
+    colour_range_mask_samples_localized(width, height, rgba, samples, fuzziness, invert, &[], 0.0)
 }
 
 /// Full Colour Range with optional Localized Colour Clusters (`06` §3.8).
@@ -238,7 +229,9 @@ fn hue_window_cov(h: f32, s: f32, centre_deg: f32, fuzziness: f32) -> f32 {
         return 0.0;
     }
     // Cosine rolloff from 1 at centre to 0 at edge.
-    ((dh / half) * std::f32::consts::FRAC_PI_2).cos().clamp(0.0, 1.0)
+    ((dh / half) * std::f32::consts::FRAC_PI_2)
+        .cos()
+        .clamp(0.0, 1.0)
 }
 
 /// Skin-tones YCbCr box (`06` §3.8): `77≤Cb≤127 ∧ 133≤Cr≤173`, softened by Fuzziness.
@@ -359,11 +352,7 @@ pub fn soft_selection_edge(mask: &CoverageBuffer) -> CoverageBuffer {
                     }
                 }
             }
-            let cov = if n == 0 {
-                0
-            } else {
-                ((sum * 255) / n) as u8
-            };
+            let cov = (sum * 255).checked_div(n).map_or(0u8, |v| v as u8);
             out.data[(y * w + x) as usize] = cov;
         }
     }
@@ -393,8 +382,7 @@ fn edt_1d_squared(f: &[f64]) -> Vec<f64> {
         loop {
             let r = v[k as usize];
             // Intersection of parabolas from sites r and q.
-            s = ((f[q] + (q * q) as f64) - (f[r] + (r * r) as f64))
-                / (2.0 * (q as f64 - r as f64));
+            s = ((f[q] + (q * q) as f64) - (f[r] + (r * r) as f64)) / (2.0 * (q as f64 - r as f64));
             if s > z[k as usize] {
                 break;
             }
@@ -475,12 +463,7 @@ pub fn signed_edt_a8(width: u32, height: u32, data: &[u8]) -> Vec<f32> {
 
 /// Signed EDT with canvas-bounds control (`06` §3.10 Apply at canvas bounds).
 #[must_use]
-pub fn signed_edt_a8_ex(
-    width: u32,
-    height: u32,
-    data: &[u8],
-    at_canvas_bounds: bool,
-) -> Vec<f32> {
+pub fn signed_edt_a8_ex(width: u32, height: u32, data: &[u8], at_canvas_bounds: bool) -> Vec<f32> {
     let w = width as usize;
     let h = height as usize;
     let n = w.saturating_mul(h);
@@ -969,19 +952,20 @@ mod tests {
         // Pixel near second sample (blue-ish), far from first (red).
         // vs blue [0,0,200]: d_cheb = max(10,10,0)=10; vs red: d≈190.
         let rgba = vec![10u8, 10, 200, 255];
-        let m = colour_range_mask_samples(
-            1,
-            1,
-            &rgba,
-            &[[255, 0, 0], [0, 0, 200]],
-            40.0,
-            false,
-        );
+        let m = colour_range_mask_samples(1, 1, &rgba, &[[255, 0, 0], [0, 0, 200]], 40.0, false);
         // denom = 40*255/200 = 51; d=10 → cov ≈ 1-10/51 ≈ 0.80 → ~205
-        assert!(m.data[0] > 180, "should match blue sample, got {}", m.data[0]);
+        assert!(
+            m.data[0] > 180,
+            "should match blue sample, got {}",
+            m.data[0]
+        );
         // With only red sample, same pixel is far → low coverage.
         let m_red = colour_range_mask_samples(1, 1, &rgba, &[[255, 0, 0]], 40.0, false);
-        assert!(m_red.data[0] < 20, "red-only should miss blue pixel, got {}", m_red.data[0]);
+        assert!(
+            m_red.data[0] < 20,
+            "red-only should miss blue pixel, got {}",
+            m_red.data[0]
+        );
     }
 
     #[test]
@@ -997,8 +981,16 @@ mod tests {
         let cyan = vec![20u8, 200, 200, 255];
         let m_r = colour_range_preset_mask(1, 1, &red, ColourRangePreset::Reds, 40.0, false);
         let m_c = colour_range_preset_mask(1, 1, &cyan, ColourRangePreset::Reds, 40.0, false);
-        assert!(m_r.data[0] > 200, "red pixel under Reds, got {}", m_r.data[0]);
-        assert!(m_c.data[0] < 40, "cyan should be low under Reds, got {}", m_c.data[0]);
+        assert!(
+            m_r.data[0] > 200,
+            "red pixel under Reds, got {}",
+            m_r.data[0]
+        );
+        assert!(
+            m_c.data[0] < 40,
+            "cyan should be low under Reds, got {}",
+            m_c.data[0]
+        );
     }
 
     #[test]
@@ -1013,8 +1005,14 @@ mod tests {
 
     #[test]
     fn colour_range_preset_parse() {
-        assert_eq!(ColourRangePreset::parse("Reds"), Some(ColourRangePreset::Reds));
-        assert_eq!(ColourRangePreset::parse("skin_tones"), Some(ColourRangePreset::SkinTones));
+        assert_eq!(
+            ColourRangePreset::parse("Reds"),
+            Some(ColourRangePreset::Reds)
+        );
+        assert_eq!(
+            ColourRangePreset::parse("skin_tones"),
+            Some(ColourRangePreset::SkinTones)
+        );
         assert_eq!(ColourRangePreset::parse("nope"), None);
     }
 
@@ -1198,7 +1196,10 @@ mod tests {
         feather_selection(&mut m, 4);
         let edge = m.data[2 * 9 + 2];
         let center = m.data[4 * 9 + 4];
-        assert!(center > edge, "feather softens edge, center={center} edge={edge}");
+        assert!(
+            center > edge,
+            "feather softens edge, center={center} edge={edge}"
+        );
         // Must retain intermediate levels (not pure majority 0/255 only).
         let mid_count = m.data.iter().filter(|&&v| (1..255).contains(&v)).count();
         assert!(mid_count > 0, "feather must keep fractional coverage");

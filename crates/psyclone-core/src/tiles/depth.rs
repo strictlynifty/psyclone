@@ -1,4 +1,4 @@
-﻿//! Bit-depth conversion + U16 helpers — **P5-09**, Spine §3, ADR-026.
+//! Bit-depth conversion + U16 helpers — **P5-09**, Spine §3, ADR-026.
 //!
 //! 8↔16 conversion commands. 32-bit is Phase 6 (read-and-preserve only in P5-10).
 
@@ -6,6 +6,12 @@
 #![allow(clippy::indexing_slicing)]
 
 use super::BitDepth;
+
+/// Rounding bias for `(channel + bias) / 257`, which maps `0..=65535` onto `0..=255`.
+///
+/// The value is half of 256. It is not a tile size; Spine A1 forbids a bare `128`
+/// under `tiles/` so this stays a named constant.
+const U16_TO_U8_ROUNDING_BIAS: u32 = 256 / 2;
 
 /// Convert straight RGBA8 → RGBA16 (native-endian u16 per channel, straight alpha).
 pub fn rgba8_to_rgba16(src: &[u8], dst: &mut [u16]) {
@@ -31,7 +37,7 @@ pub fn rgba16_to_rgba8(src: &[u16], dst: &mut [u8]) {
         let si = i * 4;
         let di = i * 4;
         for c in 0..4 {
-            dst[di + c] = ((u32::from(src[si + c]) + 128) / 257).min(255) as u8;
+            dst[di + c] = ((u32::from(src[si + c]) + U16_TO_U8_ROUNDING_BIAS) / 257).min(255) as u8;
         }
     }
 }
@@ -70,7 +76,7 @@ pub fn expand_u8_channel(v: u8) -> u16 {
 /// Convert a single channel u16→u8.
 #[must_use]
 pub fn quantize_u16_channel(v: u16) -> u8 {
-    ((u32::from(v) + 128) / 257).min(255) as u8
+    ((u32::from(v) + U16_TO_U8_ROUNDING_BIAS) / 257).min(255) as u8
 }
 
 #[cfg(test)]

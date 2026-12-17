@@ -3,7 +3,7 @@
  * filesystem/network require explicit capabilities.
  */
 
-import { ScriptSandbox, type Capability } from '../sandbox/index.ts';
+import { ScriptSandbox, type Capability } from '../sandbox/index.js';
 
 export type CommandHandler = (
   commandId: string,
@@ -101,12 +101,7 @@ const RECORDABLE = new Set([
   'clearSmartFilterMask',
 ]);
 
-const FS_COMMANDS = new Set([
-  'openDocument',
-  'exportPng',
-  'exportJpeg',
-  'exportTiff',
-]);
+const FS_COMMANDS = new Set(['openDocument', 'exportPng', 'exportJpeg', 'exportTiff']);
 
 export function isRecordableCommand(commandId: string): boolean {
   return RECORDABLE.has(commandId);

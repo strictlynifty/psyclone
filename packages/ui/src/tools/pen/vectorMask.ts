@@ -36,16 +36,11 @@ export function planWorkPathAsVectorMask(opts: {
   if (retain) {
     return {
       ok: true,
-      steps: [
-        'WorkPathToLayerMask' + (soft > 0 ? `(soft=${soft})` : '') + '+retainVector',
-      ],
+      steps: ['WorkPathToLayerMask' + (soft > 0 ? `(soft=${soft})` : '') + '+retainVector'],
     };
   }
   return {
     ok: true,
-    steps: [
-      'WorkPathToSelection' + (soft > 0 ? `(soft=${soft})` : ''),
-      'SelectionToLayerMask',
-    ],
+    steps: ['WorkPathToSelection' + (soft > 0 ? `(soft=${soft})` : ''), 'SelectionToLayerMask'],
   };
 }

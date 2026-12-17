@@ -40,7 +40,11 @@ pub struct SmartFilter {
 
 impl SmartFilter {
     #[must_use]
-    pub fn new(id: impl Into<String>, filter_type: impl Into<String>, params: serde_json::Value) -> Self {
+    pub fn new(
+        id: impl Into<String>,
+        filter_type: impl Into<String>,
+        params: serde_json::Value,
+    ) -> Self {
         Self {
             id: FilterId::new(id),
             enabled: true,
@@ -150,15 +154,28 @@ impl SmartFilterStack {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic
+)]
 mod tests {
     use super::*;
 
     #[test]
     fn reorder_and_toggle() {
         let mut s = SmartFilterStack::new();
-        s.push(SmartFilter::new("a", "gaussianBlur", serde_json::json!({"radius": 2})));
-        s.push(SmartFilter::new("b", "addNoise", serde_json::json!({"amount": 0.1})));
+        s.push(SmartFilter::new(
+            "a",
+            "gaussianBlur",
+            serde_json::json!({"radius": 2}),
+        ));
+        s.push(SmartFilter::new(
+            "b",
+            "addNoise",
+            serde_json::json!({"amount": 0.1}),
+        ));
         s.push(SmartFilter::new("c", "unsharpMask", serde_json::json!({})));
         s.reorder(0, 2); // a moves to end
         assert_eq!(s.filters[0].id.0, "b");
@@ -170,7 +187,11 @@ mod tests {
     #[test]
     fn reopen_params() {
         let mut s = SmartFilterStack::new();
-        s.push(SmartFilter::new("a", "gaussianBlur", serde_json::json!({"radius": 1})));
+        s.push(SmartFilter::new(
+            "a",
+            "gaussianBlur",
+            serde_json::json!({"radius": 1}),
+        ));
         assert!(s.update_params(&FilterId::new("a"), serde_json::json!({"radius": 5})));
         assert_eq!(s.filters[0].params["radius"], 5);
     }

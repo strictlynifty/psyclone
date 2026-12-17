@@ -26,7 +26,8 @@ fn main() {
         Ok(n) => {
             println!(
                 "{{\"suite\":\"style_emit_candidates\",\"outDir\":{},\"files\":{},\"size\":{},\"wroteGoldens\":false}}",
-                serde_json::to_string(&out.display().to_string()).unwrap_or_else(|_| "\"?\"".into()),
+                serde_json::to_string(&out.display().to_string())
+                    .unwrap_or_else(|_| "\"?\"".into()),
                 n,
                 size
             );

@@ -7,11 +7,7 @@ import { useEffect, useRef } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  coreQuickSelect,
-  coreSelectionBounds,
-  isCorePaintAvailable,
-} from './corePaint.js';
+import { coreQuickSelect, coreSelectionBounds, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import {
   combineModeLabel,
@@ -38,9 +34,7 @@ export function useQuickSelectTool(): void {
 
   useEffect(() => {
     if (tool !== 'quickSelect') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -89,9 +83,7 @@ export function useQuickSelectTool(): void {
       if (e.button !== 0) return;
       const p = map(e);
       if (!p || !activeLayerId) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Quick Select needs core + active layer');
+        useSessionStore.getState().setStatusMessage('Quick Select needs core + active layer');
         return;
       }
       painting.current = true;
@@ -102,9 +94,7 @@ export function useQuickSelectTool(): void {
       dab(p.x, p.y);
       useSessionStore
         .getState()
-        .setStatusMessage(
-          `Quick Select · ${combineModeLabel(mode.current)} · drag · Alt subtract`,
-        );
+        .setStatusMessage(`Quick Select · ${combineModeLabel(mode.current)} · drag · Alt subtract`);
     };
 
     const onMove = (e: PointerEvent): void => {

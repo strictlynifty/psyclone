@@ -1,4 +1,4 @@
-﻿//! WebKit / memory pressure response — **P5-14**, Spine C3, `08` §B.8.
+//! WebKit / memory pressure response — **P5-14**, Spine C3, `08` §B.8.
 //!
 //! iPad tile budget is hard and **not user-raisable**. On pressure: evict, drop mips, warn.
 

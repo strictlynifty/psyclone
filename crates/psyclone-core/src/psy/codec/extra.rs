@@ -1,4 +1,4 @@
-﻿//! Extra codecs — **P6-11**: BMP, TGA, ICO, Radiance HDR (minimal).
+//! Extra codecs — **P6-11**: BMP, TGA, ICO, Radiance HDR (minimal).
 //! No new deps (ADR-025): hand-rolled headers only.
 //! APNG/AVIF/EXR: sniffed and refused with UnsupportedFeature until ADR-025.
 
@@ -19,7 +19,10 @@ pub fn encode_bmp_rgba8(width: u32, height: u32, rgba: &[u8]) -> PsyResult<Vec<u
     let h = height as usize;
     let n = w.saturating_mul(h);
     if rgba.len() < n * 4 {
-        return Err(PsyError::new(PsyErrorCode::CodecError, "bmp encode: short rgba"));
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "bmp encode: short rgba",
+        ));
     }
     let row_stride = w * 4;
     let pixel_bytes = row_stride * h;
@@ -126,7 +129,10 @@ pub fn encode_tga_rgba8(width: u16, height: u16, rgba: &[u8]) -> PsyResult<Vec<u
 /// vertical order. Adversarial: truncated / oversized dims → `CodecError`.
 pub fn decode_tga_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     if !sniff_tga(bytes) {
-        return Err(PsyError::new(PsyErrorCode::CodecError, "not tga true-color"));
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "not tga true-color",
+        ));
     }
     let id_len = bytes[0] as usize;
     let img_type = bytes[2];
@@ -148,7 +154,10 @@ pub fn decode_tga_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     }
     let mut off = 18 + id_len;
     if off > bytes.len() {
-        return Err(PsyError::new(PsyErrorCode::CodecError, "tga truncated header"));
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "tga truncated header",
+        ));
     }
     let n = w * h;
     let mut rgba = vec![0u8; n * 4];
@@ -183,7 +192,10 @@ pub fn decode_tga_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     if img_type == 2 {
         let need = off + n * bytes_pp;
         if bytes.len() < need {
-            return Err(PsyError::new(PsyErrorCode::CodecError, "tga truncated data"));
+            return Err(PsyError::new(
+                PsyErrorCode::CodecError,
+                "tga truncated data",
+            ));
         }
         for i in 0..n {
             let p = off + i * bytes_pp;
@@ -323,7 +335,10 @@ pub fn decode_ico_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
         return Err(PsyError::new(PsyErrorCode::CodecError, "not ico"));
     }
     if bytes.len() < 22 {
-        return Err(PsyError::new(PsyErrorCode::CodecError, "ico truncated header"));
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "ico truncated header",
+        ));
     }
     let count = u16::from_le_bytes([bytes[4], bytes[5]]) as usize;
     if count == 0 {
@@ -360,18 +375,10 @@ pub fn decode_ico_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     if height == 0 {
         height = 256;
     }
-    let size = u32::from_le_bytes([
-        bytes[e + 8],
-        bytes[e + 9],
-        bytes[e + 10],
-        bytes[e + 11],
-    ]) as usize;
-    let offset = u32::from_le_bytes([
-        bytes[e + 12],
-        bytes[e + 13],
-        bytes[e + 14],
-        bytes[e + 15],
-    ]) as usize;
+    let size =
+        u32::from_le_bytes([bytes[e + 8], bytes[e + 9], bytes[e + 10], bytes[e + 11]]) as usize;
+    let offset =
+        u32::from_le_bytes([bytes[e + 12], bytes[e + 13], bytes[e + 14], bytes[e + 15]]) as usize;
     if offset.saturating_add(size) > bytes.len() || size < 8 {
         return Err(PsyError::new(PsyErrorCode::CodecError, "ico image OOB"));
     }
@@ -405,15 +412,14 @@ pub fn decode_ico_rgba8(bytes: &[u8]) -> PsyResult<(u32, u32, Vec<u8>)> {
     // ICO DIB height is XOR+AND ⇒ half is pixel height.
     let h = (dib_h.unsigned_abs() as usize) / 2;
     if w == 0 || h == 0 || w > 256 || h > 256 {
-        return Err(PsyError::new(PsyErrorCode::CodecError, "ico bad dimensions"));
+        return Err(PsyError::new(
+            PsyErrorCode::CodecError,
+            "ico bad dimensions",
+        ));
     }
-    // Prefer directory entry dims when consistent.
-    let w = if width as usize == w { w } else { w };
-    let h = if height as usize == h || height as usize * 2 == dib_h.unsigned_abs() as usize {
-        h
-    } else {
-        h
-    };
+    // ICO directory entry dims are advisory — the DIB header is the ground
+    // truth once we've accepted both the AND+XOR convention and the 256-cap.
+    let _ = (width, height);
     let xor_size = w * h * 4;
     let data_off = header_size;
     if data_off + xor_size > img.len() {
@@ -560,7 +566,10 @@ fn decode_hdr_pixels(data: &[u8], width: usize, height: usize) -> PsyResult<Vec<
             // Flat RGBE
             for x in 0..width {
                 if p + 4 > data.len() {
-                    return Err(PsyError::new(PsyErrorCode::CodecError, "hdr: truncated pixels"));
+                    return Err(PsyError::new(
+                        PsyErrorCode::CodecError,
+                        "hdr: truncated pixels",
+                    ));
                 }
                 let o = x * 4;
                 row[o] = data[p];
@@ -581,12 +590,20 @@ fn decode_rle_scanline(
     width: usize,
     row: &mut [u8],
 ) -> PsyResult<usize> {
-    let mut comps = [vec![0u8; width], vec![0u8; width], vec![0u8; width], vec![0u8; width]];
+    let mut comps = [
+        vec![0u8; width],
+        vec![0u8; width],
+        vec![0u8; width],
+        vec![0u8; width],
+    ];
     for c in 0..4 {
         let mut x = 0usize;
         while x < width {
             if p >= data.len() {
-                return Err(PsyError::new(PsyErrorCode::CodecError, "hdr: rle truncated"));
+                return Err(PsyError::new(
+                    PsyErrorCode::CodecError,
+                    "hdr: rle truncated",
+                ));
             }
             let code = data[p];
             p += 1;
@@ -681,9 +698,7 @@ pub fn encode_hdr_rgba8(width: u32, height: u32, rgba: &[u8]) -> PsyResult<Vec<u
             "hdr encode: bad dimensions",
         ));
     }
-    let header = format!(
-        "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n"
-    );
+    let header = format!("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n");
     let mut out = header.into_bytes();
     out.reserve(n * 4);
     for i in 0..n {
@@ -801,7 +816,9 @@ pub fn format_matrix() -> &'static [FormatMatrixRow] {
 /// Markdown table from [`format_matrix`].
 #[must_use]
 pub fn format_matrix_markdown() -> String {
-    let mut s = String::from("# Format matrix (generated)\n\n| Format | Read | Write | Notes |\n|---|---|---|---|\n");
+    let mut s = String::from(
+        "# Format matrix (generated)\n\n| Format | Read | Write | Notes |\n|---|---|---|---|\n",
+    );
     for r in format_matrix() {
         s.push_str(&format!(
             "| {} | {} | {} | {} |\n",
@@ -821,7 +838,9 @@ mod tests {
 
     #[test]
     fn bmp_roundtrip() {
-        let rgba = [255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 1, 2, 3, 255];
+        let rgba = [
+            255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 1, 2, 3, 255,
+        ];
         let enc = encode_bmp_rgba8(2, 2, &rgba).unwrap();
         assert!(sniff_bmp(&enc));
         let (w, h, back) = decode_bmp_rgba8(&enc).unwrap();
@@ -847,7 +866,9 @@ mod tests {
 
     #[test]
     fn ico_encode_decode_roundtrip() {
-        let rgba = [255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 128, 128, 128, 255];
+        let rgba = [
+            255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 128, 128, 128, 255,
+        ];
         let enc = encode_ico_rgba8(2, 2, &rgba).unwrap();
         assert!(sniff_ico(&enc));
         assert!(enc.len() > 22);
@@ -864,7 +885,11 @@ mod tests {
 
     #[test]
     fn matrix_has_png() {
-        assert!(format_matrix().iter().any(|r| r.name == "PNG" && r.read && r.write));
+        assert!(
+            format_matrix()
+                .iter()
+                .any(|r| r.name == "PNG" && r.read && r.write)
+        );
         assert!(format_matrix_markdown().contains("BMP"));
     }
 

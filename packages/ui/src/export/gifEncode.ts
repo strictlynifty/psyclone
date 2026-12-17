@@ -191,17 +191,9 @@ export function gifSubBlocks(data: Uint8Array): Uint8Array {
 /**
  * Encode straight RGBA8 → GIF89a single frame with transparency.
  */
-export function encodeGifRgba8(
-  width: number,
-  height: number,
-  rgba: Uint8Array,
-): Uint8Array {
+export function encodeGifRgba8(width: number, height: number, rgba: Uint8Array): Uint8Array {
   if (width < 1 || height < 1) return new Uint8Array(0);
-  const { indices, palette, transparentIndex } = quantizeRgbaToGifPalette(
-    width,
-    height,
-    rgba,
-  );
+  const { indices, palette, transparentIndex } = quantizeRgbaToGifPalette(width, height, rgba);
   if (indices.length === 0) return new Uint8Array(0);
 
   const palColors = palette.length / 3;

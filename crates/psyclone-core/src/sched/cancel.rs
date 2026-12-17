@@ -2,8 +2,8 @@
 
 #![allow(missing_docs)]
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Shared cancel flag for long jobs.
 #[derive(Debug, Clone, Default)]

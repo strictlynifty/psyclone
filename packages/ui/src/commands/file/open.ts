@@ -4,11 +4,7 @@
  * Extension is ignored. Heavy parse belongs off the main thread (`07` §7.6).
  */
 
-import {
-  ingestPsd,
-  sniffPsdSignature,
-  type IngestedDocument,
-} from '@psyclone/psd-ts';
+import { ingestPsd, sniffPsdSignature, type IngestedDocument } from '@psyclone/psd-ts';
 
 export type OpenFormat =
   | 'psd'
@@ -102,25 +98,13 @@ export function sniffFormat(bytes: Uint8Array): OpenFormat {
   // Radiance HDR
   if (
     bytes.length >= 10 &&
-    ((bytes[0] === 0x23 &&
-      bytes[1] === 0x3f &&
-      bytes[2] === 0x52 &&
-      bytes[3] === 0x41) || // #?RA…
-      (bytes[0] === 0x23 &&
-        bytes[1] === 0x3f &&
-        bytes[2] === 0x52 &&
-        bytes[3] === 0x47)) // #?RG…
+    ((bytes[0] === 0x23 && bytes[1] === 0x3f && bytes[2] === 0x52 && bytes[3] === 0x41) || // #?RA…
+      (bytes[0] === 0x23 && bytes[1] === 0x3f && bytes[2] === 0x52 && bytes[3] === 0x47)) // #?RG…
   ) {
     return 'hdr';
   }
   // ICO (before weak TGA sniff)
-  if (
-    bytes.length >= 6 &&
-    bytes[0] === 0 &&
-    bytes[1] === 0 &&
-    bytes[2] === 1 &&
-    bytes[3] === 0
-  ) {
+  if (bytes.length >= 6 && bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && bytes[3] === 0) {
     return 'ico';
   }
   // SVG (ASCII/XML) — before weak TGA

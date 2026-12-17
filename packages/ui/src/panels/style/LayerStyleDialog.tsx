@@ -4,26 +4,26 @@
  * **Only effects with a paint-host path.** Distance / size / opacity override
  * default presets on OK.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
 
-import { t } from "../../i18n/index.js";
-import { listPatterns } from "../../patterns/patternStore.js";
+import { t } from '../../i18n/index.js';
+import { listPatterns } from '../../patterns/patternStore.js';
 
 /** Effects the paint host understands today (**P3-03…P3-07**). */
 export type PaintStyleEffect =
-  | "none"
-  | "dropShadow"
-  | "innerShadow"
-  | "outerGlow"
-  | "innerGlow"
-  | "stroke"
-  | "colorOverlay"
-  | "gradientOverlay"
-  | "satin"
-  | "bevelEmboss"
-  | "patternOverlay";
+  | 'none'
+  | 'dropShadow'
+  | 'innerShadow'
+  | 'outerGlow'
+  | 'innerGlow'
+  | 'stroke'
+  | 'colorOverlay'
+  | 'gradientOverlay'
+  | 'satin'
+  | 'bevelEmboss'
+  | 'patternOverlay';
 
-export type StyleEffectTab = Exclude<PaintStyleEffect, "none">;
+export type StyleEffectTab = Exclude<PaintStyleEffect, 'none'>;
 
 export interface StyleApplyParams {
   distance: number;
@@ -52,16 +52,16 @@ export interface StyleApplyParams {
 }
 
 const TABS: { id: StyleEffectTab; label: string }[] = [
-  { id: "dropShadow", label: "Drop Shadow" },
-  { id: "innerShadow", label: "Inner Shadow" },
-  { id: "outerGlow", label: "Outer Glow" },
-  { id: "innerGlow", label: "Inner Glow" },
-  { id: "stroke", label: "Stroke" },
-  { id: "colorOverlay", label: "Color Overlay" },
-  { id: "gradientOverlay", label: "Gradient Overlay" },
-  { id: "satin", label: "Satin" },
-  { id: "bevelEmboss", label: "Bevel & Emboss" },
-  { id: "patternOverlay", label: "Pattern Overlay" },
+  { id: 'dropShadow', label: 'Drop Shadow' },
+  { id: 'innerShadow', label: 'Inner Shadow' },
+  { id: 'outerGlow', label: 'Outer Glow' },
+  { id: 'innerGlow', label: 'Inner Glow' },
+  { id: 'stroke', label: 'Stroke' },
+  { id: 'colorOverlay', label: 'Color Overlay' },
+  { id: 'gradientOverlay', label: 'Gradient Overlay' },
+  { id: 'satin', label: 'Satin' },
+  { id: 'bevelEmboss', label: 'Bevel & Emboss' },
+  { id: 'patternOverlay', label: 'Pattern Overlay' },
 ];
 
 export function tabToPaintEffect(tab: StyleEffectTab): PaintStyleEffect {
@@ -75,22 +75,13 @@ export interface LayerStyleDialogProps {
    * Apply style to the active paint layer.
    * `effect` null means clear; otherwise a wired preset + optional params.
    */
-  onApply?: (
-    effect: PaintStyleEffect,
-    enabled: boolean,
-    params?: StyleApplyParams,
-  ) => void;
+  onApply?: (effect: PaintStyleEffect, enabled: boolean, params?: StyleApplyParams) => void;
   /** Emits core command payloads; no pixel buffers. */
   onCommand?: (cmd: { type: string; payload: unknown }) => void;
 }
 
-export function LayerStyleDialog({
-  open,
-  onClose,
-  onApply,
-  onCommand,
-}: LayerStyleDialogProps) {
-  const [tab, setTab] = useState<StyleEffectTab>("dropShadow");
+export function LayerStyleDialog({ open, onClose, onApply, onCommand }: LayerStyleDialogProps) {
+  const [tab, setTab] = useState<StyleEffectTab>('dropShadow');
   const [enabled, setEnabled] = useState(true);
   const [distance, setDistance] = useState(5);
   /** For Pattern Overlay this is scale % (default 100); otherwise blur/size px. */
@@ -105,7 +96,7 @@ export function LayerStyleDialog({
   const [noise, setNoise] = useState(0);
   const [angleDeg, setAngleDeg] = useState(120);
   const [useGlobalLight, setUseGlobalLight] = useState(true);
-  const [patternId, setPatternId] = useState("");
+  const [patternId, setPatternId] = useState('');
   /** Per-effect visibility checkmarks (**P3-07**). Master `enabled` still gates OK apply. */
   const [effectVis, setEffectVis] = useState<Record<StyleEffectTab, boolean>>(() => {
     const m = {} as Record<StyleEffectTab, boolean>;
@@ -113,11 +104,7 @@ export function LayerStyleDialog({
     return m;
   });
   // Re-read pattern store when dialog is open (module singleton — not React state).
-  const patterns = useMemo(
-    () => (open ? listPatterns() : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional open-tick refresh
-    [open, tab],
-  );
+  const patterns = useMemo(() => (open ? listPatterns() : []), [open, tab]);
 
   if (!open) return null;
 
@@ -141,43 +128,43 @@ export function LayerStyleDialog({
       aria-label={t('dialog.layerStyle')}
       data-testid="layer-style-dialog"
       style={{
-        position: "fixed",
+        position: 'fixed',
         inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.4)",
+        display: 'grid',
+        placeItems: 'center',
+        background: 'rgba(0,0,0,0.4)',
         zIndex: 1000,
       }}
     >
       <div
         style={{
           width: 520,
-          maxHeight: "80vh",
-          background: "var(--psy-panel-bg, #2a2a2a)",
-          color: "var(--psy-fg, #eee)",
+          maxHeight: '80vh',
+          background: 'var(--psy-panel-bg, #2a2a2a)',
+          color: 'var(--psy-fg, #eee)',
           borderRadius: 6,
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
         }}
       >
         <header
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            padding: "8px 12px",
-            borderBottom: "1px solid var(--psy-border-subtle, #444)",
+            display: 'flex',
+            justifyContent: 'space-between',
+            padding: '8px 12px',
+            borderBottom: '1px solid var(--psy-border-subtle, #444)',
           }}
         >
           <strong>{t('dialog.layerStyle')}</strong>
-          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <input
               type="checkbox"
               checked={enabled}
               onChange={(e) => {
                 setEnabled(e.target.checked);
                 onCommand?.({
-                  type: "SetLayerStyleEnabled",
+                  type: 'SetLayerStyleEnabled',
                   payload: { enabled: e.target.checked },
                 });
               }}
@@ -185,12 +172,12 @@ export function LayerStyleDialog({
             {t('layerStyle.enabled')}
           </label>
         </header>
-        <div style={{ display: "flex", minHeight: 280 }}>
+        <div style={{ display: 'flex', minHeight: 280 }}>
           <nav
             style={{
               width: 160,
-              borderRight: "1px solid var(--psy-border-subtle, #444)",
-              overflow: "auto",
+              borderRight: '1px solid var(--psy-border-subtle, #444)',
+              overflow: 'auto',
             }}
           >
             {TABS.map((row) => (
@@ -251,18 +238,18 @@ export function LayerStyleDialog({
           <div style={{ flex: 1, padding: 12 }}>
             <p style={{ opacity: 0.7, fontSize: 12, marginTop: 0 }}>
               Effect: <code>{tab}</code> — applied on FlattenRgba.
-              {tab === "bevelEmboss"
-                ? " (P3-08 Smooth only; Chisel not implemented.)"
-                : tab === "patternOverlay"
-                  ? " (tiles defined pattern; Size=scale%, Distance=angle°.)"
-                  : tab === "gradientOverlay"
-                    ? " (Size=scale%, Distance=angle°.)"
+              {tab === 'bevelEmboss'
+                ? ' (P3-08 Smooth only; Chisel not implemented.)'
+                : tab === 'patternOverlay'
+                  ? ' (tiles defined pattern; Size=scale%, Distance=angle°.)'
+                  : tab === 'gradientOverlay'
+                    ? ' (Size=scale%, Distance=angle°.)'
                     : null}
             </p>
-            {tab === "patternOverlay" ? (
+            {tab === 'patternOverlay' ? (
               <label
                 className="psy-options-control"
-                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
               >
                 <span className="psy-options-label" style={{ minWidth: 72 }}>
                   Pattern
@@ -275,8 +262,8 @@ export function LayerStyleDialog({
                 >
                   <option value="">
                     {patterns.length === 0
-                      ? "(none defined — Edit ▸ Define Pattern)"
-                      : "Last defined"}
+                      ? '(none defined — Edit ▸ Define Pattern)'
+                      : 'Last defined'}
                   </option>
                   {patterns.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -288,19 +275,15 @@ export function LayerStyleDialog({
             ) : null}
             <label
               className="psy-options-control"
-              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
-                {tab === "patternOverlay" || tab === "gradientOverlay"
-                  ? "Angle"
-                  : "Distance"}
+                {tab === 'patternOverlay' || tab === 'gradientOverlay' ? 'Angle' : 'Distance'}
               </span>
               <input
                 type="range"
                 min={0}
-                max={
-                  tab === "patternOverlay" || tab === "gradientOverlay" ? 359 : 100
-                }
+                max={tab === 'patternOverlay' || tab === 'gradientOverlay' ? 359 : 100}
                 value={distance}
                 data-testid="style-distance"
                 onChange={(e) => setDistance(Number(e.target.value))}
@@ -308,30 +291,20 @@ export function LayerStyleDialog({
               />
               <span className="psy-options-label">
                 {distance}
-                {tab === "patternOverlay" || tab === "gradientOverlay" ? "°" : "px"}
+                {tab === 'patternOverlay' || tab === 'gradientOverlay' ? '°' : 'px'}
               </span>
             </label>
             <label
               className="psy-options-control"
-              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
-                {tab === "patternOverlay" || tab === "gradientOverlay"
-                  ? "Scale"
-                  : "Size"}
+                {tab === 'patternOverlay' || tab === 'gradientOverlay' ? 'Scale' : 'Size'}
               </span>
               <input
                 type="range"
-                min={
-                  tab === "patternOverlay" || tab === "gradientOverlay" ? 1 : 0
-                }
-                max={
-                  tab === "patternOverlay"
-                    ? 400
-                    : tab === "gradientOverlay"
-                      ? 150
-                      : 100
-                }
+                min={tab === 'patternOverlay' || tab === 'gradientOverlay' ? 1 : 0}
+                max={tab === 'patternOverlay' ? 400 : tab === 'gradientOverlay' ? 150 : 100}
                 value={size}
                 data-testid="style-size"
                 onChange={(e) => setSize(Number(e.target.value))}
@@ -339,12 +312,12 @@ export function LayerStyleDialog({
               />
               <span className="psy-options-label">
                 {size}
-                {tab === "patternOverlay" || tab === "gradientOverlay" ? "%" : "px"}
+                {tab === 'patternOverlay' || tab === 'gradientOverlay' ? '%' : 'px'}
               </span>
             </label>
             <label
               className="psy-options-control"
-              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
                 Opacity
@@ -360,10 +333,10 @@ export function LayerStyleDialog({
               />
               <span className="psy-options-label">{opacityPct}%</span>
             </label>
-            {tab === "dropShadow" || tab === "outerGlow" ? (
+            {tab === 'dropShadow' || tab === 'outerGlow' ? (
               <label
                 className="psy-options-control"
-                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
               >
                 <span className="psy-options-label" style={{ minWidth: 72 }}>
                   Spread
@@ -380,10 +353,10 @@ export function LayerStyleDialog({
                 <span className="psy-options-label">{spread}%</span>
               </label>
             ) : null}
-            {tab === "innerShadow" || tab === "innerGlow" ? (
+            {tab === 'innerShadow' || tab === 'innerGlow' ? (
               <label
                 className="psy-options-control"
-                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
               >
                 <span className="psy-options-label" style={{ minWidth: 72 }}>
                   Choke
@@ -400,13 +373,13 @@ export function LayerStyleDialog({
                 <span className="psy-options-label">{choke}%</span>
               </label>
             ) : null}
-            {tab === "dropShadow" ||
-            tab === "innerShadow" ||
-            tab === "outerGlow" ||
-            tab === "innerGlow" ? (
+            {tab === 'dropShadow' ||
+            tab === 'innerShadow' ||
+            tab === 'outerGlow' ||
+            tab === 'innerGlow' ? (
               <label
                 className="psy-options-control"
-                style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
               >
                 <span className="psy-options-label" style={{ minWidth: 72 }}>
                   Noise
@@ -423,11 +396,11 @@ export function LayerStyleDialog({
                 <span className="psy-options-label">{noise}%</span>
               </label>
             ) : null}
-            {tab === "dropShadow" || tab === "innerShadow" ? (
+            {tab === 'dropShadow' || tab === 'innerShadow' ? (
               <>
                 <label
                   className="psy-options-control"
-                  style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                  style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
                 >
                   <input
                     type="checkbox"
@@ -440,7 +413,7 @@ export function LayerStyleDialog({
                 {!useGlobalLight ? (
                   <label
                     className="psy-options-control"
-                    style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+                    style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
                   >
                     <span className="psy-options-label" style={{ minWidth: 72 }}>
                       Angle
@@ -461,7 +434,7 @@ export function LayerStyleDialog({
             ) : null}
             <label
               className="psy-options-control"
-              style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}
+              style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}
             >
               <span className="psy-options-label" style={{ minWidth: 72 }}>
                 Color
@@ -473,9 +446,7 @@ export function LayerStyleDialog({
                 onChange={(e) => setColorHex(e.target.value)}
               />
             </label>
-            <label
-              style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}
-            >
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
               <input
                 type="checkbox"
                 checked={merge}
@@ -548,11 +519,11 @@ export function LayerStyleDialog({
         </div>
         <footer
           style={{
-            display: "flex",
-            justifyContent: "flex-end",
+            display: 'flex',
+            justifyContent: 'flex-end',
             gap: 8,
             padding: 10,
-            borderTop: "1px solid var(--psy-border-subtle, #444)",
+            borderTop: '1px solid var(--psy-border-subtle, #444)',
           }}
         >
           <button type="button" onClick={onClose}>
@@ -567,19 +538,19 @@ export function LayerStyleDialog({
                 const applyParams = { ...params, merge };
                 onApply?.(effect, true, applyParams);
                 onCommand?.({
-                  type: "SetPaintLayerStyle",
+                  type: 'SetPaintLayerStyle',
                   payload: { effect, enabled: true, ...applyParams },
                 });
               } else if (!enabled) {
-                onApply?.("none", false);
+                onApply?.('none', false);
                 onCommand?.({
-                  type: "SetPaintLayerStyle",
-                  payload: { effect: "none", enabled: false },
+                  type: 'SetPaintLayerStyle',
+                  payload: { effect: 'none', enabled: false },
                 });
               } else {
                 // Tab effect hidden: apply clear for that slot (do not clear whole stack).
                 onCommand?.({
-                  type: "SetEffectVisibility",
+                  type: 'SetEffectVisibility',
                   payload: { effect: tab, visible: false },
                 });
               }

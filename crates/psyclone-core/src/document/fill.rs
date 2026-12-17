@@ -2,7 +2,6 @@
 //!
 //! Solid colour and gradient fill content (parametric, not pixels).
 #![allow(clippy::indexing_slicing)]
-
 #![allow(missing_docs)]
 
 use serde::{Deserialize, Serialize};

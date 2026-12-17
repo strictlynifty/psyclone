@@ -5,10 +5,7 @@
 
 import type { ReactNode } from 'react';
 
-import {
-  selectDocument,
-  useSessionStore,
-} from '@psyclone/ui-state';
+import { selectDocument, useSessionStore } from '@psyclone/ui-state';
 
 import { t } from '../../i18n/index.js';
 import { ShapePropertiesPanel } from '../shape/ShapePropertiesPanel.js';
@@ -41,9 +38,7 @@ export function PropertiesPanel(): ReactNode {
         <dt>{t('props.kind')}</dt>
         <dd data-testid="props-layer-kind">{layer.kind}</dd>
         <dt>{t('props.opacity')}</dt>
-        <dd data-testid="props-layer-opacity">
-          {Math.round((layer.opacity / 255) * 100)}%
-        </dd>
+        <dd data-testid="props-layer-opacity">{Math.round((layer.opacity / 255) * 100)}%</dd>
         <dt>{t('props.fill')}</dt>
         <dd data-testid="props-layer-fill">
           {Math.round(((layer.fillOpacity ?? 255) / 255) * 100)}%
@@ -51,13 +46,9 @@ export function PropertiesPanel(): ReactNode {
         <dt>{t('props.blend')}</dt>
         <dd data-testid="props-layer-blend">{layer.blendMode || 'norm'}</dd>
         <dt>{t('props.visible')}</dt>
-        <dd data-testid="props-layer-visible">
-          {layer.visible === false ? no : yes}
-        </dd>
+        <dd data-testid="props-layer-visible">{layer.visible === false ? no : yes}</dd>
         <dt>{t('props.lock')}</dt>
-        <dd data-testid="props-layer-locked">
-          {layer.locked ? yes : no}
-        </dd>
+        <dd data-testid="props-layer-locked">{layer.locked ? yes : no}</dd>
         {layer.clipping ? (
           <>
             <dt>{t('props.clip')}</dt>
@@ -67,9 +58,7 @@ export function PropertiesPanel(): ReactNode {
         {layer.hasLayerMask ? (
           <>
             <dt>{t('props.maskDens')}</dt>
-            <dd data-testid="props-mask-density">
-              {layer.maskDensity ?? 255}
-            </dd>
+            <dd data-testid="props-mask-density">{layer.maskDensity ?? 255}</dd>
           </>
         ) : null}
       </dl>
@@ -133,8 +122,8 @@ export function PropertiesPanel(): ReactNode {
             </dd>
           </dl>
           <p className="psy-panel-hint">
-            Double-click the type layer to re-edit · Character/Paragraph panels
-            edit chrome for the next commit.
+            Double-click the type layer to re-edit · Character/Paragraph panels edit chrome for the
+            next commit.
           </p>
         </>
       ) : null}
@@ -144,9 +133,7 @@ export function PropertiesPanel(): ReactNode {
           <ShapePropertiesPanel />
         </>
       ) : !isType ? (
-        <p className="psy-panel-hint">
-          Select a shape or type layer for live controls.
-        </p>
+        <p className="psy-panel-hint">Select a shape or type layer for live controls.</p>
       ) : null}
     </div>
   );

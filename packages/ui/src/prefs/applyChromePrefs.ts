@@ -8,9 +8,7 @@ import type { InterfaceBrightness, PrefsV1, UiDensity } from '@psyclone/platform
 export const PREFS_STORAGE_KEY = 'psy.prefs.v1';
 
 /** Resolve data-theme from brightness (mockup: four rungs ARE the theme). */
-export function themeFromBrightness(
-  b: InterfaceBrightness,
-): 'dark' | 'light' {
+export function themeFromBrightness(b: InterfaceBrightness): 'dark' | 'light' {
   return b === 'darkest' || b === 'dark' ? 'dark' : 'light';
 }
 
@@ -46,12 +44,8 @@ export function chromeAttrsFromPrefs(prefs: PrefsV1): {
  */
 export function applyChromePrefs(
   prefs: PrefsV1,
-  root: HTMLElement | null = typeof document !== 'undefined'
-    ? document.documentElement
-    : null,
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  root: HTMLElement | null = typeof document !== 'undefined' ? document.documentElement : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): void {
   const a = chromeAttrsFromPrefs(prefs);
   if (root) {
@@ -74,9 +68,7 @@ export function applyChromePrefs(
 
 /** Load prefs JSON from storage or null. */
 export function loadPrefsJson(
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): string | null {
   if (!storage) return null;
   try {

@@ -7,10 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  COLOUR_RANGE_PRESETS,
-  hexToRgbTriple,
-} from '../color/colourRangePresets.js';
+import { COLOUR_RANGE_PRESETS, hexToRgbTriple } from '../color/colourRangePresets.js';
 import { t } from '../i18n/index.js';
 import { renderColourRangePreview } from '../color/colorRangePreview.js';
 import * as sess from '../color/colorRangeSession.js';
@@ -28,10 +25,7 @@ export interface ColourRangeDialogProps {
 
 const PREVIEW_MAX = 160;
 
-export function ColourRangeDialog({
-  open,
-  onClose,
-}: ColourRangeDialogProps): ReactNode {
+export function ColourRangeDialog({ open, onClose }: ColourRangeDialogProps): ReactNode {
   const [fuzz, setFuzz] = useState(sess.getColourRangeFuzz());
   const [invert, setInvert] = useState(sess.getColourRangeInvert());
   const [localized, setLocalized] = useState(sess.getLocalizedEnabled());
@@ -60,7 +54,10 @@ export function ColourRangeDialog({
     const out = new Uint8ClampedArray(w * h * 4);
     const [r, g, b] = hexToRgbTriple(fg);
     const extras = sess.listColourRangeExtras();
-    const samples: [number, number, number][] = [[r, g, b], ...extras.map((e) => [e[0], e[1], e[2]] as [number, number, number])];
+    const samples: [number, number, number][] = [
+      [r, g, b],
+      ...extras.map((e) => [e[0], e[1], e[2]] as [number, number, number]),
+    ];
     const xyPacked = sess.packSampleXy();
     const sampleXy: [number, number][] = [];
     for (let i = 0; i + 1 < xyPacked.length; i += 2) {
@@ -191,9 +188,7 @@ export function ColourRangeDialog({
       }}
     >
       <h2 style={{ margin: '0 0 8px', fontSize: 14 }}>{t('dialog.colourRange')}</h2>
-      <p style={{ fontSize: 11, opacity: 0.75, margin: '0 0 8px' }}>
-        {t('colourRange.hint')}
-      </p>
+      <p style={{ fontSize: 11, opacity: 0.75, margin: '0 0 8px' }}>{t('colourRange.hint')}</p>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <canvas
           ref={canvasRef}
@@ -276,12 +271,7 @@ export function ColourRangeDialog({
         <button type="button" data-testid="colour-range-cancel" onClick={onClose}>
           {t('common.cancel')}
         </button>
-        <button
-          type="button"
-          data-testid="colour-range-apply"
-          disabled={busy}
-          onClick={apply}
-        >
+        <button type="button" data-testid="colour-range-apply" disabled={busy} onClick={apply}>
           {t('common.ok')}
         </button>
       </div>

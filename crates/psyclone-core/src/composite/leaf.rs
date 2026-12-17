@@ -6,9 +6,9 @@
 #![allow(missing_docs)]
 
 use crate::document::Layer;
+use crate::style::LayerStyle;
 use crate::style::apply_layer_style_rgba8;
 use crate::style::ops::GlobalLight;
-use crate::style::LayerStyle;
 
 /// Inputs for a leaf style pass.
 #[derive(Debug, Clone, Copy, Default)]
@@ -18,16 +18,10 @@ pub struct LeafStyleContext {
     pub light: GlobalLight,
 }
 
-
-
 /// Apply layer styles to leaf RGBA8 if the layer has an enabled style.
 ///
 /// Fill opacity is assumed already applied to `rgba` (effects ignore fill).
-pub fn rasterize_leaf_with_styles(
-    layer: &Layer,
-    rgba: &mut [u8],
-    ctx: LeafStyleContext,
-) {
+pub fn rasterize_leaf_with_styles(layer: &Layer, rgba: &mut [u8], ctx: LeafStyleContext) {
     if ctx.width == 0 || ctx.height == 0 {
         return;
     }
@@ -68,7 +62,7 @@ pub fn leaf_dirty_expand_px(layer: &Layer) -> i32 {
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
-    use crate::document::{first_frac, Layer};
+    use crate::document::{Layer, first_frac};
     use crate::style::engine::{EffectCommon, LayerStyle};
     use crate::style::shadow::DropShadowParams;
     use crate::tiles::TileStoreId;

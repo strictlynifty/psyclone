@@ -7,7 +7,7 @@
 #![allow(clippy::indexing_slicing)]
 #![allow(clippy::needless_range_loop)]
 
-use super::path::{flatten_path, hit_test_path, Anchor, PathData, Subpath};
+use super::path::{Anchor, PathData, Subpath, flatten_path, hit_test_path};
 
 /// Flat 8-bit coverage used by path↔raster conversion helpers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -202,8 +202,7 @@ pub fn selection_to_path(mask: &CoverageBuffer, threshold: u8) -> PathData {
                 let simplified = simplify_polyline(&pts, 0.75);
                 if simplified.len() >= 3 {
                     for p in &simplified {
-                        sub.anchors
-                            .push(super::path::Anchor::corner(p[0], p[1]));
+                        sub.anchors.push(super::path::Anchor::corner(p[0], p[1]));
                     }
                     sub.closed = true;
                     path.subpaths.push(sub);
@@ -293,8 +292,8 @@ pub fn polyline_to_path(points: &[[f32; 2]], closed: bool) -> PathData {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
-    use super::*;
     use super::super::path::Subpath;
+    use super::*;
 
     #[test]
     fn path_fills_selection() {

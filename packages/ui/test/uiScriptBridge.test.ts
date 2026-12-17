@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useSessionStore } from '@psyclone/ui-state';
 
 import { createUiScriptHandler } from '../src/scripting/uiScriptBridge.js';
-import {
-  clearCompsSession,
-  listComps,
-  newComp,
-} from '../src/panels/comps/compsSession.js';
+import { clearCompsSession, listComps, newComp } from '../src/panels/comps/compsSession.js';
 import {
   clearActionSteps,
   getActionSetsRaw,
@@ -31,9 +27,7 @@ describe('uiScriptBridge P6-05', () => {
     await h('setLayerOpacity', { layerId: id, opacity: 128 });
     expect(useSessionStore.getState().document.layers[id!]?.opacity).toBe(128);
     await h('setLayerName', { layerId: id, name: 'Renamed' });
-    expect(useSessionStore.getState().document.layers[id!]?.name).toBe(
-      'Renamed',
-    );
+    expect(useSessionStore.getState().document.layers[id!]?.name).toBe('Renamed');
   });
 
   it('creates a layer comp via script', async () => {
@@ -49,9 +43,7 @@ describe('uiScriptBridge P6-05', () => {
     const cid = newComp('HideMe', new Map([[lid, false]]));
     const h = createUiScriptHandler();
     await h('applyLayerComp', { compId: cid });
-    expect(useSessionStore.getState().document.layers[lid]?.visible).toBe(
-      false,
-    );
+    expect(useSessionStore.getState().document.layers[lid]?.visible).toBe(false);
   });
 
   it('records applyLayerComp and newArtboard while Actions recording', async () => {
@@ -69,10 +61,7 @@ describe('uiScriptBridge P6-05', () => {
       getActionSetsRaw()
         .find((s) => s.name === cur.setName)
         ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
-    expect(steps.map((s) => s.commandId)).toEqual([
-      'applyLayerComp',
-      'newArtboard',
-    ]);
+    expect(steps.map((s) => s.commandId)).toEqual(['applyLayerComp', 'newArtboard']);
     expect(steps[0]?.params.compId).toBe(cid);
   });
 
@@ -104,9 +93,7 @@ describe('uiScriptBridge P6-05', () => {
         .find((s) => s.name === cur.setName)
         ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
     expect(steps.some((s) => s.commandId === 'setLayerOpacity')).toBe(true);
-    expect(
-      steps.find((s) => s.commandId === 'setLayerOpacity')?.params.opacity,
-    ).toBe(64);
+    expect(steps.find((s) => s.commandId === 'setLayerOpacity')?.params.opacity).toBe(64);
   });
 
   it('sets and records fill opacity (pixels only; styles unscaled)', async () => {
@@ -118,34 +105,23 @@ describe('uiScriptBridge P6-05', () => {
     const id = useSessionStore.getState().document.activeLayerId!;
     await h('setLayerFillOpacity', { layerId: id, fillOpacity: 51 });
     toggleActionsRecording();
-    expect(
-      useSessionStore.getState().document.layers[id!]?.fillOpacity,
-    ).toBe(51);
+    expect(useSessionStore.getState().document.layers[id!]?.fillOpacity).toBe(51);
     const steps =
       getActionSetsRaw()
         .find((s) => s.name === cur.setName)
         ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
-    expect(steps.some((s) => s.commandId === 'setLayerFillOpacity')).toBe(
-      true,
-    );
-    expect(
-      steps.find((s) => s.commandId === 'setLayerFillOpacity')?.params
-        .fillOpacity,
-    ).toBe(51);
+    expect(steps.some((s) => s.commandId === 'setLayerFillOpacity')).toBe(true);
+    expect(steps.find((s) => s.commandId === 'setLayerFillOpacity')?.params.fillOpacity).toBe(51);
     // Play restores fill without re-recording when Record is off
     await h('setLayerFillOpacity', { layerId: id, fillOpacity: 200 });
-    expect(
-      useSessionStore.getState().document.layers[id!]?.fillOpacity,
-    ).toBe(200);
+    expect(useSessionStore.getState().document.layers[id!]?.fillOpacity).toBe(200);
   });
 
   it('records setLayerColorLabel while Actions recording', async () => {
     newBlankAction('RecLabel');
     const cur = getCurrentActionNames();
     clearActionSteps(cur.setName, cur.actionName);
-    const { addPixelLayer, newDocumentMirror } = await import(
-      '@psyclone/ui-state'
-    );
+    const { addPixelLayer, newDocumentMirror } = await import('@psyclone/ui-state');
     let doc = newDocumentMirror(32, 32, 'Lab');
     doc = addPixelLayer(doc, 'L', '#555');
     const id = doc.activeLayerId!;
@@ -168,9 +144,7 @@ describe('uiScriptBridge P6-05', () => {
     clearActionSteps(cur.setName, cur.actionName);
     useSessionStore.getState().newDocument(32, 32, 'LockDoc');
     // Active may be locked Background — add free layer
-    const { addPixelLayer, newDocumentMirror } = await import(
-      '@psyclone/ui-state'
-    );
+    const { addPixelLayer, newDocumentMirror } = await import('@psyclone/ui-state');
     let doc = newDocumentMirror(32, 32, 'LockDoc');
     doc = addPixelLayer(doc, 'Free', '#333');
     const id = doc.activeLayerId!;
@@ -192,9 +166,7 @@ describe('uiScriptBridge P6-05', () => {
     const cur = getCurrentActionNames();
     clearActionSteps(cur.setName, cur.actionName);
     // Need two layers
-    const { addPixelLayer, newDocumentMirror } = await import(
-      '@psyclone/ui-state'
-    );
+    const { addPixelLayer, newDocumentMirror } = await import('@psyclone/ui-state');
     let doc = newDocumentMirror(32, 32, 'R');
     doc = addPixelLayer(doc, 'A', '#111');
     doc = addPixelLayer(doc, 'B', '#222');
@@ -209,9 +181,7 @@ describe('uiScriptBridge P6-05', () => {
         .find((s) => s.name === cur.setName)
         ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
     expect(steps.some((s) => s.commandId === 'reorderLayer')).toBe(true);
-    expect(
-      steps.find((s) => s.commandId === 'reorderLayer')?.params.towardTop,
-    ).toBe(false);
+    expect(steps.find((s) => s.commandId === 'reorderLayer')?.params.towardTop).toBe(false);
   });
 
   it('sets and records layer mask density/feather', async () => {
@@ -227,12 +197,8 @@ describe('uiScriptBridge P6-05', () => {
       feather: 2,
     });
     toggleActionsRecording();
-    expect(
-      useSessionStore.getState().document.layers[id!]?.maskDensity,
-    ).toBe(128);
-    expect(
-      useSessionStore.getState().document.layers[id!]?.maskFeather,
-    ).toBe(2);
+    expect(useSessionStore.getState().document.layers[id!]?.maskDensity).toBe(128);
+    expect(useSessionStore.getState().document.layers[id!]?.maskFeather).toBe(2);
     const steps =
       getActionSetsRaw()
         .find((s) => s.name === cur.setName)
@@ -249,17 +215,13 @@ describe('uiScriptBridge P6-05', () => {
     const id = useSessionStore.getState().document.activeLayerId!;
     await h('setLayerClipping', { layerId: id, clipping: true });
     toggleActionsRecording();
-    expect(useSessionStore.getState().document.layers[id!]?.clipping).toBe(
-      true,
-    );
+    expect(useSessionStore.getState().document.layers[id!]?.clipping).toBe(true);
     const steps =
       getActionSetsRaw()
         .find((s) => s.name === cur.setName)
         ?.actions.find((a) => a.name === cur.actionName)?.steps ?? [];
     expect(steps.some((s) => s.commandId === 'setLayerClipping')).toBe(true);
-    expect(
-      steps.find((s) => s.commandId === 'setLayerClipping')?.params.clipping,
-    ).toBe(true);
+    expect(steps.find((s) => s.commandId === 'setLayerClipping')?.params.clipping).toBe(true);
   });
 
   it('rejects unhandled allow-list miss only via throw on garbage', async () => {

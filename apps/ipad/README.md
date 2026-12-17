@@ -6,12 +6,12 @@
 
 Budget does **not** change the roadmap. You can validate iPad behaviour **before** Phase 5 shell work and **without** ~$99/yr:
 
-| Path | Needs | Use for |
-|------|--------|---------|
-| Safari / Chrome on iPad → **https://ps.strictlynifty.xyz** | iPad only | Paint, open PSD, touch/Pencil in real browser; fastest smoke |
-| Safari → local `pnpm --filter @psyclone/web` over LAN | Mac/PC + iPad | Same, against a dev build |
-| **Xcode Simulator** | Mac + free Xcode | Capacitor shell layout when `ios/` is wired |
-| **Personal Team** device install | Free Apple ID + cable + Xcode | Debug build on *your* iPad (~7‑day re-sign) |
+| Path                                                       | Needs                         | Use for                                                      |
+| ---------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| Safari / Chrome on iPad → **https://ps.strictlynifty.xyz** | iPad only                     | Paint, open PSD, touch/Pencil in real browser; fastest smoke |
+| Safari → local `pnpm --filter @psyclone/web` over LAN      | Mac/PC + iPad                 | Same, against a dev build                                    |
+| **Xcode Simulator**                                        | Mac + free Xcode              | Capacitor shell layout when `ios/` is wired                  |
+| **Personal Team** device install                           | Free Apple ID + cable + Xcode | Debug build on _your_ iPad (~7‑day re-sign)                  |
 
 **Paid program is only for** TestFlight, App Store, and long-lived multi-device distribution — not for developing the app.
 

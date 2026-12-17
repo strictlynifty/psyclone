@@ -98,5 +98,3 @@ describe('toolKeyboard', () => {
     expect(resolveToolLetter('t', 'typeVerticalMask', true)).toBe('type');
   });
 });
-
-

@@ -39,8 +39,7 @@ export function ScratchPrefs({
             <button type="button" onClick={() => onSetPrimary(d.path)} disabled={d.primary}>
               {d.primary ? t('prefs.scratchPrimary') : t('prefs.scratchMakePrimary')}
             </button>{' '}
-            <code>{d.path}</code> — free {fmtGiB(d.freeBytes)}, scratch used{' '}
-            {fmtGiB(d.usedBytes)}
+            <code>{d.path}</code> — free {fmtGiB(d.freeBytes)}, scratch used {fmtGiB(d.usedBytes)}
           </li>
         ))}
       </ul>
@@ -48,9 +47,7 @@ export function ScratchPrefs({
         Fsync policy
         <select
           value={fsyncPolicy}
-          onChange={(e) =>
-            onFsyncPolicy(e.target.value as 'batch' | 'everyPut' | 'never')
-          }
+          onChange={(e) => onFsyncPolicy(e.target.value as 'batch' | 'everyPut' | 'never')}
         >
           <option value="batch">Batch (default)</option>
           <option value="everyPut">Every write</option>

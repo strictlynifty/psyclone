@@ -7,11 +7,7 @@ import { useEffect, useRef } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  coreSelectionBounds,
-  coreSetSelectionPolygon,
-  isCorePaintAvailable,
-} from './corePaint.js';
+import { coreSelectionBounds, coreSetSelectionPolygon, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import {
   combineModeFromModifiers,
@@ -49,9 +45,7 @@ export function useLassoTool(): void {
       dragging.current = false;
       return;
     }
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -194,9 +188,7 @@ export function useLassoTool(): void {
         useSessionStore
           .getState()
           .setStatusMessage(
-            pts.current.length === 0
-              ? 'Lasso cleared'
-              : `Lasso point ${pts.current.length / 2}`,
+            pts.current.length === 0 ? 'Lasso cleared' : `Lasso point ${pts.current.length / 2}`,
           );
       }
     };

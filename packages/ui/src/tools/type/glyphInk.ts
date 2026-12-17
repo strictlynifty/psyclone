@@ -17,11 +17,7 @@ export type GlyphInkResult = {
  * Draw `text` and count non-zero alpha pixels.
  * Returns ok=false when canvas 2d unavailable (jsdom without canvas).
  */
-export function measureGlyphInk(
-  text: string,
-  family = 'sans-serif',
-  sizePx = 48,
-): GlyphInkResult {
+export function measureGlyphInk(text: string, family = 'sans-serif', sizePx = 48): GlyphInkResult {
   if (typeof document === 'undefined') {
     return { ok: false, opaquePixels: 0, width: 0, height: 0, reason: 'no document' };
   }

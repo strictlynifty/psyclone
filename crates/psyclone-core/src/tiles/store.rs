@@ -1,4 +1,4 @@
-﻿//! [`TileStore`] — sparse tiled storage for one layer, mask or channel.
+//! [`TileStore`] — sparse tiled storage for one layer, mask or channel.
 //!
 //! Spec: `04` §5.2 (API), §5.3 (COW write rule via `Arc::make_mut`), §5.7 (lifecycle).
 //! Work items **P1-01** (store) and **P1-02** (snapshots in `cow.rs`).
@@ -57,8 +57,12 @@ impl TileStore {
             .saturating_mul(spec.tile_size as usize)
             .saturating_mul(spec.channel_count as usize)
             .saturating_mul(spec.depth.bytes_per_sample());
-        let default_data =
-            TileData::filled(bytes_per_tile, spec.channel_count, spec.depth, spec.default_pixel);
+        let default_data = TileData::filled(
+            bytes_per_tile,
+            spec.channel_count,
+            spec.depth,
+            spec.default_pixel,
+        );
         Ok(Self {
             id,
             tile_size: spec.tile_size,
@@ -269,12 +273,11 @@ impl TileStore {
         let tile = match self.tiles.get_mut(&coord) {
             Some(t) => t,
             None => {
-                return Err(PsyError::new(
-                    PsyErrorCode::Internal,
-                    "tile vanished during write",
-                )
-                .with_context("col", coord.col)
-                .with_context("row", coord.row));
+                return Err(
+                    PsyError::new(PsyErrorCode::Internal, "tile vanished during write")
+                        .with_context("col", coord.col)
+                        .with_context("row", coord.row),
+                );
             }
         };
         let arc = match tile.data.as_mut() {
@@ -422,8 +425,12 @@ impl TileStore {
                 match tile.state {
                     TileState::Resident | TileState::Dirty => Ok(()),
                     TileState::Solid(pixel) => {
-                        let data =
-                            Arc::new(TileData::filled(bytes_per_tile, channel_count, depth, pixel));
+                        let data = Arc::new(TileData::filled(
+                            bytes_per_tile,
+                            channel_count,
+                            depth,
+                            pixel,
+                        ));
                         tile.data = Some(data);
                         tile.state = TileState::Resident;
                         tile.scratch = None;
@@ -524,10 +531,6 @@ impl TileStore {
             }
         }
 
-        if acc.is_empty() {
-            None
-        } else {
-            Some(acc)
-        }
+        if acc.is_empty() { None } else { Some(acc) }
     }
 }

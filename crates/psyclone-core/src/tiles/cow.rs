@@ -66,12 +66,8 @@ impl TileStore {
                 }
                 (TileState::Solid(px), _) => {
                     // Materialise for the snapshot only — store stays Solid.
-                    let data = Arc::new(TileData::filled(
-                        bytes_per_tile,
-                        channel_count,
-                        depth,
-                        *px,
-                    ));
+                    let data =
+                        Arc::new(TileData::filled(bytes_per_tile, channel_count, depth, *px));
                     map.insert(*coord, data);
                 }
                 // Paged without a resident Arc cannot be snapshotted until P1-05.

@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { normalizeEnumValue, readDescriptor } from '../src/descriptor/read.js';
-import {
-  KEY_OSTYPE_TABLE,
-  uncoveredKeys,
-  writeDescriptor,
-} from '../src/descriptor/write.js';
-import {
-  buildAdjustmentDescriptor,
-  buildSolidFillTagged,
-} from '../src/write/layers.js';
+import { KEY_OSTYPE_TABLE, uncoveredKeys, writeDescriptor } from '../src/descriptor/write.js';
+import { buildAdjustmentDescriptor, buildSolidFillTagged } from '../src/write/layers.js';
 
 describe('descriptor P2-31', () => {
   it('normalizes long-form enums', () => {
@@ -40,11 +33,9 @@ describe('descriptor writer P3-27', () => {
 
   it('strictKeys throws on uncovered non-4cc keys', () => {
     expect(() =>
-      writeDescriptor(
-        'null',
-        [{ key: 'totallyUnknownKey', value: { t: 'bool', v: true } }],
-        { strictKeys: true },
-      ),
+      writeDescriptor('null', [{ key: 'totallyUnknownKey', value: { t: 'bool', v: true } }], {
+        strictKeys: true,
+      }),
     ).toThrow(/uncovered descriptor key/);
   });
 

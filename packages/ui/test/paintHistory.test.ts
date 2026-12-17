@@ -14,9 +14,9 @@ describe('paintHistorySizePatch (undo/redo policy)', () => {
   });
 
   it('returns new size only when canvas actually changed', () => {
-    expect(
-      paintHistorySizePatch({ width: 800, height: 600 }, { width: 400, height: 300 }),
-    ).toEqual({ width: 400, height: 300 });
+    expect(paintHistorySizePatch({ width: 800, height: 600 }, { width: 400, height: 300 })).toEqual(
+      { width: 400, height: 300 },
+    );
   });
 
   it('rejects non-positive sizes', () => {

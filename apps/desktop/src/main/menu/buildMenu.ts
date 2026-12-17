@@ -237,7 +237,11 @@ export function buildApplicationMenu(
         live(ml('cmd.file.save', 'Save'), 'file.save', 'CommandOrControl+S'),
         live(ml('cmd.file.saveAs', 'Save As…'), 'file.saveAs', 'CommandOrControl+Shift+S'),
         { type: 'separator' },
-        live(ml('cmd.file.exportAs', 'Export As…'), 'file.exportAs', 'CommandOrControl+Alt+Shift+W'),
+        live(
+          ml('cmd.file.exportAs', 'Export As…'),
+          'file.exportAs',
+          'CommandOrControl+Alt+Shift+W',
+        ),
         {
           label: 'Export',
           submenu: [
@@ -290,11 +294,18 @@ export function buildApplicationMenu(
         live('Copy Merged', 'edit.copyMerged', 'CommandOrControl+Shift+C'),
         live(ml('cmd.edit.paste', 'Paste'), 'edit.paste', 'CommandOrControl+V'),
         { type: 'separator' },
-        live(ml('cmd.edit.freeTransform', 'Free Transform'), 'edit.freeTransform', 'CommandOrControl+T'),
+        live(
+          ml('cmd.edit.freeTransform', 'Free Transform'),
+          'edit.freeTransform',
+          'CommandOrControl+T',
+        ),
         live(ml('cmd.edit.flipLayerH', 'Flip Layer Horizontal'), 'edit.flipLayerH'),
         live(ml('cmd.edit.flipLayerV', 'Flip Layer Vertical'), 'edit.flipLayerV'),
         live(ml('cmd.edit.rotateLayer90CW', 'Rotate Layer 90° Clockwise'), 'edit.rotateLayer90CW'),
-        live(ml('cmd.edit.rotateLayer90CCW', 'Rotate Layer 90° Counter Clockwise'), 'edit.rotateLayer90CCW'),
+        live(
+          ml('cmd.edit.rotateLayer90CCW', 'Rotate Layer 90° Counter Clockwise'),
+          'edit.rotateLayer90CCW',
+        ),
         { type: 'separator' },
         {
           label: 'Assign Profile',

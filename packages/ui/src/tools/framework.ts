@@ -48,7 +48,12 @@ export interface ToolSession {
 
 export type ToolIntent =
   | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
-  | { readonly kind: 'zoom'; readonly factor: number; readonly anchorX: number; readonly anchorY: number }
+  | {
+      readonly kind: 'zoom';
+      readonly factor: number;
+      readonly anchorX: number;
+      readonly anchorY: number;
+    }
   | { readonly kind: 'rotateView'; readonly degrees: number }
   | { readonly kind: 'noop' };
 
@@ -72,11 +77,11 @@ export class InputRouter {
   onPointer(sample: PointerSample): ToolIntent {
     const prev = this.#last;
     this.#last = sample;
-    if (this.#tool === 'hand' && sample.phase === 'move' && prev && (sample.buttons & 1)) {
+    if (this.#tool === 'hand' && sample.phase === 'move' && prev && sample.buttons & 1) {
       return {
         kind: 'pan',
-        dx: (prev.viewX - sample.viewX),
-        dy: (prev.viewY - sample.viewY),
+        dx: prev.viewX - sample.viewX,
+        dy: prev.viewY - sample.viewY,
       };
     }
     if (this.#tool === 'zoom' && sample.phase === 'down') {

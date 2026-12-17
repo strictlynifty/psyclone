@@ -45,9 +45,7 @@ export function getCloneLockedDelta(): { x: number; y: number } | null {
   return lockedDelta;
 }
 
-export function setCloneLockedDelta(
-  d: { x: number; y: number } | null,
-): void {
+export function setCloneLockedDelta(d: { x: number; y: number } | null): void {
   lockedDelta = d;
 }
 

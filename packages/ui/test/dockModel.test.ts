@@ -68,10 +68,8 @@ describe('DockModel P3-25', () => {
   });
 
   it('collapses a panel out of zone listing', () => {
-    let m = setPanelCollapsed(DEFAULT_DOCK, 'channels', true);
-    expect(panelsInZone(m, 'right').some((p) => p.id === 'channels')).toBe(
-      false,
-    );
+    const m = setPanelCollapsed(DEFAULT_DOCK, 'channels', true);
+    expect(panelsInZone(m, 'right').some((p) => p.id === 'channels')).toBe(false);
   });
 
   it('capture options can re-dock floats', () => {

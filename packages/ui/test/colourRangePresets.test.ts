@@ -14,7 +14,12 @@ describe('colourRangePresets', () => {
   });
 
   it('packs extra RGB triples', () => {
-    expect(packExtraRgb([[1, 2, 3], [4, 5, 6]])).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(
+      packExtraRgb([
+        [1, 2, 3],
+        [4, 5, 6],
+      ]),
+    ).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it('parses hex', () => {

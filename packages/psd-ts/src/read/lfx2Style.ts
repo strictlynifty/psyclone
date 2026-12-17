@@ -308,10 +308,7 @@ export function mapLfxDescriptorToStyle(root: Map<string, DescValue>): {
       angleDeg: num(o.get('lagl') ?? o.get('localLightingAngle'), 120),
       useGlobalLight: bool(o.get('uglg') ?? o.get('useGlobalAngle'), true),
       altitudeDeg: num(o.get('Lald') ?? o.get('localLightingAltitude'), 30),
-      highlightColor: colorRgb(
-        o.get('hglC') ?? o.get('highlightColor'),
-        [255, 255, 255],
-      ),
+      highlightColor: colorRgb(o.get('hglC') ?? o.get('highlightColor'), [255, 255, 255]),
       highlightOpacity: opacityU8(o.get('hglO') ?? o.get('highlightOpacity'), 191),
       shadowColor: colorRgb(o.get('sdwC') ?? o.get('shadowColor'), [0, 0, 0]),
       shadowOpacity: opacityU8(o.get('sdwO') ?? o.get('shadowOpacity'), 191),

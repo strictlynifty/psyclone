@@ -17,7 +17,11 @@ export function isPsbHeader(version: number): boolean {
 }
 
 /** Choose length encoding: 8-byte when large or forceLargeKeys. */
-export function lengthBytes(size: number, opts: LargeDocumentOptions, forceLargeKey = false): 4 | 8 {
+export function lengthBytes(
+  size: number,
+  opts: LargeDocumentOptions,
+  forceLargeKey = false,
+): 4 | 8 {
   if (opts.large || forceLargeKey || size > 0xffff_ffff) return 8;
   return 4;
 }

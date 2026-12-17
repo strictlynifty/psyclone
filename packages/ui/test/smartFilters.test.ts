@@ -72,9 +72,7 @@ describe('smartFilters stack (P3-10)', () => {
     expect(reopened.mask.present).toBe(true);
     expect(reopened.mask.density).toBe(80);
     // Reopen preserves params
-    expect(reopened.stack.map((e) => e.param)).toEqual(
-      types.map((_, i) => i + 1),
-    );
+    expect(reopened.stack.map((e) => e.param)).toEqual(types.map((_, i) => i + 1));
     // One mask — not 12
     expect(Array.isArray(reopened.mask)).toBe(false);
   });

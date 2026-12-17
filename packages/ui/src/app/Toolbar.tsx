@@ -28,10 +28,7 @@ import {
 
 import { t as i18n } from '../i18n/index.js';
 import { ToolIcon } from '../icons/toolIcons.js';
-import {
-  lastUsedForGroupKey,
-  rememberToolSelection,
-} from '../tools/toolKeyboard.js';
+import { lastUsedForGroupKey, rememberToolSelection } from '../tools/toolKeyboard.js';
 import {
   cycleNextMember,
   displayMemberId,
@@ -39,11 +36,7 @@ import {
   TOOLBAR_SLOTS,
   type ToolbarSlot,
 } from '../tools/toolbarSlots.js';
-import {
-  isQuickMaskOn,
-  quickMaskStatus,
-  toggleQuickMask,
-} from '../viewport/quickMask.js';
+import { isQuickMaskOn, quickMaskStatus, toggleQuickMask } from '../viewport/quickMask.js';
 
 const LONG_PRESS_MS = 400;
 const DRAG_OPEN_PX = 4;
@@ -103,10 +96,7 @@ export function Toolbar(): ReactNode {
   // Drive body grid column width (`02` §2.3).
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty(
-      '--psy-dim-toolbar',
-      columns === 2 ? '84px' : '44px',
-    );
+    root.style.setProperty('--psy-dim-toolbar', columns === 2 ? '84px' : '44px');
     try {
       globalThis.localStorage?.setItem(TOOLBAR_COLS_KEY, String(columns));
     } catch {
@@ -155,10 +145,7 @@ export function Toolbar(): ReactNode {
       const t = e.target;
       if (!(t instanceof Node)) return;
       if (flyoutRef.current?.contains(t)) return;
-      if (
-        t instanceof Element &&
-        t.closest(`[data-toolbar-slot="${flyoutSlotId}"]`)
-      ) {
+      if (t instanceof Element && t.closest(`[data-toolbar-slot="${flyoutSlotId}"]`)) {
         return;
       }
       closeFlyout();
@@ -211,10 +198,7 @@ export function Toolbar(): ReactNode {
     }
   };
 
-  const onSlotPointerMove = (
-    e: ReactPointerEvent<HTMLButtonElement>,
-    slot: ToolbarSlot,
-  ): void => {
+  const onSlotPointerMove = (e: ReactPointerEvent<HTMLButtonElement>, slot: ToolbarSlot): void => {
     const p = pressRef.current;
     if (!p || p.slotId !== slot.id || p.opened) return;
     const dx = e.clientX - p.x;
@@ -228,7 +212,7 @@ export function Toolbar(): ReactNode {
 
   const onSlotPointerUp = (
     e: ReactPointerEvent<HTMLButtonElement>,
-    slot: ToolbarSlot,
+    _slot: ToolbarSlot,
     shownId: string,
   ): void => {
     const p = pressRef.current;
@@ -243,10 +227,7 @@ export function Toolbar(): ReactNode {
     selectTool(shownId);
   };
 
-  const onSlotContextMenu = (
-    e: ReactMouseEvent<HTMLButtonElement>,
-    slot: ToolbarSlot,
-  ): void => {
+  const onSlotContextMenu = (e: ReactMouseEvent<HTMLButtonElement>, slot: ToolbarSlot): void => {
     if (slot.members.length < 2) return;
     e.preventDefault();
     openFlyout(slot, e.currentTarget);
@@ -256,9 +237,7 @@ export function Toolbar(): ReactNode {
     const on = toggleQuickMask();
     setQmOn(on);
     setStatusMessage(quickMaskStatus(on));
-    globalThis.dispatchEvent(
-      new CustomEvent('psy:quick-mask', { detail: { on } }),
-    );
+    globalThis.dispatchEvent(new CustomEvent('psy:quick-mask', { detail: { on } }));
   };
 
   const onScreenMode = (): void => {
@@ -285,17 +264,13 @@ export function Toolbar(): ReactNode {
     }
   };
 
-  const flyoutSlot = flyoutSlotId
-    ? TOOLBAR_SLOTS.find((s) => s.id === flyoutSlotId)
-    : undefined;
+  const flyoutSlot = flyoutSlotId ? TOOLBAR_SLOTS.find((s) => s.id === flyoutSlotId) : undefined;
 
   void memEpoch;
 
   return (
     <nav
-      className={
-        columns === 2 ? 'psy-toolbar psy-toolbar-double' : 'psy-toolbar'
-      }
+      className={columns === 2 ? 'psy-toolbar psy-toolbar-double' : 'psy-toolbar'}
       data-testid="toolbar"
       data-columns={columns}
       aria-label={i18n('a11y.tools')}
@@ -304,16 +279,8 @@ export function Toolbar(): ReactNode {
         type="button"
         className="psy-toolbar-col-toggle"
         data-testid="toolbar-column-toggle"
-        title={
-          columns === 1
-            ? i18n('toolbar.columnsDouble')
-            : i18n('toolbar.columnsSingle')
-        }
-        aria-label={
-          columns === 1
-            ? i18n('toolbar.columnsDouble')
-            : i18n('toolbar.columnsSingle')
-        }
+        title={columns === 1 ? i18n('toolbar.columnsDouble') : i18n('toolbar.columnsSingle')}
+        aria-label={columns === 1 ? i18n('toolbar.columnsDouble') : i18n('toolbar.columnsSingle')}
         onClick={() => {
           setColumns((c) => (c === 1 ? 2 : 1));
         }}
@@ -328,28 +295,18 @@ export function Toolbar(): ReactNode {
           const label = memberLabel(slot, shownId);
           const isActive = slot.members.some((m) => m.id === active);
           const hasFlyout = slot.members.length > 1;
-          const title = hasFlyout
-            ? `${label} · hold / right-click for variants`
-            : label;
+          const title = hasFlyout ? `${label} · hold / right-click for variants` : label;
           return (
             <div key={slot.id} className="psy-tool-slot-wrap">
-              {slot.sepBefore ? (
-                <div className="psy-tool-sep" role="separator" />
-              ) : null}
+              {slot.sepBefore ? <div className="psy-tool-sep" role="separator" /> : null}
               <button
                 type="button"
                 title={title}
                 aria-label={label}
                 aria-pressed={isActive}
                 aria-haspopup={hasFlyout ? 'menu' : undefined}
-                aria-expanded={
-                  hasFlyout ? flyoutSlotId === slot.id : undefined
-                }
-                className={
-                  isActive
-                    ? 'psy-tool-btn psy-tool-btn-active'
-                    : 'psy-tool-btn'
-                }
+                aria-expanded={hasFlyout ? flyoutSlotId === slot.id : undefined}
+                className={isActive ? 'psy-tool-btn psy-tool-btn-active' : 'psy-tool-btn'}
                 data-testid={`tool-${shownId}`}
                 data-toolbar-slot={slot.id}
                 data-flyout={hasFlyout ? 'true' : undefined}
@@ -360,9 +317,7 @@ export function Toolbar(): ReactNode {
                 onContextMenu={(e) => onSlotContextMenu(e, slot)}
               >
                 <ToolIcon id={shownId} label={label} />
-                {hasFlyout ? (
-                  <span className="psy-tool-flyout-tri" aria-hidden />
-                ) : null}
+                {hasFlyout ? <span className="psy-tool-flyout-tri" aria-hidden /> : null}
               </button>
             </div>
           );
@@ -434,9 +389,7 @@ export function Toolbar(): ReactNode {
         <button
           type="button"
           className={
-            qmOn
-              ? 'psy-toolbar-footer-btn psy-toolbar-footer-btn-active'
-              : 'psy-toolbar-footer-btn'
+            qmOn ? 'psy-toolbar-footer-btn psy-toolbar-footer-btn-active' : 'psy-toolbar-footer-btn'
           }
           title={i18n('toolbar.quickMask')}
           aria-label={i18n('toolbar.quickMask')}
@@ -490,9 +443,7 @@ export function Toolbar(): ReactNode {
                 <ToolIcon id={m.id} label={label} />
                 <span className="psy-tool-flyout-label">{label}</span>
                 {flyoutSlot.groupKey ? (
-                  <span className="psy-tool-flyout-kb">
-                    {flyoutSlot.groupKey.toUpperCase()}
-                  </span>
+                  <span className="psy-tool-flyout-kb">{flyoutSlot.groupKey.toUpperCase()}</span>
                 ) : null}
               </button>
             );

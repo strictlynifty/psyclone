@@ -122,11 +122,7 @@ export function createFsRecoveryStore(userDataPath: string): RecoveryStore {
 }
 
 /** Persist a journal JSON blob (called from renderer via IPC or main). */
-export function writeJournalFile(
-  userDataPath: string,
-  documentId: string,
-  json: string,
-): string {
+export function writeJournalFile(userDataPath: string, documentId: string, json: string): string {
   const dir = join(userDataPath, 'journals');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64) || 'session';
@@ -150,10 +146,7 @@ export function writeCheckpointFile(
 }
 
 /** Read durable checkpoint if present. */
-export function readCheckpointFile(
-  userDataPath: string,
-  documentId: string,
-): Uint8Array | null {
+export function readCheckpointFile(userDataPath: string, documentId: string): Uint8Array | null {
   const dir = join(userDataPath, 'journals');
   const safe = documentId.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64) || 'session';
   const path = join(dir, `${safe}.psy.bin`);
@@ -197,9 +190,7 @@ export function writeMidStrokeKillScenario(
   json: string;
 } {
   const commits = opts.commits ?? 3;
-  const records: Record<string, unknown>[] = [
-    { kind: 'open', documentId, revision: 0, wallMs: 1 },
-  ];
+  const records: Record<string, unknown>[] = [{ kind: 'open', documentId, revision: 0, wallMs: 1 }];
   let lastCheckpoint: number | null = null;
   for (let i = 0; i < commits; i++) {
     records.push({

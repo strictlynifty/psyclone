@@ -17,10 +17,7 @@ import {
   unpinPaintSnapshot,
   getPaintSnapshotBytes,
 } from '../../history/paintSnapshots.js';
-import {
-  journalSummary,
-  loadJournal,
-} from '../../history/crashJournal.js';
+import { journalSummary, loadJournal } from '../../history/crashJournal.js';
 import {
   listPaintRedoLabels,
   listPaintUndoLabels,
@@ -39,16 +36,10 @@ import {
 export function HistoryPanel(): ReactNode {
   const msg = useSessionStore((s) => s.statusMessage);
   const revision = useSessionStore((s) => s.document.revision);
-  const [pins, setPins] = useState<readonly PaintSnapshotMeta[]>(() =>
-    listPaintSnapshots(),
-  );
+  const [pins, setPins] = useState<readonly PaintSnapshotMeta[]>(() => listPaintSnapshots());
   const [undoInfo, setUndoInfo] = useState<PaintUndoInfo | null>(null);
-  const [labels, setLabels] = useState<readonly string[]>(() =>
-    listPaintUndoLabels(),
-  );
-  const [redoLabels, setRedoLabels] = useState<readonly string[]>(() =>
-    listPaintRedoLabels(),
-  );
+  const [labels, setLabels] = useState<readonly string[]>(() => listPaintUndoLabels());
+  const [redoLabels, setRedoLabels] = useState<readonly string[]>(() => listPaintRedoLabels());
   const journalInfo = journalSummary(loadJournal());
   const refresh = useCallback(() => {
     setPins(listPaintSnapshots());
@@ -96,9 +87,7 @@ export function HistoryPanel(): ReactNode {
     refresh();
     useSessionStore
       .getState()
-      .setStatusMessage(
-        `Pinned “${meta.label}” · ${formatSnapshotSize(meta.byteLength)}`,
-      );
+      .setStatusMessage(`Pinned “${meta.label}” · ${formatSnapshotSize(meta.byteLength)}`);
   }, [refresh]);
 
   const restore = useCallback(
@@ -122,28 +111,18 @@ export function HistoryPanel(): ReactNode {
       } else {
         useSessionStore.getState().markDirty();
       }
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       const doc = useSessionStore.getState().document;
       const v = useSessionStore.getState().view;
       if (canvas) {
-        await coreFlattenToCanvas(
-          canvas,
-          doc.width,
-          doc.height,
-          v.zoom,
-          v.panX,
-          v.panY,
-          { preferDirty: false },
-        );
+        await coreFlattenToCanvas(canvas, doc.width, doc.height, v.zoom, v.panX, v.panY, {
+          preferDirty: false,
+        });
       }
       const pin = pins.find((p) => p.id === id);
       useSessionStore
         .getState()
-        .setStatusMessage(
-          `Restored snapshot “${pin?.label ?? id}” (paint host · structure kept)`,
-        );
+        .setStatusMessage(`Restored snapshot “${pin?.label ?? id}” (paint host · structure kept)`);
     },
     [pins],
   );

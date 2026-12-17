@@ -1,4 +1,4 @@
-﻿//! Soft proof + gamut warning — **P6-19**.
+//! Soft proof + gamut warning — **P6-19**.
 //! Honest about Chromium display-profile limits (R4).
 
 #![allow(missing_docs)]
@@ -43,9 +43,8 @@ pub fn gamut_warning_mask(rgb: &[f32], n: usize, mask: &mut [u8]) {
         let r = rgb.get(i * 3).copied().unwrap_or(0.0);
         let g = rgb.get(i * 3 + 1).copied().unwrap_or(0.0);
         let b = rgb.get(i * 3 + 2).copied().unwrap_or(0.0);
-        let oog = !(0.0..=1.0).contains(&r)
-            || !(0.0..=1.0).contains(&g)
-            || !(0.0..=1.0).contains(&b);
+        let oog =
+            !(0.0..=1.0).contains(&r) || !(0.0..=1.0).contains(&g) || !(0.0..=1.0).contains(&b);
         if let Some(slot) = mask.get_mut(i) {
             *slot = u8::from(oog) * 255;
         }

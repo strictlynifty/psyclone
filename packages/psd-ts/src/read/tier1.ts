@@ -8,11 +8,7 @@
  * Must never run on the main thread for large files (`07` §7.6) — call from a worker.
  */
 
-import {
-  packbitsDecodeRow,
-  scanHasRealMergedData,
-  toU8,
-} from './binary.js';
+import { packbitsDecodeRow, scanHasRealMergedData, toU8 } from './binary.js';
 import { PsdReadError } from './errors.js';
 
 export type PsdColorMode =
@@ -63,9 +59,7 @@ const COLOR_MODES: Record<number, PsdColorMode> = {
 /** True when the buffer starts with `8BPS`. */
 export function sniffPsdSignature(buf: ArrayBufferView | ArrayBuffer): boolean {
   const u8 = toU8(buf);
-  return (
-    u8.length >= 4 && u8[0] === 0x38 && u8[1] === 0x42 && u8[2] === 0x50 && u8[3] === 0x53
-  );
+  return u8.length >= 4 && u8[0] === 0x38 && u8[1] === 0x42 && u8[2] === 0x50 && u8[3] === 0x53;
 }
 
 /** Parse only the 26-byte header. */
@@ -135,9 +129,7 @@ export function readPsdTier1(buf: ArrayBufferView | ArrayBuffer): PsdTier1Result
   }
 
   if (off + 4 > u8.length) throw new PsdReadError('truncated', 'cut off before layer section');
-  const layerSecLen = header.isPsb
-    ? Number(view.getBigUint64(off))
-    : view.getUint32(off);
+  const layerSecLen = header.isPsb ? Number(view.getBigUint64(off)) : view.getUint32(off);
   off += header.isPsb ? 8 : 4;
   off += layerSecLen;
 
@@ -152,10 +144,7 @@ export function readPsdTier1(buf: ArrayBufferView | ArrayBuffer): PsdTier1Result
     );
   }
   if (header.colorMode !== 'rgb' && header.colorMode !== 'grayscale') {
-    throw new PsdReadError(
-      'mode',
-      `Tier 1 supports RGB/Gray only (got ${header.colorMode})`,
-    );
+    throw new PsdReadError('mode', `Tier 1 supports RGB/Gray only (got ${header.colorMode})`);
   }
 
   const ch = header.channels;

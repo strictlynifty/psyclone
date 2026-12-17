@@ -77,12 +77,7 @@ impl PatternStore {
 
 /// Sample pattern at document point with optional scale/offset (tile wrap).
 #[must_use]
-pub fn sample_pattern_rgba(
-    def: &PatternDef,
-    x: f32,
-    y: f32,
-    scale: f32,
-) -> [u8; 4] {
+pub fn sample_pattern_rgba(def: &PatternDef, x: f32, y: f32, scale: f32) -> [u8; 4] {
     let Some(rgba) = def.rgba.as_ref() else {
         return [0, 0, 0, 0];
     };

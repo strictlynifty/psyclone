@@ -69,9 +69,7 @@ describe('compsSession', () => {
 
   it('toggles capture flags', () => {
     const id = newComp('X', {});
-    expect(setCompCaptureFlags(id, { position: true, visibility: false })).toBe(
-      true,
-    );
+    expect(setCompCaptureFlags(id, { position: true, visibility: false })).toBe(true);
     const c = listComps()[0]!;
     expect(c.visibility).toBe(false);
     expect(c.position).toBe(true);

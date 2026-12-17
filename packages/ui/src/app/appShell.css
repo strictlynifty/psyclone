@@ -525,6 +525,88 @@ html[data-psy-screen-mode='2'] .psy-menu-bar {
   display: none;
 }
 
+/* Web-shell menu bar (the Electron shell uses the native menu instead).
+   `02` §10 owns the menu structure; the entries come from CommandRegistry. */
+.psy-menu-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--psy-bg-panel);
+  border-bottom: 1px solid var(--psy-border-subtle);
+  font-size: 13px;
+  user-select: none;
+  position: relative;
+  z-index: 40;
+}
+
+.psy-menu-top {
+  position: relative;
+}
+
+.psy-menu-top-btn {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 4px 10px;
+  height: 100%;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.psy-menu-top-btn[aria-expanded='true'],
+.psy-menu-top-btn:hover {
+  background: var(--psy-bg-raised, color-mix(in srgb, var(--psy-accent) 10%, transparent));
+}
+
+.psy-menu-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 240px;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--psy-bg-panel);
+  border: 1px solid var(--psy-border-subtle);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  padding: 4px 0;
+  z-index: 50;
+}
+
+.psy-menu-item {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 5px 14px;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.psy-menu-item:hover:not(:disabled),
+.psy-menu-item:focus-visible {
+  background: var(--psy-accent-subtle, color-mix(in srgb, var(--psy-accent) 18%, transparent));
+  outline: none;
+}
+
+.psy-menu-item:disabled {
+  color: var(--psy-text-disabled, color-mix(in srgb, currentColor 40%, transparent));
+  cursor: not-allowed;
+}
+
+.psy-menu-item-accel {
+  color: var(--psy-text-secondary);
+  font-size: 12px;
+}
+
 .psy-tool-btn {
   position: relative;
   width: 36px;
@@ -1458,13 +1540,7 @@ html[data-psy-screen-mode='2'] .psy-menu-bar {
   height: 240px;
   border: 1px dashed var(--psy-accent, #5b9bd5);
   border-radius: 4px;
-  background: repeating-linear-gradient(
-    45deg,
-    #1a1a1e,
-    #1a1a1e 8px,
-    #222228 8px,
-    #222228 16px
-  );
+  background: repeating-linear-gradient(45deg, #1a1a1e, #1a1a1e 8px, #222228 8px, #222228 16px);
   cursor: crosshair;
   touch-action: none;
 }

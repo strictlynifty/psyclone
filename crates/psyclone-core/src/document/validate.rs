@@ -134,16 +134,14 @@ pub fn validate_document(doc: &Document) -> Vec<Violation> {
                     ));
                 }
             }
-            (Some(p_id), Some(p_h)) => {
-                match doc.layers.get(*p_h) {
-                    Some(p) if p.id == p_id => {}
-                    _ => out.push(Violation::err(
-                        "INV-41",
-                        "tree.parent disagrees with position.parent",
-                        Some(layer.id),
-                    )),
-                }
-            }
+            (Some(p_id), Some(p_h)) => match doc.layers.get(*p_h) {
+                Some(p) if p.id == p_id => {}
+                _ => out.push(Violation::err(
+                    "INV-41",
+                    "tree.parent disagrees with position.parent",
+                    Some(layer.id),
+                )),
+            },
             _ => out.push(Violation::err(
                 "INV-41",
                 "tree.parent / position.parent mismatch",

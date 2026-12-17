@@ -14,9 +14,7 @@ import { shapeToolSettings } from '../../viewport/useShapeTool.js';
 export function ShapePropertiesPanel(): ReactNode {
   const activeId = useSessionStore((s) => s.document.activeLayerId);
   const layer = useSessionStore((s) =>
-    s.document.activeLayerId
-      ? s.document.layers[s.document.activeLayerId]
-      : undefined,
+    s.document.activeLayerId ? s.document.layers[s.document.activeLayerId] : undefined,
   );
   const meta = layer?.kind === 'shape' ? layer.shapeMeta : undefined;
 
@@ -34,9 +32,7 @@ export function ShapePropertiesPanel(): ReactNode {
   useEffect(() => {
     if (meta) {
       const k = (
-        ['rect', 'ellipse', 'polygon', 'line'].includes(meta.shapeKind)
-          ? meta.shapeKind
-          : 'rect'
+        ['rect', 'ellipse', 'polygon', 'line'].includes(meta.shapeKind) ? meta.shapeKind : 'rect'
       ) as ShapeKind;
       setKind(k);
       setFill(meta.fill);
@@ -194,20 +190,12 @@ export function ShapePropertiesPanel(): ReactNode {
           dirty: true,
         });
       }
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-testid="document-canvas"]',
-      );
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
       const v = useSessionStore.getState().view;
       if (ok && canvas) {
-        await coreFlattenToCanvas(
-          canvas,
-          d.width,
-          d.height,
-          v.zoom,
-          v.panX,
-          v.panY,
-          { preferDirty: false },
-        );
+        await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
+          preferDirty: false,
+        });
       }
       useSessionStore
         .getState()

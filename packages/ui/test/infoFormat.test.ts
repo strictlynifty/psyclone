@@ -16,9 +16,7 @@ describe('infoFormat', () => {
 
   it('formats selection and pointer', () => {
     expect(formatSelectionBounds(null)).toBe('None');
-    expect(
-      formatSelectionBounds({ x: 1, y: 2, width: 10, height: 20 }),
-    ).toBe('1, 2 · 10×20');
+    expect(formatSelectionBounds({ x: 1, y: 2, width: 10, height: 20 })).toBe('1, 2 · 10×20');
     expect(formatPointer(null)).toBe('—, —');
     expect(formatPointer({ x: 5, y: 9 })).toBe('5, 9');
   });

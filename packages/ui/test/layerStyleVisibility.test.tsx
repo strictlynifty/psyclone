@@ -8,9 +8,7 @@ import { LayerStyleDialog } from '../src/panels/style/LayerStyleDialog.js';
 
 describe('LayerStyleDialog effect visibility P3-07', () => {
   it('renders per-effect visibility checkboxes for all tabs', () => {
-    render(
-      <LayerStyleDialog open onClose={() => {}} onApply={() => {}} onCommand={() => {}} />,
-    );
+    render(<LayerStyleDialog open onClose={() => {}} onApply={() => {}} onCommand={() => {}} />);
     expect(screen.getByTestId('style-vis-dropShadow')).toBeTruthy();
     expect(screen.getByTestId('style-vis-bevelEmboss')).toBeTruthy();
     expect(screen.getByTestId('global-light-panel')).toBeTruthy();

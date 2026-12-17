@@ -1,11 +1,7 @@
-﻿import { readFileSync, writeFileSync, existsSync } from "fs";
-import { join } from "path";
+﻿import { readFileSync, writeFileSync, existsSync } from 'fs';
 
-const host = existsSync("bench/host-measurement.json")
-  ? JSON.parse(readFileSync("bench/host-measurement.json", "utf8"))
-  : { benches: {} };
-const baseline = existsSync("bench/baseline.json")
-  ? JSON.parse(readFileSync("bench/baseline.json", "utf8"))
+const host = existsSync('bench/host-measurement.json')
+  ? JSON.parse(readFileSync('bench/host-measurement.json', 'utf8'))
   : { benches: {} };
 
 const stamp = new Date().toISOString();
@@ -43,12 +39,11 @@ for (const k of keys) {
 if (!keys.length) md += `| _(none harvested)_ | — | run cargo bench |\n`;
 
 md += `\n### Highlights vs seed baseline\n\n`;
-const rep = host.benches["tile-store/repeat-write/128"];
-const base = baseline.benches?.["tile-store/repeat-write/128"];
+const rep = host.benches['tile-store/repeat-write/128'];
 if (rep) {
   md += `- **tile-store/repeat-write/128**: median **${(rep.medianMs * 1000).toFixed(3)} µs** (seed baseline was ~0.0005 ms = 0.5 µs — same order).\n`;
 }
-const br = host.benches["boundary-roundtrip/submit/256"];
+const br = host.benches['boundary-roundtrip/submit/256'];
 if (br) {
   md += `- **boundary-roundtrip/submit/256**: median **${br.medianMs.toFixed(4)} ms** (seed ~0.05 ms; host ~${br.medianMs.toFixed(3)} ms).\n`;
 }
@@ -64,10 +59,10 @@ md += `## B.1 budget table (product UI — not measured end-to-end here)\n\n`;
 md += `Hard budgets for brush/frame/UI still need Electron + real stroke path. Core microbenches do **not** close P1–P4.\n\n`;
 md += `| ID | Hard | Status on this host |\n|---|---|---|\n`;
 const b1 = [
-  ["P1", "32 ms brush p2p", "UNMEASURED (needs Electron stroke)"],
-  ["P3", "16.7 ms frame paint", "UNMEASURED"],
-  ["P8", "PSD open", "corpus open via CLI only"],
-  ["core", "tile/boundary", "MEASURED — see criterion table"],
+  ['P1', '32 ms brush p2p', 'UNMEASURED (needs Electron stroke)'],
+  ['P3', '16.7 ms frame paint', 'UNMEASURED'],
+  ['P8', 'PSD open', 'corpus open via CLI only'],
+  ['core', 'tile/boundary', 'MEASURED — see criterion table'],
 ];
 for (const [id, hard, st] of b1) {
   md += `| ${id} | ${hard} | ${st} |\n`;
@@ -79,14 +74,14 @@ md += `2. **A6 formats** RGBA16F and RGBA32F render + filter on hardware.\n`;
 md += `3. Product should default ladder to WebGL2 here; WebGPU remains future when browser exposes it.\n`;
 md += `4. iPad: still needs device measurement; desktop GPU work can proceed on WebGL2.\n\n`;
 md += `## Commands re-run\n\n`;
-md += "```\\n";
-md += "node tests/e2e/probe-gpu.mjs\\n";
-md += "cargo bench -p psyclone-bench --bench tile_store -- --sample-size 20\\n";
-md += "cargo bench -p psyclone-bench --bench boundary_roundtrip -- --sample-size 15\\n";
-md += "cargo bench -p psyclone-bench --bench frame_recorder -- --sample-size 12\\n";
-md += "node tools/perf-report/harvest-criterion.mjs\\n";
-md += "npx vitest run packages/gpu/test\\n";
-md += "```\\n";
+md += '```\\n';
+md += 'node tests/e2e/probe-gpu.mjs\\n';
+md += 'cargo bench -p psyclone-bench --bench tile_store -- --sample-size 20\\n';
+md += 'cargo bench -p psyclone-bench --bench boundary_roundtrip -- --sample-size 15\\n';
+md += 'cargo bench -p psyclone-bench --bench frame_recorder -- --sample-size 12\\n';
+md += 'node tools/perf-report/harvest-criterion.mjs\\n';
+md += 'npx vitest run packages/gpu/test\\n';
+md += '```\\n';
 
-writeFileSync("bench/report-phase5.md", md.replace(/\\\\n/g, "\n"));
-console.log("wrote bench/report-phase5.md");
+writeFileSync('bench/report-phase5.md', md.replace(/\\\\n/g, '\n'));
+console.log('wrote bench/report-phase5.md');

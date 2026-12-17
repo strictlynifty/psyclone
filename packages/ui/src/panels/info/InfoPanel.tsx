@@ -25,10 +25,7 @@ import {
   type ColorSampler,
 } from '../../color/colorSamplers.js';
 import { t } from '../../i18n/index.js';
-import {
-  coreSamplePixel,
-  isCorePaintAvailable,
-} from '../../viewport/corePaint.js';
+import { coreSamplePixel, isCorePaintAvailable } from '../../viewport/corePaint.js';
 import { formatHex, formatRgbLine } from './infoFormat.js';
 
 function rgbaToHex(r: number, g: number, b: number): string {
@@ -48,9 +45,7 @@ export function InfoPanel(): ReactNode {
     b: number;
     a: number;
   } | null>(null);
-  const [samplers, setSamplers] = useState<readonly ColorSampler[]>(() =>
-    listColorSamplers(),
-  );
+  const [samplers, setSamplers] = useState<readonly ColorSampler[]>(() => listColorSamplers());
 
   // Sync sampler list when pins change.
   useEffect(() => {
@@ -95,8 +90,7 @@ export function InfoPanel(): ReactNode {
     };
   }, [pointer?.x, pointer?.y, doc.revision]);
 
-  const activeName =
-    doc.layers[doc.activeLayerId ?? '']?.name ?? '—';
+  const activeName = doc.layers[doc.activeLayerId ?? '']?.name ?? '—';
   const zoomPct = Math.round(view.zoom * 100);
 
   return (
@@ -111,9 +105,7 @@ export function InfoPanel(): ReactNode {
           <dt>{t('info.mode')}</dt>
           <dd data-testid="info-mode">RGB / 8-bit</dd>
           <dt>{t('info.profile')}</dt>
-          <dd data-testid="info-profile">
-            {doc.colorSpace ?? 'srgb'}
-          </dd>
+          <dd data-testid="info-profile">{doc.colorSpace ?? 'srgb'}</dd>
           <dt>{t('panel.layers')}</dt>
           <dd data-testid="info-layer-count">{doc.roots.length}</dd>
           <dt>{t('info.active')}</dt>
@@ -133,9 +125,7 @@ export function InfoPanel(): ReactNode {
           <dd data-testid="info-y">{pointer ? pointer.y : '—'}</dd>
           <dt>RGB</dt>
           <dd data-testid="info-rgb">
-            {sample
-              ? formatRgbLine(sample.r, sample.g, sample.b, sample.a)
-              : '—'}
+            {sample ? formatRgbLine(sample.r, sample.g, sample.b, sample.a) : '—'}
           </dd>
           <dt>{t('a11y.hex')}</dt>
           <dd data-testid="info-hex">
@@ -165,9 +155,7 @@ export function InfoPanel(): ReactNode {
         <h3 className="psy-panel-heading">
           {t('info.samplers')} ({samplers.length}/{MAX_COLOR_SAMPLERS})
         </h3>
-        <p className="psy-panel-hint">
-          {t('info.samplersHint', { max: MAX_COLOR_SAMPLERS })}
-        </p>
+        <p className="psy-panel-hint">{t('info.samplersHint', { max: MAX_COLOR_SAMPLERS })}</p>
         <button
           type="button"
           className="psy-layer-blend"
@@ -177,18 +165,11 @@ export function InfoPanel(): ReactNode {
             if (!pointer || !isCorePaintAvailable()) return;
             void coreSamplePixel(pointer.x, pointer.y).then((px) => {
               if (!px) return;
-              addColorSampler(pointer.x, pointer.y, [
-                px[0],
-                px[1],
-                px[2],
-                px[3],
-              ]);
+              addColorSampler(pointer.x, pointer.y, [px[0], px[1], px[2], px[3]]);
               setSamplers([...listColorSamplers()]);
               useSessionStore
                 .getState()
-                .setStatusMessage(
-                  `Colour Sampler @ (${pointer.x},${pointer.y})`,
-                );
+                .setStatusMessage(`Colour Sampler @ (${pointer.x},${pointer.y})`);
             });
           }}
         >

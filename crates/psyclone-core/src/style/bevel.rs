@@ -154,7 +154,9 @@ pub fn apply_bevel_smooth_alpha(
                         lit *= 0.3;
                     }
                 }
-                BevelStyle::InnerBevel | BevelStyle::Emboss | BevelStyle::PillowEmboss
+                BevelStyle::InnerBevel
+                | BevelStyle::Emboss
+                | BevelStyle::PillowEmboss
                 | BevelStyle::StrokeEmboss => {}
             }
             let i = (y * wi + x) as usize;

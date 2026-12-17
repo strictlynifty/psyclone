@@ -41,9 +41,7 @@ function isPaintLayer(L: MirrorLayer): boolean {
 /**
  * Bottom-first PSD layer stack: for each group emit divider → children → open/closed marker.
  */
-export function flattenMirrorToPsdWriteOrder(
-  doc: DocumentMirror,
-): PsdWriteOrderEntry[] {
+export function flattenMirrorToPsdWriteOrder(doc: DocumentMirror): PsdWriteOrderEntry[] {
   const out: PsdWriteOrderEntry[] = [];
 
   const walk = (ids: readonly string[]): void => {
@@ -88,10 +86,6 @@ export function flattenMirrorToPsdWriteOrder(
 }
 
 /** Pixel mirror ids in write order (same as collectMirrorPixelIds when trees match). */
-export function pixelIdsFromWriteOrder(
-  entries: readonly PsdWriteOrderEntry[],
-): string[] {
-  return entries
-    .filter((e): e is PsdWriteOrderPixel => e.kind === 'pixel')
-    .map((e) => e.mirrorId);
+export function pixelIdsFromWriteOrder(entries: readonly PsdWriteOrderEntry[]): string[] {
+  return entries.filter((e): e is PsdWriteOrderPixel => e.kind === 'pixel').map((e) => e.mirrorId);
 }

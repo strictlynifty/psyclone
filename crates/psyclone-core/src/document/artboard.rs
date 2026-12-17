@@ -21,19 +21,14 @@ use serde::{Deserialize, Serialize};
 use psyclone_protocol::DocRect;
 
 /// Background fill policy for an artboard canvas region.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ArtboardBackground {
     Transparent,
+    #[default]
     White,
     Black,
     Custom,
-}
-
-impl Default for ArtboardBackground {
-    fn default() -> Self {
-        Self::White
-    }
 }
 
 /// One artboard. Identity is a stable string (ULID or host-minted).
@@ -310,9 +305,8 @@ pub fn seed_artboards(
 ) {
     doc.artboards.boards = boards;
     doc.artboards.membership = membership;
-    doc.artboards.active_id = active_id.or_else(|| {
-        doc.artboards.boards.first().map(|b| b.id.clone())
-    });
+    doc.artboards.active_id =
+        active_id.or_else(|| doc.artboards.boards.first().map(|b| b.id.clone()));
     doc.revision = doc.revision.saturating_add(1);
 }
 
@@ -332,7 +326,7 @@ pub fn clear_artboards(doc: &mut super::Document) {
 pub fn reparent_members_into_groups(
     doc: &mut super::Document,
 ) -> Result<(u32, u32), psyclone_protocol::PsyError> {
-    use crate::document::{first_frac, Layer};
+    use crate::document::{Layer, first_frac};
     use psyclone_protocol::{LayerId, LayerPosition, Ulid};
 
     let mut groups_created = 0u32;
@@ -345,7 +339,12 @@ pub fn reparent_members_into_groups(
             .iter()
             .find(|b| b.id == *bid)
             .and_then(|b| b.group_layer_id.as_ref())
-            .map(|gid| LayerId::parse(gid).ok().and_then(|id| doc.layers.get_by_id(id)).is_none())
+            .map(|gid| {
+                LayerId::parse(gid)
+                    .ok()
+                    .and_then(|id| doc.layers.get_by_id(id))
+                    .is_none()
+            })
             .unwrap_or(true);
         if !needs_group {
             continue;
@@ -676,7 +675,10 @@ mod tests {
         );
         let id = auto_nest_layer(&mut d, "layer-a", 60, 60);
         assert_eq!(id.as_deref(), Some("small"));
-        assert_eq!(d.artboards.membership.get("layer-a").map(String::as_str), Some("small"));
+        assert_eq!(
+            d.artboards.membership.get("layer-a").map(String::as_str),
+            Some("small")
+        );
         let gone = auto_nest_layer(&mut d, "layer-a", 500, 500);
         assert!(gone.is_none());
         assert!(!d.artboards.membership.contains_key("layer-a"));
@@ -703,7 +705,7 @@ mod tests {
 
     #[test]
     fn seed_and_reparent_members() {
-        use crate::document::{first_frac, Layer};
+        use crate::document::{Layer, first_frac};
         use crate::tiles::TileStoreId;
         use psyclone_protocol::{LayerId, LayerPosition, Ulid};
 
@@ -754,7 +756,10 @@ mod tests {
             Some("x".into()),
         );
         assert_eq!(d.artboards.boards.len(), 1);
-        assert_eq!(d.artboards.membership.get("L").map(String::as_str), Some("x"));
+        assert_eq!(
+            d.artboards.membership.get("L").map(String::as_str),
+            Some("x")
+        );
         clear_artboards(&mut d);
         assert!(d.artboards.boards.is_empty());
     }

@@ -10,19 +10,12 @@
  * Writes `candidates.manifest.json` next to the candidate dir.
  */
 import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
 const outDir =
-  process.env.PSYCLONE_STYLE_GOLDENS ||
-  join(root, 'tests/golden/style-fidelity/candidates');
+  process.env.PSYCLONE_STYLE_GOLDENS || join(root, 'tests/golden/style-fidelity/candidates');
 
 if (!existsSync(outDir) || !statSync(outDir).isDirectory()) {
   console.error(JSON.stringify({ ok: false, error: 'missing candidate dir', outDir }));
@@ -66,8 +59,7 @@ const manifest = {
   generatedAt: new Date().toISOString(),
   outDir,
   wroteGoldens: false,
-  note:
-    'Candidates only (*.out.rgba). Place PS case-NN.rgba goldens separately; never rename these to .rgba.',
+  note: 'Candidates only (*.out.rgba). Place PS case-NN.rgba goldens separately; never rename these to .rgba.',
   cases: cases.length,
   expectedCases: 40,
   complete: cases.length >= 40,

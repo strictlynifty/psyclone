@@ -13,10 +13,7 @@ import {
 } from '@psyclone/platform';
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  applyChromePrefs,
-  loadPrefsJson,
-} from '../../prefs/applyChromePrefs.js';
+import { applyChromePrefs, loadPrefsJson } from '../../prefs/applyChromePrefs.js';
 import { createHudSources } from '../../perf/hud/hudSources.js';
 import {
   getProxySession,
@@ -50,9 +47,7 @@ const DENSITY: { id: UiDensity; labelKey: string }[] = [
 export function PreferencesPanel(): ReactNode {
   const store = useMemo(() => {
     const raw = loadPrefsJson();
-    return raw
-      ? PrefsStore.fromJSON('user', raw)
-      : new PrefsStore('user', DEFAULT_PREFS);
+    return raw ? PrefsStore.fromJSON('user', raw) : new PrefsStore('user', DEFAULT_PREFS);
   }, []);
   const [prefs, setPrefs] = useState<PrefsV1>(() => store.get());
   const [budgetBytes, setBudgetBytes] = useState(
@@ -60,9 +55,7 @@ export function PreferencesPanel(): ReactNode {
   );
   const [residentBytes, setResidentBytes] = useState(0);
   const [pinnedBytes, setPinnedBytes] = useState(0);
-  const [fsyncPolicy, setFsyncPolicy] = useState<'batch' | 'everyPut' | 'never'>(
-    'batch',
-  );
+  const [fsyncPolicy, setFsyncPolicy] = useState<'batch' | 'everyPut' | 'never'>('batch');
   const [dabPrecision, setDabPrecision] = useState(3);
   const [locale, setLocaleUi] = useState<LocaleId>(() => initLocale());
 
@@ -143,9 +136,7 @@ export function PreferencesPanel(): ReactNode {
           onChange={(e) => {
             const next = setLocale(e.target.value);
             setLocaleUi(next);
-            useSessionStore
-              .getState()
-              .setStatusMessage(`${t('prefs.language')}: ${next}`);
+            useSessionStore.getState().setStatusMessage(`${t('prefs.language')}: ${next}`);
           }}
         >
           {SUPPORTED_LOCALES.map((l) => (
@@ -259,8 +250,7 @@ export function PreferencesPanel(): ReactNode {
         </select>
       </label>
       <p className="psy-panel-hint">
-        Brightness maps to dark/light chrome (mockup four rungs). Prefs persist
-        in localStorage.
+        Brightness maps to dark/light chrome (mockup four rungs). Prefs persist in localStorage.
       </p>
       <hr />
       <h3 className="psy-panel-heading" id="prefs-performance">

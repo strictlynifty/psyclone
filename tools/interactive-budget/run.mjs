@@ -55,8 +55,7 @@ const report = {
   roiUnderGate: roiMs < 100,
   fullUnderGate: full < 100,
   scenarios: scenarioResults,
-  note:
-    'ROI + empty-layer skip path is the interactive path. Full canvas 60L not claimed under 100ms without measurement.',
+  note: 'ROI + empty-layer skip path is the interactive path. Full canvas 60L not claimed under 100ms without measurement.',
   related: [
     'packages/ui/test/interactiveWallClock.test.ts',
     'crates/psyclone-core paint empty-layer skip',

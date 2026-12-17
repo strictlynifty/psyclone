@@ -1,11 +1,6 @@
 ﻿import { describe, expect, it } from 'vitest';
 
-import {
-  ingestPsd,
-  layersToTree,
-  readPsdTier2,
-  writePsdTier2,
-} from '../src/index.js';
+import { ingestPsd, layersToTree, readPsdTier2, writePsdTier2 } from '../src/index.js';
 
 function solid(w: number, h: number, r: number, g: number, b: number, a = 255) {
   const rgba = new Uint8Array(w * h * 4);
@@ -106,8 +101,6 @@ describe('PSD multi-layer fidelity harness', () => {
     expect(child?.opacity).toBe(200);
     expect(child?.mask).not.toBeNull();
     expect(child?.taggedBlocks.psyS?.length).toBeGreaterThan(0);
-    expect(ing.notes.some((n) => n.includes('psyS') || n.includes('mask'))).toBe(
-      true,
-    );
+    expect(ing.notes.some((n) => n.includes('psyS') || n.includes('mask'))).toBe(true);
   });
 });

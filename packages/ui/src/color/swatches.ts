@@ -39,9 +39,7 @@ export function normalizeHex(hex: string): string | null {
 }
 
 export function loadSwatches(
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): string[] {
   if (!storage) return [...DEFAULT_SWATCHES];
   try {
@@ -64,34 +62,23 @@ export function loadSwatches(
 
 export function saveSwatches(
   swatches: readonly string[],
-  storage: Storage | null = typeof localStorage !== 'undefined'
-    ? localStorage
-    : null,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
 ): void {
   if (!storage) return;
   try {
-    storage.setItem(
-      SWATCHES_STORAGE_KEY,
-      JSON.stringify(swatches.slice(0, SWATCHES_MAX)),
-    );
+    storage.setItem(SWATCHES_STORAGE_KEY, JSON.stringify(swatches.slice(0, SWATCHES_MAX)));
   } catch {
     /* private mode */
   }
 }
 
-export function addSwatch(
-  hex: string,
-  current: readonly string[],
-): string[] | null {
+export function addSwatch(hex: string, current: readonly string[]): string[] | null {
   const h = normalizeHex(hex);
   if (!h) return null;
   return [h, ...current.filter((c) => c !== h)].slice(0, SWATCHES_MAX);
 }
 
-export function removeSwatch(
-  hex: string,
-  current: readonly string[],
-): string[] {
+export function removeSwatch(hex: string, current: readonly string[]): string[] {
   const h = normalizeHex(hex);
   if (!h) return [...current];
   return current.filter((c) => c !== h);

@@ -1,10 +1,10 @@
 //! Derived layer tree + document — **P1-07**, `04` §3.1–§3.2, ADR-030/031.
 
 use hashbrown::HashMap;
-use serde::{Deserialize, Serialize};
 use psyclone_protocol::{
     DocumentId, LayerHandle, LayerId, LayerPosition, PsyError, PsyErrorCode, PsyResult, Ulid,
 };
+use serde::{Deserialize, Serialize};
 
 use super::arena::{Layer, LayerArena, LayerBody};
 use super::blend::BlendMode;
@@ -139,9 +139,10 @@ impl Document {
 
     /// Set position (reparent/reorder) on one layer. Bumps revision.
     pub fn set_position(&mut self, id: LayerId, position: LayerPosition) -> PsyResult<()> {
-        let layer = self.layers.get_by_id_mut(id).ok_or_else(|| {
-            PsyError::new(PsyErrorCode::InvalidDocument, "layer not found")
-        })?;
+        let layer = self
+            .layers
+            .get_by_id_mut(id)
+            .ok_or_else(|| PsyError::new(PsyErrorCode::InvalidDocument, "layer not found"))?;
         layer.position = position;
         self.rebuild_tree();
         self.revision = self.revision.saturating_add(1);
@@ -163,10 +164,11 @@ impl Document {
             match layer.position.parent {
                 None => roots.push((layer.position.frac.clone(), h, layer.id)),
                 Some(p) => {
-                    by_parent
-                        .entry(p)
-                        .or_default()
-                        .push((layer.position.frac.clone(), h, layer.id));
+                    by_parent.entry(p).or_default().push((
+                        layer.position.frac.clone(),
+                        h,
+                        layer.id,
+                    ));
                 }
             }
         }
@@ -198,17 +200,12 @@ impl Document {
             // can't mutably update body while iterating — second pass via handles
             let _ = layer;
         }
-        let group_kids: Vec<(LayerHandle, Vec<LayerHandle>)> = tree
-            .children
-            .iter()
-            .map(|(k, v)| (*k, v.clone()))
-            .collect();
+        let group_kids: Vec<(LayerHandle, Vec<LayerHandle>)> =
+            tree.children.iter().map(|(k, v)| (*k, v.clone())).collect();
         for (g_h, kids) in group_kids {
             if let Some(layer) = self.layers.get_mut(g_h)
                 && let LayerBody::Group {
-                    children,
-                    isolated,
-                    ..
+                    children, isolated, ..
                 } = &mut layer.body
             {
                 *children = kids;
@@ -229,11 +226,10 @@ impl Document {
     pub fn assert_valid(&self) -> PsyResult<()> {
         for v in self.validate() {
             if v.severity == super::validate::Severity::Error {
-                return Err(PsyError::new(
-                    PsyErrorCode::InvariantViolation,
-                    v.message.clone(),
-                )
-                .with_context("inv", v.inv.as_str()));
+                return Err(
+                    PsyError::new(PsyErrorCode::InvariantViolation, v.message.clone())
+                        .with_context("inv", v.inv.as_str()),
+                );
             }
         }
         Ok(())
@@ -288,12 +284,8 @@ mod tests {
         let g = lid(20);
         let c = lid(21);
         let gf = first_frac().unwrap();
-        doc.insert_layer(Layer::group(
-            g,
-            LayerPosition::new(None, gf),
-            "Group",
-        ))
-        .unwrap();
+        doc.insert_layer(Layer::group(g, LayerPosition::new(None, gf), "Group"))
+            .unwrap();
         let cf = first_frac().unwrap();
         doc.insert_layer(Layer::pixel(
             c,

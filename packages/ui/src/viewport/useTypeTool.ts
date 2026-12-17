@@ -38,22 +38,10 @@ import {
   type WarpStyle,
 } from '../tools/type/textWarp.js';
 import { applySoftTypeMaskFromRaster } from '../tools/type/typeMaskSelect.js';
-import {
-  wrapTextByWidthFn,
-  wrapTextWithAdvances,
-} from '../tools/type/textLayout.js';
-import {
-  applyAntiAliasRgba,
-  type AntiAliasMethod,
-} from '../tools/type/typeConvert.js';
-import {
-  applyTypeToolIdToSettings,
-  isTypeToolId,
-} from '../tools/typeToolIds.js';
-import {
-  coerceRunsForText,
-  primaryRunStyle,
-} from '../tools/type/typeStyleRuns.js';
+import { wrapTextByWidthFn, wrapTextWithAdvances } from '../tools/type/textLayout.js';
+import { applyAntiAliasRgba, type AntiAliasMethod } from '../tools/type/typeConvert.js';
+import { applyTypeToolIdToSettings, isTypeToolId } from '../tools/typeToolIds.js';
+import { coerceRunsForText, primaryRunStyle } from '../tools/type/typeStyleRuns.js';
 
 /**
  * Justify a single line by distributing extra width across word gaps
@@ -67,8 +55,7 @@ export function justifiedWordPositions(
 ): number[] {
   if (words.length === 0) return [];
   if (words.length === 1) return [0];
-  const natural =
-    wordWidths.reduce((a, b) => a + b, 0) + letterSpacing * (words.length - 1);
+  const natural = wordWidths.reduce((a, b) => a + b, 0) + letterSpacing * (words.length - 1);
   const extra = Math.max(0, targetWidth - natural);
   const gap = letterSpacing + extra / (words.length - 1);
   const xs: number[] = [0];
@@ -304,19 +291,14 @@ export function rasterizeTextRgba(
   const scaleX = Math.max(1, typeToolSettings.scaleX) / 100;
   const scaleY = Math.max(1, typeToolSettings.scaleY) / 100;
   // Small Caps: slightly reduced size vs full caps (honest host approximation).
-  const sizeEff =
-    typeToolSettings.smallCaps && !typeToolSettings.allCaps
-      ? sizePx * 0.88
-      : sizePx;
+  const sizeEff = typeToolSettings.smallCaps && !typeToolSettings.allCaps ? sizePx * 0.88 : sizePx;
   const font = fontCss(useFamily, sizeEff);
   mctx.font = font;
   const leftInd = Math.max(0, typeToolSettings.leftIndent);
   const rightInd = Math.max(0, typeToolSettings.rightIndent);
   const firstInd = Math.max(0, typeToolSettings.firstLineIndent);
   const wrapW =
-    maxWidth !== undefined && maxWidth > 0
-      ? Math.max(8, maxWidth - leftInd - rightInd)
-      : undefined;
+    maxWidth !== undefined && maxWidth > 0 ? Math.max(8, maxWidth - leftInd - rightInd) : undefined;
   let lines: string[];
   if (wrapW !== undefined) {
     if (wrapAdvances && wrapAdvances.length === [...body].length) {
@@ -327,10 +309,7 @@ export function rasterizeTextRgba(
   } else {
     lines = body.split('\n');
   }
-  const lead =
-    typeToolSettings.leading > 0
-      ? typeToolSettings.leading
-      : sizeEff * 1.25;
+  const lead = typeToolSettings.leading > 0 ? typeToolSettings.leading : sizeEff * 1.25;
   const lineH = Math.ceil(lead * scaleY);
   const spaceBefore = Math.max(0, typeToolSettings.spaceBefore);
   const spaceAfter = Math.max(0, typeToolSettings.spaceAfter);
@@ -379,15 +358,7 @@ export function rasterizeTextRgba(
     // Extra pad for underline / baseline shift.
     const decoPad = typeToolSettings.underline ? Math.ceil(sizeEff * 0.25) : 0;
     const shiftPad = Math.ceil(Math.abs(baselineShift));
-    h = Math.max(
-      1,
-      lineH * lines.length +
-        pad * 2 +
-        spaceBefore +
-        spaceAfter +
-        decoPad +
-        shiftPad,
-    );
+    h = Math.max(1, lineH * lines.length + pad * 2 + spaceBefore + spaceAfter + decoPad + shiftPad);
     baseline0 = pad + sizeEff + spaceBefore + Math.max(0, -baselineShift);
   }
   const c = document.createElement('canvas');
@@ -474,8 +445,7 @@ export function rasterizeTextRgba(
         if (words.length > 1) {
           const letterSp = (tracking / 1000) * sizeEff;
           const widths = words.map((wd) => mctx.measureText(wd).width);
-          const target =
-            contentW / Math.max(0.01, scaleX) - (i === 0 ? firstInd : 0);
+          const target = contentW / Math.max(0.01, scaleX) - (i === 0 ? firstInd : 0);
           const xs = justifiedWordPositions(words, widths, target, letterSp);
           const baseX = pad + leftInd + (i === 0 ? firstInd : 0);
           for (let wi = 0; wi < words.length; wi++) {
@@ -503,7 +473,7 @@ export function rasterizeTextRgba(
   const img = ctx.getImageData(0, 0, w, h);
   let width = w;
   let height = h;
-  let pixels = img.data;
+  let pixels: Uint8ClampedArray = img.data;
   // Warp Text (**P3-18**) — mesh remap after glyph rasterization.
   if (
     (typeToolSettings.warpStyle !== 'none' && typeToolSettings.warpBend !== 0) ||
@@ -739,15 +709,8 @@ export async function beginTypeReedit(layerId: string): Promise<boolean> {
       let w = Math.max(8, meta.boxW ?? meta.text.length * meta.sizePx * 0.6);
       let h = Math.max(8, meta.boxH ?? meta.sizePx * 1.5);
       try {
-        const { estimateTypeBoxResolved } = await import(
-          '../tools/type/textLayout.js'
-        );
-        const est = await estimateTypeBoxResolved(
-          meta.text,
-          meta.family,
-          meta.sizePx,
-          meta.boxW,
-        );
+        const { estimateTypeBoxResolved } = await import('../tools/type/textLayout.js');
+        const est = await estimateTypeBoxResolved(meta.text, meta.family, meta.sizePx, meta.boxW);
         w = Math.max(w, est.width);
         h = Math.max(h, est.height);
       } catch {
@@ -770,13 +733,9 @@ export async function beginTypeReedit(layerId: string): Promise<boolean> {
   useSessionStore.getState().setActiveTool('type');
   useSessionStore
     .getState()
-    .setStatusMessage(
-      `Type re-edit “${meta.text.slice(0, 24)}” · edit · Ctrl+Enter recommit`,
-    );
+    .setStatusMessage(`Type re-edit “${meta.text.slice(0, 24)}” · edit · Ctrl+Enter recommit`);
   // Force present after clear
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (canvas) {
     const v = useSessionStore.getState().view;
     await coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY, {
@@ -888,15 +847,10 @@ function paintPreview(
   );
   const size = typeToolSettings.sizePx;
   const family = previewCssFamily || typeToolSettings.family;
-  const fg =
-    typeToolSettings.fillHex ??
-    useSessionStore.getState().foregroundHex ??
-    '#00cae3';
+  const fg = typeToolSettings.fillHex ?? useSessionStore.getState().foregroundHex ?? '#00cae3';
   let displayText =
     session.composing.length > 0
-      ? session.text.slice(0, session.caret) +
-        session.composing +
-        session.text.slice(session.caret)
+      ? session.text.slice(0, session.caret) + session.composing + session.text.slice(session.caret)
       : session.text;
   if (typeToolSettings.allCaps) displayText = displayText.toUpperCase();
   const boxW = session.boxW;
@@ -906,26 +860,21 @@ function paintPreview(
     previewWrapKey = wrapKey;
     const gen = ++previewWrapGen;
     void import('../tools/type/textLayout.js').then(({ resolveAdvances }) =>
-      resolveAdvances(displayText, typeToolSettings.family, size).then(
-        (shaped) => {
-          if (gen !== previewWrapGen) return;
-          if (shaped.advances.length === [...displayText].length) {
-            previewWrapAdvances = shaped.advances;
-            const canvasEl = document.querySelector<HTMLCanvasElement>(
-              '[data-testid="document-canvas"]',
-            );
-            if (canvasEl) {
-              canvasEl.dispatchEvent(
-                new CustomEvent('psy:type-preview-refresh'),
-              );
-            }
+      resolveAdvances(displayText, typeToolSettings.family, size).then((shaped) => {
+        if (gen !== previewWrapGen) return;
+        if (shaped.advances.length === [...displayText].length) {
+          previewWrapAdvances = shaped.advances;
+          const canvasEl = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="document-canvas"]',
+          );
+          if (canvasEl) {
+            canvasEl.dispatchEvent(new CustomEvent('psy:type-preview-refresh'));
           }
-        },
-      ),
+        }
+      }),
     );
   }
-  const lineH =
-    typeToolSettings.leading > 0 ? typeToolSettings.leading : size * 1.25;
+  const lineH = typeToolSettings.leading > 0 ? typeToolSettings.leading : size * 1.25;
   const spaceBefore = Math.max(0, typeToolSettings.spaceBefore);
   ctx.save();
   // Live bake matches commit path (tracking/warp/AA/align/justify/multi-style).
@@ -948,12 +897,7 @@ function paintPreview(
   );
   let overset = false;
   if (baked) {
-    const clipped = clipTypeBakeToBoxH(
-      baked.width,
-      baked.height,
-      baked.pixels,
-      session.boxH,
-    );
+    const clipped = clipTypeBakeToBoxH(baked.width, baked.height, baked.pixels, session.boxH);
     overset = clipped.overset;
     const tmp = document.createElement('canvas');
     tmp.width = clipped.width;
@@ -961,24 +905,14 @@ function paintPreview(
     const tctx = tmp.getContext('2d');
     if (tctx) {
       tctx.putImageData(
-        new ImageData(
-          new Uint8ClampedArray(clipped.pixels),
-          clipped.width,
-          clipped.height,
-        ),
+        new ImageData(new Uint8ClampedArray(clipped.pixels), clipped.width, clipped.height),
         0,
         0,
       );
       const dx = ox + (session.originX - 4) * scale;
       const dy = oy + (session.originY - baked.baseline) * scale;
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(
-        tmp,
-        dx,
-        dy,
-        clipped.width * scale,
-        clipped.height * scale,
-      );
+      ctx.drawImage(tmp, dx, dy, clipped.width * scale, clipped.height * scale);
     }
   }
   // Paragraph box outline + overset mark (`06` §4.12).
@@ -986,9 +920,7 @@ function paintPreview(
     const bh = session.boxH ?? lineH * 4;
     const boxX = ox + session.originX * scale + 0.5;
     const boxY = oy + (session.originY - size) * scale + 0.5;
-    ctx.strokeStyle = overset
-      ? 'rgba(255,80,80,0.85)'
-      : 'rgba(0,230,255,0.65)';
+    ctx.strokeStyle = overset ? 'rgba(255,80,80,0.85)' : 'rgba(0,230,255,0.65)';
     ctx.lineWidth = Math.max(1, dpr);
     ctx.setLineDash([4 * dpr, 3 * dpr]);
     ctx.strokeRect(boxX, boxY, boxW * scale, bh * scale);
@@ -1009,19 +941,14 @@ function paintPreview(
   }
   // Caret (approximate on first hard-break lines; still useful for point type).
   const caretIdx =
-    session.composing.length > 0
-      ? session.caret + session.composing.length
-      : session.caret;
+    session.composing.length > 0 ? session.caret + session.composing.length : session.caret;
   const before = displayText.slice(0, caretIdx);
   const caretLines = before.split('\n');
   const row = caretLines.length - 1;
   const colText = caretLines[row] ?? '';
   ctx.font = fontCss(family, Math.max(8, size * scale));
-  const caretX =
-    ox + session.originX * scale + ctx.measureText(colText).width;
-  const caretY0 =
-    oy +
-    (session.originY + row * lineH + spaceBefore) * scale;
+  const caretX = ox + session.originX * scale + ctx.measureText(colText).width;
+  const caretY0 = oy + (session.originY + row * lineH + spaceBefore) * scale;
   const caretH = size * scale;
   ctx.strokeStyle = fg;
   ctx.lineWidth = Math.max(1, dpr);
@@ -1062,17 +989,13 @@ export function useTypeTool(): void {
       modal = idleModal();
       if (s && s.text.trim()) {
         // Fire-and-forget commit is hard without canvas; cancel instead.
-        useSessionStore
-          .getState()
-          .setStatusMessage('Type: left tool — unfinished edit discarded');
+        useSessionStore.getState().setStatusMessage('Type: left tool — unfinished edit discarded');
       }
       return;
     }
     // Toolbar flyout: horizontal / vertical / type-mask variants.
     applyTypeToolIdToSettings(tool, typeToolSettings);
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     // Consume re-edit seed if present.
@@ -1084,9 +1007,7 @@ export function useTypeTool(): void {
       paintPreview(canvas, width, height, zoom, panX, panY, seed);
       useSessionStore
         .getState()
-        .setStatusMessage(
-          `Type re-edit · “${seed.text.slice(0, 32)}” · Ctrl+Enter · Esc`,
-        );
+        .setStatusMessage(`Type re-edit · “${seed.text.slice(0, 32)}” · Ctrl+Enter · Esc`);
     } else {
       useSessionStore
         .getState()
@@ -1106,9 +1027,8 @@ export function useTypeTool(): void {
     previewWrapKey = '';
     void (async () => {
       try {
-        const { ensureHostFontRegistered, canLoadHostFontData } = await import(
-          '@psyclone/platform'
-        );
+        const { ensureHostFontRegistered, canLoadHostFontData } =
+          await import('@psyclone/platform');
         if (!canLoadHostFontData()) return;
         const css = await ensureHostFontRegistered(typeToolSettings.family);
         if (css) {
@@ -1118,24 +1038,14 @@ export function useTypeTool(): void {
           // load() the face if available so measureText sees it immediately.
           try {
             if (typeof document !== 'undefined' && document.fonts?.load) {
-              await document.fonts.load(
-                fontCss(css, typeToolSettings.sizePx),
-              );
+              await document.fonts.load(fontCss(css, typeToolSettings.sizePx));
             }
           } catch {
             /* fonts.load optional */
           }
           previewCssFamily = css;
           if (sessionRef.current) {
-            paintPreview(
-              canvas,
-              width,
-              height,
-              zoom,
-              panX,
-              panY,
-              sessionRef.current,
-            );
+            paintPreview(canvas, width, height, zoom, panX, panY, sessionRef.current);
           }
           if (!seed) {
             useSessionStore
@@ -1197,10 +1107,7 @@ export function useTypeTool(): void {
       }
       committing.current = true;
       modal = commitModal(modal);
-      const fg =
-        typeToolSettings.fillHex ??
-        useSessionStore.getState().foregroundHex ??
-        '#00cae3';
+      const fg = typeToolSettings.fillHex ?? useSessionStore.getState().foregroundHex ?? '#00cae3';
       const color = hexToRgba(fg);
       // Original family for typeMeta / PSD; display may substitute (**P4-13**).
       const originalFamily = typeToolSettings.family;
@@ -1212,9 +1119,8 @@ export function useTypeTool(): void {
         ).__psyFontReplacements ?? {};
       let bakeFamily = originalFamily;
       try {
-        const { displayFamilyForBake, isFamilyMissingInk } = await import(
-          '../tools/type/missingFontDetect.js'
-        );
+        const { displayFamilyForBake, isFamilyMissingInk } =
+          await import('../tools/type/missingFontDetect.js');
         bakeFamily = displayFamilyForBake(originalFamily, replacements);
         if (isFamilyMissingInk(originalFamily) && !replacements[originalFamily]) {
           window.dispatchEvent(
@@ -1230,9 +1136,8 @@ export function useTypeTool(): void {
       let cssFamily: string | null = null;
       let faceSource: 'host' | 'css' = 'css';
       try {
-        const { ensureHostFontRegistered, canLoadHostFontData } = await import(
-          '@psyclone/platform'
-        );
+        const { ensureHostFontRegistered, canLoadHostFontData } =
+          await import('@psyclone/platform');
         if (canLoadHostFontData()) {
           cssFamily = await ensureHostFontRegistered(bakeFamily);
           if (cssFamily) faceSource = 'host';
@@ -1244,18 +1149,12 @@ export function useTypeTool(): void {
         /* platform / fonts API */
       }
       // Core/host advances for wrap metrics + status (raster still canvas bake).
-      let advanceNote = faceSource;
+      let advanceNote: string = faceSource;
       let wrapAdvances: number[] | null = null;
       try {
-        const { resolveAdvances, totalAdvance } = await import(
-          '../tools/type/textLayout.js'
-        );
+        const { resolveAdvances, totalAdvance } = await import('../tools/type/textLayout.js');
         const body = typeToolSettings.allCaps ? text.toUpperCase() : text;
-        const shaped = await resolveAdvances(
-          body,
-          bakeFamily,
-          typeToolSettings.sizePx,
-        );
+        const shaped = await resolveAdvances(body, bakeFamily, typeToolSettings.sizePx);
         if (shaped.advances.length === [...body].length) {
           wrapAdvances = shaped.advances;
         }
@@ -1278,12 +1177,7 @@ export function useTypeTool(): void {
         return;
       }
       // Paragraph box height clips overset lines (`06` §4.12).
-      const clipped = clipTypeBakeToBoxH(
-        baked.width,
-        baked.height,
-        baked.pixels,
-        s.boxH,
-      );
+      const clipped = clipTypeBakeToBoxH(baked.width, baked.height, baked.pixels, s.boxH);
       baked = {
         width: clipped.width,
         height: clipped.height,
@@ -1334,12 +1228,7 @@ export function useTypeTool(): void {
             );
             if (maskRect) {
               const { coreSetSelectionRect } = await import('./corePaint.js');
-              await coreSetSelectionRect(
-                maskRect.x,
-                maskRect.y,
-                maskRect.width,
-                maskRect.height,
-              );
+              await coreSetSelectionRect(maskRect.x, maskRect.y, maskRect.width, maskRect.height);
               useSessionStore.getState().setSelection(maskRect);
               softNote = `AABB fallback ${maskRect.width}×${maskRect.height} (${soft.note})`;
             } else {
@@ -1460,13 +1349,9 @@ export function useTypeTool(): void {
         }
         await coreFlattenToCanvas(canvas, width, height, zoom, panX, panY);
         // Keep sample in sync for panel
-        typeToolSettings.sample = text.includes('\n')
-          ? text.split('\n')[0] || text
-          : text;
+        typeToolSettings.sample = text.includes('\n') ? text.split('\n')[0] || text : text;
         const warpNote =
-          typeToolSettings.warpStyle !== 'none'
-            ? ` · warp ${typeToolSettings.warpStyle}`
-            : '';
+          typeToolSettings.warpStyle !== 'none' ? ` · warp ${typeToolSettings.warpStyle}` : '';
         const mode = reeditId ? 're-edit' : 'type layer';
         const faceNote = ` · ${advanceNote}`;
         useSessionStore
@@ -1501,9 +1386,7 @@ export function useTypeTool(): void {
       }
       const p = mapEvent(e);
       if (!p || !isCorePaintAvailable()) {
-        useSessionStore
-          .getState()
-          .setStatusMessage('Type: need core ready');
+        useSessionStore.getState().setStatusMessage('Type: need core ready');
         return;
       }
       e.preventDefault();
@@ -1564,9 +1447,7 @@ export function useTypeTool(): void {
       const y0 = Math.min(boxStart.y, p.y);
       boxStart = null;
       const seed =
-        typeToolSettings.seedFromSample && typeToolSettings.sample
-          ? typeToolSettings.sample
-          : '';
+        typeToolSettings.seedFromSample && typeToolSettings.sample ? typeToolSettings.sample : '';
       const isBox = bw > 12 && bh > 12;
       sessionRef.current = {
         originX: isBox ? x0 : p.x,
@@ -1640,36 +1521,32 @@ export function useTypeTool(): void {
         if (end > start) {
           sessionRef.current = replaceSelection(s, '');
         } else if (e.key === 'Backspace' && s.caret > 0) {
-          void import('../tools/type/index.js').then(
-            ({ deleteGraphemeBackward }) => {
-              const cur = sessionRef.current;
-              if (!cur) return;
-              const r = deleteGraphemeBackward(cur.text, cur.caret);
-              sessionRef.current = {
-                ...cur,
-                text: r.text,
-                caret: r.offset,
-                anchor: r.offset,
-              };
-              redraw();
-            },
-          );
+          void import('../tools/type/index.js').then(({ deleteGraphemeBackward }) => {
+            const cur = sessionRef.current;
+            if (!cur) return;
+            const r = deleteGraphemeBackward(cur.text, cur.caret);
+            sessionRef.current = {
+              ...cur,
+              text: r.text,
+              caret: r.offset,
+              anchor: r.offset,
+            };
+            redraw();
+          });
           return;
         } else if (e.key === 'Delete' && s.caret < s.text.length) {
-          void import('../tools/type/index.js').then(
-            ({ deleteGraphemeForward }) => {
-              const cur = sessionRef.current;
-              if (!cur) return;
-              const r = deleteGraphemeForward(cur.text, cur.caret);
-              sessionRef.current = {
-                ...cur,
-                text: r.text,
-                caret: r.offset,
-                anchor: r.offset,
-              };
-              redraw();
-            },
-          );
+          void import('../tools/type/index.js').then(({ deleteGraphemeForward }) => {
+            const cur = sessionRef.current;
+            if (!cur) return;
+            const r = deleteGraphemeForward(cur.text, cur.caret);
+            sessionRef.current = {
+              ...cur,
+              text: r.text,
+              caret: r.offset,
+              anchor: r.offset,
+            };
+            redraw();
+          });
           return;
         }
         redraw();
@@ -1702,11 +1579,7 @@ export function useTypeTool(): void {
           void import('../tools/type/index.js').then(({ moveCaretGrapheme }) => {
             const cur = sessionRef.current;
             if (!cur) return;
-            const nextCaret = moveCaretGrapheme(
-              cur.text,
-              cur.caret,
-              dir < 0 ? -1 : 1,
-            );
+            const nextCaret = moveCaretGrapheme(cur.text, cur.caret, dir < 0 ? -1 : 1);
             sessionRef.current = {
               ...cur,
               caret: nextCaret,
@@ -1721,8 +1594,7 @@ export function useTypeTool(): void {
       }
       if (e.key === 'Home') {
         e.preventDefault();
-        const lineStart =
-          s.text.lastIndexOf('\n', Math.max(0, s.caret - 1)) + 1;
+        const lineStart = s.text.lastIndexOf('\n', Math.max(0, s.caret - 1)) + 1;
         sessionRef.current = {
           ...s,
           caret: lineStart,
@@ -1773,10 +1645,7 @@ export function useTypeTool(): void {
       const s = sessionRef.current;
       if (!s || committing.current) return;
       const insert = e.data ?? s.composing;
-      sessionRef.current = replaceSelection(
-        { ...s, composing: '' },
-        insert,
-      );
+      sessionRef.current = replaceSelection({ ...s, composing: '' }, insert);
       redraw();
     };
 
@@ -1784,8 +1653,7 @@ export function useTypeTool(): void {
     const ime = document.createElement('textarea');
     ime.setAttribute('data-testid', 'type-ime-host');
     ime.setAttribute('aria-label', 'Type IME host');
-    ime.style.cssText =
-      'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    ime.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
     document.body.appendChild(ime);
     ime.focus();
 

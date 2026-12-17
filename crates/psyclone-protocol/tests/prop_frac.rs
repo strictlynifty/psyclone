@@ -118,7 +118,10 @@ proptest! {
         e1 in any::<u64>(),
         e2 in any::<u64>(),
     ) {
-        prop_assume!(e1 & 0xFFFF != e2 & 0xFFFF); // only the low JITTER_DIGITS bytes are drawn
+        // `between_jittered` keeps two digits. Each comes from one entropy byte
+        // reduced modulo the radix, so distinct low bytes can still be the same
+        // digits. Only distinct digits are required to produce distinct keys.
+        prop_assume!(jitter_digits(e1) != jitter_digits(e2));
         let x = FracIndex::between_jittered(Some(&a), Some(&b), e1).expect("x");
         let y = FracIndex::between_jittered(Some(&a), Some(&b), e2).expect("y");
         // The un-jittered fallback (the key is a prefix of `b`) is allowed to collide;
@@ -240,6 +243,33 @@ proptest! {
         let s = serde_json::to_string(&LayerId::from(a)).expect("serialize");
         prop_assert_eq!(s, format!("\"{a}\""));
     }
+}
+
+/// The two jitter digits [`FracIndex::between_jittered`] takes from `entropy`.
+///
+/// This is the same reduction as `order.rs`: one byte per digit, then modulo the
+/// radix. The last digit uses `BASE - 1` so it is never the minimum digit.
+fn jitter_digits(entropy: u64) -> (u64, u64) {
+    let base = u64::from(psyclone_protocol::order::BASE);
+    let first = (entropy & 0xFF) % base;
+    let second = ((entropy >> 8) & 0xFF) % (base - 1);
+    (first, second)
+}
+
+/// Distinct entropy bytes can reduce to the same two digits. That pair must stay
+/// inside the gap, and the keys are allowed to match.
+#[test]
+fn jitter_modulo_can_collide_inside_the_gap() {
+    let a = FracIndex::parse("!").expect("a");
+    let b = FracIndex::parse("O").expect("b");
+    let e1 = 8_471_104_873_805_059_285_u64;
+    let e2 = 17_757_439_804_444_954_742_u64;
+    assert_ne!(e1 & 0xFFFF, e2 & 0xFFFF);
+    assert_eq!(jitter_digits(e1), jitter_digits(e2));
+    let x = FracIndex::between_jittered(Some(&a), Some(&b), e1).expect("x");
+    let y = FracIndex::between_jittered(Some(&a), Some(&b), e2).expect("y");
+    assert_eq!(x, y);
+    assert!(a < x && x < b, "{a} < {x} < {b}");
 }
 
 /// The stress test ADR-030 rule 4 exists for: thousands of inserts into one gap.

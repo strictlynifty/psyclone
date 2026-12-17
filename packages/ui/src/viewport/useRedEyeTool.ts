@@ -27,9 +27,7 @@ export function useRedEyeTool(): void {
 
   useEffect(() => {
     if (tool !== 'redEye') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {
@@ -55,14 +53,9 @@ export function useRedEyeTool(): void {
       if (e.button !== 0) return;
       const p = map(e);
       if (!p || !activeLayerId || !isCorePaintAvailable()) return;
-      const radius = Math.max(
-        4,
-        brushSize * 0.45 * getRedEyePupilScale(),
-      );
+      const radius = Math.max(4, brushSize * 0.45 * getRedEyePupilScale());
       const strength = getRedEyeStrength();
-      void coreRedEyeDabs(activeLayerId, [
-        { x: p.x, y: p.y, radius, strength },
-      ]).then((ok) => {
+      void coreRedEyeDabs(activeLayerId, [{ x: p.x, y: p.y, radius, strength }]).then((ok) => {
         if (!ok) {
           useSessionStore.getState().setStatusMessage('Red Eye failed');
           return;
@@ -70,14 +63,7 @@ export function useRedEyeTool(): void {
         if (coreDocumentHasPixels()) {
           const d = useSessionStore.getState().document;
           const v = useSessionStore.getState().view;
-          void coreFlattenToCanvas(
-            canvas,
-            d.width,
-            d.height,
-            v.zoom,
-            v.panX,
-            v.panY,
-          );
+          void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
         }
         useSessionStore.getState().markDirty();
         useSessionStore

@@ -3,7 +3,7 @@
 > **Status:** Draft, conforms to `_SPINE.md` including amendments **§2a A1–A7**.
 > **Owns:** PSD/PSB interoperability, raster/vector import-export codecs, the native `.psy` container, colour management and metadata *in file I/O*, and the PSD conformance corpus.
 > **Must not duplicate:** in-memory document structures (`04-Document-Model.md` — which owns the `.psy` schema this document's §9 restates), the core boundary and zero-copy rules (`03-Architecture-Overview.md`), blend math (`05-Compositing-and-Rendering.md`), ADR reasoning (`08-Performance-and-Tech-Decisions.md` — **ADR-008** ag-psd, **ADR-013** tile size, **ADR-014** CMYK, **ADR-020** colour management), phase boundaries (`09-Implementation-Roadmap.md`), test infrastructure (`10-Testing-Strategy.md`).
-> **Primary sources:** [R2 — PSD/PSB and `ag-psd`](../research/R2-psd-format-agpsd.md), [R4 — Electron & GPU constraints](../research/R4-electron-gpu-constraints.md), [R1 — Photopea/GIMP/Krita](../research/R1-photopea-gimp-krita.md), [R6 — cross-platform strategy](../research/R6-cross-platform-strategy.md).
+> **Primary sources:** R2 — PSD/PSB and `ag-psd`, R4 — Electron & GPU constraints, R1 — Photopea/GIMP/Krita, R6 — cross-platform strategy.
 > Inferences not supported by research are marked `[INFERRED]`. Claims the research itself marks as unverified are carried through as `[UNVERIFIED]`.
 
 PSD interoperability is Psyclone's primary market wedge. A user's decision to try this product is made in the first ninety seconds, and it is made by dragging a real client PSD onto the canvas. Everything in this document exists to make that ninety seconds succeed, and to make the *round trip* — open, edit, save, reopen in Photoshop — not silently destroy work.
@@ -14,19 +14,19 @@ PSD interoperability is Psyclone's primary market wedge. A user's decision to tr
 
 ### 1.1 The strategic position
 
-Three facts set the strategy, all from [R2](../research/R2-psd-format-agpsd.md):
+Three facts set the strategy, all from R2:
 
 1. **The Adobe specification is necessary but insufficient.** It documents the five sections, header, image resources, layer records and descriptor wire format precisely, but leaves roughly 40% of the tagged-block keys found in real files undocumented or described only as "see the load file formats," and says nothing whatsoever about Engine Data. Every serious implementation is spec *plus* reverse engineering.
-2. **The ratio is brutal.** Photopea's author: reading the flattened composite at the end of a PSD takes ~20 lines of code; reading the structured content and producing the final composition takes *at least 20,000* ([R1 §1.7](../research/R1-photopea-gimp-krita.md)). He spent three years studying the format.
-3. **The cheapest large win is refusing to parse.** A registry of `{key → {read, write}}` handlers with a default handler that stashes unknown blocks verbatim and re-emits them byte-for-byte "moves you from Tier 1 to Tier 3 fidelity for almost no effort" ([R2 §2.2](../research/R2-psd-format-agpsd.md)). `ag-psd` does *not* do this for arbitrary unknown keys — it drops them — and R2 names that as its biggest round-trip weakness.
+2. **The ratio is brutal.** Photopea's author: reading the flattened composite at the end of a PSD takes ~20 lines of code; reading the structured content and producing the final composition takes *at least 20,000* (R1 §1.7). He spent three years studying the format.
+3. **The cheapest large win is refusing to parse.** A registry of `{key → {read, write}}` handlers with a default handler that stashes unknown blocks verbatim and re-emits them byte-for-byte "moves you from Tier 1 to Tier 3 fidelity for almost no effort" (R2 §2.2). `ag-psd` does *not* do this for arbitrary unknown keys — it drops them — and R2 names that as its biggest round-trip weakness.
 
 The strategic consequence: **Psyclone's PSD layer is a preservation engine first and a parser second.** We parse what we can render or edit. We preserve everything else. We never discard a byte we did not understand.
 
-A second consequence, from [R2 §6.2](../research/R2-psd-format-agpsd.md): Photopea round-trips better than Krita or GIMP almost certainly because its internal document model *is* PSD, so it has no impedance mismatch. The transferable lesson is stated there plainly — *model your in-memory document on PSD's actual structure, not on a "nice" abstraction; every abstraction layer is a place where fidelity leaks.* `04-Document-Model.md` must therefore carry PSD-shaped concepts (fill opacity distinct from opacity, clipping-by-adjacency, blend interior/clipped flags, per-layer blending ranges) as first-class fields rather than as an import-time translation.
+A second consequence, from R2 §6.2: Photopea round-trips better than Krita or GIMP almost certainly because its internal document model *is* PSD, so it has no impedance mismatch. The transferable lesson is stated there plainly — *model your in-memory document on PSD's actual structure, not on a "nice" abstraction; every abstraction layer is a place where fidelity leaks.* `04-Document-Model.md` must therefore carry PSD-shaped concepts (fill opacity distinct from opacity, clipping-by-adjacency, blend interior/clipped flags, per-layer blending ranges) as first-class fields rather than as an import-time translation.
 
 ### 1.2 The four fidelity tiers
 
-Tier definitions follow [R2 §6.3](../research/R2-psd-format-agpsd.md), which also supplies the effort estimates. Effort figures are R2's, for a competent implementer, and are quoted rather than re-estimated.
+Tier definitions follow R2 §6.3, which also supplies the effort estimates. Effort figures are R2's, for a competent implementer, and are quoted rather than re-estimated.
 
 | Tier | Name | Capability | R2 effort | Psyclone phase |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ R2's reality check, reproduced because it is load-bearing for the roadmap and co
 
 ### 1.3 What genuinely cannot survive a round trip
 
-From [R2 §6.1](../research/R2-psd-format-agpsd.md). This list is not a to-do list; items 1–7 are structurally unpreservable by any non-Adobe tool and must be surfaced honestly in the UI (§1.5).
+From R2 §6.1. This list is not a to-do list; items 1–7 are structurally unpreservable by any non-Adobe tool and must be surfaced honestly in the UI (§1.5).
 
 | # | Loss | Why it is unpreservable |
 |---|---|---|
@@ -120,7 +120,7 @@ A fidelity model the user cannot see is a fidelity model that generates support 
 
 ## 2. PSD/PSB binary structure
 
-All multi-byte values are **big-endian**. The file is five sections: the header is fixed-length, the other four are variable and length-prefixed. Length markers are typically padded to 2- or 4-byte boundaries. Source for this entire section: [R2 §1](../research/R2-psd-format-agpsd.md) and the [Adobe specification](https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/).
+All multi-byte values are **big-endian**. The file is five sections: the header is fixed-length, the other four are variable and length-prefixed. Length markers are typically padded to 2- or 4-byte boundaries. Source for this entire section: R2 §1 and the [Adobe specification](https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/).
 
 ### 2.1 File layout
 
@@ -297,7 +297,7 @@ var               channel image data, one block per channel, layers in the same 
 
 #### 2.5.2 The 2026 long-form enum gotcha
 
-> **Must-handle.** Photoshop 2026 began writing **long-form enum values** in descriptors instead of the historical 4-char codes — `'BlnM.normal'` and camelCase `'BlnM.colorBurn'` rather than `'BlnM.Nrml'`. `ag-psd` patched this in June 2026 (`src/helpers.ts`, `createEnum`). *"Any clone written against pre-2026 files will break on current Photoshop output."* ([R2 §1.4](../research/R2-psd-format-agpsd.md))
+> **Must-handle.** Photoshop 2026 began writing **long-form enum values** in descriptors instead of the historical 4-char codes — `'BlnM.normal'` and camelCase `'BlnM.colorBurn'` rather than `'BlnM.Nrml'`. `ag-psd` patched this in June 2026 (`src/helpers.ts`, `createEnum`). *"Any clone written against pre-2026 files will break on current Photoshop output."* (R2 §1.4)
 
 Psyclone's enum decoder is therefore **three-way tolerant** from day one: 4CC form, long-form lowercase, long-form camelCase. Its *writer* emits the 4CC form (maximum compatibility with older Photoshop), and this choice is recorded as OQ-07-03 pending corpus evidence about what PS 2026 tolerates.
 
@@ -329,7 +329,7 @@ var      parameters: b0 user mask density   (1 byte)
 
 4B length, then 4B composite-gray source, 4B composite-gray destination, then 4B source + 4B destination *per channel*. Each 4-byte value is 2 black bytes + 2 white bytes — black-lo, black-hi, white-lo, white-hi — which is how the split slider is encoded. Present but irrelevant for Lab and Grayscale. `ag-psd` added structured support in v25.0.0.
 
-Blend If is a rendering feature, so its evaluation belongs to `05-Compositing-and-Rendering.md`; note only that Photopea implements it entirely on the GPU as `uniform vec4 blIf[10]` ([R1 §1.4](../research/R1-photopea-gimp-krita.md)), which is the shape our compositor should take.
+Blend If is a rendering feature, so its evaluation belongs to `05-Compositing-and-Rendering.md`; note only that Photopea implements it entirely on the GPU as `uniform vec4 blIf[10]` (R1 §1.4), which is the shape our compositor should take.
 
 #### 2.5.5 Channel image data and the four compression types
 
@@ -373,7 +373,7 @@ var      merged/composite image, PLANAR: all R, then all G, then all B, then alp
 
 RLE here uses **one** scanline-count table covering `rows × channels` entries up front, then all compressed scanlines — not one table per channel.
 
-> **Critically:** if "Maximize Compatibility" was unchecked when saving, the composite is *not* real — you must composite from layers yourself. Image resource **1057** (`hasRealMergedData`) is the flag that tells you whether to trust it. ([R2 §1.5](../research/R2-psd-format-agpsd.md))
+> **Critically:** if "Maximize Compatibility" was unchecked when saving, the composite is *not* real — you must composite from layers yourself. Image resource **1057** (`hasRealMergedData`) is the flag that tells you whether to trust it. (R2 §1.5)
 
 This one flag has three downstream consequences in Psyclone:
 
@@ -418,7 +418,7 @@ The layer-bounds rule is a security boundary, not a correctness nicety. See §7.
 
 ### 2.9 High-bit-depth storage — a structural surprise
 
-Layer data for 16- and 32-bit documents does **not** live in the normal layer-info slot. The layer info section is empty or absent, and the real data appears in the **`Lr16`** or **`Lr32`** tagged block at the end of the layer-and-mask section, containing a complete *nested* layer-info structure ([R2 §7.3](../research/R2-psd-format-agpsd.md)). Both keys are in the large-key list, so they take 8-byte lengths in PSB.
+Layer data for 16- and 32-bit documents does **not** live in the normal layer-info slot. The layer info section is empty or absent, and the real data appears in the **`Lr16`** or **`Lr32`** tagged block at the end of the layer-and-mask section, containing a complete *nested* layer-info structure (R2 §7.3). Both keys are in the large-key list, so they take 8-byte lengths in PSB.
 
 16-bit samples are big-endian uint16. 32-bit samples are big-endian IEEE float32 and are **typically linear**, so converting to sRGB for display needs a gamma step — `ag-psd`'s README suggests `Math.pow(source[i], 2.2)`.
 
@@ -426,7 +426,7 @@ This interacts with **Spine C8** (blend in gamma-encoded document space by defau
 
 ### 2.10 CMYK / Lab / Indexed storage
 
-From [R2 §7.4](../research/R2-psd-format-agpsd.md):
+From R2 §7.4:
 
 - **Indexed** — colour mode data holds exactly 768 bytes, planar. Image data is one channel of palette indices. Resource 1046 gives the defined colour count, 1047 the transparent index.
 - **CMYK** — 4 channels (+ optional alpha), channel IDs 0=cyan, 1=magenta, 2=yellow, 3=black. **Values are stored inverted (0 = full ink)** — a classic trap. `ag-psd`'s `cmykToRgb(..., true)` takes an invert flag for exactly this.
@@ -524,7 +524,7 @@ Presence of one of these keys *is* what makes a layer an adjustment layer. Adobe
 |---|---|---|---|---|---|
 | `brit` | Brightness/Contrast | ✅ | ✅ | P3 | |
 | `levl` | Levels | ✅ | ✅ | P3 | |
-| `curv` | Curves | ✅ | ✅ | P3 | Photopea samples a 256×1 LUT texture in-shader ([R1 §1.5](../research/R1-photopea-gimp-krita.md)) |
+| `curv` | Curves | ✅ | ✅ | P3 | Photopea samples a 256×1 LUT texture in-shader (R1 §1.5) |
 | `expA` | Exposure | ✅ | ✅ | P3 | |
 | `vibA` | Vibrance | ✅ | ✅ | P3 | |
 | `hue ` | HSL (old, PS4) | ✅ | ✅ | P4 | Legacy layout differs from `hue2` |
@@ -540,7 +540,7 @@ Presence of one of these keys *is* what makes a layer an adjustment layer. Adobe
 | `grdm` | Gradient Map | ✅ | ✅ | P3 | |
 | `selc` | Selective Colour | ✅ | ✅ | P3 | |
 
-**Layer comps** need both halves or Photoshop shows comps that do nothing ([R2 §7.5](../research/R2-psd-format-agpsd.md)): image resource **1065** (the comp list — `id`, `name`, `comment`, `capturedInfo` flags) **and** the per-layer `cmls` sub-block inside `shmd` (`LyrI` layer ID + a `layerSettings` array of `{enab, Ofst:{Hrzn,Vrtc}, FXRefPoint, compList}`). `ag-psd` added both in v20.0.0. We preserve both opaquely from Phase 1 — which is sufficient to keep comps working through an unedited round trip — and model them in Phase 4.
+**Layer comps** need both halves or Photoshop shows comps that do nothing (R2 §7.5): image resource **1065** (the comp list — `id`, `name`, `comment`, `capturedInfo` flags) **and** the per-layer `cmls` sub-block inside `shmd` (`LyrI` layer ID + a `layerSettings` array of `{enab, Ofst:{Hrzn,Vrtc}, FXRefPoint, compList}`). `ag-psd` added both in v20.0.0. We preserve both opaquely from Phase 1 — which is sufficient to keep comps working through an unedited round trip — and model them in Phase 4.
 
 ### 3.7 Vector and shape
 
@@ -603,7 +603,7 @@ R2's Tier B — *preserve opaquely, do not parse* — is the default arm of the 
 
 ## 4. The descriptor format
 
-Adobe's "Action file format structure." Used inside `lfx2`, `SoCo`/`GdFl`/`PtFl`, `TySh`, `SoLd`, `vstk`, `vscg`, `vogk`, `cinf`, `artb`, `PxSc`, and image resources 1050, 1065, 1074–1088 and 3000. Source: [R2 §3](../research/R2-psd-format-agpsd.md).
+Adobe's "Action file format structure." Used inside `lfx2`, `SoCo`/`GdFl`/`PtFl`, `TySh`, `SoLd`, `vstk`, `vscg`, `vogk`, `cinf`, `artb`, `PxSc`, and image resources 1050, 1065, 1074–1088 and 3000. Source: R2 §3.
 
 ### 4.1 Container
 
@@ -676,7 +676,7 @@ This is the most important engineering fact in this document after rule P1.
 - `Type` is `enum` if the value is a string, `long` if it is a number.
 - `Trnf` is `VlLs` if the value is an array, `Objc` otherwise.
 
-> **This is the hidden cost of any PSD writer and the thing most clones underestimate.** ([R2 §0.3](../research/R2-psd-format-agpsd.md))
+> **This is the hidden cost of any PSD writer and the thing most clones underestimate.** (R2 §0.3)
 
 `ag-psd` solves it with four mechanisms, all of which Psyclone adopts:
 
@@ -855,7 +855,7 @@ Sizes: nested descriptor 4 + 8 + 4 + 3×20 = 76; outer 4 + 8 + 4 + (8 + 4 + 76) 
 
 ### 5.1 What it is
 
-A PostScript/PDF-flavoured nested dictionary language, introduced ~1998, carrying everything about editable text. It appears in two places ([R2 §4](../research/R2-psd-format-agpsd.md)):
+A PostScript/PDF-flavoured nested dictionary language, introduced ~1998, carrying everything about editable text. It appears in two places (R2 §4):
 
 - as the `EngineData` key — a `tdta` raw-data descriptor item — inside the `TySh` text descriptor, **per layer**;
 - as the entire payload of the `Txt2` tagged block — **document level** — holding `ResourceDict`, `TextFrameSet`, font resources and text paths.
@@ -954,7 +954,7 @@ We never write a text layer with a valid `TySh` but stale `Rendered` data and no
 
 **Repo:** [github.com/Agamnentzar/ag-psd](https://github.com/Agamnentzar/ag-psd) · **npm:** [`ag-psd`](https://www.npmjs.com/package/ag-psd) · **MIT** · author Michał Zieliński (Agamnentzar).
 
-### 6.1 Status, verified 2026-08-05 ([R2 §5.1](../research/R2-psd-format-agpsd.md))
+### 6.1 Status, verified 2026-08-05 (R2 §5.1)
 
 | Fact | Value |
 |---|---|
@@ -973,7 +973,7 @@ R2's verdict: *"actively and competently maintained… by a wide margin the heal
 
 ### 6.2 The README correction — this changes the build-vs-buy maths
 
-> **Call-out.** [R2 §0.2](../research/R2-psd-format-agpsd.md) names this "the single most important correction in this document if you're evaluating the library." **`ag-psd`'s README is materially out of date and understates the library.** It claims no PSB, no 16-bit, no Indexed. Source and tests contradict all three.
+> **Call-out.** R2 §0.2 names this "the single most important correction in this document if you're evaluating the library." **`ag-psd`'s README is materially out of date and understates the library.** It claims no PSB, no 16-bit, no Indexed. Source and tests contradict all three.
 
 | README claim | Reality (verified against source by R2 §5.3) |
 |---|---|
@@ -983,7 +983,7 @@ R2's verdict: *"actively and competently maintained… by a wide margin the heal
 | "Does not support color palettes" | **False** — same as above; `palette` is read and written |
 | "Does not support patterns" | **Partially updated.** Reads/writes document-level `Patt`/`Pat2`/`Pat3` for raw/RLE, RGB/Grayscale as of v30.2.0. Still no ZIP-compressed patterns (what Photoshop actually writes), no indexed or 16-bit patterns, and Pattern Overlay only as a name/ID reference |
 
-**Why this matters commercially.** [R6 §4.3](../research/R6-cross-platform-strategy.md) — written from the README — states `ag-psd` has "no Indexed/CMYK/Multichannel/Duotone/LAB, no 16- or 32-bit-per-channel, cannot read PSB," and R6's recommendation list repeats "accept its limits (no 16/32-bit, no CMYK, no PSB)." **R2's source-level verification supersedes this**, and the Spine has ruled accordingly: **§2a A4 — "`R2` is source-verified and later; it wins. Anywhere the two disagree about ag-psd, `R2` governs."** The real gap list is one item long for our purposes — CMYK/Lab — instead of four. That moves PSB and high-bit-depth PSD from "write it ourselves in Rust, months" to "already works, pass a flag," and it is the decisive input to **ADR-008**'s continued validity. This document's §6 is the gap list ADR-008 delegates here.
+**Why this matters commercially.** R6 §4.3 — written from the README — states `ag-psd` has "no Indexed/CMYK/Multichannel/Duotone/LAB, no 16- or 32-bit-per-channel, cannot read PSB," and R6's recommendation list repeats "accept its limits (no 16/32-bit, no CMYK, no PSB)." **R2's source-level verification supersedes this**, and the Spine has ruled accordingly: **§2a A4 — "`R2` is source-verified and later; it wins. Anywhere the two disagree about ag-psd, `R2` governs."** The real gap list is one item long for our purposes — CMYK/Lab — instead of four. That moves PSB and high-bit-depth PSD from "write it ourselves in Rust, months" to "already works, pass a flag," and it is the decisive input to **ADR-008**'s continued validity. This document's §6 is the gap list ADR-008 delegates here.
 
 ### 6.3 What it genuinely does not support
 
@@ -1009,7 +1009,7 @@ Spine §3's table reads "CMYK is read-only until v3," which sounds free. It is n
 - **CMYK write and CMYK editing stay out of scope through v2.**
 - **Until the patch lands, a CMYK PSD is converted to RGB on import** with a clear, **non-dismissable** provenance note recorded on the document and surfaced in the UI, so the user knows the file they are editing is not the file they opened.
 
-The sequencing is the point: ADR-014 places CMYK behind **ADR-020**'s ICC transform chain, because a CMYK→RGB conversion without a real ICC profile pipeline produces *plausible-looking, wrong colour* — the worst failure mode for a fidelity product. R2 supplies the second trap that makes this concrete: **CMYK values are stored inverted (0 = full ink)**, which is why `cmykToRgb(..., true)` takes an invert flag ([R2 §7.4](../research/R2-psd-format-agpsd.md)).
+The sequencing is the point: ADR-014 places CMYK behind **ADR-020**'s ICC transform chain, because a CMYK→RGB conversion without a real ICC profile pipeline produces *plausible-looking, wrong colour* — the worst failure mode for a fidelity product. R2 supplies the second trap that makes this concrete: **CMYK values are stored inverted (0 = full ink)**, which is why `cmykToRgb(..., true)` takes an invert flag (R2 §7.4).
 
 **File-format obligations this places on us now, in Phase 1:**
 
@@ -1088,7 +1088,7 @@ From the ~53 open issues, R2's clusters:
 
 **Decision: use `ag-psd`, vendored and wrapped, for Phases 1–3.** This affirms **Spine ADR-008** ("`ag-psd` (TypeScript) for PSD I/O in Phases 1–3 — Accepted, revisit Phase 4").
 
-The alternatives, per [R2 §5.8](../research/R2-psd-format-agpsd.md) and [R6 §4.3](../research/R6-cross-platform-strategy.md):
+The alternatives, per R2 §5.8 and R6 §4.3:
 
 | Option | Verdict |
 |---|---|
@@ -1144,7 +1144,7 @@ Everything above `@psyclone/psd` — the document model, the tile store, the com
 | Compositing, effects, adjustments | `psyclone-core` (Rust) | Document worker + GPU |
 | PSD serialisation from the core's model | `@psyclone/psd` | I/O worker |
 
-**`readPsd` is fully synchronous** ([R2 §5.6](../research/R2-psd-format-agpsd.md)) and will stall whatever thread it runs on. It therefore never runs on the renderer main thread — not for a thumbnail, not for a "quick peek," not ever. On desktop we additionally have the option of a `utilityProcess` ([R4 §1](../research/R4-electron-gpu-constraints.md)), which is the right home if PSD parsing ever needs to survive a renderer crash; recorded as **OQ-07-04**.
+**`readPsd` is fully synchronous** (R2 §5.6) and will stall whatever thread it runs on. It therefore never runs on the renderer main thread — not for a thumbnail, not for a "quick peek," not ever. On desktop we additionally have the option of a `utilityProcess` (R4 §1), which is the right home if PSD parsing ever needs to survive a renderer crash; recorded as **OQ-07-04**.
 
 The seam is one TypeScript interface, and the only PSD types that cross it are ours, never `ag-psd`'s:
 
@@ -1168,7 +1168,7 @@ export interface DecodedPlanes {
 export interface DecodedPlane { readonly id: PsdChannelId; readonly data: Uint8Array | Uint16Array | Float32Array; }
 ```
 
-Note what is *absent*: no `Canvas`, no `HTMLCanvasElement`, no `Psd`, no `Layer`. The canvas mode is disqualified outright by **ADR-010** — canvas 2D stores premultiplied alpha, so `putImageData` → `getImageData` is not lossless for partially transparent pixels ([R2 §5.5](../research/R2-psd-format-agpsd.md)), and our model is straight-alpha.
+Note what is *absent*: no `Canvas`, no `HTMLCanvasElement`, no `Psd`, no `Layer`. The canvas mode is disqualified outright by **ADR-010** — canvas 2D stores premultiplied alpha, so `putImageData` → `getImageData` is not lossless for partially transparent pixels (R2 §5.5), and our model is straight-alpha.
 
 ### 7.3 Translations the seam must perform
 
@@ -1181,7 +1181,7 @@ Every one of these is a place where a naive integration produces a silently wron
 | `imageData: Uint8ClampedArray \| Uint16Array \| Float32Array` | `depth` + a narrowed plane | Narrowed **once**, here. R2 calls the polymorphism "a real typing hazard"; nothing above the seam ever sees the union |
 | `children` presence ⇒ group | Explicit `LayerKind::Group` | `04` §3.3 uses a discriminated union; `ag-psd`'s flat bag does not |
 | `text` / `adjustment` / `placedLayer` / `vectorMask`+`vectorFill` presence | `LayerKind::{Text,Adjustment,SmartObject,Shape}` | Same |
-| 32-bit float planes, **typically linear** ([R2 §7.3](../research/R2-psd-format-agpsd.md)) | Document working space | Spine **C8/A2**: 8- and 16-bit blend gamma-encoded, **32-bit blends linearly**. So 32-bit planes are ingested linear and *stay* linear — no gamma step at import, contrary to the 8-bit path. Getting this backwards is the classic import bug |
+| 32-bit float planes, **typically linear** (R2 §7.3) | Document working space | Spine **C8/A2**: 8- and 16-bit blend gamma-encoded, **32-bit blends linearly**. So 32-bit planes are ingested linear and *stay* linear — no gamma step at import, contrary to the 8-bit path. Getting this backwards is the classic import bug |
 | Enum values `'BlnM.Nrml'` / `'BlnM.normal'` / `'BlnM.colorBurn'` | One canonical enum | §2.5.2 — three-way tolerant decode |
 
 ### 7.4 Preservation second pass — closing `ag-psd`'s round-trip gap
@@ -1201,7 +1201,7 @@ R2's finding: `ag-psd` **drops** tagged blocks it does not recognise, and preser
 
 ### 7.5 Getting pixels into the tile store without a giant copy
 
-**The honest framing first.** A true zero-copy path from `ag-psd` to the Rust tile store **does not exist**, and any design that claims one is wrong. `ag-psd` allocates its output in the JS heap; WASM linear memory is a separate address space; and per [R4 §1](../research/R4-electron-gpu-constraints.md), the V8 memory cage additionally forbids external-backed `ArrayBuffer`s on the native side. The goal is therefore not "no copy" but **"exactly one bounded copy per layer, immediately released."**
+**The honest framing first.** A true zero-copy path from `ag-psd` to the Rust tile store **does not exist**, and any design that claims one is wrong. `ag-psd` allocates its output in the JS heap; WASM linear memory is a separate address space; and per R4 §1, the V8 memory cage additionally forbids external-backed `ArrayBuffer`s on the native side. The goal is therefore not "no copy" but **"exactly one bounded copy per layer, immediately released."**
 
 The ingestion loop, per layer:
 
@@ -1310,7 +1310,7 @@ sequenceDiagram
 
 ### 8.1 Format support matrix
 
-**Library-naming caveat.** Crates and packages named in [R4](../research/R4-electron-gpu-constraints.md) or [R6](../research/R6-cross-platform-strategy.md) are cited. All others are marked **[INFERRED]** — they are real, current packages to the best of the author's knowledge, but no research source in this repository verifies their version, health or suitability. **Every [INFERRED] choice must be re-verified and pinned at implementation time**, per **ADR-025** (dependency policy). Versions are given only where research gives them.
+**Library-naming caveat.** Crates and packages named in R4 or R6 are cited. All others are marked **[INFERRED]** — they are real, current packages to the best of the author's knowledge, but no research source in this repository verifies their version, health or suitability. **Every [INFERRED] choice must be re-verified and pinned at implementation time**, per **ADR-025** (dependency policy). Versions are given only where research gives them.
 
 | Format | Library — read | Library — write | R/W | Bit depths | Colour management | Metadata | Phase | Gotchas |
 |---|---|---|---|---|---|---|---|---|
@@ -1352,11 +1352,11 @@ TIFF is not a format; it is a container specification with dozens of mutually-in
 
 **Layered TIFF.** Photoshop writes layers into a TIFF as a private tag — the same `8BIM`-structured layer-and-mask data that a PSD carries, embedded in the TIFF's tag space, which is why a "TIFF" saved from Photoshop with layers is often larger than the equivalent PSD. R2 does not document this tag, so its ID and exact framing are **[UNVERIFIED]** here and must be established from the corpus before implementation (**OQ-07-06**). What we can commit to now is the *policy*, which follows directly from rule P1: **if a TIFF carries a Photoshop layer blob we do not parse, we preserve it verbatim and re-emit it**, so that opening and re-saving a layered TIFF in Psyclone does not destroy the layers for Photoshop — even in a phase where we only read the flattened image.
 
-This matters more than it looks: [R2 §5.8](../research/R2-psd-format-agpsd.md) records that Krita's own documentation *recommends against PSD* and prefers `.ora` or `.tiff` for interchange, so layered TIFF is a real path our users' other tools will push them down.
+This matters more than it looks: R2 §5.8 records that Krita's own documentation *recommends against PSD* and prefers `.ora` or `.tiff` for interchange, so layered TIFF is a real path our users' other tools will push them down.
 
 ### 8.3 RAW — native addon versus WASM
 
-RAW is the clearest "go native" case in the whole codec list, and [R4 §6](../research/R4-electron-gpu-constraints.md) says so explicitly:
+RAW is the clearest "go native" case in the whole codec list, and R4 §6 says so explicitly:
 
 > **Worth going native: libraw / RAW decoding.** *"Huge C++ codebase, vendor-specific formats, frequent updates, needs threads and SIMD. WASM builds exist but the maintenance and size cost is real. Best run in a `utilityProcess`, isolated from the UI."*
 
@@ -1537,7 +1537,7 @@ Note that the `psyForward` rule is **rule P1 applied to our own format**. The sa
 
 ### 9.7 Auto-recovery journal
 
-Atomic save protects the *saved* file. The journal protects the **unsaved work** — which, per Photopea's author's own experience of Chrome's 4 GB crash killing users' work ([R1 §1.6](../research/R1-photopea-gimp-krita.md)), is the loss users actually suffer.
+Atomic save protects the *saved* file. The journal protects the **unsaved work** — which, per Photopea's author's own experience of Chrome's 4 GB crash killing users' work (R1 §1.6), is the loss users actually suffer.
 
 **Design: a sidecar, never inside the `.psy`.**
 
@@ -1569,11 +1569,11 @@ Atomic save protects the *saved* file. The journal protects the **unsaved work**
 
 ### 10.1 The library, and the risk that must be verified early
 
-**ADR-020 decides this: Little CMS (2.19+) via the Rust `lcms2` bindings, compiled into `psyclone-core` for both wasm32 and native targets.** `qcms` was considered and rejected — pure Rust and trivially buildable, but "deliberately minimal (v2/v4 matrix-shaper + limited LUT)" ([R6 §4.3](../research/R6-cross-platform-strategy.md)), which cannot handle the LUT-based profiles that are the entire reason we are doing our own colour management, and cannot do CMYK.
+**ADR-020 decides this: Little CMS (2.19+) via the Rust `lcms2` bindings, compiled into `psyclone-core` for both wasm32 and native targets.** `qcms` was considered and rejected — pure Rust and trivially buildable, but "deliberately minimal (v2/v4 matrix-shaper + limited LUT)" (R6 §4.3), which cannot handle the LUT-based profiles that are the entire reason we are doing our own colour management, and cannot do CMYK.
 
 > **⚠ Named integration risk, flagged for early verification.**
-> [R6 §4.3](../research/R6-cross-platform-strategy.md): **`lcms2` is a C binding**, not pure Rust — *"fine natively, needs care for wasm32 (buildable, but verify)."* R6's recommendation 6 is explicit: *"`lcms2` bindings natively; **verify your wasm32 build early — this is a known integration risk, not a solved problem.**"*
-> [R4 §6](../research/R4-electron-gpu-constraints.md) independently places LittleCMS on the *"not worth going native — use WASM"* side, noting good WASM builds already exist ([`lcms-wasm`](https://github.com/mattdesl/lcms-wasm), [Kittl's Little-CMS fork](https://github.com/Kittl/Little-CMS)) and that upstream is alive — **Little CMS 2.19, released 2026-04-17**.
+> R6 §4.3: **`lcms2` is a C binding**, not pure Rust — *"fine natively, needs care for wasm32 (buildable, but verify)."* R6's recommendation 6 is explicit: *"`lcms2` bindings natively; **verify your wasm32 build early — this is a known integration risk, not a solved problem.**"*
+> R4 §6 independently places LittleCMS on the *"not worth going native — use WASM"* side, noting good WASM builds already exist ([`lcms-wasm`](https://github.com/mattdesl/lcms-wasm), [Kittl's Little-CMS fork](https://github.com/Kittl/Little-CMS)) and that upstream is alive — **Little CMS 2.19, released 2026-04-17**.
 > **ADR-020 is therefore marked provisional on a Phase 1 spike**: build `lcms2` for `wasm32-unknown-unknown`, run ICC v4 conformance transforms, measure artefact size and throughput. Fallback order if it fails: (1) Kittl's WASM fork behind the same Rust-side trait, (2) `lcms-wasm` from TypeScript with the trait implemented across the boundary. **The trait boundary exists specifically so this substitution does not touch calling code.**
 
 Two facts from R4 §5 that constrain everything here, and that no amount of correct file-side handling can fix:

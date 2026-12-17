@@ -7,11 +7,11 @@ pub mod fallback;
 pub mod shape;
 
 pub use fallback::{
-    default_policy_faces, has_notdef, is_all_notdef, itemize_with_chain, next_covering_face,
-    resolve_fallback, script_of, FallbackChain, FallbackResolve, FallbackRun, FontFaceInfo, Script,
+    FallbackChain, FallbackResolve, FallbackRun, FontFaceInfo, Script, default_policy_faces,
+    has_notdef, is_all_notdef, itemize_with_chain, next_covering_face, resolve_fallback, script_of,
 };
 pub use shape::{
-    rasterize_stub_run, shape_frame, shape_stub, shape_text, shape_with_fallback, ShapedFallbackRun,
+    ShapedFallbackRun, rasterize_stub_run, shape_frame, shape_stub, shape_text, shape_with_fallback,
 };
 
 use serde::{Deserialize, Serialize};
@@ -102,11 +102,7 @@ pub fn layout_lines_aligned(
     let mut y = origin[1];
     let mut line = 0usize;
     let max_w = max_width.unwrap_or(f32::INFINITY);
-    let line_h = runs
-        .iter()
-        .map(|r| r.font_size)
-        .fold(12.0_f32, f32::max)
-        + leading.max(0.0);
+    let line_h = runs.iter().map(|r| r.font_size).fold(12.0_f32, f32::max) + leading.max(0.0);
     for run in runs {
         for (gi, adv) in run.advances.iter().enumerate() {
             if x - origin[0] + adv > max_w && x > origin[0] {
@@ -198,10 +194,18 @@ mod tests {
             x_offsets: vec![],
             y_offsets: vec![],
         };
-        let left = layout_lines_aligned(&[run.clone()], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Left);
-        let center =
-            layout_lines_aligned(&[run], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Center);
-        assert!(center[0][0] > left[0][0], "center should shift right of left");
+        let left = layout_lines_aligned(
+            std::slice::from_ref(&run),
+            [0.0, 0.0],
+            Some(100.0),
+            0.0,
+            TextAlign::Left,
+        );
+        let center = layout_lines_aligned(&[run], [0.0, 0.0], Some(100.0), 0.0, TextAlign::Center);
+        assert!(
+            center[0][0] > left[0][0],
+            "center should shift right of left"
+        );
         assert!((center[0][0] - 40.0).abs() < 1.0, " (100-20)/2 = 40");
     }
 

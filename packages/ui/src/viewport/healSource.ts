@@ -50,9 +50,7 @@ export function getHealLockedDelta(): { x: number; y: number } | null {
   return healLockedDelta;
 }
 
-export function setHealLockedDelta(
-  d: { x: number; y: number } | null,
-): void {
+export function setHealLockedDelta(d: { x: number; y: number } | null): void {
   healLockedDelta = d;
 }
 

@@ -27,9 +27,7 @@ pub fn parse_svg_path_d(d: &str) -> Path {
     let mut last_q: Option<[f32; 2]> = None;
     let mut i = 0usize;
 
-    let flush = |anchors: &mut Vec<Anchor>,
-                 closed: &mut bool,
-                 path: &mut Path| {
+    let flush = |anchors: &mut Vec<Anchor>, closed: &mut bool, path: &mut Path| {
         if !anchors.is_empty() {
             path.subpaths.push(Subpath {
                 anchors: std::mem::take(anchors),
@@ -42,13 +40,14 @@ pub fn parse_svg_path_d(d: &str) -> Path {
     while i < tokens.len() {
         let cmd = tokens[i].as_str();
         // Bare numbers continue previous command (SVG implicit).
-        let (cmd_ch, rel, advance_cmd) = if cmd.len() == 1 && cmd.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
-            let c = cmd.chars().next().unwrap_or('L');
-            (c.to_ascii_uppercase(), c.is_ascii_lowercase(), true)
-        } else {
-            // Implicit L/l after M — treat as L absolute if we cannot know; use last.
-            ('L', false, false)
-        };
+        let (cmd_ch, rel, advance_cmd) =
+            if cmd.len() == 1 && cmd.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+                let c = cmd.chars().next().unwrap_or('L');
+                (c.to_ascii_uppercase(), c.is_ascii_lowercase(), true)
+            } else {
+                // Implicit L/l after M — treat as L absolute if we cannot know; use last.
+                ('L', false, false)
+            };
         if advance_cmd {
             i += 1;
         }
@@ -72,11 +71,7 @@ pub fn parse_svg_path_d(d: &str) -> Path {
                         break;
                     }
                     i += 2;
-                    let (x, y) = if rel {
-                        (cx + x, cy + y)
-                    } else {
-                        (x, y)
-                    };
+                    let (x, y) = if rel { (cx + x, cy + y) } else { (x, y) };
                     cx = x;
                     cy = y;
                     anchors.push(Anchor::corner(x, y));
@@ -95,7 +90,9 @@ pub fn parse_svg_path_d(d: &str) -> Path {
             'H' => {
                 last_c2 = None;
                 last_q = None;
-                let Some(x) = read_one(&tokens, &mut i) else { break };
+                let Some(x) = read_one(&tokens, &mut i) else {
+                    break;
+                };
                 let x = if rel { cx + x } else { x };
                 cx = x;
                 anchors.push(Anchor::corner(cx, cy));
@@ -103,7 +100,9 @@ pub fn parse_svg_path_d(d: &str) -> Path {
             'V' => {
                 last_c2 = None;
                 last_q = None;
-                let Some(y) = read_one(&tokens, &mut i) else { break };
+                let Some(y) = read_one(&tokens, &mut i) else {
+                    break;
+                };
                 let y = if rel { cy + y } else { y };
                 cy = y;
                 anchors.push(Anchor::corner(cx, cy));
@@ -245,13 +244,7 @@ fn peek_pair(tokens: &[String], i: usize) -> Option<(f32, f32)> {
     Some((x, y))
 }
 
-fn read_pair(
-    tokens: &[String],
-    i: &mut usize,
-    rel: bool,
-    cx: f32,
-    cy: f32,
-) -> Option<(f32, f32)> {
+fn read_pair(tokens: &[String], i: &mut usize, rel: bool, cx: f32, cy: f32) -> Option<(f32, f32)> {
     let (x, y) = peek_pair(tokens, *i)?;
     *i += 2;
     if rel {
@@ -293,7 +286,13 @@ fn tokenize(d: &str) -> Vec<String> {
 /// Export a rectangle as SVG path data (shape → SVG).
 #[must_use]
 pub fn rect_to_svg_d(x: f32, y: f32, w: f32, h: f32) -> String {
-    format!("M {x} {y} L {} {y} L {} {} L {x} {} Z", x + w, x + w, y + h, y + h)
+    format!(
+        "M {x} {y} L {} {y} L {} {} L {x} {} Z",
+        x + w,
+        x + w,
+        y + h,
+        y + h
+    )
 }
 
 /// Emit path data from anchors (absolute M/L/C/Z only).
@@ -346,7 +345,10 @@ pub fn extract_svg_path_d_list(svg: &str) -> Vec<String> {
         // Look for d=" or d='
         if (bytes[i] == b'd' || bytes[i] == b'D')
             && i > 0
-            && (bytes[i - 1] == b' ' || bytes[i - 1] == b'\n' || bytes[i - 1] == b'\t' || bytes[i - 1] == b'\r')
+            && (bytes[i - 1] == b' '
+                || bytes[i - 1] == b'\n'
+                || bytes[i - 1] == b'\t'
+                || bytes[i - 1] == b'\r')
             && i + 1 < bytes.len()
             && bytes[i + 1] == b'='
         {

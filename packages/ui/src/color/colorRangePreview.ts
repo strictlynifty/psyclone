@@ -44,13 +44,7 @@ function hueWindow(h: number, s: number, centre: number, fuzz: number): number {
   return Math.cos((dh / half) * (Math.PI / 2));
 }
 
-function presetCoverage(
-  r: number,
-  g: number,
-  b: number,
-  preset: string,
-  fuzz: number,
-): number {
+function presetCoverage(r: number, g: number, b: number, preset: string, fuzz: number): number {
   const p = preset.toLowerCase();
   const { h, s } = hueSat(r, g, b);
   const l = lum709(r, g, b);
@@ -137,11 +131,7 @@ export function renderColourRangePreview(
     } else {
       let dBest = Infinity;
       for (const s of samples) {
-        const d = Math.max(
-          Math.abs(pr - s[0]),
-          Math.abs(pg - s[1]),
-          Math.abs(pb - s[2]),
-        );
+        const d = Math.max(Math.abs(pr - s[0]), Math.abs(pg - s[1]), Math.abs(pb - s[2]));
         if (d < dBest) dBest = d;
       }
       cov =

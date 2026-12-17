@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  acceleratorConflicts,
-  allCommands,
-  resetCommandRegistry,
-} from '@psyclone/ui-state';
+import { acceleratorConflicts, allCommands, resetCommandRegistry } from '@psyclone/ui-state';
 
 import { DEFAULT_KEYMAP, registerDefaultKeymap } from '../src/keymap/default.js';
 

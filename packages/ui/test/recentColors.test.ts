@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  clearRecentColors,
-  listRecentColors,
-  pushRecentColor,
-} from '../src/color/recentColors.js';
+import { clearRecentColors, listRecentColors, pushRecentColor } from '../src/color/recentColors.js';
 
 beforeEach(() => {
   clearRecentColors();

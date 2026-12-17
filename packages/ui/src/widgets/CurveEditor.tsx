@@ -4,7 +4,15 @@
  * Editable polyline → 256 LUT. Histogram backdrop optional.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RE, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as RE,
+  type ReactNode,
+} from 'react';
 
 export interface CurvePoint {
   readonly x: number; // 0..1
@@ -56,9 +64,7 @@ export function pointsToLut(points: readonly CurvePoint[]): Uint8Array {
 export function CurveEditor(props: CurveEditorProps): ReactNode {
   const w = props.width ?? 256;
   const h = props.height ?? 256;
-  const [points, setPoints] = useState<CurvePoint[]>(
-    () => [...(props.points ?? DEFAULT_POINTS)],
-  );
+  const [points, setPoints] = useState<CurvePoint[]>(() => [...(props.points ?? DEFAULT_POINTS)]);
   const drag = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -139,9 +145,7 @@ export function CurveEditor(props: CurveEditorProps): ReactNode {
         e.currentTarget.setPointerCapture(e.pointerId);
         const p = toNorm(e);
         // hit existing
-        let idx = points.findIndex(
-          (q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.05,
-        );
+        let idx = points.findIndex((q) => Math.hypot(q.x - p.x, q.y - p.y) < 0.05);
         if (idx < 0) {
           const next = [...points, p].sort((a, b) => a.x - b.x);
           setPoints(next);

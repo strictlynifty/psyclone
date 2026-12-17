@@ -7,11 +7,7 @@
 
 import type { ReactNode } from 'react';
 
-import {
-  selectDocument,
-  useSessionStore,
-  type MirrorSmartFilter,
-} from '@psyclone/ui-state';
+import { selectDocument, useSessionStore, type MirrorSmartFilter } from '@psyclone/ui-state';
 
 import { t } from '../../i18n/index.js';
 
@@ -30,18 +26,13 @@ import {
 
 function present(): void {
   const d = useSessionStore.getState().document;
-  const canvas = document.querySelector<HTMLCanvasElement>(
-    '[data-testid="document-canvas"]',
-  );
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
   if (!canvas) return;
   const v = useSessionStore.getState().view;
   void coreFlattenToCanvas(canvas, d.width, d.height, v.zoom, v.panX, v.panY);
 }
 
-async function reevalStack(
-  layerId: string,
-  stack: readonly MirrorSmartFilter[],
-): Promise<boolean> {
+async function reevalStack(layerId: string, stack: readonly MirrorSmartFilter[]): Promise<boolean> {
   const enabled = stack.filter((f) => f.enabled);
   return coreReevalSmartFilters(
     layerId,
@@ -64,8 +55,8 @@ export function SmartFiltersPanel(): ReactNode {
     return (
       <div className="psy-smart-filters" data-testid="smart-filters-panel">
         <p className="psy-panel-hint">
-          Select a smart object layer. Convert via Layer ▸ Convert to Smart Object,
-          then apply filters — they re-evaluate from the retained source.
+          Select a smart object layer. Convert via Layer ▸ Convert to Smart Object, then apply
+          filters — they re-evaluate from the retained source.
         </p>
       </div>
     );
@@ -212,17 +203,15 @@ export function SmartFiltersPanel(): ReactNode {
                 title={t('sf.editParam')}
                 data-testid={`sf-param-${f.id}`}
                 onClick={() => {
-                  void import('../../tools/type/selectAmount.js').then(
-                    ({ promptSelectAmount }) => {
-                      const n = promptSelectAmount(
-                        `${f.filterType} param`,
-                        f.param,
-                        { min: 0, max: 256, integer: false },
-                      );
-                      if (n == null) return;
-                      void updateStack(setSmartFilterParam(stack, f.id, n));
-                    },
-                  );
+                  void import('../../tools/type/selectAmount.js').then(({ promptSelectAmount }) => {
+                    const n = promptSelectAmount(`${f.filterType} param`, f.param, {
+                      min: 0,
+                      max: 256,
+                      integer: false,
+                    });
+                    if (n == null) return;
+                    void updateStack(setSmartFilterParam(stack, f.id, n));
+                  });
                 }}
               >
                 ⋯

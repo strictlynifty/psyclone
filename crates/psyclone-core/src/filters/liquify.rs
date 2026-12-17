@@ -1,4 +1,4 @@
-﻿//! Liquify mesh warp — **P6-16** core half.
+//! Liquify mesh warp — **P6-16** core half.
 //! Forward Warp, Reconstruct, Smooth, Twirl, Pucker, Bloat, Push Left.
 //! **No Face tool.** Mesh is sparse; pixels sampled via bilinear (no canvas flat buffer retained).
 
@@ -167,13 +167,7 @@ impl WarpMesh {
 
 /// Sample warped source into dest (same size). Mesh covers [0,w)×[0,h).
 /// Adversarial: short buffers no-op; out-of-bounds samples clamp.
-pub fn sample_warped_rgba8(
-    src: &[u8],
-    dst: &mut [u8],
-    width: u32,
-    height: u32,
-    mesh: &WarpMesh,
-) {
+pub fn sample_warped_rgba8(src: &[u8], dst: &mut [u8], width: u32, height: u32, mesh: &WarpMesh) {
     let w = width as usize;
     let h = height as usize;
     let n = w.saturating_mul(h);

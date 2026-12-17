@@ -288,17 +288,14 @@ export function applyHalftone(
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   // Max distance from cell centre to corner of square cell.
-  const maxR = (cell * Math.SQRT1_2) || 1;
+  const maxR = cell * Math.SQRT1_2 || 1;
   const bias = (Math.min(255, Math.max(0, thresholdBias)) - 128) / 255;
 
   for (let row = 0; row < height; row++) {
     for (let x = 0; x < width; x++) {
       const i = row * width + x;
       const o = i * 4;
-      const y =
-        0.299 * (rgba[o] ?? 0) +
-        0.587 * (rgba[o + 1] ?? 0) +
-        0.114 * (rgba[o + 2] ?? 0);
+      const y = 0.299 * (rgba[o] ?? 0) + 0.587 * (rgba[o + 1] ?? 0) + 0.114 * (rgba[o + 2] ?? 0);
       // Rotate into screen space.
       const xr = x * cos + row * sin;
       const yr = -x * sin + row * cos;
@@ -345,10 +342,7 @@ export function applyBitmap(
   const thr = Math.min(255, Math.max(0, Math.round(opts.threshold)));
   for (let i = 0; i < n; i++) {
     const o = i * 4;
-    const y =
-      0.299 * (rgba[o] ?? 0) +
-      0.587 * (rgba[o + 1] ?? 0) +
-      0.114 * (rgba[o + 2] ?? 0);
+    const y = 0.299 * (rgba[o] ?? 0) + 0.587 * (rgba[o + 1] ?? 0) + 0.114 * (rgba[o + 2] ?? 0);
     let v: number;
     if (opts.method === 'bayer') {
       const x = i % width;
@@ -374,20 +368,12 @@ export function hexToRgb(hex: string): Rgb {
     const r = parseInt(h[0]! + h[0]!, 16);
     const g = parseInt(h[1]! + h[1]!, 16);
     const b = parseInt(h[2]! + h[2]!, 16);
-    return [
-      Number.isFinite(r) ? r : 0,
-      Number.isFinite(g) ? g : 0,
-      Number.isFinite(b) ? b : 0,
-    ];
+    return [Number.isFinite(r) ? r : 0, Number.isFinite(g) ? g : 0, Number.isFinite(b) ? b : 0];
   }
   const r = parseInt(h.slice(0, 2), 16);
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
-  return [
-    Number.isFinite(r) ? r : 0,
-    Number.isFinite(g) ? g : 0,
-    Number.isFinite(b) ? b : 0,
-  ];
+  return [Number.isFinite(r) ? r : 0, Number.isFinite(g) ? g : 0, Number.isFinite(b) ? b : 0];
 }
 
 export function rgbToHex(c: Rgb): string {

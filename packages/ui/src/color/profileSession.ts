@@ -10,11 +10,7 @@
 
 export type WorkingSpace = 'srgb' | 'displayP3' | 'adobeRgb' | 'untagged';
 
-export type ProfileIntent =
-  | 'perceptual'
-  | 'relative'
-  | 'saturation'
-  | 'absolute';
+export type ProfileIntent = 'perceptual' | 'relative' | 'saturation' | 'absolute';
 
 export interface DocumentProfileState {
   /** Assigned / embedded profile tag (not raw ICC in UI state). */
@@ -108,7 +104,7 @@ const M_SRGB_TO_P3: readonly (readonly number[])[] = [
 
 const M_P3_TO_SRGB: readonly (readonly number[])[] = [
   [1.2249, -0.2247, 0.0],
-  [-0.0420, 1.0419, 0.0],
+  [-0.042, 1.0419, 0.0],
   [-0.0197, -0.0786, 1.0983],
 ];
 
@@ -136,10 +132,7 @@ function mulMat(
   ];
 }
 
-function pickMatrix(
-  from: WorkingSpace,
-  to: WorkingSpace,
-): readonly (readonly number[])[] | null {
+function pickMatrix(from: WorkingSpace, to: WorkingSpace): readonly (readonly number[])[] | null {
   if (from === to || from === 'untagged' || to === 'untagged') return null;
   if (from === 'srgb' && to === 'adobeRgb') return M_SRGB_TO_ADOBE;
   if (from === 'adobeRgb' && to === 'srgb') return M_ADOBE_TO_SRGB;
@@ -232,7 +225,5 @@ export function profileStatusLine(): string {
 }
 
 export function isWorkingSpace(v: string): v is WorkingSpace {
-  return (
-    v === 'srgb' || v === 'displayP3' || v === 'adobeRgb' || v === 'untagged'
-  );
+  return v === 'srgb' || v === 'displayP3' || v === 'adobeRgb' || v === 'untagged';
 }

@@ -25,8 +25,6 @@ P2-39 **targets** in `03` §13.3 stay authoritative. Until we ship to the public
 - Icons: free (this folder / `apps/desktop/build`)
 - iPad: Simulator + free Apple ID device deploy + Safari web — **no paid Apple program** until App Store/TestFlight
 
-See `docs/AGENT-MEMORY.md` § “Free development path”.
-
 ## Scripts (to be filled when certificates are available for public ship)
 
 - `sign-windows.mjs` — Authenticode / Azure Trusted Signing

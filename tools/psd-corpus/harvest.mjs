@@ -52,17 +52,7 @@ const corpusDir = join(root, 'tests/fixtures/psd-corpus');
 const observed = new Set();
 
 // Built-in smoke keys we always expect (adjustment / style subset).
-const SMOKE_KEYS = [
-  'enab',
-  'Brgh',
-  'Cntr',
-  'Rd  ',
-  'Grn ',
-  'Bl  ',
-  'Opct',
-  'Md  ',
-  'Clr ',
-];
+const SMOKE_KEYS = ['enab', 'Brgh', 'Cntr', 'Rd  ', 'Grn ', 'Bl  ', 'Opct', 'Md  ', 'Clr '];
 
 for (const k of SMOKE_KEYS) observed.add(k);
 
@@ -102,10 +92,7 @@ console.log(`Smoke keys covered: ${report.smokeOk}`);
 
 if (writeReport) {
   mkdirSync(corpusDir, { recursive: true });
-  writeFileSync(
-    join(corpusDir, 'harvest-report.json'),
-    JSON.stringify(report, null, 2),
-  );
+  writeFileSync(join(corpusDir, 'harvest-report.json'), JSON.stringify(report, null, 2));
   console.log('Wrote tests/fixtures/psd-corpus/harvest-report.json');
 }
 

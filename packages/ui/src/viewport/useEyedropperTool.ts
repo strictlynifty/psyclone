@@ -7,11 +7,7 @@ import { useEffect } from 'react';
 
 import { useSessionStore } from '@psyclone/ui-state';
 
-import {
-  coreSampleAverage,
-  coreSamplePixel,
-  isCorePaintAvailable,
-} from './corePaint.js';
+import { coreSampleAverage, coreSamplePixel, isCorePaintAvailable } from './corePaint.js';
 import { fitDocumentScale } from './paintSurface.js';
 import { pushRecentColor } from '../color/recentColors.js';
 import { sampleRoi } from '../color/sampleAverage.js';
@@ -32,9 +28,7 @@ export function useEyedropperTool(): void {
 
   useEffect(() => {
     if (tool !== 'eyedropper') return;
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!canvas) return;
 
     const map = (e: PointerEvent): { x: number; y: number } | null => {

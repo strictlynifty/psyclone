@@ -33,12 +33,7 @@ export type SelectionCommandHandler = {
 };
 
 export function registerSelectCommands(h: SelectionCommandHandler): void {
-  const promptPx = (
-    label: string,
-    def: number,
-    run: (n: number) => void,
-    integer = true,
-  ): void => {
+  const promptPx = (label: string, def: number, run: (n: number) => void, integer = true): void => {
     void import('../../tools/type/selectAmount.js').then(({ promptSelectAmount }) => {
       const n = promptSelectAmount(label, def, {
         min: 0,

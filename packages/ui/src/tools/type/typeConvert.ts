@@ -92,10 +92,7 @@ export function rasterizeTypeAlpha(
 }
 
 /** Count opaque pixels (α > threshold) — adversarial ink check. */
-export function countOpaquePixels(
-  pixels: ArrayLike<number>,
-  threshold = 8,
-): number {
+export function countOpaquePixels(pixels: ArrayLike<number>, threshold = 8): number {
   let n = 0;
   for (let i = 3; i < pixels.length; i += 4) {
     if ((pixels[i] ?? 0) > threshold) n += 1;
@@ -171,13 +168,7 @@ export function convertTypeToWorkPath(src: TypeConvertSource): WorkPathConvertRe
 }
 
 /** Anti-alias method labels (PS parity names). */
-export const ANTI_ALIAS_METHODS = [
-  'none',
-  'sharp',
-  'crisp',
-  'strong',
-  'smooth',
-] as const;
+export const ANTI_ALIAS_METHODS = ['none', 'sharp', 'crisp', 'strong', 'smooth'] as const;
 
 export type AntiAliasMethod = (typeof ANTI_ALIAS_METHODS)[number];
 
@@ -193,8 +184,7 @@ export function applyAntiAliasRgba(
 ): void {
   if (method === 'none' || width < 2 || height < 2) return;
   // Strength scales box-filter radius on alpha.
-  const radius =
-    method === 'sharp' ? 0 : method === 'crisp' ? 1 : method === 'strong' ? 2 : 1;
+  const radius = method === 'sharp' ? 0 : method === 'crisp' ? 1 : method === 'strong' ? 2 : 1;
   if (radius === 0) {
     // Sharp: threshold semi-transparent alpha harder.
     for (let i = 0; i < width * height; i++) {

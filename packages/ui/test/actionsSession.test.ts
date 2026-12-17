@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  addPixelLayer,
-  newDocumentMirror,
-  useSessionStore,
-} from '@psyclone/ui-state';
+import { addPixelLayer, newDocumentMirror, useSessionStore } from '@psyclone/ui-state';
 
 import {
   applyActionStepsToSessionMirror,
@@ -141,9 +137,7 @@ describe('actionsSession P6-02', () => {
       },
     ]);
     expect(n1).toBe(1);
-    expect(useSessionStore.getState().document.layers['L-fixed-new']?.name).toBe(
-      'Recorded',
-    );
+    expect(useSessionStore.getState().document.layers['L-fixed-new']?.name).toBe('Recorded');
     const n2 = applyActionStepsToSessionMirror([
       {
         id: 'n2',
@@ -156,9 +150,7 @@ describe('actionsSession P6-02', () => {
     ]);
     expect(n2).toBe(1);
     expect(
-      Object.keys(useSessionStore.getState().document.layers).filter(
-        (k) => k === 'L-fixed-new',
-      ),
+      Object.keys(useSessionStore.getState().document.layers).filter((k) => k === 'L-fixed-new'),
     ).toHaveLength(1);
   });
 
@@ -274,9 +266,7 @@ describe('actionsSession P6-02', () => {
     ]);
     expect(nMerge).toBe(1);
     expect(useSessionStore.getState().document.layers[upper]).toBeUndefined();
-    expect(useSessionStore.getState().document.layers[lower]?.name).toMatch(
-      /\+/,
-    );
+    expect(useSessionStore.getState().document.layers[lower]?.name).toMatch(/\+/);
 
     const nDel = applyActionStepsToSessionMirror([
       {
@@ -289,9 +279,7 @@ describe('actionsSession P6-02', () => {
       },
     ]);
     expect(nDel).toBe(1);
-    expect(
-      useSessionStore.getState().document.layers['L-dest-play'],
-    ).toBeUndefined();
+    expect(useSessionStore.getState().document.layers['L-dest-play']).toBeUndefined();
   });
 
   it('session mirror newGroup with fixed groupId is idempotent', () => {
@@ -307,12 +295,8 @@ describe('actionsSession P6-02', () => {
       },
     ]);
     expect(n1).toBe(1);
-    expect(useSessionStore.getState().document.layers['G-fixed']?.kind).toBe(
-      'group',
-    );
-    expect(useSessionStore.getState().document.layers['G-fixed']?.name).toBe(
-      'Recorded Group',
-    );
+    expect(useSessionStore.getState().document.layers['G-fixed']?.kind).toBe('group');
+    expect(useSessionStore.getState().document.layers['G-fixed']?.name).toBe('Recorded Group');
     const n2 = applyActionStepsToSessionMirror([
       {
         id: 'g2',
@@ -325,9 +309,7 @@ describe('actionsSession P6-02', () => {
     ]);
     expect(n2).toBe(1);
     expect(
-      Object.keys(useSessionStore.getState().document.layers).filter(
-        (k) => k === 'G-fixed',
-      ),
+      Object.keys(useSessionStore.getState().document.layers).filter((k) => k === 'G-fixed'),
     ).toHaveLength(1);
   });
 
@@ -426,7 +408,7 @@ describe('actionsSession P6-02', () => {
 
   it('session mirror selectEllipse and layer mask meta', () => {
     useSessionStore.getState().newDocument(32, 32, 'EllMask');
-    let doc = useSessionStore.getState().document;
+    const doc = useSessionStore.getState().document;
     const id = doc.activeLayerId!;
     let n = applyActionStepsToSessionMirror([
       {
@@ -456,9 +438,7 @@ describe('actionsSession P6-02', () => {
       },
     ]);
     expect(n).toBe(1);
-    expect(
-      useSessionStore.getState().document.layers[id]?.hasLayerMask,
-    ).toBe(true);
+    expect(useSessionStore.getState().document.layers[id]?.hasLayerMask).toBe(true);
     n = applyActionStepsToSessionMirror([
       {
         id: 'd1',
@@ -470,9 +450,7 @@ describe('actionsSession P6-02', () => {
       },
     ]);
     expect(n).toBe(1);
-    expect(
-      useSessionStore.getState().document.layers[id]?.hasLayerMask,
-    ).toBe(false);
+    expect(useSessionStore.getState().document.layers[id]?.hasLayerMask).toBe(false);
   });
 
   it('session mirror selectModify expand/contract adjusts AABB', () => {

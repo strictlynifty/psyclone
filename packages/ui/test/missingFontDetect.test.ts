@@ -8,9 +8,7 @@ import { mergeFontMap } from '../src/dialogs/MissingFonts.js';
 
 describe('missingFontDetect P4-13', () => {
   it('displayFamilyForBake prefers replacement', () => {
-    expect(displayFamilyForBake('MissingFace', { MissingFace: 'Arial' })).toBe(
-      'Arial',
-    );
+    expect(displayFamilyForBake('MissingFace', { MissingFace: 'Arial' })).toBe('Arial');
     expect(displayFamilyForBake('Segoe UI', {})).toBe('Segoe UI');
   });
 

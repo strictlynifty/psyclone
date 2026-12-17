@@ -18,10 +18,7 @@ function parseColor(hex: string | undefined, opacity: number): string {
 }
 
 /** Draw checkerboard + visible layers (bottom-to-top). */
-export function paintDocumentPreview(
-  canvas: HTMLCanvasElement,
-  doc: DocumentMirror,
-): void {
+export function paintDocumentPreview(canvas: HTMLCanvasElement, doc: DocumentMirror): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 

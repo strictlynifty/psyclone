@@ -4,7 +4,6 @@
  * then this writes the file from the same seed list as tools/recordability/report.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,7 +12,15 @@ const root = join(__dirname, '../..');
 
 const r = spawnSync(
   'cargo',
-  ['test', '-p', 'psyclone-core', '--lib', 'history::record::tests::seed_audits_clean', '--', '--exact'],
+  [
+    'test',
+    '-p',
+    'psyclone-core',
+    '--lib',
+    'history::record::tests::seed_audits_clean',
+    '--',
+    '--exact',
+  ],
   { cwd: root, encoding: 'utf8', shell: true, env: process.env },
 );
 if (r.status !== 0) {

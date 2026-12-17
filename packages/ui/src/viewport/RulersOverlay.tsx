@@ -111,9 +111,7 @@ export function RulersOverlay(): ReactNode {
 
   useEffect(() => {
     if (!visible) return;
-    const docCanvas = document.querySelector<HTMLCanvasElement>(
-      '[data-testid="document-canvas"]',
-    );
+    const docCanvas = document.querySelector<HTMLCanvasElement>('[data-testid="document-canvas"]');
     if (!docCanvas || !topRef.current || !leftRef.current) return;
     const rect = docCanvas.getBoundingClientRect();
     const { scale, ox, oy } = fitDocumentScale(
@@ -137,10 +135,7 @@ export function RulersOverlay(): ReactNode {
     const left = leftRef.current;
     if (!top || !left) return;
 
-    const placeFromEvent = (
-      orientation: 'h' | 'v',
-      e: PointerEvent,
-    ): void => {
+    const placeFromEvent = (orientation: 'h' | 'v', e: PointerEvent): void => {
       const docCanvas = document.querySelector<HTMLCanvasElement>(
         '[data-testid="document-canvas"]',
       );
@@ -168,10 +163,7 @@ export function RulersOverlay(): ReactNode {
       }
     };
 
-    const bind = (
-      el: HTMLCanvasElement,
-      orientation: 'h' | 'v',
-    ): (() => void) => {
+    const bind = (el: HTMLCanvasElement, orientation: 'h' | 'v'): (() => void) => {
       let dragging = false;
       const onDown = (e: PointerEvent): void => {
         dragging = true;
@@ -203,16 +195,7 @@ export function RulersOverlay(): ReactNode {
       u1();
       u2();
     };
-  }, [
-    visible,
-    doc.width,
-    doc.height,
-    view.zoom,
-    view.panX,
-    view.panY,
-    addGuide,
-    guidesLocked,
-  ]);
+  }, [visible, doc.width, doc.height, view.zoom, view.panX, view.panY, addGuide, guidesLocked]);
 
   if (!visible) return null;
 

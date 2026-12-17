@@ -27,7 +27,13 @@ export const FILTER_GALLERY_ITEMS: readonly FilterGalleryItem[] = [
   { id: 'hipass', label: 'High Pass', category: 'Other', filter: 'highPass', param: 2 },
   { id: 'noise', label: 'Add Noise', category: 'Noise', filter: 'addNoise', param: 15 },
   { id: 'reduce', label: 'Reduce Noise', category: 'Noise', filter: 'reduceNoise', param: 1 },
-  { id: 'dust', label: 'Dust & Scratches', category: 'Noise', filter: 'dustAndScratches', param: 1 },
+  {
+    id: 'dust',
+    label: 'Dust & Scratches',
+    category: 'Noise',
+    filter: 'dustAndScratches',
+    param: 1,
+  },
   { id: 'median', label: 'Median', category: 'Noise', filter: 'median', param: 1 },
   { id: 'mosaic', label: 'Mosaic', category: 'Pixelate', filter: 'mosaic', param: 8 },
   { id: 'find', label: 'Find Edges', category: 'Stylize', filter: 'findEdges', param: 1 },
@@ -64,18 +70,13 @@ export interface FilterGalleryProps {
   readonly onApply: (item: FilterGalleryItem, param: number) => void;
 }
 
-export function FilterGalleryDialog({
-  open,
-  onClose,
-  onApply,
-}: FilterGalleryProps): ReactNode {
+export function FilterGalleryDialog({ open, onClose, onApply }: FilterGalleryProps): ReactNode {
   const cats = useMemo(() => ['all', ...filterGalleryCategories()], []);
   const [cat, setCat] = useState('all');
   const [selectedId, setSelectedId] = useState(FILTER_GALLERY_ITEMS[0]!.id);
   const [param, setParam] = useState(FILTER_GALLERY_ITEMS[0]!.param);
   const list = filterGalleryByCategory(cat);
-  const selected =
-    list.find((i) => i.id === selectedId) ?? list[0] ?? FILTER_GALLERY_ITEMS[0]!;
+  const selected = list.find((i) => i.id === selectedId) ?? list[0] ?? FILTER_GALLERY_ITEMS[0]!;
 
   if (!open) return null;
 
@@ -154,9 +155,7 @@ export function FilterGalleryDialog({
                   padding: '6px 8px',
                   border: 'none',
                   background:
-                    item.id === selected.id
-                      ? 'var(--bg-row-selected, #243036)'
-                      : 'transparent',
+                    item.id === selected.id ? 'var(--bg-row-selected, #243036)' : 'transparent',
                   color: 'inherit',
                   cursor: 'pointer',
                 }}
@@ -166,9 +165,7 @@ export function FilterGalleryDialog({
                 }}
               >
                 {item.label}
-                <span style={{ opacity: 0.55, marginLeft: 8 }}>
-                  {item.category}
-                </span>
+                <span style={{ opacity: 0.55, marginLeft: 8 }}>{item.category}</span>
               </button>
             </li>
           ))}

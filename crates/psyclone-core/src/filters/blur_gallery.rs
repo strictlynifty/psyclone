@@ -1,4 +1,4 @@
-﻿//! Blur Gallery kernels — **P6-17** (CPU scaffolds).
+//! Blur Gallery kernels — **P6-17** (CPU scaffolds).
 //! Field, Iris, Tilt-Shift, Path, Spin — simplified; full modal is UI.
 
 #![allow(missing_docs)]

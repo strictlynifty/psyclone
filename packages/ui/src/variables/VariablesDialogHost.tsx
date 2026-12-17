@@ -84,10 +84,7 @@ function applyVariableBindings(
       const name = substituteVariables(raw || `{${b.variable}}`, rows);
       layers = { ...layers, [b.layerId]: { ...L, name } };
     } else if (b.target === 'visibility') {
-      const hide =
-        raw === '0' ||
-        raw.toLowerCase() === 'false' ||
-        raw.toLowerCase() === 'no';
+      const hide = raw === '0' || raw.toLowerCase() === 'false' || raw.toLowerCase() === 'no';
       layers = {
         ...layers,
         [b.layerId]: { ...L, visible: !hide },

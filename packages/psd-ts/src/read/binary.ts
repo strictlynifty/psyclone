@@ -102,11 +102,7 @@ export function packbitsEncodeRow(row: Uint8Array): Uint8Array {
  * Encode full plane (height rows × width) as PSD RLE channel payload
  * (row-length table of uint16 + PackBits rows). Compression type not included.
  */
-export function encodeChannelRle8(
-  plane: Uint8Array,
-  width: number,
-  height: number,
-): Uint8Array {
+export function encodeChannelRle8(plane: Uint8Array, width: number, height: number): Uint8Array {
   if (width < 1 || height < 1) return new Uint8Array(0);
   const rowLens: number[] = [];
   const rows: Uint8Array[] = [];
@@ -186,11 +182,7 @@ export function decodeChannel8(
   );
 }
 
-export function scanHasRealMergedData(
-  u8: Uint8Array,
-  start: number,
-  end: number,
-): boolean | null {
+export function scanHasRealMergedData(u8: Uint8Array, start: number, end: number): boolean | null {
   let p = start;
   const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   while (p + 12 <= end) {

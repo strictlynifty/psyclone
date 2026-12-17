@@ -511,8 +511,7 @@ mod tests {
             },
         )
         .unwrap();
-        c.admit(key(0, 1), Some(&b), AdmitMeta::default())
-            .unwrap();
+        c.admit(key(0, 1), Some(&b), AdmitMeta::default()).unwrap();
         // Force tiny budget — unpinned b must go; pinned a stays.
         let err = c.set_budget(2500);
         // May succeed if after evicting b we fit, or fail if pinned alone > budget.
@@ -584,8 +583,7 @@ mod tests {
     fn snapshot_matches_hud_fields() {
         let mut c = TileCache::new(DEFAULT_DESKTOP_BUDGET);
         let d = arc_filled(64);
-        c.admit(key(1, 0), Some(&d), AdmitMeta::default())
-            .unwrap();
+        c.admit(key(1, 0), Some(&d), AdmitMeta::default()).unwrap();
         c.touch(&key(1, 0));
         let s = c.snapshot();
         assert_eq!(s.budget_bytes, DEFAULT_DESKTOP_BUDGET);

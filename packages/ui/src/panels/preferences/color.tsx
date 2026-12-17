@@ -38,9 +38,7 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
         {t('colour.workingRgb')}
         <select
           value={value.workingRgb}
-          onChange={(e) =>
-            onChange({ ...value, workingRgb: e.target.value as WorkingSpace })
-          }
+          onChange={(e) => onChange({ ...value, workingRgb: e.target.value as WorkingSpace })}
         >
           <option value="srgb">sRGB</option>
           <option value="displayP3">Display P3</option>
@@ -51,9 +49,7 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
         {t('colour.profilePolicy')}
         <select
           value={value.policy}
-          onChange={(e) =>
-            onChange({ ...value, policy: e.target.value as ProfilePolicy })
-          }
+          onChange={(e) => onChange({ ...value, policy: e.target.value as ProfilePolicy })}
         >
           <option value="preserve">{t('colour.preserve')}</option>
           <option value="convertToWorking">{t('colour.convertWorking')}</option>
@@ -64,9 +60,7 @@ export function ColourSettingsPanel({ value, onChange }: ColourSettingsPanelProp
         <input
           type="checkbox"
           checked={value.blackPointCompensation}
-          onChange={(e) =>
-            onChange({ ...value, blackPointCompensation: e.target.checked })
-          }
+          onChange={(e) => onChange({ ...value, blackPointCompensation: e.target.checked })}
         />
         {t('colour.bpc')}
       </label>

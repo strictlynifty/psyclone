@@ -10,9 +10,18 @@ describe('histogramBins', () => {
   it('counts opaque red channel and skips transparent', () => {
     // 3 pixels: red opaque, green transparent, blue opaque
     const rgba = new Uint8Array([
-      200, 0, 0, 255, // red
-      0, 100, 0, 0, // green transparent — skipped
-      0, 0, 50, 255, // blue
+      200,
+      0,
+      0,
+      255, // red
+      0,
+      100,
+      0,
+      0, // green transparent — skipped
+      0,
+      0,
+      50,
+      255, // blue
     ]);
     const r = computeHistogram(rgba, 'r', true);
     expect(r.total).toBe(2);

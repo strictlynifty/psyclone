@@ -188,6 +188,17 @@ export type Command =
       layer: LayerId;
     }
   | {
+      op: 'SetPaintLayerName';
+      /**
+       * Layer identity (same ULID mapping as strokes).
+       */
+      layer: LayerId;
+      /**
+       * New display name; empty clears it.
+       */
+      name: string;
+    }
+  | {
       op: 'TranslatePaintLayer';
       /**
        * Layer to move.

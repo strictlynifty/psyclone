@@ -36,7 +36,7 @@ export function fillLinearGradientRgba(
   const span = Math.max(1e-6, tMax - tMin);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const t = ((x * cos + y * sin) - tMin) / span;
+      const t = (x * cos + y * sin - tMin) / span;
       const u = Math.max(0, Math.min(1, t));
       const i = (y * width + x) * 4;
       out[i] = Math.round(from[0] + (to[0] - from[0]) * u);
@@ -48,10 +48,7 @@ export function fillLinearGradientRgba(
   return out;
 }
 
-export function hexToRgbaTuple(
-  hex: string,
-  a = 255,
-): [number, number, number, number] {
+export function hexToRgbaTuple(hex: string, a = 255): [number, number, number, number] {
   const h = hex.replace('#', '');
   if (h.length !== 6) return [0, 202, 227, a];
   const n = Number.parseInt(h, 16);

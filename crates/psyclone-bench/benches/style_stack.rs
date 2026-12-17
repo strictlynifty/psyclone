@@ -3,13 +3,14 @@
 //! Measures applying all ten effect kinds (and multi-instance stacks) to a 256² disc.
 //! Not a hard CI gate until recorded on the reference runner (08 B.4.6).
 
+use std::hint::black_box;
 use std::time::Instant;
 
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{Criterion, criterion_group, criterion_main};
 use psyclone_core::document::BlendMode;
 use psyclone_core::style::{
-    apply_layer_style_rgba8, disc_rgba, style_fidelity_cases, ColorOverlayParams, DropShadowParams,
-    EffectCommon, GlobalLight, GlowParams, LayerStyle, OuterGlowParams, StrokeParams,
+    ColorOverlayParams, DropShadowParams, EffectCommon, GlobalLight, GlowParams, LayerStyle,
+    OuterGlowParams, StrokeParams, apply_layer_style_rgba8, disc_rgba, style_fidelity_cases,
 };
 
 fn style_with_ten_effects() -> LayerStyle {

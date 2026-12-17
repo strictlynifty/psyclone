@@ -1,8 +1,8 @@
 # 02 — UI/UX Specification
 
-> **Status:** Draft 1. Conforms to [`_SPINE.md`](_SPINE.md) (NORMATIVE).
+> **Status:** Draft 1. Conforms to `_SPINE.md` (NORMATIVE).
 > **Owns:** layout, panels, shortcuts, interaction states. **Must not duplicate:** data structures (`04-Document-Model.md`), per-tool behavior (`06-Tools-Specification.md`), blend math (`05-Compositing-and-Rendering.md`).
-> **Primary sources:** [R5 — Photoshop features & UI](../research/R5-photoshop-features-ui.md), [R4 — Electron & GPU constraints](../research/R4-electron-gpu-constraints.md), [R1 — Photopea/GIMP/Krita](../research/R1-photopea-gimp-krita.md), [R6 — cross-platform strategy](../research/R6-cross-platform-strategy.md).
+> **Primary sources:** R5 — Photoshop features & UI, R4 — Electron & GPU constraints, R1 — Photopea/GIMP/Krita, R6 — cross-platform strategy.
 > **Marking convention:** `[INFERRED]` = a design decision derived from research, not stated by it. `[UNVERIFIED]` = a claim I could not confirm against a fetched source; verify before implementing.
 
 Spine rules that bind this document: **Rule 2** — React owns zero pixels and never appears in a per-frame path; every canvas-surface item here (ants, cursors, handles, guides) is spec'd as an imperative overlay, not a React tree. **ADR-005** — tabbed multi-document in one window. **C1/C2/C3** — tiled storage, mipmaps, budgeted cache; every thumbnail in every panel is a mip read, never a full-res composite.
@@ -17,21 +17,21 @@ Spine rules that bind this document: **Rule 2** — React owns zero pixels and n
 | P2 | **Never block the canvas.** No operation owns the whole application. Long work is cancellable, progressive, and scoped to the document it belongs to. | No app-modal dialog for anything that takes >200 ms; filters preview in-canvas with a floating, movable parameter panel. Transform, crop, and select-and-mask are *tool modes*, not application modes — panels stay live and interactive during them (§9). |
 | P3 | **Keyboard-first.** Every command has a discoverable, rebindable key path; the mouse is an accelerator, not a requirement. | Shortcuts are dispatched through a scoped keymap (§10.4), not a global handler. Every options-bar control and every menu item carries a stable command id and appears in the command palette. |
 | P4 | **One consistent panel contract.** Every panel supports the same five states, the same docking rules, the same header affordances, and the same context-menu skeleton. | No panel is "special-cased" into a fixed dock the way Photoshop's Timeline is. §3 defines the contract once; §4 only fills in payloads. |
-| P5 | **Predictable modifiers.** A modifier means the same thing everywhere it is legal. `Shift` constrains, `Alt/⌥` works from center / samples / duplicates, `Ctrl/⌘` temporarily promotes to Move or suspends snapping. | Photoshop inverted `Shift` during transform in v21 ([R5 §8](../research/R5-photoshop-features-ui.md), risk item 4). Psyclone does not: `Shift` always constrains proportion, and proportional-by-default is a preference, not an implicit modifier flip. |
-| P6 | **Device pixels for chrome, document pixels for content.** UI decoration (ants, handles, guides, grid, cursors) is sized in *device* pixels and is therefore zoom- and DPI-invariant. | §7 and §8 are written in device px. `devicePixelRatio` changes on a display drag must resize backing stores ([R4 §9 HiDPI](../research/R4-electron-gpu-constraints.md)). |
-| P7 | **Honest degradation.** When the app cannot do something well (huge selections, missing pen pressure, WebGL2-only GPUs), it says so in-place and offers the next-best behavior. | Marching ants fall back to a static outline above a complexity threshold and *tell you* (§7.6). Windows Ink detection surfaces an actionable dialog ([R4 §9](../research/R4-electron-gpu-constraints.md)). |
+| P5 | **Predictable modifiers.** A modifier means the same thing everywhere it is legal. `Shift` constrains, `Alt/⌥` works from center / samples / duplicates, `Ctrl/⌘` temporarily promotes to Move or suspends snapping. | Photoshop inverted `Shift` during transform in v21 (R5 §8, risk item 4). Psyclone does not: `Shift` always constrains proportion, and proportional-by-default is a preference, not an implicit modifier flip. |
+| P6 | **Device pixels for chrome, document pixels for content.** UI decoration (ants, handles, guides, grid, cursors) is sized in *device* pixels and is therefore zoom- and DPI-invariant. | §7 and §8 are written in device px. `devicePixelRatio` changes on a display drag must resize backing stores (R4 §9 HiDPI). |
+| P7 | **Honest degradation.** When the app cannot do something well (huge selections, missing pen pressure, WebGL2-only GPUs), it says so in-place and offers the next-best behavior. | Marching ants fall back to a static outline above a complexity threshold and *tell you* (§7.6). Windows Ink detection surfaces an actionable dialog (R4 §9). |
 
 ### 1.1 What we deliberately do differently from Photoshop, and why
 
 | Photoshop behavior | Psyclone behavior | Why |
 |---|---|---|
-| Free Transform is a hard modal state — *"the environment is locked and you can not do anything else"* ([R5 §8](../research/R5-photoshop-features-ui.md)) | Transform is a **tool mode**. The Layers, History, Info, Properties, and Navigator panels stay live and interactive. Only operations that would mutate the transform target are disabled (they show a "commit transform first" affordance). | The modality is an implementation artifact, not a user need. Being unable to check the History panel mid-transform is a recurring frustration and has no upside. |
-| Undo semantics are split: modern `Ctrl+Z` steps, legacy `Alt+Ctrl+Z` steps back, `Shift+Ctrl+Z` steps forward; Photopea's `Ctrl+Z` toggles only the last two states ([R5 §4.5, §6.3](../research/R5-photoshop-features-ui.md)) | **One model.** `Ctrl/⌘+Z` = step back, `Ctrl/⌘+Shift+Z` = step forward, always. `Ctrl/⌘+Alt+Z` = toggle last state (opt-in muscle memory, never the default). No preference switches the meaning of `Ctrl+Z`. | Two products, three semantics for the most-used shortcut in the app. Pick one and never move it. |
+| Free Transform is a hard modal state — *"the environment is locked and you can not do anything else"* (R5 §8) | Transform is a **tool mode**. The Layers, History, Info, Properties, and Navigator panels stay live and interactive. Only operations that would mutate the transform target are disabled (they show a "commit transform first" affordance). | The modality is an implementation artifact, not a user need. Being unable to check the History panel mid-transform is a recurring frustration and has no upside. |
+| Undo semantics are split: modern `Ctrl+Z` steps, legacy `Alt+Ctrl+Z` steps back, `Shift+Ctrl+Z` steps forward; Photopea's `Ctrl+Z` toggles only the last two states (R5 §4.5, §6.3) | **One model.** `Ctrl/⌘+Z` = step back, `Ctrl/⌘+Shift+Z` = step forward, always. `Ctrl/⌘+Alt+Z` = toggle last state (opt-in muscle memory, never the default). No preference switches the meaning of `Ctrl+Z`. | Two products, three semantics for the most-used shortcut in the app. Pick one and never move it. |
 | Options-bar controls are undiscoverable — no search, no per-control help, and hidden behind gear icons | Options bar is built from a **declarative schema** (§5.2). Every control has an id, a label, a shortcut slot, and rich-tooltip copy; all of them are searchable from the command palette and rebindable. | Discoverability is a data problem. Making the bar declarative solves search, persistence, tool presets, and scripting in one move. |
 | Panel behaviors are inconsistent: some collapse to icons, some don't; Timeline docks only at the bottom; some panels have Panel Options, some don't | Uniform panel contract (§3.2). Any panel can be a tab, a stack member, an icon-rail entry, or a floating window. | Users build muscle memory on *layout*, not on per-panel exceptions. |
-| Toolbar customization is stored in preferences, which is why tools *"disappear" after updates* ([R5 §8](../research/R5-photoshop-features-ui.md)) | The toolbar layout is **versioned**. New tools shipped in an update are merged into the user's layout at their canonical slot and flagged "new" for one session; they are never silently hidden. | Losing a tool because you customized a toolbar two years ago is a bug that shipped for a decade. |
+| Toolbar customization is stored in preferences, which is why tools *"disappear" after updates* (R5 §8) | The toolbar layout is **versioned**. New tools shipped in an update are merged into the user's layout at their canonical slot and flagged "new" for one session; they are never silently hidden. | Losing a tool because you customized a toolbar two years ago is a bug that shipped for a decade. |
 | Destructive `Image > Adjustments` sits at the same visual weight as adjustment layers | Adjustments panel is primary; the destructive menu path exists, is labeled **"Apply … (destructive)"**, and records a distinct history entry class. | P1. |
-| Blend-mode direct-assign keys collide (`Shift+Alt+P` = Pass Through *and* Airbrush) and Darker/Lighter Color have none ([R5 §4.7](../research/R5-photoshop-features-ui.md)) | Psyclone ships **no** default single-letter blend-mode assignments. `Shift`+`+`/`-` cycles; direct assignment is available but unbound by default and fully rebindable. | Shipping a known-colliding keymap for parity's sake is copying a bug. |
+| Blend-mode direct-assign keys collide (`Shift+Alt+P` = Pass Through *and* Airbrush) and Darker/Lighter Color have none (R5 §4.7) | Psyclone ships **no** default single-letter blend-mode assignments. `Shift`+`+`/`-` cycles; direct assignment is available but unbound by default and fully rebindable. | Shipping a known-colliding keymap for parity's sake is copying a bug. |
 
 ---
 
@@ -57,7 +57,7 @@ graph TB
     style Win fill:#111827,color:#fff
 ```
 
-Per [R4 §2](../research/R4-electron-gpu-constraints.md) and ADR-005, the shell is `BaseWindow` + a **shell `WebContentsView`** (title/menu/options/tabs/toolbar/docks/status) + **one `WebContentsView` per open document** occupying the canvas viewport rect. This buys per-document V8 heaps, per-document 16-WebGL-context budgets, and per-document crash isolation. The shell view positions document views with `setBounds()` on every layout change.
+Per R4 §2 and ADR-005, the shell is `BaseWindow` + a **shell `WebContentsView`** (title/menu/options/tabs/toolbar/docks/status) + **one `WebContentsView` per open document** occupying the canvas viewport rect. This buys per-document V8 heaps, per-document 16-WebGL-context budgets, and per-document crash isolation. The shell view positions document views with `setBounds()` on every layout change.
 
 ### 2.2 ASCII wireframe (default Essentials workspace, 1920×1080 logical)
 
@@ -100,7 +100,7 @@ All values are **logical CSS pixels at 100% UI scale**. All are multiplied by th
 
 | Region | Default | Range | Notes |
 |---|---|---|---|
-| Title + menu bar | **32 px** | fixed | Win/Linux: custom bar inside `titleBarOverlay` safe area (`env(titlebar-area-*)`); macOS: native application menu, `titleBarStyle:'hiddenInset'`, `trafficLightPosition:{x:12,y:10}` ([R4 §2](../research/R4-electron-gpu-constraints.md)). macOS has no per-window menu bar — swap the app menu on window `focus`. |
+| Title + menu bar | **32 px** | fixed | Win/Linux: custom bar inside `titleBarOverlay` safe area (`env(titlebar-area-*)`); macOS: native application menu, `titleBarStyle:'hiddenInset'`, `trafficLightPosition:{x:12,y:10}` (R4 §2). macOS has no per-window menu bar — swap the app menu on window `focus`. |
 | Options bar | **34 px** | fixed; 0 when hidden (`Window > Options`) | Single row. Overflow collapses to a `⋯` popover by `collapsePriority` (§5.2). Never wraps to two rows. |
 | Document tab strip | **30 px** | fixed; hidden when ≤1 document *and* "Hide single tab" pref on | Tab min 120 px, max 240 px, shrinks before scrolling. `＋` new-doc button pinned right. |
 | Left toolbar | **44 px** (single col) / **84 px** (double col) | toggle | Icon 20×20 in a 32×32 hit target, 44 px column = 6 px gutters. Double column = 2×(32) + 3×6. |
@@ -191,7 +191,7 @@ Drag proxy is a `position: fixed` DOM element, not HTML5 DnD (HTML5 DnD gives no
 
 ### 3.4 Persistence and workspaces
 
-A **workspace** captures: dock tree (columns, stacks, groups, sizes, active tabs), collapsed/floating state and floating geometry, per-panel view options (thumbnail size, list/grid mode, filter state), icon-rail order, toolbar layout + single/double column, options-bar overflow preferences, and optionally **keyboard shortcuts** and **menu customizations** (each an independent checkbox at save time, matching Photoshop's `New Workspace…` capture set — [R5 §8](../research/R5-photoshop-features-ui.md)).
+A **workspace** captures: dock tree (columns, stacks, groups, sizes, active tabs), collapsed/floating state and floating geometry, per-panel view options (thumbnail size, list/grid mode, filter state), icon-rail order, toolbar layout + single/double column, options-bar overflow preferences, and optionally **keyboard shortcuts** and **menu customizations** (each an independent checkbox at save time, matching Photoshop's `New Workspace…` capture set — R5 §8).
 
 A workspace does **not** capture: document state, tool option values (those live in tool presets), zoom/scroll, or window size/position (window geometry is stored separately, per display configuration).
 
@@ -303,7 +303,7 @@ Rendering: the dock tree renders as nested flex containers. **Panel bodies are `
 
 ### 3.7 Floating windows are not OS windows
 
-Floating panels are DOM windows inside the shell `WebContentsView`, not `BrowserWindow`s. Reasons: (1) each extra `BrowserWindow` is another renderer process and another baseline heap ([R4 §2](../research/R4-electron-gpu-constraints.md)); (2) `win.setPosition()` and `screen.getCursorScreenPoint()` **do not work on Wayland**, so cross-window drag coordinates are unavailable on modern Linux ([R4 §2](../research/R4-electron-gpu-constraints.md)); (3) dragging a panel between an OS window and a dock requires global cursor coordinates we cannot get. **Consequence: floating panels cannot be dragged outside the app window or onto a second monitor.** This is a deliberate, documented limitation — see OQ-02-03.
+Floating panels are DOM windows inside the shell `WebContentsView`, not `BrowserWindow`s. Reasons: (1) each extra `BrowserWindow` is another renderer process and another baseline heap (R4 §2); (2) `win.setPosition()` and `screen.getCursorScreenPoint()` **do not work on Wayland**, so cross-window drag coordinates are unavailable on modern Linux (R4 §2); (3) dragging a panel between an OS window and a dock requires global cursor coordinates we cannot get. **Consequence: floating panels cannot be dragged outside the app window or onto a second monitor.** This is a deliberate, documented limitation — see OQ-02-03.
 
 ---
 
@@ -313,7 +313,7 @@ Floating panels are DOM windows inside the shell `WebContentsView`, not `Browser
 
 **Purpose.** The document's layer stack: order, visibility, blending, masks, effects, grouping, and selection state.
 
-**Header, row 1 — filter bar** (mirrors [R5 §3.1](../research/R5-photoshop-features-ui.md)):
+**Header, row 1 — filter bar** (mirrors R5 §3.1):
 
 | Element | Behavior |
 |---|---|
@@ -435,7 +435,7 @@ Adjustment layers add an adjustment-specific body plus a shared footer (clip-to-
 
 ### 5.1 Toolbar
 
-Order matches [R5 §1](../research/R5-photoshop-features-ui.md) with the discontinued 3D entries removed (3D was discontinued from Photoshop v22.5; do not build it). Separators (`───`) mark the visual groups.
+Order matches R5 §1 with the discontinued 3D entries removed (3D was discontinued from Photoshop v22.5; do not build it). Separators (`───`) mark the visual groups.
 
 | # | Slot | Group key | Flyout members (order) |
 |---|---|---|---|
@@ -584,7 +584,7 @@ Spacebar → temporary Hand tool while held; release restores the previous tool.
 
 `Window > Arrange ▸`: **New Window for `<doc>`** (a second view of the same document — same core document, independent view matrix, independent selection *display* but shared selection state), Cascade, Tile, Consolidate All to Tabs, Match Zoom / Match Location / Match Rotation / Match All. Views of one document share the tile store and the history; a new view is cheap (a view matrix + a viewport), not a second document.
 
-Under ADR-005, "windows" here are **tabs**, plus a tear-off gesture: dragging a tab out of the strip creates a second `BaseWindow` hosting that document's `WebContentsView`. Cascade/Tile therefore arrange *tabs into split panes inside one window*, not OS windows — because `win.setPosition()` does not work on Wayland ([R4 §2](../research/R4-electron-gpu-constraints.md)) and programmatic OS-window placement would silently no-op on modern Linux.
+Under ADR-005, "windows" here are **tabs**, plus a tear-off gesture: dragging a tab out of the strip creates a second `BaseWindow` hosting that document's `WebContentsView`. Cascade/Tile therefore arrange *tabs into split panes inside one window*, not OS windows — because `win.setPosition()` does not work on Wayland (R4 §2) and programmatic OS-window placement would silently no-op on modern Linux.
 
 ### 6.6 Transparency checkerboard
 
@@ -610,7 +610,7 @@ Under ADR-005, "windows" here are **tabs**, plus a tear-off gesture: dragging a 
 | Direction | Offset **decreases** over time, so dashes travel **counter-clockwise around outer contours and clockwise around holes** — i.e. the marks always appear to travel with the *interior on their left*. | Consistent direction communicates which side is selected. |
 | Anti-aliasing | **Off.** Snap path coordinates to device-pixel centers (`+0.5`) before stroking. | AA'd 1 px ants look like 2 px grey smears. |
 | Zoom / DPR independence | Contour geometry lives in document space; it is transformed to *device* space and stroked there, so width and dash are literal device pixels at any zoom, rotation, or `devicePixelRatio`. | P6. |
-| Visibility toggle | `Ctrl/⌘+H` (Extras) and `View > Show > Selection Edges`. | Matches Photoshop ([R5 §8](../research/R5-photoshop-features-ui.md)). |
+| Visibility toggle | `Ctrl/⌘+H` (Extras) and `View > Show > Selection Edges`. | Matches Photoshop (R5 §8). |
 
 ### 7.2 The threshold convention
 
@@ -620,7 +620,7 @@ A selection is a **mask**, not a boundary. Anti-aliased, feathered, and Color-Ra
 
 Consequences that must be surfaced in the UI (P7):
 
-- A mask whose maximum value is < 0.5 has **no contour at all**. On such an operation, show the non-blocking message *"No pixels are more than 50% selected"* and still apply the selection — the selection is real, only its outline is undrawable. (This mirrors Photoshop's behavior, [R5 §8](../research/R5-photoshop-features-ui.md).)
+- A mask whose maximum value is < 0.5 has **no contour at all**. On such an operation, show the non-blocking message *"No pixels are more than 50% selected"* and still apply the selection — the selection is real, only its outline is undrawable. (This mirrors Photoshop's behavior, R5 §8.)
 - Heavily feathered selections show ants far inside the visually-affected region. The Properties panel's mask **Feather** value is the honest readout; the ants are not.
 - Quick Mask (`Q`) is the recommended affordance for *seeing* a partial selection accurately, and the "no contour" message links to it.
 
@@ -647,7 +647,7 @@ Pipeline, run in the compositor worker (never on the UI thread — Spine Rule 2)
 4. **Cache** keyed on `(selectionVersion, zoomBucket)`. Transfer as a transferable `Float32Array` to the renderer.
 5. **Draw** each animation frame: transform to device space with the view matrix, `setLineDash([4,4])`, animate `lineDashOffset`, two strokes.
 
-The overlay is a **separate 2D canvas** stacked above the WebGL/WebGPU canvas, `desynchronized: true`, `imageSmoothingEnabled: false`. Keeping chrome off the GPU canvas is what lets the document renderer hold exactly **one** GPU context ([R4 §3](../research/R4-electron-gpu-constraints.md): 16 contexts per renderer, and Chromium's own guidance is to render through one context and composite into 2D canvases) — the same single-context discipline Photopea uses, where one global WebGL2 context on a detached canvas serves the entire app ([R1 §1.3](../research/R1-photopea-gimp-krita.md)). It also hosts transform handles, guides, path outlines, and the brush cursor ring. Redrawing it is a full clear + repaint of only the visible overlay items; at 1920×1080 that is well under 1 ms for typical selections.
+The overlay is a **separate 2D canvas** stacked above the WebGL/WebGPU canvas, `desynchronized: true`, `imageSmoothingEnabled: false`. Keeping chrome off the GPU canvas is what lets the document renderer hold exactly **one** GPU context (R4 §3: 16 contexts per renderer, and Chromium's own guidance is to render through one context and composite into 2D canvases) — the same single-context discipline Photopea uses, where one global WebGL2 context on a detached canvas serves the entire app (R1 §1.3). It also hosts transform handles, guides, path outlines, and the brush cursor ring. Redrawing it is a full clear + repaint of only the visible overlay items; at 1920×1080 that is well under 1 ms for typical selections.
 
 ### 7.4 The rejected alternative: shader-based ants
 
@@ -666,7 +666,7 @@ A fragment shader can find the 0.5 crossing per pixel (sample the mask's 3×3 ne
 | Cache invalidation | Only on `selectionVersion` change or a ×2 zoom-bucket change — **not** on pan, not on plain zoom within a bucket |
 | Animation cost when nothing else changes | One `lineDashOffset` write + two strokes; no re-tessellation |
 
-The animation ticks on `requestAnimationFrame` but **advances the offset from `performance.now()`, not from a frame counter**, so the speed is identical on 60 Hz and 240 Hz displays ([R4 §9](../research/R4-electron-gpu-constraints.md): never assume 60 Hz).
+The animation ticks on `requestAnimationFrame` but **advances the offset from `performance.now()`, not from a frame counter**, so the speed is identical on 60 Hz and 240 Hz displays (R4 §9: never assume 60 Hz).
 
 ### 7.6 Degradation rules
 
@@ -734,7 +734,7 @@ Rotate cursors appear **outside** the bounding box, within a 24 device px band b
 
 ### 8.5 Platform notes
 
-macOS renders custom cursors at the system cursor size (which the user can enlarge in Accessibility) — do not assume 32×32 on screen. Windows applies the system cursor scheme and scale; a custom cursor will not follow a user's custom Windows cursor theme, which is a small accessibility regression, so **every custom cursor must have a sane standard-cursor fallback** in its `cursor:` declaration. Linux/Wayland cursor scaling varies by compositor ([R4 §9](../research/R4-electron-gpu-constraints.md) on fractional scaling); test GNOME and KDE separately. On a display-scale change (`display-metrics-changed`), the cursor sprite set must be re-selected along with the canvas backing-store resize.
+macOS renders custom cursors at the system cursor size (which the user can enlarge in Accessibility) — do not assume 32×32 on screen. Windows applies the system cursor scheme and scale; a custom cursor will not follow a user's custom Windows cursor theme, which is a small accessibility regression, so **every custom cursor must have a sane standard-cursor fallback** in its `cursor:` declaration. Linux/Wayland cursor scaling varies by compositor (R4 §9 on fractional scaling); test GNOME and KDE separately. On a display-scale change (`display-metrics-changed`), the cursor sprite set must be re-selected along with the canvas backing-store resize.
 
 ---
 
@@ -892,7 +892,7 @@ Conflict model:
 
 1. **Text fields.** With a global handler, typing "b" in a layer-rename field selects the Brush tool. Guarding with `if (target is input)` fails for `contenteditable`, for the on-canvas text editor, and for any third-party embedded field.
 2. **IME composition.** During composition, `keydown` fires with `key === 'Process'` / `keyCode 229`. A global handler will fire commands mid-composition for CJK input. You must check `event.isComposing` — and you must know you are in a text scope to know that it matters.
-3. **Native menu accelerators.** On Windows/Linux, an Electron `MenuItem` with an `accelerator` registers with the OS and consumes the key **before** the renderer sees it. The fix from [R4 §2](../research/R4-electron-gpu-constraints.md) is `registerAccelerator: false`, which *displays* the shortcut in the menu while leaving the key to the renderer. Which bindings need this is a per-binding decision, and a global handler has no way to express it.
+3. **Native menu accelerators.** On Windows/Linux, an Electron `MenuItem` with an `accelerator` registers with the OS and consumes the key **before** the renderer sees it. The fix from R4 §2 is `registerAccelerator: false`, which *displays* the shortcut in the menu while leaving the key to the renderer. Which bindings need this is a per-binding decision, and a global handler has no way to express it.
 4. **Panel-local keys.** `Delete` in the Layers panel deletes a layer; `Delete` over the canvas clears the selection; `Delete` in the Swatches panel deletes a swatch. Same chord, three commands, resolved by focus.
 5. **Modal tool states.** In text-edit mode, single letters must type. In transform mode, `Enter` commits rather than doing whatever `Enter` normally does.
 
@@ -943,7 +943,7 @@ Rules:
 | 11.2 | **Pop-up sliders** | A `▸` next to a field opens a slider popover. `Shift`+↑/↓ moves in 10 % increments while it is open. Closes on outside-click, `Enter`, or `Esc` (which reverts). |
 | 11.3 | **`Alt/⌥`-drag duplication** | Move tool: duplicates the layer. Layers panel: duplicates the layer at the drop index. Guides: `Alt`-drag flips orientation. Transform: `Alt+Ctrl/⌘+T` starts a transform on a duplicate. Path/anchor: duplicates the path. Swatches/presets: duplicates the preset. In every case the drag proxy shows a `＋` badge from the moment `Alt` is pressed, including mid-drag. |
 | 11.4 | **Tooltips & rich tooltips** | Standard tooltip after 500 ms hover: `<Label> (<Shortcut>)`. **Rich tooltip** after 1200 ms (or immediately if a rich tooltip was shown in the last 3 s): a 280 px card with the label, the shortcut chip, one sentence of description, and — for tools — a short looping animation (respects reduced-motion by showing a static frame, §12.6). Rich tooltips are content-driven from the same schema as the options bar (§5.2) so they cannot drift out of sync. Disable-able in `Preferences > Interface`. |
-| 11.5 | **Drag & drop** | **Files onto the canvas:** dropping an image places it as a Smart Object with a transform box active; `Shift` bypasses the transform box; dropping on the tab strip opens as a new document; dropping a `.psd`/`.psy` always opens as a document. Use `webUtils.getPathForFile()` in the preload — `File.path` was removed from Electron ([R4 §7](../research/R4-electron-gpu-constraints.md)). **Layers between documents:** drag a layer row onto another document's *tab* to switch-and-hover, then onto the canvas to drop at the pointer, or hold over the tab for 600 ms to spring-load. **Layer out to the OS:** `webContents.startDrag({file, icon})` from main — the file must already exist, so we render a PNG to a temp path first. |
+| 11.5 | **Drag & drop** | **Files onto the canvas:** dropping an image places it as a Smart Object with a transform box active; `Shift` bypasses the transform box; dropping on the tab strip opens as a new document; dropping a `.psd`/`.psy` always opens as a document. Use `webUtils.getPathForFile()` in the preload — `File.path` was removed from Electron (R4 §7). **Layers between documents:** drag a layer row onto another document's *tab* to switch-and-hover, then onto the canvas to drop at the pointer, or hold over the tab for 600 ms to spring-load. **Layer out to the OS:** `webContents.startDrag({file, icon})` from main — the file must already exist, so we render a PNG to a temp path first. |
 | 11.6 | **Inline rename** | `F2`, double-click the name, or Enter on a focused row. The row becomes an input with the text selected. `Enter` commits, `Esc` reverts, `Tab` commits and moves to the next sibling, blur commits. Empty name reverts to the previous name. One history entry. |
 | 11.7 | **Right-click context menus** | Per surface: canvas (tool-specific: e.g. Brush → brush picker + blend mode; Marquee → selection ops), layer row, mask thumbnail, panel tab (Close, Close Group, Float, Collapse), panel body (panel menu contents), tab strip (Close, Close Others, Close All, Reveal in Explorer/Finder, Duplicate, New Window for this Document), ruler (units), toolbar slot (flyout members + Reset Tool), options-bar tool icon (Reset Tool / Reset All Tools). |
 | 11.8 | **Spring-loaded targets** | Hovering a collapsed layer group during a drag expands it after 600 ms; hovering a document tab switches to it after 600 ms; hovering a collapsed icon-rail entry opens its popover after 400 ms. All spring-loads revert if the drag ends elsewhere. |
@@ -981,12 +981,12 @@ Four levels per theme family, matching the Photoshop-style ladder: **Darkest / D
 | Setting | Values | Effect |
 |---|---|---|
 | Density | Compact / Default / Comfortable | Row height 20 / 24 / 28 px; panel padding 4 / 6 / 8 px; does **not** change font size |
-| UI Scale | 100 / 125 / 150 / 175 / 200 % | Multiplies all logical dimensions in §2.3 via a root `font-size` + `rem`-based layout. **Not** `webPreferences.zoomFactor` — [R4 §9](../research/R4-electron-gpu-constraints.md) is explicit that zoom factor interacts badly with `devicePixelRatio` math and must not be used for canvas work. |
+| UI Scale | 100 / 125 / 150 / 175 / 200 % | Multiplies all logical dimensions in §2.3 via a root `font-size` + `rem`-based layout. **Not** `webPreferences.zoomFactor` — R4 §9 is explicit that zoom factor interacts badly with `devicePixelRatio` math and must not be used for canvas work. |
 | Auto | on by default | Derives the initial UI Scale from `Display.scaleFactor`; user override sticks per display configuration. |
 
 ### 12.4 HiDPI
 
-Canvas backing store is `cssSize × devicePixelRatio`, recomputed on `display-metrics-changed` and on window `move` between displays with differing scale factors — otherwise the document goes soft ([R4 §9](../research/R4-electron-gpu-constraints.md)). Blink's canvas limits (**268,435,456 px area, 65535 px per side**) apply to the *backing store*, so a 2× display halves the maximum CSS-pixel viewport — a non-issue given we only ever composite the viewport, never the document (Spine C1). Icons ship as SVG (crisp at any DPR); cursors ship as 1×/2× PNG pairs behind `image-set()` (§8.1). Overlay stroke widths are computed in device px and divided by DPR only at the CSS-transform boundary.
+Canvas backing store is `cssSize × devicePixelRatio`, recomputed on `display-metrics-changed` and on window `move` between displays with differing scale factors — otherwise the document goes soft (R4 §9). Blink's canvas limits (**268,435,456 px area, 65535 px per side**) apply to the *backing store*, so a 2× display halves the maximum CSS-pixel viewport — a non-issue given we only ever composite the viewport, never the document (Spine C1). Icons ship as SVG (crisp at any DPR); cursors ship as 1×/2× PNG pairs behind `image-set()` (§8.1). Overlay stroke widths are computed in device px and divided by DPR only at the CSS-transform boundary.
 
 ### 12.5 Contrast and keyboard navigation
 
@@ -1038,7 +1038,7 @@ Press-and-hold with the Pencil (or a single finger) for 350 ms without moving > 
 
 ### 13.4 Apple Pencil specifics
 
-Per [R6 §3.8](../research/R6-cross-platform-strategy.md), constrained by what WKWebView actually exposes:
+Per R6 §3.8, constrained by what WKWebView actually exposes:
 
 | Capability | API | Status |
 |---|---|---|
@@ -1047,7 +1047,7 @@ Per [R6 §3.8](../research/R6-cross-platform-strategy.md), constrained by what W
 | Tilt | `altitudeAngle` / `azimuthAngle` on the touch/pointer | **Safari 18.2+**, baseline Dec 2024 |
 | High-frequency samples | **`getCoalescedEvents()`** | Safari 18.2+. **Mandatory** for stroke quality — one sample per frame is not enough at 120/240 Hz. |
 | Predicted samples | `getPredictedEvents()` | Safari 18.2+; use for latency hiding only, and always reconcile against the real samples |
-| Low-latency Pencil path | PencilKit-class (~9 ms) | **Not available to web content.** A web-canvas app on iPad will feel measurably laggier than Procreate — [R6 §3.8](../research/R6-cross-platform-strategy.md) says this plainly, and the product positioning must not promise otherwise (P7). |
+| Low-latency Pencil path | PencilKit-class (~9 ms) | **Not available to web content.** A web-canvas app on iPad will feel measurably laggier than Procreate — R6 §3.8 says this plainly, and the product positioning must not promise otherwise (P7). |
 | Barrel-roll / squeeze | — | **[UNVERIFIED]** — no confirmed web API; do not design a feature that depends on it |
 
 Rendering budget: the iPad tile-cache ceiling is **~400 MB** (Spine C3) versus ~1 GB desktop, so the touch build reduces panel thumbnail sizes by one step, caps the History depth default to 20, and disables the live brush-stroke preview in Brush Settings when memory pressure is signalled.

@@ -26,8 +26,8 @@ export interface CommandDescriptor {
   readonly label: string;
   /** Menu path, e.g. `['File']`. `02` §10 owns the menu structure. */
   readonly menuPath: readonly string[];
-  /** Default accelerator in Electron syntax; `null` for unbound. */
-  readonly accelerator: string | null;
+  /** Default accelerator in Electron syntax; `null` or omitted for unbound. */
+  readonly accelerator?: string | null;
   /** Whether the command can run right now. `03` §4 C03: the menu is built **once** and
    * `MenuItem` properties are mutated — macOS `Menu` instances do not support dynamic
    * add/remove — so enablement must be a predicate, not a rebuild. */
@@ -83,7 +83,7 @@ export async function runCommand(id: CommandId): Promise<boolean> {
 export function acceleratorConflicts(): readonly (readonly [string, readonly CommandId[]])[] {
   const byAccel = new Map<string, CommandId[]>();
   for (const c of registry.values()) {
-    if (c.accelerator === null) continue;
+    if (c.accelerator == null) continue;
     const list = byAccel.get(c.accelerator) ?? [];
     list.push(c.id);
     byAccel.set(c.accelerator, list);

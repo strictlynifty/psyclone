@@ -3,7 +3,7 @@
  * Core owns shaping; React holds no glyph bitmaps.
  */
 
-export type TypeToolMode = "point" | "paragraph" | "typeMask" | "vertical";
+export type TypeToolMode = 'point' | 'paragraph' | 'typeMask' | 'vertical';
 
 export interface TypeCaret {
   /** UTF-16 offset in the active text stream. */
@@ -27,7 +27,7 @@ export interface TypeToolState {
 }
 
 export const DEFAULT_TYPE_STATE: TypeToolState = {
-  mode: "point",
+  mode: 'point',
   activeLayerId: null,
   caret: { offset: 0, preferNext: false },
   selection: null,
@@ -57,11 +57,7 @@ function clampOffset(offset: number, textLength: number): number {
   return Math.max(0, Math.min(textLength, offset));
 }
 
-function normalizedRange(
-  a: number,
-  b: number,
-  textLength: number,
-): TypeSelectionRange {
+function normalizedRange(a: number, b: number, textLength: number): TypeSelectionRange {
   const s = clampOffset(Math.min(a, b), textLength);
   const e = clampOffset(Math.max(a, b), textLength);
   return { start: s, end: e };
@@ -101,11 +97,7 @@ export function deleteGraphemeBackward(
   const before = text.slice(0, o);
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
-      const segs = [
-        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-          before,
-        ),
-      ];
+      const segs = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(before)];
       const last = segs[segs.length - 1];
       if (last) {
         const start = last.index;
@@ -141,9 +133,7 @@ export function deleteGraphemeForward(
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
       const first = [
-        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-          after,
-        ),
+        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(after),
       ][0];
       if (first) {
         const end = o + first.segment.length;
@@ -200,11 +190,7 @@ export function deleteText(
  * Move caret by one extended grapheme cluster (**P3-17** emoji/CJK).
  * @param dir −1 backward, +1 forward
  */
-export function moveCaretGrapheme(
-  text: string,
-  offset: number,
-  dir: -1 | 1,
-): number {
+export function moveCaretGrapheme(text: string, offset: number, dir: -1 | 1): number {
   const o = clampOffset(offset, text.length);
   if (dir < 0) {
     if (o <= 0) return 0;
@@ -212,9 +198,7 @@ export function moveCaretGrapheme(
     if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
       try {
         const segs = [
-          ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-            before,
-          ),
+          ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(before),
         ];
         const last = segs[segs.length - 1];
         if (last) return last.index;
@@ -237,9 +221,7 @@ export function moveCaretGrapheme(
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
       const first = [
-        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-          after,
-        ),
+        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(after),
       ][0];
       if (first) return o + first.segment.length;
     } catch {
@@ -285,10 +267,7 @@ export function moveCaret(
 }
 
 /** Begin IME composition at caret (replaces selection). */
-export function beginIme(
-  state: TypeToolState,
-  composing: string,
-): TypeToolState {
+export function beginIme(state: TypeToolState, composing: string): TypeToolState {
   return {
     ...state,
     editing: true,
@@ -297,10 +276,7 @@ export function beginIme(
 }
 
 /** Update IME composition string. */
-export function updateIme(
-  state: TypeToolState,
-  composing: string,
-): TypeToolState {
+export function updateIme(state: TypeToolState, composing: string): TypeToolState {
   return { ...state, imeComposing: composing };
 }
 

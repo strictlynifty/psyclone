@@ -39,8 +39,7 @@ export function assessInkHealth(samples: readonly PenSample[]): InkHealth {
 
 /** Expand a PointerEvent into coalesced samples when available. */
 export function coalescedSamples(e: PointerEvent): PenSample[] {
-  const list =
-    typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
+  const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
   return list.map((ev) => ({
     pointerType: ev.pointerType,
     pressure: ev.pressure,

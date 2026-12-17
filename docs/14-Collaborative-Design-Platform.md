@@ -2,8 +2,8 @@
 
 > **Owns:** the ruling on whether Psyclone offers Figma/Penpot-class collaborative UI/UX design and prototyping, where that capability would sit, what we adopt *now* to keep the option open, what we deliberately do not build, and the gate that would have to pass before any of it starts.
 > **Must not duplicate:** the document tree and `.psy` format (`04` §3, §5, §9), the core boundary and history architecture (`03` §6, §9), the phase table and gates G1–G5 (`09` §2, §6), the in/later/out scope (`00` §5). Where this document restates one of those, that document governs.
-> **Status:** **NOT NORMATIVE, and not a roadmap item.** The normative form of §1.1's ruling is [`_SPINE.md` §2a amendment **A7**](_SPINE.md), with ADR-029…ADR-033; where this document and A7 differ, **A7 wins and this document is a bug.** Nothing here adds a feature to v1, changes a phase in `09` §2, or reopens `00` §5.3. Its §5 describes work that is *already justified by the raster editor on its own merits*; everything else is contingent on a gate that has not been scheduled.
-> **Primary source:** [`R7-collaborative-design-tools.md`](../research/R7-collaborative-design-tools.md). Every factual claim below about Figma, Adobe XD or Penpot comes from R7 and is cited to it. R7's `[UNVERIFIED]` marks are carried forward verbatim.
+> **Status:** **NOT NORMATIVE, and not a roadmap item.** The normative form of §1.1's ruling is `_SPINE.md` §2a amendment **A7**, with ADR-029…ADR-033; where this document and A7 differ, **A7 wins and this document is a bug.** Nothing here adds a feature to v1, changes a phase in `09` §2, or reopens `00` §5.3. Its §5 describes work that is *already justified by the raster editor on its own merits*; everything else is contingent on a gate that has not been scheduled.
+> **Primary source:** `R7-collaborative-design-tools.md`. Every factual claim below about Figma, Adobe XD or Penpot comes from R7 and is cited to it. R7's `[UNVERIFIED]` marks are carried forward verbatim.
 
 ---
 
@@ -13,13 +13,13 @@
 
 > **Take the options, don't take the product.**
 
-Collaborative vector design is **a second product wearing the same binary** — [R7 §4.5](../research/R7-collaborative-design-tools.md)'s verdict, reached from an honest reuse ratio of **15–25%** that is concentrated entirely in the parts users do not perceive as "Figma" ([R7 §3.4](../research/R7-collaborative-design-tools.md)).
+Collaborative vector design is **a second product wearing the same binary** — R7 §4.5's verdict, reached from an honest reuse ratio of **15–25%** that is concentrated entirely in the parts users do not perceive as "Figma" (R7 §3.4).
 
 Therefore:
 
 1. **It goes to Phase 7**, a phase that does not exist in [`09` §2](09-Implementation-Roadmap.md)'s table and is created here only as a *label for gated work*. Phase 7 is explicitly conditioned on the raster editor having shipped (end of Phase 4, expected month 25) **and** having found a market. `09` §2's phase list remains 0–6 and is unchanged by this document.
-2. **R7's Tier 1 (items 1–6) and Tier 2 (items 7–10) cheap options are adopted now**, in Phases 0–4, because they cost roughly **2–5% additional effort** ([R7 §4.5](../research/R7-collaborative-design-tools.md) point 6) and **every one of them improves the raster editor on its own merits**. §5 enumerates them with an honest per-item raster justification.
-3. **We are buying an option, not a product.** We do not roadmap it, do not market it, do not promise it, and do not mention it in a release note. [R7 §4.2](../research/R7-collaborative-design-tools.md) item 14 states the rule directly: *the option is worth having and worth not announcing.*
+2. **R7's Tier 1 (items 1–6) and Tier 2 (items 7–10) cheap options are adopted now**, in Phases 0–4, because they cost roughly **2–5% additional effort** (R7 §4.5 point 6) and **every one of them improves the raster editor on its own merits**. §5 enumerates them with an honest per-item raster justification.
+3. **We are buying an option, not a product.** We do not roadmap it, do not market it, do not promise it, and do not mention it in a release note. R7 §4.2 item 14 states the rule directly: *the option is worth having and worth not announcing.*
 
 **A note on numbering.** R7 was written against a six-phase mental model and says "Phase 6" throughout §4.3 and §4.4, labelling the sub-phases 6a–6f. Psyclone's Phase 6 is *Ecosystem* — scripting, actions, CLI, the format long tail ([`09` §2](09-Implementation-Roadmap.md)) — and is unrelated. Everything R7 numbers 6 is renumbered **7** here, and 6a–6f become **7a–7f**. This is a relabelling only; no scope moved.
 
@@ -31,17 +31,17 @@ The estimates below are the whole argument. Read them before forming an opinion.
 
 | Datapoint | Detail | Source |
 |---|---|---|
-| **Figma** | Founded ~2012, **closed beta 2015**, public launch 2016 — roughly **four years of a funded team before general availability**. | [R7 §4.4](../research/R7-collaborative-design-tools.md), [Five years of Figma](https://www.figma.com/five-years-of-figma/), [Contrary Research](https://research.contrary.com/company/figma) |
-| **…and what that product did not have** | The 2016 launch shipped with **no auto layout** (2019), **no variants** (2020), **no branching** (2021), **no variables/modes** (2023), **no Dev Mode** (2023), **no motion** (2026). | [R7 §4.4](../research/R7-collaborative-design-tools.md) |
-| **Penpot** | **$8M Series A, Sept 2022** (Decibel), plus a **€2M Spanish government investment, July 2026**. With that funding and a full-time team: flex layout 2023, CSS Grid + new component system 2024, variants 2025, Rust/WebGL renderer beta 2026. | [R7 §4.4](../research/R7-collaborative-design-tools.md), [TechCrunch](https://techcrunch.com/2022/09/27/penpot-inks-8m-as-signups-for-its-open-source-spin-on-figma-jump-5600-after-adobes-20b-acquisition-move/), [Thursday Daily Bulletin](https://www.thursdaydailybulletin.es/en/2026/07/18/spain-boosts-technological-sovereignty-with-a-e2-million-investment-in-penpot-for-web-and-app-design/) |
-| **…and what Penpot still does not have** | **No vector networks. No conditional prototyping.** After a decade of the category existing and four years of funded full-time work. | [R7 §4.4](../research/R7-collaborative-design-tools.md) |
-| **Adobe** | The largest creative-software company on earth **could not make XD competitive**, disinvested, tried to buy the winner for **$20B**, and paid **$1B** to walk away when regulators blocked it. | [R7 §1.1](../research/R7-collaborative-design-tools.md), [The Register](https://www.theregister.com/2024/01/31/adobe_no_plans_to_invest/) |
+| **Figma** | Founded ~2012, **closed beta 2015**, public launch 2016 — roughly **four years of a funded team before general availability**. | R7 §4.4, [Five years of Figma](https://www.figma.com/five-years-of-figma/), [Contrary Research](https://research.contrary.com/company/figma) |
+| **…and what that product did not have** | The 2016 launch shipped with **no auto layout** (2019), **no variants** (2020), **no branching** (2021), **no variables/modes** (2023), **no Dev Mode** (2023), **no motion** (2026). | R7 §4.4 |
+| **Penpot** | **$8M Series A, Sept 2022** (Decibel), plus a **€2M Spanish government investment, July 2026**. With that funding and a full-time team: flex layout 2023, CSS Grid + new component system 2024, variants 2025, Rust/WebGL renderer beta 2026. | R7 §4.4, [TechCrunch](https://techcrunch.com/2022/09/27/penpot-inks-8m-as-signups-for-its-open-source-spin-on-figma-jump-5600-after-adobes-20b-acquisition-move/), [Thursday Daily Bulletin](https://www.thursdaydailybulletin.es/en/2026/07/18/spain-boosts-technological-sovereignty-with-a-e2-million-investment-in-penpot-for-web-and-app-design/) |
+| **…and what Penpot still does not have** | **No vector networks. No conditional prototyping.** After a decade of the category existing and four years of funded full-time work. | R7 §4.4 |
+| **Adobe** | The largest creative-software company on earth **could not make XD competitive**, disinvested, tried to buy the winner for **$20B**, and paid **$1B** to walk away when regulators blocked it. | R7 §1.1, [The Register](https://www.theregister.com/2024/01/31/adobe_no_plans_to_invest/) |
 
-**R7's estimate for us.** A single-player design tool at roughly *"Penpot circa 2023"* is **~20–34 months of full-time solo work**, and is *not yet collaborative*. Adding real-time sync takes a credible collaborative MVP to **~30–50 months — three to four years, solo, full-time** — **on top of** the raster editor's own 24–42 months ([R7 §4.4](../research/R7-collaborative-design-tools.md); [`09` §7.1](09-Implementation-Roadmap.md)). These figures already assume AI assistance (§7.3).
+**R7's estimate for us.** A single-player design tool at roughly *"Penpot circa 2023"* is **~20–34 months of full-time solo work**, and is *not yet collaborative*. Adding real-time sync takes a credible collaborative MVP to **~30–50 months — three to four years, solo, full-time** — **on top of** the raster editor's own 24–42 months (R7 §4.4; [`09` §7.1](09-Implementation-Roadmap.md)). These figures already assume AI assistance (§7.3).
 
 ### 1.3 The realistic failure mode
 
-Not schedule slip. [R7 §4.4](../research/R7-collaborative-design-tools.md) names it precisely:
+Not schedule slip. R7 §4.4 names it precisely:
 
 > **The realistic failure mode is not "it takes 5 years instead of 3" — it is "abandoned at 70% complete, having also stalled the raster product."**
 
@@ -51,7 +51,7 @@ This is the same class of risk [`09` §7.5](09-Implementation-Roadmap.md) item 5
 
 An option is worth its premium when the premium is small **and** the underlying asset has independent value. Both hold here:
 
-- **The premium is 2–5% of Phases 0–4** ([R7 §4.5](../research/R7-collaborative-design-tools.md) point 6).
+- **The premium is 2–5% of Phases 0–4** (R7 §4.5 point 6).
 - **The underlying asset has independent value:** every Tier 1/Tier 2 item in §5 makes the *raster editor* smaller, faster, more testable or more preservable — which is why §5's table carries a raster-benefit column and why an item that failed that column would not be on the list.
 
 The corollary matters as much: **an option is not a plan.** Nothing in §5 obliges us to exercise it, and §6 lists what stays expensive no matter how well we do §5. If the raster editor ships and nobody asks for this, the correct outcome is that the option expires unexercised, having already paid for itself.
@@ -60,23 +60,23 @@ The corollary matters as much: **an option is not a plan.** Nothing in §5 oblig
 
 ## 2. Competitive analysis
 
-Condensed from [R7 Part 1](../research/R7-collaborative-design-tools.md) into the form that supports a decision.
+Condensed from R7 Part 1 into the form that supports a decision.
 
 ### 2.1 The three products, characterised
 
-**Figma — the decade-compounded incumbent.** Document is a tree of objects, *"similar to the HTML DOM"*, exposed to plugins as a scenegraph rooted at a `DocumentNode` ([R7 §1.2](../research/R7-collaborative-design-tools.md), [multiplayer blog](https://www.figma.com/blog/how-figmas-multiplayer-technology-works/)). Distinctive in four places: **vector networks** (a general graph, not a chain of nodes), **variant matrices with component properties**, **variables with modes** and tree-inherited resolution, and **conditional prototyping with variables and expressions**. Still shipping aggressively in 2026: **Figma Motion** (timeline/keyframes, June 24 2026), **Code Layers** (executable code as a layer type, early access July 2026), a **Design Agent** with MCP connectors ([R7 §1.6, §1.7](../research/R7-collaborative-design-tools.md), [Config 2026 roundup](https://webdeveloper.com/news/figma-config-2026-motion-design-agent/)).
+**Figma — the decade-compounded incumbent.** Document is a tree of objects, *"similar to the HTML DOM"*, exposed to plugins as a scenegraph rooted at a `DocumentNode` (R7 §1.2, [multiplayer blog](https://www.figma.com/blog/how-figmas-multiplayer-technology-works/)). Distinctive in four places: **vector networks** (a general graph, not a chain of nodes), **variant matrices with component properties**, **variables with modes** and tree-inherited resolution, and **conditional prototyping with variables and expressions**. Still shipping aggressively in 2026: **Figma Motion** (timeline/keyframes, June 24 2026), **Code Layers** (executable code as a layer type, early access July 2026), a **Design Agent** with MCP connectors (R7 §1.6, §1.7, [Config 2026 roundup](https://webdeveloper.com/news/figma-config-2026-motion-design-agent/)).
 
-**Adobe XD — a zombie.** Adobe's own words: *"Adobe XD is currently in maintenance mode to support the needs of existing customers"* and *"Adobe has no plans to further invest in the product."* Maintenance mode since **May 2023**; the XD team dissolved per internal sources; ~$15–17M/year revenue; no longer sold standalone to new customers; still carries a "beta" label in Creative Cloud. **No formal EOL date has been announced** — Adobe's own product overview page still shows no discontinuation notice as of 2026 ([R7 §1.1](../research/R7-collaborative-design-tools.md), [The Register](https://www.theregister.com/2024/01/31/adobe_no_plans_to_invest/), [Mapsoft](https://mapsoft.com/adobe-xd-end-of-life/), [Adobe XD overview](https://helpx.adobe.com/xd/desktop/introduction/adobe-xd-overview.html)). R7's framing is the right one: XD is *"included as a design-space datapoint, not as a live competitor."* Adobe disinvested **before** the Figma deal, by their own account, lost the acquisition to regulators, and then did **not** revive XD.
+**Adobe XD — a zombie.** Adobe's own words: *"Adobe XD is currently in maintenance mode to support the needs of existing customers"* and *"Adobe has no plans to further invest in the product."* Maintenance mode since **May 2023**; the XD team dissolved per internal sources; ~$15–17M/year revenue; no longer sold standalone to new customers; still carries a "beta" label in Creative Cloud. **No formal EOL date has been announced** — Adobe's own product overview page still shows no discontinuation notice as of 2026 (R7 §1.1, [The Register](https://www.theregister.com/2024/01/31/adobe_no_plans_to_invest/), [Mapsoft](https://mapsoft.com/adobe-xd-end-of-life/), [Adobe XD overview](https://helpx.adobe.com/xd/desktop/introduction/adobe-xd-overview.html)). R7's framing is the right one: XD is *"included as a design-space datapoint, not as a live competitor."* Adobe disinvested **before** the Figma deal, by their own account, lost the acquisition to regulators, and then did **not** revive XD.
 
-**Penpot — the open-source floor.** Server-authoritative Clojure/JVM + PostgreSQL + Redis + WebSocket, shapes as a flat UUID-keyed map, classical Bézier paths, an *actual* CSS Grid and Flex implementation rather than an analogue, DTCG-native design tokens, an open documented `.penpot` container (ZIP + JSON), and a new Rust + WASM + Skia **tile-based** renderer in beta 2026 ([R7 §1.2, §1.3, §1.5, §1.9, §2.3](../research/R7-collaborative-design-tools.md)).
+**Penpot — the open-source floor.** Server-authoritative Clojure/JVM + PostgreSQL + Redis + WebSocket, shapes as a flat UUID-keyed map, classical Bézier paths, an *actual* CSS Grid and Flex implementation rather than an analogue, DTCG-native design tokens, an open documented `.penpot` container (ZIP + JSON), and a new Rust + WASM + Skia **tile-based** renderer in beta 2026 (R7 §1.2, §1.3, §1.5, §1.9, §2.3).
 
 ### 2.2 Penpot is MPL-2.0, not AGPL — and that changes the option space
 
-[R7's executive summary item 1](../research/R7-collaborative-design-tools.md) verified this from the repository's own `LICENSE` file ([LICENSE](https://raw.githubusercontent.com/penpot/penpot/develop/LICENSE), [repo](https://github.com/penpot/penpot)). It corrects an assumption that was load-bearing in the opposite direction.
+R7's executive summary item 1 verified this from the repository's own `LICENSE` file ([LICENSE](https://raw.githubusercontent.com/penpot/penpot/develop/LICENSE), [repo](https://github.com/penpot/penpot)). It corrects an assumption that was load-bearing in the opposite direction.
 
 **Why it matters strategically.** MPL-2.0 is **file-level copyleft**. Its obligation attaches to the MPL-covered *files* you modify, not to the work as a whole, and it explicitly **permits combination with proprietary code** in a "Larger Work". AGPL would have done the opposite: any network-facing derivative would carry a source-disclosure obligation over the combined work, which for a commercial desktop product with a possible future service component is a hard stop.
 
-**What that permits, concretely** ([R7 §4.5](../research/R7-collaborative-design-tools.md) point 9):
+**What that permits, concretely** (R7 §4.5 point 9):
 
 - Studying and implementing against Penpot's **`.penpot` format** — ZIP + JSON, documented, with a published browser-based inspector ([format docs](https://help.penpot.app/user-guide/export-import/penpot-file-format/)).
 - Implementing against their **change-operation vocabulary** (`changes.cljc`, itemised in §4.3 below) and their **`touched`-flag component sync model**, both of which are documented and open.
@@ -92,7 +92,7 @@ Condensed from [R7 Part 1](../research/R7-collaborative-design-tools.md) into th
 
 ### 2.3 The feature intersection — the true MVP surface
 
-Everything all three ship. This is the floor: a design tool missing any of these is not in the category ([R7 §1.10](../research/R7-collaborative-design-tools.md)).
+Everything all three ship. This is the floor: a design tool missing any of these is not in the category (R7 §1.10).
 
 | Capability | Figma | Penpot | XD |
 |---|:-:|:-:|:-:|
@@ -125,14 +125,14 @@ Psyclone as specified today has, from that list: a layer tree with groups, masks
 | **Penpot** | **MPL-2.0, self-hostable**; **DTCG-native design tokens** with sets/themes/math/aliasing and no-conversion export; **real CSS Grid + Flex** (the actual box model, not a mimicry); **open `.penpot` format**; explicit **`touched`-flag component sync model**; Rust/WASM/Skia tile renderer; official MCP server with an `execute_code` escape hatch |
 | **XD** | **Repeat Grid** (data-bound repetition — genuinely novel, never copied well); component **states** incl. hover/toggle; voice and gamepad prototype triggers; MP4 prototype recording; Creative Cloud asset flow. **All of it frozen.** |
 
-`[UNVERIFIED]` — carried from [R7 §1.1](../research/R7-collaborative-design-tools.md): the internals of Adobe's `.xd` container format; R7 found no authoritative spec.
+`[UNVERIFIED]` — carried from R7 §1.1: the internals of Adobe's `.xd` container format; R7 found no authoritative spec.
 
 ### 2.5 The decision-useful reading
 
 Four things fall out, and they are the competitive half of the §1.1 ruling:
 
 1. **The category floor is high and rising.** §2.3 is the *minimum*, and Figma added Motion and Code Layers to the ceiling in 2026 alone.
-2. **The price floor is zero and the source is open.** Penpot is free, MPL-2.0 and self-hostable ([R7 §4.5](../research/R7-collaborative-design-tools.md) point 4). Any paid entrant must beat free-and-open on something other than price.
+2. **The price floor is zero and the source is open.** Penpot is free, MPL-2.0 and self-hostable (R7 §4.5 point 4). Any paid entrant must beat free-and-open on something other than price.
 3. **XD is the cautionary datapoint, not the opportunity.** Its death did not create a gap; Figma absorbed it. A vacated position that the winner already occupies is not a wedge.
 4. **The one genuinely approachable asset is Penpot's openness** — format, change vocabulary, component model — and the cheapest way to capture value from it is **interoperation, not competition** (§9.1).
 
@@ -140,11 +140,11 @@ Four things fall out, and they are the competitive half of the §1.1 ruling:
 
 ## 3. What a design tool needs that a raster editor does not
 
-[R7 Part 3](../research/R7-collaborative-design-tools.md), made concrete against what `04` and `05` already specify.
+R7 Part 3, made concrete against what `04` and `05` already specify.
 
 ### 3.1 Vector networks — the single biggest scope lever
 
-Figma abandoned the classical model — *path = chain of nodes, each with at most two neighbours* — in favour of a **general graph**: nodes with IDs and positions, edges holding two "edge parts" (a node reference plus an optional cubic Bézier control point). Multiple edges may join the same pair of nodes, vertices have arbitrary degree, and one object can contain three-way intersections that a classical model would need several separate paths to express ([R7 §1.2](../research/R7-collaborative-design-tools.md), [Introducing Vector Networks](https://www.figma.com/blog/introducing-vector-networks/), [Alex Harri: The Engineering behind Figma's Vector Networks](https://alexharri.com/blog/vector-networks)).
+Figma abandoned the classical model — *path = chain of nodes, each with at most two neighbours* — in favour of a **general graph**: nodes with IDs and positions, edges holding two "edge parts" (a node reference plus an optional cubic Bézier control point). Multiple edges may join the same pair of nodes, vertices have arbitrary degree, and one object can contain three-way intersections that a classical model would need several separate paths to express (R7 §1.2, [Introducing Vector Networks](https://www.figma.com/blog/introducing-vector-networks/), [Alex Harri: The Engineering behind Figma's Vector Networks](https://alexharri.com/blog/vector-networks)).
 
 **Drawing one is easy. Filling one is not.** Because a network is a graph rather than a closed contour, the fill algorithm must:
 
@@ -153,17 +153,17 @@ Figma abandoned the classical model — *path = chain of nodes, each with at mos
 3. **Disambiguate curve direction** using the tangent at the start point (`n0 → cp0`), falling back to a tessellated "laser" method when curves run parallel or arc behind one another.
 4. **Apply the even-odd rule** for nesting, tracking cycle parent/child relations so nested cycles are not filled twice.
 
-**The datapoint that should govern the estimate:** an experienced implementer working through this reports it remained **"stumping"** after **six months** of effort, specifically on the fill-*modification* edge cases ([R7 §1.2, §3.2](../research/R7-collaborative-design-tools.md), [Alex Harri](https://alexharri.com/blog/vector-networks)). R7's instruction is *"take this number seriously,"* and it prices the subsystem at **6–18 months**.
+**The datapoint that should govern the estimate:** an experienced implementer working through this reports it remained **"stumping"** after **six months** of effort, specifically on the fill-*modification* edge cases (R7 §1.2, §3.2, [Alex Harri](https://alexharri.com/blog/vector-networks)). R7's instruction is *"take this number seriously,"* and it prices the subsystem at **6–18 months**.
 
-**They are optional.** Penpot has `:path` — classical Bézier paths — verified from `shape.cljc`, and **no vector-network equivalent**. Penpot is a real product with real users and funding ([R7 §1.2, §3.2, §4.3](../research/R7-collaborative-design-tools.md)). This is the single largest scope lever available in Phase 7, and the default answer is *don't build them*.
+**They are optional.** Penpot has `:path` — classical Bézier paths — verified from `shape.cljc`, and **no vector-network equivalent**. Penpot is a real product with real users and funding (R7 §1.2, §3.2, §4.3). This is the single largest scope lever available in Phase 7, and the default answer is *don't build them*.
 
 Psyclone's `04` §3.7 paths and `04` §8.3 shape layers are the classical model. That is the correct starting point and nothing about it should change.
 
 ### 3.2 Auto-layout — a subsystem, not a feature
 
-Figma Auto Layout supports vertical/horizontal/**grid** flow, wrap, per-side padding, numeric-or-`Auto` gap, alignment and distribution, resizing modes **Hug contents / Fill container / Fixed** plus min/max dimensions, and **"Ignore auto layout"** which removes an object from flow while keeping frame membership. **Figma's own documentation does not state a CSS mapping** — Auto Layout is flexbox-*shaped* but is a separate engine with its own semantics, and the CSS mapping is a designer folk model, not a contract ([R7 §1.3](../research/R7-collaborative-design-tools.md), [Guide to auto layout](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout)).
+Figma Auto Layout supports vertical/horizontal/**grid** flow, wrap, per-side padding, numeric-or-`Auto` gap, alignment and distribution, resizing modes **Hug contents / Fill container / Fixed** plus min/max dimensions, and **"Ignore auto layout"** which removes an object from flow while keeping frame membership. **Figma's own documentation does not state a CSS mapping** — Auto Layout is flexbox-*shaped* but is a separate engine with its own semantics, and the CSS mapping is a designer folk model, not a contract (R7 §1.3, [Guide to auto layout](https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout)).
 
-Penpot took the opposite bet and implemented CSS itself: Flex Layout in 2023, **CSS Grid in Penpot 2.0 (April 2024)** with `fr` units, named and merged grid areas, auto-placement and multi-cell spanning — described as *"an actual implementation of CSS Grid"* ([R7 §1.3](../research/R7-collaborative-design-tools.md), [Smashing](https://www.smashingmagazine.com/2024/04/penpot-css-grid-layout-designing-superpowers/)).
+Penpot took the opposite bet and implemented CSS itself: Flex Layout in 2023, **CSS Grid in Penpot 2.0 (April 2024)** with `fr` units, named and merged grid areas, auto-placement and multi-cell spanning — described as *"an actual implementation of CSS Grid"* (R7 §1.3, [Smashing](https://www.smashingmagazine.com/2024/04/penpot-css-grid-layout-designing-superpowers/)).
 
 R7's architectural note is the one that matters: **a layout engine is not a feature, it is a subsystem with an invalidation graph.** Both tools re-layout thousands of nodes at 60 fps *while dragging*. This is closer to writing a browser layout engine than to writing a design-tool feature, and a funded full-time team took a year per half of it. R7 prices it at **9–18 months**.
 
@@ -171,15 +171,15 @@ Nothing in a raster editor transfers. Psyclone has no layout engine, no constrai
 
 ### 3.3 Component / instance reconciliation — the highest bug density in the category
 
-**Figma.** Main component → component set (a variant matrix keyed by properties) → instances. Overridable: text content and text properties, fill/stroke, effects, layout guides, export settings, layer names, and nested-instance swaps. **Not** overridable, quoted from Figma's own docs: *"The order, or z-index, of any layers within the instance"*; *"Position of any layers within the component, including items in an auto layout frame"*; *"Any constraints applied to the layers"*; *"The bounds of any text layers"* ([R7 §1.4](../research/R7-collaborative-design-tools.md), [Apply changes to instances](https://help.figma.com/hc/en-us/articles/360039150733-Apply-changes-to-instances)).
+**Figma.** Main component → component set (a variant matrix keyed by properties) → instances. Overridable: text content and text properties, fill/stroke, effects, layout guides, export settings, layer names, and nested-instance swaps. **Not** overridable, quoted from Figma's own docs: *"The order, or z-index, of any layers within the instance"*; *"Position of any layers within the component, including items in an auto layout frame"*; *"Any constraints applied to the layers"*; *"The bounds of any text layers"* (R7 §1.4, [Apply changes to instances](https://help.figma.com/hc/en-us/articles/360039150733-Apply-changes-to-instances)).
 
 Overrides survive a variant switch **only if** layer names match between current and target variant **and** the original layer properties matched between variants *before* the override was applied. Otherwise, in Figma's words, *"Figma doesn't preserve our change."* Text overrides use a looser rule — they persist if the text layer name and *"hierarchy is similar."*
 
-**Read what that implies.** The identity of a sub-layer inside an instance is keyed on **(layer name, structural position)** — a *heuristic string match*, not a stable ID. That is the mechanism behind the perennial "my overrides got wiped when the library updated" complaint ([R7 §1.4](../research/R7-collaborative-design-tools.md), [forum: nested variant instances reset](https://forum.figma.com/ask-the-community-7/nested-variant-instances-within-a-component-are-reset-after-the-library-update-35195), [forum: overrides not preserved](https://forum.figma.com/archive-21/instance-overrides-are-not-preserved-when-switching-variants-19568)).
+**Read what that implies.** The identity of a sub-layer inside an instance is keyed on **(layer name, structural position)** — a *heuristic string match*, not a stable ID. That is the mechanism behind the perennial "my overrides got wiped when the library updated" complaint (R7 §1.4, [forum: nested variant instances reset](https://forum.figma.com/ask-the-community-7/nested-variant-instances-within-a-component-are-reset-after-the-library-update-35195), [forum: overrides not preserved](https://forum.figma.com/archive-21/instance-overrides-are-not-preserved-when-switching-variants-19568)).
 
-**Penpot's model is better and is the one to copy.** Copies carry a `shape-ref` back to the main shape plus a `component-root` marker; a **`sync-attrs` structure in `component.cljc` maps shape attributes to sync groups**, and copies carry **`touched` flags per group**; a touched group *"prevent[s] further main component changes from propagating."* `:set-touched` and `:set-remote-synced` are first-class change operations ([R7 §1.4](../research/R7-collaborative-design-tools.md), [Penpot Data Guide](https://help.penpot.app/technical-guide/developer/data-guide/), [changes.cljc](https://raw.githubusercontent.com/penpot/penpot/develop/common/src/app/common/files/changes.cljc)). R7's assessment: it *"converts 'did the user intend this?' into a stored bit rather than an inference,"* and it is considerably easier to reason about under concurrency. Penpot's variants (2.10, 2025) still use the same class of heuristic for override preservation — layers are *"connected"* when they share **the same name, type, and hierarchy level**.
+**Penpot's model is better and is the one to copy.** Copies carry a `shape-ref` back to the main shape plus a `component-root` marker; a **`sync-attrs` structure in `component.cljc` maps shape attributes to sync groups**, and copies carry **`touched` flags per group**; a touched group *"prevent[s] further main component changes from propagating."* `:set-touched` and `:set-remote-synced` are first-class change operations (R7 §1.4, [Penpot Data Guide](https://help.penpot.app/technical-guide/developer/data-guide/), [changes.cljc](https://raw.githubusercontent.com/penpot/penpot/develop/common/src/app/common/files/changes.cljc)). R7's assessment: it *"converts 'did the user intend this?' into a stored bit rather than an inference,"* and it is considerably easier to reason about under concurrency. Penpot's variants (2.10, 2025) still use the same class of heuristic for override preservation — layers are *"connected"* when they share **the same name, type, and hierarchy level**.
 
-R7 prices reconciliation at **6–12 months for something you'd ship**, and calls it the **highest bug density per line of any subsystem in a design tool** — *debugging-bound, not typing-bound* ([R7 §3.2, §4.4](../research/R7-collaborative-design-tools.md)).
+R7 prices reconciliation at **6–12 months for something you'd ship**, and calls it the **highest bug density per line of any subsystem in a design tool** — *debugging-bound, not typing-bound* (R7 §3.2, §4.4).
 
 ### 3.4 The rest of the new work
 
@@ -191,21 +191,21 @@ R7 prices reconciliation at **6–12 months for something you'd ship**, and call
 | **Multi-tenant backend** | Accounts, orgs, teams, projects, seats, roles, sharing links, comments, library publish/subscribe/update propagation across files, search, billing, abuse, GDPR/SOC 2. | 9–18 months, **plus billing, plus compliance** |
 | **Dev handoff / codegen** | Inspect panel, CSS/SVG/HTML emission, token export, Code-Connect-style mapping, MCP surface. | 2–4 months |
 
-On the backend row, R7 is unambiguous and it is the sentence to remember: **"This is a SaaS product, not a canvas feature… This is a company, not a module."** A desktop raster editor has approximately none of it, and `00` §5.3 currently excludes all of it by decision ([R7 §3.2, §4.3](../research/R7-collaborative-design-tools.md)).
+On the backend row, R7 is unambiguous and it is the sentence to remember: **"This is a SaaS product, not a canvas feature… This is a company, not a module."** A desktop raster editor has approximately none of it, and `00` §5.3 currently excludes all of it by decision (R7 §3.2, §4.3).
 
 ### 3.5 The performance profile is inverted
 
 A raster editor's hot path: **few large pixel buffers**, GPU-bound blits and filters, memory-bandwidth bound, ~10–100 layers, per-frame work proportional to **screen area**.
 
-A vector design tool's hot path: **10,000–100,000 small objects**, CPU-bound scene traversal, pointer-chasing, layout invalidation, property diffing, hit-testing, per-frame work proportional to **object count in viewport**. Figma's own infrastructure post flags scaling problems *"when the number of design elements nears 10,000"* ([R7 §3.3](../research/R7-collaborative-design-tools.md), [Figma infrastructure](https://www.figma.com/blog/under-the-hood-of-figmas-infrastructure/)).
+A vector design tool's hot path: **10,000–100,000 small objects**, CPU-bound scene traversal, pointer-chasing, layout invalidation, property diffing, hit-testing, per-frame work proportional to **object count in viewport**. Figma's own infrastructure post flags scaling problems *"when the number of design elements nears 10,000"* (R7 §3.3, [Figma infrastructure](https://www.figma.com/blog/under-the-hood-of-figmas-infrastructure/)).
 
 **These require opposite optimisations.** Raster wants big contiguous buffers, SIMD, GPU residency, minimal CPU involvement. Vector wants cache-friendly struct-of-arrays node storage, aggressive culling, incremental invalidation, and *avoiding* the GPU for unchanged regions. A codebase optimised for one is actively wrong for the other in its data layout — which is why §6 exists.
 
-**Tiling is the bridge**, and that is precisely why Penpot converged on Rust + WASM + Skia + tiles with an LRU cache for viewport panning ([R7 §2.3](../research/R7-collaborative-design-tools.md), [Penpot's new rendering system](https://penpot.app/blog/penpots-new-rendering-system/)). A funded design-tool company independently arriving at Psyclone's core architectural bet is the strongest external validation of `_SPINE.md` §1 that exists — and it also means the tile infrastructure is not wasted if a vector mode ever happens. Note too that Penpot's rollout has been rocky ([issue #10155 — "WebGL rendering is not an improvement"](https://github.com/penpot/penpot/issues/10155)): renderer replacement is hard even for the incumbent.
+**Tiling is the bridge**, and that is precisely why Penpot converged on Rust + WASM + Skia + tiles with an LRU cache for viewport panning (R7 §2.3, [Penpot's new rendering system](https://penpot.app/blog/penpots-new-rendering-system/)). A funded design-tool company independently arriving at Psyclone's core architectural bet is the strongest external validation of `_SPINE.md` §1 that exists — and it also means the tile infrastructure is not wasted if a vector mode ever happens. Note too that Penpot's rollout has been rocky ([issue #10155 — "WebGL rendering is not an improvement"](https://github.com/penpot/penpot/issues/10155)): renderer replacement is hard even for the incumbent.
 
 ### 3.6 The honest reuse ratio
 
-**~15–25% of the engineering of a Figma-class tool is reusable from a completed Photoshop-class tool. Call it 20%** ([R7 §3.4](../research/R7-collaborative-design-tools.md)).
+**~15–25% of the engineering of a Figma-class tool is reusable from a completed Photoshop-class tool. Call it 20%** (R7 §3.4).
 
 | Layer | Reuse |
 |---|---|
@@ -215,7 +215,7 @@ A vector design tool's hot path: **10,000–100,000 small objects**, CPU-bound s
 | Editing semantics (layout, components, prototyping, boards) | **~5%** |
 | Collaboration + backend + teams + libraries | **~0%** |
 
-**Which half is reusable:** the *bottom* half — rasterizer, text shaping, path rasterization and stroking, boolean ops, blend modes and masks, transform gizmos, snapping, guides, undo infrastructure, schema/migration machinery, the plugin host, the UI shell, export encoders, and the boring-but-valuable packaging/autoupdate/crash-reporting layer. The text engine is the single biggest win: shaping, font enumeration, fallback, bidi, OpenType features and glyph caching are identical foundations and expensive to build ([R7 §3.1](../research/R7-collaborative-design-tools.md)).
+**Which half is reusable:** the *bottom* half — rasterizer, text shaping, path rasterization and stroking, boolean ops, blend modes and masks, transform gizmos, snapping, guides, undo infrastructure, schema/migration machinery, the plugin host, the UI shell, export encoders, and the boring-but-valuable packaging/autoupdate/crash-reporting layer. The text engine is the single biggest win: shaping, font enumeration, fallback, bidi, OpenType features and glyph caching are identical foundations and expensive to build (R7 §3.1).
 
 **And of the *product*, the reusable fraction is lower than 20%**, because roughly half of Figma's user-perceived value is the multiplayer server, the team/library/permissions structure, browser delivery, and the network effect of shared files — none of which a desktop raster editor has any of.
 
@@ -225,11 +225,11 @@ R7's reframing is the one to keep: **you are not adding a mode; you are building
 
 ## 4. The architecture that makes multiplayer possible
 
-[R7 Part 2](../research/R7-collaborative-design-tools.md), at the depth needed to shape decisions in §5. This section describes what a *future* system would need; it specifies nothing to build now.
+R7 Part 2, at the depth needed to shape decisions in §5. This section describes what a *future* system would need; it specifies nothing to build now.
 
 ### 4.1 Figma's model — verified specifics
 
-**They explicitly rejected OT.** Evan Wallace: *"OTs were unnecessarily complex for our problem space."* The blog elaborates that OT produces *"a combinatorial explosion of possible states which is very difficult to reason about,"* and the ordered-sequences post reinforces it: they prefer *"simple algorithms that are easy to understand and implement"* because OT's complexity *"increases quadratically with operation types"* ([R7 §2.1](../research/R7-collaborative-design-tools.md), [multiplayer](https://www.figma.com/blog/how-figmas-multiplayer-technology-works/), [ordered sequences](https://www.figma.com/blog/realtime-editing-of-ordered-sequences/)).
+**They explicitly rejected OT.** Evan Wallace: *"OTs were unnecessarily complex for our problem space."* The blog elaborates that OT produces *"a combinatorial explosion of possible states which is very difficult to reason about,"* and the ordered-sequences post reinforces it: they prefer *"simple algorithms that are easy to understand and implement"* because OT's complexity *"increases quadratically with operation types"* (R7 §2.1, [multiplayer](https://www.figma.com/blog/how-figmas-multiplayer-technology-works/), [ordered sequences](https://www.figma.com/blog/realtime-editing-of-ordered-sequences/)).
 
 **Not a true CRDT either.** *"Figma isn't using true CRDTs though. CRDTs are designed for decentralized systems where there is no single central authority."* They kept the correctness properties and dropped the machinery.
 
@@ -246,15 +246,15 @@ R7's reframing is the one to keep: **you are not adding a mode; you are building
 - **Tie-breaking is server-side**: *"the server can avoid ever having two objects with an identical position by just generating and assigning a unique position to the second insert operation."*
 - Acknowledged costs: index strings grow over time (*"isn't a concern"* for them); concurrent insertions **may interleave** rather than linearise, which is *"usually fine"* in a design context.
 
-Known pitfalls to design for from the start ([R7 §2.6](../research/R7-collaborative-design-tools.md)): **index string growth** (add a periodic rebalance pass, server-side or on save — R7 estimates 40 lines); **interleaving** of two concurrent runs (accept it, as Figma does); and **jitter**, because deterministic averaging makes two clients inserting at the same gap produce identical keys — add randomness to generated keys *and* rely on server-side uniquing ([fractional-indexing-jittered](https://github.com/TMeerhof/fractional-indexing-jittered), [Liveblocks](https://liveblocks.io/blog/how-crdts-and-sync-engines-keep-realtime-lists-ordered-with-fractional-indexing), [vlcn.io](https://vlcn.io/blog/fractional-indexing)).
+Known pitfalls to design for from the start (R7 §2.6): **index string growth** (add a periodic rebalance pass, server-side or on save — R7 estimates 40 lines); **interleaving** of two concurrent runs (accept it, as Figma does); and **jitter**, because deterministic averaging makes two clients inserting at the same gap produce identical keys — add randomness to generated keys *and* rely on server-side uniquing ([fractional-indexing-jittered](https://github.com/TMeerhof/fractional-indexing-jittered), [Liveblocks](https://liveblocks.io/blog/how-crdts-and-sync-engines-keep-realtime-lists-ordered-with-fractional-indexing), [vlcn.io](https://vlcn.io/blog/fractional-indexing)).
 
 **Server-per-document.** *"Our servers currently spin up a separate process for each multiplayer document."* Confirmed in the Rust rewrite: each document lives on exactly one worker, with a **Rust child process per document communicating over stdin/stdout**. They left TypeScript/Node because single-threaded Node meant *"a single slow operation would lock up the entire worker"* — specifically document encoding on large files. Post-rewrite, *"serialization time is now over 10x faster"* ([Rust in Production at Figma](https://madebyevan.com/figma/rust-in-production-at-figma/)).
 
-**The persisted format is a change list, not a tree.** A `.fig` is a ZIP containing `canvas.fig` in **`fig-kiwi`** format, `thumbnail.png`, and `images/` — **raw image blobs indexed by hash**. The `fig-kiwi` payload is a **flat array of `NodeChange` objects** that importers reassemble into a scene graph, and the schema is embedded in every file, which is why third-party decoders work ([R7 §1.9](../research/R7-collaborative-design-tools.md), [open-pencil](https://deepwiki.com/open-pencil/open-pencil/2.3-file-format-and-kiwi-codec)). **Figma's document *is* its change log** — which means our command-log history design (ADR-007) is the native format of this domain, not a liability.
+**The persisted format is a change list, not a tree.** A `.fig` is a ZIP containing `canvas.fig` in **`fig-kiwi`** format, `thumbnail.png`, and `images/` — **raw image blobs indexed by hash**. The `fig-kiwi` payload is a **flat array of `NodeChange` objects** that importers reassemble into a scene graph, and the schema is embedded in every file, which is why third-party decoders work (R7 §1.9, [open-pencil](https://deepwiki.com/open-pencil/open-pencil/2.3-file-format-and-kiwi-codec)). **Figma's document *is* its change log** — which means our command-log history design (ADR-007) is the native format of this domain, not a liability.
 
 ### 4.2 Penpot's model — server-authoritative, revision-numbered, and not a CRDT
 
-Clojure/JVM, **PostgreSQL** primary store, **Redis** as message broker, soft deletes with periodic GC, async task worker; frontend↔backend over an RPC subsystem (`/api/rpc/command/*`) with **Transit** encoding ([R7 §2.3](../research/R7-collaborative-design-tools.md), [backend architecture](https://github.com/penpot/penpot-docs/blob/main/technical-guide/developer/architecture/backend.md)).
+Clojure/JVM, **PostgreSQL** primary store, **Redis** as message broker, soft deletes with periodic GC, async task worker; frontend↔backend over an RPC subsystem (`/api/rpc/command/*`) with **Transit** encoding (R7 §2.3, [backend architecture](https://github.com/penpot/penpot-docs/blob/main/technical-guide/developer/architecture/backend.md)).
 
 **Sync is notification, not state transfer.** On file open the backend creates a Redis subscription topic keyed by file id; on change it publishes, and subscribers are forwarded the notification over WebSocket. **Redis pub/sub does fan-out; the WebSocket carries change notifications, not authoritative state.**
 
@@ -271,13 +271,13 @@ Clojure/JVM, **PostgreSQL** primary store, **Redis** as message broker, soft del
 
 Within `:mod-obj`, the operations are `:assign`, `:set`, `:set-touched`, `:set-remote-synced`. *"Changes are validated against schemas, then processed sequentially."*
 
-**Its weakness, and it is instructive.** Children are stored as a **positional vector** of UUIDs (`[:shapes [:vector ::sm/uuid]]`), with a dedicated `:reorder-children` op. Two users reordering different children of the same parent write the **same** attribute; under LWW that is a lost update. Penpot avoids it by serialising everything through the server with `revn`, plus debouncing that keeps the window short ([R7 §1.2, §2.3](../research/R7-collaborative-design-tools.md), [shape.cljc](https://raw.githubusercontent.com/penpot/penpot/develop/common/src/app/common/types/shape.cljc)).
+**Its weakness, and it is instructive.** Children are stored as a **positional vector** of UUIDs (`[:shapes [:vector ::sm/uuid]]`), with a dedicated `:reorder-children` op. Two users reordering different children of the same parent write the **same** attribute; under LWW that is a lost update. Penpot avoids it by serialising everything through the server with `revn`, plus debouncing that keeps the window short (R7 §1.2, §2.3, [shape.cljc](https://raw.githubusercontent.com/penpot/penpot/develop/common/src/app/common/types/shape.cljc)).
 
-`[UNVERIFIED]` — carried from [R7 §2.3](../research/R7-collaborative-design-tools.md): whether Penpot's server **rejects**, **rebases**, or **blindly applies** stale-`revn` submissions. Penpot's docs do not describe conflict resolution and the Data Guide says it is not exhaustive; settling it requires reading `app/rpc/commands/files_update.clj` directly.
+`[UNVERIFIED]` — carried from R7 §2.3: whether Penpot's server **rejects**, **rebases**, or **blindly applies** stale-`revn` submissions. Penpot's docs do not describe conflict resolution and the Data Guide says it is not exhaustive; settling it requires reading `app/rpc/commands/files_update.clj` directly.
 
 ### 4.3 CRDT vs OT vs server-authoritative
 
-**Operational Transformation.** Works for linear sequences with a small op vocabulary — text, Google Docs. Breaks on op-count explosion: every new op type needs a transform function against every other op type, **O(n²) transform functions**, and a design tool has dozens of op types. Several published OT algorithms were later shown incorrect. **Verdict: don't.** Figma didn't, Penpot didn't, tldraw didn't ([R7 §2.2](../research/R7-collaborative-design-tools.md)).
+**Operational Transformation.** Works for linear sequences with a small op vocabulary — text, Google Docs. Breaks on op-count explosion: every new op type needs a transform function against every other op type, **O(n²) transform functions**, and a design tool has dozens of op types. Several published OT algorithms were later shown incorrect. **Verdict: don't.** Figma didn't, Penpot didn't, tldraw didn't (R7 §2.2).
 
 **CRDTs.** Right when you genuinely need decentralised, offline-first or P2P merge without a server. Where they break for design tools:
 
@@ -291,7 +291,7 @@ What they give in return: offline, undo-with-history, and branch/merge nearly fr
 
 **Server-authoritative** (Figma, Penpot, tldraw). Server is the arbiter; clients apply optimistically and reconcile. **Pros:** no metadata tax; permissions, validation and cycle rejection are natural; you can enforce invariants a CRDT cannot; simplest to reason about and debug. **Cons:** you run servers forever; offline-first is bolted on; you own the reconciliation logic. tldraw: *"The server is authoritative for conflict resolution"* — one room object per room on Cloudflare **Durable Objects** plus R2 for assets, architecturally identical to Figma's server-per-document ([tldraw collaboration docs](https://tldraw.dev/sdk-features/collaboration)).
 
-**Library maturity and bundle cost** ([R7 §2.2](../research/R7-collaborative-design-tools.md), benchmarks from [pkgpulse](https://www.pkgpulse.com/guides/yjs-vs-automerge-vs-loro-crdt-libraries-2026) — third-party, single-benchmark, directional only):
+**Library maturity and bundle cost** (R7 §2.2, benchmarks from [pkgpulse](https://www.pkgpulse.com/guides/yjs-vs-automerge-vs-loro-crdt-libraries-2026) — third-party, single-benchmark, directional only):
 
 | | **Yjs / `yrs`** | **Automerge** | **Loro** |
 |---|---|---|---|
@@ -302,7 +302,7 @@ What they give in return: offline, undo-with-history, and branch/merge nearly fr
 | Rust core | `yrs` — Rust *port*, protocol-compatible | `automerge` — Rust *is* the core | `loro` — Rust core |
 | Distinctive | Array **moves** supported | Branch/merge/attribution built in | 2–5× smaller encoding |
 
-`yrs` maturity caveat: latest listed release **0.21.3 (2024-10-25)**, ~15.3K downloads/month, 66 releases of which **20 were breaking**, still *"working toward feature compatibility with Yjs"* ([lib.rs/crates/yrs](https://lib.rs/crates/yrs)). `[UNVERIFIED]` — carried from [R7 §2.2](../research/R7-collaborative-design-tools.md): whether a newer `yrs` shipped between late 2024 and now; the listing R7 fetched may be stale.
+`yrs` maturity caveat: latest listed release **0.21.3 (2024-10-25)**, ~15.3K downloads/month, 66 releases of which **20 were breaking**, still *"working toward feature compatibility with Yjs"* ([lib.rs/crates/yrs](https://lib.rs/crates/yrs)). `[UNVERIFIED]` — carried from R7 §2.2: whether a newer `yrs` shipped between late 2024 and now; the listing R7 fetched may be stale.
 
 **R7's recommendation, which this document adopts as the Phase 7 default:** **server-authoritative with LWW-per-property, exactly like Figma and tldraw** — because you need server-side invariant enforcement, because the workload is dominated by reparent and reorder (both CRDT weak spots, both solved by Figma's two nearly-free tricks), because metadata overhead is real at 50k nodes, and because we will never be P2P. **But structure the document so a CRDT is a drop-in later**: LWW-per-property *is* a degenerate CRDT (an LWW-map of LWW-registers), so migrating to `yrs`/`automerge` becomes swapping the transport and the register implementation rather than rewriting the document. That structural requirement is exactly what §5 items 1, 2, 7 and 9 buy.
 
@@ -312,7 +312,7 @@ What they give in return: offline, undo-with-history, and branch/merge nearly fr
 
 Why it is genuinely hard: if I set `fill = red`, you set `fill = blue`, and I undo, naïve inverse-application gives `fill = <my previous>` — **my undo destroyed your work**. Correct behaviour ("undo my write, leaving yours") needs either history-aware registers that track the write stack per property, or acceptance of the stomp, which is what LWW-per-property does in practice.
 
-**The design implication, and it is the reason for §5 item 9:** undo entries must be **op-based and authored** — `(author_id, [inverse ops], [affected object ids])`. **A snapshot-based undo ("restore document state N") is unimplementable in multiplayer** and is the single most common thing that has to be thrown away in a retrofit ([R7 §2.4](../research/R7-collaborative-design-tools.md)).
+**The design implication, and it is the reason for §5 item 9:** undo entries must be **op-based and authored** — `(author_id, [inverse ops], [affected object ids])`. **A snapshot-based undo ("restore document state N") is unimplementable in multiplayer** and is the single most common thing that has to be thrown away in a retrofit (R7 §2.4).
 
 **Presence and cursors.** Universally handled as **ephemeral, out-of-band state that never touches the document** — tldraw syncs cursor, selection, viewport bounds and activity timestamp on a separate channel with `scope: 'presence'`. The implication is cheap and is §5 item 4: selection, viewport, active tool, hover state and current layer must **never** live in the document model. If they do, every mouse move is a document mutation, undo history fills with selection changes, and presence sync is impossible without a schema break.
 
@@ -322,13 +322,13 @@ R7's key insight, and the posture to adopt: **Figma does not solve offline merge
 
 **Permissions.** Not a canvas problem — an org/teams/projects/files/seats problem. Figma gates *branching* behind Full seats and Dev Mode/MCP behind plan tiers. This is a **billing-and-identity subsystem**, of which a desktop raster editor has zero.
 
-**Versioning and branching.** Figma has full-file branches with side-by-side and overlay diff review, and the constraint is stated in their docs: *"At the moment, you need to merge all updates from the branch into the main file. There isn't a way to select or merge specific changes."* No cherry-pick, no sub-branches. `[UNVERIFIED]` — carried from [R7 §2.4](../research/R7-collaborative-design-tools.md): whether Penpot has a branching/merge feature comparable to Figma's; R7 could verify only version history.
+**Versioning and branching.** Figma has full-file branches with side-by-side and overlay diff review, and the constraint is stated in their docs: *"At the moment, you need to merge all updates from the branch into the main file. There isn't a way to select or merge specific changes."* No cherry-pick, no sub-branches. `[UNVERIFIED]` — carried from R7 §2.4: whether Penpot has a branching/merge feature comparable to Figma's; R7 could verify only version history.
 
 **Why nobody has git-for-design:** *"structural diff of a scene graph has no canonical minimal edit script,"* and semantic merge requires understanding intent the file does not record. Automerge's DAG gives you the *mechanism* for cheap branching; it does not give you a meaningful *diff UI*.
 
 ### 4.5 Why pixel data cannot participate in a CRDT — and why our tile map is the bridge
 
-**This is the most important subsection in this document for Psyclone specifically** ([R7 §2.6–§2.7](../research/R7-collaborative-design-tools.md); note R7's executive summary refers to this material as "Part 2.7" while the body carries it under §2.6).
+**This is the most important subsection in this document for Psyclone specifically** (R7 §2.6–§2.7; note R7's executive summary refers to this material as "Part 2.7" while the body carries it under §2.6).
 
 **Short answer: essentially no, and you should stop looking for a way.** Three reasons:
 
@@ -336,7 +336,7 @@ R7's key insight, and the posture to adopt: **Figma does not solve offline merge
 2. **Per-pixel LWW registers are absurd.** A 4096×4096 layer is 16.7M registers. The metadata dwarfs the data by orders of magnitude, and the *result* is visually incoherent — a checkerboard of two people's strokes rather than either person's intent.
 3. **Convergence ≠ correctness.** A CRDT would guarantee both users see the same garbled image. That is not a feature.
 
-**The universal pattern:** the syncable document holds a **content hash**; the bytes live in a content-addressed store and are **never merged**. Figma's `.fig` stores `images/` as *"raw image blobs indexed by hash"*; Penpot's `.penpot` stores `objects/` as binary files referenced from JSON; tldraw puts assets in R2, out-of-band from record sync ([R7 §1.9, §2.6](../research/R7-collaborative-design-tools.md)).
+**The universal pattern:** the syncable document holds a **content hash**; the bytes live in a content-addressed store and are **never merged**. Figma's `.fig` stores `images/` as *"raw image blobs indexed by hash"*; Penpot's `.penpot` stores `objects/` as binary files referenced from JSON; tldraw puts assets in R2, out-of-band from record sync (R7 §1.9, §2.6).
 
 **The four strategies available to Psyclone, and R7's combination:**
 
@@ -363,7 +363,7 @@ Are Psyclone's commands commutative? Must they be? **No, and no — and trying t
 >
 > **The architectural requirement is that every Layer-A command deterministically *lowers* to a Layer-B write set.** That is it. That is what makes multiplayer possible later, and it costs almost nothing to enforce now.
 
-Figma achieved commutativity **by shrinking the sync vocabulary to one op**; Penpot achieved it **by totally ordering everything through a server**. Neither made rich commands commute, and neither should we ([R7 §2.6](../research/R7-collaborative-design-tools.md)).
+Figma achieved commutativity **by shrinking the sync vocabulary to one op**; Penpot achieved it **by totally ordering everything through a server**. Neither made rich commands commute, and neither should we (R7 §2.6).
 
 The four checks R7 says to enforce in Phases 0–4 are §5 items 7 and 8, and they are stated there with their raster justification.
 
@@ -388,11 +388,11 @@ R7's Tier 1 (items 1–6) and Tier 2 (items 7–10), with an honest raster-benef
 | **9** | **Op-based, authored undo** | Undo entry = `(origin, [inverse patches], [touched ids], [blob hashes])` — not a document snapshot. COW tile snapshots stay, referenced by content hash | ~3 days if designed in | **Real.** Memory proportional to *change*, not to *document*; enables selective and branching undo later | **A rewrite if not** | [`03` §9.2](03-Architecture-Overview.md). **Refines ADR-007; does not overturn it** (Spine A7 item 9) — **mostly satisfied.** `HistoryEntry` is already a command log with COW tile snapshots. The gap is one field: **there is no `origin`/author tag.** R7's phrasing is exact — *"free now, mandatory later"* |
 | **10** | **Headless core as a first-class build target** | The Rust document engine compiles and runs with no UI, no windowing, no GPU — `apply(cmds) -> Vec<Patch>` plus load/save. A CI job builds and tests it from Phase 0 | ~2 days + a CI job | **Real.** Fuzzing, property-based testing, a fast test suite, server-side thumbnail rendering — **and `09`'s Phase 6 CLI arrives nearly free instead of as a port** | R7: *"the difference between 'write a sync server' and 'rewrite the core.'"* For us the nearer cost is that Phase 6's CLI becomes a port | **ADR-033**, [`03` §3.3](03-Architecture-Overview.md), [`09` §4](09-Implementation-Roadmap.md) Phase 0 |
 
-**Cost roll-up:** roughly **2.5–3.5 weeks of net new work** across Phases 0–4, of which items 3, 5 and most of 1 and 9 are already specified and cost nothing further. That is consistent with R7's 2–5% figure ([R7 §4.5](../research/R7-collaborative-design-tools.md) point 6) against a 24–42 month plan.
+**Cost roll-up:** roughly **2.5–3.5 weeks of net new work** across Phases 0–4, of which items 3, 5 and most of 1 and 9 are already specified and cost nothing further. That is consistent with R7's 2–5% figure (R7 §4.5 point 6) against a 24–42 month plan.
 
 ### 5.2 Tier 3 — considered, mostly already true
 
-[R7 §4.1](../research/R7-collaborative-design-tools.md)'s Tier 3 items are lower urgency and are **not** adopted as work items. Three of the four are already Psyclone policy and simply need not to be broken:
+R7 §4.1's Tier 3 items are lower urgency and are **not** adopted as work items. Three of the four are already Psyclone policy and simply need not to be broken:
 
 - **11. Structured text model even if you render flattened** — `04` §8.4 already models text as runs and attributes, not a raster blob.
 - **12. Keep vector geometry authoritative** — `04` §8.3 shape layers store paths and re-rasterize; nothing bakes geometry to pixels and discards it.
@@ -401,9 +401,9 @@ R7's Tier 1 (items 1–6) and Tier 2 (items 7–10), with an honest raster-benef
 
 ### 5.3 The normative record — Spine A7 and ADR-029…ADR-033
 
-**The normative record has landed and it governs. This section is a pointer, not a source.** [`_SPINE.md` §2a amendment **A7**](_SPINE.md) adopts the §5.1 option set, states that collaborative vector design is **Phase 7, gated on G5**, names `14` as the holder of its scope and estimate, and confirms that `_SPINE.md` §0's "cloud collaboration" v1 non-goal and `00` §5.3's exclusion **stand unchanged**. A7's rule is absolute and this document restates it rather than qualifying it: *no work in Phases 0–6 may be justified by Phase 7, scheduled for it, promised, marketed or roadmapped.*
+**The normative record has landed and it governs. This section is a pointer, not a source.** `_SPINE.md` §2a amendment **A7** adopts the §5.1 option set, states that collaborative vector design is **Phase 7, gated on G5**, names `14` as the holder of its scope and estimate, and confirms that `_SPINE.md` §0's "cloud collaboration" v1 non-goal and `00` §5.3's exclusion **stand unchanged**. A7's rule is absolute and this document restates it rather than qualifying it: *no work in Phases 0–6 may be justified by Phase 7, scheduled for it, promised, marketed or roadmapped.*
 
-Five of the ten items carry an ADR; five are carried by an existing owner. Per [`_SPINE.md` §9](_SPINE.md):
+Five of the ten items carry an ADR; five are carried by an existing owner. Per `_SPINE.md` §9:
 
 | ADR | Decision | §5.1 item(s) |
 |---|---|---|
@@ -419,7 +419,7 @@ A7 also records three **explicit rejections** that this document's §5.4 restate
 
 ### 5.4 What NOT to do in Phases 0–4
 
-[R7 §4.2](../research/R7-collaborative-design-tools.md), ordered by damage. Each entry states the reason, because a prohibition without a reason is a rule someone will route around.
+R7 §4.2, ordered by damage. Each entry states the reason, because a prohibition without a reason is a rule someone will route around.
 
 **The three that are unrecoverable — a retrofit is a rewrite, not a migration:**
 
@@ -429,7 +429,7 @@ A7 also records three **explicit rejections** that this document's §5.4 restate
 
 **The rest, in descending damage:**
 
-4. **Do not serialize sibling order as `Vec<Layer>` ordering.** Penpot did — a positional `:shapes` vector — and it forces every reorder through the server. Fractional indexing is strictly better and costs three days ([R7 §2.3, §4.2](../research/R7-collaborative-design-tools.md)).
+4. **Do not serialize sibling order as `Vec<Layer>` ordering.** Penpot did — a positional `:shapes` vector — and it forces every reorder through the server. Fractional indexing is strictly better and costs three days (R7 §2.3, §4.2).
 5. **Do not let commands depend on ambient UI state.** "Apply to the current layer" resolves at the UI boundary; the core command names its target by ID. A command that reads ambient state cannot be replayed, cannot be an Action, and cannot be rebased.
 6. **Do not put selection-of-objects, viewport or tool state in the document.** Every mouse move becomes a mutation and undo fills with noise. *(The pixel-selection mask is a different thing and correctly stays — §5.1 item 4.)*
 7. **Do not build single-document / single-window / single-user assumptions into the core** — no global statics, no thread-local document, no "the" canvas.
@@ -445,7 +445,7 @@ A7 also records three **explicit rejections** that this document's §5.4 restate
 
 ## 6. What is a Phase 7 rewrite regardless
 
-[R7 §4.3](../research/R7-collaborative-design-tools.md), renumbered. **Nothing in Phases 0–4 makes any of these meaningfully cheaper, and effort spent on them now is pure waste.** This list exists to stop a well-meaning agent or a bored architect from "preparing" for Phase 7.
+R7 §4.3, renumbered. **Nothing in Phases 0–4 makes any of these meaningfully cheaper, and effort spent on them now is pure waste.** This list exists to stop a well-meaning agent or a bored architect from "preparing" for Phase 7.
 
 - **The layout engine** — flex, grid, constraints, and an incremental invalidation graph. Nothing transfers from a raster editor (§3.2).
 - **Vector networks** — and we may legitimately never build them. Penpot doesn't have them and is a real product (§3.1).
@@ -463,7 +463,7 @@ R7's closing constraint on this list is the operative one: **the only thing Phas
 
 ## 7. The Phase 7 plan, if pursued
 
-[R7 §4.4](../research/R7-collaborative-design-tools.md), renumbered 7a–7f. This is a *contingent* plan, published so the gate in §8 can be argued with numbers rather than enthusiasm.
+R7 §4.4, renumbered 7a–7f. This is a *contingent* plan, published so the gate in §8 can be argued with numbers rather than enthusiasm.
 
 **Assumptions:** the raster editor is complete and shipped; solo developer, full-time, with AI assistance; §5.1's items are already done.
 
@@ -482,7 +482,7 @@ R7's closing constraint on this list is the operative one: **the only thing Phas
 
 ### 7.1 What AI assistance does and does not compress
 
-R7 is precise about this, and the precision is the point ([R7 §4.4](../research/R7-collaborative-design-tools.md)). It is the same profile `_SPINE.md` §7 and [`09` §7.2](09-Implementation-Roadmap.md) already apply to the raster editor, restated for this domain.
+R7 is precise about this, and the precision is the point (R7 §4.4). It is the same profile `_SPINE.md` §7 and [`09` §7.2](09-Implementation-Roadmap.md) already apply to the raster editor, restated for this domain.
 
 **AI genuinely accelerates known-shape code** — parsers, serializers, DTCG import/export, UI panels, CRUD, test scaffolding, migration scripts, documentation. **Call it 2–4× on that category, which is maybe 40% of the work.**
 
@@ -502,7 +502,7 @@ R7 is precise about this, and the precision is the point ([R7 §4.4](../research
 
 ## 8. Decision gate G5
 
-A formal gate, in the style of [`09` §6](09-Implementation-Roadmap.md)'s G1–G4. [`_SPINE.md` A7](_SPINE.md) names **G5 the only door** into Phase 7. `09` §6.5 now carries the gate row and the phase-overview entry; **this section is the detailed specification behind it and governs where the two differ**. **It is not scheduled.** It becomes schedulable only after G3 passes and the product has been in the market long enough to produce the evidence below — realistically no earlier than **12 months after the MVP-0 release** (expected month 25 + 12 = month 37 at the earliest).
+A formal gate, in the style of [`09` §6](09-Implementation-Roadmap.md)'s G1–G4. `_SPINE.md` A7 names **G5 the only door** into Phase 7. `09` §6.5 now carries the gate row and the phase-overview entry; **this section is the detailed specification behind it and governs where the two differ**. **It is not scheduled.** It becomes schedulable only after G3 passes and the product has been in the market long enough to produce the evidence below — realistically no earlier than **12 months after the MVP-0 release** (expected month 25 + 12 = month 37 at the earliest).
 
 ### 8.1 The question
 
@@ -525,7 +525,7 @@ The question is deliberately comparative. "Would this be nice?" always answers y
 | Outcome | Trigger | Action |
 |---|---|---|
 | **Never build it** | The threshold is missed; or no named market reason survives item 3; or the answer to item 6 is that interop or raster collaboration is the better use of the time | **Close this document.** Record the decision, keep §5's options (they have already paid for themselves), and stop revisiting. This is the **default outcome and the expected one** — say so plainly rather than leaving it as a permanent open question |
-| **Interoperate instead** | Demand is real but is for *exchange*, not for a design tool | Build §9.1's interop set: SVG in/out with real fidelity, `.penpot` import, a Figma/Penpot plugin round-tripping raster assets, an MCP server. **~1–2% of the cost of competing**, per [R7 §4.5](../research/R7-collaborative-design-tools.md) point 8, and it strengthens rather than dilutes the raster positioning |
+| **Interoperate instead** | Demand is real but is for *exchange*, not for a design tool | Build §9.1's interop set: SVG in/out with real fidelity, `.penpot` import, a Figma/Penpot plugin round-tripping raster assets, an MCP server. **~1–2% of the cost of competing**, per R7 §4.5 point 8, and it strengthens rather than dilutes the raster positioning |
 | **Collaborate on raster first** | Demand is for *collaboration*, not for *vector design* | Comments, presence, version history, cloud sync, and LWW co-editing of the document tree with pixel edits handled per §4.5's strategy (b)/(a)/(d). R7 prices this at **6–12 months on top of a well-built core**, it differentiates directly against Photoshop, and it serves existing users. **Requires an ADR amending `00` §5.3 and `_SPINE.md` §0** |
 | **Build 7a–7c only** | Demand is for *design authoring*, single-player, with handoff — and the funding plan is real | Boards, paths, components, flex, tokens, inspect. **No sync, no backend, no teams.** ~15–27 months. This is the only variant that does not create a company |
 | **Build the full 7a–7f** | Every item in §8.2 is satisfied, **including a funding and staffing plan that is not "solo"** | Proceed, with the gate's own evidence written into a new roadmap. **Requires ADRs amending `00` §5.3 and `_SPINE.md` §0, and a rewrite of `09` §2's phase table** |
@@ -542,23 +542,23 @@ Contingent on §8. Recorded now because these are the choices that would be hard
 
 ### 9.1 Open standards, and interoperation before competition
 
-**SVG and CSS as first-class, not as an export filter.** Penpot's structural advantage is real and worth copying: because its layout *is* flex and grid, its exported CSS is structurally meaningful rather than a pile of absolute offsets ([R7 §1.7](../research/R7-collaborative-design-tools.md), [Penpot inspect docs](https://help.penpot.app/user-guide/inspect/)). A tool whose internal model is CSS-shaped exports honest CSS; one whose model is not, does not.
+**SVG and CSS as first-class, not as an export filter.** Penpot's structural advantage is real and worth copying: because its layout *is* flex and grid, its exported CSS is structurally meaningful rather than a pile of absolute offsets (R7 §1.7, [Penpot inspect docs](https://help.penpot.app/user-guide/inspect/)). A tool whose internal model is CSS-shaped exports honest CSS; one whose model is not, does not.
 
-**Caveat, carried from R7:** none of the three tools round-trips SVG losslessly, for structural reasons — SVG has no auto-layout, no components/instances, no variables/modes, no prototyping, no constraints, and a blend/filter model that only partially matches. Figma's vector networks in particular **cannot** be represented as SVG paths without flattening away the network topology. `[UNVERIFIED]` — R7 found **no rigorous published round-trip fidelity benchmark** for any of the three ([R7 §1.9](../research/R7-collaborative-design-tools.md)).
+**Caveat, carried from R7:** none of the three tools round-trips SVG losslessly, for structural reasons — SVG has no auto-layout, no components/instances, no variables/modes, no prototyping, no constraints, and a blend/filter model that only partially matches. Figma's vector networks in particular **cannot** be represented as SVG paths without flattening away the network topology. `[UNVERIFIED]` — R7 found **no rigorous published round-trip fidelity benchmark** for any of the three (R7 §1.9).
 
-**DTCG tokens as the native token format**, not an export target. Penpot's tokens *"adhere to the Design Tokens Format Module… a draft by the W3C DTCG"* and *"can be exported… or integrated into other tools directly, without conversion"* — ~16 token types, sets with last-wins ordering, multidimensional themes, `{token.name}` aliasing, and math expressions with `roundTo()`. Figma's variables are **not** DTCG-native and need plugins or the REST API to export. The spec reached **first stable version 2025-10-28** ([R7 §1.5](../research/R7-collaborative-design-tools.md), [Penpot design tokens](https://help.penpot.app/user-guide/design-tokens/)). Penpot's own documented limitations are worth inheriting as warnings: renaming a token *"will break any references to their old names"*; tokens cannot apply to grouped elements; font units are px-only today.
+**DTCG tokens as the native token format**, not an export target. Penpot's tokens *"adhere to the Design Tokens Format Module… a draft by the W3C DTCG"* and *"can be exported… or integrated into other tools directly, without conversion"* — ~16 token types, sets with last-wins ordering, multidimensional themes, `{token.name}` aliasing, and math expressions with `roundTo()`. Figma's variables are **not** DTCG-native and need plugins or the REST API to export. The spec reached **first stable version 2025-10-28** (R7 §1.5, [Penpot design tokens](https://help.penpot.app/user-guide/design-tokens/)). Penpot's own documented limitations are worth inheriting as warnings: renaming a token *"will break any references to their old names"*; tokens cannot apply to grouped elements; font units are px-only today.
 
-**Interoperate rather than compete — the middle option R7 names explicitly** ([R7 §4.5](../research/R7-collaborative-design-tools.md) point 8), and §8.3's second outcome: ship SVG import/export with real fidelity; ship `.penpot` import (ZIP + JSON, documented); ship a Penpot plugin and a Figma plugin that round-trip raster assets; ship an MCP server so agents can drive Psyclone from a design context. **Be *the raster engine that design-tool users reach for*.** R7 prices this at roughly **1–2% of the cost** of building a competing design tool, and it strengthens rather than dilutes the raster product's positioning.
+**Interoperate rather than compete — the middle option R7 names explicitly** (R7 §4.5 point 8), and §8.3's second outcome: ship SVG import/export with real fidelity; ship `.penpot` import (ZIP + JSON, documented); ship a Penpot plugin and a Figma plugin that round-trip raster assets; ship an MCP server so agents can drive Psyclone from a design context. **Be *the raster engine that design-tool users reach for*.** R7 prices this at roughly **1–2% of the cost** of building a competing design tool, and it strengthens rather than dilutes the raster product's positioning.
 
 ### 9.2 Design-to-code fidelity, stated honestly
 
-Independent evaluation of Figma-to-code pipelines found Figma Make output *"heavy on absolute positioning and non-semantic layers"* and therefore *"absolutely unusable and not scalable"* — no semantic buttons or inputs, static layouts, poor responsiveness, with exporter quality collapsing on messy files. The evaluator's conclusion: **no single approach achieves both pixel precision and production-ready code** ([R7 §1.7](../research/R7-collaborative-design-tools.md), [Anna Arteeva](https://annaarteeva.medium.com/figma-to-code-6313b420ef5a)). Vendor counter-evidence exists — Affirm rebuilt *"major product flows in fewer than two days"* with MCP + Code Connect — but that is a vendor case study about a team with pristine files and pre-existing mappings.
+Independent evaluation of Figma-to-code pipelines found Figma Make output *"heavy on absolute positioning and non-semantic layers"* and therefore *"absolutely unusable and not scalable"* — no semantic buttons or inputs, static layouts, poor responsiveness, with exporter quality collapsing on messy files. The evaluator's conclusion: **no single approach achieves both pixel precision and production-ready code** (R7 §1.7, [Anna Arteeva](https://annaarteeva.medium.com/figma-to-code-6313b420ef5a)). Vendor counter-evidence exists — Affirm rebuilt *"major product flows in fewer than two days"* with MCP + Code Connect — but that is a vendor case study about a team with pristine files and pre-existing mappings.
 
 **The honest framing, which any Psyclone claim must respect:** design-to-code fidelity is bounded by whether the *design file's structure encodes the component structure*. Tools cannot recover semantics that designers never expressed. **This is a social/process problem dressed as a technical one, and any claim of "design-to-code fidelity" that does not discuss file hygiene is marketing.** `00` §4's posture on the PSD fidelity matrix — publish what is true, name what is lost — is the same discipline and applies here unchanged.
 
 ### 9.3 An AI-agent-facing surface
 
-**The constraint is already in place.** [R7 §4.2](../research/R7-collaborative-design-tools.md) item 9 — *"IDs in, commands in, patches out"* — is §5.4's prohibition 9, adopted for a completely different reason (never pinning the internal representation through the plugin API). That constraint is **exactly** the shape of an MCP tool surface:
+**The constraint is already in place.** R7 §4.2 item 9 — *"IDs in, commands in, patches out"* — is §5.4's prohibition 9, adopted for a completely different reason (never pinning the internal representation through the plugin API). That constraint is **exactly** the shape of an MCP tool surface:
 
 - **IDs in** — every reference is a stable ULID (§5.1 item 1), never a path, an index, or "the current layer".
 - **Commands in** — the same `CommandBatch` the UI submits (`03` §6.3), transactional and batched.
@@ -566,11 +566,11 @@ Independent evaluation of Figma-to-code pipelines found Figma Make output *"heav
 
 An agent surface built on anything else — screenshots, coordinates, a mutable handle into internal structures — is not reproducible, not testable, and not versionable.
 
-**Prior art.** Figma's **Dev Mode MCP server** started as a local integration and gained **remote** access in September 2025, letting agents connect *"from your IDE, from an AI coding agent, or even from a browser-based model"* without the desktop app; **both were in beta at announcement and Figma did not state a GA date** ([R7 §1.7](../research/R7-collaborative-design-tools.md), [Introducing our Dev Mode MCP server](https://www.figma.com/blog/introducing-figma-mcp-server/), [Design Context, Everywhere You Build](https://www.figma.com/blog/design-context-everywhere-you-build/)).
+**Prior art.** Figma's **Dev Mode MCP server** started as a local integration and gained **remote** access in September 2025, letting agents connect *"from your IDE, from an AI coding agent, or even from a browser-based model"* without the desktop app; **both were in beta at announcement and Figma did not state a GA date** (R7 §1.7, [Introducing our Dev Mode MCP server](https://www.figma.com/blog/introducing-figma-mcp-server/), [Design Context, Everywhere You Build](https://www.figma.com/blog/design-context-everywhere-you-build/)).
 
 **And the cheaper design worth copying.** Penpot's official `penpot-mcp` exposes `execute_code`, `high_level_overview`, `penpot_api_info`, `export_shape` and `import_image`. R7's read of `execute_code` is the useful one: it is **a scripting escape hatch rather than a curated tool surface** — *"one tool that runs plugin-API code beats fifty hand-written MCP tools."* For Psyclone that maps directly onto `09`'s **Phase 6 sandboxed script API**: if the script API exists, the MCP server is a thin adapter over it plus a document-overview tool, not a second API. That is a Phase 6 opportunity, not a Phase 7 one, and it does not require G5.
 
-`[UNVERIFIED]` — carried from [R7 §1.8](../research/R7-collaborative-design-tools.md): Figma's plugin sandbox implementation technology (QuickJS vs realms vs other); their docs describe the `<iframe>` UI layer but not the scenegraph sandbox.
+`[UNVERIFIED]` — carried from R7 §1.8: Figma's plugin sandbox implementation technology (QuickJS vs realms vs other); their docs describe the `<iframe>` UI layer but not the scenegraph sandbox.
 
 ---
 
@@ -585,15 +585,15 @@ Registered in this document's `OQ-14-nn` namespace. Questions owned by other doc
 | **OQ-14-03** | Does `HistoryEntry.origin` (§5.1 item 9) need a value richer than a single-user constant before Phase 7? | R7 calls the tag *"free now, mandatory later."* A single-user product has exactly one origin, so the field is a constant — but the *plugin*, *script* and *Action* origins are all real in Phase 6, and distinguishing them is genuinely useful for a History panel and for crash triage | Define the enum as `{ User, Plugin(PluginId), Script(ScriptId), Action(ActionId), Remote(SessionId) }` at Phase 0 cost and leave `Remote` unconstructed until Phase 7 | Before P1-07 |
 | **OQ-14-04** | Does DTCG token support (R7 Tier 3 item 13) become a scheduled raster feature — user-facing swatch libraries, brand palettes, export presets — or stay out of scope? | R7 calls it the cheapest item on its entire list (weeks, against a spec stable since 2025-10-28) and genuinely useful to a raster editor. But `01` has no row for it, and §5.2 does **not** adopt it. Unscheduled cheap features are how scope creeps | Ask at G2's user study whether shared palettes and export presets are a real need. If yes, it is an `01` row and a Phase 6 item; if no, close this | Gate G2 |
 | **OQ-14-05** | What exactly is the revenue or adoption threshold in §8.2 item 2, and in what units? | It cannot be set until [OQ-00-01](00-Vision-and-Scope.md) settles the business model, and a threshold set *after* seeing the evidence is not a threshold | Set it in writing within one month of the OQ-00-01 decision, as an amendment to §8.2. A threshold that arrives with the gate is a rationalisation | End of Phase 2 (with OQ-00-01) |
-| **OQ-14-06** | Is "collaborate on raster first" (§8.3, [R7 §4.5](../research/R7-collaborative-design-tools.md) point 7) actually a *better* option than this document treats it as — i.e. should it have its own gate, earlier than G5? | R7 prices it at 6–12 months on a well-built core, says it differentiates directly against Photoshop, and says it serves existing users. That is a materially better risk profile than Phase 7. But it collides head-on with `00` §5.3 and `_SPINE.md` §0, both of which exclude cloud services **by decision**, and with the ~$50/year hosting advantage `00` §5.3 explicitly intends to copy from Photopea | Do not decide here. If G2's or G3's user evidence shows collaboration demand from *raster* users, that is the trigger to write a separate ADR proposing an amendment to `00` §5.3 — not to widen this document | Gate G3 |
-| **OQ-14-07** | Does Penpot's `update-file` **reject**, **rebase**, or **blindly apply** stale-`revn` submissions? | `[UNVERIFIED]` in [R7 §2.3](../research/R7-collaborative-design-tools.md). It is the single most decision-relevant unknown in the entire sync analysis: it determines whether a revision-numbered change log is a *sufficient* conflict-resolution mechanism or merely a *sequencing* one | Read `app/rpc/commands/files_update.clj` in the Penpot repository. **Only worth doing if G5 opens** — it is a Phase 7 question and reading it now is §6's waste | Phase 7 start, if ever |
+| **OQ-14-06** | Is "collaborate on raster first" (§8.3, R7 §4.5 point 7) actually a *better* option than this document treats it as — i.e. should it have its own gate, earlier than G5? | R7 prices it at 6–12 months on a well-built core, says it differentiates directly against Photoshop, and says it serves existing users. That is a materially better risk profile than Phase 7. But it collides head-on with `00` §5.3 and `_SPINE.md` §0, both of which exclude cloud services **by decision**, and with the ~$50/year hosting advantage `00` §5.3 explicitly intends to copy from Photopea | Do not decide here. If G2's or G3's user evidence shows collaboration demand from *raster* users, that is the trigger to write a separate ADR proposing an amendment to `00` §5.3 — not to widen this document | Gate G3 |
+| **OQ-14-07** | Does Penpot's `update-file` **reject**, **rebase**, or **blindly apply** stale-`revn` submissions? | `[UNVERIFIED]` in R7 §2.3. It is the single most decision-relevant unknown in the entire sync analysis: it determines whether a revision-numbered change log is a *sufficient* conflict-resolution mechanism or merely a *sequencing* one | Read `app/rpc/commands/files_update.clj` in the Penpot repository. **Only worth doing if G5 opens** — it is a Phase 7 question and reading it now is §6's waste | Phase 7 start, if ever |
 | **OQ-14-08** | Does the namespaced metadata bag (§5.1 item 6) live on `LayerBase` only, or on the `Document` and on masks/effects too? | Figma's `setPluginData` and Penpot's `:set-plugin-data` are both per-object. But document-level plugin state has no other home, and `04`'s `unknownData` already exists at both levels for *foreign* data | Follow `unknownData`'s existing placement exactly — wherever it appears, `meta` appears — so there is one rule rather than two | Before P1-07 |
 
 ---
 
 ## 11. Conformance
 
-This document conforms to [`_SPINE.md`](_SPINE.md) as amended (A1–A7) and to ADR-029…ADR-033. It asserts no normative constraint of its own; **A7 is the normative form of §1.1's ruling and of §5.1's option set, and where this document's wording differs from A7's, A7 governs.**
+This document conforms to `_SPINE.md` as amended (A1–A7) and to ADR-029…ADR-033. It asserts no normative constraint of its own; **A7 is the normative form of §1.1's ruling and of §5.1's option set, and where this document's wording differs from A7's, A7 governs.**
 
 **Specifically it does not change:**
 
@@ -608,4 +608,4 @@ This document conforms to [`_SPINE.md`](_SPINE.md) as amended (A1–A7) and to A
 
 **Documents this one defers to on every point of substance:** `_SPINE.md`, `04` (document model and `.psy`), `03` (boundary and history), `09` (phases, gates, estimation), `00` (scope), `08` (ADRs). Where this document summarises any of them, that document governs.
 
-**Source discipline:** every factual claim about Figma, Adobe XD or Penpot in this document comes from [`R7-collaborative-design-tools.md`](../research/R7-collaborative-design-tools.md) and is cited to it inline, with R7's primary sources linked. R7's `[UNVERIFIED]` marks are carried forward at §2.4, §4.2, §4.3, §4.4, §4.5 and §9.3, and none has been upgraded. No capability, date, or estimate in this document was invented.
+**Source discipline:** every factual claim about Figma, Adobe XD or Penpot in this document comes from `R7-collaborative-design-tools.md` and is cited to it inline, with R7's primary sources linked. R7's `[UNVERIFIED]` marks are carried forward at §2.4, §4.2, §4.3, §4.4, §4.5 and §9.3, and none has been upgraded. No capability, date, or estimate in this document was invented.
