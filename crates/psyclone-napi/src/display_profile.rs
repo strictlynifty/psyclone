@@ -54,15 +54,15 @@ pub fn probe_display_profile() -> DisplayProfileStatus {
 pub fn read_display_profile_icc() -> Result<Vec<u8>, &'static str> {
     #[cfg(target_os = "windows")]
     {
-        return win::read_primary_display_icc();
+        win::read_primary_display_icc()
     }
     #[cfg(target_os = "macos")]
     {
-        return macos::read_primary_display_icc();
+        macos::read_primary_display_icc()
     }
     #[cfg(target_os = "linux")]
     {
-        return linux::read_primary_display_icc();
+        linux::read_primary_display_icc()
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {
@@ -265,7 +265,7 @@ mod linux {
     //! Pure Wayland without DISPLAY remains unavailable (honest).
 
     use std::ffi::CString;
-    use std::os::raw::{c_char, c_int, c_ulong, c_void};
+    use std::os::raw::{c_char, c_int, c_long, c_ulong, c_void};
     use std::ptr;
 
     type Display = c_void;
@@ -295,9 +295,6 @@ mod linux {
     ) -> Status;
     type XFreeFn = unsafe extern "C" fn(*mut c_void) -> c_int;
 
-    // c_long for XGetWindowProperty offset/length
-    type c_long = i64;
-
     #[link(name = "dl")]
     unsafe extern "C" {
         fn dlopen(filename: *const c_char, flag: c_int) -> *mut c_void;
@@ -319,29 +316,43 @@ mod linux {
 
     unsafe fn read_x11_icc_profile() -> Result<Vec<u8>, &'static str> {
         let lib_name = CString::new("libX11.so.6").map_err(|_| "CString")?;
-        let handle = dlopen(lib_name.as_ptr(), RTLD_NOW);
+        // SAFETY: `lib_name` is a NUL-terminated C string. `dlopen` returns null on
+        // failure, and that result is checked before the handle is used.
+        let handle = unsafe { dlopen(lib_name.as_ptr(), RTLD_NOW) };
         if handle.is_null() {
             // Fallback common soname.
             let lib2 = CString::new("libX11.so").map_err(|_| "CString")?;
-            let handle2 = dlopen(lib2.as_ptr(), RTLD_NOW);
+            // SAFETY: `lib2` is a NUL-terminated C string. A null result is checked below.
+            let handle2 = unsafe { dlopen(lib2.as_ptr(), RTLD_NOW) };
             if handle2.is_null() {
                 return Err("libX11 not available (no X11 _ICC_PROFILE path)");
             }
-            return with_x11(handle2);
+            // SAFETY: `handle2` is a live `dlopen` handle. `with_x11` closes it.
+            return unsafe { with_x11(handle2) };
         }
-        with_x11(handle)
+        // SAFETY: `handle` is a live `dlopen` handle. `with_x11` closes it.
+        unsafe { with_x11(handle) }
     }
 
     unsafe fn with_x11(handle: *mut c_void) -> Result<Vec<u8>, &'static str> {
         macro_rules! sym {
             ($name:expr, $t:ty) => {{
                 let n = CString::new($name).map_err(|_| "CString")?;
-                let p = dlsym(handle, n.as_ptr());
+                // SAFETY: `n` is a NUL-terminated symbol name. `dlsym` returns null
+                // when libX11 does not export that symbol; the caller closes the
+                // library and returns in that case.
+                let p = unsafe { dlsym(handle, n.as_ptr()) };
                 if p.is_null() {
-                    dlclose(handle);
+                    // SAFETY: `handle` is the `dlopen` handle this function owns and
+                    // has not closed yet.
+                    unsafe { dlclose(handle) };
                     return Err(concat!("missing X11 symbol ", $name));
                 }
-                std::mem::transmute::<*mut c_void, $t>(p)
+                // SAFETY: `p` is a non-null symbol loaded from libX11. `$t` is the
+                // `unsafe extern "C" fn` type of that X11 symbol, so the pointer and
+                // the function type share one ABI. The pointer is only called later
+                // with arguments that match that signature.
+                unsafe { std::mem::transmute::<*mut c_void, $t>(p) }
             }};
         }
         let x_open: XOpenDisplayFn = sym!("XOpenDisplay", XOpenDisplayFn);
@@ -351,17 +362,25 @@ mod linux {
         let x_get: XGetWindowPropertyFn = sym!("XGetWindowProperty", XGetWindowPropertyFn);
         let x_free: XFreeFn = sym!("XFree", XFreeFn);
 
-        let dpy = x_open(ptr::null());
+        // SAFETY: `x_open` is XOpenDisplay. A null display name opens the display
+        // named by `DISPLAY`. A null return is checked before the pointer is used.
+        let dpy = unsafe { x_open(ptr::null()) };
         if dpy.is_null() {
-            dlclose(handle);
+            // SAFETY: `handle` is still the live `dlopen` handle. XOpenDisplay failed,
+            // so there is no `Display` to close.
+            unsafe { dlclose(handle) };
             return Err("XOpenDisplay failed");
         }
-        let root = x_root(dpy);
+        // SAFETY: `dpy` is the non-null `Display` opened just above.
+        let root = unsafe { x_root(dpy) };
         let atom_name = CString::new("_ICC_PROFILE").map_err(|_| "CString")?;
-        let prop = x_atom(dpy, atom_name.as_ptr(), 1); // only_if_exists
+        // SAFETY: `dpy` is open and `atom_name` is a NUL-terminated C string.
+        // `only_if_exists` stays 1, as in the previous call.
+        let prop = unsafe { x_atom(dpy, atom_name.as_ptr(), 1) }; // only_if_exists
         if prop == 0 {
-            x_close(dpy);
-            dlclose(handle);
+            // SAFETY: `dpy` is the `Display` opened above and `handle` is still open.
+            unsafe { x_close(dpy) };
+            unsafe { dlclose(handle) };
             return Err("X11 root has no _ICC_PROFILE atom");
         }
 
@@ -371,26 +390,34 @@ mod linux {
         let mut bytes_after: c_ulong = 0;
         let mut prop_ret: *mut u8 = ptr::null_mut();
         // offset 0, length large enough for multi-MB profiles (in 32-bit units).
-        let status = x_get(
-            dpy,
-            root,
-            prop,
-            0,
-            1024 * 1024,
-            0,
-            0, // AnyPropertyType
-            &mut actual_type,
-            &mut actual_format,
-            &mut nitems,
-            &mut bytes_after,
-            &mut prop_ret,
-        );
+        // SAFETY: `dpy` is open, `root` came from XDefaultRootWindow on that display,
+        // and `prop` is a non-zero atom. The out-pointers all point at local variables.
+        // Offset and length are the same values as before (0 and 1024×1024).
+        let status = unsafe {
+            x_get(
+                dpy,
+                root,
+                prop,
+                0,
+                1024 * 1024,
+                0,
+                0, // AnyPropertyType
+                &mut actual_type,
+                &mut actual_format,
+                &mut nitems,
+                &mut bytes_after,
+                &mut prop_ret,
+            )
+        };
         if status != SUCCESS || prop_ret.is_null() || nitems == 0 {
             if !prop_ret.is_null() {
-                x_free(prop_ret as *mut c_void);
+                // SAFETY: `prop_ret` is the buffer XGetWindowProperty allocated.
+                // XFree is the matching release.
+                unsafe { x_free(prop_ret as *mut c_void) };
             }
-            x_close(dpy);
-            dlclose(handle);
+            // SAFETY: `dpy` and `handle` are the resources opened above.
+            unsafe { x_close(dpy) };
+            unsafe { dlclose(handle) };
             return Err("XGetWindowProperty _ICC_PROFILE failed or empty");
         }
         // format is bits per item; ICC is typically 8-bit bytes.
@@ -401,11 +428,16 @@ mod linux {
         } else {
             nitems as usize
         };
-        let slice = std::slice::from_raw_parts(prop_ret, byte_len);
+        // SAFETY: XGetWindowProperty wrote `nitems` values of `actual_format` bits
+        // at `prop_ret`. `byte_len` is that span in bytes, and it is non-zero here.
+        // `validate_icc` copies what it keeps before the buffer is freed below.
+        let slice = unsafe { std::slice::from_raw_parts(prop_ret, byte_len) };
         let out = super::validate_icc(slice);
-        x_free(prop_ret as *mut c_void);
-        x_close(dpy);
-        dlclose(handle);
+        // SAFETY: `prop_ret` is the buffer just read; XFree releases it. `dpy` and
+        // `handle` are the resources opened above and are closed once, here.
+        unsafe { x_free(prop_ret as *mut c_void) };
+        unsafe { x_close(dpy) };
+        unsafe { dlclose(handle) };
         out
     }
 }
