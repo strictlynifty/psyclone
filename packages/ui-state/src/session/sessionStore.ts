@@ -143,6 +143,13 @@ export interface SessionState {
   /** Live pointer in document space (status bar); null when outside canvas. */
   readonly pointerDoc: { readonly x: number; readonly y: number } | null;
   readonly statusMessage: string;
+  /**
+   * Monotonic counter bumped on any paint-host commit (strokes, fills, undo,
+   * redo…). Dependents that need to re-fetch pixels (layer thumbnails,
+   * histogram, navigator) watch this instead of `document.revision` so a
+   * pixel-only change (no structural mirror edit) still invalidates them.
+   */
+  readonly paintTick: number;
 
   togglePerfHud: () => void;
   setPerfHud: (open: boolean) => void;
@@ -249,6 +256,11 @@ export interface SessionState {
   /** Structure-only duplicate of active pixel layer (mirror); caller syncs core. */
   duplicateActiveLayer: () => string | null;
   markDirty: () => void;
+  /**
+   * Bump `paintTick`. Called by the paint-tool / undo / redo paths after the
+   * core has committed pixel changes so dependents re-fetch.
+   */
+  bumpPaintTick: () => void;
 }
 
 function tabFromDoc(
@@ -333,6 +345,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   guides: [],
   pointerDoc: null,
   statusMessage: 'Ready — File › New or Open a PSD/PNG',
+  paintTick: 0,
 
   togglePerfHud: () => {
     set((s) => ({ perfHudOpen: !s.perfHudOpen }));
@@ -968,7 +981,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     return newId;
   },
   markDirty: () => {
-    set((s) => updateActiveDoc(s, (d) => ({ ...d, dirty: true })));
+    set((s) => ({
+      ...updateActiveDoc(s, (d) => ({ ...d, dirty: true })),
+      paintTick: s.paintTick + 1,
+    }));
+  },
+  bumpPaintTick: () => {
+    set((s) => ({ paintTick: s.paintTick + 1 }));
   },
 }));
 
@@ -1000,6 +1019,7 @@ export const selectPointerDoc = (
 export const selectTabs = (s: SessionState): readonly DocumentTab[] => s.tabs;
 export const selectActiveTabId = (s: SessionState): string | null => s.activeTabId;
 export const selectStatusMessage = (s: SessionState): string => s.statusMessage;
+export const selectPaintTick = (s: SessionState): number => s.paintTick;
 export const selectBrush = (s: SessionState): BrushToolOptions => s.brush;
 export const selectBucket = (s: SessionState): BucketToolOptions => s.bucket;
 export const selectForegroundHex = (s: SessionState): string => s.foregroundHex;

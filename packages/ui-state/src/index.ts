@@ -31,6 +31,7 @@ export {
   selectPerfHudOpen,
   selectRightDockPx,
   selectStatusMessage,
+  selectPaintTick,
   selectTabs,
   selectView,
   useSessionStore,

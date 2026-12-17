@@ -4316,6 +4316,9 @@ export function registerShellFileCommands(): void {
         ? `${label} · layer structure restored`
         : `${label} · paint only (layer structure / blend modes kept)`,
     );
+    // Layer thumbnails + histogram watchers refresh on paintTick rather than
+    // doc.revision — pixel-only undo/redo must still invalidate them.
+    run().bumpPaintTick();
   }
 
   // Always replace — never leave a no-op stub from keymap registration.

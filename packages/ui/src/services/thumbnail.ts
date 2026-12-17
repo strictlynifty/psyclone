@@ -8,7 +8,6 @@
 
 import { getLayerSurface } from '../viewport/paintSurface.js';
 import {
-  coreDocumentHasPixels,
   coreLayerThumb,
   isCorePaintAvailable,
 } from '../viewport/corePaint.js';
@@ -66,35 +65,39 @@ export function paintLayerThumbnail(
     ctx.drawImage(tmp, 0, 0, sw, sh, ox, oy, dw, dh);
   };
 
-  // Prefer core LayerThumb (real tiles) when available.
-  if (isCorePaintAvailable() && coreDocumentHasPixels()) {
-    void coreLayerThumb(layerId, size * 2).then((thumb) => {
-      if (!thumb || !ctx) return;
-      // Re-paint checker then pixels (async).
-      for (let y = 0; y < size; y += cell) {
-        for (let x = 0; x < size; x += cell) {
-          const on = ((x / cell) + (y / cell)) % 2 === 0;
-          ctx.fillStyle = on ? '#ccc' : '#eee';
-          ctx.fillRect(x, y, cell, cell);
-        }
-      }
-      drawPixels(thumb.pixels, thumb.width, thumb.height);
-    });
-    return;
-  }
-
+  // Paint whatever we can show synchronously first (layer surface or id-hash
+  // swatch) so the panel never renders a bare checkerboard while the core
+  // thumbnail query is in flight.
   const surf = getLayerSurface(layerId);
   if (surf && surf.width > 0 && surf.height > 0) {
     drawPixels(surf.data, surf.width, surf.height);
-    return;
+  } else {
+    let h = 0;
+    for (let i = 0; i < layerId.length; i++)
+      h = (h * 31 + layerId.charCodeAt(i)) >>> 0;
+    const r = (h >> 16) & 0xff;
+    const g = (h >> 8) & 0xff;
+    const b = h & 0xff;
+    ctx.fillStyle = `rgba(${r},${g},${b},0.55)`;
+    ctx.fillRect(2, 2, size - 4, size - 4);
   }
 
-  // Stable colour from id
-  let h = 0;
-  for (let i = 0; i < layerId.length; i++) h = (h * 31 + layerId.charCodeAt(i)) >>> 0;
-  const r = (h >> 16) & 0xff;
-  const g = (h >> 8) & 0xff;
-  const b = h & 0xff;
-  ctx.fillStyle = `rgba(${r},${g},${b},0.55)`;
-  ctx.fillRect(2, 2, size - 4, size - 4);
+  // When the paint host is loaded ask it for a real downscaled thumbnail.
+  // The previous `coreDocumentHasPixels()` gate meant freshly opened PSDs
+  // (where the flag only flips on the next commit) kept the checkerboard
+  // forever; try the query unconditionally and let the core report missing
+  // layers via a null result.
+  if (!isCorePaintAvailable()) return;
+  void coreLayerThumb(layerId, size * 2).then((thumb) => {
+    if (!thumb || !ctx) return;
+    // Re-paint checker then pixels (async).
+    for (let y = 0; y < size; y += cell) {
+      for (let x = 0; x < size; x += cell) {
+        const on = ((x / cell) + (y / cell)) % 2 === 0;
+        ctx.fillStyle = on ? '#ccc' : '#eee';
+        ctx.fillRect(x, y, cell, cell);
+      }
+    }
+    drawPixels(thumb.pixels, thumb.width, thumb.height);
+  });
 }

@@ -10,6 +10,7 @@ import {
   asCommandId,
   runCommand,
   selectDocument,
+  selectPaintTick,
   useSessionStore,
   type DocumentMirror,
   type MirrorLayer,
@@ -87,16 +88,27 @@ function presentActive(): void {
 function LayerThumb({
   layerId,
   revision,
+  paintTick,
 }: {
   readonly layerId: string;
   readonly revision: number;
+  readonly paintTick: number;
 }): ReactNode {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current;
     if (c) paintLayerThumbnail(c, layerId, 28);
-  }, [layerId, revision]);
-  return <canvas ref={ref} className="psy-layer-thumb" width={28} height={28} aria-hidden />;
+  }, [layerId, revision, paintTick]);
+  return (
+    <canvas
+      ref={ref}
+      className="psy-layer-thumb"
+      width={28}
+      height={28}
+      aria-hidden
+      data-testid={`layer-thumb-${layerId}`}
+    />
+  );
 }
 
 /** Last Actions-committed opacity/fill per layer — avoid pointerup+blur double steps. */
@@ -201,6 +213,7 @@ function LayerRow({
   readonly depth: number;
 }): ReactNode {
   const doc = useSessionStore(selectDocument);
+  const paintTick = useSessionStore(selectPaintTick);
   const activeId = useSessionStore((s) => s.document.activeLayerId);
   const selectedIds = useSessionStore((s) => s.selectedLayerIds);
   const setActiveLayer = useSessionStore((s) => s.setActiveLayer);
@@ -369,7 +382,11 @@ function LayerRow({
             ▾
           </span>
         ) : (
-          <LayerThumb layerId={layer.id} revision={doc.revision} />
+          <LayerThumb
+            layerId={layer.id}
+            revision={doc.revision}
+            paintTick={paintTick}
+          />
         )}
         <span className="psy-layer-name">
           {isGroup

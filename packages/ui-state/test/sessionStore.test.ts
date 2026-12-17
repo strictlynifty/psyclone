@@ -121,6 +121,22 @@ describe('SessionStore (C23) — ADR-016', () => {
     expect(selectPerfHudOpen(useSessionStore.getState())).toBe(false);
   });
 
+  /**
+   * Thumbnails and the histogram subscribe to `paintTick` so a pixel-only
+   * commit (no structural mirror edit) still invalidates them. Both the
+   * dedicated bumper and the general `markDirty()` must advance it.
+   */
+  it('markDirty() and bumpPaintTick() both advance paintTick', () => {
+    useSessionStore.getState().newDocument(64, 64, 'Thumb');
+    const t0 = useSessionStore.getState().paintTick;
+    useSessionStore.getState().markDirty();
+    const t1 = useSessionStore.getState().paintTick;
+    useSessionStore.getState().bumpPaintTick();
+    const t2 = useSessionStore.getState().paintTick;
+    expect(t1).toBe(t0 + 1);
+    expect(t2).toBe(t0 + 2);
+  });
+
   it('swaps and resets foreground / background colours (Photoshop X/D)', () => {
     const s0 = useSessionStore.getState();
     expect(s0.backgroundHex).toBe('#ffffff');
