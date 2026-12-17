@@ -53,10 +53,10 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         if: steps.filter.outputs.run == 'true'
+      # No `version:` here. package.json `packageManager` is pnpm@10.28.0, and
+      # pnpm/action-setup@v4 fails the job when both are set.
       - uses: pnpm/action-setup@v4
         if: steps.filter.outputs.run == 'true'
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         if: steps.filter.outputs.run == 'true'
         with:
