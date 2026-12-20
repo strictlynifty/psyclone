@@ -29,9 +29,8 @@ compiled to WebAssembly and a TypeScript/React interface. It runs in the browser
   adjustment layers, some layer styles and text) may look different or be flattened.
 - **Rendering:** the WebGPU path is untested. In practice the app falls back to a
   WebGL2 presenter with CPU compositing, which is slower on very large documents.
-- **Web is the release that has been tried.** The Electron desktop shell packages
-  unsigned from CI, and the iPad target is in the tree, but neither has been tested
-  as a release build.
+- **Hosted app is web.** `apps/desktop` is the Electron shell. The iPad target is
+  in the tree, but it has not been tested as a release build.
 
 ## Building from source
 
@@ -67,7 +66,7 @@ it yourself, keep those headers.
 
 ```
 apps/web         the browser app (Vite) and its small Node server
-apps/desktop     Electron shell (packages unsigned; not a tested release build)
+apps/desktop     Electron shell
 packages/        @psyclone/* TypeScript packages: ui, ui-state, core-bindings, gpu, ...
 crates/          psyclone-* Rust crates: core, psd, wasm, protocol, napi, uniffi, testkit, bench
 tools/           build, corpus and release helpers
